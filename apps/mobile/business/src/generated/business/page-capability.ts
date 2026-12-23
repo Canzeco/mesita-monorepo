@@ -18,15 +18,6 @@ export function capabilitiesAt(capabilities: Capabilities, rewardsTestPlaces: re
   return capabilities.rewards || !placeId || !rewardsTestPlaces.includes(placeId) ? capabilities : { ...capabilities, rewards: true };
 }
 
-/** What a page needs: one capability, any one of several (Activity › Visits
- *  holds a visit's bill and its reward, MESITA-7750), or none. */
-export type PageNeeds = CapabilityName | readonly CapabilityName[] | null;
-
-/** Whether a page that needs this exists with these capabilities. */
-export function needsMet(needs: PageNeeds, capabilities: Capabilities): boolean {
-  return needs === null || (typeof needs === "string" ? [needs] : needs).some((name) => capabilities[name]);
-}
-
 /** The capability each place page belongs to, or null for none. EVERY page is
  *  here: `PlaceTab`, on the web and on the phone, does not compile without its
  *  line, so a new page says which switch hides it. Payments
@@ -37,7 +28,9 @@ export const PAGE_CAPABILITY = {
   views: null,
   likes: null,
   bookings: "reservations",
-  visits: ["payments", "rewards"],
+  // Activity's Rewards; `rewards` below is the menu's page (MESITA-7750).
+  "reward-events": "rewards",
+  bills: "payments",
   vouchers: "payments",
   "past-bids": "payments",
   gifts: "payments",
@@ -50,4 +43,4 @@ export const PAGE_CAPABILITY = {
   premier: "premier",
   settings: null,
   admin: null,
-} as const satisfies Record<string, PageNeeds>;
+} as const satisfies Record<string, CapabilityName | null>;

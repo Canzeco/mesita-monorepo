@@ -1,19 +1,19 @@
 {
   "empty": {
-    "visits": "No visits yet.",
+    "visits": "No bills yet.",
     "vouchers": "No vouchers yet.",
     "payments": "No payments yet.",
     "gifts": "No gifts claimed yet."
   },
   "emptyFiltered": "Nothing matches this filter.",
   "showingId": {
-    "visits": "Showing visit {{id}}",
+    "visits": "Showing bill {{id}}",
     "vouchers": "Showing voucher {{id}}",
     "payments": "Showing payment {{id}}",
     "gifts": "Showing gift {{id}}"
   },
   "showingGuest": {
-    "visits": "Showing {{guest}}'s visits",
+    "visits": "Showing {{guest}}'s bills",
     "vouchers": "Showing {{guest}}'s vouchers",
     "payments": "Showing {{guest}}'s payments",
     "gifts": "Showing {{guest}}'s gifts"
@@ -58,19 +58,19 @@
   "reservationsEmpty": "No reservations through Mesita yet.",
   "giftTo": "{{from}} to {{to}}",
   "lockedTitle": "Activate Payments first",
-  "lockedBody": "Visits, Vouchers, Gifts and Payouts start when your place sells with Mesita. Finish the steps in Payments to use this page.",
+  "lockedBody": "Bills, Vouchers, Gifts and Payouts start when your place sells with Mesita. Finish the steps in Payments to use this page.",
   "lockedCta": "Activate Payments",
   "viewerOnlyTitle": "Viewers don't see these.",
   "viewerOnlyBody": "Ask the owner to make you an editor.",
   "note": {
     "customers": "Different guests, each counted once",
-    "customerVisits": "Bills they paid here",
+    "customerBills": "Bills they paid here",
     "spent": "Everything they paid here",
     "owe": "Credit guests can still use here for food, products or services",
     "views": "Times your place showed on a guest's screen, counted since 19 Dec 2026",
     "clicks": "Times a guest opened your profile",
-    "visits": "Bills guests paid",
-    "bills": "What those bills add up to, before tips",
+    "bills": "Bills guests paid",
+    "billed": "What those bills add up to, before tips",
     "paidInCredit": "The part paid with credits",
     "tips": "Left on top of those bills",
     "vouchersSold": "Credit guests bought ahead",
@@ -94,8 +94,7 @@
     "guests": "Different guests who opened your profile",
     "cameBack": "Guests who opened it on two or more days",
     "anonymous": "Opens by people who are not signed in",
-    "likeRate": "Opens that became a like",
-    "visitsWithRewards": "Bills guests paid. Reward visits are counted in Rewards"
+    "likeRate": "Opens that became a like"
   },
   "label": {
     "likes": "Likes",
@@ -105,9 +104,9 @@
     "allTheirClicks": "All their opens",
     "creditYouOwe": "Credit (you owe)",
     "loadingViews": "Loading Engagement",
-    "loadingVisits": "Loading Visits",
+    "loadingBills": "Loading Bills",
     "loading": "Loading {{label}}",
-    "bills": "Bills",
+    "billed": "Billed",
     "paidInCredit": "Paid in credit",
     "tips": "Tips",
     "giftsSent": "Gifts sent",
@@ -143,7 +142,6 @@
     "ticket": "Ticket {{ticket}}",
     "gift": "Gift",
     "credit": "Credit",
-    "visit": "Visit",
     "card": "Card",
     "cash": "Cash",
     "activity": "Activity",
@@ -205,16 +203,5 @@
     "voucherSpecialSmall": "Special · Small",
     "voucherSpecialBig": "Special · Big",
     "voucherBid": "Bid"
-  },
-  "visitPart": {
-    "show": "Show",
-    "all": "All",
-    "reward": "Reward",
-    "bill": "Bill",
-    "emptyReward": "No reward visits yet.",
-    "emptyBill": "No bills yet.",
-    "nth": "Visit {{n}}",
-    "full": "Card full",
-    "given": "Reward given"
   }
 }

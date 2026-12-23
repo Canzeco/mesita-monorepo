@@ -2,7 +2,7 @@
 
 > Part of [Rewards](README.md).
 
-The Rewards page of Mesita Business, what it reads and saves, the sheet a place prints, and how a visit's reward part reaches Activity › Visits. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins.
+The Rewards page of Mesita Business, what it reads and saves, the sheet a place prints, and the list of what happened, Activity › Rewards. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins.
 
 ## The page
 
@@ -37,37 +37,19 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 - **Its address is permanent.** The QR is `https://rewards.mesita.ai/<place id>`, and paper cannot be changed: that address must keep opening the place's card for as long as Mesita runs.
 - An accent the font lacks is dropped and the letter stays (Phở prints as Pho). An emoji, or a script the font does not have, is left out, so a name written only in one prints no name.
 
-## A visit's reward part, in Activity
+## What happened, in Activity
 
-`business-place-monitor-list` answers it for `kind: "visits"` when the client sends `rewards: true` and Rewards is on at the place. The answer then says `rewards: true`, and every row's `payload.reward` is null or:
+**Activity › Rewards** lists what happened on the cards, one row an event, newest first (Pato, 2026-12-23, MESITA-7750). `business-rewards-events-list` answers it to anyone on the place's team, 50 a page:
 
 ```
-{ "visits": 3, "full": false, "given": false }
+{ "id": 812, "at": "…", "name": "Ana L.", "event": "visit", "visits": 4, "visits_to_fill": 10 }
 ```
 
-- **Where it sits.** One scan day is one reward part. It is on the first bill that guest paid that day, on the place's calendar; with no paid bill that day it is a row of its own, `status: "reward"`, with the scan's id and time and no money. Two bills in one day are two rows, and only the first carries the reward.
-- **`visits`** is the count after that day's scan, or null on a day when only a full card was given.
-- **`part: "reward"` or `"bill"`** keeps the visits with that part. A visit with both is in each. A filtered list answers no numbers.
-- **The numbers on top count bills,** as before: a reward adds nothing to Visits, Bills or Tips.
-
-A switch that cannot be read is 503 `try_again`, never a list with its rewards missing. A client that does not send `rewards` gets the list exactly as it was. The rule is SQL, `place_monitor_list`, read before the paging so a part never moves between pages.
-
-## On Activity › Visits
-
-What the page shows follows what the place has (MESITA-7750). The switch, or the place's test mark, decides, the same on web and phone.
-
-| The place has | The page |
-| --- | --- |
-| Payments and Rewards | Every visit, with Reward and Bill after When, and the filter All · Reward · Bill |
-| Rewards, Payments off | Reward visits only: no bill, no money, no filter |
-| Both on, Payments never activated here, card saved | Reward visits, with the filter, whose Bill is the **Activate Payments first** panel |
-| Both on, Payments never activated here, card never saved | That panel alone |
-| Payments only | Bills, as before Rewards |
-
-- **Reward** reads "Visit 3", "Visit 8 · Card full" or "Visit 8 · Reward given"; "Reward given" alone when no visit counted that day. **Bill** is the bill before its tip, "—" on a day with none; the money columns stay as they were.
-- **The Visits number** still counts bills, and says so: "Bills guests paid. Reward visits are counted in Rewards".
-- **Empty** reads "No visits yet.", "No reward visits yet." or "No bills yet." On a phone width both parts are label-and-value lines, and Export carries the same columns and filter.
-- On the web the filter is in the address, `?show=reward` or `?show=bill`; one visit by its id has no filter.
+- **`event`** is `joined`, `visit` (counted) or `given`. A card that fills is the row of its last visit, 10 of 10, and a guest who leaves is not listed.
+- **`visits` of `visits_to_fill`** is the card as it was after the event. `visits_to_fill` is not kept on the event: for the card's cycle of today it is the card's own; for an older one, the count it was given at.
+- **Who:** the guest's first name and one initial, as in Members, with no photo, no number and no link to Customers or Bills. A scan does not record which waiter made it, so no row says one.
+- **Never a bill.** Paying stamps no card, so nothing joins a reward to a bill. Bills are Activity › Bills.
+- **Period, `next` and `total`** work as on the other Activity lists. Rewards needs no Commerce account, so the page is not behind the Payments lock. Off at the place, it answers 404 `not_available`; a switch that cannot be read is 503 `try_again`.
 
 ## Test places in Business
 

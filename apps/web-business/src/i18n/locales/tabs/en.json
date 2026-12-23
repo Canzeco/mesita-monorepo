@@ -2,7 +2,8 @@
   "views": "Who sees your place, opens it and likes it.",
   "likes": "Guests who liked your place.",
   "bookings": "Tables guests booked here through Mesita.",
-  "visits": "Bills guests paid, in Mesita or outside it.",
+  "reward-events": "Joins, visits counted and rewards given.",
+  "bills": "Bills guests paid, in Mesita or outside it.",
   "vouchers": "Credit guests bought ahead to spend here.",
   "gifts": "Credit guests sent each other to spend here.",
   "money": "Card payments through Stripe.",
@@ -77,8 +78,6 @@
   "settings": "Who runs this place, and handing it over or taking it down.",
   "settingsTeam": "Who runs this place, and leaving it.",
   "rewards": "A card your guests fill with visits, and the reward at the end.",
-  "visitsBoth": "Every visit: the bill a guest paid, the visit counted on their card, or both.",
-  "visitsReward": "Visits counted on your guests' cards.",
   "card": "A Mesita card for your place.",
   "cardSoonTitle": "Card isn’t available yet",
   "cardSoonBody": "When your place can have one, you’ll set it up here. There is nothing to do for now."

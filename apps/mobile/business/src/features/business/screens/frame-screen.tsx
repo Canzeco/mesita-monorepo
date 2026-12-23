@@ -162,7 +162,7 @@ function Frame({ children }: { children: ReactNode }) {
         onPlace={() => router.replace(PLACES as Href)}
       />
       <View style={styles.page}>
-        {placeId && locked && openTab && PAYMENTS_LOCKED_TABS.includes(openTab) && !(openTab === "visits" && capabilities.rewards) ? (
+        {placeId && locked && openTab && PAYMENTS_LOCKED_TABS.includes(openTab) ? (
           <ScrollView style={styles.page} contentContainerStyle={styles.locked}>
             <PageHead title={(isPerformance(openTab) ? ACTIVITY_META : TAB_META[openTab]).label} sub={t(`tabs.${TAB_META[openTab].line}`)} />
             <SetUpPayments t={t} onOpen={() => router.replace(placeHref(placeId, "payments") as Href)} />

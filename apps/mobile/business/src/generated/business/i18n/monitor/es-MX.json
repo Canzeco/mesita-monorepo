@@ -1,19 +1,19 @@
 {
   "empty": {
-    "visits": "Aún no hay visitas.",
+    "visits": "Aún no hay cuentas.",
     "vouchers": "Aún no hay vouchers.",
     "payments": "Aún no hay pagos.",
     "gifts": "Aún no se ha reclamado ningún regalo."
   },
   "emptyFiltered": "Nada coincide con este filtro.",
   "showingId": {
-    "visits": "Mostrando la visita {{id}}",
+    "visits": "Mostrando la cuenta {{id}}",
     "vouchers": "Mostrando el voucher {{id}}",
     "payments": "Mostrando el pago {{id}}",
     "gifts": "Mostrando el regalo {{id}}"
   },
   "showingGuest": {
-    "visits": "Mostrando las visitas de {{guest}}",
+    "visits": "Mostrando las cuentas de {{guest}}",
     "vouchers": "Mostrando los vouchers de {{guest}}",
     "payments": "Mostrando los pagos de {{guest}}",
     "gifts": "Mostrando los regalos de {{guest}}"
@@ -58,19 +58,19 @@
   "reservationsEmpty": "Todavía no hay reservaciones por Mesita.",
   "giftTo": "{{from}} a {{to}}",
   "lockedTitle": "Primero activa Payments",
-  "lockedBody": "Visits, Vouchers, Gifts y Payouts empiezan cuando tu lugar vende con Mesita. Termina los pasos en Payments para usar esta página.",
+  "lockedBody": "Bills, Vouchers, Gifts y Payouts empiezan cuando tu lugar vende con Mesita. Termina los pasos en Payments para usar esta página.",
   "lockedCta": "Activar Payments",
   "viewerOnlyTitle": "Los lectores no ven esto.",
   "viewerOnlyBody": "Pide al dueño que te haga editor.",
   "note": {
     "customers": "Clientes distintos, cada uno contado una vez",
-    "customerVisits": "Cuentas que pagaron aquí",
+    "customerBills": "Cuentas que pagaron aquí",
     "spent": "Todo lo que pagaron aquí",
     "owe": "Crédito que los clientes aún pueden usar aquí en comida, productos o servicios",
     "views": "Veces que tu lugar apareció en la pantalla de un cliente, contadas desde el 19 dic 2026",
     "clicks": "Veces que un cliente abrió tu perfil",
-    "visits": "Cuentas que pagaron los clientes",
-    "bills": "La suma de esas cuentas, sin propinas",
+    "bills": "Cuentas que pagaron los clientes",
+    "billed": "La suma de esas cuentas, sin propinas",
     "paidInCredit": "La parte pagada con crédito",
     "tips": "Lo que dejaron además de esas cuentas",
     "vouchersSold": "Crédito que los clientes compraron por adelantado",
@@ -94,8 +94,7 @@
     "guests": "Comensales distintos que abrieron tu perfil",
     "cameBack": "Comensales que lo abrieron en dos o más días",
     "anonymous": "Aperturas de personas sin iniciar sesión",
-    "likeRate": "Opens que se volvieron like",
-    "visitsWithRewards": "Cuentas que pagaron los clientes. Las visitas de Rewards se cuentan en Rewards"
+    "likeRate": "Opens que se volvieron like"
   },
   "label": {
     "likes": "Likes",
@@ -105,9 +104,9 @@
     "allTheirClicks": "All their opens",
     "creditYouOwe": "Credit (you owe)",
     "loadingViews": "Loading Engagement",
-    "loadingVisits": "Loading Visits",
+    "loadingBills": "Loading Bills",
     "loading": "Loading {{label}}",
-    "bills": "Bills",
+    "billed": "Billed",
     "paidInCredit": "Paid in credit",
     "tips": "Tips",
     "giftsSent": "Gifts sent",
@@ -143,7 +142,6 @@
     "ticket": "Ticket {{ticket}}",
     "gift": "Gift",
     "credit": "Credit",
-    "visit": "Visit",
     "card": "Card",
     "cash": "Cash",
     "activity": "Activity",
@@ -205,16 +203,5 @@
     "voucherSpecialSmall": "Special · Small",
     "voucherSpecialBig": "Special · Big",
     "voucherBid": "Bid"
-  },
-  "visitPart": {
-    "show": "Mostrar",
-    "all": "All",
-    "reward": "Reward",
-    "bill": "Bill",
-    "emptyReward": "Aún no hay visitas de Rewards.",
-    "emptyBill": "Aún no hay cuentas.",
-    "nth": "Visita {{n}}",
-    "full": "Tarjeta llena",
-    "given": "Recompensa entregada"
   }
 }

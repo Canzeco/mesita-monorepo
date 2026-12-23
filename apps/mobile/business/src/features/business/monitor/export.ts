@@ -10,9 +10,10 @@
 // Framework-free: export-button.tsx hands the text to the share sheet.
 
 import { currentPeriod } from "./period";
-import { getPayouts, listBookings, listCustomers, listMonitor, listViewsLog, type BookingCursor, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList, type VisitRewards } from "./api";
+import { getPayouts, listBookings, listCustomers, listMonitor, listViewsLog, type BookingCursor, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList } from "./api";
+import { listRewardEvents, type RewardEventRow } from "../rewards/api";
 import { bookingStatus } from "./booking";
-import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rewardText, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
+import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { ACCOUNT_CSV } from "./row-account";
 import { voucherKind, voucherName } from "./voucher";
 
@@ -22,7 +23,7 @@ export const EXPORT_MAX = 5000;
 /** Every export's first two columns, in this order. */
 const WHO = ["Guest name", "Customer no."];
 
-export type ExportKind = MonitorKind | "customers" | ViewsList | "payouts" | "bookings";
+export type ExportKind = MonitorKind | "customers" | ViewsList | "payouts" | "bookings" | "reward-events";
 
 /** One CSV column: its header and its cell. */
 type CsvColumn<R> = { label: string; group?: string; cell: (row: R, timezone: string) => string };
@@ -71,33 +72,23 @@ const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
     at("When"),
     { label: "Amount", cell: (r) => money(paymentCents(r), r.currency) },
     { label: "Status", cell: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
-    { label: "Visit", cell: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
+    { label: "Bill", cell: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
     { label: "ID", cell: (r) => shortId(r.id) },
     ...ACCOUNT_CSV,
   ],
 };
 
-/** Visits' columns (the web's visitColumns, MESITA-7750): today's; with each
- *  visit's reward and bill after When; or the reward alone, with no money. */
-function visitColumns(rewards: VisitRewards | undefined): CsvColumn<MonitorRow>[] {
-  const reward: CsvColumn<MonitorRow> = { label: "Reward", cell: (r) => rewardText(r) ?? "—" };
-  const [when, ...rest] = MONITOR_CSV.visits;
-  if (rewards === "both") return [when, reward, { label: "Bill", cell: (r) => (r.payload.bill_cents == null ? "—" : money(n(r, "bill_cents"), r.currency)) }, ...rest];
-  if (rewards === "only") return [when, reward, ...rest.filter((c) => c.label === "ID")];
-  return MONITOR_CSV.visits;
-}
-
 /** The web's CUSTOMER_COLUMNS, as the CSV writes them. */
 const CUSTOMER_CSV: CsvColumn<CustomerRow>[] = [
   { label: "Liked", cell: (c) => (c.saved ? "Yes" : "—") },
-  { label: "Visits", cell: (c) => String(c.visits) },
+  { label: "Bills", cell: (c) => String(c.visits) },
   { label: "Spent", cell: (c) => money(c.spent_cents, c.currency) },
   { label: "Credit", cell: (c) => money(c.owed_cents, c.currency) },
   { label: "Vouchers", cell: (c) => String(c.vouchers) },
   { label: "Last seen", cell: (c, tz) => isoLocal(c.last_seen, tz) },
 ];
 /** The money ones, gone from the file while Payments is off (MESITA-7700). */
-const CUSTOMER_MONEY = ["Visits", "Spent", "Credit", "Vouchers"];
+const CUSTOMER_MONEY = ["Bills", "Spent", "Credit", "Vouchers"];
 
 /** A CSV cell a spreadsheet will not run as a formula: only a complete
  *  number keeps a leading minus unquoted. */
@@ -114,13 +105,13 @@ export function csvText(rows: readonly (readonly string[])[]): string {
   return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\n");
 }
 
-/** "mesita-visits-2026-12-08.csv". */
+/** "mesita-bills-2026-12-08.csv". */
 export function exportFileName(name: string, now: Date = new Date()): string {
   return `mesita-${name}-${now.toISOString().slice(0, 10)}.csv`;
 }
 
 async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
-  const cols = kind === "visits" ? visitColumns(filter.rewards) : MONITOR_CSV[kind];
+  const cols = MONITOR_CSV[kind];
   const out: string[][] = [[...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
   let before: MonitorCursor = null;
   do {
@@ -202,6 +193,21 @@ async function bookingRows(placeId: string): Promise<string[][]> {
   return out;
 }
 
+const EVENT: Record<RewardEventRow["event"], string> = { joined: "Joined", visit: "Visit counted", given: "Reward given" };
+
+/** Rewards (the web's REWARD_EVENT_COLUMNS, MESITA-7750). The card names a
+ *  guest by first name and initial only, so Customer no. stays empty. */
+async function rewardEventRows(placeId: string): Promise<string[][]> {
+  const out: string[][] = [[...WHO, "When", "Visits", "Event"]];
+  let before: number | null = null;
+  do {
+    const page = await listRewardEvents(placeId, before, currentPeriod());
+    for (const r of page.rows) out.push([r.name ?? "Guest", "", isoLocal(r.at, page.timezone), `${r.visits} of ${r.visits_to_fill}`, EVENT[r.event]]);
+    before = page.next;
+  } while (before !== null && out.length <= EXPORT_MAX);
+  return out;
+}
+
 /** Every row of one Monitor list, as the CSV's text. `filter.id` is the
  *  Customers page's one guest; `filter.customer` the other pages'. */
 export async function exportCsv(placeId: string, kind: ExportKind, filter: MonitorFilter, timezone: string, paymentsOn = true): Promise<string> {
@@ -214,6 +220,8 @@ export async function exportCsv(placeId: string, kind: ExportKind, filter: Monit
           ? await payoutRows(placeId, timezone)
           : kind === "bookings"
             ? await bookingRows(placeId)
+            : kind === "reward-events"
+              ? await rewardEventRows(placeId)
             : await monitorRows(placeId, kind, filter);
   return csvText(rows);
 }

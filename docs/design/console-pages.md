@@ -66,7 +66,8 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/activity/views` | Activity › Engagement | `(console)/places/[id]/activity/views` | page | How many saw the place, who opened it and who liked it |
 | `/places/[id]/activity/likes` | redirect | `(console)/places/[id]/activity/likes` | redirect | To Engagement's Likes list |
 | `/places/[id]/activity/bookings` | Activity › Reservations | `(console)/places/[id]/activity/bookings` | page | Tables guests booked here through Mesita |
-| `/places/[id]/activity/visits` | Activity › Visits | `(console)/places/[id]/activity/visits` | page | Every bill at your place and how it was paid |
+| `/places/[id]/activity/rewards` | Activity › Rewards | `(console)/places/[id]/activity/rewards` | page | Who joined your card, each visit counted and each reward given |
+| `/places/[id]/activity/bills` | Activity › Bills | `(console)/places/[id]/activity/bills` | page | Every bill at your place and how it was paid |
 | `/places/[id]/activity/vouchers` | Activity › Vouchers | `(console)/places/[id]/activity/vouchers` | page | Prepayments guests bought here |
 | `/places/[id]/activity/past-bids` | Activity › Bids | `(console)/places/[id]/activity/past-bids` | page | The live bids and Accept, then every bid sent here and what the accepted ones brought in, by period; 404 while the `bids` flag is off |
 | `/places/[id]/activity/gifts` | Activity › Gifts | `(console)/places/[id]/activity/gifts` | page | Credit a guest sent a friend |

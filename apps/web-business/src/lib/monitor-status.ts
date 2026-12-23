@@ -10,7 +10,7 @@ import {
 import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
 import { money, raw } from "@/lib/monitor-format";
-import type { MonitorKind, MonitorRow, RewardPart } from "@/lib/monitor-types";
+import type { MonitorKind, MonitorRow } from "@/lib/monitor-types";
 
 // ── Status words ────────────────────────────────────────────────────────
 // A visit, a voucher and a gift are tickets: their word and colour come from
@@ -107,30 +107,6 @@ export function payloadNumber(row: MonitorRow, key: string): number {
  *  it collected. */
 export function isSplit(row: MonitorRow): boolean {
   return row.payload.split === true;
-}
-
-/** A day the guest was scanned and paid no bill here (MESITA-7750). */
-export function isRewardOnly(row: MonitorRow): boolean {
-  return row.payload.status === "reward";
-}
-
-/** A visit as a page with no bills reads it (MESITA-7750): its reward alone.
- *  A day with both parts comes as its bill's row, so the money, the payments
- *  and the account are dropped here, before the row, its modal or the CSV. */
-export function rewardAlone(row: MonitorRow): MonitorRow {
-  return { ...row, payload: { status: "reward", ticket_status: null, reward: row.payload.reward }, links: [], account: null };
-}
-
-/** A visit's reward part in words, "Visit 5 · Card full"; null with none.
- *  With no `t`, English (the CSV). */
-export function rewardText(row: MonitorRow, t: (key: string, values: Record<string, unknown>) => string = EN_T): string | null {
-  const r = row.payload.reward as RewardPart | null | undefined;
-  if (!r) return null;
-  return [
-    r.visits === null ? null : t("monitor.visitPart.nth", { n: r.visits }),
-    // A card given the same day was full; Given says both.
-    r.given ? t("monitor.visitPart.given", {}) : r.full ? t("monitor.visitPart.full", {}) : null,
-  ].filter(Boolean).join(" · ") || null;
 }
 
 /** What a bill collected: the printed bill plus the tip. */

@@ -44,7 +44,7 @@ export const ROW = "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-
 
 /** Each Monitor kind's table title (MESITA-6549). */
 const TABLE_TITLE: Record<MonitorKind, string> = {
-  get visits() { return word("common.label.visits"); },
+  get visits() { return word("common.label.bills"); },
   get vouchers() { return word("common.label.vouchers"); },
   get gifts() { return word("common.label.gifts"); },
   get payments() { return word("common.label.cardPayments"); },
@@ -53,8 +53,6 @@ const TABLE_TITLE: Record<MonitorKind, string> = {
 /** The server's whole count for a kind, from its numbers on the first,
  *  unfiltered page (MESITA-6549). Card payments carry none. */
 export function serverTotal(kind: MonitorKind, page: MonitorPage): number | null {
-  // The number counts bills; a list with reward visits has more rows.
-  if (page.rewards) return null;
   const a = page.analytics as Record<string, unknown> | undefined;
   if (!a) return null;
   const key = kind === "visits" ? "visits" : kind === "vouchers" ? "vouchers" : kind === "gifts" ? "gifts" : null;

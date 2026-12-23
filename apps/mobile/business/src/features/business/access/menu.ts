@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/icon";
-import { CAPABILITY_DEFAULTS, capabilitiesAt, needsMet, PAGE_CAPABILITY, type Capabilities, type PageNeeds } from "@/generated/business/page-capability";
+import { CAPABILITY_DEFAULTS, capabilitiesAt, PAGE_CAPABILITY, type Capabilities, type CapabilityName } from "@/generated/business/page-capability";
 
 // THE MENU (docs/mobile-app/business-side.md): the web's BusinessShell `menu()`, row for row
 // (apps/web-business/src/components/shell/BusinessShell.tsx and
@@ -12,7 +12,10 @@ export const PLACE_TABS = [
   "views",
   "likes",
   "bookings",
-  "visits",
+  // Activity's Rewards, the web's /activity/rewards (MESITA-7750): `rewards` below is the menu's page.
+  "reward-events",
+  // Visits until MESITA-7750; its old address still opens it.
+  "bills",
   "vouchers",
   "past-bids",
   "gifts",
@@ -41,7 +44,7 @@ export { CAPABILITY_DEFAULTS, capabilitiesAt, type Capabilities };
  *  (PAGE_CAPABILITY, copied by sync-shared), under this app's names. A page
  *  with no line does not compile (MESITA-7723). */
 const { money, ...SHARED } = PAGE_CAPABILITY;
-const TAB_CAPABILITY: Record<PlaceTab, PageNeeds> = {
+const TAB_CAPABILITY: Record<PlaceTab, CapabilityName | null> = {
   ...SHARED,
   "card-payments": money,
   team: PAGE_CAPABILITY.settings,
@@ -50,7 +53,8 @@ const TAB_CAPABILITY: Record<PlaceTab, PageNeeds> = {
 
 /** Whether a place page exists with these capabilities. */
 export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
-  return needsMet(TAB_CAPABILITY[tab], capabilities);
+  const needs = TAB_CAPABILITY[tab];
+  return needs === null || capabilities[needs];
 }
 
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
@@ -62,7 +66,8 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   likes: { label: "Likes", icon: "heart", line: "likes" },
   // Activity's Reservations: the tables guests booked through Mesita (MESITA-7413).
   bookings: { label: "Reservations", icon: "calendar-check", line: "bookings" },
-  visits: { label: "Visits", icon: "receipt", line: "visits" },
+  "reward-events": { label: "Rewards", icon: "badge-check", line: "reward-events" },
+  bills: { label: "Bills", icon: "receipt", line: "bills" },
   vouchers: { label: "Vouchers", icon: "ticket", line: "vouchers" },
   // Activity's Bids, behind the `bids` flag (MESITA-6544): the live ones, the
   // numbers and the past ones (MESITA-7738).
@@ -155,9 +160,10 @@ export function adminHref(placeId: string, view: AdminView): string {
 /** A business.mesita.ai address of one of Activity's sub-pages
  *  (`/places/<id>/activity/<tab>`, MESITA-7147), as the web named it before:
  *  `/places/<id>/<tab>`, the name the link reader knows. `/activity` alone is
- *  its first sub-page. Any other address comes back as it is. */
+ *  its first sub-page, and `/activity/rewards` is not the menu's Rewards. Any
+ *  other address comes back as it is. */
 export function flatActivityLink(address: string): string {
-  return address.replace(/(\/places\/[^/?#]+)\/activity(?:\/([^/?#]*))?/, (_, place: string, tab?: string) => `${place}/${tab || "customers"}`);
+  return address.replace(/(\/places\/[^/?#]+)\/activity(?:\/([^/?#]*))?/, (_, place: string, tab?: string) => `${place}/${tab === "rewards" ? "reward-events" : tab || "customers"}`);
 }
 
 export function placeIdOf(pathname: string): string | null {
@@ -189,23 +195,16 @@ export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: M
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
  *  (MESITA-7147); the select under its header moves between them, and they
  *  share the period picker. */
-const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "bills", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids
  *  and money lists. Until then each stays in Activity's select with
  *  a padlock word, as the web's pills wear a padlock (MESITA-7228), and the
- *  page shows one "Set up Commerce" panel. Customers, Engagement and
- *  Reservations are open from day one (Pato, 2026-12-17, MESITA-7223).
+ *  page shows one "Set up Commerce" panel. Customers, Engagement,
+ *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
-
-/** A page's line under Activity, in the `tabs` catalog: Visits says what the
- *  place has there (MESITA-7750). */
-export function lineOfTab(tab: PlaceTab, capabilities: Capabilities): string {
-  if (tab === "visits" && capabilities.rewards) return capabilities.payments ? "visitsBoth" : "visitsReward";
-  return TAB_META[tab].line;
-}
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bills", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
 export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);

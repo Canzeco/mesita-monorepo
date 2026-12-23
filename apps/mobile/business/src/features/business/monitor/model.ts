@@ -176,7 +176,7 @@ export function paymentCents(row: MonitorRow): number {
   return n("card_cents") + n("tip_cents");
 }
 
-const LINK_LABEL: Record<LinkKind, string> = { visit: "Visit", payment: "Payment", voucher: "Voucher", credit: "Credit" };
+const LINK_LABEL: Record<LinkKind, string> = { visit: "Bill", payment: "Payment", voucher: "Voucher", credit: "Credit" };
 export function linkLabel(link: MonitorLink): string {
   return `${LINK_LABEL[link.kind]} ${shortId(link.id)}`;
 }
@@ -184,7 +184,7 @@ export function linkLabel(link: MonitorLink): string {
 /** Where a related row lives: its page, filtered to that one row. */
 function linkHref(placeId: string, link: MonitorLink): string {
   const id = encodeURIComponent(link.id);
-  if (link.kind === "visit") return `${placeRoot(placeId)}/visits?id=${id}`;
+  if (link.kind === "visit") return `${placeRoot(placeId)}/bills?id=${id}`;
   if (link.kind === "payment") return `${placeRoot(placeId)}/card-payments?id=${id}`;
   if (link.kind === "voucher") return `${placeRoot(placeId)}/vouchers?id=${id}`;
   return `${placeRoot(placeId)}/vouchers`;
@@ -194,7 +194,7 @@ export function customerHref(placeId: string, customer: string): string {
   return `${placeRoot(placeId)}/customers?id=${encodeURIComponent(customer)}`;
 }
 
-export type GuestPage = "views" | "visits" | "vouchers" | "gifts" | "card-payments";
+export type GuestPage = "views" | "bills" | "vouchers" | "gifts" | "card-payments";
 export function customerListHref(placeId: string, page: GuestPage, customer: string): string {
   return `${placeRoot(placeId)}/${page}?customer=${encodeURIComponent(customer)}`;
 }
@@ -217,7 +217,7 @@ export function uuidParam(v: string | string[] | undefined): string | null {
 
 /** What each kind's rows are called, for "All their …". */
 const NOUN: Record<MonitorKind, { one: string; many: string }> = {
-  visits: { one: "visit", many: "visits" },
+  visits: { one: "bill", many: "bills" },
   vouchers: { one: "voucher", many: "vouchers" },
   payments: { one: "payment", many: "payments" },
   gifts: { one: "gift", many: "gifts" },
@@ -228,22 +228,6 @@ const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
 /** A split bill: its shares say how it was paid. */
 export function isSplit(row: MonitorRow): boolean {
   return row.payload.split === true;
-}
-
-/** A day the guest was scanned and paid no bill here (MESITA-7750). */
-export function isRewardOnly(row: MonitorRow): boolean {
-  return row.payload.status === "reward";
-}
-
-const REWARD_CSV = { nth: "Visit {{n}}", given: "Reward given", full: "Card full" };
-
-/** A visit's reward part in words, "Visit 5 · Card full" (web rewardText);
- *  null with none. With no `t`, English (the CSV). */
-export function rewardText(row: MonitorRow, t?: BusinessT): string | null {
-  const r = row.payload.reward as { visits: number | null; full: boolean; given: boolean } | null | undefined;
-  if (!r) return null;
-  const say = (k: keyof typeof REWARD_CSV, n?: number) => (t ? t(`monitor.visitPart.${k}`, { n }) : REWARD_CSV[k].replace("{{n}}", String(n)));
-  return [r.visits === null ? null : say("nth", r.visits), r.given ? say("given") : r.full ? say("full") : null].filter(Boolean).join(" · ") || null;
 }
 
 /** What a visit collected: the bill plus the tip. */
@@ -257,8 +241,8 @@ export function cents(row: MonitorRow, key: string): number {
 }
 
 /** Each kind's page, for "All their …". */
-const KIND_PAGE: Record<MonitorKind, GuestPage> = { visits: "visits", vouchers: "vouchers", gifts: "gifts", payments: "card-payments" };
-const LINK_PAGE: Partial<Record<LinkKind, GuestPage>> = { visit: "visits", payment: "card-payments", voucher: "vouchers" };
+const KIND_PAGE: Record<MonitorKind, GuestPage> = { visits: "bills", vouchers: "vouchers", gifts: "gifts", payments: "card-payments" };
+const LINK_PAGE: Partial<Record<LinkKind, GuestPage>> = { visit: "bills", payment: "card-payments", voucher: "vouchers" };
 const LINK_ICON = { customer: "circle-user", visit: "receipt", payment: "card", voucher: "ticket", credit: "coins" } as const;
 
 export type RowAction = { label: string; icon?: (typeof LINK_ICON)[keyof typeof LINK_ICON]; href: string };
@@ -269,8 +253,7 @@ export type RowAction = { label: string; icon?: (typeof LINK_ICON)[keyof typeof 
 export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow): RowAction[] {
   const a: RowAction[] = [];
   if (row.customer) {
-    // A guest seen only on their card has no customer card to open.
-    if (kind !== "visits" || !isRewardOnly(row)) a.push({ label: "Customer card", icon: LINK_ICON.customer, href: customerHref(placeId, row.customer) });
+    a.push({ label: "Customer card", icon: LINK_ICON.customer, href: customerHref(placeId, row.customer) });
     a.push({ label: `All their ${NOUN[kind].many}`, href: customerListHref(placeId, KIND_PAGE[kind], row.customer) });
   }
   const byKind = new Map<LinkKind, MonitorLink[]>();
@@ -294,7 +277,7 @@ export function knownTotal(server: number | null | undefined, shown: number, mor
 
 /** Each Monitor kind's table title (web TABLE_TITLE). */
 export const TABLE_TITLE: Record<MonitorKind, string> = {
-  visits: "Visits",
+  visits: "Bills",
   vouchers: "Vouchers",
   gifts: "Gifts",
   payments: "Card payments",

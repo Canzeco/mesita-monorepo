@@ -6,7 +6,6 @@
 import {
   customerHref,
   customerListHref,
-  isRewardOnly,
   linkHref,
   type LinkKind,
   linkKindPage,
@@ -50,8 +49,8 @@ const LINK_ICON: Record<LinkKind | "customer", Icon> = {
 };
 
 /** Each kind's own page, for "all their …". */
-const KIND_PAGE: Record<MonitorKind, "visits" | "vouchers" | "gifts" | "money"> = {
-  visits: "visits",
+const KIND_PAGE: Record<MonitorKind, "bills" | "vouchers" | "gifts" | "money"> = {
+  visits: "bills",
   vouchers: "vouchers",
   gifts: "gifts",
   payments: "money",
@@ -64,8 +63,7 @@ const KIND_PAGE: Record<MonitorKind, "visits" | "vouchers" | "gifts" | "money"> 
 export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow): ModalAction[] {
   const a: ModalAction[] = [];
   if (row.customer) {
-    // A guest seen only on their card has no customer card to open.
-    if (kind !== "visits" || !isRewardOnly(row)) a.push({ key: "customer", href: customerHref(placeId, row.customer), label: word("monitor.label.customerCard"), icon: UserCircleIcon });
+    a.push({ key: "customer", href: customerHref(placeId, row.customer), label: word("monitor.label.customerCard"), icon: UserCircleIcon });
     a.push({ key: "theirs", href: customerListHref(placeId, KIND_PAGE[kind], row.customer), label: word("monitor.label.allTheir", { many: NOUN[kind].many }) });
   }
   const byKind = new Map<LinkKind, MonitorLink[]>();

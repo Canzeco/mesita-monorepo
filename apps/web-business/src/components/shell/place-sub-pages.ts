@@ -3,8 +3,8 @@
 // Which sub-pages the open place page has, for its header's one bar
 // (SubPageBar, MESITA-7676). Every page with sub-pages is listed here, so
 // they all wear the same menu:
-//   Activity  Customers · Engagement · Reservations · Visits · Vouchers ·
-//             (Bids, with its flag, after Vouchers: MESITA-7644) · Gifts ·
+//   Activity  Customers · Engagement · Reservations · Rewards · Bills ·
+//             Vouchers · (Bids, with its flag, after Vouchers: MESITA-7644) · Gifts ·
 //             Payouts. Every page has its place from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
 //   Payments  Account · Sell · Google (MESITA-7230, MESITA-7684); Sell and
@@ -28,7 +28,7 @@ import { useT } from "@/i18n/useT";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import type { SubPage } from "./SubPageBar";
 
-const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "gifts", "payouts"];
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "reward-events", "bills", "vouchers", "gifts", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
 /** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */
@@ -59,7 +59,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     const current = tab === "likes" ? "views" : tab;
     const tabs = base.includes(current) ? base : [...base, current];
     // Likes keeps its own line under Engagement's chip.
-    return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(k === "visits" && capabilities.rewards ? (capabilities.payments ? "tabs.visitsBoth" : "tabs.visitsReward") : `tabs.${k}`) })) };
+    return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };
   }
   if (tab === "profile") {
     return { label: t("profile.label.profile"), current: profileView, items: profileViews(capabilities).map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };

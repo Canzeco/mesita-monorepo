@@ -127,8 +127,6 @@ const monitorPage = z.object({
   rows: z.array(monitorRow).catch([]),
   next: monitorCursor,
   accounts: accountCount,
-  /** Visits (MESITA-7750): the rows carry their reward part. */
-  rewards: z.boolean().catch(false),
   analytics: z.record(z.string(), z.unknown()).nullish().catch(null),
   refund_note: lineNote,
   invoice_note: lineNote,
@@ -151,34 +149,13 @@ export const visitsAnalytics = z.object({
 });
 
 /** `period` (MESITA-6754): the server cuts rows and numbers to it. */
-export type MonitorFilter = {
-  id: string | null;
-  customer: string | null;
-  period?: MonitorPeriod | null;
-  /** Visits only (MESITA-7750): how the page shows a visit's reward part;
-   *  absent, the list is bills alone, as before Rewards. */
-  rewards?: VisitRewards;
-  /** Visits only: the visits with that part. */
-  part?: VisitPart | null;
-};
-
-/** `both`: every visit, its reward and its bill. `only`: reward visits, with
- *  no bill and no money (Payments off, or not activated here yet). */
-export type VisitRewards = "both" | "only";
-export type VisitPart = "reward" | "bill";
-
-/** A visit as a page with no bills reads it (MESITA-7750): its reward alone.
- *  A day with both parts comes as its bill's row, so the money, the payments
- *  and the account are dropped here, before the row, its sheet or the CSV. */
-function rewardAlone(row: MonitorRow): MonitorRow {
-  return { ...row, payload: { status: "reward", ticket_status: null, reward: row.payload.reward }, links: [], account: null };
-}
+export type MonitorFilter = { id: string | null; customer: string | null; period?: MonitorPeriod | null };
 
 /** business-place-monitor-list: one kind's rows, newest first, 50 a page.
  *  `noAnalytics`: the Export's reads, which have no use for the figures. */
 export async function listMonitor(placeId: string, kind: MonitorKind, filter: MonitorFilter, before?: MonitorCursor, noAnalytics = false): Promise<MonitorPageData> {
   try {
-    const page = await callBusiness(
+    return await callBusiness(
       "business-place-monitor-list",
       {
         place_id: placeId,
@@ -188,21 +165,12 @@ export async function listMonitor(placeId: string, kind: MonitorKind, filter: Mo
         ...(filter.period ? { period: filter.period } : {}),
         ...(before ? { before } : {}),
         ...(noAnalytics ? { no_analytics: true } : {}),
-        // MESITA-7750: a visit's reward part; reward visits alone where the
-        // page shows no bills.
-        ...(filter.rewards ? { rewards: true } : {}),
-        ...(filter.rewards === "only" ? { part: "reward" } : filter.rewards && filter.part ? { part: filter.part } : {}),
         // MESITA-7726: this app knows Special vouchers; the server names each
         // voucher row's kind only while the Special gate is on.
         special: true,
       },
       monitorPage,
     );
-    // Rewards went off since the page asked: what came back is bills, which a
-    // page with no money must not show.
-    if (filter.rewards !== "only") return page;
-    if (!page.rewards) throw new CurrencyMissing();
-    return { ...page, rows: page.rows.map(rewardAlone), analytics: undefined, accounts: undefined };
   } catch (e) {
     if (e instanceof EdgeError && e.code === "unreadable_answer") throw new CurrencyMissing();
     throw e;

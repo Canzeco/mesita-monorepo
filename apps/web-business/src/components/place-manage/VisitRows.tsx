@@ -1,6 +1,6 @@
 "use client";
 
-// Visits (MESITA-4732). Since MESITA-6549 the Monitor pattern's one table:
+// Bills (MESITA-4732; its page read Visits until MESITA-7750). Since MESITA-6549 the Monitor pattern's one table:
 // Guest · When · Bill (Cash · Credit) · Tip · Total · ID · Status, title and
 // count on top, "Showing N of M" and Older at the bottom. A row still opens as
 // a row (MESITA-4732): a click opens its
@@ -15,11 +15,9 @@ import { listMonitor } from "@/lib/api/monitor";
 import {
   cancelReason,
   collectedCents,
-  isRewardOnly,
   isSplit,
   money,
   payloadNumber,
-  rewardText,
   rowStatus,
   rowTicket,
   shortId,
@@ -41,7 +39,7 @@ import { GuestCell } from "./GuestCell";
 import { rowActions } from "./MonitorRowModal";
 import { serverTotal } from "./MonitorList";
 import { MonitorTable } from "./MonitorTable";
-import { visitColumns } from "@/lib/monitor-columns";
+import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
 import { VisitBadge } from "./VoucherBadge";
 import { AccountLines, RowModal, useOpenRow } from "./RowModal";
 import { VisitBreakdown } from "./VisitBreakdown";
@@ -55,7 +53,6 @@ import type { TFunction } from "i18next";
 /** The closed row's total: the bill plus the tip, or the shares' sum on a
  *  split bill; nothing yet while the bill is not in. */
 function total(row: MonitorRow, t: TFunction): string {
-  if (isRewardOnly(row)) return rewardText(row, t) ?? "—";
   if (isSplit(row)) return money(payloadNumber(row, "shares_total_cents"), row.currency);
   // Cancelled (MESITA-5275): the bill it was for, said as nothing collected.
   if (cancelReason(row)) return row.payload.bill_cents == null ? t("monitor.noBill") : money(collectedCents(row), row.currency);
@@ -81,7 +78,7 @@ function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row:
       big={total(row, t)}
       strike={why !== null}
       actions={rowActions(placeId, "visits", row)}
-      id={`Visit ${shortId(row.id)}`}
+      id={`Bill ${shortId(row.id)}`}
       onClose={onClose}
     >
       <VisitBreakdown row={row} t={t} />
@@ -134,7 +131,7 @@ export function VisitRows({
   const total = knownTotal(serverTotal("visits", page), page.rows.length, Boolean(page.next));
   return (
     <div className="flex min-w-0 flex-col">
-      <TableHead title={t("common.label.visits")} total={total} />
+      <TableHead title={t("common.label.bills")} total={total} />
       {filtered ? (
         <FilterBanner
           text={filter.id ? t("monitor.showingId.visits", { id: shortId(filter.id) }) : t("monitor.showingGuest.visits", { guest })}
@@ -142,7 +139,7 @@ export function VisitRows({
         />
       ) : null}
       {page.rows.length === 0 ? (
-        <MonitorEmpty text={filtered ? t("monitor.emptyFiltered") : t(filter.part === "reward" ? "monitor.visitPart.emptyReward" : filter.part === "bill" ? "monitor.visitPart.emptyBill" : "monitor.empty.visits")} />
+        <MonitorEmpty text={filtered ? t("monitor.emptyFiltered") : t("monitor.empty.visits")} />
       ) : (
         <MonitorTable
           rows={page.rows}
@@ -150,7 +147,7 @@ export function VisitRows({
           rowId={(row) => row.id}
           guestLabel="Guest"
           guest={(row, sub) => <GuestCell row={row} sub={sub} />}
-          columns={withAccount(visitColumns(filter.rewards), page.accounts)}
+          columns={withAccount(MONITOR_COLUMNS.visits, page.accounts)}
           timezone={page.timezone}
           onOpen={(row) => modal.open(row.id)}
           fresh={(row) => fresh.has(row.id)}
