@@ -1,6 +1,6 @@
 # Gone for good
 
-Apps and sites Mesita deleted on purpose. None of them is to be rebuilt. Each keeps one dated line so nobody mistakes an old reference for a missing piece. The apps that exist today are the folders under `apps/`: `mobile`, `web-admin`, `web-business`, `web-landing` and `web-service`.
+Apps and sites Mesita deleted on purpose. None of them is to be rebuilt. Each keeps one dated line so nobody mistakes an old reference for a missing piece. The apps that exist today are the folders under `apps/`: `mobile`, `web-admin`, `web-business`, `web-landing`, `web-service` and `web-rewards`.
 
 - **web-consumer**, the web guest app at consumer.mesita.ai: deleted 2026-12-07. `apps/mobile` is the guest app; the browse-only guest web lives inside `apps/web-landing` ([Guest web](../guest-web/overview.md)).
 - **partners.mesita.ai**, the partners site: gone with web-consumer, 2026-12-07. Referrals, closed today, live in the phone app's Me and on the guest web's `/referrals` page ([Referrals](../referrals/README.md)).

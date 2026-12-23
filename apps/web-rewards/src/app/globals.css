@@ -1,0 +1,756 @@
+/* DESIGN-SYSTEM:START (generated from assets/design-system/tokens.json — do not hand-edit; run: deno task sync-design) */
+:root {
+  --ds-page: #f2f2f2;
+  --ds-paper: #ffffff;
+  --ds-fill: #efefef;
+  --ds-fill-strong: #e5e5e5;
+  --ds-separator: #e6e6e6;
+  --ds-border: #dbdbdb;
+  --ds-ink: #1a0708;
+  --ds-muted: #5d5d5d;
+  --ds-faint: #8a8a8a;
+  --ds-on-dark: #ffffff;
+  --ds-on-dark-muted: rgba(255, 255, 255, 0.72);
+  --ds-pink-50: #fef2f4;
+  --ds-pink-100: #fee4e9;
+  --ds-pink-200: #ffccd6;
+  --ds-pink-500: #fb2b7b;
+  --ds-pink-600: #e10069;
+  --ds-pink-700: #bb0056;
+  --ds-pink-950: #47071f;
+  --ds-tint: var(--ds-pink-500);
+  --ds-on-tint: var(--ds-ink);
+  --ds-tint-text: var(--ds-pink-600);
+  --ds-tint-soft: var(--ds-pink-50);
+  --ds-tint-soft-text: var(--ds-pink-700);
+  --ds-buy-credits: #00d66f;
+  --ds-on-buy-credits: #0a0a0a;
+  --ds-buy-credits-wash: #bdefd2;
+  --ds-buy-credits-ink: #0f4d2c;
+  --ds-special-credits: #e9c46a;
+  --ds-on-special-credits: #0a0a0a;
+  --ds-special-credits-wash: #f6e7bf;
+  --ds-special-credits-ink: #5c4407;
+  --ds-bid-credits: #2563eb;
+  --ds-on-bid-credits: #ffffff;
+  --ds-bid-credits-wash: #c7dbff;
+  --ds-bid-credits-ink: #1e3a8a;
+  --ds-gift-credits-wash: #e2d4fb;
+  --ds-gift-credits-ink: #43217a;
+  --ds-status-green: #dcfce7;
+  --ds-status-green-ink: #016630;
+  --ds-status-amber: #fef3c6;
+  --ds-status-amber-ink: #7b3306;
+  --ds-status-blue: #dbeafe;
+  --ds-status-blue-ink: #193cb8;
+  --ds-status-grey: var(--ds-fill);
+  --ds-status-grey-ink: var(--ds-muted);
+  --ds-status-red: #ffe2e2;
+  --ds-status-red-ink: #9f0712;
+  --ds-danger: #e31418;
+  --ds-positive: #00813a;
+  --ds-star: #fabc00;
+  --ds-premier-gold: #e9c46a;
+  --ds-premier-ink: #141414;
+  --ds-bar: rgba(255, 255, 255, 0.92);
+  --ds-dim: rgba(0, 0, 0, 0.4);
+  --ds-scrim: rgba(0, 0, 0, 0.55);
+  --ds-switch-off: #e5e5e5;
+  --ds-map-land: #f8f8f7;
+  --ds-map-water: #b9dcf5;
+  --ds-map-water-label: #5d87a8;
+  --ds-map-poi: #f1f1ef;
+  --ds-map-park: #cdeec4;
+  --ds-map-cover: #e2f2da;
+  --ds-map-road: var(--ds-paper);
+  --ds-map-road-edge: #e4e4e2;
+  --ds-map-highway-edge: #d9d9d6;
+  --ds-map-label: #9a9a9a;
+  --ds-map-area-label: #7a7a7a;
+  --ds-map-pin: var(--ds-ink);
+  --ds-map-pin-offer: var(--ds-gift-credits-ink);
+  --ds-map-pin-selected: var(--ds-tint);
+  --ds-map-pin-label-off: var(--ds-muted);
+  --ds-map-you: var(--ds-bid-credits);
+  --ds-mark-apple: #000000;
+  --ds-mark-google-blue: #4285f4;
+  --ds-mark-google-red: #ea4335;
+  --ds-mark-google-yellow: #fbbc05;
+  --ds-mark-google-green: #34a853;
+  --ds-mark-google-maps: #1a73e8;
+  --ds-mark-google-calendar-blue: #1967d2;
+  --ds-mark-google-calendar-green: #188038;
+  --ds-mark-outlook: #0078d4;
+  --ds-mark-outlook-blue: #28a8ea;
+  --ds-mark-outlook-sky: #50d9ff;
+  --ds-mark-outlook-deep: #0364b8;
+  --ds-mark-outlook-night: #14447d;
+  --ds-mark-visa: #1434cb;
+  --ds-mark-mastercard-red: #eb001b;
+  --ds-mark-mastercard-yellow: #f79e1b;
+  --ds-mark-mastercard-orange: #ff5f00;
+  --ds-mark-amex: #006fcf;
+  --ds-mark-stripe: #635bff;
+  --ds-mark-instagram: #e4405f;
+  --ds-mark-instagram-yellow: #feda75;
+  --ds-mark-instagram-orange: #fa7e1e;
+  --ds-mark-instagram-pink: #d62976;
+  --ds-mark-instagram-purple: #962fbf;
+  --ds-mark-instagram-blue: #4f5bd5;
+  --ds-mark-facebook: #0866ff;
+  --ds-mark-whatsapp: #25d366;
+  --ds-mark-messages: #34c759;
+  --ds-mark-uber-eats: #06c167;
+  --ds-mark-opentable: #da3743;
+  --ds-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  --ds-font-wordmark: Outfit, system-ui, sans-serif;
+  --ds-text-large-title: 34px;
+  --ds-text-large-title--line-height: 41px;
+  --ds-text-large-title--font-weight: 700;
+  --ds-text-large-title--letter-spacing: -0.4px;
+  --ds-text-title-1: 28px;
+  --ds-text-title-1--line-height: 34px;
+  --ds-text-title-1--font-weight: 700;
+  --ds-text-title-1--letter-spacing: -0.3px;
+  --ds-text-title-2: 22px;
+  --ds-text-title-2--line-height: 28px;
+  --ds-text-title-2--font-weight: 700;
+  --ds-text-title-2--letter-spacing: -0.2px;
+  --ds-text-title-3: 20px;
+  --ds-text-title-3--line-height: 25px;
+  --ds-text-title-3--font-weight: 600;
+  --ds-text-headline: 17px;
+  --ds-text-headline--line-height: 22px;
+  --ds-text-headline--font-weight: 600;
+  --ds-text-body: 17px;
+  --ds-text-body--line-height: 22px;
+  --ds-text-body--font-weight: 400;
+  --ds-text-callout: 16px;
+  --ds-text-callout--line-height: 21px;
+  --ds-text-callout--font-weight: 400;
+  --ds-text-subhead: 15px;
+  --ds-text-subhead--line-height: 20px;
+  --ds-text-subhead--font-weight: 400;
+  --ds-text-footnote: 13px;
+  --ds-text-footnote--line-height: 18px;
+  --ds-text-footnote--font-weight: 400;
+  --ds-text-caption-1: 12px;
+  --ds-text-caption-1--line-height: 16px;
+  --ds-text-caption-1--font-weight: 400;
+  --ds-text-caption-2: 11px;
+  --ds-text-caption-2--line-height: 13px;
+  --ds-text-caption-2--font-weight: 400;
+  --ds-text-eyebrow: 13px;
+  --ds-text-eyebrow--line-height: 18px;
+  --ds-text-eyebrow--font-weight: 600;
+  --ds-text-eyebrow--letter-spacing: 0.02em;
+  --ds-text-money-huge: 56px;
+  --ds-text-money-huge--line-height: 60px;
+  --ds-text-money-huge--font-weight: 700;
+  --ds-text-money-huge--letter-spacing: -1.5px;
+  --ds-text-money-large: 44px;
+  --ds-text-money-large--line-height: 48px;
+  --ds-text-money-large--font-weight: 700;
+  --ds-text-money-large--letter-spacing: -1px;
+  --ds-text-money-title: 28px;
+  --ds-text-money-title--line-height: 34px;
+  --ds-text-money-title--font-weight: 700;
+  --ds-text-money-title--letter-spacing: -0.3px;
+  --ds-text-money-line: 17px;
+  --ds-text-money-line--line-height: 22px;
+  --ds-text-money-line--font-weight: 600;
+  --ds-text-wordmark: 30px;
+  --ds-text-wordmark--line-height: 30px;
+  --ds-text-wordmark--font-weight: 700;
+  --ds-text-wordmark--letter-spacing: -0.9px;
+  --ds-space-xs: 4px;
+  --ds-space-sm: 8px;
+  --ds-space-md: 12px;
+  --ds-space-lg: 16px;
+  --ds-space-xl: 20px;
+  --ds-space-2xl: 24px;
+  --ds-space-3xl: 32px;
+  --ds-size-row: 44px;
+  --ds-size-button: 50px;
+  --ds-size-button-small: 30px;
+  --ds-radius-xs: 6px;
+  --ds-radius-sm: 8px;
+  --ds-radius-md: 12px;
+  --ds-radius-lg: 16px;
+  --ds-radius-xl: 22px;
+  --ds-radius-full: 9999px;
+  --ds-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.06);
+  --ds-shadow-float: 0 2px 8px rgba(0, 0, 0, 0.12), 0 12px 32px rgba(0, 0, 0, 0.12);
+  --ds-shadow-segment: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --ds-opacity-disabled: 0.4;
+  --ds-opacity-pressed: 0.7;
+}
+@theme inline {
+  --color-ds-page: var(--ds-page);
+  --color-ds-paper: var(--ds-paper);
+  --color-ds-fill: var(--ds-fill);
+  --color-ds-fill-strong: var(--ds-fill-strong);
+  --color-ds-separator: var(--ds-separator);
+  --color-ds-border: var(--ds-border);
+  --color-ds-ink: var(--ds-ink);
+  --color-ds-muted: var(--ds-muted);
+  --color-ds-faint: var(--ds-faint);
+  --color-ds-on-dark: var(--ds-on-dark);
+  --color-ds-on-dark-muted: var(--ds-on-dark-muted);
+  --color-ds-pink-50: var(--ds-pink-50);
+  --color-ds-pink-100: var(--ds-pink-100);
+  --color-ds-pink-200: var(--ds-pink-200);
+  --color-ds-pink-500: var(--ds-pink-500);
+  --color-ds-pink-600: var(--ds-pink-600);
+  --color-ds-pink-700: var(--ds-pink-700);
+  --color-ds-pink-950: var(--ds-pink-950);
+  --color-ds-tint: var(--ds-tint);
+  --color-ds-on-tint: var(--ds-on-tint);
+  --color-ds-tint-text: var(--ds-tint-text);
+  --color-ds-tint-soft: var(--ds-tint-soft);
+  --color-ds-tint-soft-text: var(--ds-tint-soft-text);
+  --color-ds-buy-credits: var(--ds-buy-credits);
+  --color-ds-on-buy-credits: var(--ds-on-buy-credits);
+  --color-ds-buy-credits-wash: var(--ds-buy-credits-wash);
+  --color-ds-buy-credits-ink: var(--ds-buy-credits-ink);
+  --color-ds-special-credits: var(--ds-special-credits);
+  --color-ds-on-special-credits: var(--ds-on-special-credits);
+  --color-ds-special-credits-wash: var(--ds-special-credits-wash);
+  --color-ds-special-credits-ink: var(--ds-special-credits-ink);
+  --color-ds-bid-credits: var(--ds-bid-credits);
+  --color-ds-on-bid-credits: var(--ds-on-bid-credits);
+  --color-ds-bid-credits-wash: var(--ds-bid-credits-wash);
+  --color-ds-bid-credits-ink: var(--ds-bid-credits-ink);
+  --color-ds-gift-credits-wash: var(--ds-gift-credits-wash);
+  --color-ds-gift-credits-ink: var(--ds-gift-credits-ink);
+  --color-ds-status-green: var(--ds-status-green);
+  --color-ds-status-green-ink: var(--ds-status-green-ink);
+  --color-ds-status-amber: var(--ds-status-amber);
+  --color-ds-status-amber-ink: var(--ds-status-amber-ink);
+  --color-ds-status-blue: var(--ds-status-blue);
+  --color-ds-status-blue-ink: var(--ds-status-blue-ink);
+  --color-ds-status-grey: var(--ds-status-grey);
+  --color-ds-status-grey-ink: var(--ds-status-grey-ink);
+  --color-ds-status-red: var(--ds-status-red);
+  --color-ds-status-red-ink: var(--ds-status-red-ink);
+  --color-ds-danger: var(--ds-danger);
+  --color-ds-positive: var(--ds-positive);
+  --color-ds-star: var(--ds-star);
+  --color-ds-premier-gold: var(--ds-premier-gold);
+  --color-ds-premier-ink: var(--ds-premier-ink);
+  --color-ds-bar: var(--ds-bar);
+  --color-ds-dim: var(--ds-dim);
+  --color-ds-scrim: var(--ds-scrim);
+  --color-ds-switch-off: var(--ds-switch-off);
+  --color-ds-map-land: var(--ds-map-land);
+  --color-ds-map-water: var(--ds-map-water);
+  --color-ds-map-water-label: var(--ds-map-water-label);
+  --color-ds-map-poi: var(--ds-map-poi);
+  --color-ds-map-park: var(--ds-map-park);
+  --color-ds-map-cover: var(--ds-map-cover);
+  --color-ds-map-road: var(--ds-map-road);
+  --color-ds-map-road-edge: var(--ds-map-road-edge);
+  --color-ds-map-highway-edge: var(--ds-map-highway-edge);
+  --color-ds-map-label: var(--ds-map-label);
+  --color-ds-map-area-label: var(--ds-map-area-label);
+  --color-ds-map-pin: var(--ds-map-pin);
+  --color-ds-map-pin-offer: var(--ds-map-pin-offer);
+  --color-ds-map-pin-selected: var(--ds-map-pin-selected);
+  --color-ds-map-pin-label-off: var(--ds-map-pin-label-off);
+  --color-ds-map-you: var(--ds-map-you);
+  --color-ds-mark-apple: var(--ds-mark-apple);
+  --color-ds-mark-google-blue: var(--ds-mark-google-blue);
+  --color-ds-mark-google-red: var(--ds-mark-google-red);
+  --color-ds-mark-google-yellow: var(--ds-mark-google-yellow);
+  --color-ds-mark-google-green: var(--ds-mark-google-green);
+  --color-ds-mark-google-maps: var(--ds-mark-google-maps);
+  --color-ds-mark-google-calendar-blue: var(--ds-mark-google-calendar-blue);
+  --color-ds-mark-google-calendar-green: var(--ds-mark-google-calendar-green);
+  --color-ds-mark-outlook: var(--ds-mark-outlook);
+  --color-ds-mark-outlook-blue: var(--ds-mark-outlook-blue);
+  --color-ds-mark-outlook-sky: var(--ds-mark-outlook-sky);
+  --color-ds-mark-outlook-deep: var(--ds-mark-outlook-deep);
+  --color-ds-mark-outlook-night: var(--ds-mark-outlook-night);
+  --color-ds-mark-visa: var(--ds-mark-visa);
+  --color-ds-mark-mastercard-red: var(--ds-mark-mastercard-red);
+  --color-ds-mark-mastercard-yellow: var(--ds-mark-mastercard-yellow);
+  --color-ds-mark-mastercard-orange: var(--ds-mark-mastercard-orange);
+  --color-ds-mark-amex: var(--ds-mark-amex);
+  --color-ds-mark-stripe: var(--ds-mark-stripe);
+  --color-ds-mark-instagram: var(--ds-mark-instagram);
+  --color-ds-mark-instagram-yellow: var(--ds-mark-instagram-yellow);
+  --color-ds-mark-instagram-orange: var(--ds-mark-instagram-orange);
+  --color-ds-mark-instagram-pink: var(--ds-mark-instagram-pink);
+  --color-ds-mark-instagram-purple: var(--ds-mark-instagram-purple);
+  --color-ds-mark-instagram-blue: var(--ds-mark-instagram-blue);
+  --color-ds-mark-facebook: var(--ds-mark-facebook);
+  --color-ds-mark-whatsapp: var(--ds-mark-whatsapp);
+  --color-ds-mark-messages: var(--ds-mark-messages);
+  --color-ds-mark-uber-eats: var(--ds-mark-uber-eats);
+  --color-ds-mark-opentable: var(--ds-mark-opentable);
+  --text-ds-large-title: var(--ds-text-large-title);
+  --text-ds-large-title--line-height: var(--ds-text-large-title--line-height);
+  --text-ds-large-title--letter-spacing: var(--ds-text-large-title--letter-spacing);
+  --text-ds-title-1: var(--ds-text-title-1);
+  --text-ds-title-1--line-height: var(--ds-text-title-1--line-height);
+  --text-ds-title-1--letter-spacing: var(--ds-text-title-1--letter-spacing);
+  --text-ds-title-2: var(--ds-text-title-2);
+  --text-ds-title-2--line-height: var(--ds-text-title-2--line-height);
+  --text-ds-title-2--letter-spacing: var(--ds-text-title-2--letter-spacing);
+  --text-ds-title-3: var(--ds-text-title-3);
+  --text-ds-title-3--line-height: var(--ds-text-title-3--line-height);
+  --text-ds-headline: var(--ds-text-headline);
+  --text-ds-headline--line-height: var(--ds-text-headline--line-height);
+  --text-ds-body: var(--ds-text-body);
+  --text-ds-body--line-height: var(--ds-text-body--line-height);
+  --text-ds-callout: var(--ds-text-callout);
+  --text-ds-callout--line-height: var(--ds-text-callout--line-height);
+  --text-ds-subhead: var(--ds-text-subhead);
+  --text-ds-subhead--line-height: var(--ds-text-subhead--line-height);
+  --text-ds-footnote: var(--ds-text-footnote);
+  --text-ds-footnote--line-height: var(--ds-text-footnote--line-height);
+  --text-ds-caption-1: var(--ds-text-caption-1);
+  --text-ds-caption-1--line-height: var(--ds-text-caption-1--line-height);
+  --text-ds-caption-2: var(--ds-text-caption-2);
+  --text-ds-caption-2--line-height: var(--ds-text-caption-2--line-height);
+  --text-ds-eyebrow: var(--ds-text-eyebrow);
+  --text-ds-eyebrow--line-height: var(--ds-text-eyebrow--line-height);
+  --text-ds-eyebrow--letter-spacing: var(--ds-text-eyebrow--letter-spacing);
+  --text-ds-money-huge: var(--ds-text-money-huge);
+  --text-ds-money-huge--line-height: var(--ds-text-money-huge--line-height);
+  --text-ds-money-huge--letter-spacing: var(--ds-text-money-huge--letter-spacing);
+  --text-ds-money-large: var(--ds-text-money-large);
+  --text-ds-money-large--line-height: var(--ds-text-money-large--line-height);
+  --text-ds-money-large--letter-spacing: var(--ds-text-money-large--letter-spacing);
+  --text-ds-money-title: var(--ds-text-money-title);
+  --text-ds-money-title--line-height: var(--ds-text-money-title--line-height);
+  --text-ds-money-title--letter-spacing: var(--ds-text-money-title--letter-spacing);
+  --text-ds-money-line: var(--ds-text-money-line);
+  --text-ds-money-line--line-height: var(--ds-text-money-line--line-height);
+  --text-ds-wordmark: var(--ds-text-wordmark);
+  --text-ds-wordmark--line-height: var(--ds-text-wordmark--line-height);
+  --text-ds-wordmark--letter-spacing: var(--ds-text-wordmark--letter-spacing);
+  --spacing-ds-xs: var(--ds-space-xs);
+  --spacing-ds-sm: var(--ds-space-sm);
+  --spacing-ds-md: var(--ds-space-md);
+  --spacing-ds-lg: var(--ds-space-lg);
+  --spacing-ds-xl: var(--ds-space-xl);
+  --spacing-ds-2xl: var(--ds-space-2xl);
+  --spacing-ds-3xl: var(--ds-space-3xl);
+  --spacing-ds-size-row: var(--ds-size-row);
+  --spacing-ds-size-button: var(--ds-size-button);
+  --spacing-ds-size-button-small: var(--ds-size-button-small);
+  --radius-ds-xs: var(--ds-radius-xs);
+  --radius-ds-sm: var(--ds-radius-sm);
+  --radius-ds-md: var(--ds-radius-md);
+  --radius-ds-lg: var(--ds-radius-lg);
+  --radius-ds-xl: var(--ds-radius-xl);
+  --radius-ds-full: var(--ds-radius-full);
+  --shadow-ds-card: var(--ds-shadow-card);
+  --shadow-ds-float: var(--ds-shadow-float);
+  --shadow-ds-segment: var(--ds-shadow-segment);
+  --opacity-ds-disabled: var(--ds-opacity-disabled);
+  --opacity-ds-pressed: var(--ds-opacity-pressed);
+}
+/* DESIGN-SYSTEM:END */
+
+/* The Mesita brand's custom properties. The page reads the design system's
+   --ds-* block above instead (MESITA-7531, 7628, 7632). */
+:root {
+  /* BRAND-TOKENS:START (generated — do not hand-edit; run: deno task sync-brand) */
+  /* --- Mesita brand · generated from assets/brand/brand.json --- */
+  --brand-pink-50: oklch(0.971 0.014 5); /* #fef2f4 · 1.09:1 on white */
+  --brand-pink-100: oklch(0.941 0.03 5); /* #fee4e9 · 1.2:1 on white */
+  --brand-pink-200: oklch(0.892 0.059 5); /* #ffccd6 · 1.41:1 on white */
+  --brand-pink-300: oklch(0.823 0.104 5); /* #ffa9bc · 1.8:1 on white */
+  --brand-pink-400: oklch(0.74 0.167 5); /* #ff789d · 2.49:1 on white */
+  --brand-pink-500: oklch(0.65 0.24 5); /* #fb2b7b · 3.66:1 on white */
+  --brand-pink-600: oklch(0.585 0.235 5); /* #e10069 · 4.77:1 on white */
+  --brand-pink-700: oklch(0.51 0.205 5); /* #bb0056 · 6.47:1 on white */
+  --brand-pink-800: oklch(0.43 0.17 5); /* #940543 · 8.89:1 on white */
+  --brand-pink-900: oklch(0.36 0.135 5); /* #710b34 · 11.67:1 on white */
+  --brand-pink-950: oklch(0.265 0.095 5); /* #47071f · 15.93:1 on white */
+
+  /* THE Mesita pink. Logo fill, primary buttons, active states. */
+  --brand-pink: var(--brand-pink-500);
+  /* Pink text at body size on white — clears AA (4.77:1). --brand-pink does NOT (3.66:1). */
+  --brand-pink-text: var(--brand-pink-600);
+  /* Pressed states, pink on tinted surfaces. */
+  --brand-pink-deep: var(--brand-pink-700);
+
+  /* ACTION COLOURS: one per thing a person does. Never a status, never
+     an error. The ratio is the words on the fill, measured. */
+  /* Money that works for the guest: buying credits ahead and the bonus that comes with them. The Buy Credits tile, its modal, its button on a place row and the offer boxes that sell credits. Ink words on it, never white. (10.23:1) */
+  --action-buy-credits: #00d66f;
+  --action-buy-credits-foreground: #0a0a0a;
+  /* Paying at the table: the bill of a visit that is happening now. The Pay Bill tile, its modal and the Pay button on a place row: black with white words, and a white circle behind the QR on the tile (MESITA-6548; sky blue before). (19.8:1) */
+  --action-pay-bill: #0a0a0a;
+  --action-pay-bill-foreground: #ffffff;
+  /* Bidding for credits: a guest names an amount and the places that want it answer with a bonus. The Bid Credits tile, Send bid, the live bid's card and the Pick places pins. White words on it. Yellow is Premier's, red is Reserve's. (5.17:1) */
+  --action-bid-credits: #2563eb;
+  --action-bid-credits-foreground: #ffffff;
+  /* Booking a table for later. The Reserve button and the reservation pickers. White words on it. Never an error: that is each app's --destructive. (4.56:1) */
+  --action-reserve: #da3743;
+  --action-reserve-foreground: #ffffff;
+  /* The owner's side: the main action of a Mesita Business page. The primary buttons of Mesita Business (Save, Continue, sign in) and its ON switches. Its page-ground colour for the words on it. (18.21:1) */
+  --action-business: oklch(0.16 0.035 15);
+  --action-business-foreground: oklch(0.978 0.005 15);
+
+  /* STATUS COLOURS: one per colour name of the ticket status catalog. A
+     soft fill and the words on it; the ratio is measured. Never a button. */
+  /* It worked: the ticket reached the result the person wanted. The status box of Confirmed, Completed and Received. (6.49:1) */
+  --status-green: oklch(0.962 0.044 156.743);
+  --status-green-foreground: oklch(0.448 0.119 151.328);
+  /* Waiting on someone: nothing is final yet. The status box of Pending, In progress, Processing and Sent. (8.13:1) */
+  --status-amber: oklch(0.962 0.059 95.617);
+  --status-amber-foreground: oklch(0.414 0.112 45.904);
+  /* Under way: Mesita is working on it and the person has nothing to do. The status box of Calling and of Paid, bonus pending. (7.23:1) */
+  --status-blue: oklch(0.932 0.032 255.585);
+  --status-blue-foreground: oklch(0.424 0.199 265.638);
+  /* Over, with nothing lost: nothing more happens. The status box of Cancelled and Expired reservations, Refunded and Taken back. (5.73:1) */
+  --status-grey: oklch(0.952 0 0);
+  --status-grey-foreground: oklch(0.48 0 0);
+  /* It did not go through, or it is in question. The status box of Declined, Failed, Disputed and a Cancelled visit. Never the Reserve button: that is the action colour reserve. (6.85:1) */
+  --status-red: oklch(0.936 0.032 17.717);
+  --status-red-foreground: oklch(0.444 0.177 26.899);
+
+  /* Both endpoints were outside sRGB and silently clipped by the browser,
+     so the ramp rendered differently per display. Snapped to the in-gamut
+     chroma ceiling at each lightness. */
+  --gradient-pink: linear-gradient(
+    135deg,
+    oklch(0.72 0.199 355),
+    oklch(0.6 0.241 5)
+  );
+
+  /* Three-stop brand wash for full-bleed panels and tiles (auth panes, 404, badges).
+     Renamed from --gradient-peacock (a pre-pivot bird name on a pink
+     gradient); its first stop was also clipping out of sRGB. */
+  --gradient-brand: linear-gradient(
+    135deg,
+    oklch(0.68 0.221 5),
+    oklch(0.62 0.24 0) 50%,
+    oklch(0.65 0.22 355)
+  );
+
+  /* TYPE: one scale (size, then line height, in rem at a 16px root) and
+     this app's weights. The families are loaded in layout.tsx. */
+  --type-size-meta: 0.625rem; /* 10px · Dense meta: the floor. Nothing is smaller. */
+  --type-line-meta: 0.875rem; /* 14px */
+  --type-size-label: 0.6875rem; /* 11px · Group labels and dense chips. */
+  --type-line-label: 0.9625rem; /* 15.4px */
+  --type-size-eyebrow: 0.75rem; /* 12px · The uppercase line above a title; its weight and tracking are the role's. */
+  --type-line-eyebrow: 0.975rem; /* 15.6px */
+  --type-size-body: 0.8125rem; /* 13px · Help text and field labels in a dense screen. */
+  --type-line-body: 1.21875rem; /* 19.5px */
+  --type-size-xs: 0.75rem; /* 12px · Captions, status boxes, small buttons. */
+  --type-line-xs: 1rem; /* 16px */
+  --type-size-sm: 0.875rem; /* 14px · Row text and console body. */
+  --type-line-sm: 1.25rem; /* 20px */
+  --type-size-base: 1rem; /* 16px · Body text; the floor of a form control. */
+  --type-line-base: 1.5rem; /* 24px */
+  --type-size-lg: 1.125rem; /* 18px · Section headings. */
+  --type-line-lg: 1.75rem; /* 28px */
+  --type-size-xl: 1.25rem; /* 20px · Sub-titles. */
+  --type-line-xl: 1.75rem; /* 28px */
+  --type-size-2xl: 1.5rem; /* 24px · Screen and page titles. */
+  --type-line-2xl: 2rem; /* 32px */
+  --type-size-3xl: 1.875rem; /* 30px · Large titles; the written wordmark. */
+  --type-line-3xl: 2.25rem; /* 36px */
+  --type-size-4xl: 2.25rem; /* 36px · Section titles of the landing. */
+  --type-line-4xl: 2.5rem; /* 40px */
+  --type-size-5xl: 3rem; /* 48px · Hero figures and the landing hero on a phone. */
+  --type-line-5xl: 3rem; /* 48px */
+  --type-weight-normal: 400; /* Running text. */
+  --type-weight-semibold: 600; /* Names, titles and buttons. */
+  --type-weight-bold: 700; /* A figure that leads (money, a bonus), and the written wordmark. */
+  --type-tracking-display: -0.015em;
+  --type-tracking-wordmark: -0.03em;
+  /* BRAND-TOKENS:END */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  /* The system's sans: San Francisco on Apple devices, the bundled Inter
+     (layout.tsx, --font-body) everywhere else. */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-body, Inter), var(--ds-font-sans);
+  font-size: var(--ds-text-body);
+  line-height: var(--ds-text-body--line-height);
+  text-align: center;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-size: var(--ds-text-title-2);
+  line-height: var(--ds-text-title-2--line-height);
+  font-weight: var(--ds-text-title-2--font-weight);
+  letter-spacing: var(--ds-text-title-2--letter-spacing);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+h1:focus,
+h2:focus,
+[role="status"]:focus,
+[role="alert"]:focus {
+  outline: none;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+form {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ds-tint-text);
+  outline-offset: 2px;
+}
+
+/* One column, 420 at most, the same on a phone and on a desk. */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-md);
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: var(--ds-space-lg) var(--ds-space-lg) var(--ds-space-md);
+}
+
+/* The drawn card's own shape, so the place's photo gives way to it in the same
+   box and nothing moves. */
+/* `height: auto`: the img's own height attribute would win over the shape. */
+.picture {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1125 / 432;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-fill);
+  object-fit: cover;
+  object-position: 50% 38%;
+  display: block;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-xs);
+  width: 100%;
+}
+
+.reward {
+  overflow-wrap: anywhere;
+}
+
+.soft {
+  color: var(--ds-muted);
+}
+
+.sub {
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
+}
+
+.foot {
+  font-size: var(--ds-text-footnote);
+  line-height: var(--ds-text-footnote--line-height);
+  color: var(--ds-muted);
+}
+
+.strong {
+  font-weight: 600;
+}
+
+/* The one thing that just happened. Announced and focused, never green. */
+.news {
+  width: 100%;
+  padding: var(--ds-space-md) var(--ds-space-lg);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-tint-soft);
+  color: var(--ds-tint-soft-text);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.news.plain {
+  background: var(--ds-fill);
+  color: var(--ds-ink);
+  font-weight: 400;
+}
+
+.qr {
+  padding: var(--ds-space-md);
+  border: 1px solid var(--ds-separator);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-paper);
+  line-height: 0;
+}
+
+.qr svg {
+  width: 200px;
+  height: 200px;
+}
+
+.wide {
+  width: 100%;
+}
+
+/* Buttons: 50px capsules. The one main action is the pink one, in ink words. */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-sm);
+  width: 100%;
+  min-height: var(--ds-size-button);
+  padding: var(--ds-space-md) var(--ds-space-xl);
+  border: 0;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-tint);
+  color: var(--ds-on-tint);
+  font-size: var(--ds-text-headline);
+  line-height: var(--ds-text-headline--line-height);
+  font-weight: var(--ds-text-headline--font-weight);
+}
+
+.go.second {
+  background: var(--ds-fill);
+  color: var(--ds-ink);
+}
+
+.go:active {
+  opacity: var(--ds-opacity-pressed);
+}
+
+.go:disabled {
+  opacity: var(--ds-opacity-disabled);
+}
+
+.text {
+  min-height: var(--ds-size-row);
+  padding: 0 var(--ds-space-md);
+  border: 0;
+  background: transparent;
+  color: var(--ds-muted);
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.text:disabled {
+  text-decoration: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--ds-space-md);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-md);
+  width: 100%;
+}
+
+/* The system's Field: a 13px semibold muted label over a 48px box, 17px text
+   so a phone never zooms. */
+.field {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: var(--ds-text-footnote);
+  line-height: var(--ds-text-footnote--line-height);
+  font-weight: 600;
+  color: var(--ds-muted);
+}
+
+.field input,
+.field select {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: var(--ds-space-xs);
+  padding: 0 var(--ds-space-lg);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  font: inherit;
+  font-size: var(--ds-text-body);
+  font-weight: 400;
+}
+
+.field select {
+  appearance: none;
+  padding-right: var(--ds-space-3xl);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ds-muted) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--ds-muted) 50%);
+  background-position:
+    right 20px center,
+    right 14px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: 2px solid var(--ds-tint-text);
+  outline-offset: -1px;
+  border-color: var(--ds-tint-text);
+}
+
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
+  border-color: var(--ds-danger);
+}
+
+.error {
+  width: 100%;
+  color: var(--ds-danger);
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
+}
+
+/* Leaving asks once more. */
+.ask {
+  width: 100%;
+  padding: var(--ds-space-lg);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-fill);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-md);
+}
+
+.ask .go.second {
+  background: var(--ds-paper);
+}

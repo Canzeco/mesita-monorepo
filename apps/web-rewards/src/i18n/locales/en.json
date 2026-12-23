@@ -1,0 +1,114 @@
+{
+  "card": {
+    "visits": "{{n}} of {{total}} visits",
+    "show": "Show this to the staff",
+    "title": "Visits card",
+    "notPay": "Paying does not add a visit.",
+    "powered": "Powered by Mesita",
+    "ready": "Your card is ready. Show it to the staff now to count today's visit.",
+    "again": "To open this card again, scan the place's QR or keep this page.",
+    "counted": "Visit counted",
+    "full": "Your card is full",
+    "given": "Reward given. New card: {{n}} of {{total}}",
+    "placeOff_one": "This card is off right now. Your {{count}} visit is kept.",
+    "placeOff_other": "This card is off right now. Your {{count}} visits are kept.",
+    "paused_one": "Rewards are paused. Your {{count}} visit is safe.",
+    "paused_other": "Rewards are paused. Your {{count}} visits are safe.",
+    "none": "This place has no card right now.",
+    "openFailed": "Couldn't open this card. Check your connection.",
+    "readFailed": "Can't refresh your card. Check your connection.",
+    "picture": "{{place}}, {{n}} of {{total}} visits",
+    "qr": "QR of your visits card at {{place}}"
+  },
+  "preview": {
+    "fills": "{{total}} visits fill your card",
+    "kept_one": "You left this card. Your {{count}} visit is kept.",
+    "kept_other": "You left this card. Your {{count}} visits are kept.",
+    "sees": "This place will see your first name, your last initial and your visits."
+  },
+  "signIn": {
+    "same": "Use the same one each time.",
+    "embedded": "To use Google, open this page in your browser.",
+    "legal": "By continuing you accept the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
+    "sms": "We text you a code. SMS rates may apply.",
+    "google": "Google sign-in didn't finish. Try again, or use your phone.",
+    "closed": "This Mesita account was deleted. Use another way to sign in.",
+    "unsaved": "Your card wasn't saved. Try again.",
+    "phoneLabel": "Phone number",
+    "country": "Country",
+    "codeLabel": "{{digits}}-digit code",
+    "sent": "We texted a {{digits}}-digit code to {{phone}}.",
+    "resendIn": "Resend code in {{seconds}}s",
+    "phone": {
+      "empty": "Enter your phone number.",
+      "tooShortDigits": "That number is too short — {{country}} numbers have {{digits}} digits.",
+      "tooShort": "That number is too short for {{country}}.",
+      "tooLongDigits": "That number is too long — {{country}} numbers have {{digits}} digits.",
+      "tooLong": "That number is too long for {{country}}."
+    },
+    "otp": {
+      "generic": "Something went wrong. Try again.",
+      "sendFailed": "We couldn't send the code. Check the number and try again.",
+      "holdOnSeconds": "Hold on — you can ask for a new code in {{seconds}}s.",
+      "holdOn": "Hold on — you can ask for a new code in a moment.",
+      "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+      "expired": "That code isn't right or has expired. Check the {{digits}} digits or ask for a new one.",
+      "phoneExists": "This number belongs to another Mesita account.",
+      "disabled": "Phone sign-in is temporarily unavailable. Try again shortly.",
+      "wrongCode": "That code isn't right. Check the {{digits}} digits and try again."
+    },
+    "tooManyCodes_one": "Too many codes for this number. Try again in {{count}} minute.",
+    "tooManyCodes_other": "Too many codes for this number. Try again in {{count}} minutes.",
+    "tooManyCodesLater": "Too many codes for this number. Try again in an hour.",
+    "twilio": {
+      "21211": "That number doesn't look valid. Check it and try again.",
+      "21408": "We can't text that country yet. Try another number or reach out to us.",
+      "21610": "That number opted out of our messages. Reply START to re-enable.",
+      "21612": "We can't deliver a code to that number. Try another one.",
+      "21614": "That number can't receive SMS. Try a mobile number.",
+      "30003": "That phone is unreachable — check it's on and has signal.",
+      "30005": "That number doesn't exist. Check it and try again.",
+      "30006": "That's a landline. Use a mobile number."
+    }
+  },
+  "details": {
+    "title": "One last thing",
+    "name": "First name",
+    "year": "Year of birth",
+    "pick": "Pick a year",
+    "age": "Mesita is for 14 and over.",
+    "needName": "Enter your first name.",
+    "badName": "This text can't be used. Change it and try again.",
+    "badYear": "No card was made. Mesita is for 14 and over. Check the year."
+  },
+  "connect": {
+    "why": "You came in with your phone. Connect Google to open this same card either way.",
+    "linked": "Google is connected. You can use either one now.",
+    "taken": "That Google account already has its own Mesita account. Keep using your phone here."
+  },
+  "leave": {
+    "sure": "Leave this card? Your visits are kept if you come back.",
+    "failed": "You're still on this card. Try again."
+  },
+  "error": {
+    "title": "Something went wrong",
+    "line": "This page did not load."
+  },
+  "button": {
+    "google": "Continue with Google",
+    "phone": "Continue with phone",
+    "text": "Text me the code",
+    "verify": "Verify",
+    "resend": "Send a new code",
+    "change": "Change number",
+    "get": "Get the card",
+    "back": "Get the card back",
+    "refresh": "Refresh",
+    "again": "Try again",
+    "connect": "Connect Google",
+    "leave": "Leave this card",
+    "stay": "Stay",
+    "signOut": "Sign out",
+    "reload": "Reload"
+  }
+}

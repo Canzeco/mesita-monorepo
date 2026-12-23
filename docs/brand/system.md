@@ -41,7 +41,7 @@ The mark is the table-shaped M in `brand.json` `art` (Pato, 2026-12-16, MESITA-7
 
 ## The app icons
 
-`brand.json` `appIcons` gives each web app one tile colour, all in the Mesita pink family and each its menu's colour, with the white M on top: Mesita Guest (web-landing) wine `#940543`, Mesita Business plum `#47071f`, Admin ink `#141414`, Mesita Service (web-service) hot pink `#e10069`. The tiles let tabs, home screens and the Vercel dashboard tell the apps apart. An app already installed from Chrome can keep its old icon until Chrome refreshes it or it is installed again.
+`brand.json` `appIcons` gives each web app one tile colour, all in the Mesita pink family and each its menu's colour, with the white M on top: Mesita Guest (web-landing) wine `#940543`, Mesita Business plum `#47071f`, Admin ink `#141414`, Mesita Service (web-service) hot pink `#e10069`, Mesita Rewards (web-rewards) the brand pink `#fb2b7b`. The tiles let tabs, home screens and the Vercel dashboard tell the apps apart. An app already installed from Chrome can keep its old icon until Chrome refreshes it or it is installed again.
 
 `phoneIcons` does the same for the two phone apps, with the same white mark (Pato, 2026-12-16, MESITA-7146: the table mark on both, never the old flame): Mesita pink `#fb2b7b`, Mesita Business wine `#940543`. `scripts/render-brand-raster.mjs` draws each app's `assets/icon.png`, the Android foreground (the white mark, also the themed icon) and the splash (the pink mark on white) in `apps/mobile/shared/assets/`; `apps/mobile/shared/app-config.js` names them and repeats the two colours as Android's background. They are native files: a change reaches a phone only with a new build of the app, never with an update.
 
@@ -53,6 +53,6 @@ Each web app's `src/components/brand/` holds:
 - `MesitaMark`: the M; it accepts and ignores `strokeWidth`, so it sits in a row of lucide icons.
 - `MesitaWordmark`, `MesitaBetaTag`, and `brand-data.ts` (the brand as data: `BRAND_PINK_RAMP`, `BRAND_ACTIONS`, `BRAND_STATUSES`, `BRAND_TYPE`, `BRAND_BETA_TAG` and the rest, for pages that display the brand).
 
-An app gets only the components `brand.json` `targets.components` gives it; an app not named there gets every one. web-admin gets every one; web-landing is given `MesitaLogo`, web-business `MesitaMark` and `MesitaBetaTag`, and web-service none, each only what its own code imports. The script deletes a component an app is no longer given, and `--check` counts one left behind as drift.
+An app gets only the components `brand.json` `targets.components` gives it; an app not named there gets every one. web-admin gets every one; web-landing is given `MesitaLogo`, web-business `MesitaMark` and `MesitaBetaTag`, and web-service and web-rewards none, each only what its own code imports. The script deletes a component an app is no longer given, and `--check` counts one left behind as drift.
 
 The phone reads `apps/mobile/shared/src/generated/brand.ts` and passes its values through `apps/mobile/shared/src/theme.ts`. Its own design system is [Mobile app › Design system](../mobile-app/design-system.md).

@@ -78,6 +78,7 @@ jobs:
               - 'apps/web-admin/src/**'
               - 'apps/web-business/src/**'
               - 'apps/web-service/src/**'
+              - 'apps/web-rewards/src/**'
               - 'apps/web-landing/src/**'
               - 'apps/mobile/*/src/**'
               - 'packages/place-profile/src/**'

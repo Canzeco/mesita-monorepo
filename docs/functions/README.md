@@ -1,6 +1,6 @@
 # Functions
 
-Mesita's backend is a set of Supabase Edge Functions, one small HTTP endpoint each, under `supabase/supabase/functions/<name>/index.ts`. Every app (the phone app, the four web apps), every vendor webhook, every cron job and the Render enricher reaches the database only through one of them: the chain is always client → Edge Function → Postgres. The two Supabase services a client calls directly, Auth and Storage, are not the database.
+Mesita's backend is a set of Supabase Edge Functions, one small HTTP endpoint each, under `supabase/supabase/functions/<name>/index.ts`. Every app (the phone app, the five web apps), every vendor webhook, every cron job and the Render enricher reaches the database only through one of them: the chain is always client → Edge Function → Postgres. The two Supabase services a client calls directly, Auth and Storage, are not the database.
 
 **The name is the access rule.** A function is named `<caller>-<thing>-<verb>` (`consumer-place-get`, `admin-admins-list`, `cron-wallet-settle`). The first word is its one caller, from a closed set of nine (`consumer`, `business`, `service`, `admin`, `agent`, `webhook`, `cron`, `internal`, `public`), and that caller decides which door the function opens through: a signed-in guest, a Google sign-in, a super-admin, a shared secret, a service-role token. A function never serves two kinds of caller. Tests read the names and the apps' source, so a call from the wrong app fails CI.
 
