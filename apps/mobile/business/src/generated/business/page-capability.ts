@@ -20,7 +20,7 @@ export function capabilitiesAt(capabilities: Capabilities, rewardsTestPlaces: re
 
 /** The capability each place page belongs to, or null for none. EVERY page is
  *  here: `PlaceTab`, on the web and on the phone, does not compile without its
- *  line, so a new page (Card) says which switch hides it. Payments
+ *  line, so a new page says which switch hides it. Payments
  *  holds the Payments page, the bids and Activity's money lists; Customers and
  *  Engagement stay, without their money figures. */
 export const PAGE_CAPABILITY = {
@@ -37,6 +37,7 @@ export const PAGE_CAPABILITY = {
   profile: null,
   rewards: "rewards",
   payments: "payments",
+  card: "card",
   premier: "premier",
   settings: null,
   admin: null,

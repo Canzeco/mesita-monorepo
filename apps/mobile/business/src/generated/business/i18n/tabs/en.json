@@ -71,9 +71,13 @@
     "settingsPage": "Settings page",
     "rewards": "Rewards",
     "rewardsCard": "Card",
-    "rewardsQr": "QR"
+    "rewardsQr": "QR",
+    "card": "Card"
   },
   "settings": "Who runs this place, and handing it over or taking it down.",
   "settingsTeam": "Who runs this place, and leaving it.",
-  "rewards": "A card your guests fill with visits, and the reward at the end."
+  "rewards": "A card your guests fill with visits, and the reward at the end.",
+  "card": "A Mesita card for your place.",
+  "cardSoonTitle": "Card isn’t available yet",
+  "cardSoonBody": "When your place can have one, you’ll set it up here. There is nothing to do for now."
 }

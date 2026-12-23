@@ -3,14 +3,12 @@
 // (_shared/core/capabilities.ts); this file is the page's order and names and
 // the shape a read is coerced to.
 
-/** `built` false: no page of it exists yet, so its switch cannot go on
- *  (MESITA-7738). It turns true in the PR that lands the page. */
 export const CAPABILITY_ROWS = [
-  { key: "reservations", label: "Reservations", built: true },
-  { key: "payments", label: "Payments", built: true },
-  { key: "card", label: "Card", built: false },
-  { key: "premier", label: "Premier", built: true },
-  { key: "rewards", label: "Rewards", built: true },
+  { key: "reservations", label: "Reservations" },
+  { key: "payments", label: "Payments" },
+  { key: "card", label: "Card" },
+  { key: "premier", label: "Premier" },
+  { key: "rewards", label: "Rewards" },
 ] as const;
 
 export type CapabilityKey = (typeof CAPABILITY_ROWS)[number]["key"];
