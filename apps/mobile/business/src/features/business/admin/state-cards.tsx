@@ -9,6 +9,7 @@ import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
 import type { AdminPlace } from "./api";
 import { usePlaceStateReads, type PlaceStateReads } from "./state-reads";
+import { utc } from "./utc";
 
 // ADMIN's read-only cards (MESITA-6393), ports of web-business
 // components/place-manage/sections: ScoresCard, the one States list
@@ -20,10 +21,6 @@ import { usePlaceStateReads, type PlaceStateReads } from "./state-reads";
 const has = (v: unknown) => typeof v === "string" && v.trim().length > 0;
 const row = (place: AdminPlace) => place as Record<string, unknown>;
 
-const utc = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-};
 type ScoreRow = { label: string; value: string; detail: string; href?: string | null };
 type Scores = { context: string; headline: string; rows: ScoreRow[] };
 

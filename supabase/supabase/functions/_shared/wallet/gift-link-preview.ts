@@ -3,18 +3,12 @@
 // taken-back link answers its status alone (MESITA-6455).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
+import { json, noStore } from "../core/http.ts";
 import { anonClient, type EFEnv } from "../core/auth.ts";
 import { GIFT_MISS_CAP, giftGuardAttempt, giftGuardHit, giftPreview, type GiftRow, upgradeLegacyGiftHash } from "./gift.ts";
 import { hmacGiftToken } from "./gift-seal.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
-
-/** A link's answer changes when someone takes it: never cache it. */
-function noStore(res: Response): Response {
-  res.headers.set("Cache-Control", "no-store");
-  return res;
-}
 
 /** The preview of the link whose key is `token`; 404 gone for anything else. */
 export async function previewGift(env: EFEnv, admin: SupabaseClient, token: string): Promise<Response> {

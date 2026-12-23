@@ -26,7 +26,7 @@ import { defaultCardId, LAST_CARD_KEY, readLastCard } from "../last-card";
 import { cardDots } from "../method";
 import { useBids, useSavedCards } from "../use-bids";
 import { LiveBid } from "./bid-live";
-import { BidOfferCard, BidPlaceRows } from "./bid-pieces";
+import { BidOfferCard, bidPlaceLabel, BidPlaceRows } from "./bid-pieces";
 import { PickCardSheet } from "./change-card-sheet";
 import { PickPlacesSheet } from "./pick-places-sheet";
 
@@ -320,10 +320,6 @@ function Row({ icon, title, line, rule = false, end, onPress }: { icon: IconName
 
 // ── The bid once a place accepted, or once it ended ─────────────────────────
 
-function placeName(read: BidsRead, id: string | null | undefined, fallback: string): string {
-  return (id ? read.names[id]?.name : null) ?? read.places.find((p) => p.place_id === id)?.name ?? fallback;
-}
-
 /** The round mark over an ended bid's title: blue with a tick once a place
  *  accepted, grey with a cross when none did. */
 function Mark({ won }: { won: boolean }) {
@@ -339,7 +335,7 @@ function AcceptedBid({ bid, read, onTicket, onPayBill }: { bid: Bid; read: BidsR
   const insets = useSafeAreaInsets();
   const method = useSavedCards(!!bid.card_pm_id);
   const card = method.data?.cards.find((c) => c.id === bid.card_pm_id) ?? null;
-  const place = placeName(read, bid.accepted_place_id, t("bids.ticket.aPlace"));
+  const place = bidPlaceLabel(read, bid.accepted_place_id, t("bids.ticket.aPlace"));
   const placeId = bid.accepted_place_id ?? null;
   const money = (cents: number) => moneyLabel(cents, bid.currency);
   const size = bidSizeKey(bid);

@@ -81,10 +81,9 @@ export function placeTabHref(placeId: string, tab: PlaceTab): string {
 /** Commerce's sub-pages (MESITA-7230). The menu has two (MESITA-7260): Account
  *  (`setup`: the steps, then the accounts behind them) and Payments (`manage`:
  *  what guests can pay you); `google` is the third (MESITA-7684): the Offer
- *  the place posts on its Google profile. `terminate` is a page Account links
- *  to at its end. `/payments` alone opens the one the place needs now. The
+ *  the place posts on its Google profile. `/payments` alone opens the one the place needs now. The
  *  phone keeps a copy of this list (apps/mobile/business …/access/menu.ts). */
-export const COMMERCE_VIEWS = ["setup", "manage", "google", "terminate"] as const;
+export const COMMERCE_VIEWS = ["setup", "manage", "google"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
 export function commerceHref(placeId: string, view: CommerceView, anchor?: string): string {
@@ -105,6 +104,12 @@ export type SettingsView = (typeof SETTINGS_VIEWS)[number];
 
 export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeTabHref(placeId, "settings")}/${view}`;
+}
+
+/** The page that ends the place's Commerce account, which Settings › Place
+ *  links to (MESITA-7751). `/payments/terminate` opens it too (next.config.ts). */
+export function terminateHref(placeId: string): string {
+  return `${placeTabHref(placeId, "settings")}/terminate`;
 }
 
 /** Admin's sub-pages (MESITA-7260, Pato 2026-12-17: "in admin you also add

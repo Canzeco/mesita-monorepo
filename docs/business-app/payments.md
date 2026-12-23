@@ -11,7 +11,6 @@ Three sub-pages in the one bar inside the header ([The page header](page-header.
 | **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, told step by step in [Onboarding: Payments](onboarding-payments.md)). After, the accounts those steps opened (`SetupPanel.tsx`) |
 | **Sell** | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded the pill wears a padlock and the page is one "Activate Payments first" panel with a button to Account |
 | **Google** | `/payments/google` | The Offer the place posts on its Google profile, every line ready to copy, and the opens it brought ([Payments › Google](google.md), MESITA-7684). The same padlock and panel as Sell until the place is onboarded |
-| none | `/payments/terminate` | **Terminate account**, a quiet link at the end of Account once the place signed or guests hold credit; Account stays lit. How ending the account works, what guests hold today, and the button (`TerminateView.tsx`) |
 
 `/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Account while the place is in its steps or comes back from Stripe, else Sell. So when the capacity goes live the steps swap to the switches without a reload. Any other sub-address is a 404.
 
@@ -35,12 +34,13 @@ In setup it is step 3's optional row. With no Prepaid capacity a place still see
 
 ## Terminate
 
-One card, "Terminate your Commerce account", with three rows: **Everything stops**, **You pay what guests hold** (the amount they hold today, from `credit_limit.outstanding_cents`, when there is any) and **Mesita refunds your guests**. The restaurant refunds nobody itself. Under them, one of (`terminateState` in `lib/commerce-account.ts`):
+It is in Settings, not here (Pato, 2026-12-23, MESITA-7751). Settings › Place has a **Terminate account** row for the owner of an open, signed account. The web opens `/settings/terminate`; `/payments/terminate` redirects there. The phone opens the dialog's steps as a sheet, or says ending isn't open yet.
+
+The web page is one card, "Terminate your Commerce account", with three rows: **Everything stops**, **You pay what guests hold** (the amount they hold today, from `credit_limit.outstanding_cents`, when there is any) and **Mesita refunds your guests**. The restaurant refunds nobody itself. Under them, one of (`terminateState` in `lib/commerce-account.ts`):
 
 - **Terminate this Commerce account**, when the server says this person may (`commerce.can_terminate`): the dialog of three steps (`TerminateCommerce.tsx`), what it does, what the place will owe, and a typed word, where it says it cannot be undone.
 - "Terminating isn't open yet", with how to stop selling today, while the `commerce_terminate` flag is off. This is what every place with an account reads today.
 - "You have no Commerce account yet", when nothing was signed and no guest holds credit.
-- "Only the owner can terminate the account", for anyone else while the flag is on.
 
 **An ended account** has no pills: every Payments address is `CommerceEnded.tsx`, one card with "This Commerce account ended", the date and what the place owes, with the card fee, the total and **Pay** (`PayDebt.tsx`), one line more while it is [in collection](../credit-lines/collection.md), then the payment on its way with the day it arrives, then Nothing is owed ([Pay the debt](../credit-lines/pay-the-debt.md)). All of it reads `commerce` from `business-payments-get`. The whole system is [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md).
 

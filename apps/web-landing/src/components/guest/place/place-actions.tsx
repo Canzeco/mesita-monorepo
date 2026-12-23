@@ -10,7 +10,8 @@ import { placeCapabilities } from "@/lib/capabilities";
 import { PlaceFlash } from "./Dialog";
 import { isGoogleMapsUrl, MapsLeaveModal } from "./MapsLeaveModal";
 import { usePlaceCopy } from "./copy";
-import { placeContactPath, placeMenuPath, placePath } from "./place-links";
+import { placeHref } from "@/lib/place-route";
+import { placeContactPath, placeMenuPath } from "./place-links";
 import { canShareNatively, shareOrCopy } from "./share";
 import { ShareModal } from "./ShareModal";
 
@@ -66,7 +67,7 @@ export function useGuestPlaceActions(
   // The OS share sheet where there is one; else the Share modal (MESITA-6948).
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const onShare = useCallback(() => {
-    const url = new URL(placePath(placeRef), window.location.origin).toString();
+    const url = new URL(placeHref(placeRef), window.location.origin).toString();
     const data = { title: place.name ?? undefined, url };
     if (!canShareNatively(data)) {
       setShareUrl(url);

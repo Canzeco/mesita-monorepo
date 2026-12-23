@@ -10,6 +10,7 @@ import { fontMono, space } from "@/theme";
 import { Pill } from "../components/pill";
 import { attempt } from "../payments/rules";
 import { forgetPlaceGoogleId, setPlaceGoogleId, type AdminPlace } from "./api";
+import { utc } from "./utc";
 
 // web-business GoogleIdCard.tsx (MESITA-7107): the Google listing this place
 // is tied to, what staff must look at when Google changed it, and the IDs it
@@ -25,10 +26,6 @@ type GoogleId = {
 };
 
 const mapsHref = (id: string) => `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(id)}`;
-const utc = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-};
 
 function problemWords(g: GoogleId): string | null {
   switch (g.problem) {

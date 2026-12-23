@@ -14,7 +14,7 @@ import { space } from "@/theme";
 import { businessKeys, useBusinessIdentity, useCapabilities } from "../access/queries";
 import { commerceHref, placeHref, settingsHref } from "../access/menu";
 import { forgetPlace } from "../access/side";
-import type { BusinessT } from "../access/words";
+import { said, type BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { FreeRow, PlainCard } from "../components/settings-card";
 import { leavePlace } from "../general/api";
@@ -56,14 +56,6 @@ export function closingLine(t: BusinessT, closing: NonNullable<OwnedPlace["closi
   const holds = closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? "" : t("owner.closingReady");
   const account = closing.commerce ? t(closing.commerce !== "open" ? "owner.closingDebt" : canEnd ? "owner.closingCommerce" : "owner.closingCommerceSupport") : "";
   return [holds, account].filter(Boolean).join(" ");
-}
-
-/** A refusal in the web's words (owner.refused.<code>), else the server's sentence. */
-function said(t: BusinessT, r: { error: string; code?: string | null }): string {
-  if (!r.code) return r.error;
-  const key = `owner.refused.${r.code}`;
-  const w = t(key, { defaultValue: r.error });
-  return w === key ? r.error : w;
 }
 
 function steps(t: BusinessT, prefix: string): string {

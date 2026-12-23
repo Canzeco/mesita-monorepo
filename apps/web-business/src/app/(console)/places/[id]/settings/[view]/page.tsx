@@ -19,9 +19,9 @@ export const metadata = { get title() { return word("profile.label.settings"); }
 //          invites, changes roles and removes (MESITA-7554). An editor or
 //          a viewer has Leave this place under it (MESITA-7696).
 //   place  every life-cycle action of the place, one row each (MESITA-7696):
-//          Transfer this place, its Commerce account (a link to Commerce ›
-//          Account, where ending it lives; no row with no account) and
-//          Remove this place. A Closing place whose account is open says
+//          Transfer this place, its Commerce account (a link to Payments ›
+//          Account), Terminate account (../terminate, MESITA-7751; neither
+//          row with no account) and Remove this place. A Closing place whose account is open says
 //          where to end it once `commerce_terminate` is on, and support
 //          until then (MESITA-7699). Its owner's alone: for anyone else the address
 //          is a 404 and Settings has no bar. The owner is whoever holds the
@@ -48,7 +48,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
       </div>
     );
   }
-  // MESITA-7700: with Payments off the Commerce row and the link that ends the account are not there.
+  // MESITA-7700: with Payments off the Commerce and Terminate rows are not there.
   const [mine, t, canEndFlag, paymentsOn] = await Promise.all([getMyPlaces(), getServerT(), flagOn("commerce_terminate"), capabilityOn("payments")]);
   const canEnd = canEndFlag && paymentsOn;
   const place = mine.ok ? (mine.data.places.find((p) => p.place_id === id) ?? null) : null;

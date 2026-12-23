@@ -24,3 +24,11 @@ export function useBusinessT(languageOn: boolean): BusinessT {
     return (key: string, values: Record<string, unknown> = {}) => String(t(key, values));
   }, [language]);
 }
+
+/** A refusal in the web's words (owner.refused.<code>), else the server's sentence. */
+export function said(t: BusinessT, r: { error: string; code?: string | null }): string {
+  if (!r.code) return r.error;
+  const key = `owner.refused.${r.code}`;
+  const w = t(key, { defaultValue: r.error });
+  return w === key ? r.error : w;
+}
