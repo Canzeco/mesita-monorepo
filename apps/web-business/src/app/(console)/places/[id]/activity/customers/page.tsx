@@ -3,7 +3,7 @@ import { pagePeriod } from "@/lib/monitor-period-server";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { customerParam, monitorPageHref } from "@/lib/monitor";
 import { CustomersList } from "@/components/place-manage/CustomersList";
-import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorList";
+import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorFrame";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { CustomersAnalyticsCard } from "@/components/place-manage/MonitorAnalytics";

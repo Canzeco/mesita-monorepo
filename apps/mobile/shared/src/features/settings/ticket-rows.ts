@@ -8,7 +8,8 @@ import { clock, day as shortDay } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
 import { catalogStatus } from "@/lib/ticket-status";
 
-import type { GiftLine, Ticket, WalletLine } from "./hub";
+import type { GiftLine, WalletLine } from "./wallet-lines";
+import type { Ticket } from "./hub";
 import type { PartnerPurchase } from "./partners";
 import type { Refund } from "./refund";
 

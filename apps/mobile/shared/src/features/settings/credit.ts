@@ -8,7 +8,8 @@ import { moment } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
 import { catalogStatus, statusFrom } from "@/lib/ticket-status";
 
-import { creditEntryStatus, landsWhen } from "./hub";
+import { creditEntryStatus } from "./hub";
+import { landsWhen } from "./wallet-lines";
 
 // ONE PURCHASE, ONE TICKET (MESITA-6794): what was paid, its bonus and its
 // refund are three lines of the wallet and one Voucher ticket, whichever of

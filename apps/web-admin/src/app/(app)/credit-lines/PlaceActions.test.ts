@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./actions", () => ({ setPlaceOffer: vi.fn(), closePlace: vi.fn(), readClosureStatement: vi.fn() }));
 
-import { closeNoteRefusal, csvCell, guestName, offerNote, offerNoteRefusal, statementCsv } from "./PlaceActions";
+import { closeNoteRefusal } from "./ClosePlace";
+import { csvCell, guestName, statementCsv } from "./PlaceStatement";
+import { offerNote, offerNoteRefusal } from "./PlaceActions";
 
 const offers = (o: Partial<{ vouchers_off: boolean; pay_off: boolean; note: string | null }>) => ({
   vouchers_off: false,

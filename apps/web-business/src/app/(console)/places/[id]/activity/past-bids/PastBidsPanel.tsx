@@ -13,7 +13,7 @@ import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useMemo, useState } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
-import { MonitorCard, MonitorEmpty, TableFoot, TableHead } from "@/components/place-manage/MonitorList";
+import { MonitorCard, MonitorEmpty, TableFoot, TableHead } from "@/components/place-manage/MonitorFrame";
 import { MonitorTable } from "@/components/place-manage/MonitorTable";
 import { MonitorToolbar, csv } from "@/components/place-manage/ExportButton";
 import { useOpenRow } from "@/components/place-manage/RowModal";

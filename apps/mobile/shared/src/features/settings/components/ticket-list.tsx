@@ -15,7 +15,7 @@ import { toast } from "@/lib/toast";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { GIFT_REFUSAL, takeBackGift } from "../gift";
-import type { GiftLine } from "../hub";
+import type { GiftLine } from "../wallet-lines";
 import type { TicketRow } from "../ticket-rows";
 
 /** The ticket rows that Tickets and Reservations draw (MESITA-6959), straight on

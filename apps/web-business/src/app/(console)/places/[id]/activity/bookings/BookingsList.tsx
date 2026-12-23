@@ -6,7 +6,13 @@
 
 import { useState } from "react";
 import { GuestAvatar } from "@/components/place-manage/GuestAvatar";
-import { knownTotal, MonitorCard, MonitorEmpty, TableFoot, TableHead } from "@/components/place-manage/MonitorList";
+import {
+  knownTotal,
+  MonitorCard,
+  MonitorEmpty,
+  TableFoot,
+  TableHead,
+} from "@/components/place-manage/MonitorFrame";
 import { MonitorTable } from "@/components/place-manage/MonitorTable";
 import { Line, RowModal, useOpenRow } from "@/components/place-manage/RowModal";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";

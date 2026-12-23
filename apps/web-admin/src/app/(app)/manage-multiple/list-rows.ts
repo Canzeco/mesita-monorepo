@@ -6,7 +6,7 @@ import { BUILD_RUNNING, PLACE_WORD } from "@mesita/place-profile/lib/place-boxes
 import type { PlaceLite } from "@/lib/places-types";
 import type { PlaceHit } from "./actions";
 import { factOn, isClosed } from "./mesita-search-facts";
-import { csvCell } from "@/app/(app)/credit-lines/PlaceActions";
+import { csvCell } from "@/app/(app)/credit-lines/PlaceStatement";
 
 export type ListRow = {
   key: string;

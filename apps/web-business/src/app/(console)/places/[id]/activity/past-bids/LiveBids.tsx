@@ -26,7 +26,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Trans } from "react-i18next";
 import { count } from "@/components/place-manage/AnalyticsCard";
-import { MonitorCard, MonitorEmpty } from "@/components/place-manage/MonitorList";
+import { MonitorCard, MonitorEmpty } from "@/components/place-manage/MonitorFrame";
 import { CARD_TITLE_CLASS, QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { acceptBid, declineBid, getBids, type PlaceBid, type PlaceBids } from "@/lib/api/bids";
 import { BID_BONUS_HOURS, BIDS_PAGE_POLL_MS, bidMoney, clockLabel, guestName, pctLabel, secondsLeftNow, sizeKey } from "@/lib/bids";
