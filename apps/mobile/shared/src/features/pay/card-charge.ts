@@ -5,7 +5,7 @@
 
 import { EdgeError } from "@/lib/edge";
 
-import type { PrepayCardStep } from "./api";
+import type { PrepayCardStep } from "./voucher-api";
 import { billCardNext } from "./bill-card";
 
 export type CardPay = { billId: string; version: number; cardId: string; useCredits: boolean };

@@ -2,7 +2,7 @@ import { handleNextAction, handleNextActionForSetup } from "@stripe/stripe-react
 
 import { startStripe } from "@/lib/stripe";
 
-import type { PrepayCardStep } from "./api";
+import type { PrepayCardStep } from "./voucher-api";
 
 /** The bank's check (3-D Secure) for a Prepay paid with a saved card: the web's
  *  handleNextAction, on the place's connected account. Resolves when the sheet

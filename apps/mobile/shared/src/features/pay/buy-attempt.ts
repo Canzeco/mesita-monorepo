@@ -1,4 +1,4 @@
-import type { PrepayStatus } from "./api";
+import type { PrepayStatus } from "./voucher-api";
 import i18n from "@/lib/i18n/config";
 
 // THE BUY SCREEN'S OPEN ATTEMPTS (MESITA-5645). "Processing" is not bought: a

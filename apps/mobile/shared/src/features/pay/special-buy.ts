@@ -3,7 +3,7 @@ import type { SpecialOfferRow } from "@/generated/shared/place-detail";
 import { isSpecialVoucher } from "@/generated/shared/money-state";
 import { EdgeError } from "@/lib/edge";
 
-import type { ChargedCard, PrepayCardStep } from "./api";
+import type { ChargedCard, PrepayCardStep } from "./voucher-api";
 import { buyAttemptClosed } from "./buy-attempt";
 
 // BUYING A SPECIAL VOUCHER (MESITA-7727; docs/vouchers/special.md). The buy

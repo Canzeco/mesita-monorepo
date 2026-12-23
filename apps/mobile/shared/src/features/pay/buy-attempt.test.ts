@@ -1,4 +1,4 @@
-import type { PrepayStatus } from "./api";
+import type { PrepayStatus } from "./voucher-api";
 import { wakeableSleep } from "@/lib/realtime";
 
 import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, buyStatusEnd, EARLIER_WENT_THROUGH, earlierWentThroughMessage, waitForPurchase } from "./buy-attempt";

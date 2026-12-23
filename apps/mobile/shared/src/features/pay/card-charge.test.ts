@@ -1,6 +1,6 @@
 import { EdgeError } from "@/lib/edge";
 
-import type { PrepayCardStep } from "./api";
+import type { PrepayCardStep } from "./voucher-api";
 import { CARD_REPLAYS, payCardBill } from "./card-charge";
 
 // MESITA-6785 (money): the same Pay is sent again until its answer is known.

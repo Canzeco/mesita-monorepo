@@ -16,7 +16,7 @@ import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
-import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink } from "../api";
+import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink } from "../gift-link-api";
 import { useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 

@@ -1,6 +1,6 @@
 import { EdgeError } from "@/lib/edge";
 
-import type { ExpressSetup, ExpressStep } from "./api";
+import type { ExpressSetup, ExpressStep } from "./voucher-api";
 import { buyAttemptKey } from "./buy-attempt";
 import { payWithWallet, phoneWallet, type SheetEnd, sheetFailure, walletAmountText } from "./wallet-pay";
 
