@@ -5,8 +5,8 @@
 // the place's number as it is then. These functions call them and shape the
 // answers; none of them writes a Rewards table itself.
 //
-// Every door asks `capabilityRefusal(admin, "rewards")` first (the switch on
-// Admin › Capabilities, off until Pato turns it on). docs/rewards/.
+// Whether Rewards is on at a place is gate.ts; the guest's card is
+// guest-card.ts; the scan is scan.ts. docs/rewards/.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readPlaces } from "../places/place-read.ts";
@@ -29,14 +29,14 @@ export async function callRewardRpc(admin: Rpc, fn: string, args: Record<string,
 
 // ── The place and its settings ─────────────────────────────────────────────
 
-export type RewardPlace = { id: string; name: string | null; slug: string | null; photo: string | null; premier: boolean };
+export type RewardPlace = { id: string; name: string | null; slug: string | null; photo: string | null; premier: boolean; /** Neither archived nor closed by Mesita (reward_place_open's rule); a hidden place is open. */ open: boolean };
 
 export async function readRewardPlace(admin: SupabaseClient, placeId: string): Promise<RewardPlace | null> {
-  const { data, error } = await readPlaces(admin, "id, name, slug, profile_photo, premier_tier").eq("id", placeId).maybeSingle();
+  const { data, error } = await readPlaces(admin, "id, name, slug, profile_photo, boost_tier, state, closed_at").eq("id", placeId).maybeSingle();
   if (error) throw new Error(`reward_place_read: ${error.message}`);
   if (!data) return null;
-  const r = data as { id: string; name?: string | null; slug?: string | null; profile_photo?: string | null; premier_tier?: number | null };
-  return { id: r.id, name: r.name ?? null, slug: r.slug ?? null, photo: r.profile_photo ?? null, premier: Number(r.premier_tier ?? 0) >= 1 };
+  const r = data as { id: string; name?: string | null; slug?: string | null; profile_photo?: string | null; boost_tier?: number | null; state?: string | null; closed_at?: string | null };
+  return { id: r.id, name: r.name ?? null, slug: r.slug ?? null, photo: r.profile_photo ?? null, premier: Number(r.boost_tier ?? 0) >= 1, open: r.state !== "archived" && !r.closed_at };
 }
 
 export type RewardSettings = {
@@ -46,21 +46,24 @@ export type RewardSettings = {
   visits_to_fill: number;
   reward_line: string | null;
   nearby_notice: boolean;
+  /** The save's stamp, sent back unchanged: through a JavaScript date it would lose its microseconds. */
+  updated_at: string | null;
 };
 
 export function settingsFrom(row: Record<string, unknown> | null): RewardSettings {
-  if (!row) return { saved: false, enabled: false, visits_to_fill: DEFAULT_VISITS_TO_FILL, reward_line: null, nearby_notice: true };
+  if (!row) return { saved: false, enabled: false, visits_to_fill: DEFAULT_VISITS_TO_FILL, reward_line: null, nearby_notice: true, updated_at: null };
   return {
     saved: true,
     enabled: row.enabled === true,
     visits_to_fill: Number(row.visits_to_fill),
     reward_line: typeof row.reward_line === "string" ? row.reward_line : null,
     nearby_notice: row.nearby_notice !== false,
+    updated_at: typeof row.updated_at === "string" ? row.updated_at : null,
   };
 }
 
 export async function readRewardSettings(admin: SupabaseClient, placeId: string): Promise<RewardSettings> {
-  const { data, error } = await admin.from("place_rewards").select("enabled, visits_to_fill, reward_line, nearby_notice").eq("place_id", placeId).maybeSingle();
+  const { data, error } = await admin.from("place_rewards").select("enabled, visits_to_fill, reward_line, nearby_notice, updated_at").eq("place_id", placeId).maybeSingle();
   if (error) throw new Error(`place_rewards_read: ${error.message}`);
   return settingsFrom(data as Record<string, unknown> | null);
 }
@@ -73,7 +76,7 @@ export function poweredBy(place: Pick<RewardPlace, "premier">, premierOn: boolea
 
 // ── What the owner saves ───────────────────────────────────────────────────
 
-export type SettingsInput = { visits_to_fill: number; enabled: boolean; reward_line: string | null; nearby_notice: boolean };
+export type SettingsInput = { visits_to_fill: number; enabled: boolean; reward_line: string | null; nearby_notice: boolean; expect_updated_at: string | null };
 
 /** The owner's save, checked before the database checks it again. The line is
  *  optional and empty by default; spaces alone are no line. Pure. */
@@ -89,7 +92,9 @@ export function readSettingsInput(body: Record<string, unknown>): { ok: true; in
   if (raw != null && typeof raw !== "string") return { ok: false, code: "bad_line", error: "reward_line must be text" };
   const line = typeof raw === "string" ? raw.trim().replace(/\s+/g, " ") : "";
   if ([...line].length > REWARD_LINE_MAX) return { ok: false, code: "line_too_long", error: `Keep the reward under ${REWARD_LINE_MAX} characters` };
-  return { ok: true, input: { visits_to_fill: n, enabled: body.enabled, reward_line: line || null, nearby_notice: notice !== false } };
+  const stamp = body.updated_at ?? null;
+  if (stamp !== null && (typeof stamp !== "string" || !Number.isFinite(Date.parse(stamp)))) return { ok: false, code: "bad_stamp", error: "updated_at must be the one the page read" };
+  return { ok: true, input: { visits_to_fill: n, enabled: body.enabled, reward_line: line || null, nearby_notice: notice !== false, expect_updated_at: stamp } };
 }
 
 export type Stats = { members: number; visits: number; cards_filled: number; rewards_given: number };
@@ -181,9 +186,9 @@ export async function readMembership(admin: SupabaseClient, by: { id: string } |
   return (data as MembershipRow | null) ?? null;
 }
 
-/** The card as its guest sees it: N of M and the one QR. */
-export async function memberView(secret: string, m: MembershipRow) {
-  const code = await mintCardCode(secret, m.id, m.code_epoch);
+/** The card as its guest sees it: N of M and the one QR, or no QR without the key. */
+export async function memberView(secret: string | null, m: MembershipRow) {
+  const code = secret === null ? null : await mintCardCode(secret, m.id, m.code_epoch);
   return {
     visits: m.visits,
     visits_to_fill: m.visits_to_fill,
@@ -191,15 +196,8 @@ export async function memberView(secret: string, m: MembershipRow) {
     full: m.full_at !== null,
     joined_at: m.joined_at,
     code,
-    url: cardCodeUrl(code),
+    url: code === null ? null : cardCodeUrl(code),
   };
-}
-
-/** Is there a card to show? An open card always; a switched-off one only to
- *  a member whose card is full, because what was earned is owed. Pure. */
-export function cardShown(settings: Pick<RewardSettings, "enabled">, m: Pick<MembershipRow, "left_at" | "full_at"> | null): boolean {
-  if (settings.enabled) return true;
-  return m !== null && m.left_at === null && m.full_at !== null;
 }
 
 /** What joining needs from the profile: a first name and a year of birth
