@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, it } from "vitest";
 
 // A page, layout or loading screen runs on the server. A plain function or
-// string it takes from a "use client" file is a stand-in there: Engagement
+// string it takes from a "use client" file is a stand-in there: Views
 // crashed on every open (MESITA-7495) while typecheck, lint and build passed.
 // Components are fine; so are types.
 const SRC = path.resolve(__dirname, "..");

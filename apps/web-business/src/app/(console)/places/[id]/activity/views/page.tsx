@@ -14,9 +14,9 @@ import { word } from "@/i18n/word";
 import { requireTab } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
-export const metadata = { get title() { return word("common.label.engagement"); } };
+export const metadata = { get title() { return word("common.label.views"); } };
 
-// Engagement (Pato, 2026-12-19, MESITA-7474: "views & clicks & likes in the
+// Views (Pato, 2026-12-19, MESITA-7474: "views & clicks & likes in the
 // same page", under one word), in the Activity pattern (MESITA-7650, Pato:
 // "keep design consistency across all the activity pages"): Export, the row
 // of numbers Views · Opens · Likes, their three charts side by side, each

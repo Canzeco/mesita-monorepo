@@ -3,7 +3,7 @@
 // Which sub-pages the open place page has, for its header's one bar
 // (SubPageBar, MESITA-7676). Every page with sub-pages is listed here, so
 // they all wear the same menu:
-//   Activity  Customers · Engagement · Reservations · Rewards · Bills ·
+//   Activity  Customers · Views · Reservations · Rewards · Bills ·
 //             Vouchers · (Bids, with its flag, after Vouchers: MESITA-7644) · Gifts ·
 //             Payouts. Every page has its place from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
@@ -54,11 +54,11 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     // MESITA-7700: a sub-page whose capability is off is not listed.
     const on = ACTIVITY.filter((k) => tabOn(k, capabilities));
     const base: readonly PlaceTab[] = flags.bids ? on.flatMap((k) => (k === "vouchers" ? [k, "past-bids" as const] : [k])) : on;
-    // Likes lights Engagement; Card payments has no place of its own, so
+    // Likes lights Views; Card payments has no place of its own, so
     // when a link reached it the bar names it last.
     const current = tab === "likes" ? "views" : tab;
     const tabs = base.includes(current) ? base : [...base, current];
-    // Likes keeps its own line under Engagement's chip.
+    // Likes keeps its own line under Views' chip.
     return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };
   }
   if (tab === "profile") {

@@ -60,8 +60,8 @@ export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
 export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: string }> = {
   customers: { label: "Customers", icon: "users", line: "customers" },
-  // Engagement (the web's common.label.engagement).
-  views: { label: "Engagement", icon: "eye", line: "views" },
+  // Views (the web's common.label.views).
+  views: { label: "Views", icon: "eye", line: "views" },
   // Apart from Views (Pato, MESITA-7262).
   likes: { label: "Likes", icon: "heart", line: "likes" },
   // Activity's Reservations: the tables guests booked through Mesita (MESITA-7413).
@@ -201,7 +201,7 @@ const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "b
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids
  *  and money lists. Until then each stays in Activity's select with
  *  a padlock word, as the web's pills wear a padlock (MESITA-7228), and the
- *  page shows one "Set up Commerce" panel. Customers, Engagement,
+ *  page shows one "Set up Commerce" panel. Customers, Views,
  *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bills", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
@@ -212,7 +212,7 @@ export function isPerformance(tab: PlaceTab | null): boolean {
 
 /** The sub-pages Activity's bar offers (the web's place-sub-pages, MESITA-7586):
  *  every one from day one, locked or not; past Bids with its flag; Likes is
- *  Engagement's own list (MESITA-7474), so no choice of its own; Card
+ *  Views' own list (MESITA-7474), so no choice of its own; Card
  *  payments, reached by links only, while it is open. */
 export function activityChoices(bidsOn: boolean, open: PlaceTab, capabilities: Capabilities = CAPABILITY_DEFAULTS): PlaceTab[] {
   // Bids after Vouchers, the web's tab row (Pato, 2026-12-21, MESITA-7644).

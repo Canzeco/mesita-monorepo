@@ -8,7 +8,7 @@ type Row = { key: string; label: string; value: string; note: string };
 
 const n = (v: number | null | undefined) => (v === null || v === undefined ? "—" : count(v));
 
-// Engagement wears the Activity pattern (MESITA-7650, Pato 2026-12-21: "keep
+// Views wears the Activity pattern (MESITA-7650, Pato 2026-12-21: "keep
 // design consistency across all the activity pages"): the row of numbers on
 // top, the same tiles as Customers or Visits, then the graphics, then one
 // table. It was one card of picker rows for a day (MESITA-7634).

@@ -17,8 +17,8 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
 | `/account` | Account | signed in | Your email, Sign out, Settings with Language, Open Mesita |
 | `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
-| `/places/<id>/activity/views` | Activity › Engagement | team | How often the place is seen, every open, like and share of the place |
-| `/places/<id>/activity/likes` | redirect | team | To Engagement's Likes list (MESITA-7474) |
+| `/places/<id>/activity/views` | Activity › Views | team | How often the place is seen, every open, like and share of the place |
+| `/places/<id>/activity/likes` | redirect | team | To the Likes list of Views (MESITA-7474) |
 | `/places/<id>/activity/bookings` | Activity › Reservations | team | Tables guests booked here through Mesita |
 | `/places/<id>/activity/rewards` | Activity › Rewards | team | What happened on the guests' visits cards, where Rewards is on |
 | `/places/<id>/activity/bills` | Activity › Bills | team | Bills and how they were paid; the old `/activity/visits` redirects here |
@@ -46,7 +46,7 @@ Activity is one menu row and one page; its sub-pages are the bar inside its head
 - [Onboarding: the claim](onboarding-claim.md)
 - [Onboarding: Payments](onboarding-payments.md)
 - [Activity](monitor.md)
-- [Engagement](engagement.md)
+- [Views](views.md)
 - [Profile](profile.md)
 - [Payments](payments.md)
 - [Payments › Google](google.md)

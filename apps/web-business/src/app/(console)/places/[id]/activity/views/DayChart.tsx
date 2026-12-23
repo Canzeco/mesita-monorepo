@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 
 // One number per day, as bars (MESITA-7542, Pato: "you must have analytics for
 // views and clicks and likes, not only views"): the same chart for each of
-// Engagement's three. The server sends every day of the period, empty ones
+// Views' three. The server sends every day of the period, empty ones
 // included, in the place's timezone. Drawn with boxes, no chart library.
-// Inside Engagement's charts card (MESITA-7634), so no card of its own. Each
+// Inside Views' charts card (MESITA-7634), so no card of its own. Each
 // of the three wears its own colour (MESITA-7650, Pato: "try using different
 // color"): grey for seen, ink for opened, pink for liked. Tokens only.
 

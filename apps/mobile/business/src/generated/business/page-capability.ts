@@ -22,7 +22,7 @@ export function capabilitiesAt(capabilities: Capabilities, rewardsTestPlaces: re
  *  here: `PlaceTab`, on the web and on the phone, does not compile without its
  *  line, so a new page says which switch hides it. Payments
  *  holds the Payments page, the bids and Activity's money lists; Customers and
- *  Engagement stay, without their money figures. */
+ *  Views stay, without their money figures. */
 export const PAGE_CAPABILITY = {
   customers: null,
   views: null,

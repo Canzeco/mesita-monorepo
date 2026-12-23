@@ -1,18 +1,18 @@
 # Activity
 
-Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is a header with Export, one row of four numbers (Reservations, Rewards and Card payments none), each with one line saying what it means, and one table. Engagement, Reservations, Rewards and Bills are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Payments and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). Records from before the claim show too. What each record means belongs to its own system: [Rewards](../rewards/README.md), [Pay bill](../pay-bill/README.md) (bills), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (opens and likes), [Tickets](../tickets/README.md) (statuses and colours).
+Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is a header with Export, one row of four numbers (Reservations, Rewards and Card payments none), each with one line saying what it means, and one table. Views, Reservations, Rewards and Bills are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Payments and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). Records from before the claim show too. What each record means belongs to its own system: [Rewards](../rewards/README.md), [Pay bill](../pay-bill/README.md) (bills), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (opens and likes), [Tickets](../tickets/README.md) (statuses and colours).
 
 ## The pages
 
-The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are the one bar inside the header ([The page header](page-header.md)): **Customers · Engagement · Reservations · Rewards · Bills · Vouchers · Bids · Gifts · Payouts**, Rewards only where [Rewards](../rewards/doors.md) is on, Bids only while the `bids` flag is on (the live ones to answer on top, then every ended one; MESITA-7644). The Activity row opens on the first sub-page, Customers, or on Bids while a bid is live, whose count the row wears (MESITA-7738). No sub-page wears a padlock (MESITA-7634). The phone's bar has the same order. The period is a pink select among the header's controls, before Export (MESITA-7676).
+The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are the one bar inside the header ([The page header](page-header.md)): **Customers · Views · Reservations · Rewards · Bills · Vouchers · Bids · Gifts · Payouts**, Rewards only where [Rewards](../rewards/doors.md) is on, Bids only while the `bids` flag is on (the live ones to answer on top, then every ended one; MESITA-7644). The Activity row opens on the first sub-page, Customers, or on Bids while a bid is live, whose count the row wears (MESITA-7738). No sub-page wears a padlock (MESITA-7634). The phone's bar has the same order. The period is a pink select among the header's controls, before Export (MESITA-7676).
 
 - **Addresses.** Each sub-page is its own address, `/places/<id>/activity/<sub-page>` (`customers`, `views`, `likes`, `bookings` for Reservations, `rewards`, `bills`, `vouchers`, `past-bids`, `gifts`, `payouts`, and `money` for Card payments). `/places/<id>/activity` typed by hand opens Customers. The old addresses, one level up, and `visits` (now Bills), redirect with the query kept (`next.config.ts`). Links are built by `placeTabHref` (`lib/routes.ts`); the bar's list is `components/shell/place-sub-pages.ts`, drawn by `SubPageBar.tsx`.
 - **Card payments** has no tab; links from Customers and Bills reach it, and the row names it last while it is open.
-- **Before payments are turned on** (Pato, 2026-12-17, MESITA-7228): every tab shows. Customers, Engagement, Reservations and Rewards work; the money pages carry no mark in the row and open one **Activate Payments first** panel, centred in a full-width card, with a button to Payments ([Overview](overview.md#the-console-grows-with-the-place)).
+- **Before payments are turned on** (Pato, 2026-12-17, MESITA-7228): every tab shows. Customers, Views, Reservations and Rewards work; the money pages carry no mark in the row and open one **Activate Payments first** panel, centred in a full-width card, with a button to Payments ([Overview](overview.md#the-console-grows-with-the-place)).
 - **The phone** is the same: one Activity row, the same bar inside the header, and the pink period among its buttons ([The business side](../mobile-app/business-side.md)).
 
 - **Customers**: a guest is the place's customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or liked the place, even before a visit. Quiet likes and closed accounts don't count, and signed-out visitors never do.
-- **Engagement**: Views, Opens and Likes on one page, each with its own chart and colour, then the Opens or Likes table ([Engagement](engagement.md)).
+- **Views**: Views, Opens and Likes on one page, each with its own chart and colour, then the Opens or Likes table ([Views](views.md)).
   - **Likes**: who liked the place, same log, same naming rule. An unlike removes that guest's likes. `/activity/likes` redirects here.
 - **Reservations** (Pato, 2026-12-18, MESITA-7413): the tables guests asked for here **through Mesita**, newest ask first. A line under the title says bookings from the place's phone or another system are not visible. Columns: the table's name · Table for (the booked time) · People · Asked · Reference · Status; the note is in the modal. No test tickets, no member id, phone or email. Read-only; the switch is on General, whose section holds the key `reservations`.
 - **Rewards** (Pato, 2026-12-23, MESITA-7750): what happened on the guests' [visits cards](../rewards/business-page.md#what-happened-in-activity), newest first, never a bill. Columns: When · Visits ("4 of 10") · Event (Joined, Visit counted, Reward given). A row opens nothing.
@@ -24,7 +24,7 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
 
 ## Which account a row belongs to
 
-Nothing leaves Activity when a Commerce account ends or the Stripe account changes: each bill, voucher, gift, card payment, bid and payout names its own ([how](../credit-lines/commerce-accounts.md#every-row-of-activity-says-its-account)). The row modal ends with **Commerce account** (its number) and **Stripe account** (`acct_…`), and the Export has both columns. The list says nothing while the place has had one Commerce account; from the second, it gains a Commerce account column (`lib/row-account.ts`). Customers, Engagement, Reservations and Rewards name none.
+Nothing leaves Activity when a Commerce account ends or the Stripe account changes: each bill, voucher, gift, card payment, bid and payout names its own ([how](../credit-lines/commerce-accounts.md#every-row-of-activity-says-its-account)). The row modal ends with **Commerce account** (its number) and **Stripe account** (`acct_…`), and the Export has both columns. The list says nothing while the place has had one Commerce account; from the second, it gains a Commerce account column (`lib/row-account.ts`). Customers, Views, Reservations and Rewards name none.
 
 ## The four numbers
 
@@ -33,7 +33,7 @@ One row (`AnalyticsCard`), four unless the table says fewer: label over number o
 | Page | Numbers |
 |---|---|
 | Customers | Customers · Bills (the paid ones) · Spent · You owe (the credit guests hold here, for food, products or services) |
-| Engagement | Views · Opens · Likes: three, across the whole row (Pato, 2026-12-19, MESITA-7496); shares are not shown |
+| Views | Views · Opens · Likes: three, across the whole row (Pato, 2026-12-19, MESITA-7496); shares are not shown |
 | Bills | Bills · Billed · Paid in credit · Tips |
 | Vouchers | Vouchers sold · Guests paid ("You got …" under it: the price less Mesita's recorded share) · Bonus given · Refunded |
 | Gifts | Gifts sent · Received · Waiting · Taken back |
@@ -48,7 +48,7 @@ A pink select sits in the header, before Export: **Last 7 days · Last 30 days �
 - **Every Activity sub-page** has it (MESITA-6753, then MESITA-6754 for the rest and the phone):
   - Bills, Vouchers, Gifts and Card payments: `business-place-monitor-list`.
   - **Customers** (decision, reversible): the guests seen in the period (`last_seen` in it); what the place owes each stays as of now.
-  - **Engagement:** the totals (Views from `place_impressions_count`), the analytics (`place_views_summary(p_place_id, p_since)`, `place_impressions_sources`), the chart's days (`place_views_days`, `place_impressions_days`) and the log follow it.
+  - **Views:** the totals (Views from `place_impressions_count`), the analytics (`place_views_summary(p_place_id, p_since)`, `place_impressions_sources`), the chart's days (`place_views_days`, `place_impressions_days`) and the log follow it.
   - **Reservations:** by the day of the ask, not the booked day.
   - **Bids:** History and the four numbers count bids sent in the period; Live stays live.
   - **Payouts:** payouts Stripe created in the period (`created[gte]`); the balance is always now.
@@ -75,7 +75,7 @@ Export (top right of every Activity page, `components/place-manage/ExportButton.
 | Function | Serves |
 |---|---|
 | `business-place-customers-list` | Customers (`place_customers`) |
-| `business-place-views-get` | Engagement's numbers: `impressions` is Views, `views` is Opens |
+| `business-place-views-get` | The Views page's numbers: `impressions` is Views, `views` is Opens |
 | `business-place-views-log-list` | Opens' and Likes' logs (`place_views_log`) |
 | `business-place-reservations-list` | Reservations |
 | `business-place-monitor-list` | Bills (`visits`), Vouchers, Gifts, Card payments (`kind`), each row with the ids it relates to |
