@@ -1,6 +1,6 @@
 # Capabilities
 
-A capability is a whole product of Mesita that the admin console can hide everywhere with one switch (Pato, 2026-12-22, MESITA-7700: "they are hidden, not deleted"). There are five, **Reservations**, **Payments**, **Card**, **Premier** and **Rewards**, on the admin console's **Capabilities** page (`/capabilities`), the row under Account at the top of the rail. A switch is for all of Mesita, never for one place, with one exception that is Pato's (2026-12-22, MESITA-7731): Rewards has a list of [test places](#rewards-test-places). Off, the back end keeps doing everything it does today (Pato: "everything keeps running, you only hide it in the UI"). On brings every screen back as it was.
+A capability is a whole product of Mesita that the admin console can hide everywhere with one switch (Pato, 2026-12-22, MESITA-7700: "they are hidden, not deleted"). There are five, **Reservations**, **Payments**, **Card**, **Premier** and **Rewards**, on the admin console's **Capabilities** page (`/capabilities`), the row under Account at the top of the rail. A switch is for all of Mesita, never for one place, with one exception that is Pato's (2026-12-22, MESITA-7731): Rewards has a list of [test places](../rewards/doors.md#test-places). Off, the back end keeps doing everything it does today (Pato: "everything keeps running, you only hide it in the UI"). On brings every screen back as it was.
 
 **The rule:** a switch that is off hides what **starts something new** and keeps what a person **already holds** (Pato, 2026-12-22, MESITA-7724). A booked table, an open bill, a bid in flight, a receipt and a friend's gift all stay reachable; their buttons that would start another do not.
 
@@ -63,14 +63,6 @@ Clients never read the column. The reads they already call carry the answer:
 **Card.** Nothing exists. Card, the place's own Mesita card, is designed and not built. Default off.
 
 **Rewards.** Hidden: getting a card, and the owner's page. **Stays:** a full card, which is owed, with its QR, its scan and Given; a part-filled card, with its count and no QR; leaving. No screen draws it yet. Default off.
-
-## Rewards test places
-
-`rewards_test_places`, beside the switches in `capabilities_config`, is a list of at most 20 place ids where Rewards works **while its switch is off** (Pato, 2026-12-22). It only ever opens Rewards: with the switch on, the list changes nothing. `rewardsOn(switches, placeId)` in `_shared/core/capabilities.ts` is its one reader. An entry that is not a place id opens nothing and is logged.
-
-It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. Only the admin's read carries it, never a guest's or an owner's. The page does not draw it yet: until it does, the list is set through `admin-config-update`.
-
-It is how Rewards is tried on real phones first, on Mesita's own test place and then a few pilot places, before the switch opens it to everyone. To end a pilot: tell the place and its members, leave the place on the list for 30 days, then take it off. Full cards stay owed.
 
 **Pages that describe Mesita** (About, For Businesses, Investors, the terms) keep their words under every switch: they say what Mesita is, not what is on sale today. Pricing is the exception, because it is a price list.
 

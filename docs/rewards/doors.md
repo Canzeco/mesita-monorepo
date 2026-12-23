@@ -12,6 +12,14 @@ Rewards is on at a place when the switch on Admin › Capabilities is on, **or**
 - **Off, what a guest holds stays.** A full card is still shown with its QR, still scans as `full` and is still given. A card with some visits is shown with its count kept and no QR, and scans as `paused`. A guest can always leave.
 - **A switch that cannot be read is not off.** The doors answer 503 `try_again`, so a database fault never tells staff that their card stopped working.
 
+### Test places
+
+`rewards_test_places`, beside the switches in `capabilities_config`, is a list of at most 20 place ids where Rewards works **while its switch is off** (Pato, 2026-12-22). It only ever opens Rewards: with the switch on, the list changes nothing. `rewardsOn(switches, placeId)` is its one reader. An entry that is not a place id opens nothing and is logged.
+
+It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. Only the admin's read carries it, never a guest's or an owner's. The page does not draw it yet: until it does, the list is set through `admin-config-update`.
+
+It is how Rewards is tried on real phones first, on Mesita's own test place and then a few pilot places, before the switch opens it to everyone. To end a pilot: tell the place and its members, leave the place on the list for 30 days, then take it off. Full cards stay owed.
+
 ## Every answer
 
 Every refusal is `{ ok: false, code, error }`, and the ones for a fault carry a `request_id`. "Written" says whether the call changed anything.
