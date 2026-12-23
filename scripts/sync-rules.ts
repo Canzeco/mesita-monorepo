@@ -300,6 +300,7 @@ export const FUTURE = [
   "business-phone-app",
   "credit-requests",
   "email-migration",
+  "empty-tables",
   "events",
   "express-website",
   "google-business-profile",

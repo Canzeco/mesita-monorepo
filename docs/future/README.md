@@ -4,6 +4,12 @@
 
 A file here is a plan and a memory, not a promise. A line marked **Suggestion** is the writer's, not Pato's. An open question is one nobody has answered.
 
+## What Mesita must give a place, and does not yet
+
+> **EMPTY TABLES BECOME LIQUIDITY AND CUSTOMERS.**
+
+This must be the value Mesita gives a place. **It is not true today** (Pato, 2026-12-22). What Mesita says today is "Liquidity that comes with customers". [Empty tables](empty-tables.md) holds why, and what would make it true.
+
 ## The list
 
 Four states. **Built, switched off:** the code is in the repo and works; a switch hides it. **Designed, not built:** how it should work is decided, and there is no code to switch on. **Built, then removed:** it was live, its code was deleted, and git still has it. **Idea:** a sentence or two, with the design still to do.
