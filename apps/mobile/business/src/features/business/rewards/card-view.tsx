@@ -1,0 +1,283 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { Button } from "@/components/button";
+import { Field } from "@/components/field";
+import { StatGrid } from "@/components/stat-grid";
+import { Switch } from "@/components/switch";
+import { Text } from "@/components/text";
+import { businessColors as colors, pressedStyle, radius, shadow, space } from "@/theme";
+
+import type { BusinessT } from "../access/words";
+import { Pill } from "../components/pill";
+import { ErrorLine, FreeRow, PlainCard } from "../components/settings-card";
+import { count } from "../monitor/model";
+import { codeOf, getRewards, REWARD_LINE_MAX, rewardsError, saveRewards, VISITS_TO_FILL, type Rewards, type RewardSettings } from "./api";
+import { rewardsDrafts, type RewardsDraft } from "./draft";
+import { MembersCard } from "./members-card";
+import { RewardsNote } from "./notes";
+import { RewardPicture } from "./reward-picture";
+
+const draftOf = (s: RewardSettings): RewardsDraft => ({ visits: s.visits_to_fill, line: s.reward_line ?? "", dirty: false });
+/** As the server stores it: trimmed, single spaces, nothing for empty. */
+const lineOf = (line: string) => line.trim().replace(/\s+/g, " ") || null;
+const isDirty = (d: RewardsDraft, s: RewardSettings) => d.visits !== s.visits_to_fill || lineOf(d.line) !== s.reward_line;
+/** The visits the preview shows as made. */
+const SHOWN = 3;
+
+/** The page's state, held by the screen so its save bar can sit under the
+ *  scroller. Two writes, never mixed (the web's RewardsCard): the switch saves
+ *  at once with the settings last saved, so it never sends a draft; the number
+ *  and the reward are a draft the save bar keeps, and a failed save leaves it
+ *  as it was and says why. */
+export function useRewardsForm(placeId: string, rewards: Rewards | undefined, queryKey: readonly unknown[], canEdit: boolean, t: BusinessT) {
+  const client = useQueryClient();
+  const held = rewardsDrafts.use(placeId);
+  const [busy, setBusy] = useState<"switch" | "draft" | null>(null);
+  const [error, setError] = useState<{ on: "switch" | "draft"; text: string } | null>(null);
+  const [savedNow, setSavedNow] = useState(false);
+  const [justOn, setJustOn] = useState(false);
+  const saved = rewards?.settings ?? null;
+  const draft = saved ? ((canEdit ? held : null) ?? draftOf(saved)) : null;
+  const changed =
+    draft && saved
+      ? [
+          ...(draft.visits !== saved.visits_to_fill ? [t("rewards.label.number")] : []),
+          ...(lineOf(draft.line) !== saved.reward_line ? [t("rewards.label.reward")] : []),
+        ]
+      : [];
+
+  const edit = (next: { visits?: number; line?: string }) => {
+    if (!saved) return;
+    const d = { ...(rewardsDrafts.get(placeId) ?? draftOf(saved)), ...next };
+    rewardsDrafts.set(placeId, { ...d, dirty: isDirty(d, saved) });
+    setSavedNow(false);
+    setError((e) => (e?.on === "draft" ? null : e));
+  };
+  const put = (settings: RewardSettings) => client.setQueryData<Rewards>(queryKey, (now) => (now ? { ...now, settings } : now));
+
+  async function write(on: "switch" | "draft", next: { enabled: boolean; visits_to_fill: number; reward_line: string | null }): Promise<boolean> {
+    if (busy || !saved) return false;
+    setBusy(on);
+    setError(null);
+    setSavedNow(false);
+    // A read under way would put the old settings back over this save.
+    await client.cancelQueries({ queryKey });
+    try {
+      const settings = await saveRewards(placeId, { ...next, nearby_notice: saved.nearby_notice, updated_at: saved.updated_at });
+      if (on === "draft") rewardsDrafts.set(placeId, null);
+      put(settings);
+      return true;
+    } catch (err) {
+      const stale = codeOf(err) === "stale";
+      // Someone saved since: read theirs, so the next save is over it and the
+      // page shows what is true. The draft stays.
+      if (stale) {
+        const fresh = await getRewards(placeId).catch(() => null);
+        if (fresh) {
+          put(fresh.settings);
+          const d = rewardsDrafts.get(placeId);
+          if (d) rewardsDrafts.set(placeId, isDirty(d, fresh.settings) ? { ...d, dirty: true } : null);
+        }
+      }
+      setError({ on, text: stale && on === "switch" ? t("rewards.error.staleSwitch") : rewardsError(t, err) });
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return {
+    saved,
+    draft,
+    changed: canEdit ? changed : [],
+    busy,
+    error,
+    savedNow,
+    justOn,
+    edit,
+    turnOn: async () => {
+      if (draft && (await write("draft", { enabled: true, visits_to_fill: draft.visits, reward_line: lineOf(draft.line) }))) setJustOn(true);
+    },
+    save: async () => {
+      if (draft && saved && (await write("draft", { enabled: saved.enabled, visits_to_fill: draft.visits, reward_line: lineOf(draft.line) }))) setSavedNow(true);
+    },
+    flip: async () => {
+      if (!saved) return;
+      const on = !saved.enabled;
+      if (await write("switch", { enabled: on, visits_to_fill: saved.visits_to_fill, reward_line: saved.reward_line })) setJustOn(on);
+    },
+    discard: () => {
+      rewardsDrafts.set(placeId, null);
+      setError(null);
+    },
+  };
+}
+export type RewardsForm = ReturnType<typeof useRewardsForm>;
+
+/** REWARDS › CARD (the web's RewardsCard, MESITA-7708). A place that never
+ *  saved its card gets one panel: the card as guests see it, 5 · 8 · 10, the
+ *  optional reward, and one button. After that: the switch, the four numbers,
+ *  the settings and the members. */
+export function CardView({ placeId, rewards, form, canEdit, t, lng, onQr }: { placeId: string; rewards: Rewards; form: RewardsForm; canEdit: boolean; t: BusinessT; lng: string; onQr: () => void }) {
+  const { saved, draft, busy, error } = form;
+  if (!saved || !draft) return null;
+  const { place, stats } = rewards;
+  const body = (
+    <>
+      <Preview name={place.name} photo={place.photo ?? null} total={draft.visits} line={lineOf(draft.line)} t={t} />
+      <Fields draft={draft} disabled={!canEdit || busy !== null} onEdit={form.edit} rule={saved.saved} t={t} />
+    </>
+  );
+
+  if (!saved.saved) {
+    return (
+      <PlainCard title={t("rewards.startTitle")} sub={t("rewards.startSub")}>
+        <View style={styles.body}>
+          {canEdit ? null : <RewardsNote text={t("rewards.viewerStart")} />}
+          {body}
+          {canEdit ? <Button label={t("rewards.label.turnOn")} busy={busy !== null} onPress={() => void form.turnOn()} /> : null}
+          <ErrorLine text={error?.text ?? null} />
+        </View>
+      </PlainCard>
+    );
+  }
+
+  const owed = Math.max(0, stats.cards_filled - stats.rewards_given);
+  return (
+    <>
+      <PlainCard
+        title={t(saved.enabled ? "rewards.onTitle" : "rewards.offTitle")}
+        sub={
+          <View accessibilityLiveRegion="polite" style={styles.state}>
+            <Text role="small" tone="muted">
+              {t(saved.enabled ? "rewards.onSub" : "rewards.offSub")}
+            </Text>
+            {!saved.enabled && owed > 0 ? <Text role="label">{t("rewards.owed", { count: owed })}</Text> : null}
+          </View>
+        }
+        right={canEdit ? <Switch on={saved.enabled} pending={busy !== null} label={t("rewards.switchLabel")} onPress={() => void form.flip()} /> : null}
+      >
+        <Under>
+          {canEdit ? null : <RewardsNote text={t("rewards.viewer")} />}
+          {error?.on === "switch" ? <ErrorLine text={error.text} /> : null}
+          {form.justOn && saved.enabled ? <RewardsNote live text={t("rewards.justOn")} action={<Pill label={t("rewards.label.openQr")} onPress={onQr} />} /> : null}
+        </Under>
+      </PlainCard>
+      <StatGrid
+        stats={[
+          { label: t("rewards.label.members"), value: count(stats.members), note: t("rewards.membersNote") },
+          { label: t("rewards.label.visits"), value: count(stats.visits), note: t("rewards.visitsNote") },
+          { label: t("rewards.label.filled"), value: count(stats.cards_filled), note: t("rewards.filledNote") },
+          { label: t("rewards.label.given"), value: count(stats.rewards_given), note: t("rewards.givenNote") },
+        ]}
+      />
+      <PlainCard title={t("rewards.label.card")} sub={t("rewards.settingsSub")}>
+        <FreeRow style={styles.settings}>{body}</FreeRow>
+      </PlainCard>
+      <MembersCard placeId={placeId} t={t} lng={lng} onQr={onQr} />
+    </>
+  );
+}
+
+/** What sits under the switch, with its space only while there is something. */
+function Under({ children }: { children: (ReactNode | null)[] }) {
+  return children.some(Boolean) ? <View style={styles.under}>{children}</View> : null;
+}
+
+function Preview({ name, photo, total, line, t }: { name: string; photo: string | null; total: number; line: string | null; t: BusinessT }) {
+  return (
+    <View style={styles.preview}>
+      {/* The system's RewardCard. */}
+      <View style={styles.card}>
+        <Text role="boxTitle">{name}</Text>
+        <RewardPicture photo={photo} total={total} filled={SHOWN} label={t("rewards.previewAlt", { n: SHOWN, total })} />
+        <View>
+          <Text role="cardTitle" style={styles.num}>
+            {t("rewards.progress", { n: SHOWN, total })}
+          </Text>
+          {line ? (
+            <Text role="small" tone="muted">
+              {line}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      <Text role="voucherNote" tone="muted">
+        {t("rewards.preview", { n: SHOWN })}
+      </Text>
+    </View>
+  );
+}
+
+function Fields({ draft, disabled, onEdit, rule, t }: { draft: RewardsDraft; disabled: boolean; onEdit: (next: { visits?: number; line?: string }) => void; rule: boolean; t: BusinessT }) {
+  return (
+    <>
+      <View style={styles.group}>
+        <Text role="cardTitle">{t("rewards.numberTitle")}</Text>
+        {/* The system's ChoiceBoxes. */}
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("rewards.numberTitle")} style={styles.boxes}>
+          {VISITS_TO_FILL.map((n) => {
+            const on = n === draft.visits;
+            return (
+              <Pressable
+                key={n}
+                accessibilityRole="radio"
+                accessibilityLabel={String(n)}
+                accessibilityState={{ checked: on, disabled }}
+                disabled={disabled}
+                onPress={() => onEdit({ visits: n })}
+                style={({ pressed }) => [styles.choice, on && styles.chosen, pressed && pressedStyle]}
+              >
+                <Text role="bidFigure" tone={disabled && !on ? "muted" : "ink"}>
+                  {n}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {rule ? (
+          <Text role="voucherNote" tone="muted">
+            {t("rewards.numberRule")}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.group}>
+        <Field
+          label={t("rewards.rewardTitle")}
+          value={draft.line}
+          maxLength={REWARD_LINE_MAX}
+          editable={!disabled}
+          placeholder={t("rewards.rewardPlaceholder")}
+          accessibilityHint={t("rewards.rewardHint")}
+          onChangeText={(line) => onEdit({ line })}
+        />
+        <View style={styles.hint}>
+          <Text role="voucherNote" tone="muted" style={styles.shrink}>
+            {t("rewards.rewardHint")}
+          </Text>
+          <Text role="voucherNote" tone="muted" style={styles.num}>
+            {t("rewards.chars", { n: draft.line.length, max: REWARD_LINE_MAX })}
+          </Text>
+        </View>
+      </View>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { gap: space.xl, paddingHorizontal: space.lg, paddingBottom: space.lg },
+  settings: { gap: space.xl },
+  state: { gap: space.xs },
+  under: { gap: space.md, paddingHorizontal: space.lg, paddingBottom: space.lg },
+  preview: { gap: space.sm },
+  card: { gap: space.md, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.paper, boxShadow: shadow.rest },
+  num: { fontVariant: ["tabular-nums"] },
+  group: { gap: space.sm },
+  boxes: { flexDirection: "row", gap: space.sm },
+  choice: { flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  chosen: { borderWidth: 2, borderColor: colors.ink },
+  hint: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: space.lg },
+  shrink: { flexShrink: 1 },
+});

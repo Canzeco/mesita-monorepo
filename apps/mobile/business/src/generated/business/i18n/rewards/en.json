@@ -42,6 +42,7 @@
   "sheetScan": "Scan it with your own phone before you put it up.",
   "qrAlt": "QR that opens {{name}}'s card",
   "sheetOff": "Rewards is off, so guests who scan this can't get a card. Turn it on in Card.",
+  "sheetOnWeb": "This version of the app can't share files. Get the sheet at business.mesita.ai, in Rewards, QR.",
   "error": {
     "stale": "Someone changed the card since you opened it. Your changes are still here: check them and save again.",
     "staleSwitch": "Someone changed the card since you opened it. Check it and try again.",
@@ -65,6 +66,7 @@
     "reward": "Reward",
     "openQr": "Open QR",
     "download": "Download PDF",
-    "openGuest": "See the guest's page"
+    "openGuest": "See the guest's page",
+    "share": "Share PDF"
   }
 }

@@ -2,7 +2,24 @@
 
 > Part of [Rewards](README.md).
 
-What Business › Rewards reads and saves, the sheet a place prints, and how a visit's reward part reaches Activity › Visits. The functions are built; the page itself is not yet (MESITA-7708).
+The Rewards page of Mesita Business, what it reads and saves, the sheet a place prints, and how a visit's reward part reaches Activity › Visits. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins.
+
+## The page
+
+**Rewards** is a row of the menu after Profile, while Mesita's switch is on or at a [test place](doors.md#test-places). Anywhere else there is no row, the web's address is a 404 and the phone's opens Customers. It has two sub-pages, **Card** and **QR**. `/rewards` alone opens Card.
+
+**Card, before the first save:** one panel. The card as guests see it, 5 · 8 · 10 (starting on 5), the optional reward with its count of 60 characters, and one button, Turn on Rewards. After it, the page says to print the QR and links to it.
+
+**Card, after:** the switch and what it means now; the four numbers, each with one line; the settings; the members.
+
+- **Two writes, never mixed.** The switch saves at once, with the number and reward last saved, so it never sends a draft. The number and the reward are a draft the save bar keeps. A failed save keeps the draft and says why.
+- **Leaving with an unsaved draft asks first.** On the web any other page drops the draft (`lib/use-leave-guard.ts`), so every link and Back ask. The phone keeps it between menu pages, as Profile's, and asks when the place is left.
+- **Someone else saved meanwhile** (`stale`): the page reads their settings again and keeps the draft, so the next save is a choice made over theirs.
+- **Off with full cards not given yet,** the page says how many are still owed (filled minus given).
+- **Members** say a name or "Guest", the count, the last visit's day and Full. The line over them says any phone can count a visit, so staff look at the card before giving.
+- A viewer sees all of it and changes nothing.
+
+**QR** shows the code, a choice of English or Spanish that starts in the owner's language, and one main action: Download PDF on the web, Share PDF on the phone. It says never to print the QR under 3 cm. While the card is off it warns that a scan gets no card. Neither the page nor the paper says the number or the reward.
 
 ## Settings, numbers, members
 

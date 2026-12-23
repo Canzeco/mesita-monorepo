@@ -17,8 +17,7 @@ import { Pill } from "../components/pill";
 import { FreeRow, PlainCard } from "../components/settings-card";
 import { OffersCard, RequestsCard, RowActions, useMyPlaces } from "../places/my-places";
 import type { OwnedPlace } from "../places/api";
-import { draftIds } from "../profile/draft";
-import { guardLeave } from "../profile/leave";
+import { guardLeave, unsavedPlaces } from "../profile/leave";
 
 const STATE_KEY: Record<string, string> = {
   owner: "places.stateOwner",
@@ -82,7 +81,7 @@ export function YourPlaces() {
   const roleLine = selected?.role === "owner" ? "Owner" : selected?.role === "editor" ? "Editor" : isSuperAdmin ? "Mesita staff" : null;
   const go = (href: string) => router.push(href as Href);
   // Another place drops the draft of the one you leave (MESITA-6369).
-  const away = (id: string, then: () => void) => guardLeave(t, then, draftIds().filter((d) => d !== id));
+  const away = (id: string, then: () => void) => guardLeave(t, then, unsavedPlaces().filter((d) => d !== id));
 
   // Every place you are on: the ones you own first (Transfer, Remove), then
   // the ones you were let in to (Leave), then what waits for an answer.

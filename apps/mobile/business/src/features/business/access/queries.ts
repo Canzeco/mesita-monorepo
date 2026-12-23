@@ -5,7 +5,7 @@ import { useSession } from "@/features/auth";
 import { EdgeError, onRefusal } from "@/lib/edge";
 
 import { getFramePlace, getIdentity } from "./api";
-import { CAPABILITY_DEFAULTS, type Capabilities } from "./menu";
+import { CAPABILITY_DEFAULTS, capabilitiesAt, type Capabilities } from "./menu";
 
 export const businessKeys = {
   identity: (guestId: string | null) => ["business", "identity", guestId] as const,
@@ -23,9 +23,12 @@ export function useBusinessIdentity(enabled = true) {
 }
 
 /** Mesita's capabilities (MESITA-7700), as the server answered; the defaults
- *  until the identity is read, so nothing is hidden by a read that waits or fails. */
-export function useCapabilities(): Capabilities {
-  return useBusinessIdentity().data?.capabilities ?? CAPABILITY_DEFAULTS;
+ *  until the identity is read, so nothing is hidden by a read that waits or
+ *  fails. With a place, what that place has: a test place has Rewards early
+ *  (MESITA-7708). */
+export function useCapabilities(placeId: string | null = null): Capabilities {
+  const data = useBusinessIdentity().data;
+  return capabilitiesAt(data?.capabilities ?? CAPABILITY_DEFAULTS, data?.rewards_test_places ?? [], placeId);
 }
 
 /** A door said its product is off while this phone still draws it
@@ -40,7 +43,11 @@ export function useHearCapabilityOff(): void {
     return onRefusal((refusal) => {
       if (refusal.code !== "not_available" || asked.has(refusal.capability)) return;
       const key = businessKeys.identity(guestId);
-      const on = () => client.getQueryData<Awaited<ReturnType<typeof getIdentity>>>(key)?.capabilities?.[refusal.capability] !== false;
+      const on = () => {
+        const now = client.getQueryData<Awaited<ReturnType<typeof getIdentity>>>(key);
+        // Off for Mesita, Rewards is still drawn at the test places (MESITA-7708).
+        return now?.capabilities?.[refusal.capability] !== false || (refusal.capability === "rewards" && (now.rewards_test_places ?? []).length > 0);
+      };
       if (!on()) return;
       asked.add(refusal.capability);
       // Known off now: once it is on again, the next refusal is heard again.

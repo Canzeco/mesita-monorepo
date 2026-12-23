@@ -74,6 +74,7 @@ Under `business/src/app/business/`, behind the door (`business/_layout.tsx`, [Th
 | `customers` · `views` · `likes` · `bookings` | The team | `/activity/<tab>` |
 | `visits` · `vouchers` · `past-bids` · `gifts` · `card-payments` · `payouts` | The team; Set up Payments until the place is onboarded | `/activity/<tab>` (`card-payments` is `money`) |
 | `profile` | The team; a viewer reads, nothing edits | `/profile` |
+| `rewards` · `rewards/[view]` (`card`, `qr`) | The team, while Rewards is on or at a test place; anywhere else opens Customers. A viewer changes nothing | `/rewards`, `/rewards/<view>` |
 | `premier` | The team; nothing is sold on the phone | `/premier` |
 | `payments` · `payments/[view]` (`setup`, `manage`; `terminate` opens Settings › Place) | The team; the steps are the owner's | `/payments`, `/payments/<view>` |
 | `team` | The team; inviting and roles are the owner's and staff's | `/team` |

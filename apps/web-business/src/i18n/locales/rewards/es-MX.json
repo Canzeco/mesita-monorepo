@@ -42,6 +42,7 @@
   "sheetScan": "Escanéala con tu propio teléfono antes de ponerla.",
   "qrAlt": "QR que abre la tarjeta de {{name}}",
   "sheetOff": "Rewards está apagado, así que quien escanee esto no puede tener una tarjeta. Enciéndelo en Card.",
+  "sheetOnWeb": "Esta versión de la app no puede compartir archivos. Descarga la hoja en business.mesita.ai, en Rewards, QR.",
   "error": {
     "stale": "Alguien cambió la tarjeta desde que la abriste. Tus cambios siguen aquí: revísalos y guarda otra vez.",
     "staleSwitch": "Alguien cambió la tarjeta desde que la abriste. Revísala e intenta otra vez.",
@@ -65,6 +66,7 @@
     "reward": "Reward",
     "openQr": "Open QR",
     "download": "Download PDF",
-    "openGuest": "See the guest's page"
+    "openGuest": "See the guest's page",
+    "share": "Share PDF"
   }
 }

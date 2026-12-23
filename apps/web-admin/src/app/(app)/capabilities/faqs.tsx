@@ -64,12 +64,21 @@ export const CAPABILITIES_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "Why can Card and Rewards not be switched on?",
+    q: "Why can Card not be switched on?",
     a: (
       <p>
-        They have no page yet, so on would show nothing. Card is a place&apos;s own Mesita card, designed and not
-        built. Rewards is a visits card for the phone&apos;s wallet, being built now. Each switch opens the day its page
-        does.
+        It has no page yet, so on would show nothing. Card is a place&apos;s own Mesita card, designed and not built.
+        Its switch opens the day its page does.
+      </p>
+    ),
+  },
+  {
+    q: "What does Rewards do?",
+    a: (
+      <p>
+        A free visits card a place gives its guests. On, every place sees Rewards in its menu and turns its own card on
+        there. Off, no one gets a card and no visit counts, but a full card is still owed. A few test places can have it
+        while the switch is off.
       </p>
     ),
   },

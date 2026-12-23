@@ -23,6 +23,7 @@ const BUSINESS_TABS: Record<string, string> = {
   payouts: "payouts",
   profile: "profile",
   reviews: "profile",
+  rewards: "rewards",
   premier: "premier",
   // No Onboard page since MESITA-6353: its address opens Payments.
   onboard: "payments",
@@ -45,8 +46,8 @@ function businessLink(bare: string): string {
   // A team invite (MESITA-6944).
   const join = bare.match(/^\/join\/([^/]+)$/);
   if (join) return `/business/join/${segment(join[1])}`;
-  // Commerce's, Admin's and Settings' sub-pages (MESITA-7230, MESITA-7260, MESITA-7660), as the app names them.
-  const sub = bare.match(/^\/places\/([^/]+)\/(payments|admin|settings)\/([a-z]+)$/);
+  // Commerce's, Admin's, Settings' and Rewards' sub-pages (MESITA-7230, MESITA-7260, MESITA-7660, MESITA-7708), as the app names them.
+  const sub = bare.match(/^\/places\/([^/]+)\/(payments|admin|settings|rewards)\/([a-z]+)$/);
   if (sub) return `/business/place/${segment(sub[1])}/${sub[2]}/${sub[3]}`;
   const page = bare.match(/^\/places\/([^/]+)(?:\/([^/]+))?$/);
   // No page named, or the old Inbox: where the place opens.
