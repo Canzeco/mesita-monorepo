@@ -15,7 +15,7 @@ import {
   startPremier,
   type PremierView,
 } from "@/lib/api/premier";
-import { isMesitaPlaceId } from "@/lib/place-route";
+import { isMesitaPlaceId, placeHref } from "@/lib/place-route";
 import { usdCents } from "@/lib/platform-prices";
 import { codeFromLink } from "@/lib/referral-code";
 import { browserSupabase } from "@/lib/supabase/browser";
@@ -23,7 +23,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { PRIMARY_INK } from "../modal/parts";
 import { usePlaceCopy, type PlaceCopyKey } from "./copy";
 import { PlaceSubpage } from "./PlaceSubpage";
-import { placePath, placeUpgradePath } from "./place-links";
+import { placeUpgradePath } from "./place-links";
 
 // UPGRADE, a page at /place/<slug>/upgrade (MESITA-6904, Pato 2026-12-14:
 // an owner an influencer brings must be able to pay on the place's own web
@@ -434,7 +434,7 @@ function UpgradeBody({
           </p>
 
           {purchase ? (
-            <a href={placePath(placeRef)} className={PRIMARY_INK}>
+            <a href={placeHref(placeRef)} className={PRIMARY_INK}>
               {t("upgradeBackToPlace", { place: place.name })}
             </a>
           ) : null}

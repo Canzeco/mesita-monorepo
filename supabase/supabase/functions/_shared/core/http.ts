@@ -27,6 +27,12 @@ export function jsonError(error: string, status = 400): Response {
   return json({ ok: false, error }, status);
 }
 
+/** The answer, never cached: for one that changes when a person acts on it. */
+export function noStore(res: Response): Response {
+  res.headers.set("Cache-Control", "no-store");
+  return res;
+}
+
 type EFHandler = (req: Request) => Response | Promise<Response>;
 
 /** The handler, except a throw becomes a logged `{ ok: false }` 500 with CORS

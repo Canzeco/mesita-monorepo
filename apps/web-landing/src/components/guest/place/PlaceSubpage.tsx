@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { usePlaceCopy } from "./copy";
 import { goBack } from "./nav";
 import { PlaceLayer } from "./PlaceLayer";
-import { placePath } from "./place-links";
+import { placeHref } from "@/lib/place-route";
 
 /** A place sub-page (MESITA-4111): Back, the
  *  title, the place's name under it, then the body. Contact and a menu file
@@ -31,7 +31,7 @@ export function PlaceSubpage({
   const router = useRouter();
   const t = usePlaceCopy();
   const back = useCallback(
-    () => goBack(router, placePath(placeRef)),
+    () => goBack(router, placeHref(placeRef)),
     [router, placeRef],
   );
   return (

@@ -5,6 +5,7 @@
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { STATUS_COLORS, ticketStatus, VISIT_CANCEL_REASONS, voucherRefundedLabel, type StatusColor, type TicketType } from "@/generated/shared/lib/ticket-catalog";
 
+import { placeRoot } from "../access/menu";
 import type { BusinessT } from "../access/words";
 import type { RowAccount } from "./row-account";
 
@@ -180,30 +181,26 @@ export function linkLabel(link: MonitorLink): string {
   return `${LINK_LABEL[link.kind]} ${shortId(link.id)}`;
 }
 
-function base(placeId: string): string {
-  return `/business/place/${encodeURIComponent(placeId)}`;
-}
-
 /** Where a related row lives: its page, filtered to that one row. */
 function linkHref(placeId: string, link: MonitorLink): string {
   const id = encodeURIComponent(link.id);
-  if (link.kind === "visit") return `${base(placeId)}/visits?id=${id}`;
-  if (link.kind === "payment") return `${base(placeId)}/card-payments?id=${id}`;
-  if (link.kind === "voucher") return `${base(placeId)}/vouchers?id=${id}`;
-  return `${base(placeId)}/vouchers`;
+  if (link.kind === "visit") return `${placeRoot(placeId)}/visits?id=${id}`;
+  if (link.kind === "payment") return `${placeRoot(placeId)}/card-payments?id=${id}`;
+  if (link.kind === "voucher") return `${placeRoot(placeId)}/vouchers?id=${id}`;
+  return `${placeRoot(placeId)}/vouchers`;
 }
 
 export function customerHref(placeId: string, customer: string): string {
-  return `${base(placeId)}/customers?id=${encodeURIComponent(customer)}`;
+  return `${placeRoot(placeId)}/customers?id=${encodeURIComponent(customer)}`;
 }
 
 export type GuestPage = "views" | "visits" | "vouchers" | "gifts" | "card-payments";
 export function customerListHref(placeId: string, page: GuestPage, customer: string): string {
-  return `${base(placeId)}/${page}?customer=${encodeURIComponent(customer)}`;
+  return `${placeRoot(placeId)}/${page}?customer=${encodeURIComponent(customer)}`;
 }
 
 export function monitorHref(placeId: string, page: string): string {
-  return `${base(placeId)}/${page}`;
+  return `${placeRoot(placeId)}/${page}`;
 }
 
 /** A per-place guest key from a search param, or null. */
