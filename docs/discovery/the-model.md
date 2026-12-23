@@ -1,6 +1,6 @@
 # The model
 
-Discovery is built from five kinds of part: four **sources**, four **pipelines**, three **signals**, two **gates** and one **factor**. This page defines each part and says which pipeline uses which. The parts are declared in code (`_shared/discovery/discovery-surface.ts`), and the admin console draws its explanations from that same file, so the page cannot describe an engine that does not exist.
+Discovery is built from five kinds of part: four **sources**, four **pipelines**, three **signals**, two **gates** and one **factor**. This page defines each part and says which pipeline uses which. The parts are declared in code (`_shared/discovery/discovery-surface.ts`), and `discovery-surface.test.ts` checks that file against the call sites, so it cannot describe an engine that does not exist. Nothing else reads it: the admin console's explanations are its own text (`filters-config/faqs.tsx`).
 
 ## The five words
 

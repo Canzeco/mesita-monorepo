@@ -14,8 +14,8 @@
 // `wellness_beauty`, for two and a half weeks, with every check green
 // (MESITA-1857).
 //
-// The repo's stated answer for this boundary is duplicate + pin, not codegen
-// (same posture as ticket-journey-drift.test.ts). This is the pin.
+// The repo's stated answer for this boundary is duplicate + pin, not codegen.
+// This is the pin.
 //
 // THE DB LEG IS PINNED HERE TOO, BECAUSE pgTAP DOES NOT PIN IT.
 //
