@@ -18,6 +18,7 @@ import { businessColors as colors, disabledOpacity, radius, space } from "@/them
 
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
+import { headStyles } from "../components/head-button";
 import { getPayouts, listMonitor, openPaymentDashboard, paymentsState, type Payout } from "../monitor/api";
 import { day, knownTotal, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
@@ -107,9 +108,9 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
           accessibilityState={{ busy: opening, disabled: opening }}
           disabled={opening}
           onPress={() => void openStripe()}
-          style={({ pressed }) => [styles.stripe, (pressed || opening) && styles.dim]}
+          style={({ pressed }) => [headStyles.control, styles.stripe, (pressed || opening) && styles.dim]}
         >
-          <Text role="button" style={styles.onStripe}>
+          <Text role="label" numberOfLines={1} style={headStyles.word}>
             {opening ? "Opening…" : "Open Stripe"}
           </Text>
           <Icon name="square-arrow-out-up-right" size={16} color={colors.onBusiness} />
@@ -265,8 +266,9 @@ function payoutRow(p: Payout, t: BusinessT, tz: string, lng: string, accounts: n
 
 const styles = StyleSheet.create({
   bank: { backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  actionCol: { alignItems: "flex-start", gap: space.xs },
-  stripe: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.stripe },
+  actionCol: { flexGrow: 1, gap: space.xs },
+  /** Stripe's purple on the header's shape (Pato, MESITA-4554, MESITA-7763). */
+  stripe: { backgroundColor: colors.stripe },
   business: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.business },
   onStripe: { color: colors.onBusiness },
   dim: { opacity: disabledOpacity },

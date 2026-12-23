@@ -42,6 +42,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Lines | One 1px hairline | A thicker border, except the ring on a picked voucher |
 | Shadows | Card, float, segment | A new shadow |
 | Button heights | 50, or 30 in a row | Any other height for a capsule |
+| Buttons in PageHeader's dark band | Its bar's shape: 44 tall, a 12 corner, white at 12% (MESITA-7763) | A capsule or a pink button there |
 | Rows | 44 or taller, in a grouped list | Free-standing bordered rows |
 | Status | Five soft tones, on tickets only | A status colour on a button or a tile |
 | The map | The `map-*` colours: land, water, park, roads, labels; ink pins, the pink pin for a place that is Premier or sells credits, an ink you-are-here dot | A map colour off the map |

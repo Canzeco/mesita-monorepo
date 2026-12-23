@@ -1,6 +1,6 @@
 "use client";
 
-// The Activity pages' period (MESITA-6728, Pato 2026-12-11): one pink select
+// The Activity pages' period (MESITA-6728, Pato 2026-12-11): one select
 // among the header's controls, before Export (MESITA-7676; at the end of the
 // pills before). A pick is remembered on this
 // browser (a year-long cookie the server reads) and the page reads again;
@@ -32,7 +32,7 @@ export function PeriodPicker({ value }: { value: MonitorPeriod }) {
   };
   return (
     <HeaderActions slotId={PERIOD_SLOT_ID}>
-      <PillSelect tint label={t("profile.label.period")} value={value} options={MONITOR_PERIODS.map((p) => [p, PERIOD_LABEL[p]])} onPick={pick} busy={pending} />
+      <PillSelect header className="max-sm:flex-auto" label={t("profile.label.period")} value={value} options={MONITOR_PERIODS.map((p) => [p, PERIOD_LABEL[p]])} onPick={pick} busy={pending} />
     </HeaderActions>
   );
 }

@@ -278,11 +278,8 @@ export const colors = {
   onWineWash: C.pink700,
   onWineDanger: C.statusRed,
   /** The header's sub-page bar (the web's SubPageBar, MESITA-7676): its
-   *  track is the band a little lighter; Activity's period is the tint with
-   *  dark words, the one control there that must be seen. */
+   *  track is the band a little lighter, and so are the header's buttons. */
   subPageTrack: "rgba(255, 255, 255, 0.12)",
-  periodPill: C.tint,
-  onPeriodPill: C.onTint,
   hairline: C.separator,
   clockTrack: C.fillStrong,
   menuGround: C.ink,
