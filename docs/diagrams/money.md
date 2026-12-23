@@ -47,7 +47,7 @@ Mesita holds no balance for payouts today: Stripe Global Payouts needs two finan
 | 11 | Route B: the place sells | Guest → place | Card charge on the place's account; Mesita's share is the fee on it, up to all of it | The place | Built and off as row 15 |
 | 12 | A card for the owner | Mesita → issuer → the place's card | Bank transfer to the issuer, then its API; never fed by Stripe payouts | — | Waits for a licensed issuer |
 
-- Row 8 is a purchase of meals in advance, never a loan. It needs no card and no new company, and it is paid by hand: a bank transfer that staff then record. Sending it with Global Payouts waits for Stripe to approve that for Mesita (MESITA-7761).
+- Row 8 is a purchase of meals in advance, never a loan. It needs no card and no new company, but it does need Global Payouts, which Stripe has not approved for Mesita.
 - A Mexican company with its own Stripe Mexico account does not exist. It would be needed only to resell at scale in Mexico.
 - Rows 10 and 11 are two different charges, not a setting: who is liable is fixed per place, not per sale.
 

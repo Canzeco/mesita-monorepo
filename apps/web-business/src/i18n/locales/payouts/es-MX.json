@@ -10,23 +10,12 @@
   "arrivesLower": "llega el {{date}}",
   "arrivedLower": "llegó el {{date}}",
   "incomplete": "Stripe no respondió por una de las cuentas de Stripe de este lugar, así que aquí faltan sus depósitos.",
-  "fromMesitaSub": "Lo que Mesita te pagó por adelantado por tus ventas a futuro, directo a tu banco. Los depósitos y números de Stripe de arriba no lo incluyen.",
-  "fromMesitaFailed": "No se cargó lo que Mesita te pagó por adelantado. Actualiza la página para intentar de nuevo.",
   "label": {
     "payouts": "Payouts",
     "started": "Started",
     "arrives": "Arrives",
     "loadingPayouts": "Loading payouts",
     "arrived": "Arrived",
-    "why": "Why",
-    "fromMesita": "From Mesita",
-    "forwardSale": "Forward sale",
-    "paidFor": "Paid for",
-    "recorded": "Recorded",
-    "creditSold": "Credit sold",
-    "fromMesitaOpen": "Open",
-    "fromMesitaSoldOut": "Sold out",
-    "fromMesitaPaused": "Paused",
-    "fromMesitaClosed": "Closed"
+    "why": "Why"
   }
 }

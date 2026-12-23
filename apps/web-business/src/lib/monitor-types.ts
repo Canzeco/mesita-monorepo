@@ -174,20 +174,7 @@ export type Payout = {
   failure_message: string | null;
   account?: RowAccount | null;
 };
-/** What Mesita paid the place ahead for a forward sale (MESITA-7762), by bank
- *  and outside Stripe. `recorded_at` is when Mesita recorded it. */
-export type FromMesitaRow = {
-  id: string;
-  recorded_at: string;
-  paid_cents: number;
-  face_cents: number;
-  sold_cents: number;
-  currency: string;
-  status: string;
-};
-/** The first page only, while Special is on; null when it could not be read. */
-type WithFromMesita = { from_mesita?: FromMesitaRow[] | null };
-export type PayoutsAnswer = WithFromMesita & (
+export type PayoutsAnswer =
   | {
       state: "ok";
       payouts: Payout[];
@@ -198,5 +185,4 @@ export type PayoutsAnswer = WithFromMesita & (
       analytics?: PayoutsAnalytics;
     }
   | { state: "no_account" }
-  | { state: "stripe_error" }
-);
+  | { state: "stripe_error" };

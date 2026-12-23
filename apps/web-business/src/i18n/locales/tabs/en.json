@@ -6,7 +6,7 @@
   "vouchers": "Credit guests bought ahead to spend here.",
   "gifts": "Credit guests sent each other to spend here.",
   "money": "Card payments through Stripe.",
-  "payouts": "Money sent to your bank.",
+  "payouts": "Money Stripe sends to your bank.",
   "customers": "Guests who liked, visited or bought here.",
   "profile": "What guests read about your place.",
   "premier": "More visibility on Mesita, and the Premier tag.",

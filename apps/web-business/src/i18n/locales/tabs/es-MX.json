@@ -6,7 +6,7 @@
   "vouchers": "Crédito que los clientes compraron por adelantado para gastar aquí.",
   "gifts": "Crédito que los clientes se enviaron entre sí para gastar aquí.",
   "money": "Pagos con tarjeta a través de Stripe.",
-  "payouts": "Dinero enviado a tu banco.",
+  "payouts": "Dinero que Stripe envía a tu banco.",
   "customers": "Clientes que dieron like, visitaron o compraron aquí.",
   "profile": "Lo que los clientes leen sobre tu lugar.",
   "premier": "Más visibilidad en Mesita, y la etiqueta Premier.",

@@ -31,7 +31,6 @@ import { placeTabHref } from "@/lib/routes";
 import { LoadFailed } from "@/components/shell/Page";
 import { knownTotal, MonitorCard, MonitorEmpty, TableFoot, TableHead } from "./MonitorFrame";
 import { ROW } from "./MonitorList";
-import { FromMesita } from "./FromMesita";
 import { MonitorTable } from "./MonitorTable";
 import type { Column } from "@/lib/monitor-columns";
 import { AccountLines, Line, RowModal, useOpenRow } from "./RowModal";
@@ -207,8 +206,8 @@ export function Payouts({ placeId, timezone, period = null }: { placeId: string;
     if (!r.ok) return setError(r.error);
     if (r.data.state !== "ok") return setError(r.data.state);
     const { payouts } = r.data;
-    // Later pages carry no analytics and no from_mesita: keep the first answer's.
-    setAnswer({ ...r.data, analytics: answer.analytics, from_mesita: answer.from_mesita });
+    // Later pages carry no analytics: keep the first answer's.
+    setAnswer({ ...r.data, analytics: answer.analytics });
     setRows((all) => [...all, ...payouts]);
   }
 
@@ -269,7 +268,6 @@ export function Payouts({ placeId, timezone, period = null }: { placeId: string;
           ) : null}
         </section>
       </MonitorCard>
-      <FromMesita rows={answer?.from_mesita} timezone={timezone} />
       {open ? <PayoutModal p={open} timezone={timezone} onClose={modal.close} /> : null}
     </>
   );

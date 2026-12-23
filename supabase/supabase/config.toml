@@ -1173,6 +1173,9 @@ verify_jwt = true
 [functions.business-guest-report]
 verify_jwt = true
 
+[functions.business-place-advances-list]
+verify_jwt = true
+
 [functions.business-place-payouts-get]
 verify_jwt = true
 

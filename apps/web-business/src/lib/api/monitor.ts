@@ -75,8 +75,6 @@ export async function reportGuest(placeId: string, customer: string, note: strin
 export async function getPayouts(placeId: string, before?: string | null, period?: MonitorPeriod | null): Promise<Result<PayoutsAnswer>> {
   const r = await efInvoke<PayoutsAnswer>("business-place-payouts-get", {
     place_id: placeId,
-    // MESITA-7762: this console draws what Mesita paid ahead (`from_mesita`).
-    special: true,
     // MESITA-6754: payouts created in the period; the balance stays now.
     ...(period ? { period } : {}),
     ...(before ? { before } : {}),
