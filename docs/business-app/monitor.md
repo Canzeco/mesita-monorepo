@@ -41,7 +41,7 @@ One row (`AnalyticsCard`), four unless the table says fewer: label over number o
 
 ## The period
 
-A select with a calendar sits in the header, before Export, in the shape and grey of the bar under it (MESITA-7763): **Last 7 days · Last 30 days · Last 90 days · All time**, rolling windows (MESITA-6863; `components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it.
+A select with a calendar sits in the header, before Export (MESITA-7763): **Last 7 days · Last 30 days · Last 90 days · All time**, rolling windows (MESITA-6863; `components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it.
 
 - **The server cuts, never the page.** The page sends `period` (`7d`, `30d`, `90d` or `all`) to `business-place-monitor-list`. The function filters the rows and the raw rows behind the four numbers (`_shared/business/monitor-period.ts`).
 - **Remembered per browser.** The pick lives in the `mesita.monitor.period` cookie, so the server reads it on the first frame; a `?period=` in the address wins over it. With no pick the page opens on Last 30 days; a caller that sends none gets all time.
