@@ -2,7 +2,7 @@
 
 A Special voucher is credit a place sells out of a **forward sale**: Mesita paid the place first, for less than the credit is worth, and the place then sells that credit to its guests. On each sale Mesita takes **Mesita's share** of the price and the place keeps **Your share**. It is a purchase of future sales. The place is the seller on every charge, on its own Stripe account.
 
-The server is built and **off** (MESITA-7718). The phone app can show and sell a Special voucher ([Special vouchers for guests](special-for-guests.md)); no place has an advance, and nothing is sold. This page is how it works once it is switched on.
+Built and **off** (MESITA-7718), the [guest side](special-for-guests.md) included: no place has an advance, and nothing is sold. This is how it works once on.
 
 ## Three kinds of voucher
 
@@ -81,18 +81,22 @@ Neither switch affects the other kind (`collectSwitchFor`). A Special purchase p
 ## When a sale is undone
 
 - **Ended unpaid** (expired or failed): a trigger gives all of the purchase's credit back to its advance (`internal.special_give_back`, counted in `given_back_cents`). A paused advance takes it; a closed one takes nothing. A purchase under review keeps its credit until it fails or is paid.
-- **Refunded or a dispute lost**: the credit taken back from the guest returns to the advance the same way. Stripe takes the guest's money from the place's balance, while Mesita still holds its share of that sale, so Mesita owes the place the matching part of it: `share_return_owed_cents`, the share × the credit reversed ÷ the credit sold, rounded down. It clears two ways. When Stripe reports the fee returned (`application_fee.refunded`, on Mesita's own account), `special_fee_refunded_apply` clears that much, once per event and never more than is owed. When Mesita pays it back by bank instead, staff record it with `admin-special-share-settle`. Nothing returns the share by itself yet ([Future](../future/special-vouchers.md)).
+- **Refunded or a dispute lost**: the credit taken back from the guest returns to the advance the same way. Stripe takes the guest's money from the place's balance, while Mesita still holds its share of that sale, so Mesita owes the place the matching part of it: `share_return_owed_cents`, the share × the credit reversed ÷ the credit sold, rounded down. It clears two ways. When Stripe reports the fee returned (`application_fee.refunded`, on Mesita's own account), `special_fee_refunded_apply` clears that much, once per event and never more than is owed. When Mesita pays it back by bank instead, staff record it with `admin-special-share-settle`. Nothing returns it by itself yet ([Future](../future/special-vouchers.md)).
 - **Paid late**: a purchase that had ended and then succeeds is credited, and takes its credit from the advance again even when that credit was already sold. The advance is then over its face (`over_face_cents`), and the nightly report says so.
+
+## What the place sees
+
+**Activity › Advances** (`business-place-advances-list`, MESITA-7762; owner and staff, while `special_vouchers` is on) lists every advance: when it was recorded, what Mesita paid, credit sold out of the face, and its state. It is apart from Payouts: Mesita pays the place's bank, never its Stripe account. A new owner reads "Former owner", not the amount, on one recorded before they signed. The bank reference and a closing reason stay with staff.
 
 ## An advance's states
 
-`selling` → `sold_out` when not even one `special_small` fits → `selling` again on a give-back. Staff can make it `paused` (it sells nothing and still takes give-backs) and resume it, or `closed`, which is final: it sells nothing, takes no give-back, and the face left is no longer sold. Ending the Commerce account closes its advances first. What was paid, the face, the currency and the reference never change.
+`selling` → `sold_out` when not even one `special_small` fits → `selling` again on a give-back. Staff can make it `paused` (sells nothing, still takes give-backs) and resume it, or `closed`, which is final: it sells nothing, takes no give-back, and the face left is no longer sold. Ending the Commerce account closes its advances first. What was paid, the face, the currency and the reference never change.
 
 ## What is shown, and to whom
 
 Special is listed and sold only while **both** are on: the flag `special_vouchers` and `money_config.collect_special_share`. That is the gate.
 
-A read returns Special rows only to a client that asks for them by sending `special: true`, and only while the gate is on. Every other client gets the answer it got before Special existed.
+A read returns Special rows only to a client that sends `special: true`, and only while the gate is on. Every other client gets the answer from before Special.
 
 | Door | With `special: true` and the gate on |
 | --- | --- |
@@ -121,20 +125,20 @@ Four Edge Functions, super-admins only. Each answers 409 `special_off` while the
 
 ## Switching it on, in test mode
 
-The two switches are migrations; the capacity and the advance are done in Admin › Approvals.
+The switches are migrations; the rest is in Admin › Approvals.
 
 1. The place has a live `special` line: its Forward capacity ([Approvals](../credit-lines/staff-decision.md)).
 2. A migration turns the flag on: `feature_flags || '{"special_vouchers": true}'` ([Feature flags](../operations/feature-flags.md)).
 3. With the flag on, staff record the advance in Admin › Approvals (`admin-special-advance-record`).
 4. A migration turns the share switch on: `money_config || '{"collect_special_share": true}'`. From here Special is listed and sold.
-5. A client sends `special: true`: the guest's phone app, the Business console and the Business phone app do.
+5. A client sends `special: true`: the guest's phone app and both Business apps do.
 
-To stop, turn `collect_special_share` off: nothing Special is listed or sold, and credit already bought stays the guests'.
+To stop, turn `collect_special_share` off: nothing Special is listed or sold; credit already bought stays.
 
 ## Who carries a loss at Stripe
 
 Every place's connected account is created with one controller setting, `CONNECT_CONTROLLER` in `_shared/business/payments-connect.ts`: `losses.payments` is `stripe`, `requirement_collection` is `stripe`, and the account pays Stripe's fees. A refund or a lost dispute comes off the place's Stripe balance, and a negative balance the place cannot cover is Stripe's loss, not Mesita's. `debit_negative_balances` is set nowhere. The setting is fixed when an account is created and is pinned by `_shared/business/payments.test.ts`.
 
-For Special this matters more than for Standard: Mesita has already paid the advance, so a refunded sale costs Mesita its share while the advance stays paid. That is why the share owed back is tracked per purchase and why a person reviews it.
+For Special this matters more than for Standard: Mesita has already paid the advance, so a refunded sale costs Mesita its share while the advance stays paid. So the share owed back is tracked per purchase and a person reviews it.
 
 Tested by `_shared/wallet/special.test.ts` (Deno) and the pgTAP files of MESITA-7718.

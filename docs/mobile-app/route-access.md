@@ -74,7 +74,7 @@ Under `business/src/app/business/`, behind the door (`business/_layout.tsx`, [Th
 | `customers` · `views` · `likes` · `bookings` | The team | `/activity/<tab>` |
 | `reward-events` | The team, while Rewards is on or at a test place; anywhere else opens Customers | `/activity/rewards` |
 | `visits` | An old address: opens `bills`, keeping `?id=` and `?customer=` | `/activity/visits`, the same redirect |
-| `bills` · `vouchers` · `past-bids` · `gifts` · `card-payments` · `payouts` | The team; Set up Payments until the place is onboarded | `/activity/<tab>` (`card-payments` is `money`) |
+| `bills` · `vouchers` · `past-bids` · `advances` · `gifts` · `card-payments` · `payouts` | The team; Set up Payments until the place is onboarded | `/activity/<tab>` (`card-payments` is `money`) |
 | `profile` | The team; a viewer reads, nothing edits | `/profile` |
 | `rewards` · `rewards/[view]` (`card`, `qr`) | The team, while Rewards is on or at a test place; anywhere else opens Customers. A viewer changes nothing | `/rewards`, `/rewards/<view>` |
 | `premier` | The team; nothing is sold on the phone | `/premier` |

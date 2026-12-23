@@ -33,6 +33,7 @@ export const PAGE_CAPABILITY = {
   bills: "payments",
   vouchers: "payments",
   "past-bids": "payments",
+  advances: "payments",
   gifts: "payments",
   money: "payments",
   payouts: "payments",

@@ -60,20 +60,20 @@ export const ADD_PLACE = "/add";
 // gone: its address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "bills", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "card", "settings", "admin"] as const;
+const PLACE_TABS = ["views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "card", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
  *  MESITA-6781): records, not configuration. One menu row, Activity, and one
  *  page at /places/<id>/activity/<tab>; the pills under its header move
  *  between them, as Profile's do (MESITA-7147). */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "bills", "gifts", "money", "payouts"];
+export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102): Activity's Bids and money lists. Until then each
  *  wears a padlock and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes,
  *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223). */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "bills", "gifts", "money", "payouts"];
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
 
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
@@ -204,12 +204,13 @@ export function returnUrl(path: string): string {
 
 /** The server's flags a place address depends on (business-identity-get),
  *  and its capabilities (MESITA-7700); none sent reads as the defaults. */
-export type PlaceTabFlags = { bids: boolean; capabilities?: Capabilities };
+export type PlaceTabFlags = { bids: boolean; advances?: boolean; capabilities?: Capabilities };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
  *  `/places/<id>/activity/<tab>` for Activity's.
  *  THE ONE GUARD (MESITA-5661): `/activity/past-bids` is no tab with
- *  `bids` off (MESITA-6544), as any unknown address; no caller checks the
+ *  `bids` off (MESITA-6544), nor `/activity/advances` with `special_vouchers`
+ *  off (MESITA-7762), as any unknown address; no caller checks the
  *  flag again. A page whose capability is off is no tab either (MESITA-7700).
  *  Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
@@ -219,6 +220,7 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   const inActivity = parts[3] === "activity";
   const seg = inActivity ? parts[4] : parts[3];
   if (seg === "past-bids" && !flags.bids) return null;
+  if (seg === "advances" && !flags.advances) return null;
   // Activity's Rewards wears the menu page's word; its own name is no address.
   const tab = inActivity && seg === "rewards" ? "reward-events" : seg === "reward-events" ? undefined : PLACE_TABS.find((t) => t === seg);
   return tab && MONITOR_TABS.includes(tab) === inActivity && tabOn(tab, flags.capabilities ?? CAPABILITY_DEFAULTS) ? tab : null;
