@@ -337,6 +337,26 @@ export async function getPayouts(placeId: string, before?: string | null, period
   return callBusiness("business-place-payouts-get", { place_id: placeId, ...(before ? { before } : {}), ...(period ? { period } : {}) }, payoutsAnswer);
 }
 
+const placeAdvance = z.object({
+  id: z.string(),
+  /** When Mesita recorded it, never the bank's own date. */
+  recorded_at: z.string(),
+  /** Null when it was paid to a former owner. */
+  paid_cents: z.number().nullable(),
+  face_cents: z.number(),
+  sold_cents: z.number(),
+  currency: z.string(),
+  status: z.string(),
+});
+export type PlaceAdvance = z.infer<typeof placeAdvance>;
+const advancesAnswer = z.object({ advances: z.array(placeAdvance), timezone: z.string().nullish() });
+
+/** business-place-advances-list: what Mesita paid the place ahead for its
+ *  forward sales, by bank and outside Stripe (MESITA-7762). */
+export async function listAdvances(placeId: string) {
+  return callBusiness("business-place-advances-list", { place_id: placeId }, advancesAnswer);
+}
+
 /** business-payment-dashboard-open: a one-time Stripe Express dashboard link. */
 export async function openPaymentDashboard(placeId: string): Promise<string> {
   const r = await callBusiness("business-payment-dashboard-open", { place_id: placeId }, z.object({ url: z.string().url() }));

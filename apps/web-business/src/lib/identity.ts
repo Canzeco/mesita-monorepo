@@ -10,7 +10,7 @@ export const getIdentityCached = cache(getIdentity);
 /** Whether one feature flag is on (MESITA-5537), as the server answered in
  *  this request's identity read. A failed read, or a flag the server did not
  *  send, reads as off. */
-export async function flagOn(name: "business_language" | "realtime" | "bids" | "commerce_terminate"): Promise<boolean> {
+export async function flagOn(name: "business_language" | "realtime" | "bids" | "commerce_terminate" | "special_vouchers"): Promise<boolean> {
   const identity = await getIdentityCached();
   return identity.ok && identity.data.flags[name] === true;
 }

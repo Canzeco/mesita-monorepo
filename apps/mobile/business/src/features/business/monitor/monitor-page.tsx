@@ -30,6 +30,7 @@ export function MonitorPage({
   refreshing,
   onRefresh,
   above,
+  noPeriod = false,
   children,
 }: {
   tab: PlaceTab;
@@ -40,6 +41,8 @@ export function MonitorPage({
   refreshing: boolean;
   onRefresh: () => void;
   above?: ReactNode;
+  /** The list ignores the period, so its header does not offer one. */
+  noPeriod?: boolean;
   children?: ReactNode;
 }) {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
@@ -71,7 +74,7 @@ export function MonitorPage({
         subPages={subPages}
         right={
           <>
-            <PeriodPill />
+            {noPeriod ? null : <PeriodPill />}
             {action}
           </>
         }

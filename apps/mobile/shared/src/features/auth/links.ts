@@ -24,6 +24,7 @@ const BUSINESS_TABS: Record<string, string> = {
   gifts: "gifts",
   money: "card-payments",
   payouts: "payouts",
+  advances: "advances",
   profile: "profile",
   reviews: "profile",
   rewards: "rewards",

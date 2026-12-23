@@ -28,7 +28,7 @@ import { useT } from "@/i18n/useT";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import type { SubPage } from "./SubPageBar";
 
-const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "reward-events", "vouchers", "bills", "gifts", "payouts"];
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
 /** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */
@@ -52,8 +52,8 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
 
   if (MONITOR_TABS.includes(tab)) {
     // MESITA-7700: a sub-page whose capability is off is not listed.
-    const on = ACTIVITY.filter((k) => tabOn(k, capabilities));
-    const base: readonly PlaceTab[] = flags.bids ? on.flatMap((k) => (k === "vouchers" ? [k, "past-bids" as const] : [k])) : on;
+    // Bids and Advances also wait for their own flag.
+    const base = ACTIVITY.filter((k) => tabOn(k, capabilities) && (k !== "past-bids" || flags.bids) && (k !== "advances" || flags.advances === true));
     // Likes lights Views; Card payments has no place of its own, so
     // when a link reached it the bar names it last.
     const current = tab === "likes" ? "views" : tab;

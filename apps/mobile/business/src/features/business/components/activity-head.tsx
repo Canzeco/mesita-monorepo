@@ -25,7 +25,7 @@ export function useActivitySubPages(placeId: string, tab: PlaceTab): SubPages<Pl
   return {
     label: t("monitor.label.activityPage"),
     value: tab,
-    items: activityChoices(flags?.bids === true, tab, capabilities).map((k) => ({ key: k, label: TAB_META[k].label, line: t(`tabs.${TAB_META[k].line}`) })),
+    items: activityChoices({ bids: flags?.bids === true, advances: flags?.special_vouchers === true }, tab, capabilities).map((k) => ({ key: k, label: TAB_META[k].label, line: t(`tabs.${TAB_META[k].line}`) })),
     onPick: (k) => router.replace(placeHref(placeId, k) as Href),
   };
 }
