@@ -137,6 +137,7 @@ type Brand = {
   };
   targets: { web: string[]; native: string[]; components?: Record<string, string[] | string> };
   appIcons: Record<string, string>;
+  phoneIcons: { consumer: string; business: string };
 };
 
 const brandSource: unknown = JSON.parse(await Deno.readTextFile(brandPath));
