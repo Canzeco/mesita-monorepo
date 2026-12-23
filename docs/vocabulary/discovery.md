@@ -1,6 +1,6 @@
 # Discovery
 
-The words for how a guest finds a place. Discovery is built from five parts, each with one word: **sources** fetch candidates, **gates** keep or drop them, **signals** score them, a **factor** multiplies the score, and a **pipeline** runs them for one kind of question. A **view** is the screen that shows a pipeline's answer. The model, the formulas and the admin page are in [Discovery](../discovery/README.md); its facts are declared once in `_shared/discovery/discovery-surface.ts`, which the admin console renders.
+The words for how a guest finds a place. Discovery is built from five parts, each with one word: **sources** fetch candidates, **gates** keep or drop them, **signals** score them, a **factor** multiplies the score, and a **pipeline** runs them for one kind of question. A **view** is the screen that shows a pipeline's answer. The model, the formulas and the admin page are in [Discovery](../discovery/README.md); its facts are declared once in `_shared/discovery/discovery-surface.ts`, which a test checks against the code.
 
 ## The parts
 
