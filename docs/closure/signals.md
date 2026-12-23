@@ -21,7 +21,7 @@ The order is **Commerce first, then Remove**: an owner removes a place only when
 
 **The threshold** is two numbers on Admin › Settings › Pricing, the Money card: **Guests who reported** (default 3, 1 to 50) and **Within (days)** (default 30, 1 to 365), the keys `closure_report_guests` and `closure_report_days` of `app_config.money_config`. The database reads them in `internal.place_signal_threshold`. A place is **over** when either guest signal reaches that many distinct guests in that many days.
 
-Google's word still disables the place at once, as before ([Closing a place](closure.md#disabled-is-not-closed)): it hides the place and ends nothing.
+Google's word also hides the place at once ([Closing a place](closure.md#hidden-is-not-closed)); hiding ends nothing.
 
 ## What staff see
 

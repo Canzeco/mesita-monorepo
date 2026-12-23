@@ -4,7 +4,7 @@ How a place's offers go on and off: the owner's switches in Business › Payment
 
 ## From steps to switches
 
-Business › Payments (`/places/<id>/payments`, `payments/CommercePage.tsx` in `apps/web-business`, and the phone's Business side) has three sub-pages, Account · Sell · Google ([Payments](../business-app/payments.md#account-and-payments)). Where the offers stand is read on the server every time:
+Business › Payments (`/places/<id>/payments`, `payments/CommercePage.tsx` in `apps/web-business`, and the phone's Business side) has three sub-pages, Account · Sell · Google ([Payments](../business-app/payments.md#account-sell-and-google)). Where the offers stand is read on the server every time:
 
 - **The steps**, until the place is onboarded (`OnboardingView.tsx`): a "How it works" card that shows the vouchers as the server's catalog prices them in the place's currency, Mesita's fee and the bonus wait, then the three steps: Sign the Commerce agreement, Connect Stripe, Get your limits (Mesita's approval is inside the third). Each step's state and lock is the server's (`onboarding` in `business-place-get`).
 - **The switches**, once it is, on Sell (`PaymentsPanel.tsx`, Payments until MESITA-7557): the What guests can buy table and one footnote. The accounts behind them (`AccountsCard.tsx`: the Stripe account, the Commerce account, the balance limit and its requests) are on Account. The page draws no numbers: the fee breakdown has no screen ([Credits › The fee breakdown](../credits/fee-breakdown.md)).
