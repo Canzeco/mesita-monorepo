@@ -26,12 +26,14 @@ const STATUS: Record<string, string> = { selling: "advances.label.open", sold_ou
  *  `special_vouchers` flag. No period: an old one may still be selling. */
 export function AdvancesScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
-  const flags = useBusinessIdentity().data?.flags;
+  const identity = useBusinessIdentity();
+  const flags = identity.data?.flags;
   const languageOn = flags?.business_language === true;
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
-  const read = useQuery({ queryKey: ["business", "advances", guestId, placeId], queryFn: () => listAdvances(placeId), enabled: flags?.special_vouchers === true });
+  // An identity that failed to read leaves the answer to the server.
+  const read = useQuery({ queryKey: ["business", "advances", guestId, placeId], queryFn: () => listAdvances(placeId), enabled: flags ? flags.special_vouchers === true : identity.isError });
   if ((flags && flags.special_vouchers !== true) || (read.error instanceof EdgeError && read.error.code === "not_available")) {
     return <Redirect href={placeHref(placeId, "customers") as Href} />;
   }

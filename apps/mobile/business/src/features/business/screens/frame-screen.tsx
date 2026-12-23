@@ -150,6 +150,10 @@ function Frame({ children }: { children: ReactNode }) {
       </View>
     );
   if (onPlace && openTab && !tabOn(openTab, capabilities)) return <Redirect href={placeHref(onPlace, "customers") as Href} />;
+  // The same for a page behind a flag that is off (MESITA-7762): here, before
+  // the locked panel below, which would draw it without its screen.
+  if (onPlace && data && ((openTab === "past-bids" && !bidsOn) || (openTab === "advances" && data.flags.special_vouchers !== true)))
+    return <Redirect href={placeHref(onPlace, "customers") as Href} />;
 
   return (
     <View style={styles.page}>
