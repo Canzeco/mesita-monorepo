@@ -12,6 +12,7 @@
 //   /places/<id>/<tab>      one place's page
 //   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
 //   /places/<id>/payments/<view>  one sub-page of Commerce (MESITA-7230)
+//   /places/<id>/rewards/<view>  one sub-page of Rewards (MESITA-7708)
 //   /places/<id>/admin/<view>  one sub-page of Admin (MESITA-7260)
 //   /places/<id>/settings/<view>  one sub-page of Settings (MESITA-7660)
 //
@@ -22,7 +23,7 @@
 // (MESITA-3299), and Activity's pages from when each sat right under the
 // place (MESITA-7147)) redirect in one hop from next.config.ts `redirects()`.
 
-import { CAPABILITY_DEFAULTS, PAGE_CAPABILITY, type Capabilities, type CapabilityName } from "./page-capability";
+import { CAPABILITY_DEFAULTS, PAGE_CAPABILITY, capabilitiesAt, type Capabilities, type CapabilityName } from "./page-capability";
 
 export const PLACES = "/places";
 export const ACCOUNT = "/account";
@@ -58,7 +59,7 @@ export const ADD_PLACE = "/add";
 // gone: its address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "settings", "admin"] as const;
+const PLACE_TABS = ["views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
@@ -107,6 +108,16 @@ export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeTabHref(placeId, "settings")}/${view}`;
 }
 
+/** Rewards' sub-pages (MESITA-7708): Card, the guest's visits card with its
+ *  switch, numbers, settings and members, and QR, the sheet a place prints.
+ *  `/rewards` alone opens Card (next.config.ts). */
+export const REWARDS_VIEWS = ["card", "qr"] as const;
+export type RewardsView = (typeof REWARDS_VIEWS)[number];
+
+export function rewardsHref(placeId: string, view: RewardsView): string {
+  return `${placeTabHref(placeId, "rewards")}/${view}`;
+}
+
 /** Admin's sub-pages (MESITA-7260, Pato 2026-12-17: "in admin you also add
  *  subpages… like in activity"). `/admin` alone is the first one. */
 // One topic a sub-page (Pato, 2026-12-19, MESITA-7476: "better division of
@@ -136,7 +147,7 @@ export function adminHref(placeId: string, view: AdminView): string {
   return `${placeTabHref(placeId, "admin")}/${view}`;
 }
 
-export { CAPABILITY_DEFAULTS, type Capabilities, type CapabilityName };
+export { CAPABILITY_DEFAULTS, capabilitiesAt, type Capabilities, type CapabilityName };
 
 /** The answer as sent: a real boolean is that state, anything else the default. */
 export function readCapabilities(v: unknown): Capabilities {

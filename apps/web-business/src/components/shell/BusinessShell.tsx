@@ -14,7 +14,7 @@
 //            overwhelm); its sub-pages are the bar in its header (SubPageBar).
 //            It wears how many bids are live, and opens on them while any is
 //            (Bids had its own first row until MESITA-7738)
-//   Profile · Payments · Premier · Settings · Admin — the same list, no title over them
+//   Profile · Rewards · Payments · Premier · Settings · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Payments shows the onboarding steps until the place is onboarded
@@ -77,6 +77,7 @@ import {
   MONITOR_TABS,
   PAYMENTS_LOCKED_TABS,
   PLACES,
+  capabilitiesAt,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
@@ -149,8 +150,8 @@ function menu(
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.
-      // REWARDS goes here, before Payments, when its page exists: row("rewards"),
-      // with its line in PAGE_CAPABILITY.
+      // The guests' visits card (MESITA-7708).
+      ...row("rewards"),
       // Payments, one row whether or not the place is onboarded
       // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
       // white "Activate" pill while onboarding is unfinished (MESITA-6729),
@@ -166,12 +167,16 @@ function menu(
     ],
   };
 }
+
+const NO_PLACES: readonly string[] = [];
+
 export function BusinessShell({
   places,
   isSuperAdmin,
   offered = false,
   bids = false,
-  capabilities = CAPABILITY_DEFAULTS,
+  capabilities: everywhere = CAPABILITY_DEFAULTS,
+  rewardsTestPlaces = NO_PLACES,
   person = { name: null, email: null },
   children,
 }: {
@@ -185,17 +190,21 @@ export function BusinessShell({
   bids?: boolean;
   /** Mesita's capabilities, as the server answered (MESITA-7700). */
   capabilities?: Capabilities;
+  /** Where Rewards is open while its switch is off (MESITA-7708). */
+  rewardsTestPlaces?: readonly string[];
   children: React.ReactNode;
 }) {
   const t = useT();
   const pathname = usePathname();
-  const flags = useMemo(() => ({ bids, capabilities }), [bids, capabilities]);
   // A remembered pick (MESITA-3152) counts only while you still run it, or,
   // for Mesita staff, who open any place, once the server confirms it still
   // opens (MESITA-3590: after a Reset it named a deleted place).
   const named = useTrustedShellPlace(isSuperAdmin, places.map((p) => p.id));
   // The URL's place, else the last one opened this visit, else the first you run.
   const placeId = placeIdFromPathname(pathname) ?? named?.id ?? places[0]?.id ?? null;
+  // The open place's capabilities: the menu, the tab and every page read these.
+  const capabilities = useMemo(() => capabilitiesAt(everywhere, rewardsTestPlaces, placeId), [everywhere, rewardsTestPlaces, placeId]);
+  const flags = useMemo(() => ({ bids, capabilities }), [bids, capabilities]);
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
