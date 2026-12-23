@@ -1,7 +1,7 @@
 "use client";
 
 // The Prepaid capacity row (the balance limit in the code) and, with `special`,
-// the Future Sales capacity row (MESITA-7752), on Commerce › Account and inside
+// the Mesita Capital row (MESITA-7752), on Commerce › Account and inside
 // setup's third step (`setup`): what the capacity is, one grey line, its status
 // box and one button (`creditLineCase`). What guests hold
 // of it is the bar's (./CreditBar), never said again here. `useCreditLines`
@@ -55,7 +55,7 @@ export function useCreditLines({
   /** Refetch the page's payments; null when the read failed. */
   refetch: () => Promise<unknown | null>;
   onPageError: (message: string) => void;
-  /** MESITA-7726: this flow is Future Sales capacity's. `lines` and `catalog` are
+  /** MESITA-7726: this flow is Mesita Capital's. `lines` and `catalog` are
    *  then the special ones, and every door is told the kind. */
   special?: boolean;
 }): UseCreditLines {
@@ -139,10 +139,10 @@ export function CreditLineRow({
 }: {
   rowCase: CreditLineRowCase;
   flow: UseCreditLines;
-  /** MESITA-7726: the Future Sales capacity row, with its own anchor and words. */
+  /** MESITA-7726: the Mesita Capital row, with its own anchor and words. */
   special?: boolean;
   /** MESITA-7752: drawn inside setup's third step: the name over its words,
-   *  and Future Sales capacity marked optional, its Request the quiet one. */
+   *  and Mesita Capital marked optional, its Request the quiet one. */
   setup?: boolean;
 }) {
   const t = useT();

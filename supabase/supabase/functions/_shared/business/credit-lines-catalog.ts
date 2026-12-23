@@ -142,7 +142,7 @@ export function sizeOpening(lines: readonly LimitLine[], usdCents: number): Size
 /** A closed size's sentence in English, the refusal's `error`. The console
  *  says its own from the code (MESITA-5956). */
 export function sizeClosedSentence(usdCents: number, s: Extract<SizeOpening, { open: false }>, kind?: CapacityKind): string {
-  const name = kind === "special" ? "Future Sales capacity" : "Prepaid capacity";
+  const name = kind === "special" ? "Mesita Capital" : "Prepaid capacity";
   return s.code === "held"
     ? `Your ${name} is already ${moneyLabel(s.from_usd_cents, "USD")}. Ask for a higher one`
     : `${moneyLabel(usdCents, "USD")} opens once your ${name} is ${moneyLabel(s.needs_usd_cents, "USD")}`;

@@ -40,7 +40,7 @@ export function invoiceLine(page: Pick<MonitorPage, "invoice_note">, language: s
 // A Special row (MESITA-7726: the server names it, `voucher_kind: "special"`)
 // reads the same two server figures under other names: place_share_cents is
 // "Your share" and mesita_share_cents is "Mesita's share", and the credit it
-// issued is "Future Sales credit sold", never capacity used.
+// issued is "Mesita Capital credit sold", never capacity used.
 
 export type SplitTone = "place" | "mesita" | "now" | "bonus";
 type SplitPart = { key: SplitTone; label: string; cents: number; amount: string; note?: string };

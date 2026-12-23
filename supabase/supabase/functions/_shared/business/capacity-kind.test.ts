@@ -2,7 +2,7 @@
 // helpers every credit-line door shares.
 //
 // What a failure here would cost: a caller written before kinds existed
-// suddenly deciding or requesting Future Sales capacity (the default moved), a
+// suddenly deciding or requesting Mesita Capital (the default moved), a
 // decision meant for one capacity landing on the other (no kind_mismatch), or
 // a standard request writing a different row than it did yesterday.
 
@@ -291,7 +291,7 @@ Deno.test("live: a first special line stores Pay Bill on and never a voucher swi
   assertEquals(vouchers(t.switches), 1);
 });
 
-// ── The flag: a place asks for Future Sales capacity only when it is on ─────────
+// ── The flag: a place asks for Mesita Capital only when it is on ─────────
 
 /** app_config as flags.ts reads it, counting the reads. */
 function flagged(flags: unknown, error: { message: string } | null = null) {

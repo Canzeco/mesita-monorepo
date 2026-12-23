@@ -55,7 +55,7 @@ export type SpecialAdvancePurchase = {
   paid_at: string | null;
 };
 
-/** One Future Sale, as special_advances_list answers it. Amounts are in the
+/** One Mesita Capital purchase, as special_advances_list answers it. Amounts are in the
  *  place's currency's hundredths. `paid_cents` is what Mesita paid the place
  *  up front; `face_cents` the credit the place then sells; `sold_cents` the
  *  credit sold so far (a purchase waiting for its payment holds its credit
@@ -87,7 +87,7 @@ export type SpecialAdvanceRow = {
   purchases: SpecialAdvancePurchase[];
 };
 
-/** A place's Future Sales capacity and what uses it, as special_advances_list
+/** A place's Mesita Capital and what uses it, as special_advances_list
  *  answers it. `max_face_cents` is the largest face a new advance may have;
  *  `stop` why the place sells no Special now (owner_not_current,
  *  guarantor_missing, place_closing, no_special_capacity) or null. */
@@ -138,10 +138,10 @@ const MESSAGE: Record<string, string> = {
   not_found: "Nothing found with that id",
   special_off: "Special vouchers are switched off",
   no_account: "This place has no open Commerce account",
-  no_special_line: "This place has no live Future Sales capacity",
-  currency_mismatch: "The place's currency is not its Future Sales capacity's",
+  no_special_line: "This place has no live Mesita Capital",
+  currency_mismatch: "The place's currency is not its Mesita Capital's",
   duplicate_reference: "An advance with this reference is already recorded for this place",
-  special_limit_exceeded: "The face is more than the place's Future Sales capacity has room for",
+  special_limit_exceeded: "The face is more than the place's Mesita Capital has room for",
   advance_closed: "A closed advance stays closed",
   not_paused: "Only a paused advance can resume",
   not_special: "That purchase is not a Special voucher",

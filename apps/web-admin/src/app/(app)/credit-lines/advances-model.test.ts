@@ -91,7 +91,7 @@ describe("sellingNow", () => {
   it("says no while either switch is off or the place is stopped", () => {
     expect(sellingNow(d({ flag_on: false }), PLACE).selling).toBe(false);
     expect(sellingNow(d({ collect_special_share: false }), PLACE).reason).toMatch(/share/);
-    expect(sellingNow(d({ places: [{ ...place, stop: "no_special_capacity" }] }), PLACE).reason).toMatch(/Future Sales capacity/);
+    expect(sellingNow(d({ places: [{ ...place, stop: "no_special_capacity" }] }), PLACE).reason).toMatch(/Mesita Capital/);
     expect(sellingNow(d({ places: [{ ...place, stop: "place_closing" }] }), PLACE).reason).toMatch(/closing/);
   });
 });
@@ -111,7 +111,7 @@ describe("a decision's kind", () => {
 });
 
 // A failed read is not the flag being off: read as off, Grant would raise the
-// balance limit, which never goes down, when Future Sales capacity was meant.
+// balance limit, which never goes down, when Mesita Capital was meant.
 describe("reading the Special half", () => {
   const door = (answer: object) =>
     efInvoke.mockImplementation(async (fn: string) => (fn === "admin-special-advances-list" ? answer : { ok: true, status: 200, data: { ok: true } }));

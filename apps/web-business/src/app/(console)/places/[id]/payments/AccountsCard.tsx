@@ -8,7 +8,7 @@
 //                              not accepted, "A new version is ready to sign";
 //                              "View agreement" opens the text as accepted
 //   #credit-lines            · the balance limit
-//   #special-capacity        · Future Sales capacity (MESITA-7726), only when the
+//   #special-capacity        · Mesita Capital (MESITA-7726), only when the
 //                              server sent `special`: its own row, request
 //                              dialog and requests, under the balance limit's
 // The owner and Mesita staff accept and request; the server refuses anyone else.
@@ -61,7 +61,7 @@ export function AccountsCard({
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
   const [lines, setLines] = useState<CreditLineView[]>(initial.credit_lines ?? []);
   const [catalog, setCatalog] = useState<CreditLineCatalog | null>(initial.credit_line_catalog);
-  // MESITA-7726: Future Sales capacity, the second box: null while the Special
+  // MESITA-7726: Mesita Capital, the second box: null while the Special
   // gate is off, and then nothing of it draws.
   const [special, setSpecial] = useState<SpecialPayments | null>(initial.special);
   // Step 1 is the Stripe card above: the Stripe Account takes cards in the server's mode.
@@ -93,7 +93,7 @@ export function AccountsCard({
     t,
   });
 
-  // Future Sales capacity's own flow and row: its lines, its sizes, its terms.
+  // Mesita Capital's own flow and row: its lines, its sizes, its terms.
   const specialLines = special?.lines ?? [];
   const specialFlow = useCreditLines({ placeId, lines: specialLines, catalog: special?.catalog ?? null, refetch, onPageError: setError, special: true });
   const specialCase = special

@@ -458,7 +458,7 @@ export function prepayRowWords(
 
 /** THE SPECIAL ROWS A GUEST SEES (MESITA-7727): the server's rows that are
  *  on sale now, Small then Big. A row that is off, paused or sold out is not
- *  drawn at all: every place without a Future Sale answers "sold out", so a
+ *  drawn at all: every place without a Mesita Capital purchase answers "sold out", so a
  *  sold-out Special row would sit on every Offers page. No `special` block
  *  (the gate off, an older server, a read that did not ask) is no rows. */
 export function specialRows(money: { special?: { offers: readonly SpecialOfferRow[] } } | null | undefined): SpecialOfferRow[] {

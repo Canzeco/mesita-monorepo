@@ -20,7 +20,7 @@ export async function requestCreditLine(
   /** MESITA-5849: the version of the terms text the dialog showed; the
    *  server stores the request only at that version (terms_changed otherwise). */
   termsVersion: string,
-  /** MESITA-7726: Future Sales capacity; absent is the balance limit, and the
+  /** MESITA-7726: Mesita Capital; absent is the balance limit, and the
    *  body then names no kind, as it always did. */
   kind?: "special",
 ): Promise<{ ok: true; data: CreditLineView } | { ok: false; error: string; code: string | null; extra: Record<string, unknown> | null }> {

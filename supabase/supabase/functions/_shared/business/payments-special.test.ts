@@ -3,8 +3,8 @@
 //
 // What a failure here would cost: a place shown a share that is not the one
 // the sale stores (Mesita's share + Your share must be the price, by the
-// sale's own split), a Future Sales capacity bar that hides credit in use, or a
-// Future Sale's bank reference leaving Admin.
+// sale's own split), a Mesita Capital bar that hides credit in use, or a
+// Mesita Capital purchase's bank reference leaving Admin.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { advanceState, specialOfferViews, specialStoppedFrom, specialUseFrom } from "./payments-special.ts";

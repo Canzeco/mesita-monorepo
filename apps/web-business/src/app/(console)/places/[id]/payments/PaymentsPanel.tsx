@@ -13,7 +13,7 @@
 //              locked or vouchers are not selling sits above the table.
 //              Special Small and Special Big (MESITA-7726) sit after Big, only
 //              when the server sent `special` with offers and the place has a
-//              Future Sale or live Future Sales capacity: no switch, a pill with
+//              Mesita Capital purchase or live Mesita Capital: no switch, a pill with
 //              how many are left, and the two shares in words. They are not
 //              in OFFER_ROWS, OFFER_KEYS or any setting: nothing here turns
 //              Special on or off.

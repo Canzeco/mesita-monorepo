@@ -92,28 +92,28 @@
   "balanceLimitTerms": "Prepaid capacity terms",
   "special": {
     "bar": {
-      "title": "Future Sales capacity",
+      "title": "Mesita Capital",
       "sub": "How much Mesita can pay you ahead.",
-      "left": "{{amount}} free for a new Future Sale",
-      "over": "{{amount}} over your Future Sales capacity",
+      "left": "{{amount}} free for a new Mesita Capital purchase",
+      "over": "{{amount}} over your Mesita Capital",
       "held": "In use: {{held}} of {{limit}}. It frees up as guests spend the credit."
     },
     "requestAbout": "The most Mesita can pay you ahead and have open here at once. It can grow later, never go down.",
-    "raiseAbout": "Pick the new total. Today your Future Sales capacity is {{from}}, and it stays while Mesita reviews this.",
-    "notHigher": "Your Future Sales capacity is already that high. Pick a higher one.",
+    "raiseAbout": "Pick the new total. Today your Mesita Capital is {{from}}, and it stays while Mesita reviews this.",
+    "notHigher": "Your Mesita Capital is already that high. Pick a higher one.",
     "sizeClosed": "{{amount}} isn't open to your place yet",
-    "sizeOpensOnce": "{{amount}} opens once your Future Sales capacity is {{needs}}",
-    "decisionApproved": "Mesita approved {{amount}} of Future Sales capacity.",
-    "decisionRejected": "Mesita didn't approve {{amount}} of Future Sales capacity.",
+    "sizeOpensOnce": "{{amount}} opens once your Mesita Capital is {{needs}}",
+    "decisionApproved": "Mesita approved {{amount}} of Mesita Capital.",
+    "decisionRejected": "Mesita didn't approve {{amount}} of Mesita Capital.",
     "row": {
-      "limitUnread": "Couldn't read your Future Sales capacity.",
-      "currencyUnsupported": "Future Sales capacity isn't available in {{currency}} yet.",
-      "noLineOwner": "No Future Sales capacity yet. Request it so Mesita can pay you ahead for food and drinks.",
-      "noLineEditor": "No Future Sales capacity yet. The owner can request it."
+      "limitUnread": "Couldn't read your Mesita Capital.",
+      "currencyUnsupported": "Mesita Capital isn't available in {{currency}} yet.",
+      "noLineOwner": "No Mesita Capital yet. Request it so Mesita can pay you ahead for food and drinks.",
+      "noLineEditor": "No Mesita Capital yet. The owner can request it."
     },
     "table": {
-      "title": "Your Future Sales capacity requests"
+      "title": "Your Mesita Capital requests"
     },
-    "terms": "Future Sales capacity terms"
+    "terms": "Mesita Capital terms"
   }
 }
