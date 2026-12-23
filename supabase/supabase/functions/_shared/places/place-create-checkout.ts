@@ -27,14 +27,13 @@ import { runInBackground } from "../core/background.ts";
 import { type AddDoor, type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
 import {
   clientIp,
+  heldPlaceAnswer,
   ipKeyOf,
   type StartAnswer,
   type StartDeps,
-  heldPlaceAnswer,
   startPlaceCreate,
-  supabasePlaceCreateDb,
-  supabasePlaceDeps,
-} from "./place-create-payment.ts";
+} from "./place-create-start.ts";
+import { supabasePlaceCreateDb, supabasePlaceDeps } from "./place-create-store.ts";
 import { parseGooglePlaceId } from "./place-id.ts";
 import { parsePlan, PLACE_CREATE_CURRENCY, placeCreateOptions, type PlaceCreateDb, type PlanTier } from "./place-create-row.ts";
 

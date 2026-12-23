@@ -50,7 +50,7 @@ import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { MAX_BODY_BYTES } from "../_shared/wallet/connect-event-signature.ts";
 import { boostLivemode, boostStripeKey, paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-payment.ts";
+import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-store.ts";
 import { handlePlatformEvent, receivePlatformEvent } from "../_shared/premier/platform-events.ts";
 
 serveJson("webhook-stripe-platform-event", async (req) => {

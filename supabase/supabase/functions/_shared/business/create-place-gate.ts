@@ -12,7 +12,7 @@ import { json } from "../core/http.ts";
 import { ensureConsumer } from "./business-request.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import type { CreatedOk, OpenLog } from "../places/create-place-handler.ts";
-import { paymentRequired } from "../places/place-create-payment.ts";
+import { paymentRequired } from "../places/place-create-start.ts";
 import { readPlatformPrices } from "../pricing/platform-prices.ts";
 
 export async function businessCreateGate(

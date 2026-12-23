@@ -4,7 +4,7 @@ Five Edge Functions start a payment a place makes to Mesita, and each takes an o
 
 ## The starts
 
-- `consumer-place-create-start`: adding a place from the phone app (`_shared/places/place-create-payment.ts`). The 20% comes off the whole payment. The place does not exist yet, so only the payer can be the code's referrer.
+- `consumer-place-create-start`: adding a place from the phone app (`_shared/places/place-create-start.ts`). The 20% comes off the whole payment. The place does not exist yet, so only the payer can be the code's referrer.
 - `business-place-create` with `action: "start"`: the Business Console's Add and claim, on the web and on the phone; the same shared start.
 - `consumer-place-create-anonymous-start`: mesita.ai's Add page (`/add`), with no sign-in. There is no payer to compare with the code's referrer, and the sender's address takes its hourly slot before the code is looked up.
 - `consumer-premier-refill-start`: a Premier pack from the phone's Upgrade page (`_shared/premier/refill-checkout.ts`).

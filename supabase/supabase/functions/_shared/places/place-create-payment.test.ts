@@ -5,14 +5,8 @@
 // stand in for two runners racing on one row.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import {
-  advanceForPoll,
-  paymentRequired,
-  viewOf,
-  type StartDeps,
-  startPlaceCreate,
-  sweepPlaceCreates,
-} from "./place-create-payment.ts";
+import { advanceForPoll, sweepPlaceCreates, viewOf } from "./place-create-payment.ts";
+import { paymentRequired, type StartDeps, startPlaceCreate } from "./place-create-start.ts";
 import {
   CREATE_ATTEMPTS_MAX,
   type FoundPlace,

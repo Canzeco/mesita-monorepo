@@ -8,7 +8,7 @@ import { json } from "../core/http.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { readAppConfig } from "../admin/write-config.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { paymentRequired } from "./place-create-payment.ts";
+import { paymentRequired } from "./place-create-start.ts";
 import type { CreatedOk, OpenLog } from "./create-place-handler.ts";
 import type { CreatePlaceOutcome } from "./create-place.ts";
 
