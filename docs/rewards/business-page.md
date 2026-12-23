@@ -52,6 +52,23 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 
 A switch that cannot be read is 503 `try_again`, never a list with its rewards missing. A client that does not send `rewards` gets the list exactly as it was. The rule is SQL, `place_monitor_list`, read before the paging so a part never moves between pages.
 
+## On Activity › Visits
+
+What the page shows follows what the place has (MESITA-7750). The switch, or the place's test mark, decides, the same on web and phone.
+
+| The place has | The page |
+| --- | --- |
+| Payments and Rewards | Every visit, with Reward and Bill after When, and the filter All · Reward · Bill |
+| Rewards, Payments off | Reward visits only: no bill, no money, no filter |
+| Both on, Payments never activated here, card saved | Reward visits, with the filter, whose Bill is the **Activate Payments first** panel |
+| Both on, Payments never activated here, card never saved | That panel alone |
+| Payments only | Bills, as before Rewards |
+
+- **Reward** reads "Visit 3", "Visit 8 · Card full" or "Visit 8 · Reward given"; "Reward given" alone when no visit counted that day. **Bill** is the bill before its tip, "—" on a day with none; the money columns stay as they were.
+- **The Visits number** still counts bills, and says so: "Bills guests paid. Reward visits are counted in Rewards".
+- **Empty** reads "No visits yet.", "No reward visits yet." or "No bills yet." On a phone width both parts are label-and-value lines, and Export carries the same columns and filter.
+- On the web the filter is in the address, `?show=reward` or `?show=bill`; one visit by its id has no filter.
+
 ## Test places in Business
 
 `business-identity-get` answers `rewards_test_places`: which of the places the caller runs are on the [list of test places](doors.md#test-places) (every listed place, for Mesita staff). Business shows Rewards at those while the switch is off.

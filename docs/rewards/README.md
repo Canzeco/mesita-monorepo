@@ -28,7 +28,7 @@ There is no "how often" to notify. A wallet tells the guest only when the card r
 
 A **visit** is one fact: this guest came to this place on this day and was scanned. It has up to two parts. The **reward** part is what the scan did to the card: a visit counted, or a full card given. The **bill** part is money paid through Mesita that day ([Pay bill](../pay-bill/README.md)). So a visit is reward only, bill only, or both, and all three are one row shape. Nothing is ever called a payment event.
 
-Business › Activity › Visits lists every visit with two columns, Reward and Bill, either of which may be empty, and a filter: All · Reward · Bill. There is no separate Rewards page under Activity. The visit ticket of Pay Bill and its status words do not change.
+Business › Activity › Visits lists every visit with two columns, Reward and Bill, either of which may be empty, and a filter: All · Reward · Bill ([what each place sees](business-page.md#on-activity--visits)). There is no separate Rewards page under Activity. The visit ticket of Pay Bill and its status words do not change.
 
 ## What the owner reads
 

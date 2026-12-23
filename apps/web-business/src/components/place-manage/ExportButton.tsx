@@ -29,7 +29,7 @@ import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
 import { useCapabilities } from "@/lib/place-tab";
-import { customerColumns, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
+import { customerColumns, MONITOR_COLUMNS, visitColumns, csvText, guestText, safeCell } from "@/lib/monitor-columns";
 import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
 
@@ -55,7 +55,7 @@ export function csv(rows: string[][]): string {
 /** A Monitor list's CSV: the same columns the screen shows (MESITA-4682);
  *  every Monitor kind is a table (MESITA-6038). */
 async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
-  const cols = MONITOR_COLUMNS[kind];
+  const cols = kind === "visits" ? visitColumns(filter.rewards) : MONITOR_COLUMNS[kind];
   const out: string[][] = [[...who(), ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
   let before: MonitorCursor = null;
   do {

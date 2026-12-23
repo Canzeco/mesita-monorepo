@@ -94,7 +94,8 @@
     "guests": "Different guests who opened your profile",
     "cameBack": "Guests who opened it on two or more days",
     "anonymous": "Opens by people who are not signed in",
-    "likeRate": "Opens that became a like"
+    "likeRate": "Opens that became a like",
+    "visitsWithRewards": "Bills guests paid. Reward visits are counted in Rewards"
   },
   "label": {
     "likes": "Likes",
@@ -204,5 +205,16 @@
     "voucherSpecialSmall": "Special · Small",
     "voucherSpecialBig": "Special · Big",
     "voucherBid": "Bid"
+  },
+  "visitPart": {
+    "show": "Show",
+    "all": "All",
+    "reward": "Reward",
+    "bill": "Bill",
+    "emptyReward": "No reward visits yet.",
+    "emptyBill": "No bills yet.",
+    "nth": "Visit {{n}}",
+    "full": "Card full",
+    "given": "Reward given"
   }
 }

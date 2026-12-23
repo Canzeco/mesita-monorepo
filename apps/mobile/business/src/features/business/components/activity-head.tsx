@@ -1,6 +1,6 @@
 import { useRouter, type Href } from "expo-router";
 
-import { TAB_META, activityChoices, placeHref, type PlaceTab } from "../access/menu";
+import { TAB_META, activityChoices, lineOfTab, placeHref, type PlaceTab } from "../access/menu";
 import { useBusinessIdentity, useCapabilities } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { MONITOR_PERIODS, PERIOD_LABEL, setPeriod, usePeriod } from "../monitor/period";
@@ -20,11 +20,11 @@ export function useActivitySubPages(placeId: string, tab: PlaceTab): SubPages<Pl
   const router = useRouter();
   const flags = useBusinessIdentity().data?.flags;
   const t = useBusinessT(flags?.business_language === true);
-  const capabilities = useCapabilities();
+  const capabilities = useCapabilities(placeId);
   return {
     label: t("monitor.label.activityPage"),
     value: tab,
-    items: activityChoices(flags?.bids === true, tab, capabilities).map((k) => ({ key: k, label: TAB_META[k].label, line: t(`tabs.${TAB_META[k].line}`) })),
+    items: activityChoices(flags?.bids === true, tab, capabilities).map((k) => ({ key: k, label: TAB_META[k].label, line: t(`tabs.${lineOfTab(k, capabilities)}`) })),
     onPick: (k) => router.replace(placeHref(placeId, k) as Href),
   };
 }

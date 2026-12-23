@@ -10,9 +10,9 @@
 // Framework-free: export-button.tsx hands the text to the share sheet.
 
 import { currentPeriod } from "./period";
-import { getPayouts, listBookings, listCustomers, listMonitor, listViewsLog, type BookingCursor, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList } from "./api";
+import { getPayouts, listBookings, listCustomers, listMonitor, listViewsLog, type BookingCursor, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList, type VisitRewards } from "./api";
 import { bookingStatus } from "./booking";
-import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
+import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rewardText, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { ACCOUNT_CSV } from "./row-account";
 import { voucherKind, voucherName } from "./voucher";
 
@@ -77,6 +77,16 @@ const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
   ],
 };
 
+/** Visits' columns (the web's visitColumns, MESITA-7750): today's; with each
+ *  visit's reward and bill after When; or the reward alone, with no money. */
+function visitColumns(rewards: VisitRewards | undefined): CsvColumn<MonitorRow>[] {
+  const reward: CsvColumn<MonitorRow> = { label: "Reward", cell: (r) => rewardText(r) ?? "—" };
+  const [when, ...rest] = MONITOR_CSV.visits;
+  if (rewards === "both") return [when, reward, { label: "Bill", cell: (r) => (r.payload.bill_cents == null ? "—" : money(n(r, "bill_cents"), r.currency)) }, ...rest];
+  if (rewards === "only") return [when, reward, ...rest.filter((c) => c.label === "ID")];
+  return MONITOR_CSV.visits;
+}
+
 /** The web's CUSTOMER_COLUMNS, as the CSV writes them. */
 const CUSTOMER_CSV: CsvColumn<CustomerRow>[] = [
   { label: "Liked", cell: (c) => (c.saved ? "Yes" : "—") },
@@ -110,7 +120,7 @@ export function exportFileName(name: string, now: Date = new Date()): string {
 }
 
 async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
-  const cols = MONITOR_CSV[kind];
+  const cols = kind === "visits" ? visitColumns(filter.rewards) : MONITOR_CSV[kind];
   const out: string[][] = [[...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
   let before: MonitorCursor = null;
   do {

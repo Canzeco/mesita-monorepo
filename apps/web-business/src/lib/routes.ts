@@ -23,7 +23,7 @@
 // (MESITA-3299), and Activity's pages from when each sat right under the
 // place (MESITA-7147)) redirect in one hop from next.config.ts `redirects()`.
 
-import { CAPABILITY_DEFAULTS, PAGE_CAPABILITY, capabilitiesAt, type Capabilities, type CapabilityName } from "./page-capability";
+import { CAPABILITY_DEFAULTS, PAGE_CAPABILITY, capabilitiesAt, needsMet, type Capabilities, type CapabilityName, type PageNeeds } from "./page-capability";
 
 export const PLACES = "/places";
 export const ACCOUNT = "/account";
@@ -164,17 +164,16 @@ export function readCapabilities(v: unknown): Capabilities {
 
 /** Every page's capability or null: a page missing from PAGE_CAPABILITY does
  *  not compile here (MESITA-7723). */
-const TAB_CAPABILITY: Record<PlaceTab, CapabilityName | null> = PAGE_CAPABILITY;
+const TAB_CAPABILITY: Record<PlaceTab, PageNeeds> = PAGE_CAPABILITY;
 
-/** The capability a place page belongs to, or null. */
-export function tabCapability(tab: PlaceTab): CapabilityName | null {
+/** What a place page needs, or null. */
+export function tabCapability(tab: PlaceTab): PageNeeds {
   return TAB_CAPABILITY[tab];
 }
 
 /** Whether a place page exists with these capabilities. */
 export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
-  const needs = TAB_CAPABILITY[tab];
-  return needs === null || capabilities[needs];
+  return needsMet(TAB_CAPABILITY[tab], capabilities);
 }
 
 /** The page a place opens on: the menu's first row, Activity, on Customers

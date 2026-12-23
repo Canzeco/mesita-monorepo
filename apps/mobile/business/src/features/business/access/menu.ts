@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/icon";
-import { CAPABILITY_DEFAULTS, capabilitiesAt, PAGE_CAPABILITY, type Capabilities, type CapabilityName } from "@/generated/business/page-capability";
+import { CAPABILITY_DEFAULTS, capabilitiesAt, needsMet, PAGE_CAPABILITY, type Capabilities, type PageNeeds } from "@/generated/business/page-capability";
 
 // THE MENU (docs/mobile-app/business-side.md): the web's BusinessShell `menu()`, row for row
 // (apps/web-business/src/components/shell/BusinessShell.tsx and
@@ -39,7 +39,7 @@ export { CAPABILITY_DEFAULTS, capabilitiesAt, type Capabilities };
  *  (PAGE_CAPABILITY, copied by sync-shared), under this app's names. A page
  *  with no line does not compile (MESITA-7723). */
 const { money, ...SHARED } = PAGE_CAPABILITY;
-const TAB_CAPABILITY: Record<PlaceTab, CapabilityName | null> = {
+const TAB_CAPABILITY: Record<PlaceTab, PageNeeds> = {
   ...SHARED,
   "card-payments": money,
   team: PAGE_CAPABILITY.settings,
@@ -48,8 +48,7 @@ const TAB_CAPABILITY: Record<PlaceTab, CapabilityName | null> = {
 
 /** Whether a place page exists with these capabilities. */
 export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
-  const needs = TAB_CAPABILITY[tab];
-  return needs === null || capabilities[needs];
+  return needsMet(TAB_CAPABILITY[tab], capabilities);
 }
 
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
@@ -197,6 +196,13 @@ const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "b
  *  Reservations are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+
+/** A page's line under Activity, in the `tabs` catalog: Visits says what the
+ *  place has there (MESITA-7750). */
+export function lineOfTab(tab: PlaceTab, capabilities: Capabilities): string {
+  if (tab === "visits" && capabilities.rewards) return capabilities.payments ? "visitsBoth" : "visitsReward";
+  return TAB_META[tab].line;
+}
 
 export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);

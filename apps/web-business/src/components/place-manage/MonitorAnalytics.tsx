@@ -13,13 +13,15 @@ import { AnalyticsCard, count, type FourNumbers } from "./AnalyticsCard";
 
 const maybe = (cents: number | undefined, currency: string) => (cents === undefined ? "—" : money(cents, currency));
 
-export function MonitorAnalytics({ analytics, currency }: { analytics: Analytics; currency: string }) {
+/** `rewards` (Visits, MESITA-7750): the list also holds reward visits, which
+ *  no number here counts, so Visits says where they are counted. */
+export function MonitorAnalytics({ analytics, currency, rewards = false }: { analytics: Analytics; currency: string; rewards?: boolean }) {
   const t = useT();
   let rows: FourNumbers;
   if (analytics.kind === "visits") {
     const a = analytics;
     rows = [
-      [t("common.label.visits"), count(a.visits), t("monitor.note.visits")],
+      [t("common.label.visits"), count(a.visits), t(rewards ? "monitor.note.visitsWithRewards" : "monitor.note.visits")],
       [t("monitor.label.bills"), money(a.billed_cents, currency), t("monitor.note.bills")],
       [t("monitor.label.paidInCredit"), maybe(a.credit_cents, currency), t("monitor.note.paidInCredit")],
       [t("monitor.label.tips"), money(a.tips_cents, currency), t("monitor.note.tips")],

@@ -20,6 +20,7 @@ import {
   CURRENCY_MISSING,
   customerListHref,
   invoiceLine,
+  isRewardOnly,
   linkHref,
   linkKindPage,
   linkLabel,
@@ -82,7 +83,8 @@ const KIND_PAGE: Record<MonitorKind, "visits" | "vouchers" | "gifts" | "money"> 
 export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow): ModalAction[] {
   const a: ModalAction[] = [];
   if (row.customer) {
-    a.push({ key: "customer", href: customerHref(placeId, row.customer), label: word("monitor.label.customerCard"), icon: UserCircleIcon });
+    // A guest seen only on their card has no customer card to open.
+    if (kind !== "visits" || !isRewardOnly(row)) a.push({ key: "customer", href: customerHref(placeId, row.customer), label: word("monitor.label.customerCard"), icon: UserCircleIcon });
     a.push({ key: "theirs", href: customerListHref(placeId, KIND_PAGE[kind], row.customer), label: word("monitor.label.allTheir", { many: NOUN[kind].many }) });
   }
   const byKind = new Map<LinkKind, MonitorLink[]>();
@@ -332,6 +334,8 @@ const TABLE_TITLE: Record<MonitorKind, string> = {
 /** The server's whole count for a kind, from its numbers on the first,
  *  unfiltered page (MESITA-6549). Card payments carry none. */
 export function serverTotal(kind: MonitorKind, page: MonitorPage): number | null {
+  // The number counts bills; a list with reward visits has more rows.
+  if (page.rewards) return null;
   const a = page.analytics as Record<string, unknown> | undefined;
   if (!a) return null;
   const key = kind === "visits" ? "visits" : kind === "vouchers" ? "vouchers" : kind === "gifts" ? "gifts" : null;

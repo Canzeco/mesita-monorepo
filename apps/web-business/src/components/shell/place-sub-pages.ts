@@ -59,7 +59,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     const current = tab === "likes" ? "views" : tab;
     const tabs = base.includes(current) ? base : [...base, current];
     // Likes keeps its own line under Engagement's chip.
-    return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };
+    return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(k === "visits" && capabilities.rewards ? (capabilities.payments ? "tabs.visitsBoth" : "tabs.visitsReward") : `tabs.${k}`) })) };
   }
   if (tab === "profile") {
     return { label: t("profile.label.profile"), current: profileView, items: profileViews(capabilities).map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };

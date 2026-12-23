@@ -10,7 +10,8 @@ import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
-import { ACTIVITY_META, TAB_META, type PlaceTab } from "../access/menu";
+import { ACTIVITY_META, lineOfTab, type PlaceTab } from "../access/menu";
+import { useCapabilities } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { PeriodPill, useActivitySubPages } from "../components/activity-head";
@@ -44,6 +45,7 @@ export function MonitorPage({
 }) {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
   const subPages = useActivitySubPages(placeId, tab);
+  const capabilities = useCapabilities(placeId);
   const said = useErrorCopy(error instanceof CurrencyMissing ? null : error);
   let body: ReactNode = children;
   if (pending) {
@@ -67,7 +69,7 @@ export function MonitorPage({
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
       <PageHead
         title={ACTIVITY_META.label}
-        sub={t(`tabs.${TAB_META[tab].line}`)}
+        sub={t(`tabs.${lineOfTab(tab, capabilities)}`)}
         subPages={subPages}
         right={
           <>

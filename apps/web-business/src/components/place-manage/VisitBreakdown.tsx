@@ -4,7 +4,7 @@
 // no line on a visit that earned none (MESITA-6065). A cancelled visit says why, and the
 // waiter's note under the reason.
 
-import { cancelNote, cancelReason, collectedCents, isSplit, money, payloadNumber, type MonitorRow } from "@/lib/monitor";
+import { cancelNote, cancelReason, collectedCents, isRewardOnly, isSplit, money, rewardText, payloadNumber, type MonitorRow } from "@/lib/monitor";
 import { Line } from "./RowModal";
 import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
@@ -26,6 +26,9 @@ function Note({ note }: { note: string }) {
 export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFunction }) {
   const part = (k: string) => (payloadNumber(row, k) > 0 ? money(payloadNumber(row, k), row.currency) : "—");
   const cashbackLine = payloadNumber(row, "cashback_cents") > 0 ? <Line label={t("monitor.label.cashbackEarned")} value={part("cashback_cents")} muted /> : null;
+  const reward = rewardText(row, t);
+  const rewardLine = reward ? <Line label={t("monitor.visitPart.reward")} value={reward} /> : null;
+  if (isRewardOnly(row)) return <dl className="flex flex-col">{rewardLine}</dl>;
   if (isSplit(row)) {
     return (
       <dl className="flex flex-col">
@@ -52,6 +55,7 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
   }
   return (
     <dl className="flex flex-col">
+      {rewardLine}
       <Line label={t("monitor.label.bill")} value={billed ? money(payloadNumber(row, "bill_cents"), row.currency) : "—"} />
       <Line label={t("monitor.label.tip")} value={part("tip_cents")} />
       <Line label={t("monitor.label.outsideMesita")} value={part("outside_cents")} />

@@ -10,7 +10,7 @@ import { useLocale } from "@/lib/i18n/useT";
 
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT } from "../access/words";
-import { listMonitor, type MonitorCursor, type MonitorFilter } from "./api";
+import { listMonitor, type MonitorCursor, type MonitorFilter, type VisitPart, type VisitRewards } from "./api";
 import { ExportButton } from "./export-button";
 import { useLiveRefresh } from "./live";
 import { customerParam, knownTotal, monitorHref, rowActions, serverTotal, shortId, TABLE_TITLE, uuidParam, type MonitorKind, type MonitorRow } from "./model";
@@ -21,8 +21,8 @@ import { TableFoot, TableHead } from "./monitor-page";
  *  head (title and count) and foot ("Showing N of M", Older) and the live
  *  re-read on the place's events. A filter to one row opens it, as on
  *  the web. */
-export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?: string; customer?: string }) {
-  const filter: MonitorFilter = { id: uuidParam(params.id), customer: customerParam(params.customer) };
+export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?: string; customer?: string }, visits: { rewards?: VisitRewards; part?: VisitPart | null; ready?: boolean } = {}) {
+  const filter: MonitorFilter = { id: uuidParam(params.id), customer: customerParam(params.customer), rewards: visits.rewards, part: visits.part };
   const router = useRouter();
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
@@ -32,8 +32,9 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
   // MESITA-6754: the rows follow the Analytics period.
   const period = usePeriod();
   const list = useInfiniteQuery({
-    queryKey: ["business", "monitor", kind, guestId, placeId, filter.id, filter.customer, period],
+    queryKey: ["business", "monitor", kind, guestId, placeId, filter.id, filter.customer, period, filter.rewards, filter.part],
     queryFn: ({ pageParam }) => listMonitor(placeId, kind, { ...filter, period }, pageParam),
+    enabled: visits.ready !== false,
     initialPageParam: null as MonitorCursor,
     getNextPageParam: (last) => last.next ?? undefined,
   });
@@ -49,8 +50,9 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
   const guest = filter.customer ? (rows.find((r) => r.customer === filter.customer)?.guest ?? t("monitor.thisGuest")) : null;
   const page = kind === "payments" ? "card-payments" : kind;
   const go = (href: string) => router.push(href as Href);
+  // Nor does a list with reward visits: the number counts bills.
   // A later page carries no numbers: the first page's say the count.
-  const total = knownTotal(serverTotal(kind, first?.analytics), rows.length, Boolean(list.hasNextPage));
+  const total = knownTotal(first?.rewards ? null : serverTotal(kind, first?.analytics), rows.length, Boolean(list.hasNextPage));
 
   return {
     t,
@@ -76,7 +78,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
         onClear={() => router.replace(monitorHref(placeId, page) as Href)}
       />
     ) : null,
-    emptyText: filtered ? t("monitor.emptyFiltered") : t(`monitor.empty.${kind}`),
+    emptyText: filtered ? t("monitor.emptyFiltered") : t(filter.part === "reward" ? "monitor.visitPart.emptyReward" : filter.part === "bill" ? "monitor.visitPart.emptyBill" : `monitor.empty.${kind}`),
     head: <TableHead title={TABLE_TITLE[kind]} total={total} />,
     foot: (
       <TableFoot

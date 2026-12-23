@@ -75,5 +75,7 @@
   },
   "settings": "Quién opera este lugar, y cómo transferirlo o quitarlo.",
   "settingsTeam": "Quién opera este lugar, y cómo salir de él.",
-  "rewards": "Una tarjeta que tus comensales llenan con visitas, y la recompensa al final."
+  "rewards": "Una tarjeta que tus comensales llenan con visitas, y la recompensa al final.",
+  "visitsBoth": "Cada visita: la cuenta que pagó un comensal, la visita contada en su tarjeta, o ambas.",
+  "visitsReward": "Visitas contadas en las tarjetas de tus comensales."
 }

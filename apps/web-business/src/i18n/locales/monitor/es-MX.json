@@ -94,7 +94,8 @@
     "guests": "Comensales distintos que abrieron tu perfil",
     "cameBack": "Comensales que lo abrieron en dos o más días",
     "anonymous": "Aperturas de personas sin iniciar sesión",
-    "likeRate": "Opens que se volvieron like"
+    "likeRate": "Opens que se volvieron like",
+    "visitsWithRewards": "Cuentas que pagaron los clientes. Las visitas de Rewards se cuentan en Rewards"
   },
   "label": {
     "likes": "Likes",
@@ -204,5 +205,16 @@
     "voucherSpecialSmall": "Special · Small",
     "voucherSpecialBig": "Special · Big",
     "voucherBid": "Bid"
+  },
+  "visitPart": {
+    "show": "Mostrar",
+    "all": "All",
+    "reward": "Reward",
+    "bill": "Bill",
+    "emptyReward": "Aún no hay visitas de Rewards.",
+    "emptyBill": "Aún no hay cuentas.",
+    "nth": "Visita {{n}}",
+    "full": "Tarjeta llena",
+    "given": "Recompensa entregada"
   }
 }

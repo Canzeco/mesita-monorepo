@@ -12,6 +12,7 @@ import {
   money,
   payloadNumber,
   paymentCents,
+  rewardText,
   rowStatus,
   rowTicket,
   shortId,
@@ -19,6 +20,7 @@ import {
   type CustomerRow,
   type MonitorKind,
   type MonitorRow,
+  type VisitRewards,
 } from "@/lib/monitor";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
@@ -149,6 +151,20 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     STRIPE_ACCOUNT,
   ],
 };
+
+/** A visit's two parts (MESITA-7750). The bill is before its tip, as the row's
+ *  modal says it; a day with no bill has none. */
+const REWARD: Column<MonitorRow> = { get label() { return word("monitor.visitPart.reward"); }, text: (r) => rewardText(r, word) ?? "—", csv: (r) => rewardText(r) ?? "—" };
+const BILL: Column<MonitorRow> = { get label() { return word("monitor.visitPart.bill"); }, numeric: true, text: (r) => (r.payload.bill_cents == null ? "—" : money(payloadNumber(r, "bill_cents"), r.currency)) };
+
+/** Visits' columns: today's; with each visit's two parts after When; or the
+ *  reward alone, with no money. */
+export function visitColumns(rewards: VisitRewards | undefined): Column<MonitorRow>[] {
+  const [when, ...rest] = MONITOR_COLUMNS.visits;
+  if (rewards === "both") return [when, REWARD, BILL, ...rest];
+  if (rewards === "only") return [when, { ...REWARD, label: REWARD.label, phone: "main" }, ...rest.filter((c) => c.id === "id")];
+  return MONITOR_COLUMNS.visits;
+}
 
 export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { get label() { return word("monitor.label.liked"); }, text: (c) => (c.saved ? word("monitor.label.yes") : "—") },

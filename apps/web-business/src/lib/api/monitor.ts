@@ -33,6 +33,10 @@ export async function listMonitor(
     ...(filter.period ? { period: filter.period } : {}),
     ...(before ? { before } : {}),
     ...(noAnalytics ? { no_analytics: true } : {}),
+    // MESITA-7750: a visit's reward part; reward visits alone where the page
+    // shows no bills.
+    ...(filter.rewards ? { rewards: true } : {}),
+    ...(filter.rewards === "only" ? { part: "reward" } : filter.rewards && filter.part ? { part: filter.part } : {}),
     // MESITA-7726: this console knows Special vouchers. The server names each
     // voucher row's kind only while the Special gate is on.
     special: true,
@@ -40,6 +44,9 @@ export async function listMonitor(
   if (!r.ok) return fail(r);
   // MESITA-5850: every amount reads in the currency the server names.
   if (!namesCurrency(r.data)) return { ok: false, error: EN_T("monitor.currencyMissing"), code: CURRENCY_MISSING };
+  // Rewards went off since the page asked: what came back is bills, which a
+  // page with no money must not show.
+  if (filter.rewards === "only" && r.data.rewards !== true) return { ok: false, error: EN_T("monitor.currencyMissing"), code: "rewards_off" };
   return { ok: true, data: { ...r.data, kind, rows: r.data.rows ?? [], next: r.data.next ?? null } };
 }
 

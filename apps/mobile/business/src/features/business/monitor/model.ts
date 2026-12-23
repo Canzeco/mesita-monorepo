@@ -230,6 +230,22 @@ export function isSplit(row: MonitorRow): boolean {
   return row.payload.split === true;
 }
 
+/** A day the guest was scanned and paid no bill here (MESITA-7750). */
+export function isRewardOnly(row: MonitorRow): boolean {
+  return row.payload.status === "reward";
+}
+
+const REWARD_CSV = { nth: "Visit {{n}}", given: "Reward given", full: "Card full" };
+
+/** A visit's reward part in words, "Visit 5 · Card full" (web rewardText);
+ *  null with none. With no `t`, English (the CSV). */
+export function rewardText(row: MonitorRow, t?: BusinessT): string | null {
+  const r = row.payload.reward as { visits: number | null; full: boolean; given: boolean } | null | undefined;
+  if (!r) return null;
+  const say = (k: keyof typeof REWARD_CSV, n?: number) => (t ? t(`monitor.visitPart.${k}`, { n }) : REWARD_CSV[k].replace("{{n}}", String(n)));
+  return [r.visits === null ? null : say("nth", r.visits), r.given ? say("given") : r.full ? say("full") : null].filter(Boolean).join(" · ") || null;
+}
+
 /** What a visit collected: the bill plus the tip. */
 export function collectedCents(row: MonitorRow): number {
   return n(row, "bill_cents") + n(row, "tip_cents");
@@ -253,7 +269,8 @@ export type RowAction = { label: string; icon?: (typeof LINK_ICON)[keyof typeof 
 export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow): RowAction[] {
   const a: RowAction[] = [];
   if (row.customer) {
-    a.push({ label: "Customer card", icon: LINK_ICON.customer, href: customerHref(placeId, row.customer) });
+    // A guest seen only on their card has no customer card to open.
+    if (kind !== "visits" || !isRewardOnly(row)) a.push({ label: "Customer card", icon: LINK_ICON.customer, href: customerHref(placeId, row.customer) });
     a.push({ label: `All their ${NOUN[kind].many}`, href: customerListHref(placeId, KIND_PAGE[kind], row.customer) });
   }
   const byKind = new Map<LinkKind, MonitorLink[]>();

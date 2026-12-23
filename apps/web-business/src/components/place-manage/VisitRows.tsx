@@ -15,9 +15,11 @@ import { listMonitor } from "@/lib/api/monitor";
 import {
   cancelReason,
   collectedCents,
+  isRewardOnly,
   isSplit,
   money,
   payloadNumber,
+  rewardText,
   rowStatus,
   rowTicket,
   shortId,
@@ -29,7 +31,7 @@ import {
 import { GuestAvatar } from "./GuestAvatar";
 import { FilterBanner, GuestCell, knownTotal, MonitorEmpty, monitorErrorText, rowActions, serverTotal, TableFoot, TableHead } from "./MonitorList";
 import { MonitorTable } from "./MonitorTable";
-import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
+import { visitColumns } from "@/lib/monitor-columns";
 import { VisitBadge } from "./VoucherBadge";
 import { AccountLines, RowModal, useOpenRow } from "./RowModal";
 import { VisitBreakdown } from "./VisitBreakdown";
@@ -43,6 +45,7 @@ import type { TFunction } from "i18next";
 /** The closed row's total: the bill plus the tip, or the shares' sum on a
  *  split bill; nothing yet while the bill is not in. */
 function total(row: MonitorRow, t: TFunction): string {
+  if (isRewardOnly(row)) return rewardText(row, t) ?? "—";
   if (isSplit(row)) return money(payloadNumber(row, "shares_total_cents"), row.currency);
   // Cancelled (MESITA-5275): the bill it was for, said as nothing collected.
   if (cancelReason(row)) return row.payload.bill_cents == null ? t("monitor.noBill") : money(collectedCents(row), row.currency);
@@ -129,7 +132,7 @@ export function VisitRows({
         />
       ) : null}
       {page.rows.length === 0 ? (
-        <MonitorEmpty text={filtered ? t("monitor.emptyFiltered") : t("monitor.empty.visits")} />
+        <MonitorEmpty text={filtered ? t("monitor.emptyFiltered") : t(filter.part === "reward" ? "monitor.visitPart.emptyReward" : filter.part === "bill" ? "monitor.visitPart.emptyBill" : "monitor.empty.visits")} />
       ) : (
         <MonitorTable
           rows={page.rows}
@@ -137,7 +140,7 @@ export function VisitRows({
           rowId={(row) => row.id}
           guestLabel="Guest"
           guest={(row, sub) => <GuestCell row={row} sub={sub} />}
-          columns={withAccount(MONITOR_COLUMNS.visits, page.accounts)}
+          columns={withAccount(visitColumns(filter.rewards), page.accounts)}
           timezone={page.timezone}
           onOpen={(row) => modal.open(row.id)}
           fresh={(row) => fresh.has(row.id)}

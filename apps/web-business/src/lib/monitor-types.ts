@@ -121,6 +121,9 @@ export type MonitorPage = {
   next: MonitorCursor;
   /** How many Commerce accounts the place has had (MESITA-7160). */
   accounts?: number;
+  /** Visits (MESITA-7750): the rows carry their reward part. Absent where
+   *  Rewards is off. */
+  rewards?: boolean;
   /** Visits, Vouchers and Gifts, first unfiltered page only. */
   analytics?: VisitsAnalytics | VouchersAnalytics | GiftsAnalytics;
   /** Vouchers only (MESITA-5649): the line drawn where a refund would be,
@@ -132,7 +135,23 @@ export type MonitorPage = {
 };
 
 /** `period` (MESITA-6728): the server cuts rows and numbers to it. */
-export type MonitorFilter = { id?: string | null; customer?: string | null; period?: MonitorPeriod | null };
+export type MonitorFilter = {
+  id?: string | null;
+  customer?: string | null;
+  period?: MonitorPeriod | null;
+  /** Visits only (MESITA-7750): how the page shows a visit's reward part;
+   *  absent, the list is bills alone, as before Rewards. */
+  rewards?: VisitRewards;
+  /** Visits only: the visits with that part. */
+  part?: VisitPart | null;
+};
+
+/** `both`: every visit, its reward and its bill. `only`: reward visits, with
+ *  no bill and no money (Payments off, or not activated here yet). */
+export type VisitRewards = "both" | "only";
+export type VisitPart = "reward" | "bill";
+/** A visit's reward part, as the server sends it in `payload.reward`. */
+export type RewardPart = { visits: number | null; full: boolean; given: boolean };
 
 export type CustomerRow = {
   customer: string;

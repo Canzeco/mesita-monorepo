@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { useT } from "@/i18n/useT";
-import { usePlaceTab } from "@/lib/place-tab";
+import { useCapabilities, usePlaceTab } from "@/lib/place-tab";
 import { commerceHref, PAYMENTS_LOCKED_TABS } from "@/lib/routes";
 import { usePaymentsLocked } from "@/lib/shell-place";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
@@ -45,6 +45,9 @@ export function SetUpPaymentsPanel({ placeId, body }: { placeId: string; body?: 
 export function PaymentsLock({ placeId, onboarded, children }: { placeId: string; onboarded: boolean; children: React.ReactNode }) {
   const tab = usePlaceTab();
   const locked = usePaymentsLocked(placeId, onboarded);
-  if (locked && tab && PAYMENTS_LOCKED_TABS.includes(tab)) return <SetUpPaymentsPanel placeId={placeId} />;
+  // MESITA-7750: a place with Rewards has visits before it sells, so its
+  // Visits page decides for itself what waits for Payments.
+  const visitsOpen = useCapabilities().rewards && tab === "visits";
+  if (locked && !visitsOpen && tab && PAYMENTS_LOCKED_TABS.includes(tab)) return <SetUpPaymentsPanel placeId={placeId} />;
   return <>{children}</>;
 }
