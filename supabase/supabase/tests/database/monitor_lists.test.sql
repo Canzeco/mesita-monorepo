@@ -50,8 +50,8 @@ values
    '00000000-0000-4000-8000-000000134538', false, now());
 
 select ok(
-  not has_function_privilege('anon', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)', 'execute')
-  and not has_function_privilege('authenticated', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)', 'execute'),
+  not has_function_privilege('anon', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb,boolean,text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb,boolean,text)', 'execute'),
   'place_monitor_list is service-role only');
 select ok(
   not has_function_privilege('anon', 'public.place_customers(uuid,boolean,text,jsonb)', 'execute')

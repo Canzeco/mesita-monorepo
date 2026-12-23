@@ -43,6 +43,7 @@ const REWARD_DOORS: Record<string, RegExp | null> = {
   "business-rewards-get": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-save": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-members-list": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
+  "business-rewards-sheet-get": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "consumer-reward-join": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "consumer-reward-card-get": /const gate = await readRewardsGate\(admin, placeId\);\s*if \(!gate\) return tryAgainRefusal\(\);/,
   "service-reward-scan": /return await scanCard\(scanDeps\(/,

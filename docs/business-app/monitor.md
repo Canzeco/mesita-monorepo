@@ -77,7 +77,7 @@ Export (top right of every Activity page, `components/place-manage/ExportButton.
 | `business-place-views-get` | Engagement's numbers: `impressions` is Views, `views` is Opens |
 | `business-place-views-log-list` | Opens' and Likes' logs (`place_views_log`) |
 | `business-place-reservations-list` | Reservations |
-| `business-place-monitor-list` | Visits, Vouchers, Gifts, Card payments (`kind`), each row with the ids it relates to |
+| `business-place-monitor-list` | Visits, Vouchers, Gifts, Card payments (`kind`), each row with the ids it relates to; a visit's [reward part](../rewards/business-page.md) when asked |
 | `business-place-payouts-get` | Payouts, live from Stripe; a missing account or a Stripe failure is an answer, never a 500 |
 | `business-bid-list` | Bids |
 

@@ -63,5 +63,6 @@ It walks every card under every switch, the order of the staff's checks, a forge
 - [The card's picture](pictures.md)
 - [The guest's page](guest-page.md)
 - [The staff's scan](staff-scan.md)
+- [The owner's side](business-page.md)
 
 What is still only a plan, credits on the card and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).
