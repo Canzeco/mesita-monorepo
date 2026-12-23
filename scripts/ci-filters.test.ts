@@ -26,6 +26,7 @@ const LANES: { workflow: string; filter: string; root: string }[] = [
   { workflow: "web.yml", filter: "web-landing", root: "apps/web-landing" },
   { workflow: "web.yml", filter: "web-business", root: "apps/web-business" },
   { workflow: "web.yml", filter: "web-service", root: "apps/web-service" },
+  { workflow: "web.yml", filter: "web-rewards", root: "apps/web-rewards" },
   { workflow: "web.yml", filter: "place-profile", root: "packages/place-profile" },
   { workflow: "mobile.yml", filter: "mobile", root: "apps/mobile" },
   { workflow: "render.yml", filter: "render", root: "render" },

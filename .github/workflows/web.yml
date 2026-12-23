@@ -19,6 +19,7 @@ on:
       - "apps/web-landing/**"
       - "apps/web-business/**"
       - "apps/web-service/**"
+      - "apps/web-rewards/**"
       - "packages/place-profile/**"
       # Files the apps read from outside their folder (ci-filters.test.ts).
       - "supabase/supabase/functions/_shared/**"
@@ -38,7 +39,7 @@ concurrency:
 
 jobs:
   # The filter decides on a push to main too (against the commit before the
-  # push), so one app's merge does not build the other three.
+  # push), so one app's merge does not build the others.
   changes:
     name: detect web changes
     runs-on: ubuntu-latest
@@ -47,6 +48,7 @@ jobs:
       web-landing: ${{ steps.filter.outputs.web-landing }}
       web-business: ${{ steps.filter.outputs.web-business }}
       web-service: ${{ steps.filter.outputs.web-service }}
+      web-rewards: ${{ steps.filter.outputs.web-rewards }}
       place-profile: ${{ steps.filter.outputs.place-profile }}
     steps:
       - uses: actions/checkout@v7
@@ -78,6 +80,12 @@ jobs:
             web-service:
               - 'apps/web-service/**'
               # The proof page imports packages/place-profile (MESITA-3304).
+              - 'packages/place-profile/**'
+              - '.github/workflows/web.yml'
+              - '.github/actions/pnpm-check/**'
+            web-rewards:
+              - 'apps/web-rewards/**'
+              # The phone sign-in rules come from packages/place-profile.
               - 'packages/place-profile/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
@@ -136,6 +144,18 @@ jobs:
       - uses: ./.github/actions/pnpm-check
         with:
           dir: apps/web-service
+          scripts: lint typecheck test build
+
+  web-rewards:
+    name: web-rewards · lint · typecheck · test · build
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.web-rewards != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/pnpm-check
+        with:
+          dir: apps/web-rewards
           scripts: lint typecheck test build
 
   # The package installs its own React, Next and vitest as devDependencies.

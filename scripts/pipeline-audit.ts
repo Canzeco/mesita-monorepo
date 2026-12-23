@@ -649,6 +649,7 @@ export const VERCEL_PROJECTS: Record<string, string> = {
   "mesita-web-business": "apps/web-business",
   "mesita-web-landing": "apps/web-landing",
   "mesita-web-service": "apps/web-service",
+  "mesita-web-rewards": "apps/web-rewards",
 };
 /** How many of a project's newest READY production deployments are searched for the commit. */
 const VERCEL_READY = 20;
