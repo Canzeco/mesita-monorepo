@@ -195,7 +195,7 @@ export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: M
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
  *  (MESITA-7147); the select under its header moves between them, and they
  *  share the period picker. */
-const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "bills", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "bills", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids
@@ -204,7 +204,7 @@ const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "b
  *  page shows one "Set up Commerce" panel. Customers, Views,
  *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bills", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "bills", "gifts", "card-payments", "payouts"];
 
 export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);

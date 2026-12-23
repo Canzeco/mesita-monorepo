@@ -31,7 +31,7 @@ import { word } from "@/i18n/word";
 export const ACTIVITY_META: { label: string; icon: Icon } = { get label() { return word("tabs.label.activity"); }, icon: ChartBarIcon };
 
 // Discounts left with the discount product (MESITA-3299). Activity's pills
-// are Customers · Views · Likes · Reservations · Rewards · Bills · Vouchers · Gifts · Payouts, plain
+// are Customers · Views · Likes · Reservations · Rewards · Vouchers · Bills · Gifts · Payouts, plain
 // linked lists with no charts (MESITA-4538, MESITA-4732).
 export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   views: { get label() { return word("common.label.views"); }, icon: EyeIcon },

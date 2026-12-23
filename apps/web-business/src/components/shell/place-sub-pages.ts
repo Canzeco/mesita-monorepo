@@ -3,8 +3,8 @@
 // Which sub-pages the open place page has, for its header's one bar
 // (SubPageBar, MESITA-7676). Every page with sub-pages is listed here, so
 // they all wear the same menu:
-//   Activity  Customers · Views · Reservations · Rewards · Bills ·
-//             Vouchers · (Bids, with its flag, after Vouchers: MESITA-7644) · Gifts ·
+//   Activity  Customers · Views · Reservations · Rewards · Vouchers ·
+//             (Bids, with its flag, after Vouchers: MESITA-7644) · Bills · Gifts ·
 //             Payouts. Every page has its place from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
 //   Payments  Account · Sell · Google (MESITA-7230, MESITA-7684); Sell and
@@ -28,7 +28,7 @@ import { useT } from "@/i18n/useT";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import type { SubPage } from "./SubPageBar";
 
-const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "reward-events", "bills", "vouchers", "gifts", "payouts"];
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "reward-events", "vouchers", "bills", "gifts", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
 /** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */
