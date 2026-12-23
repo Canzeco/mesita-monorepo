@@ -2,7 +2,7 @@
 
 A Special voucher is credit a place sells out of a **forward sale**: Mesita paid the place first, for less than the credit is worth, and the place then sells that credit to its guests. On each sale Mesita takes **Mesita's share** of the price and the place keeps **Your share**. It is a purchase of future sales. The place is the seller on every charge, on its own Stripe account.
 
-The server is built and **off** (MESITA-7718). The phone app can show and sell a Special voucher ([Special vouchers for guests](special-for-guests.md)); no place has an advance, and nothing is sold. This page is how it works once it is switched on.
+The server is built and **off** (MESITA-7718), on two answers nobody has confirmed (MESITA-7761). The phone app can show and sell a Special voucher ([Special vouchers for guests](special-for-guests.md)); no place has an advance, and nothing is sold. This page is how it works once it is switched on.
 
 ## Three kinds of voucher
 
@@ -101,6 +101,7 @@ A read returns Special rows only to a client that asks for them by sending `spec
 | `consumer-wallet-get` | A Special purchase's line carries its own key and `voucher_kind`. Otherwise the line carries the Standard key of the same price: credit a guest holds is never hidden |
 | `business-payments-get` | Special sales in the ledger's rows and sums, with `voucher_kind`, and the `special` block Business draws ([Payments](../business-app/payments.md#special)). Otherwise neither |
 | `business-place-monitor-list` | Each Vouchers row's `voucher_kind`. Otherwise absent |
+| `business-place-payouts-get` | `from_mesita`: what Mesita paid the place ([Payouts](../business-app/page-notes-money-and-guests.md)). Otherwise absent |
 
 Admin's lists do not filter by kind yet.
 

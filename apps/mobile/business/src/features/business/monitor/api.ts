@@ -317,6 +317,20 @@ const payoutsAnalytics = z.object({
   /** Every payout Stripe lists, any status: the table's count (MESITA-6549). */
   listed: z.number().nullish().catch(null),
 });
+/** What Mesita paid the place ahead for a forward sale (MESITA-7762), by bank
+ *  and outside Stripe. */
+const fromMesitaRow = z.object({
+  id: z.string(),
+  recorded_at: z.string(),
+  paid_cents: z.number(),
+  face_cents: z.number(),
+  sold_cents: z.number(),
+  currency: z.string(),
+  status: z.string(),
+});
+export type FromMesitaRow = z.infer<typeof fromMesitaRow>;
+/** The first page only, while Special is on; null when it could not be read. */
+const fromMesita = { from_mesita: z.array(fromMesitaRow).nullable().optional().catch(null) };
 const payoutsAnswer = z.discriminatedUnion("state", [
   z.object({
     state: z.literal("ok"),
@@ -326,15 +340,16 @@ const payoutsAnswer = z.discriminatedUnion("state", [
     accounts: accountCount,
     /** Stripe did not answer for one of the place's accounts (MESITA-7160). */
     incomplete: z.boolean().optional().catch(undefined),
+    ...fromMesita,
   }),
-  z.object({ state: z.literal("no_account") }),
-  z.object({ state: z.literal("stripe_error") }),
+  z.object({ state: z.literal("no_account"), ...fromMesita }),
+  z.object({ state: z.literal("stripe_error"), ...fromMesita }),
 ]);
 export type PayoutsAnswer = z.infer<typeof payoutsAnswer>;
 
 /** business-place-payouts-get: payouts to the place's bank, live from Stripe, 10 a page. */
 export async function getPayouts(placeId: string, before?: string | null, period?: MonitorPeriod | null): Promise<PayoutsAnswer> {
-  return callBusiness("business-place-payouts-get", { place_id: placeId, ...(before ? { before } : {}), ...(period ? { period } : {}) }, payoutsAnswer);
+  return callBusiness("business-place-payouts-get", { place_id: placeId, special: true, ...(before ? { before } : {}), ...(period ? { period } : {}) }, payoutsAnswer);
 }
 
 /** business-payment-dashboard-open: a one-time Stripe Express dashboard link. */

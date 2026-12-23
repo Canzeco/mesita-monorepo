@@ -18,7 +18,7 @@ import { businessColors as colors, disabledOpacity, radius, space } from "@/them
 
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
-import { getPayouts, listMonitor, openPaymentDashboard, paymentsState, type Payout } from "../monitor/api";
+import { getPayouts, listMonitor, openPaymentDashboard, paymentsState, type FromMesitaRow, type Payout } from "../monitor/api";
 import { day, knownTotal, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
@@ -212,6 +212,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
               />
             ) : null}
           </MonitorCard>
+          <FromMesita rows={first?.from_mesita} t={t} tz={tz} lng={lng} />
         </>
       ) : null}
       {open ? (
@@ -263,7 +264,51 @@ function payoutRow(p: Payout, t: BusinessT, tz: string, lng: string, accounts: n
   };
 }
 
+const FROM_TONE: Record<string, StatusTone> = { selling: "green", sold_out: "blue", paused: "amber", closed: "grey" };
+const FROM_STATUS: Record<string, string> = {
+  selling: "payouts.label.fromMesitaOpen",
+  sold_out: "payouts.label.fromMesitaSoldOut",
+  paused: "payouts.label.fromMesitaPaused",
+  closed: "payouts.label.fromMesitaClosed",
+};
+
+/** What Mesita paid the place ahead for a forward sale (web FromMesita,
+ *  MESITA-7762): its own card, apart from Stripe's payouts and numbers, only
+ *  when the server sent it and there is one. */
+function FromMesita({ rows, t, tz, lng }: { rows: FromMesitaRow[] | null | undefined; t: BusinessT; tz: string; lng: string }) {
+  if (rows === undefined || rows?.length === 0) return null;
+  return (
+    <MonitorCard>
+      <TableHead title={t("payouts.label.fromMesita")} total={rows?.length ?? null} />
+      <Text role="small" tone="muted" style={styles.fromSub} accessibilityRole={rows ? undefined : "alert"}>
+        {t(rows ? "payouts.fromMesitaSub" : "payouts.fromMesitaFailed")}
+      </Text>
+      {rows ? (
+        <PhoneRows
+          rows={rows}
+          describe={(r) => ({
+            key: r.id,
+            face: <Bank size={28} />,
+            name: t("payouts.label.forwardSale"),
+            sub: day(r.recorded_at, tz, lng),
+            main: money(r.paid_cents, r.currency),
+            status: { label: FROM_STATUS[r.status] ? t(FROM_STATUS[r.status]) : r.status, tone: FROM_TONE[r.status] ?? "grey" },
+            lines: [
+              {
+                label: t("payouts.label.creditSold"),
+                value: `${money(r.sold_cents, r.currency)} / ${money(r.face_cents, r.currency)}`,
+                numeric: true,
+              },
+            ],
+          })}
+        />
+      ) : null}
+    </MonitorCard>
+  );
+}
+
 const styles = StyleSheet.create({
+  fromSub: { paddingHorizontal: space.lg, paddingVertical: space.md },
   bank: { backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   actionCol: { alignItems: "flex-start", gap: space.xs },
   stripe: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.stripe },

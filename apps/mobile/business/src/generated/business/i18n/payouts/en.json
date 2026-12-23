@@ -10,12 +10,23 @@
   "arrivesLower": "arrives {{date}}",
   "arrivedLower": "arrived {{date}}",
   "incomplete": "Stripe didn't answer for one of this place's Stripe accounts, so its payouts are missing here.",
+  "fromMesitaSub": "What Mesita paid you ahead for your forward sales, straight to your bank. Stripe's payouts and numbers above don't include it.",
+  "fromMesitaFailed": "What Mesita paid you ahead didn't load. Refresh to try again.",
   "label": {
     "payouts": "Payouts",
     "started": "Started",
     "arrives": "Arrives",
     "loadingPayouts": "Loading payouts",
     "arrived": "Arrived",
-    "why": "Why"
+    "why": "Why",
+    "fromMesita": "From Mesita",
+    "forwardSale": "Forward sale",
+    "paidFor": "Paid for",
+    "recorded": "Recorded",
+    "creditSold": "Credit sold",
+    "fromMesitaOpen": "Open",
+    "fromMesitaSoldOut": "Sold out",
+    "fromMesitaPaused": "Paused",
+    "fromMesitaClosed": "Closed"
   }
 }
