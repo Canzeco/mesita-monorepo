@@ -15,7 +15,7 @@ import { useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import type { SubPage } from "../components/sub-page-bar";
-import { CommerceEnded, TerminateCommerce } from "../payments/commerce-end";
+import { CommerceEnded } from "../payments/commerce-end";
 import { CreditDecisionNotice } from "../payments/credit-box";
 import { placeOnboarded } from "../payments/onboarding";
 import { commerceLanding, Panel, type CommerceAim, type CommercePane } from "../payments/payments-panel";
@@ -31,9 +31,9 @@ import { getPayments } from "../payments/api";
 // live under Activity.
 // TWO VIEWS (web CommercePage and its sub-page bar, MESITA-7587): ACCOUNT
 // (`/payments/setup`) holds the setup steps until the place is onboarded,
-// then the Accounts card and the end of the account; SELL (`/payments/manage`)
+// then the Accounts card; SELL (`/payments/manage`)
 // holds the switches, padlocked until then. `/payments` alone opens the one
-// the place needs now (commerceLanding); `terminate` is Account. The dark
+// the place needs now (commerceLanding). The dark
 // picker is the web's phone-width select. Onboarded is one-way, and an
 // unread step counts as onboarded. An ended account is one page, no picker.
 
@@ -56,7 +56,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const onboarding = frame?.onboarding ?? null;
   const meta = TAB_META.payments;
   const inSteps = onboarding !== null && !placeOnboarded(onboarding);
-  const view: CommercePane = asked === "manage" ? "manage" : asked === "setup" || asked === "terminate" ? "setup" : commerceLanding(!inSteps);
+  const view: CommercePane = asked === "manage" ? "manage" : asked === "setup" ? "setup" : commerceLanding(!inSteps);
   // `to`: the Account row a step link on Sell opens at.
   const openView = (v: CommercePane, at?: CommerceAim) => router.replace(`${commerceHref(placeId, v)}${at ? `?to=${at}` : ""}` as Href);
   const aim: CommerceAim | null = view === "setup" && (to === "stripe" || to === "credit") ? to : null;
@@ -93,7 +93,6 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
           return r.isError ? null : (r.data ?? null);
         }} t={t} lng={lng} bidsOn={bidsOn} scrollTo={scrollTo} view={view} onView={openView} aim={aim} />
       )}
-      {view === "setup" && !ended && read.data?.commerce?.can_terminate ? <TerminateCommerce placeId={placeId} onEnded={read.refetch} t={t} /> : null}
     </ScrollView>
   );
 }

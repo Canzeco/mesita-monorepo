@@ -29,7 +29,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/profile` | Profile | team | The place editor, Reservations and Preview |
 | `/places/<id>/premier` | Premier | team | The Free and Premier plans |
 | `/places/<id>/settings/team` | Settings › Team | team | The place's own team: owner, editors, viewers and open invites ([The team card](../managers/the-team-card.md)) |
-| `/places/<id>/settings/place` | Settings › Place | owner | Transfer this place, Commerce account and Remove this place, one row each ([Joining, transferring, removing](../managers/joining-and-handing-over.md)) |
+| `/places/<id>/settings/place` | Settings › Place | owner | Transfer this place, Commerce account, Terminate account and Remove this place, one row each ([Joining, transferring, removing](../managers/joining-and-handing-over.md)) |
 | `/places/<id>/payments` | Payments | team | Onboarding steps, then Stripe, credit and offers |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 

@@ -83,7 +83,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   if (tab === "settings") {
     if (!who.owner) return null;
     const label: Record<(typeof SETTINGS_VIEWS)[number], string> = { team: t("tabs.label.team"), place: t("common.label.place") };
-    return { label: t("profile.label.settings"), current: SETTINGS_VIEWS.find((v) => v === view) ?? "team", items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], href: settingsHref(placeId, k), line: t(`tabs.line.${k}`) })) };
+    return { label: t("profile.label.settings"), current: SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team"), items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], href: settingsHref(placeId, k), line: t(`tabs.line.${k}`) })) };
   }
   if (tab === "admin") {
     const current = adminPillOf(ADMIN_VIEWS.find((v) => v === view) ?? ADMIN_HOME);

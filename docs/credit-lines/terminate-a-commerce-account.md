@@ -2,7 +2,7 @@
 
 Terminating ends a place's [Commerce account](commerce-accounts.md) for good. It cannot be undone. The place stops selling and taking payments through Mesita at once, the credit its guests hold there locks, and the place owes the whole of it. Mesita pays each guest when the place pays Mesita, never before, and promises no date.
 
-**Built, and off.** All of it sits behind the flag `commerce_terminate`, which stays off until the lawyer's contract text is published ([For the lawyer: termination](../credits/for-the-lawyer-termination.md)). While it is off the Terminate page (Business › Payments › Account) explains how ending works and says it is not open yet, with no button (MESITA-7230); Admin shows nothing; both doors answer 404 `not_available`, and the database function refuses too. What an ended account shows (the locked card, the ended page) does not read the flag: it exists only where an account ended.
+**Built, and off.** All of it sits behind the flag `commerce_terminate`, which stays off until the lawyer's contract text is published ([For the lawyer: termination](../credits/for-the-lawyer-termination.md)). While it is off the Terminate page (Business › Settings › Place) explains how ending works and says it is not open yet, with no button (MESITA-7230); Admin shows nothing; both doors answer 404 `not_available`, and the database function refuses too. What an ended account shows (the locked card, the ended page) does not read the flag: it exists only where an account ended.
 
 **It ends the account, not the place.** The place stays on Mesita with its profile, Premier, reservations and team. It is also the step before Remove: an owner removes a place only once its account is settled ([Removing a place](../managers/joining-and-handing-over.md#removing-a-place)). While the flag is off, an owner who wants out sees the place as Closing and is sent to support@mesita.ai. Staff see the places guests report on [Signals](../closure/signals.md), which never terminates.
 
@@ -12,7 +12,7 @@ The states are drawn in [Commerce account](../diagrams/commerce-account.md).
 
 | Who | Where | Door |
 | --- | --- | --- |
-| The place's owner, never an editor | Business › Payments › **Terminate**, its own sub-page on the web ([Payments](../business-app/payments.md#terminate)); a quiet line at the foot of Payments in the phone app, the website's twin | `business-commerce-terminate` |
+| The place's owner, never an editor | Business › Settings › Place › **Terminate account**: a page on the web, a sheet on the phone ([Payments](../business-app/payments.md#terminate)) | `business-commerce-terminate` |
 | Mesita staff (super admins), with a note of up to 500 characters | Admin › Revisions › Approvals › All places, **Terminate** in the Closure column | `admin-commerce-terminate` |
 
 A super admin who is not the place's owner is refused at the owner's door (403 `owner_only`) and uses Admin. Staff's note is kept on the account and is never shown to the owner.

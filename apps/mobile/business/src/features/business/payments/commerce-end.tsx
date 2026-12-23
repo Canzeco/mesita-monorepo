@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
@@ -17,7 +17,7 @@ import { attempt } from "./rules";
 // THE END OF A COMMERCE ACCOUNT (MESITA-7124; web TerminateCommerce and
 // CommerceEnded). The owner's three steps in one sheet: what it does, what the
 // restaurant will owe (read when asked, checked again by the server), a typed
-// word. Then the page is one card: what is owed, and its payment.
+// word. Its button is Settings › Place's (MESITA-7751). Then Payments is one card: what is owed, and its payment.
 
 const WAITS = ["purchase_in_flight", "bill_in_flight", "bid_in_flight"];
 
@@ -95,11 +95,7 @@ export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; on
 
   return (
     <>
-      <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setStep(1)} style={styles.quiet}>
-        <Text role="small" tone="muted" style={styles.underline}>
-          {t("commerce.terminate")}
-        </Text>
-      </Pressable>
+      <Pill label={t("commerce.confirm")} hint={t("commerce.terminate")} onPress={() => setStep(1)} />
       <Sheet open={step > 0} onClose={close}>
         <View style={styles.sheet}>
           <Text role="boxTitle" accessibilityRole="header">
@@ -250,8 +246,6 @@ function PayDebt({
 }
 
 const styles = StyleSheet.create({
-  quiet: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: space.xs },
-  underline: { textDecorationLine: "underline" },
   num: { fontVariant: ["tabular-nums"] },
   said: { gap: space.xs },
   amount: { flexDirection: "row", alignItems: "center", gap: space.md },
