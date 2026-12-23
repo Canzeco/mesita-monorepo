@@ -36,8 +36,8 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   const phone = (profile?.phoneVerified && profile.phone?.trim()) || null;
   const account = useSignInAccount(!!profile && !phone);
   const [faqsOpen, setFaqsOpen] = useState(false);
-  // MESITA-7700: the calendars hold reservations and the FAQs are about
-  // credits; each row goes with its product.
+  // MESITA-7700: the FAQs are about credits and go with Payments. Integrations
+  // stays: a calendar already connected keeps its feed (MESITA-7724).
   const caps = useCapabilities();
   const askSignOut = () =>
     Alert.alert(t("me.settings.signOutAsk"), undefined, [
@@ -58,7 +58,7 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
           {/* Language (MESITA-5827): only while guest_language is on. */}
           <LanguageRow />
           {/* The Integrations page, named by what it holds (MESITA-6959). */}
-          {caps.reservations ? <SettingsRow icon="calendar" label={t("me.settings.integrationsSub")} sub={t("settings.label.integrations")} onPress={nav.onIntegrations} /> : null}
+          <SettingsRow icon="calendar" label={t("me.settings.integrationsSub")} sub={t("settings.label.integrations")} onPress={nav.onIntegrations} />
         </SettingsGroup>
       </Section>
       <Section label={t("settings.label.help")}>

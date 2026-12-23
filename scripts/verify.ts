@@ -60,7 +60,7 @@ const FUNCTIONS = "supabase/supabase/functions";
 const DENO_LINT = ["deno", "lint", "--rules-exclude=no-unversioned-import,no-import-prefix"];
 
 export const LANES: Lane[] = [
-  ...["web-admin", "web-landing", "web-business", "web-service"].map(web),
+  ...["web-admin", "web-landing", "web-business", "web-service", "web-rewards"].map(web),
   {
     name: "place-profile · typecheck · test",
     workflow: "web.yml",

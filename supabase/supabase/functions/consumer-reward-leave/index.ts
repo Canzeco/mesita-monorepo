@@ -1,16 +1,15 @@
 // Supabase Edge Function — consumer-reward-leave
 //
 // MESITA-7703: the guest leaves a place's card. The card and its count stay,
-// hidden: joining again brings the same card back. Leaving needs no switch
-// but Mesita's own: a guest can always leave.
+// hidden: joining again brings the same card back. A guest can always leave,
+// so this is the one Rewards door that asks no switch.
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, outcome: left | already }
-//   401 sign_in · 404 not_available | no_card (never a member)
+//   401 sign_in · 404 no_card (never a member)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
-import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callRewardRpc } from "../_shared/rewards/rewards.ts";
@@ -19,8 +18,6 @@ serveJson("consumer-reward-leave", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to leave this card" });
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
-  const off = await capabilityRefusal(admin, "rewards");
-  if (off) return off;
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;

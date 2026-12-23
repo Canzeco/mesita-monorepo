@@ -1,8 +1,6 @@
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { ReservationsScreen, reservationsTab } from "@/features/settings/screens/reservations-screen";
-
-import { useCapabilities } from "@/features/auth";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -11,8 +9,6 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 export default function Route() {
   const router = useRouter();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
-  // MESITA-7700: Reservations off, the page is gone; back to Me.
-  if (!useCapabilities().reservations) return <Redirect href="/me" />;
   return (
     <ReservationsScreen
       // A new ?tab link reaching the page already open starts it on that tab.

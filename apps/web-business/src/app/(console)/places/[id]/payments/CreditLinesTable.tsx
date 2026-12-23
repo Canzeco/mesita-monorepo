@@ -41,7 +41,15 @@ const BOX: Record<"live" | "rejected" | "ended" | "withdrawn", { label: string; 
   withdrawn: { get label() { return word("commerce.label.withdrawn"); }, color: "grey" },
 };
 
-export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
+export function CreditLinesTable({
+  lines,
+  special = false,
+}: {
+  lines: CreditLineView[];
+  /** MESITA-7726: Special capacity's requests: their own title, and no fee
+   *  range (a Special sale has shares, not a Mesita fee). */
+  special?: boolean;
+}) {
   const t = useT();
   const { language } = useLanguage();
   const [open, setOpen] = useState<string | null>(null);
@@ -50,9 +58,9 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
   if (shown.length === 0) return null;
 
   return (
-    <section className="border-hairline border-t px-4 pt-4 pb-2 text-ds-subhead sm:px-6" aria-labelledby="credit-lines-title">
-      <h3 id="credit-lines-title" className="font-sans font-medium">
-        {t("credit.table.title")}
+    <section className="border-hairline border-t px-4 pt-4 pb-2 text-ds-subhead sm:px-6" aria-labelledby={special ? "special-lines-title" : "credit-lines-title"}>
+      <h3 id={special ? "special-lines-title" : "credit-lines-title"} className="font-sans font-medium">
+        {t(special ? "credit.special.table.title" : "credit.table.title")}
       </h3>
       <ul className="divide-hairline border-hairline mt-2 divide-y border-t">
         {shown.map((l) => {
@@ -90,8 +98,12 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
                   ) : null}
                   <dt>{t("commerce.label.terms")}</dt>
                   <dd className="break-words">{l.terms_version}</dd>
-                  <dt>{t("commerce.label.feeRange")}</dt>
-                  <dd>{t("credit.table.range", { min: bpsPct(l.fee_min_bps), max: bpsPct(l.fee_max_bps) })}</dd>
+                  {special ? null : (
+                    <>
+                      <dt>{t("commerce.label.feeRange")}</dt>
+                      <dd>{t("credit.table.range", { min: bpsPct(l.fee_min_bps), max: bpsPct(l.fee_max_bps) })}</dd>
+                    </>
+                  )}
                   {l.signed_by_email ? (
                     <>
                       <dt>{t("commerce.label.requestedBy")}</dt>

@@ -129,9 +129,12 @@ export async function recordView(
 
 /** The place's offer and the guest's credit there, read fresh (the web's
  *  usePlaceVouchers, consumer-vouchers-list): the place read may be old and
- *  the guest's credit changes. Undefined when the place sells nothing. */
+ *  the guest's credit changes. Undefined when the place sells nothing.
+ *  `special: true` (MESITA-7727) says this app knows Special vouchers: the
+ *  server adds `money.special` only while its gate is on, and changes
+ *  nothing else in the answer. */
 export async function getPlaceMoney(placeId: string, signal?: AbortSignal): Promise<PlaceDetail["money"]> {
-  const answer = await callEdge("consumer-vouchers-list", { place_id: placeId }, z.object({ money: z.unknown() }), { signal });
+  const answer = await callEdge("consumer-vouchers-list", { place_id: placeId, special: true }, z.object({ money: z.unknown() }), { signal });
   return placeMoneyFrom(answer.money);
 }
 

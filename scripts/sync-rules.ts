@@ -300,6 +300,7 @@ export const FUTURE = [
   "business-phone-app",
   "credit-requests",
   "email-migration",
+  "empty-tables",
   "events",
   "express-website",
   "google-business-profile",
@@ -428,6 +429,7 @@ export const TARGETS: Target[] = [
   // ceilingFor(166): the one-surface line (Rules §2, MESITA-7226).
   { label: "apps/web-business", dir: join(repoRoot, "apps", "web-business"), quickstart: false, budget: 186 },
   { label: "apps/web-service", dir: join(repoRoot, "apps", "web-service"), quickstart: false, budget: 60 },
+  { label: "apps/web-rewards", dir: join(repoRoot, "apps", "web-rewards"), quickstart: false, budget: 80 },
   // The phone app: the layer rule, the commands, the nevers (MESITA-4930);
   // ceilingFor(242) since the Business app was deprecated (Rules §2, MESITA-7226).
   { label: "apps/mobile", dir: join(repoRoot, "apps", "mobile"), quickstart: false, budget: 267 },

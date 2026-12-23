@@ -30,6 +30,7 @@
 //   internal-reservation-call-place
 //   internal-agent-enrich-start
 //   internal-agent-place-create
+//   internal-reward-card-draw
 //   internal-smoke-enrich-start
 //   internal-foursquare-sync
 //   internal-reservationist-sync

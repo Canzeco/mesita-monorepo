@@ -1,6 +1,8 @@
-import type { VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
+import { specialRows } from "@/generated/shared/lib/offers";
+import type { SpecialOfferRow, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
+import { placeMoneyFrom } from "@/generated/shared/place-to-detail";
 
-import { linesTotal, payPick, qtyParam } from "./pay-pick";
+import { linesTotal, payPick, qtyParam, specialPick } from "./pay-pick";
 
 const line = (price: number, bonus: number): VoucherCatalogLine => ({ price_cents: price, bonus_cents: bonus, credit_cents: price + bonus, available_after_sec: 0, bonus_after_sec: 10800 });
 const catalog: Partial<Record<VoucherKey, VoucherCatalogLine>> = {
@@ -31,4 +33,37 @@ test("the quantity multiplies the amounts and never passes five or the place's r
 
 test("a quantity the address can't mean is one", () => {
   expect(["1", "5", "6", "0", "-2", "2.5", "x", undefined].map(qtyParam)).toEqual([1, 5, 1, 1, 1, 1, 1, 1]);
+});
+
+// MESITA-7727: money. A Special voucher is one unit, and only a listed row is ever a pick.
+describe("a Special voucher as the pick", () => {
+  const row = (voucher: "special_small" | "special_big", over: Partial<SpecialOfferRow> = {}): SpecialOfferRow => ({
+    voucher, price_cents: 20000, bonus_cents: 6666, credit_cents: 26666, available_after_sec: 0, left_count: 75, on_sale: true, reason: null, max_qty: 1, ...over,
+  });
+
+  test("is always one unit at the row's own amounts", () => {
+    expect(specialPick("special_small", [row("special_small")], "mxn")).toMatchObject({ key: "special_small", qty: 1, max: 1, pay: "MX$200", total: { price_cents: 20000, credit_cents: 26666 } });
+  });
+
+  test("with no Special row from the server there is nothing to pick or draw", () => {
+    expect(specialRows(undefined)).toEqual([]);
+    expect(specialRows(placeMoneyFrom({ charges_enabled: true, sell: ["voucher_200"] }))).toEqual([]);
+    expect(specialPick("special_small", [], "mxn")).toBeNull();
+    // A Special key never enters the Standard lists, even if a server sent it there.
+    expect(placeMoneyFrom({ charges_enabled: true, sell: ["voucher_200", "special_small"] })?.sell).toEqual(["voucher_200"]);
+  });
+
+  test("a row that is sold out, off, or past the guest's own limit is never the pick", () => {
+    const money = placeMoneyFrom({
+      charges_enabled: true,
+      special: { offers: [
+        { ...row("special_small"), left_count: 0, on_sale: false, reason: "sold_out", max_qty: 0 },
+        { ...row("special_big"), price_cents: 200000, bonus_cents: 66660, credit_cents: 266660, left_count: 3 },
+        { voucher: "voucher_200", price_cents: 1, bonus_cents: 1, credit_cents: 2, available_after_sec: 0, on_sale: true, max_qty: 1 },
+      ] },
+    });
+    expect(specialRows(money).map((r) => [r.voucher, r.left_count])).toEqual([["special_big", 3]]);
+    expect(specialPick("special_small", specialRows(money), "mxn")).toBeNull();
+    expect(specialPick("special_big", [row("special_big", { max_qty: 0 })], "mxn")).toBeNull();
+  });
 });

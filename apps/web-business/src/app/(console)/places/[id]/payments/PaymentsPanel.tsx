@@ -11,6 +11,12 @@
 //              with a Paused pill while On and not selling, and Bid Credits
 //              (`bids`; Coming soon without the bids flag). Why a switch is
 //              locked or vouchers are not selling sits above the table.
+//              Special Small and Special Big (MESITA-7726) sit after Big, only
+//              when the server sent `special` with offers and the place has a
+//              Menu Advance or live Special capacity: no switch, a pill with
+//              how many are left, and the two shares in words. They are not
+//              in OFFER_ROWS, OFFER_KEYS or any setting: nothing here turns
+//              Special on or off.
 //   One footnote: a voucher Off stops new sales, never what guests hold.
 // The balance limit card (./CreditBar) sits above, drawn by CommercePage.
 // No Analytics here (MESITA-6731, Pato: "avoid redundancies, no
@@ -48,6 +54,7 @@ import { type CreditLimit, getPlacePayments, type LoyaltyCardsContract, type Off
 import { attempt } from "@/lib/attempt";
 import { afterReceive, offersSaleState, offersTestBand, saveSwitch } from "@/lib/offers-switch";
 import { ReturnFocus, useModalKeys } from "@/lib/use-modal-keys";
+import { specialSwitchRows } from "./special-rows";
 
 // THE TWO VOUCHERS (MESITA-5134; Medium off sale, MESITA-6667), in this
 // order. The prices are the server's catalog in the place's currency; an
@@ -133,6 +140,8 @@ export function PaymentsPanel({
   const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);
   // The same rule the server sells by (money-state, one source).
   const state = offersSaleState(settings, account);
+  // Held like the rest: a switch turned here can stop or start Special.
+  const [special, setSpecial] = useState(initial.special);
   const [sale, setSale] = useState({ on: initial.vouchers_on_sale, why: initial.vouchers_paused });
   // No live balance limit (`no_line`, MESITA-5880): only an invitation.
   const noLine = sale.why === "no_line";
@@ -147,6 +156,7 @@ export function PaymentsPanel({
     setCashDue(r.data.cash_due ?? []);
     setCreditLimit(r.data.credit_limit ?? null);
     setSale({ on: r.data.vouchers_on_sale, why: r.data.vouchers_paused });
+    setSpecial(r.data.special);
     if (r.data.contract) setContract(r.data.contract);
     return r.data;
   }
@@ -210,6 +220,8 @@ export function PaymentsPanel({
         onToggle: toggle(v.key, isOn),
       };
     }),
+    // MESITA-7726: Special beside Small and Big; none with the gate off.
+    ...specialSwitchRows(special, initial.currency ?? "MXN", t),
     // Bid Credits is always listed (MESITA-7557): Coming soon while the bids flag is off.
     ...(!bids
       ? [

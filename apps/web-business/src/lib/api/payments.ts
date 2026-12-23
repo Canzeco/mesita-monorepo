@@ -11,6 +11,7 @@ import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, rea
 import { type PlaceCommerce, readPlaceCommerce } from "@/lib/commerce-account";
 import { type Guarantor, readGuarantor } from "@/lib/guarantor";
 import { type Ledger, readLedger } from "@/lib/payments-ledger";
+import { readSpecialPayments, type SpecialPayments } from "@/lib/special";
 
 // ── Payments (MESITA-3296) ──────────────────────────────────────────────
 
@@ -152,6 +153,9 @@ export type PlacePayments = {
   commerce: PlaceCommerce | null;
   /** MESITA-7684: Commerce › Google. Null from an older server. */
   google: GoogleOffer | null;
+  /** MESITA-7726: Special capacity and the Special vouchers. Null while the
+   *  Special gate is off (the server then sends none): nothing Special draws. */
+  special: SpecialPayments | null;
 };
 
 /** The Offer a place posts on Google (business-payments-get's `google`): its
@@ -270,7 +274,9 @@ function readCreditLimit(v: unknown): CreditLimit | null {
 
 /** The Stripe account as Stripe last said it stands, and every switch. */
 export async function getPlacePayments(placeId: string): Promise<Result<PlacePayments>> {
-  const r = await efInvoke<PlacePayments>("business-payments-get", { place_id: placeId });
+  // MESITA-7726: `special: true` says this console knows Special vouchers;
+  // the server answers them only while the gate is on.
+  const r = await efInvoke<PlacePayments>("business-payments-get", { place_id: placeId, special: true });
   if (!r.ok) return fail(r);
   return {
     ok: true,
@@ -305,6 +311,7 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       google: readGoogleOffer((r.data as { google?: unknown }).google),
       ledger: readLedger((r.data as { ledger?: unknown }).ledger, typeof r.data.currency === "string" ? r.data.currency.toUpperCase() : "MXN"),
       commerce: readPlaceCommerce((r.data as { commerce?: unknown }).commerce),
+      special: readSpecialPayments((r.data as { special?: unknown }).special),
     },
   };
 }

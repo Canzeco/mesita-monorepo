@@ -12,7 +12,7 @@
 import { assert } from "jsr:@std/assert@1";
 import type { CapabilityName } from "./capabilities.ts";
 
-const DOORS: Record<CapabilityName, readonly string[]> = {
+const DOORS: Record<Exclude<CapabilityName, "rewards">, readonly string[]> = {
   reservations: ["consumer-reservation-create"],
   payments: [
     "consumer-voucher-buy",
@@ -31,18 +31,47 @@ const DOORS: Record<CapabilityName, readonly string[]> = {
   ],
   // Nothing is built: the first Card door is listed here the day it exists.
   card: [],
-  // Rewards is born behind its switch, so every door refuses, reads included.
-  rewards: [
-    "business-rewards-get",
-    "business-rewards-save",
-    "business-rewards-members-list",
-    "consumer-reward-card-get",
-    "consumer-reward-join",
-    "consumer-reward-leave",
-    "service-reward-scan",
-    "service-reward-redeem",
-  ],
 };
+
+// REWARDS asks per place, strictly (MESITA-7731): the switch, or the list of
+// test places, and a failed read is try again. What each door asks:
+//   openGate         refuses unless Rewards is on at the place
+//   readRewardsGate  answers a card its guest holds even while it is off
+//   scanCard · redeemCard   scan.ts holds the order, pinned in scan.test.ts
+//   none             a guest can always leave
+const REWARD_DOORS: Record<string, RegExp | null> = {
+  "business-rewards-get": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
+  "business-rewards-save": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
+  "business-rewards-members-list": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
+  "consumer-reward-join": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
+  "consumer-reward-card-get": /const gate = await readRewardsGate\(admin, placeId\);\s*if \(!gate\) return tryAgainRefusal\(\);/,
+  "service-reward-scan": /return await scanCard\(scanDeps\(/,
+  "service-reward-redeem": /return await redeemCard\(scanDeps\(/,
+  "consumer-reward-leave": null,
+};
+const PRODUCT_WORK = /\.rpc\(|stripe\.\w+\.\w+\(|callRewardRpc\(|read(RewardPlace|RewardSettings|Membership|JoinProfile|BusinessRewards)\(|listMembers\(/i;
+
+for (const [door, ask] of Object.entries(REWARD_DOORS)) {
+  if (!ask) {
+    Deno.test(`${door} asks no switch: what a guest holds is theirs to give up`, async () => {
+      const src = await Deno.readTextFile(new URL(`../../${door}/index.ts`, import.meta.url));
+      assert(!/openGate|readRewardsGate|capabilityRefusal|readSwitches|readCapabilities/.test(src), `${door} asks a switch`);
+    });
+    continue;
+  }
+  Deno.test(`${door} asks whether Rewards is on at the place before its work`, async () => {
+    const src = await Deno.readTextFile(new URL(`../../${door}/index.ts`, import.meta.url));
+    const at = src.search(ask);
+    assert(at >= 0, `${door} does not ask ${ask}`);
+    assert(!PRODUCT_WORK.test(src.slice(src.indexOf("serveJson("), at)), `${door} does product work before it asks`);
+  });
+}
+
+Deno.test("a card nobody can sign is not joined: the key is read before the write", async () => {
+  const src = await Deno.readTextFile(new URL("../../consumer-reward-join/index.ts", import.meta.url));
+  const key = src.search(/const secret = requireCardSecret\("consumer-reward-join"\);\s*if \(secret instanceof Response\) return secret;/);
+  assert(key >= 0 && key < src.indexOf("callRewardRpc(admin"), "consumer-reward-join can write before it knows it can sign");
+});
 
 for (const [name, doors] of Object.entries(DOORS)) {
   for (const door of doors) {

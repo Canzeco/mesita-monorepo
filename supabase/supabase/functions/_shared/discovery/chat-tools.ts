@@ -76,6 +76,9 @@ export type ChatToolDeps = {
   now: () => Date;
   /** No account (the guest web): only VISITOR_TOOLS run. */
   visitor?: boolean;
+  /** Reservations is off (MESITA-7724): no new table is proposed; a table
+   *  already booked is still changed or cancelled. */
+  bookingOff?: boolean;
   /** The guest's own point, when they shared it; a visitor's map centre. */
   anchor: Point | null;
   guestName: { first: string; last: string };
@@ -268,6 +271,10 @@ export async function runChatTool(
   args: Record<string, unknown>,
 ): Promise<unknown> {
   try {
+    if (deps.bookingOff && name === "propose_reservation") {
+      console.log("[chat-tools] propose_reservation refused: reservations is off");
+      return refuse("You cannot book a new table here.");
+    }
     const run = deps.visitor && !VISITOR_TOOL_NAMES.has(name) ? undefined : RUNNERS[name];
     return run ? await run(deps, state, args) : refuse("There is no such tool.");
   } catch (err) {

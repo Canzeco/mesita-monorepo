@@ -7,6 +7,7 @@ import { commerceSchema, type CommerceAccount } from "./commerce";
 import { contractSchema, type LoyaltyCardsContract } from "./credit-api";
 import { guarantorSchema, type Guarantor } from "./guarantor";
 import { readLedger, type Ledger } from "./ledger";
+import { readSpecialPayments, type SpecialPayments } from "./special";
 
 // PAYMENTS' READ AND ITS DOORS (web-business lib/api/payments.ts:
 // getPlacePayments, setPlacePayment, receiveGuestCash,
@@ -108,6 +109,7 @@ const read = z.object({
   timezone: z.string().min(1).catch("America/Mexico_City"),
   ledger: z.unknown().optional(),
   commerce: commerceSchema.nullish().catch(null),
+  special: z.unknown().optional(),
 });
 
 export type PlacePayments = {
@@ -143,6 +145,9 @@ export type PlacePayments = {
   /** MESITA-7124: the Commerce account, when it ended or its owner may end
    *  it; else null. */
   commerce: CommerceAccount | null;
+  /** MESITA-7726: Special capacity and the Special vouchers; null while the
+   *  Special gate is off (the server then sends none). */
+  special: SpecialPayments | null;
 };
 
 /** The catalog's lines; a split that does not add up to the price is no
@@ -168,7 +173,7 @@ function readCatalog(raw: Record<string, unknown>): PlacePayments["catalog"] {
 }
 
 export async function getPayments(placeId: string, lang: string, signal?: AbortSignal): Promise<PlacePayments> {
-  const d = await callBusiness("business-payments-get", { place_id: placeId, lang }, read, { signal });
+  const d = await callBusiness("business-payments-get", { place_id: placeId, lang, special: true }, read, { signal });
   const lines = readCreditLines(d.credit_lines);
   return {
     canEdit: d.can_edit,
@@ -195,6 +200,7 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     timezone: d.timezone,
     ledger: readLedger(d.ledger),
     commerce: d.commerce ?? null,
+    special: readSpecialPayments(d.special),
   };
 }
 

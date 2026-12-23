@@ -533,7 +533,7 @@ export type ChargedCard = { brand: string; last4: string };
 
 export function buyVoucher(
   args: VoucherBuy & { origin?: "pay_bill" },
-): Promise<{ purchaseId: string; card: PrepayCardStep; earlier: boolean; chargedCard: ChargedCard | null }> {
+): Promise<VoucherBuyAnswer> {
   const body: Record<string, unknown> = {
     place_id: args.placeId,
     request_id: args.requestId,
@@ -541,6 +541,26 @@ export function buyVoucher(
     items: [{ voucher: args.voucher, qty: args.qty ?? 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
   };
   if (args.origin) body.origin = args.origin;
+  return sendVoucherBuy(body);
+}
+
+/** Asks again about a card buy already sent (MESITA-7727): the same request
+ *  id and card, and NO price on the line. The server answers a request id
+ *  that has a purchase from that purchase, before every gate; one that has
+ *  none is refused (a line with no price is never sold: price_changed, or an
+ *  earlier gate) before any row or charge. So this never opens a purchase. */
+export function replayVoucherBuy(args: Pick<VoucherBuy, "placeId" | "requestId" | "cardId" | "voucher">): Promise<VoucherBuyAnswer> {
+  return sendVoucherBuy({
+    place_id: args.placeId,
+    request_id: args.requestId,
+    card_pm_id: args.cardId,
+    items: [{ voucher: args.voucher, qty: 1 }],
+  });
+}
+
+type VoucherBuyAnswer = { purchaseId: string; card: PrepayCardStep; earlier: boolean; chargedCard: ChargedCard | null };
+
+function sendVoucherBuy(body: Record<string, unknown>): Promise<VoucherBuyAnswer> {
   // `earlier` (MESITA-5848): the server resumed the guest's open purchase of
   // this voucher instead of opening a second one; `charged_card`
   // (MESITA-5906): the card that purchase charges, which may not be this one.
@@ -708,6 +728,12 @@ const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {
   card_failed: "pay.buyRefusal.card_failed",
   stripe_unreachable: "pay.buyRefusal.stripe_unreachable",
   closed: "pay.buyRefusal.closed",
+  // MESITA-7727: a Special voucher's own refusals. Each lists the place's
+  // Special vouchers again (special-buy.ts); none falls to `failed`.
+  special_sold_out: "pay.buyRefusal.special_sold_out",
+  special_unavailable: "pay.buyRefusal.special_unavailable",
+  special_off: "pay.buyRefusal.special_off",
+  special_alone: "pay.buyRefusal.special_alone",
   // MESITA-5842: the wallet path's own refusals.
   disabled: "pay.buyRefusal.walletOff",
   payments_unavailable: "pay.buyRefusal.payments_unavailable",
@@ -716,11 +742,13 @@ const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {
 };
 export const BUY_REFUSAL: Record<string, string> = catalogMap(BUY_REFUSAL_KEYS as Record<string, string>);
 
-/** Where a Prepay stands (consumer-voucher-purchase-get, read-only). */
+/** Where a Prepay stands (consumer-voucher-purchase-get, read-only).
+ *  `special: true` (MESITA-7727): without it the server answers 404 for a
+ *  Special voucher's purchase; with it, any other purchase reads as before. */
 export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Promise<PrepayStatus> {
   return callEdge(
     "consumer-voucher-purchase-get",
-    { purchase_id: purchaseId },
+    { purchase_id: purchaseId, special: true },
     z.object({ status: z.enum(["processing", "requires_action", "paid", "failed", "expired"]).catch("unknown" as never) }),
     { signal },
   ).then((answer) => answer.status as PrepayStatus);

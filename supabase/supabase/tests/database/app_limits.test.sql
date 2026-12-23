@@ -194,6 +194,8 @@ select results_eq(
     ('premier_ad_records_per_caller_day',         400,   86400, true),
     ('reservations_per_guest_month',               10, 2592000, true),
     ('reverse_geocodes_per_caller_hour',          300,    3600, true),
+    ('reward_gives_per_card_hour',                 30,    3600, true),
+    ('reward_scans_per_card_hour',                 30,    3600, true),
     ('share_opens_per_caller_hour',              120,    3600, true),
     ('sign_in_codes_per_day',                    2000,   86400, true),
     ('sign_in_codes_per_phone_hour',                5,    3600, true),

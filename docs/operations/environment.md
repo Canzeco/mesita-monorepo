@@ -16,7 +16,7 @@ One project, `Mesita` (ref `yjalywfzdelacdzccpgb`), in `us-west-2` (Oregon). It 
 
 ## Vercel
 
-Four projects in team canzeco, one per web app, all on `Canzeco/mesita-monorepo`:
+Five projects in team canzeco, one per web app, all on `Canzeco/mesita-monorepo`:
 
 | Project | Root directory | Domain |
 | --- | --- | --- |
@@ -24,6 +24,7 @@ Four projects in team canzeco, one per web app, all on `Canzeco/mesita-monorepo`
 | `mesita-web-business` | `apps/web-business` | business.mesita.ai |
 | `mesita-web-admin` | `apps/web-admin` | admin.mesita.ai |
 | `mesita-web-service` | `apps/web-service` | service.mesita.ai (the waiter's page) |
+| `mesita-web-rewards` | `apps/web-rewards` | rewards.mesita.ai (the visits card) |
 
 Each app's `vercel.json` sets:
 
@@ -37,7 +38,7 @@ Each app pins Node and pnpm in its `package.json` (`engines.node`, `packageManag
 
 Set per Vercel project:
 
-- **All four:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- **All five:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 - **Landing:** `NEXT_PUBLIC_GMP_KEY`, the Google Maps browser key, restricted by HTTP referrer.
 - **Admin and business:** `NEXT_PUBLIC_SITE_URL`.
 - **Admin:** `NEXT_PUBLIC_BUSINESS_URL`, optional, for its links into Business (`lib/business-url.ts`; falls back to the production Business URL).

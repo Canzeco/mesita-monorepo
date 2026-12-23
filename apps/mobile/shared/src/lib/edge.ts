@@ -2,6 +2,7 @@ import { fetch } from "expo/fetch";
 import { z } from "zod";
 
 import { anonymousGate } from "@/generated/shared/lib/anonymous-gate";
+import { CAPABILITY_NAMES, type CapabilityName } from "@/generated/shared/capabilities";
 import { CONTRACT } from "@/lib/build";
 import { env } from "@/lib/env";
 import i18n from "@/lib/i18n/config";
@@ -18,6 +19,16 @@ const EDITION_REFUSALS: Record<string, string> = {
   photo_check_unavailable: "app.error.photoCheckUnavailable",
   text_refused: "app.error.textRefused",
   text_check_unavailable: "app.error.textCheckUnavailable",
+};
+
+// A product that is off (docs/admins/capabilities.md), said the same way. A
+// bare not_available, with no capability, is another feature's own refusal.
+const OFF_LINES: Record<CapabilityName, string> = {
+  reservations: "app.error.reservationsOff",
+  payments: "app.error.paymentsOff",
+  card: "app.error.cardOff",
+  premier: "app.error.premierOff",
+  rewards: "app.error.rewardsOff",
 };
 
 // The real fetch, except in a build that can force a state for `pnpm pair`.
@@ -61,7 +72,9 @@ export type Refusal =
   | { code: "session" }
   // A business-* door takes only an account with a Google identity
   // (MESITA-3105); the Business side's door hears it (docs/mobile-app/business-side.md).
-  | { code: "google_only" };
+  | { code: "google_only" }
+  // A product Mesita switched off (MESITA-7724): what is on is read again.
+  | { code: "not_available"; capability: CapabilityName };
 const listeners = new Set<(refusal: Refusal) => void>();
 
 export function onRefusal(listener: (refusal: Refusal) => void): () => void {
@@ -304,13 +317,17 @@ function read<S extends z.ZodType>(name: string, answer: Answer, schema: S, opts
   if (!envelope.ok) {
     const { ok: _ok, code: rawCode, error: rawError, ...extra } = envelope;
     const code = typeof rawCode === "string" ? rawCode : `http_${status}`;
-    const message = Object.hasOwn(EDITION_REFUSALS, code)
+    const off = code === "not_available" ? (CAPABILITY_NAMES.find((name) => name === extra.capability) ?? null) : null;
+    const message = off
+      ? i18n.t(OFF_LINES[off])
+      : Object.hasOwn(EDITION_REFUSALS, code)
       ? i18n.t(EDITION_REFUSALS[code])
       : typeof rawError === "string"
       ? rawError
       : i18n.t("app.label.somethingWentWrong");
     if (code === "update_app") emit({ code });
     if (code === "google_only") emit({ code });
+    if (off) emit({ code: "not_available", capability: off });
     const retry: EdgeRetry = code === "update_app" ? "never" : "after-fix";
     throw make("refusal", retry, code, message, extra);
   }

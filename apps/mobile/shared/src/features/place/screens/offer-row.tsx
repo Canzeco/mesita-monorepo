@@ -29,7 +29,7 @@ import { capabilityOn } from "@/generated/shared/capabilities";
 export function OfferRow({
   place,
   loading,
-  table: heldTable,
+  table,
   onReserve,
   onOffers,
   onCredits,
@@ -52,11 +52,11 @@ export function OfferRow({
   const pt = usePlaceT();
   const clock = useTenMinuteClock();
   const locale = useLocale();
-  // MESITA-7700: Reservations or Payments off, nothing of it is drawn here: a
-  // held table, the guest's credit and Pay Bill included. mesitaRowState
-  // reads the same switches for Reserve and the bonuses.
+  // MESITA-7700: Payments off, the guest's credit and Pay Bill are not drawn
+  // here (Me says what is held). Reservations off, a table already booked
+  // stays (MESITA-7724). mesitaRowState reads the same switches for Reserve
+  // and the bonuses.
   const paymentsOn = capabilityOn(place, "payments");
-  const table = capabilityOn(place, "reservations") ? heldTable : null;
   const onPayBill = paymentsOn ? payBillDoor : null;
   const row = mesitaRowState(place, loading, locale);
   const times = useMemo<OfferSlide[]>(

@@ -40,7 +40,9 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
   admin: ["web-admin"],
   // MESITA-4930 made the phone app the guest's client. MESITA-6434: the guest
   // web on mesita.ai (apps/web-landing) is its second, anonymous only.
-  consumer: ["mobile", "web-landing"],
+  // MESITA-7705: the visits card at rewards.mesita.ai (apps/web-rewards) is
+  // its third, and the one web page where a guest signs in.
+  consumer: ["mobile", "web-landing", "web-rewards"],
   // MESITA-3103: the place's own console is back, on real data. MESITA-6338:
   // the phone app's Business side is its second client (docs/mobile-app/business-side.md).
   business: ["web-business", "mobile"],

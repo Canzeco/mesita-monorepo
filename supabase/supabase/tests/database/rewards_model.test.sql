@@ -1,11 +1,11 @@
--- MESITA-7702 — Rewards, the visits card. Pins the lockdown and the three
+-- MESITA-7702, MESITA-7730 — Rewards, the visits card. Pins the lockdown and the three
 -- rules that guard unwanted writes: one visit a day per guest per place, a
 -- full card counts no more until redeemed, a changed number applies to the
 -- next cycle, and the visit as the umbrella. A new day is made by moving the
 -- stored days far back, since a test cannot move the clock.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(41);
+select plan(66);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000017702', 'mesita-7702-a', 'active', 'generating', 'MXN', 'Rewards Place'),
@@ -48,13 +48,13 @@ select ok(
 select ok(
   not exists (
     select 1 from unnest(array[
-      'public.reward_local_day(uuid)', 'public.reward_settings_save(uuid, integer, boolean, text, boolean, uuid)',
+      'public.reward_local_day(uuid)', 'public.reward_settings_save(uuid, integer, boolean, text, boolean, uuid, timestamptz)', 'public.reward_place_open(uuid)',
       'public.place_visit_touch(uuid, uuid, date)',
-      'public.reward_join(uuid, uuid)', 'public.reward_leave(uuid, uuid)', 'public.reward_visit(uuid, uuid)',
-      'public.reward_redeem(uuid, uuid)', 'public.reward_place_stats(uuid)']) f,
+      'public.reward_join(uuid, uuid)', 'public.reward_leave(uuid, uuid)', 'public.reward_visit(uuid, uuid, uuid)',
+      'public.reward_redeem(uuid, uuid, integer, uuid)', 'public.reward_place_stats(uuid)']) f,
       unnest(array['anon', 'authenticated']) r
     where has_function_privilege(r, f, 'EXECUTE'))
-    and has_function_privilege('service_role', 'public.reward_visit(uuid, uuid)', 'EXECUTE'),
+    and has_function_privilege('service_role', 'public.reward_visit(uuid, uuid, uuid)', 'EXECUTE'),
   'only the service role calls the Rewards functions');
 
 -- ── Settings and join ──────────────────────────────────────────────────────
@@ -157,6 +157,91 @@ select is(public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-0000
   'left', 'a card that was left counts no visit');
 select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702')->>'outcome',
   'rejoined', 'coming back is the same card');
+
+-- ── MESITA-7730: what was earned is owed, once ─────────────────────────────
+-- The card is in cycle 2, target 8, given today. The doors above called with
+-- the old arguments; from here the new ones are named.
+create function pg_temp.fill() returns void language plpgsql as $$
+begin
+  while (pg_temp.card()).full_at is null loop
+    perform pg_temp.new_day((pg_temp.card()).id);
+    perform public.reward_visit(p_membership_id => (pg_temp.card()).id, p_place_id => '00000000-0000-4000-8000-000000017702',
+      p_scanner_id => '00000000-0000-4000-8000-0000000c7730');
+  end loop;
+end;
+$$;
+create function pg_temp.give(p_cycle integer, p_scanner uuid) returns text language sql as $$
+  select public.reward_redeem(p_membership_id => (pg_temp.card()).id, p_place_id => '00000000-0000-4000-8000-000000017702',
+    p_cycle => p_cycle, p_scanner_id => p_scanner)->>'outcome';
+$$;
+create function pg_temp.scan() returns text language sql as $$
+  select public.reward_visit(p_membership_id => (pg_temp.card()).id, p_place_id => '00000000-0000-4000-8000-000000017702')->>'outcome';
+$$;
+create function pg_temp.switch(p_on boolean) returns void language sql as $$
+  update public.place_rewards set enabled = p_on where place_id = '00000000-0000-4000-8000-000000017702';
+$$;
+
+select is(pg_temp.scan(), 'already_today', 'the day of a later Given is spent: a scan after it counts nothing');
+do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
+select is(pg_temp.scan(), 'counted', 'the next day counts, and a scan that sends no browser number still counts');
+select is(
+  (select count(*)::integer from public.reward_events where membership_id = (pg_temp.card()).id and cycle = 2 and kind = 'visit' and scanner_id is null), 1,
+  'its number is kept as null');
+
+do $$ begin perform pg_temp.fill(); end $$;
+select is(
+  (select count(*)::integer from public.reward_events where membership_id = (pg_temp.card()).id and cycle = 2 and kind = 'visit'
+     and scanner_id = '00000000-0000-4000-8000-0000000c7730'), 7, 'a visit keeps the scanning browser''s number');
+
+do $$ begin perform pg_temp.switch(false); end $$;
+select is(pg_temp.scan(), 'full', 'a full card answers full while the place''s card is off');
+do $$ begin perform public.reward_leave('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702'); end $$;
+select is(pg_temp.scan(), 'full', 'and after its guest left');
+select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702')->>'outcome',
+  'rejoined', 'a guest who left a full card can take it back while the place''s card is off');
+
+select is(pg_temp.give(1, null), 'already_given', 'the cycle before was given');
+select is(pg_temp.give(9, null), 'not_full', 'a cycle that never was gives nothing');
+select is(pg_temp.events('redeemed'), 1, 'and neither wrote anything');
+select is(pg_temp.give(2, '00000000-0000-4000-8000-0000000c7730'), 'redeemed', 'the cycle the staff saw is given');
+select is(pg_temp.give(2, '00000000-0000-4000-8000-0000000c7730'), 'redeemed', 'the same browser asking again hears the same answer');
+select is(pg_temp.give(2, '00000000-0000-4000-8000-0000000d7730'), 'already_given', 'another browser hears that it was given');
+select is(pg_temp.give(2, null), 'already_given', 'and so does one that sends no number');
+select is(pg_temp.give(1, '00000000-0000-4000-8000-0000000c7730'), 'not_full', 'two cycles back gives nothing');
+select is(pg_temp.events('redeemed'), 2, 'one reward a cycle, however many asked');
+
+-- The place's calendar moves back a day while a card is full.
+do $$ begin
+  perform pg_temp.switch(true);
+  perform pg_temp.fill();
+  update public.reward_memberships set last_visit_day = public.reward_local_day(place_id) + 1 where id = (pg_temp.card()).id;
+end $$;
+select is(pg_temp.give(3, null), 'redeemed', 'Given works when the place''s day went back');
+select is((pg_temp.card()).last_visit_day, public.reward_local_day('00000000-0000-4000-8000-000000017702') + 1,
+  'and the card''s day never goes back');
+
+-- ── A place that is closed or archived ─────────────────────────────────────
+do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
+update public.places set status = 'paused' where id = '00000000-0000-4000-8000-000000017702';
+select ok(public.reward_place_open('00000000-0000-4000-8000-000000017702'), 'a place that is only hidden still runs its card');
+update public.places set closed_at = now(), closed_by = '00000000-0000-4000-8000-000000017702', closed_note = 'test' where id = '00000000-0000-4000-8000-000000017702';
+select is(pg_temp.scan(), 'off', 'a closed place counts no visit');
+update public.places set closed_at = null, closed_by = null, closed_note = null, status = 'archived' where id = '00000000-0000-4000-8000-000000017702';
+select is(pg_temp.scan(), 'off', 'nor does an archived one');
+select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702')->>'outcome',
+  'off', 'and it takes no member');
+
+-- ── A save from an old page ────────────────────────────────────────────────
+create function pg_temp.save(p_n integer, p_expect timestamptz) returns jsonb language sql as $$
+  select public.reward_settings_save('00000000-0000-4000-8000-000000017702', p_n, true, null, true, null, p_expect);
+$$;
+create temp table stamp as select (pg_temp.save(8, null)->>'updated_at')::timestamptz as at;
+-- The next save's stamp must differ, whatever the clock's step.
+do $$ begin perform pg_sleep(0.01); end $$;
+select is(pg_temp.save(10, (select at from stamp))->>'outcome', 'saved', 'a save with the stamp it read is saved');
+select is(pg_temp.save(5, (select at from stamp))->>'outcome', 'stale', 'the same stamp again is stale');
+select is((select visits_to_fill::integer from public.place_rewards where place_id = '00000000-0000-4000-8000-000000017702'), 10,
+  'and the newer number stands');
 
 select * from finish();
 rollback;

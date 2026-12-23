@@ -1,6 +1,6 @@
 # The mobile app
 
-`apps/mobile` is two native apps for iPhone and Android, built with Expo SDK 58 as one workspace of two app packages on shared code ([Two apps](two-apps.md)): Mesita, the only guest app that signs in, and **Mesita Business**, the owner's. It calls the same Edge Functions as the web apps, never the database, and shows the server's amounts without working them out. This page says what the app is for, who uses it and the rules that hold on every screen.
+`apps/mobile` is two native apps for iPhone and Android, built with Expo SDK 58 as one workspace of two app packages on shared code ([Two apps](two-apps.md)): Mesita, the guest's (on the web a guest signs in only for a [visits card](../rewards/guest-page.md)), and **Mesita Business**, the owner's. It calls the same Edge Functions as the web apps, never the database, and shows the server's amounts without working them out. This page says what the app is for, who uses it and the rules that hold on every screen.
 
 ## Who uses it
 

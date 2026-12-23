@@ -31,12 +31,22 @@ const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
 ];
 
+// A card's address carries its code, which counts a visit: it is never sent on
+// as a referrer and never kept.
+const CARD_HEADERS = [
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "Cache-Control", value: "no-store" },
+];
+
 const nextConfig: NextConfig = {
   agentRules: false,
   transpilePackages: ["@mesita/place-profile"],
   turbopack: { root: repoRoot },
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      { source: "/card/:path*", headers: CARD_HEADERS },
+    ];
   },
 };
 

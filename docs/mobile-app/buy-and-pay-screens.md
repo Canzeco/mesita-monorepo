@@ -16,7 +16,7 @@ Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) 
 
 ## A place's offers
 
-`place/[id]/offers` (`features/place/screens/offers-screen.tsx`) lists the two vouchers, **Small · Big**, as one column of green cards, always both (`ALWAYS_SHOWN` in the shared `lib/offers.ts`).
+`place/[id]/offers` (`features/place/screens/offers-screen.tsx`) lists **Small · Big** as one column of green cards, always both (`ALWAYS_SHOWN` in `lib/offers.ts`), plus gold [Special](../vouchers/special-for-guests.md) cards.
 
 - **The place's credit.** Above the rows, one small grey line reads "Taquería Orinoco has MX$4,000 left to sell": the offer read's `place_credit.available_cents`, worded by the shared `placeCreditWords`. An answer with no amounts, or a place with no limit, shows no line. Available counts purchases still being paid.
 - **A row** holds the size and its bonus percent, what the guest pays and gets, the split between now and the bonus that lands later, and the pick mark ([The place screen](place-screen.md)).

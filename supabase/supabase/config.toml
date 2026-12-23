@@ -266,6 +266,11 @@ verify_jwt = false
 [functions.public-calendar-feed-get]
 verify_jwt = false
 
+# MESITA-7724: which products are on, for the guest web's pages that read no
+# place. Public: no input, and the answer is five booleans.
+[functions.public-capabilities-get]
+verify_jwt = false
+
 # Memo — the consumer AI concierge (Mesita's third agent, alongside the
 # Enricher and the Reservationist). Members only (MESITA-4246): the
 # function opens through requireConsumerRequest, which checks the session, a
@@ -1310,8 +1315,15 @@ verify_jwt = false
 [functions.service-reward-redeem]
 verify_jwt = false
 
-[functions.consumer-reward-card-get]
+# Draws one Rewards card picture into Storage. Called by the card's door in the
+# background; it runs alone because it carries the renderer (MESITA-7704).
+[functions.internal-reward-card-draw]
 verify_jwt = true
+
+# An anonymous visitor reads the card to get before signing in; the function
+# checks who is asking (MESITA-7705).
+[functions.consumer-reward-card-get]
+verify_jwt = false
 
 [functions.consumer-reward-join]
 verify_jwt = true

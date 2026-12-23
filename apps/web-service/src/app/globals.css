@@ -27,6 +27,10 @@
   --ds-on-buy-credits: #0a0a0a;
   --ds-buy-credits-wash: #bdefd2;
   --ds-buy-credits-ink: #0f4d2c;
+  --ds-special-credits: #e9c46a;
+  --ds-on-special-credits: #0a0a0a;
+  --ds-special-credits-wash: #f6e7bf;
+  --ds-special-credits-ink: #5c4407;
   --ds-bid-credits: #2563eb;
   --ds-on-bid-credits: #ffffff;
   --ds-bid-credits-wash: #c7dbff;
@@ -209,6 +213,10 @@
   --color-ds-on-buy-credits: var(--ds-on-buy-credits);
   --color-ds-buy-credits-wash: var(--ds-buy-credits-wash);
   --color-ds-buy-credits-ink: var(--ds-buy-credits-ink);
+  --color-ds-special-credits: var(--ds-special-credits);
+  --color-ds-on-special-credits: var(--ds-on-special-credits);
+  --color-ds-special-credits-wash: var(--ds-special-credits-wash);
+  --color-ds-special-credits-ink: var(--ds-special-credits-ink);
   --color-ds-bid-credits: var(--ds-bid-credits);
   --color-ds-on-bid-credits: var(--ds-on-bid-credits);
   --color-ds-bid-credits-wash: var(--ds-bid-credits-wash);
@@ -1207,4 +1215,82 @@ button.cx-keep {
   color: var(--ds-status-amber-ink);
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+/* ── A guest's Rewards card (MESITA-7707) ──────────────────────────────── */
+/* One box per answer: ink it happened, fill nothing to do, pink a full card.
+   Never green: green is Buy Credits and Paid. */
+.rw-box {
+  padding: var(--ds-space-2xl) var(--ds-space-xl);
+  border-radius: var(--ds-radius-xl);
+  overflow-wrap: anywhere;
+}
+
+.rw-box p {
+  color: inherit;
+}
+
+.rw-ink {
+  background: var(--ds-ink);
+  color: var(--ds-on-dark);
+}
+
+.rw-fill {
+  background: var(--ds-fill);
+  color: var(--ds-ink);
+}
+
+.rw-pink {
+  background: var(--ds-pink-100);
+  color: var(--ds-ink);
+}
+
+/* While the scan counts: the box that lands, empty. */
+.rw-wait {
+  align-self: stretch;
+  height: 190px;
+  border-radius: var(--ds-radius-xl);
+}
+
+/* The answer takes the focus to be read out; it is not a control. */
+.rw-title:focus {
+  outline: none;
+}
+
+.rw-mark {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto var(--ds-space-sm);
+}
+
+.rw-name {
+  font-size: var(--ds-text-title-3);
+  line-height: var(--ds-text-title-3--line-height);
+  font-weight: var(--ds-text-title-3--font-weight);
+}
+
+.rw-count {
+  font-size: var(--ds-text-money-large);
+  line-height: var(--ds-text-money-large--line-height);
+  font-weight: var(--ds-text-money-large--font-weight);
+  letter-spacing: var(--ds-text-money-large--letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+
+.rw-reward {
+  font-size: var(--ds-text-headline);
+  line-height: var(--ds-text-headline--line-height);
+  font-weight: var(--ds-text-headline--font-weight);
+}
+
+.rw-line,
+.rw-error {
+  text-wrap: balance;
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
+}
+
+.rw-error {
+  font-weight: 600;
 }

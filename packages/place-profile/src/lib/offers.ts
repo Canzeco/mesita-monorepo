@@ -4,7 +4,7 @@
 
 import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey, type StandardVoucherKey, type VoucherReason } from "../money-state";
-import type { VoucherCatalogLine } from "../place-detail";
+import type { SpecialOfferRow, VoucherCatalogLine } from "../place-detail";
 import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
 import { moneyLabel, timeOfDay } from "./money";
 
@@ -240,16 +240,22 @@ export const GREEN_FADED = "bg-ds-buy-credits-wash text-neutral-950";
 // and all pay buttons must be green"; discount or cashback, it doesn't matter).
 // PREPAY AND PAY BILL BOTH GREEN (Pato, 2026-11-28, MESITA-5145: "green
 // buttons and clear labels"): the purple went; the words tell them apart.
+/** A Special voucher's card (MESITA-7727): the system's gold with dark
+ *  words. Literal strings, so Tailwind generates them. */
+const GOLD = "bg-ds-special-credits text-ds-on-special-credits";
+/** A Special voucher card this guest cannot buy now: the gold's wash, the
+ *  words at full ink. */
+export const GOLD_FADED = "bg-ds-special-credits-wash text-ds-on-special-credits";
+
 export const VOUCHER_TONE = {
   // ONE GREEN FOR ALL (Pato, 2026-11-29, MESITA-5234: "all must be same
   // color").
   voucher_200: GREEN,
   voucher_1000: GREEN,
   voucher_5000: GREEN,
-  // MESITA-7718: the Special keys, listed so the table covers every key. No
-  // screen draws a Special voucher yet.
-  special_small: GREEN,
-  special_big: GREEN,
+  // MESITA-7727: a Special voucher is gold, and only it.
+  special_small: GOLD,
+  special_big: GOLD,
 } satisfies Record<MoneyVoucherKey, string>;
 // THE WORDS (Pato, 2026-11-17, MESITA-4219): Classic, the best standard
 // voucher, leads; every pill reads "+N% Bonus" on every screen (the "+"
@@ -448,6 +454,30 @@ export function prepayRowWords(
     laterCents,
     pct: line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : null,
   };
+}
+
+/** THE SPECIAL ROWS A GUEST SEES (MESITA-7727): the server's rows that are
+ *  on sale now, Small then Big. A row that is off, paused or sold out is not
+ *  drawn at all: every place without a Menu Advance answers "sold out", so a
+ *  sold-out Special row would sit on every Offers page. No `special` block
+ *  (the gate off, an older server, a read that did not ask) is no rows. */
+export function specialRows(money: { special?: { offers: readonly SpecialOfferRow[] } } | null | undefined): SpecialOfferRow[] {
+  return (money?.special?.offers ?? []).filter((r) => r.on_sale && r.left_count !== 0);
+}
+
+/** Whether this guest can buy the row now: on sale, and the one unit fits
+ *  the guest's own limit here (the server's `max_qty`, 0 or 1). */
+export function specialBuyable(row: Pick<SpecialOfferRow, "on_sale" | "max_qty">): boolean {
+  return row.on_sale && row.max_qty >= 1;
+}
+
+/** "75 left" under a Special row: the whole vouchers the place can still
+ *  sell, the server's count. Null, so no line, when the server could not
+ *  count: a number is never made up. */
+export function specialLeftWords(leftCount: number | null | undefined, locale?: string | null): string | null {
+  if (typeof leftCount !== "number" || !Number.isFinite(leftCount) || leftCount < 1) return null;
+  const count = Math.floor(leftCount);
+  return placeProfileWord(locale, count === 1 ? "specialLeftOne" : "specialLeft", { count });
 }
 
 /** The place's credit as the guest reads it, one line above the catalog

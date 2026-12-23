@@ -34,23 +34,14 @@ const AREA: Record<string, NewsArea> = {
   refund_returned: "tickets",
 };
 
-/** THE NOTICES OF A PRODUCT THAT IS ON (MESITA-7700): a reservation's notice
- *  is Reservations', a credit's, a bill's, a bid's or a refund's is Payments'.
- *  While its product is off a notice is not listed and not counted; it is
- *  kept, and returns with the switch. */
-const PAYMENTS_ONLY = new Set(["bids_open"]);
+/** THE NOTICES OF A PRODUCT THAT IS OFF (MESITA-7724): what already happened
+ *  to a table, a bill or a credit is still told. Only a notice that invites
+ *  something new ("bids are open") is not listed and not counted; it is kept,
+ *  and returns with the switch. */
+const PAYMENTS_INVITES = new Set(["bids_open"]);
 export function useShownNotices(): (rows: readonly Notice[]) => Notice[] {
-  const { reservations, payments } = useCapabilities();
-  return useCallback(
-    (rows) =>
-      rows.filter((row) => {
-        const area = AREA[row.kind];
-        if (area === "reservations") return reservations;
-        if (area === "tickets" || PAYMENTS_ONLY.has(row.kind)) return payments;
-        return true;
-      }),
-    [reservations, payments],
-  );
+  const { payments } = useCapabilities();
+  return useCallback((rows) => rows.filter((row) => payments || !PAYMENTS_INVITES.has(row.kind)), [payments]);
 }
 
 const keyOf = (guestId: string, area?: NewsArea) => (area ? `${KEY}.${area}:${guestId}` : `${KEY}:${guestId}`);

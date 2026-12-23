@@ -12,6 +12,7 @@ import { TaskHeader } from "@/components/task-header";
 import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage, type TicketLink } from "@/components/ticket-page";
 import { copy } from "@/lib/copied";
+import { useCapabilities } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
@@ -68,6 +69,8 @@ export function ReservationScreen({ id, ...doors }: { id: string } & Reservation
 function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }: { row: Reservation } & ReservationDoors) {
   const t = useT();
   const client = useQueryClient();
+  // MESITA-7724: Reservations off, the table stays and Book again goes.
+  const reservationsOn = useCapabilities().reservations;
   const now = useNow();
   const [busy, setBusy] = useState<string | null>(null);
   const [choice, setChoice] = useState<ReservationAlternative | null>(null);
@@ -154,7 +157,7 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
           { label: t("bookings.look.keepTime", { time }), kind: "line", busy: busy === "keep", disabled: busy !== null, onPress: () => answer(false) },
         ]
       : isOver(phase)
-        ? row.placeId
+        ? row.placeId && reservationsOn
           ? [{ label: t(phase === "declined" ? "bookings.look.tryTime" : phase === "expired" ? "tickets.look.tryAgain" : "bookings.look.bookAgain"), onPress: () => onBookAgain(row.placeId!) }]
           : []
         : phase === "confirmed"

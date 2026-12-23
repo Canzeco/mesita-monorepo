@@ -41,11 +41,12 @@ export async function signContract(placeId: string, currency?: string): Promise<
 }
 
 /** Withdraws a request still waiting for Mesita. */
-export async function withdrawLine(placeId: string, lineId: string): Promise<void> {
-  await callBusiness("business-credit-line-withdraw", { place_id: placeId, line_id: lineId }, z.object({}).passthrough());
+export async function withdrawLine(placeId: string, lineId: string, kind?: "special"): Promise<void> {
+  await callBusiness("business-credit-line-withdraw", { place_id: placeId, line_id: lineId, ...(kind ? { kind } : {}) }, z.object({}).passthrough());
 }
 
-/** The page showed Mesita's decision on this line. */
-export async function markDecisionSeen(placeId: string, lineId: string): Promise<void> {
-  await callBusiness("business-credit-line-seen", { place_id: placeId, line_id: lineId }, z.object({}).passthrough());
+/** The page showed Mesita's decision on this line. `kind` (MESITA-7726):
+ *  "special" for a Special capacity request; absent is the balance limit. */
+export async function markDecisionSeen(placeId: string, lineId: string, kind?: "special"): Promise<void> {
+  await callBusiness("business-credit-line-seen", { place_id: placeId, line_id: lineId, ...(kind ? { kind } : {}) }, z.object({}).passthrough());
 }

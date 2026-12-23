@@ -15,10 +15,10 @@ export const unstable_settings = { anchor: "index" };
  *  themselves (MESITA-6794). */
 export default function Layout() {
   const t = useT();
-  // MESITA-7700: every ticket is a payment's but the referral one, which
-  // Me › Referrals opens; Payments off, only that one opens.
+  // Payments off (MESITA-7724), a ticket the guest holds still opens, with no
+  // button that starts another. A referral earns from Payments: it does not.
   const page = (useSegments() as string[]).at(-1);
-  if (!useCapabilities().payments && page !== "referral") return <Redirect href="/" />;
+  if (!useCapabilities().payments && page === "referral") return <Redirect href="/me" />;
   return (
     <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />

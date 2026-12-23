@@ -40,8 +40,7 @@ import {
   readMoneySection,
   writeMoneySection,
 } from "./config-section-money.ts";
-import { capabilitiesFrom } from "../core/capabilities.ts";
-import { writeCapabilitiesSection } from "./config-section-capabilities.ts";
+import { capabilitiesSectionFrom, writeCapabilitiesSection } from "./config-section-capabilities.ts";
 import {
   readReservationsSection,
   writeReservationsSection,
@@ -107,13 +106,13 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     read: readEditionSection,
     write: writeEditionSection,
   },
-  // Admin › Capabilities (MESITA-7700): the four switches that hide a whole
-  // product everywhere. The read is every capability's state (stored, else
-  // its default); the write merges per key and refuses a key that is not a
+  // Admin › Capabilities (MESITA-7700): the five switches that hide a whole
+  // product everywhere, and the Rewards test places. The read is every
+  // capability's state (stored, else its default); the write merges per key and refuses a key that is not a
   // capability or a value that is not a boolean.
   capabilities: {
     column: "capabilities_config",
-    normalize: capabilitiesFrom,
+    normalize: capabilitiesSectionFrom,
     write: writeCapabilitiesSection,
   },
 };

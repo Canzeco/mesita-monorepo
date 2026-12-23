@@ -1,0 +1,115 @@
+{
+  "card": {
+    "visits": "{{n}} de {{total}} visitas",
+    "show": "Muéstrala al personal",
+    "title": "Tarjeta de visitas",
+    "notPay": "Pagar no suma una visita.",
+    "powered": "Powered by Mesita",
+    "ready": "Tu tarjeta está lista. Muéstrala al personal para contar la visita de hoy.",
+    "again": "Para abrir esta tarjeta de nuevo, escanea el QR del lugar o guarda esta página.",
+    "counted": "Visita contada",
+    "full": "Tu tarjeta está llena",
+    "given": "Recompensa entregada. Tarjeta nueva: {{n}} de {{total}}",
+    "placeOff_one": "Esta tarjeta está apagada por ahora. Tu visita se conserva.",
+    "placeOff_other": "Esta tarjeta está apagada por ahora. Tus {{count}} visitas se conservan.",
+    "paused_one": "Rewards está en pausa. Tu visita está a salvo.",
+    "paused_other": "Rewards está en pausa. Tus {{count}} visitas están a salvo.",
+    "none": "Este lugar no tiene tarjeta por ahora.",
+    "openFailed": "No se pudo abrir esta tarjeta. Revisa tu conexión.",
+    "readFailed": "No se puede actualizar tu tarjeta. Revisa tu conexión.",
+    "picture": "{{place}}, {{n}} de {{total}} visitas",
+    "qr": "QR de tu tarjeta de visitas en {{place}}"
+  },
+  "preview": {
+    "fills": "Tu tarjeta se llena con {{total}} visitas",
+    "kept_one": "Dejaste esta tarjeta. Tu visita se conserva.",
+    "kept_other": "Dejaste esta tarjeta. Tus {{count}} visitas se conservan.",
+    "sees": "Este lugar verá tu nombre, la inicial de tu apellido y tus visitas."
+  },
+  "signIn": {
+    "same": "Usa siempre la misma forma de entrar.",
+    "embedded": "Para usar Google, abre esta página en tu navegador.",
+    "legal": "Al continuar aceptas los <terms>Términos</terms> y la <privacy>Política de privacidad</privacy>.",
+    "sms": "Te enviamos un código por SMS. Pueden aplicar tarifas.",
+    "google": "No se completó la entrada con Google. Inténtalo de nuevo o usa tu teléfono.",
+    "closed": "Esta cuenta de Mesita fue eliminada. Entra de otra forma.",
+    "unsaved": "Tu tarjeta no se guardó. Inténtalo de nuevo.",
+    "phoneLabel": "Número de teléfono",
+    "country": "País",
+    "codeLabel": "Código de {{digits}} dígitos",
+    "sent": "Enviamos un código de {{digits}} dígitos por SMS al {{phone}}.",
+    "resendIn": "Reenviar código en {{seconds}} s",
+    "phone": {
+      "empty": "Escribe tu número de teléfono.",
+      "tooShortDigits": "Ese número es muy corto: los números de {{country}} tienen {{digits}} dígitos.",
+      "tooShort": "Ese número es muy corto para {{country}}.",
+      "tooLongDigits": "Ese número es muy largo: los números de {{country}} tienen {{digits}} dígitos.",
+      "tooLong": "Ese número es muy largo para {{country}}."
+    },
+    "otp": {
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "sendFailed": "No pudimos enviar el código. Revisa el número e inténtalo de nuevo.",
+      "holdOnSeconds": "Espera: puedes pedir un código nuevo en {{seconds}} s.",
+      "holdOn": "Espera: en un momento puedes pedir un código nuevo.",
+      "tooManyAttempts": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "expired": "Ese código no es correcto o ya expiró. Revisa los {{digits}} dígitos o pide uno nuevo.",
+      "phoneExists": "Este número pertenece a otra cuenta de Mesita.",
+      "disabled": "Entrar con teléfono no está disponible por ahora. Inténtalo en un rato.",
+      "wrongCode": "Ese código no es correcto. Revisa los {{digits}} dígitos e inténtalo de nuevo."
+    },
+    "tooManyCodes_one": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minuto.",
+    "tooManyCodes_other": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodesLater": "Pediste demasiados códigos para este número. Intenta de nuevo en una hora.",
+    "twilio": {
+      "21211": "Ese número no parece válido. Revísalo e inténtalo de nuevo.",
+      "21408": "Aún no enviamos SMS a ese país. Prueba otro número o escríbenos.",
+      "21610": "Ese número dejó de recibir nuestros mensajes. Responde START para activarlos de nuevo.",
+      "21612": "No podemos entregar un código a ese número. Prueba otro.",
+      "21614": "Ese número no recibe SMS. Usa un número celular.",
+      "30003": "Ese teléfono no está disponible: revisa que esté encendido y con señal.",
+      "30005": "Ese número no existe. Revísalo e inténtalo de nuevo.",
+      "30006": "Ese es un teléfono fijo. Usa un número celular."
+    }
+  },
+  "details": {
+    "title": "Una última cosa",
+    "name": "Nombre",
+    "year": "Año de nacimiento",
+    "pick": "Elige un año",
+    "age": "Mesita es para personas de 14 años o más.",
+    "needName": "Escribe tu nombre.",
+    "badName": "Este texto no se puede usar. Cámbialo e inténtalo de nuevo.",
+    "badYear": "No se creó la tarjeta. Mesita es para personas de 14 años o más. Revisa el año."
+  },
+  "connect": {
+    "why": "Entraste con tu teléfono. Conecta Google para abrir esta misma tarjeta de las dos formas.",
+    "linked": "Google quedó conectado. Ya puedes usar cualquiera de los dos.",
+    "taken": "Esa cuenta de Google ya tiene su propia cuenta de Mesita. Aquí sigue usando tu teléfono."
+  },
+  "leave": {
+    "sure": "¿Dejar esta tarjeta? Tus visitas se conservan si vuelves.",
+    "failed": "Sigues en esta tarjeta. Inténtalo de nuevo."
+  },
+  "error": {
+    "title": "Algo salió mal",
+    "line": "Esta página no cargó."
+  },
+  "button": {
+    "google": "Continue with Google",
+    "phone": "Continue with phone",
+    "text": "Text me the code",
+    "verify": "Verify",
+    "resend": "Send a new code",
+    "change": "Change number",
+    "get": "Get the card",
+    "back": "Get the card back",
+    "refresh": "Refresh",
+    "again": "Try again",
+    "have": "I already have a card",
+    "connect": "Connect Google",
+    "leave": "Leave this card",
+    "stay": "Stay",
+    "signOut": "Sign out",
+    "reload": "Reload"
+  }
+}

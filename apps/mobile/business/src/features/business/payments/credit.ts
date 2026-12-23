@@ -166,6 +166,9 @@ export type CreditLineCaseInputs = {
   /** Formats a timestamp the app's way (`day()`). */
   formatDay: (iso: string | null) => string;
   t: T;
+  /** MESITA-7726: the row is Special capacity: its own sentences, and never
+   *  the balance limit's Mesita fee. */
+  special?: boolean;
 };
 
 const TERMS_LINK = { to: "agreement", label: "Sign the Commerce agreement first" } as const;
@@ -185,10 +188,12 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const rejection = lastRejection(i.lines);
   const usd = (l: CreditLineView) => (l.usd_cents !== null ? money(l.usd_cents, "USD") : money(l.local_cents, l.currency));
 
-  if (i.limit === null) return { ...none, state: null, line: t("credit.row.limitUnread") };
+  const special = i.special === true;
+  const own = (key: string) => (special ? `credit.special.row.${key}` : `credit.row.${key}`);
+  if (i.limit === null) return { ...none, state: null, line: t(own("limitUnread")) };
   const size = liveUsd(i.lines);
   const now = live && i.limit.limit_cents !== null
-    ? [size !== null ? money(size, "USD") : money(i.limit.limit_cents, i.currency), i.limit.fee_bps ? t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) }) : null].filter(Boolean).join(" · ")
+    ? [size !== null ? money(size, "USD") : money(i.limit.limit_cents, i.currency), !special && i.limit.fee_bps ? t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) }) : null].filter(Boolean).join(" · ")
     : null;
   const after = (s: string) => (now ? `${now} · ${s}` : s);
 
@@ -199,7 +204,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   }
   if (i.catalog === null) return { ...none, state: live ? LIVE : null, line: after(t("credit.row.optionsFailed")) };
   if (!i.catalog.supported) {
-    return { ...none, state: live ? LIVE : OFF, line: after(t("credit.row.currencyUnsupported", { currency: i.currency.toUpperCase() })), link: { to: "support", label: "Contact Mesita" } };
+    return { ...none, state: live ? LIVE : OFF, line: after(t(own("currencyUnsupported"), { currency: i.currency.toUpperCase() })), link: { to: "support", label: "Contact Mesita" } };
   }
   const reason = rejection || null;
   if (!i.agreementSigned) return { ...none, state: live ? LIVE : OFF, line: now ?? "", link: owner ? TERMS_LINK : null, reason };
@@ -208,6 +213,6 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
     const more = owner && i.catalog.options.some((o) => o.open);
     return { state: LIVE, line: rejected ? after(rejected) : (now ?? ""), link: null, action: more ? "request_more" : "none", reason };
   }
-  const base = t(owner ? "credit.row.noLineOwner" : "credit.row.noLineEditor");
+  const base = t(own(owner ? "noLineOwner" : "noLineEditor"));
   return { state: rejected ? REJECTED : null, line: base, link: null, action: owner ? "request" : "none", reason };
 }

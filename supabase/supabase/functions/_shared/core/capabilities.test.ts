@@ -6,7 +6,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { capabilitiesFrom, CAPABILITY_DEFAULTS, CAPABILITY_NAMES, capabilityRefusal, readCapabilities } from "./capabilities.ts";
+import { capabilitiesFrom, CAPABILITY_DEFAULTS, CAPABILITY_NAMES, capabilityRefusal, readCapabilities, readSwitches, rewardsOn } from "./capabilities.ts";
 
 function fakeAdmin(row: () => { data: unknown; error: { message: string } | null }): SupabaseClient {
   return {
@@ -47,4 +47,21 @@ Deno.test("a door refuses 404 not_available only while its capability is off, re
   assertEquals((await capabilityRefusal(admin, "rewards"))?.status, 404);
   stored = { payments: true };
   assertEquals(await capabilityRefusal(admin, "payments"), null);
+});
+
+Deno.test("Rewards test places: the list opens Rewards there and nowhere else, and a bad entry opens nothing", async () => {
+  const A = "11111111-2222-4333-8444-555555555555";
+  const B = "99999999-2222-4333-8444-555555555555";
+  const at = async (raw: unknown) => {
+    const s = await readSwitches(fakeAdmin(() => ({ data: { capabilities_config: raw }, error: null })));
+    return s && [rewardsOn(s, A), rewardsOn(s, B)];
+  };
+  assertEquals(await at({ rewards_test_places: [A] }), [true, false]);
+  assertEquals(await at({ rewards_test_places: [A.toUpperCase(), "nope", 5, null] }), [true, false]);
+  assertEquals(await at({ rewards: true, rewards_test_places: [A] }), [true, true]);
+  for (const bad of [undefined, null, [], "x", {}, true]) assertEquals(await at({ rewards_test_places: bad }), [false, false]);
+  // A failed read is no answer, so a door says try again instead of off.
+  assertEquals(await readSwitches(fakeAdmin(() => ({ data: null, error: { message: "down" } }))), null);
+  // The apps' answer never carries the list.
+  assertEquals(Object.keys(await readCapabilities(fakeAdmin(() => ({ data: { capabilities_config: { rewards_test_places: [A] } }, error: null })))).sort(), [...CAPABILITY_NAMES].sort());
 });

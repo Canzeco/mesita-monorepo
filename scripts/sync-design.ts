@@ -28,7 +28,7 @@ const RUN = "deno task sync-design";
 const SOURCE = "assets/design-system/tokens.json";
 const CSS_START = `/* DESIGN-SYSTEM:START (generated from ${SOURCE} — do not hand-edit; run: ${RUN}) */`;
 const CSS_END = "/* DESIGN-SYSTEM:END */";
-const WEB_APPS = ["web-landing", "web-business", "web-admin", "web-service"];
+const WEB_APPS = ["web-landing", "web-business", "web-admin", "web-service", "web-rewards"];
 const PHONE_OUT = "apps/mobile/shared/src/generated/design-system.ts";
 
 type Token = { name: string; value: string; usage: string };

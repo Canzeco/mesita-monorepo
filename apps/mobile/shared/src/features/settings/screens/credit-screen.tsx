@@ -8,6 +8,7 @@ import type { FootButton } from "@/components/task-foot";
 import { Text } from "@/components/text";
 import { TicketCard } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
+import { useCapabilities } from "@/features/auth";
 import { SETTLING_READ_MS, walletQuery } from "@/features/wallet";
 import { checkoutLines } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
@@ -27,12 +28,14 @@ function Body({ credit, onBack }: { credit: Credit; onBack: () => void }) {
   const router = useRouter();
   const locale = useLocale();
   const { kind, placeId } = credit;
-  const payBill: FootButton[] = credit.canPay ? [{ label: t("pay.payBill"), onPress: () => router.push({ pathname: "/pay/code", params: { placeId } }) }] : [];
-  const gift: FootButton[] = credit.canGift
+  // MESITA-7724: Payments off, the ticket is only read.
+  const paymentsOn = useCapabilities().payments;
+  const payBill: FootButton[] = paymentsOn && credit.canPay ? [{ label: t("pay.payBill"), onPress: () => router.push({ pathname: "/pay/code", params: { placeId } }) }] : [];
+  const gift: FootButton[] = paymentsOn && credit.canGift
     ? [{ label: t("tickets.look.giftCredits"), kind: "line", onPress: () => router.push({ pathname: "/wallet/place/[id]/send", params: { id: placeId } }) }]
     : [];
   const buy = (label: string): FootButton[] =>
-    credit.placeLinkId ? [{ label, onPress: () => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } }) }] : [];
+    paymentsOn && credit.placeLinkId ? [{ label, onPress: () => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } }) }] : [];
   const buttons: FootButton[] = {
     processing: [{ label: t("pay.bill.done"), kind: "line" as const, onPress: onBack }],
     ready: [...payBill, ...gift],
