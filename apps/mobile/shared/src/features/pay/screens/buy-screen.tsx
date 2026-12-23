@@ -385,6 +385,9 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
           return answer;
         },
         sheet: async (step) => {
+          // MESITA-7727: opened late, with its screen gone: the guest may have
+          // paid another way since. No sheet is shown, so it is just cancelled.
+          if (isSpecial && !alive.current) return { end: "cancelled" };
           if (opened !== null) keep(opened);
           return await showWalletSheet(step, { country: how.country, currency: how.currency, label: how.label, testEnv: testMode });
         },
@@ -407,7 +410,8 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       // MESITA-7727: not released is not unpaid. The sheet may have been
       // confirmed and its answer lost, so its own status decides, and no card
       // buy is offered beside it.
-      else if (isSpecial) {
+      // With no sheet shown (not kept) there was nothing to confirm.
+      else if (isSpecial && kept) {
         keep(end.purchaseId);
         return await waitFor(end.purchaseId, key, attempt.id, heldAtTap);
       }

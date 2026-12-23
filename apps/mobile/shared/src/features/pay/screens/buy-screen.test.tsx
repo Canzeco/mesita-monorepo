@@ -216,4 +216,24 @@ describe("by wallet", () => {
     expect(express.mock.calls[1][0].requestId).not.toBe(express.mock.calls[0][0].requestId);
     expect(heldSpecials.all()).toMatchObject([{ guestId: "g1", purchaseId: "w1" }]);
   });
+
+  // MESITA-7727: money. The wallet buy opens only after the guest left and paid
+  // by card: no sheet asks again, and the card's purchase stays held, also when
+  // the cancel is lost.
+  test("a wallet buy that opens after its screen is gone shows no sheet and keeps the card's purchase", async () => {
+    let opens: (a: unknown) => void = () => undefined;
+    const answer = await express();
+    express.mockImplementationOnce(() => new Promise((resolve) => (opens = resolve)));
+    cancel.mockRejectedValue(new Error("offline"));
+    const first = await open();
+    await tapWallet(first);
+    await first.unmount();
+    const again = await open();
+    await again.pay();
+    opens(answer);
+    await settle();
+    expect(sheet).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledWith("w1");
+    expect(heldSpecials.all()).toMatchObject([{ cardId: "pm_1", requestId: buy.mock.calls[0][0].requestId }]);
+  });
 });
