@@ -27,8 +27,3 @@ export const ROW_PHOTO =
 // hairline on the three outer sides, none where it meets the photo.
 export const ROW_INFO =
   "bg-card border-border relative flex min-w-0 flex-col gap-2 rounded-r-ds-md border border-l-0 p-2";
-
-/** A card button's box: 32px tall to the eye (MESITA-2652, MESITA-2661),
- *  the phone's corner 14 (radius lg). The buttons and their loading blocks read this one string
- *  (MESITA-2701). */
-export const CARD_BUTTON_BOX = "h-8 rounded-ds-sm";

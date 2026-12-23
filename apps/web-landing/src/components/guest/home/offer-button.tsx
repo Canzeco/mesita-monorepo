@@ -35,17 +35,6 @@ export function cardOfferBoxes(
   return cardBonuses(offers);
 }
 
-/** A list card may show Reserve (MESITA-5021): the switch on and a phone on
- *  the row; a missing flag is not a yes. */
-export function listCardReservable(place: {
-  reservations_enabled?: boolean | null;
-  phone?: string | null;
-}): boolean {
-  return (
-    place.reservations_enabled === true && (place.phone ?? "").trim() !== ""
-  );
-}
-
 /** A Premier place on a card (Pato, 2026-12-22, MESITA-7659): a pink pill
  *  with dark words beside the place's name, never on the photo, never on
  *  two lines. It keeps its width; the name beside it is what gets cut.

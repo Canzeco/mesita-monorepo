@@ -14,7 +14,7 @@ No multiplier or score is named; the outcomes are said in plain words. What Prem
 ## Where it answers
 
 - The route sits outside the guest web's `(guest)` group, like `/terms`, so it answers whatever the guest web switch (`GUEST_WEB`) says.
-- The footer's "Plans and prices" links it, as does a line under the Pricing table on the About page (`src/components/landing/pricing.tsx`); the sitemap lists it (`src/lib/sitemap-static.ts`).
+- The footer's "Plans and prices" links it; the sitemap lists it (`src/lib/sitemap-static.ts`).
 - Language: `?lang=en|es-MX` when given (a shareable link; an old `pt-BR` link reads English), else the request's `Accept-Language`, else English. Product names stay English in every language.
 
 ## What it says

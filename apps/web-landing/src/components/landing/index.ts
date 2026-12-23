@@ -1,9 +1,0 @@
-export { Close } from "./close";
-export { Footer } from "./footer";
-export { Guests } from "./guests";
-export { Hero } from "./hero";
-export { Modules } from "./modules";
-export { Nav } from "./nav";
-export { Offers } from "./offers";
-export { Places } from "./places";
-export { Pricing } from "./pricing";

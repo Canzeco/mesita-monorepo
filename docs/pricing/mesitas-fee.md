@@ -62,12 +62,9 @@ Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_co
 
 ## When the switch turns on
 
-While `collect_fee` is off, mesita.ai and Business say what is true today and promise nothing about later: "Today Mesita takes no fee…" / "Hoy Mesita no cobra comisión…" (MESITA-7359, MESITA-7613). It never says "no fee" for good and never prints the 5%. The PR that turns `collect_fee` on changes these lines in the same PR, to "Mesita takes 5% on vouchers, bills and bids":
+While `collect_fee` is off, Business says what is true today and promises nothing about later (MESITA-7359, MESITA-7613): never "no fee" for good, never the 5%. For Investors prints the rate and says it is not charged yet. The PR that turns `collect_fee` on changes these lines in the same PR:
 
-- `apps/web-landing/src/components/landing/solutions.ts`: the Payments module `body` (English).
-- `apps/web-landing/src/components/landing/words.ts`: the Payments module `body` (Spanish).
-- `words.ts`: the Credits card "The place is paid when the voucher sells." `body`, English and Spanish.
-- `words.ts`: `pricing.line`, English and Spanish.
+- `apps/web-landing/src/i18n/locales/en.json` and `es-MX.json`, under `guest.apps.investors`: `sale.say`, `essay.s.earns.p1` and `essay.conduct.fee.say`, "Not charged yet" / "aún no se cobra".
 - `apps/web-business/src/i18n/locales/ledger/en.json` and `es-MX.json`: `explainFreeTitle`, `explainFree` and `whyFree`, the fee breakdown's "Today bills and vouchers carry no Mesita fee." / "Hoy las cuentas y los vouchers no pagan comisión de Mesita."
 
 ## Refunds and disputes
