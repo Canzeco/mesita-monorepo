@@ -4,7 +4,7 @@ Rewards is a free visits card a place gives its guests. The owner sets one numbe
 
 It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places.
 
-**State: being built, switched off.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Every Rewards door reads that switch and refuses while it is off; turning it on is Pato's, on Admin › Capabilities. What is built so far is the model and the doors. The pictures, the guest's page at rewards.mesita.ai, the wallet passes, the scan in Mesita Service and Business › Rewards each land in their own change (MESITA-7701) and get their page here as they land.
+**State: being built, switched off.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Turning it on is Pato's, on Admin › Capabilities. Before that it can be opened at a few [test places](../admins/capabilities.md#rewards-test-places). Off, no one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. What is built so far is the model and the doors. The pictures, the guest's page at rewards.mesita.ai, the wallet passes, the scan in Mesita Service and Business › Rewards each land in their own change (MESITA-7701) and get their page here as they land.
 
 ## The rules
 
@@ -43,6 +43,18 @@ The place's photo, N of M circles filled, the place's name, one QR and "Powered 
 ## Words
 
 The product is **Rewards**, the thing a guest holds is the **card**, a counted scan is a **visit**, and the staff's tap on a full card is **Given**. A voucher's or a bid's extra credit is still a bonus, never a reward ([Banned words](../vocabulary/banned.md)).
+
+One act has three names, by who says it: the staff tap **Given**, the door is `service-reward-redeem`, and the event is `redeemed`.
+
+## Work on it
+
+The whole card runs without a database, from `supabase/supabase/functions`:
+
+```
+deno test --allow-all _shared/rewards/
+```
+
+It walks every card under every switch, the order of the staff's checks, a forged and an ended code, and what the owner may save, and ends in `ok`. The rules in SQL are `supabase/supabase/tests/database/rewards_model.test.sql`, which only CI runs. A real scan needs `REWARD_CARD_SECRET` in the cloud and a place on the test list.
 
 ## Topics
 

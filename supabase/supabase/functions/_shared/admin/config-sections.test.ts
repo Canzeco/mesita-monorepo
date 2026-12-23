@@ -257,10 +257,10 @@ const CASES: Record<string, SectionCase> = {
   },
 
   capabilities: {
-    // MESITA-7700: the answer is all four states; only the sent key is stored.
+    // MESITA-7700: the answer is all five states and the Rewards test places; only the sent key is stored.
     valid: { config: { payments: false }, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
-      assertEquals(saved.config, { reservations: true, payments: false, card: false, premier: true, rewards: false });
+      assertEquals(saved.config, { reservations: true, payments: false, card: false, premier: true, rewards: false, rewards_test_places: [] });
       assertEquals(row.capabilities_config, { payments: false });
     },
     // Refused, never coerced: "off" is not a boolean, so no product is hidden by a typo.

@@ -1,14 +1,14 @@
 # Capabilities
 
-A capability is a whole product of Mesita that the admin console can hide everywhere with one switch (Pato, 2026-12-22, MESITA-7700: "they are hidden, not deleted"). There are five, **Reservations**, **Payments**, **Card**, **Premier** and **Rewards**, on the admin console's **Capabilities** page (`/capabilities`), the row under Account at the top of the rail. A switch is for all of Mesita, never for one place. Off, the back end keeps doing everything it does today (Pato: "everything keeps running, you only hide it in the UI"). On brings every screen back as it was.
+A capability is a whole product of Mesita that the admin console can hide everywhere with one switch (Pato, 2026-12-22, MESITA-7700: "they are hidden, not deleted"). There are five, **Reservations**, **Payments**, **Card**, **Premier** and **Rewards**, on the admin console's **Capabilities** page (`/capabilities`), the row under Account at the top of the rail. A switch is for all of Mesita, never for one place, with one exception that is Pato's (2026-12-22, MESITA-7731): Rewards has a list of [test places](#rewards-test-places). Off, the back end keeps doing everything it does today (Pato: "everything keeps running, you only hide it in the UI"). On brings every screen back as it was.
 
 **The rule:** a switch that is off hides what **starts something new** and keeps what a person **already holds** (Pato, 2026-12-22, MESITA-7724). A booked table, an open bill, a bid in flight, a receipt and a friend's gift all stay reachable; their buttons that would start another do not.
 
 ## Where the switches live
 
-- **The store.** `app_config.capabilities_config`, a JSON column on the one `app_config` row, with five boolean keys: `reservations`, `payments`, `card`, `premier`, `rewards`. A key that was never saved reads its default: Reservations, Payments and Premier **on**, Card and Rewards **off**. A failed read answers the defaults too, so a database hiccup never hides a product. Production's column is empty: no switch has ever been off there (last seen 2026-12-22).
+- **The store.** `app_config.capabilities_config`, a JSON column on the one `app_config` row, with five boolean keys: `reservations`, `payments`, `card`, `premier`, `rewards`. A key that was never saved reads its default: Reservations, Payments and Premier **on**, Card and Rewards **off**. A failed read answers the defaults too, so a database hiccup never hides a product. The Rewards test places are a sixth key, a list. Production's column is empty: no switch has ever been off there (last seen 2026-12-22).
 - **The names and defaults.** `packages/place-profile/src/capabilities.ts` is the one source. `deno task sync-shared` writes its two copies, `_shared/core/capability-names.ts` for the functions and `generated/shared/capabilities.ts` for the phone; the guest web imports the package. Three lists are kept by hand beside it: `PAGE_CAPABILITY` (below), the admin page's `apps/web-admin/src/app/(app)/capabilities/catalog.ts`, and the Business phone's identity schema in `access/api.ts`.
-- **The reader.** `_shared/core/capabilities.ts`: `readCapabilities(admin)` answers the five states, `capabilityRefusal(admin, name)` a door's refusal. The server caches nothing.
+- **The reader.** `_shared/core/capabilities.ts`: `readCapabilities(admin)` answers the five states, `capabilityRefusal(admin, name)` a door's refusal, `readSwitches(admin)` the states and the test places in one read, null when it failed. The server caches nothing.
 - **The page.** One box, five switches in that order, one Save, FAQs last. It is the `capabilities` section of `admin-config-get` and `admin-config-update` ([Settings](configurations.md)): a save sends only the switches that moved, with the stamp the page loaded, and a 409 `config_conflict` writes nothing. Save asks once, naming each product that goes off or comes back.
 - **Not a feature flag.** A [feature flag](../operations/feature-flags.md) is off when missing and changes only by a migration; it ships unfinished work dark. A capability is a finished product an operator switches from the console. The `bids` flag still exists: Bid Credits needs both it and Payments.
 
@@ -24,7 +24,7 @@ No score, scheduled job, webhook, balance, debt, payout or clock reads a capabil
 | Payments | `consumer-voucher-buy`, `consumer-bid-send`, `consumer-gift-send`, `consumer-pay-code-get` (a new code only), `service-sign-in` (by a scanned code), `service-bill-open`, `business-payment-onboarding-start` |
 | Premier | `business-premier-start`, `consumer-premier-refill-start`, `consumer-premier-upgrade-start`, `consumer-premier-anonymous-start` |
 | Card | none: nothing is built |
-| Rewards | all eight Rewards doors, reads included: `business-rewards-get`, `business-rewards-save`, `business-rewards-members-list`, `consumer-reward-card-get`, `consumer-reward-join`, `consumer-reward-leave`, `service-reward-scan`, `service-reward-redeem` |
+| Rewards | `consumer-reward-join`, `business-rewards-get`, `business-rewards-save`, `business-rewards-members-list`, asked for the place at hand. `consumer-reward-card-get` and `service-reward-scan` still answer a guest who holds a card, and count nothing; `service-reward-redeem` and `consumer-reward-leave` always work ([Rewards: the doors](../rewards/doors.md)) |
 
 Every other function answers as always: a bid's cancel and a place's answer to it, a bill's send and close, cash received, a reservation's change, cancel and confirm, every Stripe webhook and every scheduled job.
 
@@ -62,7 +62,15 @@ Clients never read the column. The reads they already call carry the answer:
 
 **Card.** Nothing exists. Card, the place's own Mesita card, is designed and not built. Default off.
 
-**Rewards.** Every Rewards door ([Rewards: the doors](../rewards/doors.md)). No screen draws it yet. Default off.
+**Rewards.** Hidden: getting a card, and the owner's page. **Stays:** a full card, which is owed, with its QR, its scan and Given; a part-filled card, with its count and no QR; leaving. No screen draws it yet. Default off.
+
+## Rewards test places
+
+`rewards_test_places`, beside the switches in `capabilities_config`, is a list of at most 20 place ids where Rewards works **while its switch is off** (Pato, 2026-12-22). It only ever opens Rewards: with the switch on, the list changes nothing. `rewardsOn(switches, placeId)` in `_shared/core/capabilities.ts` is its one reader. An entry that is not a place id opens nothing and is logged.
+
+It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. Only the admin's read carries it, never a guest's or an owner's. The page does not draw it yet: until it does, the list is set through `admin-config-update`.
+
+It is how Rewards is tried on real phones first, on Mesita's own test place and then a few pilot places, before the switch opens it to everyone. To end a pilot: tell the place and its members, leave the place on the list for 30 days, then take it off. Full cards stay owed.
 
 **Pages that describe Mesita** (About, For Businesses, Investors, the terms) keep their words under every switch: they say what Mesita is, not what is on sale today. Pricing is the exception, because it is a price list.
 
@@ -70,7 +78,7 @@ Clients never read the column. The reads they already call carry the answer:
 
 One list, `PAGE_CAPABILITY` in `apps/web-business/src/lib/page-capability.ts`, names the capability of **every** page of a place, or null for none; the phone's Business app gets a copy from `deno task sync-shared`. A page missing from it does not compile, on either app (MESITA-7723). Three things read it, always through `tabOn`: the menu rows, Activity's sub-pages, and the address. On the web each page calls `requireTab("<page>")` and answers 404 while its switch is off; on the phone the place frame sends the address to the place's first page. No menu reads a switch by itself. The list cannot tell a wrong null from a right one.
 
-> **When Card or Rewards is built:** its page is added to `PLACE_TABS` on both apps and to `PAGE_CAPABILITY` with `card` or `rewards`; its row is `row("<page>")` in the marked slot of `BusinessShell.tsx` and `access/menu.ts`; its web page calls `requireTab`. A function that starts something new asks `capabilityRefusal(admin, "<name>")` first and is added to the door list in `capabilities-doors.test.ts`. Rewards already has its eight doors.
+> **When Card or Rewards is built:** its page is added to `PLACE_TABS` on both apps and to `PAGE_CAPABILITY` with `card` or `rewards`; its row is `row("<page>")` in the marked slot of `BusinessShell.tsx` and `access/menu.ts`; its web page calls `requireTab`. A function that starts something new asks `capabilityRefusal(admin, "<name>")` first and is added to the door list in `capabilities-doors.test.ts`. Rewards already has its eight doors, which ask per place through `_shared/rewards/gate.ts`.
 
 ## Not the same as a pause
 
