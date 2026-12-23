@@ -37,7 +37,7 @@ export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string;
           lines={[
             { label: "Amount", value: money(paymentCents(open), open.currency) },
             { label: "Status", value: statusOf(open) },
-            { label: "Visit", value: visitsOf(open) },
+            { label: "Bill", value: visitsOf(open) },
             ...accountLines(open.account),
           ]}
           actions={m.actions(open)}
@@ -61,7 +61,7 @@ function paymentRow(r: MonitorRow, timezone: string, lng: string, accounts: numb
     main: money(paymentCents(r), r.currency),
     status: { label: statusOf(r), tone: null },
     lines: [
-      { label: "Visit", value: visitsOf(r) },
+      { label: "Bill", value: visitsOf(r) },
       ...accountRowLine(r, accounts),
       { label: "ID", value: shortId(r.id), mono: true },
     ],
