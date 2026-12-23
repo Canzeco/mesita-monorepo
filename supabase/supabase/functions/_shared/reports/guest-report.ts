@@ -29,7 +29,7 @@ export async function creditsReportSubject(
     return place ? { ok: true, subject: { place_id: place, ticket_type: type, ticket_id: id } } : { ok: false, code: "not_found" };
   }
   if (!isUuid(placeId)) return { ok: false, code: "bad_request" };
-  const { data, error } = await readPlaces(admin, "id, state:status").eq("id", placeId).maybeSingle();
+  const { data, error } = await readPlaces(admin, "id, state").eq("id", placeId).maybeSingle();
   if (error) return { ok: false, code: "failed", detail: `places: ${error.message}` };
   if (!data || isPlaceDeleted((data as unknown as { state: string }).state)) return { ok: false, code: "not_found" };
   return { ok: true, subject: { place_id: placeId, ticket_type: null, ticket_id: null } };

@@ -24,7 +24,7 @@ export async function reportPlace(
   problem: PlaceProblem,
   note: string | null,
 ): Promise<ReportResult> {
-  const place = await readPlaces(admin, "id, state:status").eq("id", placeId).maybeSingle();
+  const place = await readPlaces(admin, "id, state").eq("id", placeId).maybeSingle();
   if (place.error) return { ok: false, code: "failed", detail: `places: ${place.error.message}` };
   if (!place.data || isPlaceDeleted((place.data as unknown as { state: string }).state)) return { ok: false, code: "not_found" };
   return await sendReport(admin, {
