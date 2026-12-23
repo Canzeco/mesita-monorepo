@@ -9,9 +9,9 @@
 // What ends a code is the membership's `code_epoch` moving (Mesita staff, in
 // SQL): every code made before stops scanning.
 //
-// The MAC key is REWARD_CARD_SECRET, else the service-role key. Set the
-// secret before wallet passes ship: a pass keeps the code it was made with,
-// and rotating the service-role key would end every code at once.
+// The MAC key is REWARD_CARD_SECRET and nothing else (MESITA-7731): while it
+// is not set, the doors that sign or check a code answer 503 not_ready.
+// Changing it ends every code at once.
 //
 // One QR (Pato): the guest's Pay code is `…/pay/<token>` and this is
 // `…/card/<code>`, both on Mesita Service, so one scanner reads either and
@@ -24,9 +24,9 @@ export const CARD_CODE_MAX = 120;
 const CODE = /^r1\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(\d{1,9})\.([A-Za-z0-9_-]{43})$/;
 const SERVICE_ORIGIN = "https://service.mesita.ai";
 
-/** The key the codes are signed with: REWARD_CARD_SECRET, else the service-role key. */
-export function cardCodeSecret(serviceKey: string): string {
-  return Deno.env.get("REWARD_CARD_SECRET") || serviceKey;
+/** The key the codes are signed with; null while Mesita has not set it. */
+export function cardCodeSecret(read: (n: string) => string | undefined = (n) => Deno.env.get(n)): string | null {
+  return read("REWARD_CARD_SECRET")?.trim() || null;
 }
 
 async function mac(secret: string, text: string): Promise<string> {

@@ -24,6 +24,11 @@
 // public-capabilities-get answer `capabilities`, and the reads that draw a
 // product's doors (the place, the feeds) answer without them.
 //
+// ONE SWITCH HAS A LIST (Pato, 2026-12-22, MESITA-7731): beside `rewards` the
+// blob holds `rewards_test_places`, the places where Rewards works while its
+// switch is off. The list only ever opens Rewards. `rewardsOn` is its one
+// reader, and no guest or Business answer carries it.
+//
 // What each switch hides is docs/admins/capabilities.md.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -49,20 +54,53 @@ const REFUSALS: Record<CapabilityName, string> = {
   rewards: "Rewards are not available right now.",
 };
 
-/** Every capability's state, read now, or null when the read failed: for a
- *  caller that must not pass the defaults on as Mesita's answer. */
-export async function readCapabilitiesStrict(admin: SupabaseClient): Promise<CapabilityStates | null> {
+/** Where the list of Rewards test places lives, beside the switches. */
+export const REWARDS_TEST_PLACES = "rewards_test_places";
+export const REWARDS_TEST_PLACES_MAX = 20;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The stored list: lower-cased place ids, each once. A malformed entry opens
+ *  nothing and is logged. */
+export function rewardsTestPlacesFrom(raw: unknown): string[] {
+  const list = raw && typeof raw === "object" ? (raw as Record<string, unknown>)[REWARDS_TEST_PLACES] : undefined;
+  if (list === undefined || list === null) return [];
+  const out = new Set<string>();
+  for (const v of Array.isArray(list) ? list : [list]) {
+    const id = typeof v === "string" ? v.trim().toLowerCase() : "";
+    if (UUID_RE.test(id)) out.add(id);
+    else console.error("[capabilities] rewards_test_places: ignored an entry that is not a place id");
+  }
+  return [...out].slice(0, REWARDS_TEST_PLACES_MAX);
+}
+
+/** Everything the column says: the five states and the Rewards test places. */
+export type Switches = { capabilities: CapabilityStates; rewardsTestPlaces: string[] };
+
+/** Whether Rewards works at a place: its switch is on, or the place is a test place. */
+export function rewardsOn(s: Switches, placeId: string): boolean {
+  return s.capabilities.rewards || s.rewardsTestPlaces.includes(placeId.toLowerCase());
+}
+
+/** The column in one read, or null when the read failed: for a caller that
+ *  must not pass the defaults on as Mesita's answer. */
+export async function readSwitches(admin: SupabaseClient): Promise<Switches | null> {
   try {
     const { data, error } = await admin.from("app_config").select("capabilities_config").eq("id", 1).maybeSingle();
     if (error) {
       console.error("[capabilities] read failed:", error.message);
       return null;
     }
-    return capabilitiesFrom((data as { capabilities_config?: unknown } | null)?.capabilities_config);
+    const raw = (data as { capabilities_config?: unknown } | null)?.capabilities_config;
+    return { capabilities: capabilitiesFrom(raw), rewardsTestPlaces: rewardsTestPlacesFrom(raw) };
   } catch (e) {
     console.error("[capabilities] read threw:", e instanceof Error ? e.message : String(e));
     return null;
   }
+}
+
+/** Every capability's state, read now, or null when the read failed. */
+export async function readCapabilitiesStrict(admin: SupabaseClient): Promise<CapabilityStates | null> {
+  return (await readSwitches(admin))?.capabilities ?? null;
 }
 
 /** Every capability's state, read now. A failed read reads as the defaults. */
