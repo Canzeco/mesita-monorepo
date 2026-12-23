@@ -7,7 +7,7 @@
 import { type CreditDecision, type CreditLineCatalog, type CreditLineView, readCreditDecision, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
 
 export type SpecialVoucherKey = "special_small" | "special_big";
-/** Whether a Menu Advance is open at the place, by the best one it has. */
+/** Whether a forward sale is open at the place, by the best one it has. */
 export type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
 /** Why nothing Special sells whatever the advances say, the server's reason.
  *  `other` is also any reason this build does not know. */
@@ -27,12 +27,12 @@ export type SpecialOffer = {
 };
 
 export type SpecialPayments = {
-  /** Special capacity and what is in use of it; null when unread. */
+  /** Forward capacity and what is in use of it; null when unread. */
   capacity: { limit_cents: number; used_cents: number; currency: string } | null;
   lines: CreditLineView[];
-  /** The request box for Special capacity, with its own terms. */
+  /** The request box for Forward capacity, with its own terms. */
   catalog: CreditLineCatalog | null;
-  /** Mesita's newest unread decision on a Special capacity request. */
+  /** Mesita's newest unread decision on a Forward capacity request. */
   decision: CreditDecision | null;
   advance: SpecialAdvanceState;
   stopped: SpecialStopped | null;

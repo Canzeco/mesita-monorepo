@@ -10,6 +10,7 @@ Key words: **production** (the only environment), **feature flag** (a key of `ap
 
 - [Where Mesita runs](environment.md)
 - [Feature flags](feature-flags.md)
+- [Scheduled jobs](scheduled-jobs.md)
 - [Rollback](rollback.md)
 - [Security headers](security-headers.md)
 - [Vendors, access and secrets](vendors-access-secrets.md)

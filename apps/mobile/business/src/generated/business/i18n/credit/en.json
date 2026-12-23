@@ -1,8 +1,8 @@
 {
   "requestLimit": "Your place has reached its number of capacity requests. You can ask again on {{date}}.",
   "requestLimitSoon": "Your place has reached its number of capacity requests. You can ask again in a few days.",
-  "decisionApproved": "Mesita approved {{amount}} of capacity.",
-  "decisionRejected": "Mesita didn't approve {{amount}} of capacity.",
+  "decisionApproved": "Mesita approved {{amount}} of Prepaid capacity.",
+  "decisionRejected": "Mesita didn't approve {{amount}} of Prepaid capacity.",
   "decisionReason": "Mesita's reason: {{reason}}",
   "decisionNoReason": "No reason was given.",
   "withdrawTitle": "Withdraw this request?",
@@ -24,23 +24,23 @@
     "not_owner": "Only the owner can request capacity.",
     "currency_unsupported": "Capacity isn't available in your currency yet.",
     "pending_exists": "A request is already waiting for Mesita.",
-    "approved_waiting": "Mesita approved your capacity. It goes live once Stripe takes payments; then you can ask for more.",
+    "approved_waiting": "Mesita approved your last request. It goes live once Stripe takes payments; then you can ask for more.",
     "fx": "Exchange rate unavailable, try again later.",
     "closed": "Requests are closed right now. Reload the page."
   },
   "row": {
-    "limitUnread": "Couldn't read your capacity.",
-    "currencyUnsupported": "Capacity isn't available in {{currency}} yet.",
+    "limitUnread": "Couldn't read your Prepaid capacity.",
+    "currencyUnsupported": "Prepaid capacity isn't available in {{currency}} yet.",
     "fee": "Mesita fee {{pct}}",
     "optionsFailed": "Couldn't load the sizes. Reload the page.",
     "pendingSent": "{{amount}} requested {{date}}, waiting for Mesita",
     "approved": "{{amount}} approved. It goes live once Stripe takes payments.",
-    "noLineOwner": "No capacity yet. Request it to start selling vouchers.",
-    "noLineEditor": "No capacity yet. The owner can request it.",
+    "noLineOwner": "No Prepaid capacity yet. Request it to start selling vouchers.",
+    "noLineEditor": "No Prepaid capacity yet. The owner can request it.",
     "lastRejected": "Last request not approved"
   },
   "table": {
-    "title": "Your requests",
+    "title": "Your Prepaid capacity requests",
     "legacy": "Carried over · {{amount}}",
     "manual": "Granted by Mesita · {{amount}}",
     "raise": "{{from}} to {{to}}",
@@ -60,22 +60,22 @@
     "version": "Version {{version}}"
   },
   "sizeClosed": "{{amount}} isn't open to your place yet",
-  "sizeOpensOnce": "{{amount}} opens once your capacity is {{needs}}",
-  "linesUnread": "Couldn't read your capacity. Reload the page.",
+  "sizeOpensOnce": "{{amount}} opens once your Prepaid capacity is {{needs}}",
+  "linesUnread": "Couldn't read your Prepaid capacity. Reload the page.",
   "bar": {
     "left": "{{amount}} left to sell",
-    "over": "{{amount}} over your capacity",
+    "over": "{{amount}} over your Prepaid capacity",
     "held": "Prepaid balance: {{held}} of {{limit}}. It frees up as guests spend it.",
-    "title": "Capacity",
-    "sub": "How much prepaid balance your guests can hold at once. Vouchers stop selling when it is full.",
+    "title": "Prepaid capacity",
+    "sub": "How much credit your guests can hold at once.",
     "requestMore": "Request more"
   },
   "agreementScroll": "Scroll to the end to sign.",
   "agreementConfirm": "Do you sign this agreement?",
   "decisionLive": "It is live as soon as your Stripe account takes payments.",
   "requestAbout": "The most prepaid balance your guests can hold here at once. It can grow later, never go down.",
-  "raiseAbout": "Pick the new total. Today your capacity is {{from}}, and it stays while Mesita reviews this.",
-  "notHigher": "Your capacity is already that high. Pick a higher one.",
+  "raiseAbout": "Pick the new total. Today your Prepaid capacity is {{from}}, and it stays while Mesita reviews this.",
+  "notHigher": "Your Prepaid capacity is already that high. Pick a higher one.",
   "label": {
     "contactMesita": "Contact Mesita"
   },
@@ -89,31 +89,31 @@
   "feeLabel": "Mesita fee",
   "feeValue": "{{today}} of each voucher's price, never the bonus",
   "sendAccepts": "Sending as {{name}} accepts the",
-  "balanceLimitTerms": "capacity terms",
+  "balanceLimitTerms": "Prepaid capacity terms",
   "special": {
     "bar": {
-      "title": "Special capacity",
-      "sub": "The most credit from Menu Advances you can have open at once. Mesita pays you for it up front, and you sell it to your guests.",
-      "left": "{{amount}} free for a new Menu Advance",
-      "over": "{{amount}} over your Special capacity",
+      "title": "Forward capacity",
+      "sub": "How much Mesita can pay you ahead.",
+      "left": "{{amount}} free for a new forward sale",
+      "over": "{{amount}} over your Forward capacity",
       "held": "In use: {{held}} of {{limit}}. It frees up as guests spend the credit."
     },
-    "requestAbout": "The most credit Mesita can pay you for up front and have open here at once. It can grow later, never go down.",
-    "raiseAbout": "Pick the new total. Today your Special capacity is {{from}}, and it stays while Mesita reviews this.",
-    "notHigher": "Your Special capacity is already that high. Pick a higher one.",
+    "requestAbout": "The most Mesita can pay you ahead and have open here at once. It can grow later, never go down.",
+    "raiseAbout": "Pick the new total. Today your Forward capacity is {{from}}, and it stays while Mesita reviews this.",
+    "notHigher": "Your Forward capacity is already that high. Pick a higher one.",
     "sizeClosed": "{{amount}} isn't open to your place yet",
-    "sizeOpensOnce": "{{amount}} opens once your Special capacity is {{needs}}",
-    "decisionApproved": "Mesita approved {{amount}} of Special capacity.",
-    "decisionRejected": "Mesita didn't approve {{amount}} of Special capacity.",
+    "sizeOpensOnce": "{{amount}} opens once your Forward capacity is {{needs}}",
+    "decisionApproved": "Mesita approved {{amount}} of Forward capacity.",
+    "decisionRejected": "Mesita didn't approve {{amount}} of Forward capacity.",
     "row": {
-      "limitUnread": "Couldn't read your Special capacity.",
-      "currencyUnsupported": "Special capacity isn't available in {{currency}} yet.",
-      "noLineOwner": "No Special capacity yet. Request it so Mesita can pay you up front for credit you sell.",
-      "noLineEditor": "No Special capacity yet. The owner can request it."
+      "limitUnread": "Couldn't read your Forward capacity.",
+      "currencyUnsupported": "Forward capacity isn't available in {{currency}} yet.",
+      "noLineOwner": "No Forward capacity yet. Request it so Mesita can pay you ahead for food and drinks.",
+      "noLineEditor": "No Forward capacity yet. The owner can request it."
     },
     "table": {
-      "title": "Your Special capacity requests"
+      "title": "Your Forward capacity requests"
     },
-    "terms": "Special capacity terms"
+    "terms": "Forward capacity terms"
   }
 }

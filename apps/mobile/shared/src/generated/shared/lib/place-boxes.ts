@@ -145,7 +145,7 @@ export const PREMIER_VALUES: StateValue[] = [
 
 export const COMMERCE_VALUES: StateValue[] = [
   { key: "none", label: "None", line: "No Commerce account: the owner has not signed." },
-  { key: "setup", label: "Setup", line: "Signed. Stripe, capacity or a voucher is still missing." },
+  { key: "setup", label: "Setup", line: "Signed. Stripe, Prepaid capacity or a voucher is still missing." },
   { key: "selling", label: "Selling", line: "Guests can buy its credit." },
   { key: "blocked", label: "Blocked", line: "It is set up and something stops the sale." },
 ];
@@ -173,8 +173,8 @@ export const STRIPE_LINE: Record<StripeState, string> = {
 export const VOUCHERS_STOPPED: Record<string, string> = {
   stripe: "Switched on, but the Stripe Account does not take cards yet.",
   paused: "Mesita paused voucher sales for every place.",
-  no_line: "Switched on, but the place has no capacity yet.",
-  limit: "Switched on, but the capacity is full.",
+  no_line: "Switched on, but the place has no Prepaid capacity yet.",
+  limit: "Switched on, but its Prepaid capacity is full.",
   new_owner: "Switched on, but the new owner has not accepted the Commerce terms.",
   guarantor: "Switched on, but Mesita is waiting for the guarantor.",
 };
@@ -435,14 +435,14 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
       },
       {
         key: "capacity",
-        name: "Capacity",
+        name: "Prepaid capacity",
         kind: "fact",
         chip: String(read(p?.room_cents != null ? moneyLabel(p.room_cents, p.currency) : "None")),
         on: (p?.room_cents ?? 0) > 0,
         detail: line(
           p?.room_cents != null
-            ? "The credit the place can still sell before its capacity is full."
-            : "No capacity yet: the owner requests it and Mesita approves it.",
+            ? "The credit the place can still sell before its Prepaid capacity is full."
+            : "No Prepaid capacity yet: the owner requests it and Mesita approves it.",
         ),
       },
       product(

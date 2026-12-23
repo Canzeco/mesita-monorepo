@@ -45,8 +45,8 @@ describe("afterSend", () => {
   });
   it("a size the server refuses refetches the sizes, keeps the id and reads in the owner's language with both amounts (MESITA-5956)", () => {
     const locked = { ok: false as const, error: "server text", code: "size_locked", extra: { needs_usd_cents: 1_000_000 } };
-    expect(afterSend(locked, { usdCents: 10_000_000 })).toMatchObject({ close: false, newRequestId: false, refresh: true, dialogError: "US$100,000 opens once your capacity is US$10,000" });
-    expect(afterSend(locked, { usdCents: 10_000_000, t: createConsoleI18n("es-MX").t }).dialogError).toBe("US$100,000 se abre cuando tu capacidad sea de US$10,000");
+    expect(afterSend(locked, { usdCents: 10_000_000 })).toMatchObject({ close: false, newRequestId: false, refresh: true, dialogError: "US$100,000 opens once your Prepaid capacity is US$10,000" });
+    expect(afterSend(locked, { usdCents: 10_000_000, t: createConsoleI18n("es-MX").t }).dialogError).toBe("US$100,000 se abre cuando tu Prepaid capacity sea de US$10,000");
     // No size named, or no size sent: the server's sentence.
     expect(afterSend({ ...locked, extra: null }, { usdCents: 10_000_000 }).dialogError).toBe("server text");
     expect(afterSend(locked).dialogError).toBe("server text");

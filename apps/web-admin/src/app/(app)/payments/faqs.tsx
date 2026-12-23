@@ -95,7 +95,7 @@ export function pricingFaqs(read: { status: MoneyStatus | null; fx: MoneyFxRow[]
       q: "What limits how much credit a place can sell?",
       a: (
         <p>
-          Its balance limit: the most prepaid balance its guests may hold at once. Places ask for one and Mesita
+          Its Prepaid capacity: the most prepaid balance its guests may hold at once. Places ask for one and Mesita
           approves it on Revisions › Approvals. A voucher buy that would pass it is refused.
         </p>
       ),
@@ -141,7 +141,7 @@ export function pricingFaqs(read: { status: MoneyStatus | null; fx: MoneyFxRow[]
       q: "Which exchange rate does Mesita use?",
       a: (
         <p>
-          The European Central Bank&apos;s newest one; nobody can edit it. A balance limit is converted at the rate of
+          The European Central Bank&apos;s newest one; nobody can edit it. A capacity is converted at the rate of
           the day it goes live.
           {rates.length > 0
             ? ` US$1 is ${rates.map((r) => `${r.rate} ${r.quote} (${formatShortDate(`${r.rate_date}T12:00:00Z`)})`).join(" · ")}.`

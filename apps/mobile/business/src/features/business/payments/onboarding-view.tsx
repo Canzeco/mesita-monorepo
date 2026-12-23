@@ -12,9 +12,10 @@ import { SETUP_STEPS, type StepKey, type StepStates } from "./onboarding";
 /** PAYMENTS' SETUP (MESITA-7407, the web's OnboardingView): a place that never
  *  held a live balance limit sees one card of three steps (MESITA-7661; four
  *  while the terms ask for a guarantor, MESITA-7125) and nothing else. A step asking for
- *  something now is tinted and carries the one button; a done step wears an ink
+ *  something now is tinted and carries the one button (the third step carries a row a
+ *  capacity, each with its own, MESITA-7752); a done step wears an ink
  *  tick and says Done. */
-export function SetupSteps({ title, status, say, action, guarantor }: { title: string; guarantor: boolean; status: StepStates; say: Record<StepKey, string>; action: Partial<Record<StepKey, ReactNode>> }) {
+export function SetupSteps({ title, status, say, action, below, guarantor }: { title: string; guarantor: boolean; status: StepStates; say: Record<StepKey, string>; action: Partial<Record<StepKey, ReactNode>>; /** Rows under a step's words (MESITA-7752: the two capacities). */ below?: Partial<Record<StepKey, ReactNode>> }) {
   return (
     <PlainCard title={title}>
       {SETUP_STEPS.filter((s) => guarantor || s.key !== "guarantor").map(({ key, title: name }, i) => {
@@ -40,6 +41,7 @@ export function SetupSteps({ title, status, say, action, guarantor }: { title: s
                 {say[key]}
               </Text>
               {now && action[key] ? <View style={styles.act}>{action[key]}</View> : null}
+              {(now || done) && below?.[key] ? <View style={styles.below}>{below[key]}</View> : null}
             </View>
             {done ? <StatusBox status={{ label: "Done", tone: "green" }} /> : null}
           </FreeRow>
@@ -58,5 +60,6 @@ const styles = StyleSheet.create({
   circleLater: { borderWidth: 2, borderColor: colors.border },
   words: { flex: 1, minWidth: 0, gap: space.xs },
   act: { alignItems: "flex-start", paddingTop: space.sm },
+  below: { marginTop: space.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.paper },
   bold: { fontWeight: "700" },
 });

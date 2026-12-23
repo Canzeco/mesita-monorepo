@@ -7,7 +7,7 @@
 // their notice names, only says which one. Everyone else reads 404.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
+import { json, noStore } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { type DebtView, readDebt, startDebtCheckout } from "./commerce-debt.ts";
 import { TERMINATE_OFF, terminateOn } from "./commerce-terminate.ts";
@@ -74,8 +74,7 @@ export async function readGuarantorDebt(
       payment: p ? { status: p.status, total_cents: p.total_cents, available_on: p.available_on, paid_at: p.paid_at } : null,
     },
   });
-  res.headers.set("Cache-Control", "no-store");
-  return res;
+  return noStore(res);
 }
 
 /** Opens the Checkout that pays it, through the one start (startDebtCheckout). */

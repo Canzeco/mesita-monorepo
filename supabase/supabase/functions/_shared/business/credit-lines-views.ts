@@ -106,7 +106,7 @@ export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string,
 
 /** The lines of the place's open Commerce account (MESITA-7123), oldest first.
  *  MESITA-7712: of one kind, standard unless asked, so a page that shows the
- *  balance limit never lists a Special capacity row among its lines. */
+ *  balance limit never lists a Forward capacity row among its lines. */
 export async function readPlaceLines(admin: SupabaseClient, placeId: string, livemode: boolean, kind: CapacityKind = "standard"): Promise<CreditLineRow[]> {
   const { data, error } = await admin.from("place_credit_lines").select(`${CREDIT_LINE_COLUMNS}, ${OPEN_ACCOUNT}`)
     .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("kind", kind).order("signed_at", { ascending: true }).order("id", { ascending: true });

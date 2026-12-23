@@ -36,9 +36,8 @@ import { flagOn } from "../core/flags.ts";
 import { canManage, isLiveManager, type ManagerRow, type PlaceRole } from "../business/place-access.ts";
 import { type Manual, MANUAL_COLUMNS, PREMIER_CURRENCY, premierRankOf, readBoostPlace } from "./boost.ts";
 import { checkRefill, REFILL_PACK_CENTS, REFILL_PACK_DAYS, type RefillTier, SOLD_TIERS } from "./premier-purchase.ts";
-import { type RefillStripe, refillSeats } from "./refill-checkout.ts";
+import { envStripe, type RefillStripe, refillSeats } from "./refill-checkout.ts";
 import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/checkout-copy-read.ts";
 import { partnerDiscountCents } from "../partners/code.ts";
 import { readSavedCodeView } from "../partners/saved-code.ts";
@@ -95,7 +94,7 @@ export async function readPlacePremier(
   // ── The caller's own purchases here, settled first (flag on) ────────────
   let purchase: PurchaseState | undefined;
   if (plans && opts.user) {
-    const money = opts.money ?? envMoney();
+    const money = opts.money ?? envStripe();
     const mine = await settleOwnPurchases(admin, money.stripe, opts.user.id, placeId, money.livemode, opts.sessionId ?? null);
     if (!mine.ok) return json({ ok: false, error: mine.error }, 500);
     purchase = mine.purchase;
@@ -161,7 +160,7 @@ export async function readPlacePremier(
   }
   // The rule business-premier-start enforces: the owner (canManage).
   const mayBuy = canManage(role) && opts.user != null;
-  const busy = mayBuy && (await othersCheckoutOpen(admin, placeId, (opts.money ?? envMoney()).livemode, opts.user?.id ?? null));
+  const busy = mayBuy && (await othersCheckoutOpen(admin, placeId, (opts.money ?? envStripe()).livemode, opts.user?.id ?? null));
   const quoted = await quotePacks(admin, placeId, true, checks, mayBuy, busy);
   // The code's price is any code's: the discount is one percent for all.
   const packs = partners ? quoted.map((p) => ({ ...p, with_code_cents: p.price_cents - partnerDiscountCents(p.price_cents) })) : quoted;
@@ -190,9 +189,4 @@ function premierCatalog(pack: Record<RefillTier, number> = REFILL_PACK_CENTS): A
     price_cents: pack[tier],
     currency: PREMIER_CURRENCY,
   }));
-}
-
-function envMoney(): RefillStripe {
-  const key = boostStripeKey();
-  return { stripe: key ? stripeClient(key) : null, livemode: boostLivemode() };
 }

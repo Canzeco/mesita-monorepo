@@ -63,6 +63,11 @@ const ANSWER_KEY: Record<BidAnswer, string> = {
   no_answer: "bids.answer.noAnswer",
 };
 
+/** A place's name as the bid screens say it. */
+export function bidPlaceLabel(read: BidsRead, id: string | null | undefined, fallback: string): string {
+  return (id ? read.names[id]?.name : null) ?? read.places.find((p) => p.place_id === id)?.name ?? fallback;
+}
+
 /** THE PLACES OF A BID (MESITA-7662), one row each: the photo, the name over
  *  how far it is, and what the place said. */
 export function BidPlaceRows({ bid, read }: { bid: Bid; read: BidsRead }) {

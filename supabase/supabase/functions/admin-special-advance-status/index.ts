@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-special-advance-status
 //
-// MESITA-7718: pause, resume or close one Menu Advance
+// MESITA-7718: pause, resume or close one forward sale
 // (special_advance_set_status). Paused, it sells nothing and can resume.
 // Closed, it sells nothing again, ever; credit already sold stays the
 // guests'.

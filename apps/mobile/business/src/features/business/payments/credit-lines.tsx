@@ -37,7 +37,7 @@ function lineLabel(l: CreditLineView, t: BusinessT): string {
   return from > 0 ? t("credit.table.raise", { from: money(from, "USD"), to }) : to;
 }
 
-export function LinesTable({ lines, t, lng, special = false }: { lines: CreditLineView[]; t: BusinessT; lng: string; /** MESITA-7726: Special capacity's requests: their own title, no fee range. */ special?: boolean }) {
+export function LinesTable({ lines, t, lng, special = false }: { lines: CreditLineView[]; t: BusinessT; lng: string; /** MESITA-7726: Forward capacity's requests: their own title, no fee range. */ special?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const live = lines.filter((l) => l.state === "live").sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
   const history = lines.filter((l) => l.state === "rejected" || l.state === "withdrawn" || l.state === "ended").reverse();

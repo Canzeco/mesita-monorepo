@@ -81,7 +81,7 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: BusinessT, l
   const lands = typeof p.bonus_available_at === "string" ? p.bonus_available_at : null;
   const shares = place !== null && mesita !== null;
   // MESITA-7726: a Special row reads the same two server figures as "Your
-  // share" and "Mesita's share", and its credit as Menu Advance credit sold.
+  // share" and "Mesita's share", and its credit as Forward Sales credit sold.
   const special = p.voucher_kind === "special";
   const m = (c: number) => money(c, row.currency);
 

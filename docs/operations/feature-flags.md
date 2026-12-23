@@ -15,7 +15,7 @@ Because Mesita has only production, unfinished work ships dark behind a feature 
 
 ## The flags
 
-On in production (read 2026-12-18): `bill_realtime`, `guest_language`, `business_language` and `genesis_premier_plans`. The first three are left on by a migration in the repo; `genesis_premier_plans` was switched on outside a migration and was already on in the 2026-12-11 read that `20270131120000_partners_on.sql` quotes. Every other flag is off.
+On in production (read 2026-12-23): `bids`, `bill_realtime`, `guest_language`, `business_language` and `genesis_premier_plans`. The first four are left on by a migration in the repo; `genesis_premier_plans` was switched on outside a migration and was already on in the 2026-12-11 read that `20270131120000_partners_on.sql` quotes. Every other flag is off.
 
 | Flag | State | What it switches |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ On in production (read 2026-12-18): `bill_realtime`, `guest_language`, `business
 | `claim_calls_live` | off | A place claim phones the place for real instead of accepting the test code ([Verifications](../verifications/README.md)). |
 | `instagram_verification` | off | Verifying an Instagram handle by a DM. |
 | `store_purchases` | off (its gate is MESITA-7222: the store agreements, the two products, the store server keys and the sandbox purchases, all Pato's) | The phone app buys Add a place and Premier through Apple's and Google's own sheet: the receipt door and the two store notification doors ([Store rules](../mobile-app/store-rules.md)). Off, the phone sells them exactly as today. |
-| `special_vouchers` | off (its gate is Stripe, the tax advisor and the lawyer clearing them; the terms `special-2026-12` are a placeholder until then. The server is built, MESITA-7718; no screen shows it) | Special vouchers and Special capacity. A place's request for Special capacity (`business-credit-line-request` with `kind: "special"`) answers 404 `not_available` while it is off; staff's decide, grant and list doors do not read it ([Balance limit › Two capacities](../credit-lines/README.md#two-capacities)). With `money_config.collect_special_share` it is the gate that lists and sells Special vouchers; alone it opens Admin's four `admin-special-*` doors ([Special vouchers](../vouchers/special.md)). |
+| `special_vouchers` | off (its gate is Stripe, the tax advisor and the lawyer clearing them; the terms `special-2026-12` are a placeholder until then. The server is built, MESITA-7718; no screen shows it) | Special vouchers and Forward capacity. A place's request for Forward capacity (`business-credit-line-request` with `kind: "special"`) answers 404 `not_available` while it is off; staff's decide, grant and list doors do not read it ([Balance limit › Two capacities](../credit-lines/README.md#two-capacities)). With `money_config.collect_special_share` it is the gate that lists and sells Special vouchers; alone it opens Admin's four `admin-special-*` doors ([Special vouchers](../vouchers/special.md)). |
 
 Not a flag: `genesis_onboard`, and `premier_subscriptions` (deleted with the Premier subscription path, MESITA-7313). Payments shows the onboarding steps always; production may still store the key, and a stored key that is not a flag is ignored ([Onboarding: Payments](../business-app/onboarding-payments.md)).
 

@@ -20,6 +20,7 @@ import { ticketProgress } from "@/lib/ticket-progress";
 import { BIDS_KEY, bidBonus, bidCredited, bidWon, cancelBid, cancelRefusal, clockLabel, secondsLeftAt, wholePct, type Bid, type BidsRead, type BidStatus } from "../bids";
 import { cardDots } from "../method";
 import { useBids, useNow, useSavedCards } from "../use-bids";
+import { bidPlaceLabel } from "./bid-pieces";
 
 export type BidTicketDoors = {
   onBack: () => void;
@@ -184,9 +185,4 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
           : [{ what: t("tickets.look.bonusReady"), when: at(bid.bonus_available_at), state: landed ? ("done" as const) : ("next" as const) }]),
     ];
   }
-}
-
-/** A place's name as the bid screens say it. */
-function bidPlaceLabel(read: BidsRead, id: string | null | undefined, fallback: string): string {
-  return (id ? read.names[id]?.name : null) ?? read.places.find((p) => p.place_id === id)?.name ?? fallback;
 }

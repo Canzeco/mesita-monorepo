@@ -1,9 +1,9 @@
 "use client";
 
-// Approvals › All places › Grant balance limit: any amount in the place's own
+// Approvals › All places › Grant capacity: any amount in the place's own
 // currency, live at once, with a required note. The escape hatch for what the
 // catalog does not cover (admin-credit-line-grant). While the Special door is
-// on (MESITA-7725) it also grants Special capacity, which is how a pilot
+// on (MESITA-7725) it also grants Forward capacity, which is how a pilot
 // place gets its first: the Kind box says which, and the other never moves.
 // While nobody knows whether that door is on, nothing is granted.
 
@@ -34,11 +34,11 @@ export function GrantCard({ places, changed, special = false, specialUnknown = f
     setAsking(false);
     setAmount("");
     setNote("");
-    await changed(`Granted. ${place.place_name}'s ${kind === "special" ? "Special capacity" : "limit"} is ${money(r.limit_after_cents, place.currency)}.`);
+    await changed(`Granted. ${place.place_name}'s ${kind === "special" ? "Forward capacity" : "Prepaid capacity"} is ${money(r.limit_after_cents, place.currency)}.`);
   };
 
   return (
-    <SectionCard icon={<PlusCircleIcon aria-hidden />} title="Grant balance limit">
+    <SectionCard icon={<PlusCircleIcon aria-hidden />} title="Grant capacity">
       <div className={showKind ? "grid gap-ds-lg sm:grid-cols-4" : "grid gap-ds-lg sm:grid-cols-3"}>
         <SelectField label="Place" value={placeId} onChange={setPlaceId}>
           <option value="">Choose a place</option>
@@ -48,8 +48,8 @@ export function GrantCard({ places, changed, special = false, specialUnknown = f
         </SelectField>
         {showKind ? (
           <SelectField label="Kind" value={picked} onChange={(v) => setPicked(v === "special" ? "special" : "standard")}>
-            <option value="standard">Standard capacity</option>
-            <option value="special" disabled={!special}>{special ? "Special capacity" : "Special capacity (off now)"}</option>
+            <option value="standard">Prepaid capacity</option>
+            <option value="special" disabled={!special}>{special ? "Forward capacity" : "Forward capacity (off now)"}</option>
           </SelectField>
         ) : null}
         <TextField label={`Amount${place ? ` (${place.currency})` : ""}`} inputMode="decimal" value={amount} onChange={setAmount} placeholder="10,000" />
@@ -62,12 +62,12 @@ export function GrantCard({ places, changed, special = false, specialUnknown = f
       </div>
       <ConfirmDialog
         open={asking}
-        title={kind === "special" ? "Grant this Special capacity?" : "Grant this balance limit?"}
+        title={kind === "special" ? "Grant this Forward capacity?" : "Grant this Prepaid capacity?"}
         body={
           !place
             ? ""
             : kind === "special"
-            ? `${place.place_name}: ${money(cents, place.currency)} more Special capacity, live at once. The balance limit does not move.`
+            ? `${place.place_name}: ${money(cents, place.currency)} more Forward capacity, live at once. Prepaid capacity does not move.`
             : `${place.place_name}: ${money(cents, place.currency)} more, live at once. The limit goes from ${money(place.limit_cents, place.currency)} to ${money((place.limit_cents ?? 0) + cents, place.currency)}. It never changes the place's fee.`
         }
         confirmLabel="Grant"

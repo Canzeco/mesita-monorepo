@@ -22,7 +22,7 @@ type Rows = {
   linesError?: Err;
   /** Every approved line, ended or not, by place and livemode (MESITA-5865).
    *  Default: the live `lines` above, on PLACE. */
-  approved?: { place_id?: string; livemode: boolean; currency?: string; accepted?: boolean }[];
+  approved?: { place_id?: string; livemode: boolean; currency?: string; accepted?: boolean; kind?: string }[];
   approvedError?: Err;
   /** places.currency by place (MESITA-5895); default "MXN" for every place. */
   currencies?: Record<string, string | null>;
@@ -44,14 +44,16 @@ function fake(rows: Rows) {
             in: (_col: string, ids: string[]) => ({
               eq: (_c1: string, livemode: boolean) => ({
                 eq: (_c2: string, status: string) => ({
-                  // MESITA-6751: only lines the owner accepted.
-                  not: (col: string, op: string, value: unknown) => {
-                    if (col !== "accepted_at" || op !== "is" || value !== null) throw new Error("unexpected filter");
-                    seen.everLivemode.push(livemode);
-                    const all = (rows.approved ?? rows.lines ?? []).map((l) => ({ place_id: PLACE, currency: "mxn", accepted: true, ...l }));
-                    const data = all.filter((l) => status === "approved" && l.accepted && l.livemode === livemode && ids.includes(l.place_id));
-                    return Promise.resolve({ data: rows.approvedError ? null : data, error: rows.approvedError ?? null });
-                  },
+                  eq: (c3: string, kind: string) => ({
+                    // MESITA-6751: only lines the owner accepted.
+                    not: (col: string, op: string, value: unknown) => {
+                      if (c3 !== "kind" || col !== "accepted_at" || op !== "is" || value !== null) throw new Error("unexpected filter");
+                      seen.everLivemode.push(livemode);
+                      const all = (rows.approved ?? rows.lines ?? []).map((l) => ({ place_id: PLACE, currency: "mxn", accepted: true, kind: "standard", ...l }));
+                      const data = all.filter((l) => status === "approved" && l.kind === kind && l.accepted && l.livemode === livemode && ids.includes(l.place_id));
+                      return Promise.resolve({ data: rows.approvedError ? null : data, error: rows.approvedError ?? null });
+                    },
+                  }),
                 }),
               }),
             }),
@@ -283,6 +285,12 @@ Deno.test("everApprovedLineByPlace answers every place asked, in one read", asyn
   assertEquals(Object.fromEntries((await everApprovedLineByPlace(client, [], false)) ?? []), {});
   const failed = fake({ approvedError: { message: "boom" } });
   assertEquals(await everApprovedLineByPlace(failed.client, [PLACE], false), null);
+});
+
+// MESITA-7752: Forward capacity is optional in setup and never ends it.
+Deno.test("a live Forward capacity line alone does not finish setup", async () => {
+  const { client } = fake({ approved: [{ livemode: false, kind: "special" }] });
+  assertEquals(Object.fromEntries((await everApprovedLineByPlace(client, [PLACE], false)) ?? []), { [PLACE]: false });
 });
 
 // MESITA-5895: the gate reads the place's currency, as has_approved_line does.

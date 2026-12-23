@@ -4,15 +4,19 @@ Stops 7 to 10 of the owner's path, all on the place's Payments page: sign the Co
 
 ## The steps view
 
-Until the place is onboarded (it has held live capacity), Payments opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Payments](payments.md#account-sell-and-google)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held live Prepaid capacity), Payments opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Payments](payments.md#account-sell-and-google)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
 
 One card of three rows, each its circle, its name and one line (Pato, 2026-12-22, MESITA-7661; four rows until then):
 
 1. **Sign agreement**, always first: "Your place's contract with Mesita. You pick your currency in it." It names no amount: the agreement is the legal frame, without numbers (Pato, 2026-12-22, MESITA-7656). It may give a number as an example, never as the place's own figure. Every figure of the place, its capacity first, is asked for apart in step 3, so a capacity changes without signing again.
 2. **Connect Stripe**.
-3. **Request capacity**. Steps 2 and 3 open together, in either order. Before a request it holds **Request**. Once one is sent it has no button and reads "Mesita is reviewing your request. This page updates on its own."; approved and waiting for Stripe, "Mesita approved your capacity." If Mesita does not approve, it opens again with the reason. It is Done once the capacity is live. Mesita's approval is part of this step, not a row of its own.
+3. **Request capacity**. Steps 2 and 3 open together, in either order. It opens to two rows (Pato, 2026-12-23, MESITA-7752), the same row Account draws after setup (`payments/CreditLineRow.tsx`), each with its own request:
+   - **Prepaid capacity**, "How much credit your guests can hold at once.": required.
+   - **Forward capacity**, "How much Mesita can pay you ahead.": marked Optional, and there only while the [Special gate](../vouchers/special.md) is on.
 
-A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When the capacity goes live, Payments draws the Switches in place of this view.
+   A row not asked for has **Request**; asked for, "US$1,000 requested …, waiting for Mesita" with **Withdraw**; approved, its amount (it says so while it waits for Stripe), with **Request more** once live. Not approved, it shows Mesita's reason and Request again. The step is Done once Prepaid capacity is live. Forward capacity never blocks it and never makes it Done. Mesita's approval is part of this step, not a row of its own.
+
+A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When Prepaid capacity goes live, Payments draws the Switches in place of this view.
 
 **A fourth row, off today:** when the Commerce account terms in force ask for a guarantor, **Your guarantor signs** joins the card, with **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
 
@@ -37,15 +41,15 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 
 ## 9. Request capacity
 
-**Request** opens one dialog, titled **Request capacity** (`payments/CreditLineRequestDialog.tsx`, MESITA-7561): one card a size, US$1,000 or US$10,000 large with about how much that is in the place's currency under it, a size that opens later as a line below, then two rows, the rate (fixed the day the capacity goes live) and Mesita's fee, and one sentence, "Sending as … accepts the capacity terms", whose last words open the terms. One button sends and accepts them. The rules are in [Request a balance limit](../credit-lines/request-a-credit-line.md).
+**Request** opens one dialog, titled **Request Prepaid capacity** or **Request Forward capacity** (`payments/CreditLineRequestDialog.tsx`, MESITA-7561): one card a size, US$1,000 or US$10,000 large with about how much that is in the place's currency under it, a size that opens later as a line below, then two rows, the rate (fixed the day the capacity goes live) and Mesita's fee (not on Forward capacity), and one sentence, "Sending as … accepts the Prepaid capacity terms", whose last words open the terms. One button sends and accepts them. The rules are in [Request a balance limit](../credit-lines/request-a-credit-line.md).
 
 - **Function:** `business-credit-line-request`.
 - **Then Mesita decides**, on Admin › Approvals; the owner gets one email. The capacity is live once it is approved and Stripe takes payments, whichever comes last, with nothing more to press.
-- **Later**, the Capacity row on Account offers **Request more capacity**. The [balance bar](payments.md#the-balance-bar) heads both pages from then on.
+- **Later**, each row on Account offers **Request more**. The [balance bar](payments.md#the-balance-bar) heads both pages from then on.
 
 ## 10. Choose the vouchers
 
-Now Payments › Sell shows **What guests can buy** (`#prepaid-vouchers`): Small Voucher and Big Voucher are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place. **Small is already on and Big is off** (Pato, 2026-12-22, MESITA-7697): the server turns Small on the moment the first capacity goes live, so setup ends with something on sale and no large debt the owner did not choose ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
+Now Payments › Sell shows **What guests can buy** (`#prepaid-vouchers`): Small Voucher and Big Voucher are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place. **Small is already on and Big is off** (Pato, 2026-12-22, MESITA-7697): the server turns Small on the moment the first Prepaid capacity goes live, so setup ends with something on sale and no large debt the owner did not choose ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
 
 - **Function:** `business-payment-set` (one key a call), then `business-payments-get`.
 - **The owner does:** nothing to start selling Small; turns Big on when they want it, or Small off. A switch saves at once; Off asks first.

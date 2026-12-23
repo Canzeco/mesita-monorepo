@@ -37,7 +37,7 @@ export function CreditLineRequestDialog({
   currency: string;
   lines: readonly CreditLineView[];
   flow: UseCreditLines;
-  /** MESITA-7726: the request is for Special capacity: its own title, words
+  /** MESITA-7726: the request is for Forward capacity: its own title, words
    *  and terms, and no Mesita fee row (a Special sale has shares instead). */
   special?: boolean;
 }) {
@@ -154,7 +154,7 @@ export function CreditLineRequestDialog({
           {catalog.fx ? (
             option?.open ? (
               // The facts, one row each: the rate the cards were worked at, and Mesita's fee.
-              // Special capacity in US dollars has neither fact, so no box.
+              // Forward capacity in US dollars has neither fact, so no box.
               special && catalog.fx.source === "identity" ? null : <dl className="border-border divide-border divide-y rounded-xl border" data-credit-preview>
                 {catalog.fx.source === "identity" ? null : (
                   <div className="flex items-baseline justify-between gap-4 px-4 py-3">

@@ -22,7 +22,7 @@ import type { SpecialPayments } from "./special";
 // balance limit's is. Every number is the server's.
 
 const KNOWN = new Set(["not_owner", "not_pending", "kind_mismatch"]);
-const SUPPORT = "mailto:support@mesita.ai?subject=Special%20capacity";
+const SUPPORT = "mailto:support@mesita.ai?subject=Forward%20capacity";
 
 export function SpecialBox({
   placeId,
@@ -34,6 +34,8 @@ export function SpecialBox({
   onSign,
   t,
   lng,
+  canEdit,
+  setup = false,
 }: {
   placeId: string;
   special: SpecialPayments;
@@ -46,6 +48,10 @@ export function SpecialBox({
   onSign: () => void;
   t: BusinessT;
   lng: string;
+  canEdit: boolean;
+  /** MESITA-7752: the second row of setup's third step: marked optional, its
+   *  Request the quiet one, and no table of requests. */
+  setup?: boolean;
 }) {
   const [withdrawing, setWithdrawing] = useState(false);
   const cap = special.capacity;
@@ -58,6 +64,7 @@ export function SpecialBox({
     lines,
     catalog: special.catalog,
     currency,
+    canEdit,
     agreementSigned,
     formatDay: (iso) => fullDay(iso, lng),
     t,
@@ -90,13 +97,13 @@ export function SpecialBox({
   return (
     <>
       <AccountRow
-        label={t("commerce.label.specialCapacity")}
+        label={setup ? `${t("commerce.label.specialCapacity")} · ${t("commerce.label.optional")}` : t("commerce.label.specialCapacity")}
         status={rowCase.state}
         actions={
           rowCase.action === "request" ? (
-            <Pill primary label={t("commerce.label.request")} disabled={withdrawing} onPress={request} />
+            <Pill primary={!setup} label={t("commerce.label.request")} disabled={withdrawing} onPress={request} />
           ) : rowCase.action === "request_more" ? (
-            <Pill label={t("commerce.label.requestMoreSpecialCapacity")} disabled={withdrawing} onPress={request} />
+            <Pill label={t("credit.bar.requestMore")} disabled={withdrawing} onPress={request} />
           ) : rowCase.action === "withdraw" ? (
             <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} disabled={withdrawing} onPress={askWithdraw} />
           ) : null
@@ -115,7 +122,7 @@ export function SpecialBox({
             {rowCase.line}
           </Text>
         ) : null}
-        {rowCase.link ? (
+        {rowCase.link && !(setup && rowCase.link.to === "agreement") ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => (rowCase.link?.to === "agreement" ? onSign() : void Linking.openURL(SUPPORT))}>
             <Text role="small" style={styles.link}>
               {rowCase.link.label}
@@ -141,7 +148,7 @@ export function SpecialBox({
         ) : null}
       </AccountRow>
 
-      <LinesTable lines={lines} t={t} lng={lng} special />
+      {setup ? null : <LinesTable lines={lines} t={t} lng={lng} special />}
     </>
   );
 }

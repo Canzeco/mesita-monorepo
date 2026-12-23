@@ -32,7 +32,7 @@ export function CreditDecisionNotice({
 }: {
   placeId: string;
   decision: CreditDecision;
-  /** MESITA-7726: the decision is on a Special capacity request
+  /** MESITA-7726: the decision is on a Forward capacity request
    *  (business-payments-get's `special.decision`). It says so, and it is
    *  marked read with its own kind; the menu's dot is the balance limit's. */
   special?: boolean;
