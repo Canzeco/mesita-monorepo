@@ -134,11 +134,3 @@ export type CapacityKind = "standard" | "special";
  *  `outstanding_cents` is the credit linked to Special lines plus the face
  *  still open on advances; for `standard`, place_standard_outstanding. */
 export type CapacityInfo = { kind: CapacityKind; limit_cents: number; outstanding_cents: number; available_cents: number };
-
-/** Both capacities of a place, reviewed apart; null where a place has none. */
-export type CapacityByKind = Record<CapacityKind, CapacityInfo | null>;
-
-/** A row of Activity (the guest's, the place's or Admin's) with its voucher
- *  kind beside whatever the row already carries. `kind` values a client
- *  already validates are never widened; the voucher kind is its own field. */
-export type ActivityRowKind = { voucher_kind: "standard" | "special" | "bid" };

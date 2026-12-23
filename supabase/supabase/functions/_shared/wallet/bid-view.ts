@@ -144,12 +144,6 @@ export async function bidPlaceLinks(admin: SupabaseClient, bidIds: string[]): Pr
   }
 }
 
-export async function bidPlaceIds(admin: SupabaseClient, bidIds: string[]): Promise<Map<string, string[]>> {
-  const out = new Map<string, string[]>();
-  for (const [bid, links] of await bidPlaceLinks(admin, bidIds)) out.set(bid, links.map((l) => l.place_id));
-  return out;
-}
-
 /** A place on the guest's bid as their screen reads it (MESITA-7662):
  *  `waiting` while the bid is live and the place has not answered,
  *  `no_answer` once the bid is over and it never did. Pure. */

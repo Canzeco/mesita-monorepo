@@ -207,11 +207,6 @@ export function pricedAs(key: MoneyVoucherKey): StandardVoucherKey {
   return voucherKindOf(key) === "special" ? SPECIAL_PRICE_OF[key as SpecialVoucherKey] : key as StandardVoucherKey;
 }
 
-/** The size the guest sees for any voucher key: Small, Medium or Big. Pure. */
-export function voucherSizeOf(key: MoneyVoucherKey): VoucherSize {
-  return VOUCHER_SIZES[pricedAs(key)].size;
-}
-
 /** A price per Standard voucher, per currency (lower case), in centavos. A
  *  Special voucher has no price of its own: it reads its size's
  *  (voucherPriceCents). */

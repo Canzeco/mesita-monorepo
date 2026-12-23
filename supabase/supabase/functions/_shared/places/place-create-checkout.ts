@@ -11,7 +11,7 @@ import { json } from "../core/http.ts";
 import type { OpenRequest, UserRequest } from "../core/request.ts";
 import { callerLimitRefusal, callerLimitSubject } from "../core/limits.ts";
 import { flagOn } from "../core/flags.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { boostLivemode, boostStripeKey, isAllowedReturnUrl, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/checkout-copy-read.ts";
@@ -35,7 +35,8 @@ import {
   supabasePlaceCreateDb,
   supabasePlaceDeps,
 } from "./place-create-payment.ts";
-import { PLACE_CREATE_CURRENCY, placeCreateOptions, type PlaceCreateDb, type PlanTier } from "./place-create-row.ts";
+import { parseGooglePlaceId } from "./place-id.ts";
+import { parsePlan, PLACE_CREATE_CURRENCY, placeCreateOptions, type PlaceCreateDb, type PlanTier } from "./place-create-row.ts";
 
 /** The start's switches at one door (MESITA-6478). The consumer door obeys
  *  "guests may add places" (create_on_open); Business › Add and claim never
@@ -44,6 +45,22 @@ import { PLACE_CREATE_CURRENCY, placeCreateOptions, type PlaceCreateDb, type Pla
  *  is the same at both doors. Pure. */
 export function addDoorConfig(door: AddDoor, config: StartDeps["config"]): StartDeps["config"] {
   return door === "business" ? { ...config, createOnOpen: true } : config;
+}
+
+/** What both guest starts read from their body, signed in or not; anything
+ *  they cannot use is the 400 `invalid` they answer. */
+export function parsePlaceCreateStart(
+  body: Record<string, unknown>,
+): { ok: true; start: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier } } | { ok: false; response: Response } {
+  const invalid = (error: string) => ({ ok: false as const, response: json({ ok: false, code: "invalid", error }, 400) });
+  const googlePlaceId = parseGooglePlaceId(body.google_place_id);
+  const returnUrl = typeof body.return_url === "string" ? body.return_url : "";
+  const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 300) : null;
+  if (!googlePlaceId) return invalid("google_place_id is required");
+  if (!isAllowedReturnUrl(returnUrl)) return invalid("return_url is not a Mesita address");
+  const plan = parsePlan(body.plan);
+  if (plan === null) return invalid("plan must be 0");
+  return { ok: true, start: { googlePlaceId, name, returnUrl, plan } };
 }
 
 /** The paid add's answer; `headers` are the request's (the caller's address). */
