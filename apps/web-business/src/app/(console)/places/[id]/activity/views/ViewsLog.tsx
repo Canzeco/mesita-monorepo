@@ -34,7 +34,15 @@ import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { customerHref, customerListHref, when, type CustomerRow } from "@/lib/monitor";
 import { customerColumns } from "@/lib/monitor-columns";
 import { useCapabilities } from "@/lib/place-tab";
-import { FilterBanner, GuestName, knownTotal, MonitorCard, MonitorEmpty, TableFoot, TableHead } from "@/components/place-manage/MonitorList";
+import {
+  FilterBanner,
+  knownTotal,
+  MonitorCard,
+  MonitorEmpty,
+  TableFoot,
+  TableHead,
+} from "@/components/place-manage/MonitorFrame";
+import { GuestName } from "@/components/place-manage/GuestCell";
 import { MonitorTable } from "@/components/place-manage/MonitorTable";
 import type { Column } from "@/lib/monitor-columns";
 import { Line, RowModal, useOpenRow } from "@/components/place-manage/RowModal";

@@ -5,7 +5,7 @@ import { placeTabHref } from "@/lib/routes";
 import { customerParam, monitorPageHref, uuidParam } from "@/lib/monitor";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { MonitorAnalytics } from "@/components/place-manage/MonitorAnalytics";
-import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorList";
+import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorFrame";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { VisitRows } from "@/components/place-manage/VisitRows";
 import { LiveRefresh } from "@/lib/realtime/live-page";

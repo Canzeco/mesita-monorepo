@@ -18,7 +18,8 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { TicketList, TicketListWait } from "../components/ticket-list";
-import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket, type WalletLine } from "../hub";
+import { type GiftLine, giftTickets, voucherTickets, type WalletLine } from "../wallet-lines";
+import { listTicketsPage, paymentTickets, type Ticket, visitsWithPayments } from "../hub";
 import { refundTickets, type Refund } from "../refund";
 import { bidTicketRows, giftTicketRows, inOrder, refundTicketRows, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
 import i18n from "@/lib/i18n/config";

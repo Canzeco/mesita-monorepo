@@ -2,7 +2,7 @@ import { getPlaceViews, listPlaceViewsLog } from "@/lib/api/views";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { customerParam, monitorPageHref } from "@/lib/monitor";
-import { MonitorError } from "@/components/place-manage/MonitorList";
+import { MonitorError } from "@/components/place-manage/MonitorFrame";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ViewsLog, ViewsSummaryMissing } from "./ViewsLog";
 import { EngagementCharts, EngagementNumbers } from "./ViewsAnalytics";

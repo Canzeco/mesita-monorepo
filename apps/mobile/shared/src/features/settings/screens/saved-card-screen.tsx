@@ -10,7 +10,7 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
-import { listCards, removeCard } from "../hub";
+import { listCards, removeCard } from "../cards";
 import { useT } from "@/lib/i18n/useT";
 
 /** One saved card. Removing it detaches it. A card a pledge uses stays. */

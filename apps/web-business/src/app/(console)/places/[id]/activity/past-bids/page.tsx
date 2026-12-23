@@ -3,7 +3,7 @@ import { getBids } from "@/lib/api/bids";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { flagOn, getIdentityCached, requireTab } from "@/lib/identity";
 import { placeTabHref } from "@/lib/routes";
-import { MonitorError } from "@/components/place-manage/MonitorList";
+import { MonitorError } from "@/components/place-manage/MonitorFrame";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { PastBidsPanel } from "./PastBidsPanel";

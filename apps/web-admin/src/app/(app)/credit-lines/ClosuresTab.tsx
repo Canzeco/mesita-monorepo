@@ -13,7 +13,7 @@ import { ObjectTable, type ObjectColumn } from "@/components/ObjectTable";
 import { PlaceName } from "@/components/PlaceName";
 import { formatShortDate, money } from "@/lib/format";
 import { closePlace, dismissClosedReports, listClosures, type Closures, type PlaceToCheck } from "./actions";
-import { CLOSE_DOES, closeNoteRefusal, closeOwesText } from "./PlaceActions";
+import { CLOSE_DOES, closeNoteRefusal, closeOwesText } from "./ClosePlace";
 
 /** Why a place is on the list: "2 guest reports since Dec 4, 2026 · Google: closed for good". */
 function whyText(p: PlaceToCheck): string {

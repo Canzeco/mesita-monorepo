@@ -21,7 +21,15 @@ import { listCustomers } from "@/lib/api/monitor";
 import { customerLabel, customerListHref, money, when, type CustomerRow, type CustomersPage } from "@/lib/monitor";
 import { customerColumns } from "@/lib/monitor-columns";
 import { MonitorTable } from "./MonitorTable";
-import { FilterBanner, GuestName, knownTotal, MonitorEmpty, monitorErrorText, TableFoot, TableHead } from "./MonitorList";
+import {
+  FilterBanner,
+  knownTotal,
+  MonitorEmpty,
+  monitorErrorText,
+  TableFoot,
+  TableHead,
+} from "./MonitorFrame";
+import { GuestName } from "./GuestCell";
 import { GuestAvatar } from "./GuestAvatar";
 import { attempt } from "@/lib/attempt";
 import { placeTabHref } from "@/lib/routes";

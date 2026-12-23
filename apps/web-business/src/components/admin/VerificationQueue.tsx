@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { decideVerification, type PendingRequest } from "@/lib/api/verifications";
 import { TagBox } from "@/components/place-manage/VoucherBadge";
-import { MonitorEmpty } from "@/components/place-manage/MonitorList";
+import { MonitorEmpty } from "@/components/place-manage/MonitorFrame";
 import { Button } from "@/components/ui/config";
 import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { day } from "@/lib/format";
