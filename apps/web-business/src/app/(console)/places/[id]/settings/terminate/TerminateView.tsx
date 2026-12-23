@@ -1,10 +1,10 @@
-// Ending the account, a page Commerce › Account links to (MESITA-7230, Pato 2026-12-17: "in the case you want to
+// Ending the account, the page Settings › Place links to (MESITA-7230, MESITA-7751, Pato 2026-12-17: "in the case you want to
 // terminate the commerce account, like the page to make all the refunds"): how
 // ending it works, in the steps' own card, with what guests hold today, and
 // the button. The button shows only when the server lets this person end the
 // account (`can_terminate`: the flag on, the owner's seat, an account that
 // signed); otherwise one line says why there is none. Once it ends, every
-// Commerce address draws ./CommerceEnded, where the place pays what it owes.
+// Payments address draws CommerceEnded, where the place pays what it owes.
 
 import { InfoIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";

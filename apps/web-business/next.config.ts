@@ -40,6 +40,8 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
   // Settings is Team · Place (MESITA-7660): alone, and Team's old address, open Team.
   { source: "/places/:id/settings", destination: "/places/:id/settings/team" },
   { source: "/places/:id/team", destination: "/places/:id/settings/team" },
+  // Ending the account moved from Payments to Settings (MESITA-7751).
+  { source: "/places/:id/payments/terminate", destination: "/places/:id/settings/terminate" },
   // All products and its older names are gone (MESITA-7236). Payments is a
   // page again (MESITA-3296).
   { source: "/places/:id/all", destination: "/places/:id/profile" },

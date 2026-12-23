@@ -1,6 +1,6 @@
 "use client";
 
-// Commerce › Terminate's button (MESITA-7124, MESITA-7230): the owner ends the place's Commerce
+// Settings › Place › Terminate's button (MESITA-7124, MESITA-7230, MESITA-7751): the owner ends the place's Commerce
 // account for good. Three steps in one dialog: what it does, what the
 // restaurant will owe (read from the server when the dialog opens, and the
 // amount the server checks again), a typed word. Shown only when the server

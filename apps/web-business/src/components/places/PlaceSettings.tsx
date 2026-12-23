@@ -12,7 +12,7 @@ import { type OwnedPlace, removePlace, transferPlace } from "@/lib/api/my-places
 import { attempt } from "@/lib/attempt";
 import { day, money, when } from "@/lib/monitor-format";
 import { LeavePlace } from "@/components/team/LeavePlace";
-import { PLACES, commerceHref, placeTabHref } from "@/lib/routes";
+import { PLACES, commerceHref, placeTabHref, terminateHref } from "@/lib/routes";
 import { forgetShellPlace } from "@/lib/shell-place";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -24,16 +24,17 @@ const ROW = cn("flex flex-wrap items-center gap-x-6 gap-y-3", ROW_PAD);
 /** Settings › Place (MESITA-7660, Pato 2026-12-22; these sat on each row of
  *  Places before): every life-cycle action of the place, its owner's, one row
  *  each with one line saying what it does (MESITA-7696): Transfer, its
- *  Commerce account, Remove. The Commerce row says the account's state and
- *  leads to Commerce › Account, where ending it lives; a place with no
- *  account has no such row. Remove says that account must end first. Transfer (MESITA-7469, MESITA-7477) offers the place to another
+ *  Commerce account, Terminate account, Remove. The Commerce row says the
+ *  account's state and leads to Payments › Account; Terminate opens the page
+ *  that ends it (MESITA-7751, Pato 2026-12-23), and leaves once it ended. A
+ *  place with no account has neither row. Remove says that account must end first. Transfer (MESITA-7469, MESITA-7477) offers the place to another
  *  person by email, who can accept from 24 hours later, for 30 days, and
  *  nothing changes until they do; a place whose guests hold credit cannot be
  *  offered, and its dialog says so and leads to Remove. Remove (MESITA-7447)
  *  takes it off Mesita; while its guests hold credit it is Closing until they
  *  spend it. The server decides every rule; this only draws and asks.
  *  `canEnd` is the `commerce_terminate` switch (MESITA-7699): on, the Closing
- *  line says where the account ends and links there; off, it says support. */
+ *  line says where the account ends; off, it says support. */
 export function PlaceSettings({ place, commerce = null, canEnd = false }: { place: OwnedPlace; commerce?: "selling" | "notSelling" | "ended" | null; canEnd?: boolean }) {
   const t = useT();
   const router = useRouter();
@@ -134,6 +135,17 @@ export function PlaceSettings({ place, commerce = null, canEnd = false }: { plac
               </Link>
             </li>
           ) : null}
+          {commerce && commerce !== "ended" ? (
+            <li className={ROW}>
+              <div className="min-w-0 flex-[1_1_16rem]">
+                <p className="text-ds-headline font-semibold">{t("owner.terminateAccount")}</p>
+                <p className="text-ds-muted">{t("owner.terminateAbout")}</p>
+              </div>
+              <Link href={terminateHref(place.place_id)} className={cn(ROW_PILL, "text-destructive")}>
+                {t("commerce.confirm")}
+              </Link>
+            </li>
+          ) : null}
           <li className={ROW}>
             <div className="min-w-0 flex-[1_1_16rem]">
               <p className="flex flex-wrap items-center gap-2 text-ds-headline font-semibold">
@@ -142,17 +154,7 @@ export function PlaceSettings({ place, commerce = null, canEnd = false }: { plac
               </p>
               <p className="text-ds-muted">{t(commerce ? "owner.removeAboutCommerce" : "owner.removeAbout")}</p>
               {closing ? (
-                <p className="mt-1">
-                  {closingLine(t, closing, canEnd)}
-                  {closing.commerce === "open" && canEnd ? (
-                    <>
-                      {" "}
-                      <Link href={commerceHref(place.place_id, "terminate")} className="text-foreground font-medium underline underline-offset-2">
-                        {t("owner.label.endCommerce")}
-                      </Link>
-                    </>
-                  ) : null}
-                </p>
+                <p className="mt-1">{closingLine(t, closing, canEnd)}</p>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
