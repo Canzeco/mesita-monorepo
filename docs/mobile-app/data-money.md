@@ -14,6 +14,8 @@ Amounts are integer cents end to end. They are printed by the shared `moneyLabel
 
 The server stores only "pay by card". Which saved card is the default is this phone's last pick (`features/pay/last-card.ts`), else the card in use, else the first unexpired one (`cardExpired` in `lib/card.ts`). Payment methods lights that card, and Buy and the Prepay offer on an open bill charge it. A pick is remembered only once the server takes the method, and it re-reads the Buy and Prepay cards.
 
+**The server side.** `consumer-card-add` creates a Stripe SetupIntent on the guest's own Stripe customer and answers its client secret, so the app saves the card in Stripe's sheet and nothing is charged; a fourth card is refused (409 `too_many`). `consumer-card-remove` detaches one of the caller's own cards and answers ok when it is already gone. `consumer-pay-method-set` stores the one way to pay: `card`, `apple_pay` or `google_pay`. Cards live in the Stripe mode of `PAYMENTS_STRIPE_MODE`, the one a bill reads.
+
 ## Paying a bill
 
 - **Prepay in the bill box.** A Prepay that gets no answer, a 5xx, an unreadable answer or `in_progress` is sent again under the same request id, up to 3 times (`buyUntilAnswered` in `features/pay/bill-offer.ts`). It never reads "card declined". Only a refusal that closes the purchase starts a new request id. When the card says "succeeded", the box reads the purchase and ends only on paid, failed or expired; `endPrepay` ends a Prepay once, so the poll and that read cannot both end it. The box stays on screen while a Prepay is processing.

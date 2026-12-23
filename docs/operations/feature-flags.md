@@ -15,7 +15,7 @@ Because Mesita has only production, unfinished work ships dark behind a feature 
 
 ## The flags
 
-On in production (read 2026-12-18): `bill_realtime`, `guest_language`, `business_language` and `genesis_premier_plans`. The first three are left on by a migration in the repo; `genesis_premier_plans` was switched on outside a migration and was already on in the 2026-12-11 read that `20270131120000_partners_on.sql` quotes. Every other flag is off.
+On in production (read 2026-12-23): `bids`, `bill_realtime`, `guest_language`, `business_language` and `genesis_premier_plans`. The first four are left on by a migration in the repo; `genesis_premier_plans` was switched on outside a migration and was already on in the 2026-12-11 read that `20270131120000_partners_on.sql` quotes. Every other flag is off.
 
 | Flag | State | What it switches |
 | --- | --- | --- |
