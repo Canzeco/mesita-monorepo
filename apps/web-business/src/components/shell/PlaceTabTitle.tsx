@@ -35,12 +35,12 @@ export function PlaceTabTitle({ placeId, owner, onboarded }: { placeId: string; 
       subPages={subPages}
       right={
         // The slots a page portals its controls into (HeaderActions,
-        // MESITA-4555): the period first (Activity's, pink), then its
+        // MESITA-4555): the period first (Activity's), then its
         // buttons. No controls, no row: an empty slot leaves no gap under the
         // title on a phone, where they wrap below it (MESITA-6550).
         <div className="flex flex-wrap items-center gap-ds-sm [&:not(:has(>*>*))]:hidden">
-          <div id={PERIOD_SLOT_ID} className="flex shrink-0 empty:hidden" />
-          <div id={HEADER_ACTIONS_ID} className="flex flex-wrap items-center gap-ds-sm empty:hidden" />
+          <div id={PERIOD_SLOT_ID} className="flex shrink-0 empty:hidden max-sm:flex-auto" />
+          <div id={HEADER_ACTIONS_ID} className="flex flex-wrap items-center gap-ds-sm empty:hidden max-sm:flex-auto" />
         </div>
       }
     />

@@ -1,12 +1,11 @@
 import { requireOptionalNativeModule } from "expo";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { Icon } from "@/components/icon";
-import { usePalette } from "@/components/palette";
 import { Text } from "@/components/text";
-import { radius, space } from "@/theme";
+import { space } from "@/theme";
 
+import { HeadButton } from "../components/head-button";
 import type { MonitorFilter } from "./api";
 import { exportCsv, exportFileName, type ExportKind } from "./export";
 
@@ -53,7 +52,6 @@ export function ExportButton({
 
 /** The button itself: `build` reads the rows and answers the file's text. */
 export function ExportFile({ name, build }: { name: string; build: () => Promise<string> }) {
-  const palette = usePalette();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!CAN_SHARE) return null;
@@ -72,18 +70,7 @@ export function ExportFile({ name, build }: { name: string; build: () => Promise
 
   return (
     <View style={styles.col}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={busy ? "Exporting" : "Export"}
-        accessibilityState={{ busy, disabled: busy }}
-        disabled={busy}
-        hitSlop={4}
-        onPress={() => void run()}
-        style={({ pressed }) => [styles.button, { borderColor: palette.border, backgroundColor: palette.paper }, (pressed || busy) && styles.dim]}
-      >
-        <Icon name="download" size={16} color={palette.ink} />
-        <Text role="label">{busy ? "Exporting…" : "Export"}</Text>
-      </Pressable>
+      <HeadButton icon="download" label={busy ? "Exporting…" : "Export"} spoken={busy ? "Exporting" : "Export"} busy={busy} onPress={() => void run()} />
       {error ? (
         <Text role="caption" tone="danger" accessibilityRole="alert">
           {error}
@@ -94,17 +81,5 @@ export function ExportFile({ name, build }: { name: string; build: () => Promise
 }
 
 const styles = StyleSheet.create({
-  col: { alignItems: "flex-start", gap: space.xs },
-  // A secondary action in the row under the page's title (MESITA-6551, the
-  // web at phone width): outlined, white on the wine band, 44 pt tall.
-  button: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 44,
-    paddingHorizontal: 20,
-    borderRadius: radius.full,
-    borderWidth: 1,
-  },
-  dim: { opacity: 0.5 },
+  col: { flexGrow: 1, gap: space.xs },
 });

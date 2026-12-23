@@ -6,29 +6,31 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
+import { headStyles } from "./head-button";
+
 /** One select drawn as a pill (the web's PillSelect, MESITA-6782): the page
  *  reviews' order is white, and Activity's period, in the page's header, is
- *  `tint`: the system's pink with dark words, as wide as its word. Its
- *  choices open in a sheet from the bottom. */
+ *  `head`: the shape and grey of the header's buttons (MESITA-7763), with a
+ *  calendar before its word. Its choices open in a sheet from the bottom. */
 export function SelectPill<T extends string>({
   label,
   value,
   options,
   onPick,
-  tint = false,
+  head = false,
   style,
 }: {
   label: string;
   value: T;
   options: readonly (readonly [T, string])[];
   onPick: (value: T) => void;
-  tint?: boolean;
+  head?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const shown = options.find(([k]) => k === value)?.[1] ?? "";
-  const ink = tint ? colors.onPeriodPill : colors.ink;
+  const ink = head ? colors.onInk : colors.ink;
   return (
     <>
       <Pressable
@@ -36,9 +38,10 @@ export function SelectPill<T extends string>({
         accessibilityLabel={`${label}: ${shown}`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.pill, tint ? styles.tint : styles.light, style, pressed && pressedStyle]}
+        style={({ pressed }) => [head ? [headStyles.control, headStyles.share] : styles.pill, style, pressed && pressedStyle]}
       >
-        <Text role="label" numberOfLines={1} style={[tint ? styles.hug : styles.word, { color: ink }]}>
+        {head ? <Icon name="calendar" size={18} color={ink} /> : null}
+        <Text role="label" numberOfLines={1} style={[head ? headStyles.word : styles.word, { color: ink }]}>
           {shown}
         </Text>
         <Icon name="chevron-down" size={16} color={ink} strokeWidth={2.5} />
@@ -80,11 +83,8 @@ export function SelectPill<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  pill: { height: 48, flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: 20, paddingRight: space.lg, borderRadius: radius.full, borderWidth: 1 },
-  tint: { height: 44, backgroundColor: colors.periodPill, borderColor: colors.periodPill },
-  light: { backgroundColor: colors.paper, borderColor: colors.border },
+  pill: { height: 48, flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: 20, paddingRight: space.lg, borderRadius: radius.full, borderWidth: 1, backgroundColor: colors.paper, borderColor: colors.border },
   word: { flex: 1, minWidth: 0 },
-  hug: { flexShrink: 1 },
   scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.menuScrim },
   sheet: { maxHeight: "80%", paddingTop: 20, borderTopLeftRadius: radius["2xl"], borderTopRightRadius: radius["2xl"], backgroundColor: colors.paper },
   title: { paddingHorizontal: 20, paddingBottom: space.sm },

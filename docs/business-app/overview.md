@@ -8,7 +8,7 @@ The phone app has a Business side that is a functional twin of this console: the
 
 ## The menu
 
-The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the rows; it draws them with `Selectors.tsx` and `RailRow.tsx`; the phone's top bar is `PhoneTop.tsx`) is the only navigation between pages; Profile adds a row of pills under its header for its sections, Activity a row of tabs (MESITA-7634) with the period picker at its end. From the top:
+The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the rows; it draws them with `Selectors.tsx` and `RailRow.tsx`; the phone's top bar is `PhoneTop.tsx`) is the only navigation between pages; a page's sub-pages are one bar inside its header ([The page header](page-header.md)). From the top:
 
 - **Mesita**, the word as the guest app draws it, with no Beta tag.
 - **One box, the place,** names the open place by its photo and its name. It opens the Places page (`/places`, [Places](finding-and-adding-a-place.md#places)). It drops no list, and wears a dot while someone offers you a place (`offered` from `business-identity-get`). With no place it reads **Add your first place**, over "Its pages show here once you add it."; **Choose a place** where you run places elsewhere.

@@ -768,20 +768,18 @@ body{padding:0}
 .ph h1{margin:0;font-size:28px;line-height:34px;font-weight:700}
 .ph p{flex-basis:100%;margin:calc(var(--space-md) - var(--space-xl)) 0 0;min-height:20px;font-size:15px;line-height:20px;color:var(--on-dark-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ph .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm)}
-.ph .pill{height:44px;display:inline-flex;align-items:center;gap:var(--space-sm);padding:0 var(--space-xl);border:0;border-radius:var(--radius-full);font:inherit;font-size:15px;line-height:20px;font-weight:600;cursor:pointer}
-.ph .period{background:var(--tint);color:var(--on-tint)}
-.ph .quiet{background:var(--fill);color:var(--ink)}
-.bar{flex-basis:100%;max-width:77rem;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:var(--space-xs);padding:var(--space-xs);border-radius:var(--radius-lg);background:rgba(255,255,255,.12);overflow-x:auto;scrollbar-width:none}
+.ph .ctl button{height:44px;display:inline-flex;align-items:center;gap:var(--space-sm);padding:0 var(--space-lg);border:0;border-radius:var(--radius-md);background:rgba(255,255,255,.12);color:var(--on-dark);font:inherit;font-size:15px;line-height:20px;font-weight:600;cursor:pointer}
+.bar{flex-basis:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:var(--space-xs);padding:var(--space-xs);border-radius:var(--radius-lg);background:rgba(255,255,255,.12);overflow-x:auto;scrollbar-width:none}
 .bar a{height:44px;display:flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-lg);border-radius:var(--radius-md);color:var(--on-dark);text-decoration:none;white-space:nowrap;font-size:15px;line-height:20px;font-weight:600}
 .bar a[aria-current]{background:var(--paper);color:var(--ink);box-shadow:var(--shadow-segment)}
 .ph :focus-visible{outline-color:var(--on-dark)}
-""", f"""<header class="ph"><div><h1>Activity</h1></div><div class="ctl"><button class="pill period">Last 30 days {icon('chevron-down', 16, 2.5)}</button><button class="pill quiet">{icon('download', 18, 2)} Export</button></div><nav class="bar" aria-label="Activity"><a href="#" aria-current="page">Customers</a><a href="#">Engagement</a><a href="#">Reservations</a><a href="#">Visits</a><a href="#">Vouchers</a><a href="#">Gifts</a><a href="#">Payouts</a></nav><p>Guests who liked, visited or bought here.</p></header>""", """
+""", f"""<header class="ph"><div><h1>Activity</h1></div><div class="ctl"><button>{icon('calendar', 18, 2)} Last 30 days {icon('chevron-down', 16, 2.5)}</button><button>{icon('download', 18, 2)} Export</button></div><nav class="bar" aria-label="Activity"><a href="#" aria-current="page">Customers</a><a href="#">Engagement</a><a href="#">Reservations</a><a href="#">Visits</a><a href="#">Vouchers</a><a href="#">Gifts</a><a href="#">Payouts</a></nav><p>Guests who liked, visited or bought here.</p></header>""", """
 Every Mesita Business page's header, web and phone: a dark band with the page's name, its controls, its sub-pages in one bar inside it, and one line.
 
 - The band is `ink` on the web (the wine on the phone). The name is 28px bold; the line 15px in `on-dark-muted`.
-- Controls sit on the right, 44px capsules; under the name on a narrow screen. A control that changes what the page shows (Activity's period) is `tint` with `on-tint` words; the rest are `fill` with `ink` words.
+- Controls sit on the right, shaped like the bar under them: 44px tall, `radius-md`, white at 12% with `on-dark` words, an 18px icon before the word. Never a capsule, never pink. A control that changes what the page shows (Activity's period) wears a calendar and ends in a chevron. On a phone they share one full-width row under the name.
 - Sub-pages are one bar under the name: a `radius-lg` track of white at 12%, 4px inside, each sub-page a link 44px tall, 15px semibold, white. The open one is a `paper` chip, `radius-md`, `ink` words, `shadow-segment`, marked `aria-current`.
-- The sub-pages share the bar in equal parts, each at most 176px wide. When they do not fit the bar scrolls sideways with the open one in view and the hidden edge fading: never a second row, never smaller words.
+- The sub-pages share the bar in equal parts. Five or more run the band's full width, so the bar and the controls end on one line; fewer are at most 176px wide each. When they do not fit the bar scrolls sideways with the open one in view and the hidden edge fading: never a second row, never smaller words.
 - A sub-page that is locked wears a 14px padlock after its word.
 - The line is last, 12px under the bar, and is the open sub-page's own: one sentence on what that sub-page shows, changing with the selection. It is always one row, cut with an ellipsis when it does not fit, so the band is as tall on every sub-page.
 - A page with no sub-pages has the same band without the bar, its line 4px under the name. No underline tabs and no grey segmented row under the band.
@@ -1133,7 +1131,7 @@ The structure and behaviour of each component come from the guest app (`apps/mob
 2. **One pink thing per screen.** Pink is the main action. If two things are pink, one of them is not the main action.
 3. **Type does the work.** A large bold title, then regular text. Size and weight make the order, not boxes or colour.
 4. **Hairlines, not boxes.** One 1px `separator` between rows and around a card. No heavy borders, almost no shadow.
-5. **Capsules and rounded cards.** Every standalone button is a capsule. Every card has a 22px corner; every list a 16px one.
+5. **Capsules and rounded cards.** Every standalone button is a capsule, except in `PageHeader`'s dark band, where it takes the shape of the bar under it. Every card has a 22px corner; every list a 16px one.
 6. **Rows in one card.** Grouped lists, full width, equal margins. A table for rows of numbers.
 7. **Say each thing once per page.**
 

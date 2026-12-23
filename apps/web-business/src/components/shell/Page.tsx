@@ -93,6 +93,16 @@ export const QUIET_PILL_CLASS = cn(
   FOCUS_RING_CLASS,
 );
 
+/** The shape of anything in the page header's top right (Pato, 2026-12-23,
+ *  MESITA-7763: the buttons were "not visually aligned with the bottom
+ *  menu"): the sub-page bar's own grey, and its chip's height and corner. */
+export const HEADER_CONTROL_CLASS =
+  "bg-white/12 text-ds-on-dark inline-flex h-11 shrink-0 items-center justify-center gap-ds-sm rounded-ds-md px-ds-lg text-ds-subhead font-semibold whitespace-nowrap";
+
+/** A button in the header (Export, Preview). On a phone the header's
+ *  controls share one row, edge to edge with the bar under them. */
+export const HEADER_BUTTON_CLASS = cn(HEADER_CONTROL_CLASS, "transition-colors hover:bg-white/20 disabled:opacity-50 max-sm:flex-auto", FOCUS_RING_CLASS);
+
 /**
  * A page's read failed (MESITA-5811, the Business sweep): one shape on every
  * page — the destructive card, the page's own sentence in the owner's

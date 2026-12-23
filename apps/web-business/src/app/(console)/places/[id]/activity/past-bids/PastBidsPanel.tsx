@@ -17,14 +17,13 @@ import { MonitorCard, MonitorEmpty, TableFoot, TableHead } from "@/components/pl
 import { MonitorTable } from "@/components/place-manage/MonitorTable";
 import { MonitorToolbar, csv } from "@/components/place-manage/ExportButton";
 import { useOpenRow } from "@/components/place-manage/RowModal";
-import { QUIET_PILL_CLASS } from "@/components/shell/Page";
+import { HEADER_BUTTON_CLASS } from "@/components/shell/Page";
 import { getBids, type BidCursor, type PlaceBid, type PlaceBids } from "@/lib/api/bids";
 import { BID_TIMEZONE, answerKey, bidBox, bidMoney, guestName, pctLabel, sizeKey } from "@/lib/bids";
 import { isoLocal, when } from "@/lib/monitor";
 import type { Column } from "@/lib/monitor-columns";
 import { useLiveRefresh } from "@/lib/realtime/live-page";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT, withAccount } from "@/lib/row-account";
-import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { HowBidsWork, LiveBids } from "./LiveBids";
 import { BidGuest } from "./parts";
@@ -167,8 +166,8 @@ export function PastBidsPanel({ placeId, data: sent, period, canAccept }: { plac
             {exportError}
           </span>
         ) : null}
-        <button type="button" disabled={exporting} onClick={() => void exportCsv()} className={cn(QUIET_PILL_CLASS, "disabled:opacity-50 lg:h-12")}>
-          <DownloadSimpleIcon size={14} weight="bold" aria-hidden />
+        <button type="button" disabled={exporting} onClick={() => void exportCsv()} className={HEADER_BUTTON_CLASS}>
+          <DownloadSimpleIcon size={18} aria-hidden />
           {exporting ? t("bids.label.exporting") : t("bids.label.export")}
         </button>
       </MonitorToolbar>

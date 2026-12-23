@@ -15,6 +15,7 @@ import { businessColors as colors, radius, space } from "@/theme";
 import { TAB_META } from "../access/menu";
 import { useBusinessIdentity, useCapabilities } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
+import { headStyles } from "../components/head-button";
 import { PageHead } from "../components/page-head";
 import { FreeRow, PlainCard } from "../components/settings-card";
 import { day } from "../monitor/model";
@@ -81,8 +82,8 @@ export function PremierScreen({ placeId }: { placeId: string }) {
         sub={t(`tabs.${meta.line}`)}
         right={
           until ? (
-            <View style={styles.until}>
-              <Text role="label" style={styles.num}>
+            <View style={headStyles.control}>
+              <Text role="label" style={[headStyles.word, styles.num]}>
                 {t("premier.until", { date: day(until, "UTC", lng) })}
               </Text>
             </View>
@@ -312,7 +313,6 @@ const styles = StyleSheet.create({
   counts: { flexDirection: "row", gap: space.md, marginTop: space.sm },
   count: { flex: 1, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.xl, backgroundColor: colors.fillSoft },
   upgrade: { paddingVertical: 14, gap: 2 },
-  until: { height: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: radius.full, borderWidth: 1, borderColor: colors.onInk },
   between: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
   tiers: { flexDirection: "row", alignItems: "stretch", gap: space.sm, paddingTop: space.sm },
   tier: { flex: 1, minWidth: 0, gap: space.lg, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },

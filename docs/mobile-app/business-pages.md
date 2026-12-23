@@ -1,6 +1,6 @@
 # The Business side, page by page
 
-Each Business page on the phone, the `apps/web-business` page and parts it mirrors (the web path after each name, under `/places/<id>` for a place's pages), plus the shared kit. Who may open each route is [Routing](route-access.md#every-business-route). Activity's sub-pages share one frame (the Activity header, its sub-page bar and pink period, four numbers, one card of rows, Export, live refresh); the others are the web's cards in the web's order, built from one card of settings rows (`components/settings-card.tsx`: a grey label and its control on the first line, the value under them). What each page means for an owner is [Business app](../business-app/README.md); the frame and the door are [Two sides](business-side.md).
+Each Business page on the phone, the `apps/web-business` page and parts it mirrors (the web path after each name, under `/places/<id>` for a place's pages), plus the shared kit. Who may open each route is [Routing](route-access.md#every-business-route). Activity's sub-pages share one frame (the Activity header, its sub-page bar and period, four numbers, one card of rows, Export, live refresh); the others are the web's cards in the web's order, built from one card of settings rows (`components/settings-card.tsx`: a grey label and its control on the first line, the value under them). What each page means for an owner is [Business app](../business-app/README.md); the frame and the door are [Two sides](business-side.md).
 
 ## Monitor's shared parts
 

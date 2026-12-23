@@ -56,8 +56,9 @@
 
 import { useEffect, useState } from "react";
 import { getPremier, type PlacePremier } from "@/lib/api/premier";
-import { LoadFailed } from "@/components/shell/Page";
+import { HEADER_CONTROL_CLASS, LoadFailed } from "@/components/shell/Page";
 import { HeaderActions } from "@/components/shell/HeaderActions";
+import { cn } from "@/lib/utils";
 import { useLanguage, useT } from "@/i18n/useT";
 import { day } from "@/lib/format";
 import { placeTabHref } from "@/lib/routes";
@@ -147,7 +148,7 @@ export function PremierPanel({
     <div className="flex flex-col gap-4 sm:gap-6">
       {until ? (
         <HeaderActions>
-          <span className="border-border text-foreground inline-flex h-11 items-center rounded-full border px-5 text-ds-subhead font-semibold tabular-nums">
+          <span className={cn(HEADER_CONTROL_CLASS, "tabular-nums")}>
             {t("premier.until", { date: day(until, undefined, language) })}
           </span>
         </HeaderActions>

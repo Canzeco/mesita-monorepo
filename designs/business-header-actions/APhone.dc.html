@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A · Phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mesita/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e10069}a:hover{color:#bb0056}
+:focus-visible{outline:2px solid #ffccd6;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height:600px; background:var(--page); color:var(--ink); font-family:var(--font-sans)">
+
+<header style="background:var(--ink); color:var(--on-dark); padding:24px 16px 20px">
+<div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-lg); min-height:44px; margin-bottom:16px">
+<h1 class="title-1" style="margin:0; flex:1 1 auto">Activity</h1>
+<div style="display:flex; flex-wrap:wrap; gap:var(--space-sm); flex-basis:100%;">
+<label class="subhead" style="box-sizing:border-box; height:44px; border-radius:var(--radius-md); border:0; background:rgba(255,255,255,0.12); color:var(--on-dark); font-weight:600; flex:1 1 0; min-width:0; justify-content:center; position:relative; display:flex; align-items:center; gap:var(--space-sm); padding:0 var(--space-lg)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg>
+<select aria-label="Period" class="subhead" style="appearance:none; -webkit-appearance:none; border:0; background:transparent; color:inherit; font-weight:600; padding:0 22px 0 0; margin:0 -22px 0 0; height:44px; cursor:pointer"><option style="color:#1a0708">Last 30 days</option><option style="color:#1a0708">Last 7 days</option><option style="color:#1a0708">All time</option></select><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg></label>
+<button type="button" class="subhead" style="box-sizing:border-box; height:44px; border-radius:var(--radius-md); border:0; background:rgba(255,255,255,0.12); color:var(--on-dark); font-weight:600; flex:1 1 0; min-width:0; justify-content:center; display:inline-flex; align-items:center; gap:var(--space-sm); padding:0 var(--space-lg); white-space:nowrap; cursor:pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 4v11"></path><path d="m7.500 10.500 4.500 4.500 4.500-4.500"></path><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"></path></svg>Export</button>
+</div>
+</div>
+<nav aria-label="Sub-pages" style="width:100%; box-sizing:border-box; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(max-content,1fr); gap:var(--space-xs); padding:var(--space-xs); overflow-x:auto; scrollbar-width:none; background:rgba(255,255,255,0.12); border-radius:var(--radius-lg)">
+<a href="#" aria-current="page" class="subhead" style="background:var(--paper); color:var(--ink); box-shadow:var(--shadow-segment); font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; height:44px; padding:0 var(--space-md); border-radius:var(--radius-md); white-space:nowrap">Customers</a>
+<a href="#" class="subhead" style="color:var(--on-dark); font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; height:44px; padding:0 var(--space-md); border-radius:var(--radius-md); white-space:nowrap">Engagement</a>
+<a href="#" class="subhead" style="color:var(--on-dark); font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; height:44px; padding:0 var(--space-md); border-radius:var(--radius-md); white-space:nowrap">Reservations</a>
+<a href="#" class="subhead" style="color:var(--on-dark); font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; height:44px; padding:0 var(--space-md); border-radius:var(--radius-md); white-space:nowrap">Visits</a>
+<a href="#" class="subhead" style="color:var(--on-dark); font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; height:44px; padding:0 var(--space-md); border-radius:var(--radius-md); white-space:nowrap">Vouchers</a>
+<a href="#" class="subhead" style="color:var(--on-dark); font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; height:44px; padding:0 var(--space-md); border-radius:var(--radius-md); white-space:nowrap">Bids</a>
+<a href="#" class="subhead" style="color:var(--on-dark); font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; height:44px; padding:0 var(--space-md); border-radius:var(--radius-md); white-space:nowrap">Gifts</a>
+<a href="#" class="subhead" style="color:var(--on-dark); font-weight:600; text-decoration:none; display:flex; align-items:center; justify-content:center; height:44px; padding:0 var(--space-md); border-radius:var(--radius-md); white-space:nowrap">Payouts</a>
+</nav>
+<p class="subhead" style="margin:var(--space-md) 0 0; color:var(--on-dark-muted)">Guests who liked, visited or bought here.</p>
+</header>
+<main style="padding:16px 16px">
+<section style="background:var(--separator); border-radius:var(--radius-xl); overflow:hidden; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:1px"><div style="background:var(--paper); padding:var(--space-lg)"><div class="footnote" style="color:var(--muted)">Customers</div><div class="money-title" style="margin:var(--space-sm) 0; font-variant-numeric:tabular-nums">0</div><div class="footnote" style="color:var(--muted)">Different guests, each counted once</div></div><div style="background:var(--paper); padding:var(--space-lg)"><div class="footnote" style="color:var(--muted)">Visits</div><div class="money-title" style="margin:var(--space-sm) 0; font-variant-numeric:tabular-nums">0</div><div class="footnote" style="color:var(--muted)">Bills they paid here</div></div><div style="background:var(--paper); padding:var(--space-lg)"><div class="footnote" style="color:var(--muted)">Spent</div><div class="money-title" style="margin:var(--space-sm) 0; font-variant-numeric:tabular-nums">MX$0</div><div class="footnote" style="color:var(--muted)">Everything they paid here</div></div><div style="background:var(--paper); padding:var(--space-lg)"><div class="footnote" style="color:var(--muted)">You owe</div><div class="money-title" style="margin:var(--space-sm) 0; font-variant-numeric:tabular-nums">MX$0</div><div class="footnote" style="color:var(--muted)">Credit guests can still use here for food, products or services</div></div></section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -25,8 +25,7 @@ import {
   type MonitorKind,
 } from "@/lib/monitor";
 import { HeaderActions } from "@/components/shell/HeaderActions";
-import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
-import { cn } from "@/lib/utils";
+import { HEADER_BUTTON_CLASS } from "@/components/shell/Page";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
 import { useCapabilities } from "@/lib/place-tab";
 import { customerColumns, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
@@ -162,7 +161,7 @@ export function ExportButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <span className="flex flex-wrap items-center gap-2">
+    <span className="flex flex-wrap items-center gap-ds-sm max-sm:flex-auto">
       {error ? (
         <span role="alert" className="text-destructive text-ds-caption-1">
           {error}
@@ -170,13 +169,7 @@ export function ExportButton({
       ) : null}
       <button
         type="button"
-        // A secondary action beside the page's title: outlined, never the
-        // near-black of a main action; a 44 px touch target (MESITA-5673).
-        className={cn(
-          "bg-card border-border text-foreground hover:bg-muted inline-flex h-11 items-center gap-2 rounded-full border px-5 lg:h-12 text-ds-subhead font-semibold disabled:opacity-50",
-          FOCUS_RING_CLASS,
-          TOUCH_TARGET_CLASS,
-        )}
+        className={HEADER_BUTTON_CLASS}
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -206,7 +199,7 @@ export function ExportButton({
           }
         }}
       >
-        <DownloadSimpleIcon size={14} weight="bold" aria-hidden />
+        <DownloadSimpleIcon size={18} aria-hidden />
         {busy ? t("profile.label.exporting") : t("profile.label.export")}
       </button>
     </span>

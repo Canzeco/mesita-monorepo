@@ -12,7 +12,8 @@ import { SubPageBar, type SubPages } from "./sub-page-bar";
 
 /** Every Business page's header (the web's PageHeader at phone width,
  *  MESITA-6782): a wine band across the whole page with the page's name and
- *  one line; the page's buttons wrap in a row under them, white on wine; and,
+ *  one line; the page's buttons share a row under them, in the bar's own grey and
+ *  shape (HeadButton, MESITA-7763); and,
  *  inside the same band, the page's sub-pages in one bar (MESITA-7676: a
  *  select under the band before). With a bar the line is last, under it, and
  *  is the open sub-page's own (MESITA-7690): always one line, cut short when
