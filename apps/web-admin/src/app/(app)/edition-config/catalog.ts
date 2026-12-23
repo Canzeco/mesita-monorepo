@@ -91,24 +91,3 @@ export function changedKeys(cfg: EditionConfig, saved: EditionConfig): Partial<E
   for (const k of NUMBER_KEYS) if (cfg[k] !== saved[k]) out[k] = cfg[k];
   return out;
 }
-
-/** OpenAI's category names in plain words. An unknown key shows as it is. */
-const CATEGORY_LABELS: Record<string, string> = {
-  sexual: "Sexual content",
-  "sexual/minors": "Sexual content involving minors",
-  violence: "Violence",
-  "violence/graphic": "Graphic violence",
-  "self-harm": "Self-harm",
-  "self-harm/intent": "Self-harm · intent",
-  "self-harm/instructions": "Self-harm · instructions",
-  harassment: "Harassment",
-  "harassment/threatening": "Harassment with threats",
-  hate: "Hate",
-  "hate/threatening": "Hate with threats",
-  illicit: "Illicit acts",
-  "illicit/violent": "Illicit acts with violence",
-};
-
-export function categoryLabel(key: string): string {
-  return CATEGORY_LABELS[key] ?? key;
-}

@@ -21,15 +21,14 @@ export { Chip, StatusChip, type ChipTone } from "./chip";
 export { Notice } from "./notice";
 export { Table, THead, TBody, Tr, Th, Td } from "./table";
 export { PageErrorState } from "./PageErrorState";
-export { Spinner, Skeleton, PageSkeleton, EmptyState } from "./states";
+export { Spinner, PageSkeleton, EmptyState } from "./states";
 export { ConfirmDialog, ReviewDialog } from "./dialog";
 export { type Faq } from "./faq";
 export { usePageSave } from "./page-save";
-export { Checkbox, Switch, SwitchRow, ChoicePill, Collapsible, CopyIdButton } from "./controls";
+export { Switch, SwitchRow, ChoicePill, Collapsible, CopyIdButton } from "./controls";
 export {
   FOCUS_RING_CLASS,
   FOCUS_RING_ON_DARK_CLASS,
-  TOUCH_TARGET_CLASS,
   OVERLAY_SURFACE_CLASS,
   DRAWER_SURFACE_CLASS,
 } from "./classes";

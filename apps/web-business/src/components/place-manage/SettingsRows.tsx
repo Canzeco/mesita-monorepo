@@ -30,8 +30,6 @@ const ROW_PILL_BASE = cn(
 );
 export const ROW_PILL = cn(ROW_PILL_BASE, "border-border bg-card hover:bg-muted");
 export const ROW_PILL_MAIN = cn(ROW_PILL_BASE, "border-transparent bg-action-business text-action-business-foreground hover:bg-action-business/90");
-/** The Places page's one button (MESITA-7544): Add a place, and Cancel beside the search. */
-export const HEAD_BUTTON = cn("inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-5 text-ds-subhead font-semibold whitespace-nowrap transition-colors", FOCUS_RING_CLASS);
 export const ROW_WORD = cn(
   "text-muted-foreground hover:text-foreground relative z-10 inline-flex h-9 shrink-0 items-center rounded-lg px-2 text-ds-subhead font-semibold whitespace-nowrap transition-colors disabled:opacity-50",
   FOCUS_RING_CLASS,

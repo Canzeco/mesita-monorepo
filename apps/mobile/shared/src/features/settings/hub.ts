@@ -10,6 +10,7 @@ import { consumerSchema, type Profile } from "@/features/auth";
 import { cardExpired } from "@/lib/card";
 import { entryKeyOf, type WalletBalance, type WalletEntry, type WalletRead } from "@/features/wallet";
 import { callEdge } from "@/lib/edge";
+import { readSavedCards } from "@/lib/saved-cards";
 import type { AppLanguage } from "@/lib/i18n/language";
 
 /** Settings › Language (MESITA-5827): a catalog code, or null for Device
@@ -278,26 +279,7 @@ function payMethodOf(value: unknown): PayMethod | null {
 export const MAX_SAVED_CARDS = 3;
 
 export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; testMode: boolean; payMethod: PayMethod | null }> {
-  return callEdge(
-    "consumer-cards-list",
-    {},
-    z.object({
-      test_mode: z.boolean().catch(false),
-      pay_method: z.unknown().optional(),
-      cards: z
-        .array(
-          z.object({
-            id: z.string(),
-            brand: z.string().catch("card"),
-            last4: z.string().catch(""),
-            exp_month: z.number().catch(0),
-            exp_year: z.number().catch(0),
-          }),
-        )
-        .catch([]),
-    }),
-    { signal },
-  ).then((answer) => ({
+  return readSavedCards(signal).then((answer) => ({
     testMode: answer.test_mode,
     payMethod: payMethodOf(answer.pay_method),
     cards: answer.cards.map((card) => ({

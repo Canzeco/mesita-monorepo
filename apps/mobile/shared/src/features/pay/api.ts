@@ -5,6 +5,7 @@ import { catalogMap } from "@/lib/i18n/catalog-map";
 import type { MoneyCode } from "@/generated/shared/money-codes";
 import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
+import { readSavedCards } from "@/lib/saved-cards";
 import { shownBalances, type WalletEntry, type WalletRead } from "@/features/wallet";
 
 import { defaultCardId, readLastCard } from "./last-card";
@@ -160,26 +161,7 @@ export type PayMethodRead = { stored: unknown; cards: MethodCard[]; testMode: bo
 
 /** The saved cards (unexpired) and the guest's stored way to pay. */
 export function readPayMethod(signal?: AbortSignal): Promise<PayMethodRead> {
-  return callEdge(
-    "consumer-cards-list",
-    {},
-    z.object({
-      test_mode: z.boolean().catch(false),
-      pay_method: z.unknown().optional(),
-      cards: z
-        .array(
-          z.object({
-            id: z.string(),
-            brand: z.string().catch("card"),
-            last4: z.string().catch(""),
-            exp_month: z.number().catch(0),
-            exp_year: z.number().catch(0),
-          }),
-        )
-        .catch([]),
-    }),
-    { signal },
-  ).then((answer) => ({
+  return readSavedCards(signal).then((answer) => ({
     stored: answer.pay_method,
     testMode: answer.test_mode,
     cards: answer.cards.filter((card) => !cardExpired(card)).map((card) => ({ id: card.id, brand: card.brand, last4: card.last4 })),
@@ -663,24 +645,7 @@ export type PayCard = { id: string; brand: string; last4: string };
  *  phone's last pick), else the one in use, else the first unexpired. */
 export async function payCard(signal?: AbortSignal): Promise<PayCard | null> {
   const remembered = await readLastCard();
-  return callEdge(
-    "consumer-cards-list",
-    {},
-    z.object({
-      cards: z
-        .array(
-          z.object({
-            id: z.string(),
-            brand: z.string().catch("card"),
-            last4: z.string().catch(""),
-            exp_month: z.number().catch(0),
-            exp_year: z.number().catch(0),
-          }),
-        )
-        .catch([]),
-    }),
-    { signal },
-  ).then((answer) => {
+  return readSavedCards(signal).then((answer) => {
     const live = answer.cards.filter((card) => !cardExpired(card));
     const id = defaultCardId(live, remembered);
     const card = live.find((c) => c.id === id);

@@ -97,9 +97,3 @@ export function hasCredits(p: PayPlace): boolean {
 
 /** VOUCHERS' order, one name each. */
 export const prepayTileName = (i: number): string => i18n.t(i === 0 ? "pay.label.small" : "pay.label.big");
-
-/** CASHBACK OFF IN THE MVP (MESITA-5145): a place accepts credits on its
- *  server flag alone; the cashback column and filter went. */
-export function acceptsCredits(p: PayPlace): boolean {
-  return p.credits_ok === true;
-}

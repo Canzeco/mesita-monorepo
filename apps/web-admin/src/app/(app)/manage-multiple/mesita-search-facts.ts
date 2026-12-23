@@ -1,11 +1,6 @@
 import type { PlaceHit } from "./actions";
 import type { GENERAL_STATE_FACTS } from "@/lib/state-vocabulary";
 
-// One table row, keyed by the Mesita id. Every row is a place on Mesita (the
-// paste run that could miss was removed); a place with no google_place_id
-// still belongs in the catalog.
-export type Row = { key: string; googleId: string | null; hit: PlaceHit };
-
 // A fact this payload cannot answer is "unknown", NEVER false.
 //
 // A trailing `return false` would let a fact added to GENERAL_STATE_FACTS
