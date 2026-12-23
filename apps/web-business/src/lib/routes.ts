@@ -59,7 +59,7 @@ export const ADD_PLACE = "/add";
 // gone: its address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "settings", "admin"] as const;
+const PLACE_TABS = ["views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "card", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until

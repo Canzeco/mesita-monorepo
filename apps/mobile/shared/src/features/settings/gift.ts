@@ -5,7 +5,8 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import type { WalletRead } from "@/features/wallet";
 import { callEdge } from "@/lib/edge";
 
-import { giftStatus, readyIn } from "./hub";
+import { giftStatus } from "./hub";
+import { readyIn } from "./wallet-lines";
 import { moment } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
 import { type CatalogTicketStatus } from "@/lib/ticket-status";

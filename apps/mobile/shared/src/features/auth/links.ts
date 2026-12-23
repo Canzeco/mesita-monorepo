@@ -29,6 +29,7 @@ const BUSINESS_TABS: Record<string, string> = {
   onboard: "payments",
   payments: "payments",
   credits: "payments",
+  card: "card",
   team: "settings",
   general: "settings",
   reservations: "settings",

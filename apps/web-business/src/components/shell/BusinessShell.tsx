@@ -157,8 +157,8 @@ function menu(
       // white "Activate" pill while onboarding is unfinished (MESITA-6729),
       // else Connect Stripe's dot (MESITA-3384).
       ...row("payments", creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
-      // CARD goes here, after Payments, when its page exists: row("card"),
-      // with its line in PAGE_CAPABILITY.
+      // Card (MESITA-7758): its page says it is not available yet.
+      ...row("card"),
       ...row("premier"),
       // Settings (MESITA-7660): the place's team and, for its owner, Place.
       ...row("settings"),

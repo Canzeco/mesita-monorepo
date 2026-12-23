@@ -23,6 +23,8 @@ export const PLACE_TABS = [
   "rewards",
   "premier",
   "payments",
+  // The place's own Mesita card (MESITA-7758): not available yet.
+  "card",
   // Settings (MESITA-7660): Team and Place, its sub-pages (SETTINGS_VIEWS).
   "settings",
   // Old addresses, kept for old links: each opens Settings › Team. Team was
@@ -73,6 +75,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   // Payments (Pato, 2026-12-22, MESITA-7711; it read Commerce since MESITA-7111).
   payments: { label: "Payments", icon: "dollar-sign", line: "payments" },
+  card: { label: "Card", icon: "card", line: "card" },
   // The place's team (MESITA-7554) and, for its owner, Transfer and Remove (MESITA-7660).
   settings: { label: "Settings", icon: "settings", line: "settings" },
   team: { label: "Settings", icon: "settings", line: "settings" },
@@ -286,7 +289,7 @@ export function menuOf(input: {
     switcher,
     add,
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
-    // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Rewards · Payments · Premier · Settings · Admin.
+    // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Rewards · Payments · Card · Premier · Settings · Admin.
     rows: [
       // Activity opens on its first sub-page, Customers, open from day one;
       // while a bid is live, on Bids, since a bid lives minutes (MESITA-7738).
@@ -302,8 +305,8 @@ export function menuOf(input: {
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.
       ...row("payments", input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
-      // CARD goes here, after Payments, when its page exists: row("card"),
-      // with its line in PAGE_CAPABILITY.
+      // Card (MESITA-7758): its page says it is not available yet.
+      ...row("card"),
       ...row("premier"),
       // Settings (MESITA-7660): the team and, for its owner, Place; its old
       // Team and General addresses light it too.

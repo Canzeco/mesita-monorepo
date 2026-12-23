@@ -15,7 +15,9 @@ import type { AdminCreditPlace, CreditLinesData } from "./actions";
 import { AdvancesPanel } from "./AdvancesPanel";
 import { CollectionPanel } from "./CollectionPanel";
 import { CommerceAccountCell } from "./CommerceAccountCell";
-import { ClosePlace, PlaceActions, PlaceStatement } from "./PlaceActions";
+import { ClosePlace } from "./ClosePlace";
+import { PlaceActions } from "./PlaceActions";
+import { PlaceStatement } from "./PlaceStatement";
 
 export function AllPlacesTab({
   data,

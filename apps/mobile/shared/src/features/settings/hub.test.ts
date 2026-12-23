@@ -1,4 +1,5 @@
-import { paymentTickets, visitStatus, visitsWithPayments, voucherLines } from "./hub";
+import { paymentTickets, visitStatus, visitsWithPayments } from "./hub";
+import { voucherLines } from "./wallet-lines";
 import { visitNote } from "./visit";
 
 // MESITA-6292: one meal, one ticket.

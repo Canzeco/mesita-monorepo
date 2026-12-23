@@ -2,7 +2,7 @@ import { listBookings } from "@/lib/api/bookings";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { monitorPageHref } from "@/lib/monitor";
-import { MonitorError } from "@/components/place-manage/MonitorList";
+import { MonitorError } from "@/components/place-manage/MonitorFrame";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { BookingsList } from "./BookingsList";

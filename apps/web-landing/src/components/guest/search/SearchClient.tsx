@@ -86,7 +86,8 @@ import {
   withDistances,
 } from "./search-utils";
 import { cityCircleBox, type City } from "@/lib/cities";
-import { CityChips, SearchCities } from "./SearchCities";
+import { CityChips } from "./CityChips";
+import { SearchCities } from "./SearchCities";
 import { MemoButton, MemoPanel } from "./MemoPanel";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchAreaFailed } from "./SearchAreaFailed";

@@ -29,7 +29,17 @@ import {
   type MonitorRow,
 } from "@/lib/monitor";
 import { GuestAvatar } from "./GuestAvatar";
-import { FilterBanner, GuestCell, knownTotal, MonitorEmpty, monitorErrorText, rowActions, serverTotal, TableFoot, TableHead } from "./MonitorList";
+import {
+  FilterBanner,
+  knownTotal,
+  MonitorEmpty,
+  monitorErrorText,
+  TableFoot,
+  TableHead,
+} from "./MonitorFrame";
+import { GuestCell } from "./GuestCell";
+import { rowActions } from "./MonitorRowModal";
+import { serverTotal } from "./MonitorList";
 import { MonitorTable } from "./MonitorTable";
 import { visitColumns } from "@/lib/monitor-columns";
 import { VisitBadge } from "./VoucherBadge";

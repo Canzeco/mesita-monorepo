@@ -71,11 +71,15 @@
     "settingsPage": "Settings page",
     "rewards": "Rewards",
     "rewardsCard": "Card",
-    "rewardsQr": "QR"
+    "rewardsQr": "QR",
+    "card": "Card"
   },
   "settings": "Who runs this place, and handing it over or taking it down.",
   "settingsTeam": "Who runs this place, and leaving it.",
   "rewards": "A card your guests fill with visits, and the reward at the end.",
   "visitsBoth": "Every visit: the bill a guest paid, the visit counted on their card, or both.",
-  "visitsReward": "Visits counted on your guests' cards."
+  "visitsReward": "Visits counted on your guests' cards.",
+  "card": "A Mesita card for your place.",
+  "cardSoonTitle": "Card isn’t available yet",
+  "cardSoonBody": "When your place can have one, you’ll set it up here. There is nothing to do for now."
 }

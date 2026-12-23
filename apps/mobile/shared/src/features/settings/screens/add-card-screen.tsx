@@ -17,7 +17,7 @@ import { EdgeError } from "@/lib/edge";
 import { startStripe, stripeReturnUrl } from "@/lib/stripe";
 import { buttonHeight, colors, radius, space } from "@/theme";
 
-import { CARD_REFUSAL, MAX_SAVED_CARDS, startCardSetup } from "../hub";
+import { CARD_REFUSAL, MAX_SAVED_CARDS, startCardSetup } from "../cards";
 import { useT } from "@/lib/i18n/useT";
 
 // ADD A CARD IS STRIPE'S SHEET (Pato, MESITA-7181: one field on an empty page

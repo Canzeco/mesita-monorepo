@@ -16,7 +16,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { toast } from "@/lib/toast";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { CARD_REFUSAL, listCards, MAX_SAVED_CARDS, removeCard, setPayMethod, type PayMethod } from "../hub";
+import { CARD_REFUSAL, listCards, MAX_SAVED_CARDS, type PayMethod, removeCard, setPayMethod } from "../cards";
 import { useT } from "@/lib/i18n/useT";
 
 // PAYMENT METHODS (MESITA-5399; redesigned white, MESITA-7139): two boxes of

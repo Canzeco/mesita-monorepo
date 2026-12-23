@@ -77,6 +77,7 @@ Under `business/src/app/business/`, behind the door (`business/_layout.tsx`, [Th
 | `rewards` · `rewards/[view]` (`card`, `qr`) | The team, while Rewards is on or at a test place; anywhere else opens Customers. A viewer changes nothing | `/rewards`, `/rewards/<view>` |
 | `premier` | The team; nothing is sold on the phone | `/premier` |
 | `payments` · `payments/[view]` (`setup`, `manage`; `terminate` opens Settings › Place) | The team; the steps are the owner's | `/payments`, `/payments/<view>` |
+| `card` | The team, while Card is on; anywhere else opens Customers. It says Card isn't available yet | `/card` |
 | `team` | The team; inviting and roles are the owner's and staff's | `/team` |
 | `admin` · `admin/[view]` | Mesita staff; anyone else lands on Profile | `/admin`, `/admin/<view>` |
 | `general` · `onboard` | Old links: open Team, Payments | redirects |

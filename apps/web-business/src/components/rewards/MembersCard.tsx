@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { TableFoot } from "@/components/place-manage/MonitorList";
+import { TableFoot } from "@/components/place-manage/MonitorFrame";
 import { PlainCard, ROW_PAD } from "@/components/place-manage/SettingsRows";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { LoadFailed, QUIET_PILL_CLASS } from "@/components/shell/Page";

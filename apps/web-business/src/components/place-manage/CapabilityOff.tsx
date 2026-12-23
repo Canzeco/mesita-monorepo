@@ -14,7 +14,7 @@ import { commerceHref } from "@/lib/routes";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { getServerT } from "@/i18n/server";
-import { MonitorCard } from "./MonitorList";
+import { MonitorCard } from "./MonitorFrame";
 
 /** The Offers boxes a Monitor page can point at (ids on Commerce: Stripe on Account, the rest on Payments). */
 type OffersAnchor = "stripe-account" | "prepaid-vouchers";
