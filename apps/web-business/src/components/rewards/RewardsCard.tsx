@@ -10,7 +10,7 @@
 // save bar keeps; a failed save leaves it as it was and says why.
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
 import { SaveBar } from "@/components/place-manage/PlaceSaveBar";
 import { PlainCard } from "@/components/place-manage/SettingsRows";
@@ -20,7 +20,7 @@ import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { getRewards, saveRewards } from "@/lib/api/rewards";
 import { attempt } from "@/lib/attempt";
-import { REWARD_LINE_MAX, VISITS_TO_FILL, rewardsError, type RewardMembers, type Rewards, type RewardSettings } from "@/lib/rewards";
+import { draftOf, keepSettings, latestSettings, lineOf, rebase, REWARD_LINE_MAX, VISITS_TO_FILL, rewardsError, type RewardDraft as Draft, type RewardMembers, type Rewards } from "@/lib/rewards";
 import type { Result } from "@/lib/api/core";
 import { onRovingKey, rovingStop } from "@/lib/roving-radio";
 import { rewardsHref } from "@/lib/routes";
@@ -30,22 +30,24 @@ import { cn } from "@/lib/utils";
 import { MembersCard } from "./MembersCard";
 import { RewardPicture } from "./RewardPicture";
 
-type Draft = { visits: number; line: string };
-const draftOf = (s: RewardSettings): Draft => ({ visits: s.visits_to_fill, line: s.reward_line ?? "" });
-/** As the server stores it: trimmed, single spaces, nothing for empty. */
-const lineOf = (line: string) => line.trim().replace(/\s+/g, " ") || null;
 /** The visits the preview shows as made. */
 const SHOWN = 3;
 
 export function RewardsCard({ placeId, rewards, members, canEdit }: { placeId: string; rewards: Rewards; members: Result<RewardMembers> | null; canEdit: boolean }) {
   const t = useT();
   const { place, stats } = rewards;
-  const [saved, setSaved] = useState(rewards.settings);
-  const [draft, setDraft] = useState(() => draftOf(rewards.settings));
+  const [saved, setSaved] = useState(() => latestSettings(placeId, rewards.settings));
+  const [draft, setDraft] = useState(() => draftOf(saved));
   const [busy, setBusy] = useState<"switch" | "draft" | null>(null);
   const [error, setError] = useState<{ on: "switch" | "draft"; text: string } | null>(null);
   const [savedNow, setSavedNow] = useState(false);
   const [justOn, setJustOn] = useState(false);
+  // "Saved" goes by itself, as the profile's does.
+  useEffect(() => {
+    if (!savedNow) return;
+    const id = setTimeout(() => setSavedNow(false), 2500);
+    return () => clearTimeout(id);
+  }, [savedNow]);
 
   const changed = [
     ...(draft.visits !== saved.visits_to_fill ? [t("rewards.label.number")] : []),
@@ -66,24 +68,27 @@ export function RewardsCard({ placeId, rewards, members, canEdit }: { placeId: s
     setError(null);
     setSavedNow(false);
     const r = await attempt(saveRewards(placeId, { ...next, nearby_notice: saved.nearby_notice, updated_at: saved.updated_at }));
+    let done = r.ok;
     if (r.ok) {
       setSaved(r.data);
+      keepSettings(placeId, r.data);
     } else {
       const stale = r.code === "stale";
-      // Someone saved since: read theirs, so the next save is over it and the
-      // page shows what is true. The draft stays.
-      if (stale) {
-        const fresh = await attempt(getRewards(placeId));
-        if (fresh.ok) {
-          setSaved(fresh.data.settings);
-          // Nothing typed here: show theirs.
-          if (!dirty) setDraft(draftOf(fresh.data.settings));
-        }
+      // Someone saved since, or the answer was lost (no code): read what is
+      // true, so the next save is over it.
+      const fresh = stale || !r.code ? await attempt(getRewards(placeId)) : null;
+      if (fresh?.ok) {
+        const now = fresh.data.settings;
+        setSaved(now);
+        keepSettings(placeId, now);
+        // The lost answer was a yes.
+        done = !stale && now.updated_at !== saved.updated_at && now.enabled === next.enabled && now.visits_to_fill === next.visits_to_fill && now.reward_line === next.reward_line;
+        if (!done || on === "switch") setDraft((d) => rebase(d, saved, now));
       }
-      setError({ on, text: stale && on === "switch" ? t("rewards.error.staleSwitch") : rewardsError(t, r.code) });
+      if (!done) setError({ on, text: stale && on === "switch" ? t("rewards.error.staleSwitch") : rewardsError(t, r.code) });
     }
     setBusy(null);
-    return r.ok;
+    return done;
   }
 
   async function turnOn() {

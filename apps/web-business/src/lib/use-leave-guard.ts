@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { guardUnsavedEdits } from "@/lib/unsaved-edits";
+import { guardUnsavedEdits, othersUnsaved } from "@/lib/unsaved-edits";
 
 const MARK = "__mesitaLeaveGuard";
 
@@ -19,7 +19,7 @@ const MARK = "__mesitaLeaveGuard";
 export function useLeaveGuard(key: string, dirty: boolean) {
   const router = useRouter();
   /** What waits for an answer: an address, or a step back. */
-  const [asking, setAsking] = useState<{ to: string | null } | null>(null);
+  const [asking, setAsking] = useState<{ to: string; link: HTMLAnchorElement } | { to: null } | null>(null);
   const leaving = useRef(false);
 
   useEffect(() => {
@@ -36,21 +36,25 @@ export function useLeaveGuard(key: string, dirty: boolean) {
       setAsking({ to: null });
     };
     const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (leaving.current || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
       if (!(a instanceof HTMLAnchorElement) || a.hasAttribute("download") || (a.target && a.target !== "_self")) return;
       const url = new URL(a.href);
       if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
       e.preventDefault();
       e.stopPropagation();
-      setAsking({ to: `${url.pathname}${url.search}${url.hash}` });
+      setAsking({ to: `${url.pathname}${url.search}${url.hash}`, link: a });
     };
     window.addEventListener("popstate", onPop);
-    document.addEventListener("click", onClick, true);
+    // On the window, so it runs before the profile's guard (on the document):
+    // this draft is asked about first, then the profile's (leave, below).
+    window.addEventListener("click", onClick, true);
     return () => {
       window.removeEventListener("popstate", onPop);
-      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("click", onClick, true);
       free();
+      // Saved while the question was open: nothing is left to ask about.
+      setAsking(null);
       // Saved or discarded in place: step back off the extra entry, but only
       // while it is still the one we are on.
       const state = window.history.state as Record<string, unknown> | null;
@@ -62,12 +66,24 @@ export function useLeaveGuard(key: string, dirty: boolean) {
     asking: asking !== null,
     stay: () => setAsking(null),
     leave: () => {
-      const to = asking?.to;
       leaving.current = true;
       setAsking(null);
-      // A link replaces the extra entry; Back steps over it and this page.
-      if (to) router.replace(to);
-      else window.history.go(-2);
+      if (asking?.to) {
+        if (othersUnsaved(key) && asking.link.isConnected) {
+          // The profile holds a draft too: press the link again past this
+          // guard, so its own question comes next.
+          asking.link.click();
+          leaving.current = false;
+          return;
+        }
+        // A link replaces the extra entry.
+        router.replace(asking.to);
+        return;
+      }
+      // Back steps over the extra entry and this page. The page is the tab's
+      // first one when only those two exist: home is what is left.
+      if (window.history.length > 2) window.history.go(-2);
+      else router.replace("/");
     },
   };
 }

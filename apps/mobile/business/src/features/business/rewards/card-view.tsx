@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
@@ -7,6 +7,7 @@ import { Field } from "@/components/field";
 import { StatGrid } from "@/components/stat-grid";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
+import { EdgeError } from "@/lib/edge";
 import { businessColors as colors, pressedStyle, radius, shadow, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
@@ -19,10 +20,22 @@ import { MembersCard } from "./members-card";
 import { RewardsNote } from "./notes";
 import { RewardPicture } from "./reward-picture";
 
-const draftOf = (s: RewardSettings): RewardsDraft => ({ visits: s.visits_to_fill, line: s.reward_line ?? "", dirty: false });
+const draftOf = (s: RewardSettings): RewardsDraft => ({ visits: s.visits_to_fill, line: s.reward_line ?? "", base: s, dirty: false });
 /** As the server stores it: trimmed, single spaces, nothing for empty. */
 const lineOf = (line: string) => line.trim().replace(/\s+/g, " ") || null;
-const isDirty = (d: RewardsDraft, s: RewardSettings) => d.visits !== s.visits_to_fill || lineOf(d.line) !== s.reward_line;
+const isDirty = (d: RewardsDraft) => d.visits !== d.base.visits_to_fill || lineOf(d.line) !== d.base.reward_line;
+/** A draft moved onto newer settings: only what was typed stays. */
+const rebase = (d: RewardsDraft, now: RewardSettings): RewardsDraft => ({
+  visits: d.visits !== d.base.visits_to_fill ? d.visits : now.visits_to_fill,
+  line: lineOf(d.line) !== d.base.reward_line ? d.line : (now.reward_line ?? ""),
+  base: now,
+  dirty: false,
+});
+/** Kept while it says anything the settings do not. */
+const keep = (placeId: string, d: RewardsDraft) => {
+  const dirty = isDirty(d);
+  rewardsDrafts.set(placeId, dirty || d.line !== (d.base.reward_line ?? "") ? { ...d, dirty } : null);
+};
 /** The visits the preview shows as made. */
 const SHOWN = 3;
 
@@ -38,48 +51,68 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
   const [error, setError] = useState<{ on: "switch" | "draft"; text: string } | null>(null);
   const [savedNow, setSavedNow] = useState(false);
   const [justOn, setJustOn] = useState(false);
+  // "Saved" goes by itself, as Profile's does.
+  useEffect(() => {
+    if (!savedNow) return;
+    const id = setTimeout(() => setSavedNow(false), 2500);
+    return () => clearTimeout(id);
+  }, [savedNow]);
   const saved = rewards?.settings ?? null;
   const draft = saved ? ((canEdit ? held : null) ?? draftOf(saved)) : null;
   const changed =
-    draft && saved
+    draft
       ? [
-          ...(draft.visits !== saved.visits_to_fill ? [t("rewards.label.number")] : []),
-          ...(lineOf(draft.line) !== saved.reward_line ? [t("rewards.label.reward")] : []),
+          ...(draft.visits !== draft.base.visits_to_fill ? [t("rewards.label.number")] : []),
+          ...(lineOf(draft.line) !== draft.base.reward_line ? [t("rewards.label.reward")] : []),
         ]
       : [];
 
   const edit = (next: { visits?: number; line?: string }) => {
     if (!saved) return;
-    const d = { ...(rewardsDrafts.get(placeId) ?? draftOf(saved)), ...next };
-    rewardsDrafts.set(placeId, { ...d, dirty: isDirty(d, saved) });
+    keep(placeId, { ...(rewardsDrafts.get(placeId) ?? draftOf(saved)), ...next });
     setSavedNow(false);
     setError((e) => (e?.on === "draft" ? null : e));
   };
-  const put = (settings: RewardSettings) => client.setQueryData<Rewards>(queryKey, (now) => (now ? { ...now, settings } : now));
+  // A read that left before the save would put the old settings back.
+  const show = async (settings: RewardSettings) => {
+    await client.cancelQueries({ queryKey });
+    client.setQueryData<Rewards>(queryKey, (now) => (now ? { ...now, settings } : now));
+  };
+  /** The held draft onto `now`; with `from`, only when it was typed over that. */
+  const moveDraft = (now: RewardSettings, from?: string | null) => {
+    const d = rewardsDrafts.get(placeId);
+    if (d && (from === undefined || d.base.updated_at === from)) keep(placeId, rebase(d, now));
+  };
 
   async function write(on: "switch" | "draft", next: { enabled: boolean; visits_to_fill: number; reward_line: string | null }): Promise<boolean> {
-    if (busy || !saved) return false;
+    if (busy || !saved || !draft) return false;
+    // The switch goes over what the page shows; a draft over what it was typed on.
+    const base = on === "switch" ? saved : draft.base;
     setBusy(on);
     setError(null);
     setSavedNow(false);
     // A read under way would put the old settings back over this save.
     await client.cancelQueries({ queryKey });
     try {
-      const settings = await saveRewards(placeId, { ...next, nearby_notice: saved.nearby_notice, updated_at: saved.updated_at });
+      const settings = await saveRewards(placeId, { ...next, nearby_notice: base.nearby_notice, updated_at: base.updated_at });
       if (on === "draft") rewardsDrafts.set(placeId, null);
-      put(settings);
+      else moveDraft(settings, base.updated_at);
+      await show(settings);
       return true;
     } catch (err) {
       const stale = codeOf(err) === "stale";
-      // Someone saved since: read theirs, so the next save is over it and the
-      // page shows what is true. The draft stays.
-      if (stale) {
-        const fresh = await getRewards(placeId).catch(() => null);
-        if (fresh) {
-          put(fresh.settings);
-          const d = rewardsDrafts.get(placeId);
-          if (d) rewardsDrafts.set(placeId, isDirty(d, fresh.settings) ? { ...d, dirty: true } : null);
-        }
+      // Someone saved since, or the answer was lost: read what is true, so the
+      // next save is over it.
+      const lost = err instanceof EdgeError && err.retry === "reconcile-first";
+      const fresh = stale || lost ? await getRewards(placeId).catch(() => null) : null;
+      if (fresh) {
+        const now = fresh.settings;
+        await show(now);
+        // The lost answer was a yes.
+        const done = !stale && now.updated_at !== base.updated_at && now.enabled === next.enabled && now.visits_to_fill === next.visits_to_fill && now.reward_line === next.reward_line;
+        if (done && on === "draft") rewardsDrafts.set(placeId, null);
+        else moveDraft(now);
+        if (done) return true;
       }
       setError({ on, text: stale && on === "switch" ? t("rewards.error.staleSwitch") : rewardsError(t, err) });
       return false;
@@ -101,7 +134,7 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
       if (draft && (await write("draft", { enabled: true, visits_to_fill: draft.visits, reward_line: lineOf(draft.line) }))) setJustOn(true);
     },
     save: async () => {
-      if (draft && saved && (await write("draft", { enabled: saved.enabled, visits_to_fill: draft.visits, reward_line: lineOf(draft.line) }))) setSavedNow(true);
+      if (draft && saved && (await write("draft", { enabled: draft.base.enabled, visits_to_fill: draft.visits, reward_line: lineOf(draft.line) }))) setSavedNow(true);
     },
     flip: async () => {
       if (!saved) return;

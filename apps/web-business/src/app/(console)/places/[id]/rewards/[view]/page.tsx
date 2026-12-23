@@ -31,7 +31,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
     const sheetLanguage = language === "es-MX" ? "es" : "en";
     const [rewards, sheet, t] = await Promise.all([getRewards(id), getRewardSheet(id, sheetLanguage), getServerT()]);
     if (!rewards.ok) return <LoadFailed title={t("rewards.sheetError")} message={rewardsError(t, rewards.code)} retryHref={rewardsHref(id, "qr")} />;
-    return <QrSheet placeId={id} name={rewards.data.place.name} on={rewards.data.settings.enabled} first={sheet} language={sheetLanguage} />;
+    return <QrSheet placeId={id} name={rewards.data.place.name} settings={rewards.data.settings} first={sheet} language={sheetLanguage} />;
   }
 
   const [rewards, members, manage, t] = await Promise.all([getRewards(id), listRewardMembers(id), getManagePlace(id), getServerT()]);

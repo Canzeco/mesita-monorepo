@@ -18,6 +18,27 @@ export type RewardSettings = {
   updated_at: string | null;
 };
 
+/** The number and the reward as typed. */
+export type RewardDraft = { visits: number; line: string };
+export const draftOf = (s: RewardSettings): RewardDraft => ({ visits: s.visits_to_fill, line: s.reward_line ?? "" });
+/** As the server stores it: trimmed, single spaces, nothing for empty. */
+export const lineOf = (line: string) => line.trim().replace(/\s+/g, " ") || null;
+/** A draft made over `was`, moved onto `now`: only what was typed stays. */
+export const rebase = (d: RewardDraft, was: RewardSettings, now: RewardSettings): RewardDraft => ({
+  visits: d.visits !== was.visits_to_fill ? d.visits : now.visits_to_fill,
+  line: lineOf(d.line) !== was.reward_line ? d.line : (now.reward_line ?? ""),
+});
+
+// The settings this tab last saved or read, per place. Browser Back restores a
+// page with the answer it was first drawn from, so the page starts from the
+// later of the two. Written only from the browser.
+const latest = new Map<string, RewardSettings>();
+export const keepSettings = (placeId: string, s: RewardSettings) => void latest.set(placeId, s);
+export function latestSettings(placeId: string, read: RewardSettings): RewardSettings {
+  const kept = latest.get(placeId);
+  return kept && Date.parse(kept.updated_at ?? "") > (Date.parse(read.updated_at ?? "") || 0) ? kept : read;
+}
+
 export type Rewards = {
   place: { id: string; name: string; photo: string | null };
   settings: RewardSettings;

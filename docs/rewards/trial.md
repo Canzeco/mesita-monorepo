@@ -59,7 +59,7 @@ with input as (
         exists (select 1 from reservations r where r.consumer_id = m.consumer_id and r.created_at > m.at)
         or exists (select 1 from pay_bills b where b.consumer_id = m.consumer_id and b.paid_at > m.at)
         or exists (select 1 from wallet_purchases w where w.consumer_id = m.consumer_id and w.paid_at > m.at)
-        or exists (select 1 from place_activity a where a.consumer_id = m.consumer_id and a.created_at > m.at))) as did_more,
+        or exists (select 1 from place_activity a where a.consumer_id = m.consumer_id and a.kind = 'saved' and not a.quiet and a.created_at > m.at))) as did_more,
     exists (select 1 from place_credit_lines l, input i
       where l.place_id = p.place_id and l.accepted_at >= i.starts) as took_payments,
     (select count(*) from members m where m.place_id = p.place_id and m.day <= current_date - 30) as cohort,

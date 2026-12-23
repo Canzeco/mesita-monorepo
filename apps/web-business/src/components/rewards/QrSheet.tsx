@@ -12,7 +12,7 @@ import { useT } from "@/i18n/useT";
 import type { Result } from "@/lib/api/core";
 import { getRewardSheet } from "@/lib/api/rewards";
 import { attempt } from "@/lib/attempt";
-import { rewardsError, type RewardSheet, type SheetLanguage } from "@/lib/rewards";
+import { latestSettings, rewardsError, type RewardSettings, type RewardSheet, type SheetLanguage } from "@/lib/rewards";
 import { rewardsHref } from "@/lib/routes";
 import { onRovingKey } from "@/lib/roving-radio";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
@@ -21,8 +21,9 @@ import { cn } from "@/lib/utils";
 const LANGUAGES = ["en", "es"] as const;
 const LANGUAGE_NAME: Record<SheetLanguage, string> = { en: "English", es: "Español" };
 
-export function QrSheet({ placeId, name, on, first, language }: { placeId: string; name: string; on: boolean; first: Result<RewardSheet>; language: SheetLanguage }) {
+export function QrSheet({ placeId, name, settings, first, language }: { placeId: string; name: string; settings: RewardSettings; first: Result<RewardSheet>; language: SheetLanguage }) {
   const t = useT();
+  const [on] = useState(() => latestSettings(placeId, settings).enabled);
   const [sheet, setSheet] = useState(first.ok ? { language, data: first.data } : null);
   const [picked, setPicked] = useState<SheetLanguage>(language);
   const [error, setError] = useState<string | null>(first.ok ? null : rewardsError(t, first.code));

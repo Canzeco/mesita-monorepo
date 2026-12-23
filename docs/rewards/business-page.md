@@ -14,7 +14,7 @@ The Rewards page of Mesita Business, what it reads and saves, the sheet a place 
 
 - **Two writes, never mixed.** The switch saves at once, with the number and reward last saved, so it never sends a draft. The number and the reward are a draft the save bar keeps. A failed save keeps the draft and says why.
 - **Leaving with an unsaved draft asks first.** On the web any other page drops the draft (`lib/use-leave-guard.ts`), so every link and Back ask. The phone keeps it between menu pages, as Profile's, and asks when the place is left.
-- **Someone else saved meanwhile** (`stale`): the page reads their settings again and keeps the draft, so the next save is a choice made over theirs.
+- **Someone else saved meanwhile** (`stale`): the page reads their settings again and keeps what was typed, so the next save is a choice made over theirs. After a save whose answer was lost it reads them too, and says saved when they are what was sent.
 - **Off with full cards not given yet,** the page says how many are still owed (filled minus given).
 - **Members** say a name or "Guest", the count, the last visit's day and Full. The line over them says any phone can count a visit, so staff look at the card before giving.
 - A viewer sees all of it and changes nothing.
@@ -25,7 +25,7 @@ The Rewards page of Mesita Business, what it reads and saves, the sheet a place 
 
 `business-rewards-get` answers the settings, the four numbers, the address the printed QR points at, and whether the card carries "Powered by Mesita". `business-rewards-members-list` answers the members, newest activity first, 100 a page, each a first name and one initial. Anyone on the place's team reads both.
 
-`business-rewards-save` is for everyone but a viewer, and it replaces the whole row, so the page always sends every field. With the `updated_at` the page read, it saves only if nobody saved since; without it the last save wins. The stamp is text, sent back unchanged.
+`business-rewards-save` is for everyone but a viewer, and it replaces the whole row, so the page always sends every field. With the `updated_at` the page read, it saves only if nobody saved since; a page that read a card never saved sends null, and hears `stale` if a teammate made one meanwhile; with no `updated_at` at all the last save wins. The stamp is text, sent back unchanged.
 
 A place that never saved reads as off, 5 visits, no line, notice on.
 

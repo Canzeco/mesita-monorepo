@@ -55,12 +55,10 @@ export function getRewards(placeId: string, signal?: AbortSignal) {
   return callBusiness("business-rewards-get", { place_id: placeId }, rewardsSchema, { signal });
 }
 
-/** `next` carries the `updated_at` the page read: a save over someone else's
- *  answers `stale` and writes nothing. */
+/** `next` carries the `updated_at` the draft was made over, null for a card
+ *  never saved: a save over someone else's answers `stale` and writes nothing. */
 export async function saveRewards(placeId: string, next: Omit<RewardSettings, "saved">): Promise<RewardSettings> {
-  const { updated_at, ...settings } = next;
-  const body = { place_id: placeId, ...settings, ...(updated_at ? { updated_at } : {}) };
-  return (await callBusiness("business-rewards-save", body, z.object({ settings: settingsSchema }), { mutation: true })).settings;
+  return (await callBusiness("business-rewards-save", { place_id: placeId, ...next }, z.object({ settings: settingsSchema }), { mutation: true })).settings;
 }
 
 export function listRewardMembers(placeId: string, offset: number, signal?: AbortSignal) {

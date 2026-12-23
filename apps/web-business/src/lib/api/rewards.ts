@@ -16,11 +16,10 @@ export async function getRewards(placeId: string): Promise<Result<Rewards>> {
   return { ok: true, data: { place, settings, stats, card_url, powered_by } };
 }
 
-/** `next` carries the `updated_at` the page read: a save over someone else's
- *  answers `stale` and writes nothing. */
+/** `next` carries the `updated_at` the page read, null for a card never saved:
+ *  a save over someone else's answers `stale` and writes nothing. */
 export async function saveRewards(placeId: string, next: Omit<RewardSettings, "saved">): Promise<Result<RewardSettings>> {
-  const { updated_at, ...settings } = next;
-  const r = await efInvoke<{ ok: true; settings: RewardSettings }>("business-rewards-save", { place_id: placeId, ...settings, ...(updated_at ? { updated_at } : {}) });
+  const r = await efInvoke<{ ok: true; settings: RewardSettings }>("business-rewards-save", { place_id: placeId, ...next });
   return r.ok ? { ok: true, data: r.data.settings } : fail(r);
 }
 

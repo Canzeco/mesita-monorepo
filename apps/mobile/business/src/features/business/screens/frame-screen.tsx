@@ -141,7 +141,14 @@ function Frame({ children }: { children: ReactNode }) {
   if (onGoogle) return <View style={styles.page}>{children}</View>;
   // MESITA-7700: a page whose capability is off does not exist. Its address
   // (a link, an old bookmark) opens the place's first page, as an off flag's
-  // does (past-bids-screen); Customers is there for every place.
+  // does (past-bids-screen); Customers is there for every place. Rewards is off
+  // until the identity says otherwise, so its address waits for that answer.
+  if (onPlace && openTab && !tabOn(openTab, capabilities) && !data && !identity.isError)
+    return (
+      <View style={styles.wait}>
+        <Spinner />
+      </View>
+    );
   if (onPlace && openTab && !tabOn(openTab, capabilities)) return <Redirect href={placeHref(onPlace, "customers") as Href} />;
 
   return (
