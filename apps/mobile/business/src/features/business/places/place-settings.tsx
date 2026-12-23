@@ -14,7 +14,7 @@ import { space } from "@/theme";
 import { commerceHref, PLACES, placeHref } from "../access/menu";
 import { businessKeys, useBusinessIdentity } from "../access/queries";
 import { forgetPlace } from "../access/side";
-import type { BusinessT } from "../access/words";
+import { said, type BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
 import { day, money, when } from "../monitor/model";
@@ -36,14 +36,6 @@ import { closingLine, myPlacesKey } from "./my-places";
 // the web is the phone's alert here; the server decides every rule.
 
 const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-/** A refusal in the web's words (owner.refused.<code>), else the server's sentence. */
-function said(t: BusinessT, r: { error: string; code?: string | null }): string {
-  if (!r.code) return r.error;
-  const key = `owner.refused.${r.code}`;
-  const w = t(key, { defaultValue: r.error });
-  return w === key ? r.error : w;
-}
 
 export type CommerceState = "selling" | "notSelling" | "ended" | null;
 

@@ -6,7 +6,7 @@
 // only not_recovered tells anyone: the guests whose Refund it was.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
+import { json, noStore } from "../core/http.ts";
 import { runInBackground } from "../core/background.ts";
 import { sendRefundNotices } from "../refunds/refund-notices.ts";
 import { isUuid } from "../places/place-id.ts";
@@ -80,6 +80,5 @@ export async function handleCaseFile(admin: SupabaseClient, by: string, input: R
   const data = await call(admin, "commerce_case_file", { p_place_id: placeId, p_commerce_account_id: accountId, p_by: by });
   if (data.ok !== true) return refuse(String(data.code));
   const res = json({ ok: true, ...caseFile(data, lang as CaseFileLang) });
-  res.headers.set("Cache-Control", "no-store");
-  return res;
+  return noStore(res);
 }

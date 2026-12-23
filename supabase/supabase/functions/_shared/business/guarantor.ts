@@ -18,7 +18,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
-import { json } from "../core/http.ts";
+import { json, noStore } from "../core/http.ts";
 import { newLinkToken } from "../core/link-token.ts";
 import { COMMERCE_ENDED } from "./commerce-accounts.ts";
 import { signerIp } from "./loyalty-cards-contract.ts";
@@ -58,12 +58,6 @@ function refusal(code: unknown): Response {
   const hit = typeof code === "string" ? REFUSALS[code] : undefined;
   if (!hit) throw new Error(`guarantor: unknown answer ${String(code)}`);
   return noStore(json({ ok: false, code, error: hit[1] }, hit[0]));
-}
-
-/** The answer changes when someone signs: never cache it. */
-function noStore(res: Response): Response {
-  res.headers.set("Cache-Control", "no-store");
-  return res;
 }
 
 function guarantorState(raw: unknown): GuarantorState {

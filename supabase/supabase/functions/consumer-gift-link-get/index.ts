@@ -14,7 +14,7 @@
 //   400 · 401 sign_in · 404 gone (not the caller's, not open, other mode) · 500
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, noStore, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isGiftToken } from "../_shared/wallet/gift.ts";
@@ -57,6 +57,5 @@ serveJson("consumer-gift-link-get", async (req) => {
     currency: gift.currency,
     token,
   });
-  res.headers.set("Cache-Control", "no-store");
-  return res;
+  return noStore(res);
 });

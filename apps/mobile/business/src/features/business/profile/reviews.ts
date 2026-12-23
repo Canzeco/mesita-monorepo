@@ -1,6 +1,8 @@
 // Google Reviews' rules (web-business sections/ReviewsSummary.tsx, a cited
 // port): the box's state, its line, the stored reviews and their sorts.
 
+import { statNum } from "./model";
+
 export type BoxState = "no-link" | "never-synced" | "syncing" | "synced" | "error";
 export type StoredReview = { quote: string; rating: number | null; date: string | null };
 export type ReviewSort = "newest" | "highest" | "lowest";
@@ -12,15 +14,6 @@ export const SORTS: { key: ReviewSort; label: string }[] = [
   { key: "highest", label: "Highest" },
   { key: "lowest", label: "Lowest" },
 ];
-
-function num(v: unknown): number | null {
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-  if (typeof v === "string") {
-    const n = Number.parseFloat(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return null;
-}
 
 function relative(iso: string, now: number): string {
   const then = Date.parse(iso);
@@ -78,7 +71,7 @@ export function storedReviews(raw: unknown): StoredReview[] {
     const quote = typeof row.quote === "string" ? row.quote.trim() : typeof row.text === "string" ? row.text.trim() : "";
     if (!quote) continue;
     const when = typeof row.published === "string" ? row.published : row.date;
-    out.push({ quote, rating: num(row.rating), date: typeof when === "string" && when.trim() ? when.trim() : null });
+    out.push({ quote, rating: statNum(row.rating), date: typeof when === "string" && when.trim() ? when.trim() : null });
   }
   return out;
 }

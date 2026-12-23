@@ -114,7 +114,7 @@ export async function refillSeats(admin: SupabaseClient, placeId: string): Promi
 /** Stripe for the sale; a test passes its own. `stripe: null` is no key. */
 export type RefillStripe = { stripe: StripeCall | null; livemode: boolean };
 
-function envStripe(): RefillStripe {
+export function envStripe(): RefillStripe {
   const key = boostStripeKey();
   return { stripe: key ? stripeClient(key) : null, livemode: boostLivemode() };
 }
