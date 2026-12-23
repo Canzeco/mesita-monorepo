@@ -9,7 +9,7 @@ It is a go-to-market door. A place that is not ready for prepayments can still s
 ## The rules
 
 1. **One visit a day** per guest per place, on the place's own calendar day. A second scan the same day counts nothing.
-2. **A full card counts no more visits** until it is redeemed with Given.
+2. **A full card counts no more visits** until it is redeemed with Given. It stays owed while the place's card is off and after the guest left. The day a reward is given on a later visit is not also visit 1 of the new card.
 3. **A changed number applies to the next cycle.** A card that is running keeps the number it started with.
 
 Nobody confirms a visit: the scan itself counts it. Leaving a card keeps its count; coming back is the same card.
