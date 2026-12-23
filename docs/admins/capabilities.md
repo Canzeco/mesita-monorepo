@@ -24,7 +24,7 @@ No score, scheduled job, webhook, balance, debt, payout or clock reads a capabil
 | Payments | `consumer-voucher-buy`, `consumer-bid-send`, `consumer-gift-send`, `consumer-pay-code-get` (a new code only), `service-sign-in` (by a scanned code), `service-bill-open`, `business-payment-onboarding-start` |
 | Premier | `business-premier-start`, `consumer-premier-refill-start`, `consumer-premier-upgrade-start`, `consumer-premier-anonymous-start` |
 | Card | none: nothing is built |
-| Rewards | `consumer-reward-join`, `business-rewards-get`, `business-rewards-save`, `business-rewards-members-list`, asked for the place at hand. `consumer-reward-card-get` and `service-reward-scan` still answer a guest who holds a card, and count nothing; `service-reward-redeem` and `consumer-reward-leave` always work ([Rewards: the doors](../rewards/doors.md)) |
+| Rewards | `consumer-reward-join`, `business-rewards-get`, `business-rewards-save`, `business-rewards-members-list`, `business-rewards-sheet-get`, asked for the place at hand. `consumer-reward-card-get` and `service-reward-scan` still answer a guest who holds a card, and count nothing; `service-reward-redeem` and `consumer-reward-leave` always work ([Rewards: the doors](../rewards/doors.md)) |
 
 Every other function answers as always: a bid's cancel and a place's answer to it, a bill's send and close, cash received, a reservation's change, cancel and confirm, every Stripe webhook and every scheduled job.
 
@@ -70,7 +70,7 @@ Clients never read the column. The reads they already call carry the answer:
 
 One list, `PAGE_CAPABILITY` in `apps/web-business/src/lib/page-capability.ts`, names the capability of **every** page of a place, or null for none; the phone's Business app gets a copy from `deno task sync-shared`. A page missing from it does not compile, on either app (MESITA-7723). Three things read it, always through `tabOn`: the menu rows, Activity's sub-pages, and the address. On the web each page calls `requireTab("<page>")` and answers 404 while its switch is off; on the phone the place frame sends the address to the place's first page. No menu reads a switch by itself. The list cannot tell a wrong null from a right one.
 
-> **When Card or Rewards is built:** its page is added to `PLACE_TABS` on both apps and to `PAGE_CAPABILITY` with `card` or `rewards`; its row is `row("<page>")` in the marked slot of `BusinessShell.tsx` and `access/menu.ts`; its web page calls `requireTab`. A function that starts something new asks `capabilityRefusal(admin, "<name>")` first and is added to the door list in `capabilities-doors.test.ts`. Rewards already has its eight doors, which ask per place through `_shared/rewards/gate.ts`.
+> **When Card or Rewards is built:** its page is added to `PLACE_TABS` on both apps and to `PAGE_CAPABILITY` with `card` or `rewards`; its row is `row("<page>")` in the marked slot of `BusinessShell.tsx` and `access/menu.ts`; its web page calls `requireTab`. A function that starts something new asks `capabilityRefusal(admin, "<name>")` first and is added to the door list in `capabilities-doors.test.ts`. Rewards already has its nine doors, which ask per place through `_shared/rewards/gate.ts`.
 
 ## Not the same as a pause
 
