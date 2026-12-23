@@ -298,7 +298,7 @@ function EventSheet({
               // MESITA-7700: the guest's totals without the money ones while Payments is off.
               ...(paymentsOn
                 ? [
-                    { label: "Visits", value: String(g.visits) },
+                    { label: "Bills", value: String(g.visits) },
                     { label: "Spent", value: money(g.spent_cents, g.currency) },
                     { label: "Credit (you owe)", value: money(g.owed_cents, g.currency) },
                     { label: "Vouchers", value: String(g.vouchers) },

@@ -1316,6 +1316,9 @@ verify_jwt = true
 [functions.business-rewards-members-list]
 verify_jwt = true
 
+[functions.business-rewards-events-list]
+verify_jwt = true
+
 [functions.business-rewards-sheet-get]
 verify_jwt = true
 

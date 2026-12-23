@@ -28,7 +28,7 @@ const INVITE_EMAIL_TEXTS: Record<EmailLanguage, Texts> = {
     role: { editor: "Editor", viewer: "Viewer" },
     does: {
       editor: "You'll edit the place's profile, see its customers and accept bids.",
-      viewer: "You'll see the place's profile, views and visits.",
+      viewer: "You'll see the place's profile, views and bills.",
     },
     invited: (v) => `${v.inviter} added you to ${v.place} as ${v.role === "Editor" ? "an" : "a"} ${v.role}.`,
     join: "Join the team",
@@ -39,7 +39,7 @@ const INVITE_EMAIL_TEXTS: Record<EmailLanguage, Texts> = {
     role: { editor: "Editor", viewer: "Lector" },
     does: {
       editor: "Editarás el perfil del lugar, verás sus clientes y aceptarás pujas.",
-      viewer: "Verás el perfil del lugar, sus vistas y sus visitas.",
+      viewer: "Verás el perfil del lugar, sus vistas y sus cuentas.",
     },
     invited: (v) => `${v.inviter} te agregó a ${v.place} como ${v.role}.`,
     join: "Unirme al equipo",

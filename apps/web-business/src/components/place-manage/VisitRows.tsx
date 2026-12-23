@@ -1,6 +1,6 @@
 "use client";
 
-// Visits (MESITA-4732). Since MESITA-6549 the Monitor pattern's one table:
+// Bills (MESITA-4732; its page read Visits until MESITA-7750). Since MESITA-6549 the Monitor pattern's one table:
 // Guest · When · Bill (Cash · Credit) · Tip · Total · ID · Status, title and
 // count on top, "Showing N of M" and Older at the bottom. A row still opens as
 // a row (MESITA-4732): a click opens its
@@ -78,7 +78,7 @@ function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row:
       big={total(row, t)}
       strike={why !== null}
       actions={rowActions(placeId, "visits", row)}
-      id={`Visit ${shortId(row.id)}`}
+      id={`Bill ${shortId(row.id)}`}
       onClose={onClose}
     >
       <VisitBreakdown row={row} t={t} />
@@ -131,7 +131,7 @@ export function VisitRows({
   const total = knownTotal(serverTotal("visits", page), page.rows.length, Boolean(page.next));
   return (
     <div className="flex min-w-0 flex-col">
-      <TableHead title={t("common.label.visits")} total={total} />
+      <TableHead title={t("common.label.bills")} total={total} />
       {filtered ? (
         <FilterBanner
           text={filter.id ? t("monitor.showingId.visits", { id: shortId(filter.id) }) : t("monitor.showingGuest.visits", { guest })}

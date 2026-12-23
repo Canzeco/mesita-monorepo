@@ -17,10 +17,11 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
 | `/account` | Account | signed in | Your email, Sign out, Settings with Language, Open Mesita |
 | `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
-| `/places/<id>/activity/views` | Activity › Engagement | team | How often the place is seen, every open, like and share of the place |
-| `/places/<id>/activity/likes` | redirect | team | To Engagement's Likes list (MESITA-7474) |
+| `/places/<id>/activity/views` | Activity › Views | team | How often the place is seen, every open, like and share of the place |
+| `/places/<id>/activity/likes` | redirect | team | To the Likes list of Views (MESITA-7474) |
 | `/places/<id>/activity/bookings` | Activity › Reservations | team | Tables guests booked here through Mesita |
-| `/places/<id>/activity/visits` | Activity › Visits | team | Bills and how they were paid |
+| `/places/<id>/activity/rewards` | Activity › Rewards | team | What happened on the guests' visits cards, where Rewards is on |
+| `/places/<id>/activity/bills` | Activity › Bills | team | Bills and how they were paid; the old `/activity/visits` redirects here |
 | `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff | Vouchers guests bought |
 | `/places/<id>/activity/past-bids` | Activity › Bids | team (viewers cannot Accept) | The live bids to answer, the four numbers and every ended bid (flag `bids`); the old `/places/<id>/bids` redirects here |
 | `/places/<id>/activity/gifts` | Activity › Gifts | owner, editors, staff | Credit guests sent to friends here |
@@ -45,7 +46,7 @@ Activity is one menu row and one page; its sub-pages are the bar inside its head
 - [Onboarding: the claim](onboarding-claim.md)
 - [Onboarding: Payments](onboarding-payments.md)
 - [Activity](monitor.md)
-- [Engagement](engagement.md)
+- [Views](views.md)
 - [Profile](profile.md)
 - [Payments](payments.md)
 - [Payments › Google](google.md)
@@ -61,4 +62,4 @@ The side menu reads, in this order, on the web and on the phone: **Activity · P
 
 ## Hidden by Capabilities
 
-`business-identity-get` answers `capabilities`, and the web and the phone draw nothing of a product that is off ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** no Payments row or page, no visits, vouchers, bids, gifts, card payments or payouts under Activity, no money columns or figures on Customers (and none in its export), no Payments row in Settings. **Reservations off:** no Activity › Reservations and no reservations box on Profile. **Premier off:** no Premier row or page, and a claim offers no plan. A hidden page's address answers not found (web) or opens Customers (phone). What states a debt that still exists stays: the credit guests hold, in the transfer, remove and closing dialogs.
+`business-identity-get` answers `capabilities`, and the web and the phone draw nothing of a product that is off ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** no Payments row or page, no bills, vouchers, bids, gifts, card payments or payouts under Activity, no money columns or figures on Customers (and none in its export), no Payments row in Settings. **Rewards off** (and not a test place): no Rewards row or page and no Activity › Rewards. **Reservations off:** no Activity › Reservations and no reservations box on Profile. **Premier off:** no Premier row or page, and a claim offers no plan. A hidden page's address answers not found (web) or opens Customers (phone). What states a debt that still exists stays: the credit guests hold, in the transfer, remove and closing dialogs.

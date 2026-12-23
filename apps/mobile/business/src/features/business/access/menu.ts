@@ -12,7 +12,10 @@ export const PLACE_TABS = [
   "views",
   "likes",
   "bookings",
-  "visits",
+  // Activity's Rewards, the web's /activity/rewards (MESITA-7750): `rewards` below is the menu's page.
+  "reward-events",
+  // Visits until MESITA-7750; its old address still opens it.
+  "bills",
   "vouchers",
   "past-bids",
   "gifts",
@@ -57,13 +60,14 @@ export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
 export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: string }> = {
   customers: { label: "Customers", icon: "users", line: "customers" },
-  // Engagement (the web's common.label.engagement).
-  views: { label: "Engagement", icon: "eye", line: "views" },
+  // Views (the web's common.label.views).
+  views: { label: "Views", icon: "eye", line: "views" },
   // Apart from Views (Pato, MESITA-7262).
   likes: { label: "Likes", icon: "heart", line: "likes" },
   // Activity's Reservations: the tables guests booked through Mesita (MESITA-7413).
   bookings: { label: "Reservations", icon: "calendar-check", line: "bookings" },
-  visits: { label: "Visits", icon: "receipt", line: "visits" },
+  "reward-events": { label: "Rewards", icon: "badge-check", line: "reward-events" },
+  bills: { label: "Bills", icon: "receipt", line: "bills" },
   vouchers: { label: "Vouchers", icon: "ticket", line: "vouchers" },
   // Activity's Bids, behind the `bids` flag (MESITA-6544): the live ones, the
   // numbers and the past ones (MESITA-7738).
@@ -156,9 +160,10 @@ export function adminHref(placeId: string, view: AdminView): string {
 /** A business.mesita.ai address of one of Activity's sub-pages
  *  (`/places/<id>/activity/<tab>`, MESITA-7147), as the web named it before:
  *  `/places/<id>/<tab>`, the name the link reader knows. `/activity` alone is
- *  its first sub-page. Any other address comes back as it is. */
+ *  its first sub-page, and `/activity/rewards` is not the menu's Rewards. Any
+ *  other address comes back as it is. */
 export function flatActivityLink(address: string): string {
-  return address.replace(/(\/places\/[^/?#]+)\/activity(?:\/([^/?#]*))?/, (_, place: string, tab?: string) => `${place}/${tab || "customers"}`);
+  return address.replace(/(\/places\/[^/?#]+)\/activity(?:\/([^/?#]*))?/, (_, place: string, tab?: string) => `${place}/${tab === "rewards" ? "reward-events" : tab || "customers"}`);
 }
 
 export function placeIdOf(pathname: string): string | null {
@@ -190,16 +195,16 @@ export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: M
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
  *  (MESITA-7147); the select under its header moves between them, and they
  *  share the period picker. */
-const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "bills", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids
  *  and money lists. Until then each stays in Activity's select with
  *  a padlock word, as the web's pills wear a padlock (MESITA-7228), and the
- *  page shows one "Set up Commerce" panel. Customers, Engagement and
- *  Reservations are open from day one (Pato, 2026-12-17, MESITA-7223).
+ *  page shows one "Set up Commerce" panel. Customers, Views,
+ *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "bills", "gifts", "card-payments", "payouts"];
 
 export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);
@@ -207,7 +212,7 @@ export function isPerformance(tab: PlaceTab | null): boolean {
 
 /** The sub-pages Activity's bar offers (the web's place-sub-pages, MESITA-7586):
  *  every one from day one, locked or not; past Bids with its flag; Likes is
- *  Engagement's own list (MESITA-7474), so no choice of its own; Card
+ *  Views' own list (MESITA-7474), so no choice of its own; Card
  *  payments, reached by links only, while it is open. */
 export function activityChoices(bidsOn: boolean, open: PlaceTab, capabilities: Capabilities = CAPABILITY_DEFAULTS): PlaceTab[] {
   // Bids after Vouchers, the web's tab row (Pato, 2026-12-21, MESITA-7644).

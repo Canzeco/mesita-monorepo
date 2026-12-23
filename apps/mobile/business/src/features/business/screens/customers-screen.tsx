@@ -72,7 +72,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
             <StatGrid
               stats={[
                 { label: "Customers", value: count(first.analytics.customers), note: t("monitor.note.customers") },
-                { label: "Visits", value: count(first.analytics.visits), note: t("monitor.note.customerVisits") },
+                { label: "Bills", value: count(first.analytics.visits), note: t("monitor.note.customerBills") },
                 { label: "Spent", value: money(first.analytics.spent_cents, first.currency), note: t("monitor.note.spent") },
                 { label: "You owe", value: money(first.analytics.owed_cents, first.currency), note: t("monitor.note.owe") },
               ]}
@@ -116,7 +116,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
             { label: "Liked", value: open.saved ? "Yes" : "No" },
             ...(paymentsOn
               ? [
-                  { label: "Visits", value: count(open.visits) },
+                  { label: "Bills", value: count(open.visits) },
                   { label: "Spent", value: money(open.spent_cents, open.currency) },
                   { label: "Credit (you owe)", value: money(open.owed_cents, open.currency) },
                   { label: "Vouchers", value: count(open.vouchers) },
@@ -126,7 +126,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
           actions={reporting ? [] : [
             ...(paymentsOn
               ? [
-                  { label: "Visits", icon: "receipt" as const, onPress: () => go(customerListHref(placeId, "visits", open.customer)) },
+                  { label: "Bills", icon: "receipt" as const, onPress: () => go(customerListHref(placeId, "bills", open.customer)) },
                   { label: "Vouchers", icon: "ticket" as const, onPress: () => go(customerListHref(placeId, "vouchers", open.customer)) },
                 ]
               : []),
@@ -149,7 +149,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
 
 /** One guest as the web's phone row (MESITA-6550/6551): "#code · last
  *  seen" under the name, the credit they hold on the right, then Liked,
- *  Visits, Spent and Vouchers. */
+ *  Bills, Spent and Vouchers. */
 function customerRow(c: CustomerRow, timezone: string, lng: string, paymentsOn: boolean): PhoneRow {
   return {
     key: c.customer,
@@ -161,7 +161,7 @@ function customerRow(c: CustomerRow, timezone: string, lng: string, paymentsOn: 
       { label: "Liked", value: c.saved ? "Yes" : "—" },
       ...(paymentsOn
         ? [
-            { label: "Visits", value: String(c.visits), numeric: true },
+            { label: "Bills", value: String(c.visits), numeric: true },
             { label: "Spent", value: money(c.spent_cents, c.currency), numeric: true },
             { label: "Vouchers", value: String(c.vouchers), numeric: true },
           ]

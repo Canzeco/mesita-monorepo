@@ -44,7 +44,7 @@ export const ROW = "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-
 
 /** Each Monitor kind's table title (MESITA-6549). */
 const TABLE_TITLE: Record<MonitorKind, string> = {
-  get visits() { return word("common.label.visits"); },
+  get visits() { return word("common.label.bills"); },
   get vouchers() { return word("common.label.vouchers"); },
   get gifts() { return word("common.label.gifts"); },
   get payments() { return word("common.label.cardPayments"); },

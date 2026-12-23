@@ -67,6 +67,15 @@
     "openQr": "Open QR",
     "download": "Download PDF",
     "openGuest": "See the guest's page",
-    "share": "Share PDF"
+    "share": "Share PDF",
+    "event": "Event",
+    "openRewards": "Open Rewards"
+  },
+  "eventsEmpty": "No guest has joined your card yet. Print your QR and put it where guests see it.",
+  "eventsEmptyPeriod": "Nothing happened on your guests' cards in this period.",
+  "event": {
+    "joined": "Joined",
+    "visit": "Visit counted",
+    "given": "Reward given"
   }
 }

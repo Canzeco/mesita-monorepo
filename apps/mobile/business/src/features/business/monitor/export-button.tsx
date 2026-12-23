@@ -41,7 +41,7 @@ export function ExportButton({
   placeId: string;
   kind: ExportKind;
   filter: MonitorFilter;
-  /** The file's name, e.g. "visits". */
+  /** The file's name, e.g. "bills". */
   name: string;
   /** The place's timezone, for a list whose read answers none (Views). */
   timezone?: string;

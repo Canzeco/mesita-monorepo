@@ -141,7 +141,7 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
   payments: [
     whenColumn<MonitorRow>("when", "common.label.when", (r) => r.at),
     { get label() { return word("common.label.amount"); }, numeric: true, text: (r) => money(paymentCents(r), r.currency) },
-    { get label() { return word("monitor.label.visit"); }, text: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
+    { get label() { return word("monitor.label.bill"); }, text: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
     { id: "id", get label() { return word("monitor.label.id"); }, text: (r) => shortId(r.id) },
     // A card payment is not a ticket: its status is a word, not a box.
     { id: "status", get label() { return word("common.label.status"); }, text: (r) => (r.payload.status === "paid" ? word("monitor.label.paid") : rowStatus("payments", r)) },
@@ -152,7 +152,7 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
 
 export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { get label() { return word("monitor.label.liked"); }, text: (c) => (c.saved ? word("monitor.label.yes") : "—") },
-  { money: true, get label() { return word("common.label.visits"); }, numeric: true, text: (c) => String(c.visits) },
+  { money: true, get label() { return word("common.label.bills"); }, numeric: true, text: (c) => String(c.visits) },
   { money: true, get label() { return word("monitor.label.spent"); }, numeric: true, text: (c) => money(c.spent_cents, c.currency) },
   { money: true, id: "credit", get label() { return word("monitor.label.credit"); }, numeric: true, phone: "main", text: (c) => money(c.owed_cents, c.currency) },
   { money: true, get label() { return word("common.label.vouchers"); }, numeric: true, text: (c) => String(c.vouchers) },

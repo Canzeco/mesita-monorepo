@@ -47,7 +47,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
   const open = openId ? rows.find((r) => r.id === openId) : (deep ?? undefined);
   const filtered = Boolean(filter.id || filter.customer);
   const guest = filter.customer ? (rows.find((r) => r.customer === filter.customer)?.guest ?? t("monitor.thisGuest")) : null;
-  const page = kind === "payments" ? "card-payments" : kind;
+  const page = kind === "payments" ? "card-payments" : kind === "visits" ? "bills" : kind;
   const go = (href: string) => router.push(href as Href);
   // A later page carries no numbers: the first page's say the count.
   const total = knownTotal(serverTotal(kind, first?.analytics), rows.length, Boolean(list.hasNextPage));
@@ -91,7 +91,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
     ),
     pageProps: {
       t,
-      action: <ExportButton placeId={placeId} kind={kind} filter={filter} name={kind} />,
+      action: <ExportButton placeId={placeId} kind={kind} filter={filter} name={kind === "visits" ? "bills" : kind} />,
       pending: list.isPending,
       error: list.isFetchNextPageError ? null : list.error,
       refreshing: list.isRefetching && !list.isFetchingNextPage,

@@ -3,10 +3,11 @@ import { z } from "zod";
 import { callBusiness, EdgeError } from "@/lib/edge";
 
 import type { BusinessT } from "../access/words";
+import type { MonitorPeriod } from "../monitor/period";
 
 // REWARDS' reads and writes (web-business lib/rewards and lib/api/rewards,
-// MESITA-7708): one place's visits card, its members, and the sheet the place
-// prints. The server enforces every rule; these only carry the answers.
+// MESITA-7708): one place's visits card, its members, the sheet the place
+// prints, and what happened on its cards (Activity › Rewards, MESITA-7750). The server enforces every rule; these only carry the answers.
 
 /** How many visits may fill a card. The server refuses any other number. */
 export const VISITS_TO_FILL = [5, 8, 10] as const;
@@ -47,6 +48,18 @@ const membersSchema = z.object({
   next_offset: z.number().nullable(),
 });
 
+const eventRow = z.object({
+  id: z.number(),
+  at: z.string(),
+  name: z.string().nullish().catch(null),
+  event: z.enum(["joined", "visit", "given"]),
+  /** The card's count once it happened, and the number that filled it. */
+  visits: z.number(),
+  visits_to_fill: z.number(),
+});
+export type RewardEventRow = z.infer<typeof eventRow>;
+const eventsSchema = z.object({ rows: z.array(eventRow), next: z.number().nullable(), total: z.number().nullable(), timezone: z.string() });
+
 const sheetSchema = z.object({ file_name: z.string(), pdf: z.string(), card_url: z.string() });
 export type RewardSheet = z.infer<typeof sheetSchema>;
 export type SheetLanguage = "en" | "es";
@@ -63,6 +76,10 @@ export async function saveRewards(placeId: string, next: Omit<RewardSettings, "s
 
 export function listRewardMembers(placeId: string, offset: number, signal?: AbortSignal) {
   return callBusiness("business-rewards-members-list", { place_id: placeId, offset }, membersSchema, { signal });
+}
+
+export function listRewardEvents(placeId: string, before: number | null, period: MonitorPeriod | null) {
+  return callBusiness("business-rewards-events-list", { place_id: placeId, ...(period ? { period } : {}), ...(before === null ? {} : { before }) }, eventsSchema);
 }
 
 export function getRewardSheet(placeId: string, language: SheetLanguage) {

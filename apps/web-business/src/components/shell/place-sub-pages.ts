@@ -3,8 +3,8 @@
 // Which sub-pages the open place page has, for its header's one bar
 // (SubPageBar, MESITA-7676). Every page with sub-pages is listed here, so
 // they all wear the same menu:
-//   Activity  Customers · Engagement · Reservations · Visits · Vouchers ·
-//             (Bids, with its flag, after Vouchers: MESITA-7644) · Gifts ·
+//   Activity  Customers · Views · Reservations · Rewards · Vouchers ·
+//             (Bids, with its flag, after Vouchers: MESITA-7644) · Bills · Gifts ·
 //             Payouts. Every page has its place from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
 //   Payments  Account · Sell · Google (MESITA-7230, MESITA-7684); Sell and
@@ -28,7 +28,7 @@ import { useT } from "@/i18n/useT";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import type { SubPage } from "./SubPageBar";
 
-const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "gifts", "payouts"];
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "reward-events", "vouchers", "bills", "gifts", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
 /** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */
@@ -54,11 +54,11 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     // MESITA-7700: a sub-page whose capability is off is not listed.
     const on = ACTIVITY.filter((k) => tabOn(k, capabilities));
     const base: readonly PlaceTab[] = flags.bids ? on.flatMap((k) => (k === "vouchers" ? [k, "past-bids" as const] : [k])) : on;
-    // Likes lights Engagement; Card payments has no place of its own, so
+    // Likes lights Views; Card payments has no place of its own, so
     // when a link reached it the bar names it last.
     const current = tab === "likes" ? "views" : tab;
     const tabs = base.includes(current) ? base : [...base, current];
-    // Likes keeps its own line under Engagement's chip.
+    // Likes keeps its own line under Views' chip.
     return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };
   }
   if (tab === "profile") {
