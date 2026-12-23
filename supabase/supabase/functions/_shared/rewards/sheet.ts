@@ -43,10 +43,16 @@ export function qrSvg(url: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${side}v${side}H0z"/><path transform="translate(4 4)" d="${path}"/></svg>`;
 }
 
-/** The name as this font can print it: emoji and other scripts drop out. */
-function printable(font: PDFFont, text: string): string {
+/** Letters whose stroke is not an accent, so nothing separates them. */
+const PLAIN: Record<string, string> = { Ł: "L", ł: "l", Đ: "D", đ: "d", ı: "i" };
+
+/** The name as this font can print it: a letter with an accent it lacks
+ *  prints without it; emoji and other scripts drop out. */
+export function printable(font: PDFFont, text: string): string {
   const known = new Set(font.getCharacterSet());
-  return [...text.normalize("NFC")].filter((c) => known.has(c.codePointAt(0)!)).join("").replace(/\s+/g, " ").trim();
+  const has = (c: string) => known.has(c.codePointAt(0)!);
+  const one = (c: string) => has(c) ? c : PLAIN[c] ?? [...c.normalize("NFD")].filter(has).join("");
+  return [...text.normalize("NFC").replace(/\s+/g, " ")].map(one).join("").replace(/ +/g, " ").trim();
 }
 
 /** The name on one or two lines, at the largest size that fits; the last

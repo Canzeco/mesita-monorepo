@@ -23,6 +23,7 @@
 // the first bill that guest paid that day), and a day with a scan and no paid
 // bill is a row of its own, status "reward". `part` keeps the visits with
 // that part and answers no analytics. Anywhere else the answer is as before.
+// 503 try_again when the switches could not be read.
 //
 // MESITA-7726, `special`: a client that knows Special vouchers sends
 // `special: true`. Only then, and only while the flag `special_vouchers` AND

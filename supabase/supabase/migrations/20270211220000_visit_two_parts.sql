@@ -15,7 +15,7 @@ drop function public.place_monitor_list(uuid, boolean, text, text, uuid, jsonb);
 create function public.place_monitor_list(
   p_place_id uuid, p_livemode boolean, p_kind text, p_customer text default null, p_id uuid default null, p_before jsonb default null,
   p_rewards boolean default false, p_part text default null)
-returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
   v_rank integer := coalesce((p_before ->> 'rank')::integer, 0);
   v_at timestamptz := (p_before ->> 'at')::timestamptz;

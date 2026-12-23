@@ -11,7 +11,7 @@ import { guestCheckoutCopy } from "../wallet/checkout-copy.ts";
 import { readCheckoutCopy } from "../wallet/checkout-copy-read.ts";
 import { maskMonitorRow, type MonitorKind, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVoucherBreakdown, withVoucherKind } from "./monitor.ts";
 import { specialShown } from "../wallet/special.ts";
-import { readRewardsGate } from "../rewards/gate.ts";
+import { readRewardsGate, tryAgainRefusal } from "../rewards/gate.ts";
 import { readActivityAccounts } from "./activity-accounts.ts";
 import { periodSince, withinPeriod, type MonitorPeriod } from "./monitor-period.ts";
 import { usableTimezone } from "./place-views.ts";
@@ -51,8 +51,11 @@ export async function listMonitor(
   const currency = placeCurrency(placeRes.place);
   // MESITA-6728: the period's first instant on the place's calendar.
   const since = periodSince(b.period ?? "all", usableTimezone(placeRes.place?.timezone), new Date());
-  // MESITA-7739: only a client that asks, and only where Rewards is on.
-  const rewards = b.kind === "visits" && b.rewards === true && (await readRewardsGate(admin, b.place_id))?.on === true;
+  // MESITA-7739: only a client that asks, and only where Rewards is on. A
+  // switch that cannot be read is a retry, never a list missing its rewards.
+  const gate = b.kind === "visits" && b.rewards === true ? await readRewardsGate(admin, b.place_id) : { on: false };
+  if (!gate) return tryAgainRefusal();
+  const rewards = gate.on;
   const part = rewards ? b.part ?? null : null;
   const wantsAnalytics = !b.no_analytics && !before && !part && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
   const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts", since) : null;

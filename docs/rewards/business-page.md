@@ -18,7 +18,7 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 
 - **It never says the number of visits or the reward** (Pato, 2026-12-22), so the paper stays right when the owner changes them.
 - **Its address is permanent.** The QR is `https://rewards.mesita.ai/<place id>`, and paper cannot be changed: that address must keep opening the place's card for as long as Mesita runs.
-- A character the font cannot draw, such as an emoji in a place's name, is left out.
+- An accent the font lacks is dropped and the letter stays (Phở prints as Pho). An emoji, or a script the font does not have, is left out, so a name written only in one prints no name.
 
 ## A visit's reward part, in Activity
 
@@ -33,8 +33,8 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 - **`part: "reward"` or `"bill"`** keeps the visits with that part. A visit with both is in each. A filtered list answers no numbers.
 - **The numbers on top count bills,** as before: a reward adds nothing to Visits, Bills or Tips.
 
-A client that does not send `rewards` gets the list exactly as it was. The rule is SQL, `place_monitor_list`, read before the paging so a part never moves between pages.
+A switch that cannot be read is 503 `try_again`, never a list with its rewards missing. A client that does not send `rewards` gets the list exactly as it was. The rule is SQL, `place_monitor_list`, read before the paging so a part never moves between pages.
 
 ## Test places in Business
 
-`business-identity-get` answers `rewards_test_places`: which of the caller's own places are on the [list of test places](doors.md#test-places) (every listed place, for Mesita staff). Business shows Rewards at those while the switch is off.
+`business-identity-get` answers `rewards_test_places`: which of the places the caller runs are on the [list of test places](doors.md#test-places) (every listed place, for Mesita staff). Business shows Rewards at those while the switch is off.

@@ -12,7 +12,7 @@
 //             offered: boolean,
 //             flags: { <flag>: boolean }, capabilities: { <name>: boolean },
 //             rewards_test_places: [place_id] }
-//   rewards_test_places (MESITA-7739): of the caller's places (every one, for
+//   rewards_test_places (MESITA-7739): of the places the caller runs (every one, for
 //          Mesita staff), those where Rewards works while its switch is off.
 //   invite_error: present only when taking the caller's team invites failed
 //          (MESITA-6171); the rest of the answer is still true.
@@ -74,6 +74,6 @@ serveJson("business-identity-get", async (req) => {
     flags,
     // Admin console › Capabilities (MESITA-7700): what Business draws.
     capabilities: switches?.capabilities ?? CAPABILITY_DEFAULTS,
-    rewards_test_places: (switches?.rewardsTestPlaces ?? []).filter((id) => isSuperAdmin || places.some((p) => p.place_id === id)),
+    rewards_test_places: (switches?.rewardsTestPlaces ?? []).filter((id) => isSuperAdmin || places.some((p) => p.place_id === id && p.state === "owner")),
   });
 });
