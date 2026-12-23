@@ -40,7 +40,7 @@
 // at once. The reply says `enrichment.building` while the build runs.
 //
 // Callers: admin-place-create, consumer-place-create and business-place-create
-// (and the paid add's place-create-payment.ts). All create IMMEDIATELY
+// (and the paid add's place-create-store.ts). All create IMMEDIATELY
 // (MESITA-127/128 dropped the staggered queue); only auth and response
 // shaping differ per EF.
 

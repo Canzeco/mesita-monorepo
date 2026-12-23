@@ -3,7 +3,7 @@
 // platform-events.ts (MESITA-7048).
 
 import { isUuid } from "../places/place-id.ts";
-import { placeCreateByPaymentIntent } from "../places/place-create-payment.ts";
+import { placeCreateByPaymentIntent } from "../places/place-create-store.ts";
 import type { PlaceCreateRow } from "../places/place-create-row.ts";
 import { readRefillPurchase, type RefillPurchase } from "./premier-purchase.ts";
 import type { PlatformDeps } from "./platform-event-deps.ts";

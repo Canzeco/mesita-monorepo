@@ -185,7 +185,7 @@ const PLACES_READ_ALLOWLIST = [
   // A paid add (MESITA-5180): creation_payment_id (not on the profiles view)
   // decides whether a found place is this payment's own, and the slug the
   // return screen opens. Errors throw.
-  "_shared/places/place-create-payment.ts",
+  "_shared/places/place-create-store.ts",
   "_shared/places/families-repick.ts", // families, texts and operator marks a family re-pick compares (MESITA-4238), with place_google and place_enrichment embedded (MESITA-5494)
   "_shared/places/place-doc.ts", // the write door's own guarded read-back and the category-before-Google read (MESITA-5494)
   "_shared/places/place-read.ts", // THE place reader (MESITA-5450 4c)

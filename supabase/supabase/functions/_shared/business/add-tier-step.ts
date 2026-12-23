@@ -13,7 +13,8 @@ import { ensureConsumer } from "./business-request.ts";
 import { isUuid, parseGooglePlaceId } from "../places/place-id.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, stripeClient } from "../integrations/stripe/stripe.ts";
 import { placeCreatePricing, startPlaceCreateCheckout } from "../places/place-create-checkout.ts";
-import { advanceForPoll, supabasePlaceCreateDb, supabasePlaceDeps, viewOf } from "../places/place-create-payment.ts";
+import { advanceForPoll, viewOf } from "../places/place-create-payment.ts";
+import { supabasePlaceCreateDb, supabasePlaceDeps } from "../places/place-create-store.ts";
 import { logEvent, parsePlan } from "../places/place-create-row.ts";
 
 const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that payment." };

@@ -276,7 +276,7 @@ const ONE_WRITER: Record<string, string> = {
   // MESITA-7583: one Apple or Google in-app purchase, recorded once.
   store_transactions: "_shared/store/store-deps.ts",
   place_creation_attempts: "_shared/places/create-quota.ts",
-  place_creation_payments: "_shared/places/place-create-payment.ts",
+  place_creation_payments: "_shared/places/place-create-store.ts",
   place_google: "_shared/places/place-doc.ts",
   place_foursquare: "_shared/places/place-doc.ts",
   place_enrichment: "_shared/places/place-doc.ts",
