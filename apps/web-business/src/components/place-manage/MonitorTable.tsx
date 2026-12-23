@@ -228,8 +228,9 @@ function PhoneRows<R>({
           <>
             <span className="min-w-0">{guest(row, sub)}</span>
             {main || status ? (
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                {main ? <span className="font-semibold whitespace-nowrap tabular-nums">{text(main)}</span> : null}
+              // A long one (a bid's deal) wraps, so it never runs over the name.
+              <span className="flex max-w-[55vw] shrink-0 flex-col items-end gap-1">
+                {main ? <span className="text-right font-semibold tabular-nums">{text(main)}</span> : null}
                 {status ? (
                   color ? (
                     <StatusBox label={text(status)} color={color} />

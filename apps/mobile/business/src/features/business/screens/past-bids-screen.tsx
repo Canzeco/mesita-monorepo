@@ -12,7 +12,7 @@ import { placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { answerKey, BID_TIMEZONE, bidBox, bidsKeys, guestName, pctLabel, readPlaceBids, sizeKey, type BidCursor, type PlaceBid } from "../bids/api";
-import { BidTicketSheet } from "../bids/bid-ticket-sheet";
+import { HowBidsWork, LiveBids } from "../bids/live-bids";
 import { csvText, EXPORT_MAX } from "../monitor/export";
 import { ExportFile } from "../monitor/export-button";
 import { count, isoLocal, when } from "../monitor/model";
@@ -21,10 +21,11 @@ import { currentPeriod, usePeriod, type MonitorPeriod } from "../monitor/period"
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 import { ACCOUNT_CSV, accountRowLine } from "../monitor/row-account";
 
-// PERFORMANCE › BIDS ON A PHONE (MESITA-6782, the web's PastBidsPanel): four
-// numbers, then every bid sent here in the period, the live ones first, 50
-// ended at a time with Older. Accept lives on the Bids page alone. A row
-// opens the bid ticket. A row reads "MX$200 for MX$300 of food · Small Bid",
+// ACTIVITY › BIDS ON A PHONE (MESITA-6782, the web's PastBidsPanel; the live
+// bids joined it in MESITA-7738): the live bids with Not now and Accept
+// (bids/live-bids), four numbers, every ended bid of the period, 50 at a time
+// with Older, then How it works. The live bids stay out of the list: they are
+// the card on top. The export has both. A row opens the bid ticket. A row reads "MX$200 for MX$300 of food · Small Bid",
 // the bonus, what the place owes and what it answered (Not now, or the
 // guest's card declined here; MESITA-7662). Every figure is the server's
 // (business-bid-list).
@@ -108,14 +109,12 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
   const data = read.data ?? null;
   // Older rows belong to the period they were read for.
   const older = olderState?.period === period ? olderState : null;
-  // The live list comes oldest first; this page is newest first throughout.
-  const first = data ? [...[...data.live].reverse(), ...data.history] : [];
+  const first = data?.history ?? [];
   const rows = [...first, ...(older?.rows ?? []).filter((o) => !first.some((f) => f.id === o.id))];
   const next = older?.rows.length ? older.next : (data?.next ?? null);
   const stats = data?.stats ?? null;
-  const total = Math.max(rows.length, (stats?.ended ?? 0) + (data?.live.length ?? 0));
-  const cur = data?.currency ?? rows[0]?.currency ?? "mxn";
-  const openBid = openId ? (rows.find((b) => b.id === openId) ?? null) : null;
+  const total = Math.max(rows.length, stats?.ended ?? 0);
+  const cur = data?.currency ?? data?.live[0]?.currency ?? rows[0]?.currency ?? "mxn";
 
   async function loadOlder() {
     if (!next) return;
@@ -130,7 +129,9 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
       tab="past-bids"
       t={t}
       pending={read.isPending}
-      error={read.error}
+      // A failed re-read keeps the page: taking it away would close an Accept
+      // that is still out.
+      error={data ? null : read.error}
       refreshing={read.isRefetching}
       onRefresh={() => {
         setOlder(null);
@@ -138,10 +139,11 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
       }}
       action={<ExportFile name="bids" build={() => bidsCsv(placeId, t)} />}
     >
+      <LiveBids placeId={placeId} t={t} lng={lng} rows={rows} openId={openId} setOpenId={setOpenId} onEnded={() => void read.refetch()} />
       {stats ? (
         <StatGrid
           stats={[
-            { label: "Live now", value: count(stats.live), note: t("bids.note.liveNow") },
+            { label: "Sent to you", value: count(stats.sent), note: t("bids.note.sentToYou") },
             { label: "Accepted", value: count(stats.accepted), note: t("bids.note.accepted", { count: stats.sent }) },
             { label: "You received", value: money(stats.received_cents, cur), note: t("bids.note.youReceived"), ink: "green" },
             { label: "You owe", value: money(stats.credit_cents, cur), note: t("bids.note.owe"), ink: "red" },
@@ -149,11 +151,11 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
         />
       ) : null}
       <MonitorCard>
-        <TableHead title="Bids" total={total} />
+        <TableHead title="Past bids" total={total} />
         {rows.length === 0 ? <MonitorEmpty text={t("bids.historyEmpty")} /> : <PhoneRows rows={rows} describe={(b) => describe(b, t, lng, data?.accounts)} onOpen={(b) => setOpenId(b.id)} />}
         <TableFoot t={t} shown={rows.length} total={total} more={next !== null} busy={older?.loading ?? false} error={older?.failed ? t("bids.stale") : null} onOlder={() => void loadOlder()} />
       </MonitorCard>
-      {openBid ? <BidTicketSheet bid={openBid} secondsLeft={null} t={t} lng={lng} onClose={() => setOpenId(null)} /> : null}
+      <HowBidsWork t={t} />
     </MonitorPage>
   );
 }

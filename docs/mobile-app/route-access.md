@@ -70,7 +70,7 @@ Under `business/src/app/business/`, behind the door (`business/_layout.tsx`, [Th
 | `claim/[placeId]` | Any account past the door | `/claim/<id>` |
 | `join/[id]` | Any account; the invite's email decides | `/join/<id>` |
 | `place/[placeId]` (index) | The team: opens Bids, or Customers with the `bids` flag off | `/places/<id>` |
-| `place/[placeId]/bids` | The team, with the `bids` flag (else the place's first page); Set up Payments until onboarded; a viewer cannot Accept | `/bids` |
+| `place/[placeId]/bids` | An old address: opens `past-bids`, keeping `?open=` | `/bids`, the same redirect |
 | `customers` · `views` · `likes` · `bookings` | The team | `/activity/<tab>` |
 | `visits` · `vouchers` · `past-bids` · `gifts` · `card-payments` · `payouts` | The team; Set up Payments until the place is onboarded | `/activity/<tab>` (`card-payments` is `money`) |
 | `profile` | The team; a viewer reads, nothing edits | `/profile` |

@@ -52,12 +52,13 @@ export const ADD_PLACE = "/add";
 // (`onboardGateHref`).
 // Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag: off,
 // no menu row and its page answers 404.
-// Bids is the live page, the menu's first row; past bids and their numbers are
-// Activity's own page, `past-bids` (MESITA-6781). Inbox is gone: its
-// address opens the place's first page (placeHomeHref).
+// Bids is Activity's own sub-page, `past-bids` (MESITA-6781): the live ones on
+// top, the ended ones and their numbers under them. The live page, /bids, was
+// the menu's first row until MESITA-7738; its address redirects there. Inbox is
+// gone: its address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["bids", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "settings", "admin"] as const;
+const PLACE_TABS = ["views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
@@ -67,10 +68,10 @@ export type PlaceTab = (typeof PLACE_TABS)[number];
 export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
- *  (MESITA-7102): the live bids and Activity's money lists. Until then each
+ *  (MESITA-7102): Activity's Bids and money lists. Until then each
  *  wears a padlock and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes
  *  and Reservations are open from day one (Pato, 2026-12-17, MESITA-7223). */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
@@ -160,10 +161,10 @@ export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
   return needs === null || capabilities[needs];
 }
 
-/** The page a place opens on: the menu's first row, so Bids while the `bids`
- *  flag is on, else Activity (MESITA-6781; Inbox before). */
-export function placeHomeHref(placeId: string, bidsOn: boolean): string {
-  return placeTabHref(placeId, bidsOn ? "bids" : "customers");
+/** The page a place opens on: the menu's first row, Activity, on Customers
+ *  (MESITA-7738; the live Bids page before, MESITA-6781). */
+export function placeHomeHref(placeId: string): string {
+  return placeTabHref(placeId, "customers");
 }
 
 /** Where the old /onboard address sends a place (MESITA-5683, MESITA-6353):
@@ -190,7 +191,7 @@ export type PlaceTabFlags = { bids: boolean; capabilities?: Capabilities };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
  *  `/places/<id>/activity/<tab>` for Activity's.
- *  THE ONE GUARD (MESITA-5661): `/bids` and `/past-bids` are no tab with
+ *  THE ONE GUARD (MESITA-5661): `/activity/past-bids` is no tab with
  *  `bids` off (MESITA-6544), as any unknown address; no caller checks the
  *  flag again. A page whose capability is off is no tab either (MESITA-7700).
  *  Components
@@ -200,7 +201,7 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   if (parts[1] !== "places") return null;
   const inActivity = parts[3] === "activity";
   const seg = inActivity ? parts[4] : parts[3];
-  if ((seg === "bids" || seg === "past-bids") && !flags.bids) return null;
+  if (seg === "past-bids" && !flags.bids) return null;
   const tab = PLACE_TABS.find((t) => t === seg);
   return tab && MONITOR_TABS.includes(tab) === inActivity && tabOn(tab, flags.capabilities ?? CAPABILITY_DEFAULTS) ? tab : null;
 }

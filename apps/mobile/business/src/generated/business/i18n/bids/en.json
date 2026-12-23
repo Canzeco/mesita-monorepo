@@ -58,7 +58,7 @@
   "how4Body_one": "The guest spends it at your place: the amount right away, the bonus {{count}} hour later.",
   "how4Body_other": "The guest spends it at your place: the amount right away, the bonus {{count}} hours later.",
   "note": {
-    "liveNow": "Bids open right now",
+    "sentToYou": "Bids guests sent here",
     "accepted": "Bids you took, of {{count}} sent to you",
     "youReceived": "Money you got, after Mesita's 5%",
     "owe": "In food, products or services, never in cash"
@@ -73,7 +73,7 @@
     "exportFailed": "Export failed",
     "exporting": "Exporting…",
     "export": "Export",
-    "liveNow": "Live now",
+    "sentToYou": "Sent to you",
     "accepted": "Accepted",
     "youReceived": "You received",
     "bids": "Bids",
@@ -88,7 +88,7 @@
     "liveBids": "Live bids",
     "guestPays": "Guest pays",
     "youReceiveNow": "You receive now",
-    "seePastBids": "See past bids",
+    "pastBids": "Past bids",
     "howItWorks": "How it works",
     "theGuestsPaymentIsStillGoing": "The guest's payment is still going through.",
     "guest": "Guest",

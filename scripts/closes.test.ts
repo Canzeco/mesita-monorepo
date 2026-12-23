@@ -159,8 +159,8 @@ const twin = wf.jobs.closes.steps.find((s) =>
 const business = (body: string, files: string[]) =>
   withFiles(twin, body, files);
 
-const WEB = "apps/web-business/src/app/(console)/places/[id]/bids/page.tsx";
-const PHONE = "apps/mobile/business/src/features/business/screens/bids-screen.tsx";
+const WEB = "apps/web-business/src/app/(console)/places/[id]/activity/past-bids/page.tsx";
+const PHONE = "apps/mobile/business/src/features/business/screens/past-bids-screen.tsx";
 
 Deno.test("closes.yml: a PR on one Business surface needs its twin or a Business line", async () => {
   for (

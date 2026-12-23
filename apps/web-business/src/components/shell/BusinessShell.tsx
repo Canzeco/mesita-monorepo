@@ -10,16 +10,15 @@
 //            one box at the foot before, MESITA-7498). It drops no list: it
 //            opens Places, where you choose ("i don't want dropmenu there,
 //            just open page"). No organization row since MESITA-7554.
-//   Bids — the bids live now, behind the `bids` flag, their number in a wine
-//            dot; a fire (MESITA-7465)
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
-//            overwhelm); its sub-pages are the bar in its header (SubPageBar)
+//            overwhelm); its sub-pages are the bar in its header (SubPageBar).
+//            It wears how many bids are live, and opens on them while any is
+//            (Bids had its own first row until MESITA-7738)
 //   Profile · Payments · Premier · Settings · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Payments shows the onboarding steps until the place is onboarded
-//     (MESITA-6353) and wears a white "Activate" pill until then;
-//     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
+//     (MESITA-6353) and wears a white "Activate" pill until then.
 //     Admin: Mesita super-admins only.
 //   …
 //   Account — at the foot (MESITA-7535), the same box as the place, one row:
@@ -101,10 +100,10 @@ function menu(
   connectStripe: boolean,
   /** MESITA-5737: the unread balance limit decision's words, or null. */
   creditDot: string | null = null,
-  /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
-  bids: { on: boolean; live: number } = { on: false, live: 0 },
+  /** MESITA-6544: how many bids are live here now; 0 with bids off. */
+  live = 0,
   /** Payments were never turned on here: Payments wears a white "Activate" pill
-   *  (MESITA-6729) and Bids a padlock (MESITA-7102). */
+   *  (MESITA-6729). */
   locked = false,
   /** MESITA-7700: Premier and Payments have no row while their capability is
    *  off (Bids goes with its flag, which reads off without Payments). */
@@ -142,11 +141,11 @@ function menu(
     // shows even when its capability is off (MESITA-4732). Reviews lives inside
     // Profile (MESITA-3393).
     rows: [
-      ...(bids.on ? row("bids", { live: bids.live }) : []),
-      // Activity opens on its first tab, Customers, open from day one (Bids
-      // sits after Vouchers since MESITA-7644). The row itself never wears a
-      // padlock; only its money tabs do (Pato, 2026-12-21, MESITA-7635).
-      { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
+      // Activity opens on its first tab, Customers, open from day one; while a
+      // bid is live, on Bids, since a bid lives minutes (MESITA-7738). The row
+      // itself never wears a padlock; only its money tabs do (Pato,
+      // 2026-12-21, MESITA-7635).
+      { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live, locked: undefined },
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.
@@ -200,11 +199,11 @@ export function BusinessShell({
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
-  // How many bids are live, on the Bids row (MESITA-6544): the light read every 30 s, only
-  // with the flag on, a place chosen and the tab visible. Not on the Bids
-  // page itself, which reads every 5 s already (the badge keeps its last
+  // How many bids are live, on the Activity row (MESITA-6544): the light read every 30 s, only
+  // with the flag on, a place chosen and the tab visible. Not on Activity ›
+  // Bids itself, which reads every 5 s already (the badge keeps its last
   // count there and reads again as you leave).
-  const onBidsPage = placeTabFromPathname(pathname, flags) === "bids";
+  const onBidsPage = placeTabFromPathname(pathname, flags) === "past-bids";
   const liveBids = useLiveBids({ placeId, enabled: bids && !onBidsPage, intervalMs: BIDS_BADGE_POLL_MS });
   const locked = usePaymentsLocked(placeId, mine?.onboarded);
   const { switcher, rows } = menu(
@@ -214,7 +213,7 @@ export function BusinessShell({
     isSuperAdmin,
     needsStripeConnect(placeId),
     creditDecisionDot(placeId),
-    { on: bids, live: liveBids.off ? 0 : (liveBids.data?.live.length ?? 0) },
+    liveBids.off ? 0 : (liveBids.data?.live.length ?? 0),
     locked,
     capabilities,
   );

@@ -58,7 +58,7 @@
   "how4Body_one": "El comensal lo gasta en tu lugar: el monto de inmediato, el bono {{count}} hora después.",
   "how4Body_other": "El comensal lo gasta en tu lugar: el monto de inmediato, el bono {{count}} horas después.",
   "note": {
-    "liveNow": "Ofertas abiertas ahora mismo",
+    "sentToYou": "Ofertas que los comensales enviaron aquí",
     "accepted": "Ofertas que tomaste, de {{count}} enviadas a ti",
     "youReceived": "Dinero que recibiste, después del 5% de Mesita",
     "owe": "En comida, productos o servicios, nunca en efectivo"
@@ -73,7 +73,7 @@
     "exportFailed": "Export failed",
     "exporting": "Exporting…",
     "export": "Export",
-    "liveNow": "Live now",
+    "sentToYou": "Sent to you",
     "accepted": "Accepted",
     "youReceived": "You received",
     "bids": "Bids",
@@ -88,7 +88,7 @@
     "liveBids": "Live bids",
     "guestPays": "Guest pays",
     "youReceiveNow": "You receive now",
-    "seePastBids": "See past bids",
+    "pastBids": "Past bids",
     "howItWorks": "How it works",
     "theGuestsPaymentIsStillGoing": "The guest's payment is still going through.",
     "guest": "Guest",

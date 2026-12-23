@@ -1,38 +1,35 @@
 "use client";
 
-// BIDS, the live page (MESITA-6781; the fixed bid, MESITA-7662). The menu's
-// first row: the bids guests are sending now, then How it works. Ended bids
-// and the numbers are Activity › Bids (past-bids).
+// THE LIVE BIDS, on top of Activity › Bids (MESITA-7738; a page and a menu row
+// of their own from MESITA-6781 on; the fixed bid, MESITA-7662).
 //
 //   A live bid, one block at every width: the guest · the clock and its bar ·
 //   "Small Bid · +50% bonus" · Guest pays · You receive now (green) · You
 //   owe (red) · Bid limit after this · Not now and Accept.
-//   Foot: the credit room, the bids left of each size, and See past bids.
+//   Foot: the credit room and the bids left of each size.
 //
 // A bid is a Small Bid or a Big Bid with a fixed bonus, sent to two or more
 // places; each answers Accept or Not now, and the first to accept gets it.
 // Every figure is the server's. The live list reads again every 5 s (scope
 // "live", lib/use-live-bids) while the tab is visible, never during an
-// Accept; the page reads the ended bids again when one leaves the live list or
-// after an Accept, so its ticket can open. The countdowns tick each second
-// from the last read. Both buttons are greyed for a viewer with "Viewers
-// can't accept." (business-bid-list answers can_accept for the caller; the
-// clock still runs, so a viewer can call the owner), and Accept is off with
-// "Not enough credit available" when the credit does not fit the room. Not
-// now (business-bid-decline) needs no window: the bid leaves the list. A
-// bid's ticket opens at ?open=<bidId>, the one bid deep link (the team's push
-// opens the same).
+// Accept; when a bid leaves it, the latest ended bids are read again, so its
+// ticket can open, and the page under this card (`onEnded`). The countdowns
+// tick each second from the last read. Both buttons are greyed for a viewer
+// with "Viewers can't accept." (business-bid-list answers can_accept for the
+// caller; the clock still runs, so a viewer can call the owner), and Accept is
+// off with "Not enough credit available" when the credit does not fit the
+// room. Not now (business-bid-decline) needs no window: the bid leaves the
+// list. This card draws every bid's ticket on the page, a live one's or a row
+// of the list below (`rows`): one ?open=<bidId>, one ticket. The team's push
+// opens the same.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { Trans } from "react-i18next";
 import { count } from "@/components/place-manage/AnalyticsCard";
 import { MonitorCard, MonitorEmpty } from "@/components/place-manage/MonitorList";
-import { useOpenRow } from "@/components/place-manage/RowModal";
 import { CARD_TITLE_CLASS, QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { acceptBid, declineBid, getBids, type PlaceBid, type PlaceBids } from "@/lib/api/bids";
 import { BID_BONUS_HOURS, BIDS_PAGE_POLL_MS, bidMoney, clockLabel, guestName, pctLabel, secondsLeftNow, sizeKey } from "@/lib/bids";
-import { placeTabHref } from "@/lib/routes";
 import { useLiveBids } from "@/lib/use-live-bids";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -61,7 +58,27 @@ function Figure({ value, sub, ink }: { value: React.ReactNode; sub?: string; ink
   );
 }
 
-export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; initial: PlaceBids; canAccept: boolean }) {
+export function LiveBids({
+  placeId,
+  initial,
+  canAccept,
+  rows,
+  openId,
+  open,
+  close,
+  onEnded,
+}: {
+  placeId: string;
+  initial: PlaceBids;
+  canAccept: boolean;
+  /** The ended bids the page lists, whose tickets open here too. */
+  rows: PlaceBid[];
+  openId: string | null;
+  open: (id: string) => void;
+  close: () => void;
+  /** A bid left the live list: the page's numbers and list are old. */
+  onEnded: () => void;
+}) {
   const t = useT();
   const now = useNow();
   const [full, setFull] = useState(initial);
@@ -88,7 +105,6 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   const bidsLeft = polled.data?.bids_left ?? full.bids_left;
   const lifeMin = polled.data?.life_min ?? full.life_min;
   const readAt = polled.readAt || firstRead.readAt;
-  const { openId, open, close } = useOpenRow();
 
   /** The ended bids again, so a bid that just left the live list has a ticket. */
   const reload = useCallback(async () => {
@@ -99,28 +115,42 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
     setFull(r.data);
   }, [placeId]);
 
+  // A linked bid the period leaves out (a team push tapped late): look for it
+  // once among the latest ended ones, of any period.
+  const known = !openId || [...live, ...full.history, ...rows].some((b) => b.id === openId);
+  const lookedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (known || lookedFor.current === openId) return;
+    lookedFor.current = openId;
+    void reload();
+  }, [known, openId, reload]);
+
   // A bid that leaves the live list (accepted, taken, expired, cancelled)
   // is ended: read the page again. While a window is open on it,
   // the window closes; the ticket opens when this place won it.
   const liveIds = useMemo(() => live.map((b) => b.id).join(","), [live]);
   const lastIds = useRef(liveIds);
   const acceptingRef = useRef(accepting);
+  // The page's callbacks are new on every render; the effect below must not be.
+  const page = useRef({ open, onEnded });
   useEffect(() => {
     acceptingRef.current = accepting;
-  }, [accepting]);
+    page.current = { open, onEnded };
+  }, [accepting, open, onEnded]);
   useEffect(() => {
     if (lastIds.current === liveIds) return;
     const gone = lastIds.current.split(",").filter((id) => id && !liveIds.split(",").includes(id));
     lastIds.current = liveIds;
     if (gone.length === 0) return;
+    page.current.onEnded();
     void reload().finally(() => {
       const a = acceptingRef.current;
       if (a && gone.includes(a.id)) {
         setAccepting(null);
-        if (a.state.kind === "processing" || a.state.kind === "unknown") open(a.id);
+        if (a.state.kind === "processing" || a.state.kind === "unknown") page.current.open(a.id);
       }
     });
-  }, [liveIds, reload, open]);
+  }, [liveIds, reload]);
 
   async function onAccept(bid: PlaceBid) {
     setAccepting({ id: bid.id, state: { kind: "submitting" } });
@@ -166,7 +196,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
     setDeclining(null);
   }
 
-  const openBid = openId ? ([...live, ...full.history].find((b) => b.id === openId) ?? null) : null;
+  const openBid = openId ? ([...live, ...full.history, ...rows].find((b) => b.id === openId) ?? null) : null;
   const acceptBidRow = accepting ? (live.find((b) => b.id === accepting.id) ?? null) : null;
   const left = (b: PlaceBid) => secondsLeftNow(b, readAt, now);
   const cur = polled.data?.currency ?? full.currency ?? live[0]?.currency ?? full.history[0]?.currency ?? "mxn";
@@ -246,8 +276,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   };
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-6">
-      <p className="text-muted-foreground text-ds-subhead">{lifeMin ? t("bids.intro", { count: lifeMin }) : t("bids.introNoTime")}</p>
+    <>
       {polled.stale || polled.off ? (
         <p role="status" className="text-muted-foreground text-ds-subhead">
           {t("bids.stale")}
@@ -267,7 +296,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
             {t("bids.label.liveBids")}{" "}<span className="text-muted-foreground ml-1 font-sans text-ds-subhead font-medium tabular-nums">{live.length}</span>
           </h2>
           <p className="text-muted-foreground mt-1 text-ds-subhead">
-            <Trans i18nKey="bids.payBack" components={{ b: <strong className={RED} /> }} />
+            {lifeMin ? t("bids.intro", { count: lifeMin }) : t("bids.introNoTime")} <Trans i18nKey="bids.payBack" components={{ b: <strong className={RED} /> }} />
           </p>
         </div>
         {live.length === 0 ? (
@@ -296,7 +325,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
             ))}
           </ul>
         )}
-        <div className="border-hairline flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6 sm:py-4">
+        <div className="border-hairline border-t px-4 py-3 sm:px-6 sm:py-4">
           <p className="text-muted-foreground text-ds-footnote tabular-nums">
             {[
               credit ? t("bids.creditAvailable", { available: bidMoney(credit.available_cents, cur), limit: bidMoney(credit.limit_cents, cur) }) : null,
@@ -305,27 +334,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
               .filter(Boolean)
               .join(" · ")}
           </p>
-          <Link href={placeTabHref(placeId, "past-bids")} className={QUIET_PILL_CLASS}>
-            {t("bids.label.seePastBids")}
-          </Link>
         </div>
-      </MonitorCard>
-
-      <MonitorCard>
-        <h2 className={cn(CARD_TITLE_CLASS, "px-4 pt-5 pb-4 sm:px-6 sm:pt-5")}>{t("bids.label.howItWorks")}</h2>
-        <ol className="grid gap-5 px-4 pb-5 sm:grid-cols-2 sm:gap-6 sm:px-6 sm:pb-6 xl:grid-cols-4">
-          {([1, 2, 3, 4] as const).map((n) => (
-            <li key={n} className="flex gap-3 sm:flex-col">
-              <span aria-hidden className="bg-wine-soft text-wine grid size-8 shrink-0 place-items-center rounded-full text-ds-subhead font-bold">
-                {n}
-              </span>
-              <div>
-                <h3 className="font-sans text-ds-callout leading-tight font-bold">{t(`bids.how${n}Title`)}</h3>
-                <p className="text-muted-foreground mt-1 text-ds-subhead leading-normal">{t(`bids.how${n}Body`, { count: BID_BONUS_HOURS })}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
       </MonitorCard>
 
       {accepting && acceptBidRow ? (
@@ -341,6 +350,29 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
         />
       ) : null}
       {openBid && !accepting ? <BidTicket bid={openBid} secondsLeft={openBid.status === "live" ? left(openBid) : null} onClose={close} /> : null}
-    </div>
+    </>
+  );
+}
+
+/** How a bid works, in four steps: the page's last card. */
+export function HowBidsWork() {
+  const t = useT();
+  return (
+    <MonitorCard>
+      <h2 className={cn(CARD_TITLE_CLASS, "px-4 pt-5 pb-4 sm:px-6 sm:pt-5")}>{t("bids.label.howItWorks")}</h2>
+      <ol className="grid gap-5 px-4 pb-5 sm:grid-cols-2 sm:gap-6 sm:px-6 sm:pb-6 xl:grid-cols-4">
+        {([1, 2, 3, 4] as const).map((n) => (
+          <li key={n} className="flex gap-3 sm:flex-col">
+            <span aria-hidden className="bg-wine-soft text-wine grid size-8 shrink-0 place-items-center rounded-full text-ds-subhead font-bold">
+              {n}
+            </span>
+            <div>
+              <h3 className="font-sans text-ds-callout leading-tight font-bold">{t(`bids.how${n}Title`)}</h3>
+              <p className="text-muted-foreground mt-1 text-ds-subhead leading-normal">{t(`bids.how${n}Body`, { count: BID_BONUS_HOURS })}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </MonitorCard>
   );
 }

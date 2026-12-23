@@ -64,11 +64,12 @@ export const CAPABILITIES_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What do Card and Rewards do?",
+    q: "Why can Card and Rewards not be switched on?",
     a: (
       <p>
-        Nothing yet. Card, a place&apos;s own Mesita card, and Rewards, a visits card for the phone&apos;s wallet, are
-        designed and not built. Their switches are stored so their pages read them from their first day.
+        They have no page yet, so on would show nothing. Card is a place&apos;s own Mesita card, designed and not
+        built. Rewards is a visits card for the phone&apos;s wallet, being built now. Each switch opens the day its page
+        does.
       </p>
     ),
   },

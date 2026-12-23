@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getIdentity } from "@/lib/api/identity";
 import { safeNextPath } from "@/lib/safe-next";
-import { flagOn } from "@/lib/identity";
 import { PLACES, placeHomeHref } from "@/lib/routes";
 
 // Where every sign-in lands (MESITA-3103). business-identity-get creates
@@ -42,7 +41,7 @@ export default async function PostSigninPage({
   if (next) redirect(next);
   if (!identity.ok) redirect(PLACES);
   const owned = identity.data.places.filter((p) => p.state === "owner");
-  if (owned.length === 1) redirect(placeHomeHref(owned[0].place_id, await flagOn("bids")));
+  if (owned.length === 1) redirect(placeHomeHref(owned[0].place_id));
   // Everyone else lands on Places: its search is where you claim (MESITA-3141).
   redirect(PLACES);
 }

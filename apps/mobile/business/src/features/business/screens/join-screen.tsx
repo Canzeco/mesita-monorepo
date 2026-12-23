@@ -8,7 +8,7 @@ import { Text } from "@/components/text";
 import { signOut, useSession } from "@/features/auth";
 import { businessColors as colors, radius, space } from "@/theme";
 
-import { PLACES, ROLE_LABEL, homeTab, placeHref } from "../access/menu";
+import { HOME_TAB, PLACES, ROLE_LABEL, placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
@@ -56,7 +56,7 @@ export function JoinScreen({ inviteId }: { inviteId: string }) {
   }
 
   const data = invite.data ?? null;
-  if (data?.state === "joined") return <Redirect href={placeHref(data.place_id, homeTab(identity.data.flags.bids === true)) as Href} />;
+  if (data?.state === "joined") return <Redirect href={placeHref(data.place_id, HOME_TAB) as Href} />;
 
   const place = data ? (data.place_name ?? t("places.unnamed")) : null;
   const other = data?.state === "other_account";

@@ -4,7 +4,6 @@
   "bookings": "Tables guests booked here through Mesita.",
   "visits": "Bills guests paid, in Mesita or outside it.",
   "vouchers": "Credit guests bought ahead to spend here.",
-  "bids": "Bids guests are sending you right now.",
   "gifts": "Credit guests sent each other to spend here.",
   "money": "Card payments through Stripe.",
   "payouts": "Money Stripe sends to your bank.",
@@ -14,7 +13,7 @@
   "onboard": "Three steps before guests can prepay here: the Commerce agreement, Stripe and your capacity.",
   "payments": "Your accounts and what guests can pay you.",
   "admin": "Mesita staff only.",
-  "past-bids": "Amounts guests offered to pay up front.",
+  "past-bids": "Answer the live bids, then see the ones that ended.",
   "line": {
     "photos": "The photos guests see of your place.",
     "reviews": "What guests wrote about you on Google.",

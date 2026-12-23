@@ -18,7 +18,6 @@ export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments:
  *  holds the Payments page, the bids and Activity's money lists; Customers and
  *  Engagement stay, without their money figures. */
 export const PAGE_CAPABILITY = {
-  bids: "payments",
   customers: null,
   views: null,
   likes: null,

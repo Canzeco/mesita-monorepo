@@ -31,7 +31,7 @@ A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `
    - an account the door refuses (`google_only`) → `/auth/signout?error=google_only`, which ends the session and returns to `/`; nothing is asked of a new account before its first page (the `/welcome` naming step of MESITA-7552 was removed with organizations, MESITA-7554);
    - a parked deep link → there;
    - the identity read failed → `/places`;
-   - exactly one place they run (any seat) → that place's first page, Bids while the `bids` flag is on, else Customers (`placeHomeHref`);
+   - exactly one place they run (any seat) → that place's first page, Activity › Customers (`placeHomeHref`);
    - anything else (none, several, only requests, staff) → `/places`.
 
 ## Deep links

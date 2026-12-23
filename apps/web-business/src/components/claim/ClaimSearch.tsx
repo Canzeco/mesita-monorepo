@@ -53,7 +53,6 @@ import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
 import { ClaimDialog } from "./ClaimDialog";
 import { claimHref, placeHomeHref, returnUrl } from "@/lib/routes";
-import { usePlaceTabFlags } from "@/lib/place-tab";
 import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +87,6 @@ const LINE = "text-muted-foreground block truncate";
 /** `browse`: nothing typed lists Mesita's places and the field takes the
  *  focus. Off once you run a place, so yours stay right under the field. */
 export function ClaimSearch({ browse = true }: { browse?: boolean }) {
-  const { bids } = usePlaceTabFlags();
   const t = useT();
   const router = useRouter();
   // The Places page it is drawn on (MESITA-7545): a Checkout return
@@ -357,7 +355,7 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
             {onMesita.map((p) => (
               <li key={p.id}>
                 {p.mine === "owner" ? (
-                  <Link href={placeHomeHref(p.id, bids)} className={ROW}>
+                  <Link href={placeHomeHref(p.id)} className={ROW}>
                     <PlaceFace photo={p.photo} />
                     <span className="min-w-0 flex-1">
                       <span className={NAME}>{p.name ?? unnamed}</span>

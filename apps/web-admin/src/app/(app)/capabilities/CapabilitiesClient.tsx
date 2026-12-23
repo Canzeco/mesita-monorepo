@@ -2,7 +2,9 @@
 
 // Capabilities (MESITA-7700): one box, five switches, under the page's one
 // Save. A switch that goes off hides a whole product for every guest and
-// every place at the next request, so each one is named in the confirm.
+// every place at the next request, so each one is named in the confirm. A
+// product with no page yet is greyed and says so (MESITA-7738); one left on
+// can still go off.
 
 import { ToggleRightIcon } from "@phosphor-icons/react";
 import { Notice, SectionCard, SwitchRow, usePageSave } from "@/components/admin-ui";
@@ -57,7 +59,9 @@ export function CapabilitiesClient({
             <SwitchRow
               key={r.key}
               label={r.label}
+              hint={r.built ? undefined : "Not built yet"}
               checked={cfg[r.key]}
+              disabled={!r.built && !cfg[r.key]}
               pending={off}
               onCheckedChange={(on) => setCfg((c) => ({ ...c, [r.key]: on }))}
             />

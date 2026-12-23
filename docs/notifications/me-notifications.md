@@ -23,7 +23,7 @@ The screen calls `consumer-notifications-list` with `limit: 40` (the function cu
 | `bids_open` | Pay › Send a bid |
 | `place_reported` | Business › Places, where the place's row holds **We're open** ([Signals](../closure/signals.md#telling-the-owner)) |
 
-A tapped push opens Me › Notifications, from a running app or a cold start (`useOpenTappedPush`); a bid push to a place's team opens Business › Bids on that bid instead, and a `bids_open` push opens Send a bid (`tappedPushPath`).
+A tapped push opens Me › Notifications, from a running app or a cold start (`useOpenTappedPush`); a bid push to a place's team opens Business › Activity › Bids on that bid instead, and a `bids_open` push opens Send a bid (`tappedPushPath`).
 
 ## Read and unread
 
