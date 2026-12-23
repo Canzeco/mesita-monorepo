@@ -31,7 +31,7 @@ describe("leavesPlaceTo", () => {
 describe("guardsPopstate", () => {
   it("asks on Back only on Profile, never when a Monitor row closes", () => {
     expect(guardsPopstate("profile")).toBe(true);
-    expect(guardsPopstate("visits")).toBe(false);
+    expect(guardsPopstate("bills")).toBe(false);
     expect(guardsPopstate("payouts")).toBe(false);
     expect(guardsPopstate(null)).toBe(false);
   });

@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 type AnalyticsRow = [label: string, value: string, note: string, ink?: "green" | "red"];
 /** Exactly four, so every Monitor page reads the same. */
 export type FourNumbers = [AnalyticsRow, AnalyticsRow, AnalyticsRow, AnalyticsRow];
-/** Engagement only: Views · Opens · Likes (MESITA-7496). Three across from `sm`, stacked below it. */
+/** Views only: Views · Opens · Likes (MESITA-7496). Three across from `sm`, stacked below it. */
 type ThreeNumbers = [AnalyticsRow, AnalyticsRow, AnalyticsRow];
 
 export const count = (n: number) => n.toLocaleString("en-US");

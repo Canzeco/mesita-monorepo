@@ -20,7 +20,8 @@ export function useActivitySubPages(placeId: string, tab: PlaceTab): SubPages<Pl
   const router = useRouter();
   const flags = useBusinessIdentity().data?.flags;
   const t = useBusinessT(flags?.business_language === true);
-  const capabilities = useCapabilities();
+  // Rewards may be on at this place alone (a test place), so it takes the id.
+  const capabilities = useCapabilities(placeId);
   return {
     label: t("monitor.label.activityPage"),
     value: tab,

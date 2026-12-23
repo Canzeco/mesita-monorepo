@@ -49,8 +49,8 @@ const LINK_ICON: Record<LinkKind | "customer", Icon> = {
 };
 
 /** Each kind's own page, for "all their …". */
-const KIND_PAGE: Record<MonitorKind, "visits" | "vouchers" | "gifts" | "money"> = {
-  visits: "visits",
+const KIND_PAGE: Record<MonitorKind, "bills" | "vouchers" | "gifts" | "money"> = {
+  visits: "bills",
   vouchers: "vouchers",
   gifts: "gifts",
   payments: "money",

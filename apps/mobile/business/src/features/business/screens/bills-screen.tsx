@@ -23,21 +23,21 @@ function status(row: MonitorRow) {
   return { label: isSplit(row) ? `Split · ${cents(row, "shares")}` : rowStatus("visits", row), tone: color };
 }
 
-/** MONITOR › VISITS (web visits/page.tsx + VisitRows): every visit, its
+/** MONITOR › BILLS (web bills/page.tsx + VisitRows): every bill, its
  *  status, its total and how it was paid; ?id= and ?customer= filter. */
-export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: string; customer?: string }) {
+export function BillsScreen({ placeId, id, customer }: { placeId: string; id?: string; customer?: string }) {
   const m = useMonitorList(placeId, "visits", { id, customer });
   const { t, lng, first, rows, open, timezone } = m;
   const a = !m.filtered && first ? visitsAnalytics.safeParse(first.analytics) : null;
   return (
-    <MonitorPage tab="visits" {...m.pageProps}>
+    <MonitorPage tab="bills" {...m.pageProps}>
       {first ? (
         <>
           {a?.success ? (
             <StatGrid
               stats={[
-                { label: "Visits", value: count(a.data.visits), note: t("monitor.note.visits") },
-                { label: "Bills", value: money(a.data.billed_cents, first.currency), note: t("monitor.note.bills") },
+                { label: "Bills", value: count(a.data.visits), note: t("monitor.note.bills") },
+                { label: "Billed", value: money(a.data.billed_cents, first.currency), note: t("monitor.note.billed") },
                 { label: "Paid in credit", value: a.data.credit_cents === undefined ? "—" : money(a.data.credit_cents, first.currency), note: t("monitor.note.paidInCredit") },
                 { label: "Tips", value: money(a.data.tips_cents, first.currency), note: t("monitor.note.tips") },
               ]}
@@ -67,7 +67,7 @@ export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: 
           struck={cancelReason(open, t) !== null}
           lines={[...breakdown(open, t), ...accountLines(open.account)]}
           actions={m.actions(open)}
-          id={`Visit ${shortId(open.id)}`}
+          id={`Bill ${shortId(open.id)}`}
         />
       ) : null}
     </MonitorPage>

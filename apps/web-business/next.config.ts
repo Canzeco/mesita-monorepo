@@ -51,14 +51,17 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
   // Rewards is Card · QR (MESITA-7708): alone, it opens Card.
   { source: "/places/:id/rewards", destination: "/places/:id/rewards/card" },
   // Discounts left with the discount product (MESITA-3299): money is
-  // Payments. Visits is a live page again (MESITA-3301).
+  // Payments. Bills is a live page again (MESITA-3301).
   { source: "/places/:id/discounts", destination: "/places/:id/payments" },
   // Transactions became Money (Pato, MESITA-3308).
   { source: "/places/:id/transactions", destination: "/places/:id/activity/money" },
   // Activity is one page with sub-pages (MESITA-7147): each old address opens
   // its sub-page, and /activity alone the first one.
   { source: "/places/:id/activity", destination: "/places/:id/activity/customers" },
-  { source: "/places/:id/:tab(customers|views|likes|visits|vouchers|past-bids|gifts|money|payouts)", destination: "/places/:id/activity/:tab" },
+  { source: "/places/:id/:tab(customers|views|likes|bills|vouchers|past-bids|gifts|money|payouts)", destination: "/places/:id/activity/:tab" },
+  // Visits is Bills (MESITA-7750); ?id=, ?customer= and ?period= ride along.
+  { source: "/places/:id/visits", destination: "/places/:id/activity/bills" },
+  { source: "/places/:id/activity/visits", destination: "/places/:id/activity/bills" },
   // The live bids moved into Activity › Bids (MESITA-7738); a push's ?open= rides along.
   { source: "/places/:id/bids", destination: "/places/:id/activity/past-bids" },
   { source: "/places/:id/preview", destination: "/places/:id/profile" },

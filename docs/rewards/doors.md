@@ -44,7 +44,7 @@ Every refusal is `{ ok: false, code, error }`, with two exceptions that carry no
 | | `no_card` 404, `sign_in` 401 | | no | Say so; sign in. |
 | `consumer-reward-leave` | `left`, `already` | 200 | `left` only | Read the card again: it is `left`, or `left_full` with its QR when a reward is still owed. |
 | | `no_card` 404, `sign_in` 401 | | no | |
-| `business-rewards-get`, `-members-list`, `-sheet-get` | the page, the members, the printed sheet | 200 | no | |
+| `business-rewards-get`, `-members-list`, `-events-list`, `-sheet-get` | the page, the members, what happened, the printed sheet | 200 | no | |
 | `business-rewards-save` | `settings` | 200 | the settings | Keep the new `updated_at`. |
 | | `bad_number`, `bad_switch`, `bad_line`, `line_too_long`, `bad_stamp` | 400 | no | Fix the field. |
 | | `viewer_only` | 403 | no | |

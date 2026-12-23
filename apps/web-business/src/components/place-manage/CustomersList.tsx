@@ -4,8 +4,8 @@
 // you owe them"; a table, MESITA-4682, Pato: "THE CUSTOMERS PAGE CAN DO
 // BE A TABLE"). One line on top, then one row per guest who saved the place,
 // visited, paid, bought or holds credit here (gifted credit too): Saved ·
-// Visits · Spent · Credit · Vouchers · Last seen. A click on a guest opens
-// their modal (MESITA-5379): the same figures, and buttons to their Visits,
+// Bills · Spent · Credit · Vouchers · Last seen. A click on a guest opens
+// their modal (MESITA-5379): the same figures, and buttons to their Bills,
 // Vouchers, Views, Gifts and Payments, and Report guest (MESITA-7148), whose
 // form takes the figures' place. Since MESITA-6549 the card is the
 // Monitor pattern: title and count on top, "Showing N of M" and Older at the
@@ -46,7 +46,7 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
   const [reporting, setReporting] = useState(false);
   // MESITA-7700: no money figure and no link to a money list while Payments is off.
   const paymentsOn = useCapabilities().payments;
-  const go = (page: "visits" | "vouchers" | "views" | "gifts" | "money") => customerListHref(placeId, page, c.customer);
+  const go = (page: "bills" | "vouchers" | "views" | "gifts" | "money") => customerListHref(placeId, page, c.customer);
   return (
     <RowModal
       face={<GuestAvatar face={c.face ?? null} size={40} />}
@@ -56,7 +56,7 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
       actions={reporting ? [] : [
         ...(paymentsOn
           ? [
-              { key: "visits", href: go("visits"), label: t("common.label.visits"), icon: ReceiptIcon },
+              { key: "bills", href: go("bills"), label: t("common.label.bills"), icon: ReceiptIcon },
               { key: "vouchers", href: go("vouchers"), label: t("common.label.vouchers"), icon: TicketIcon },
             ]
           : []),

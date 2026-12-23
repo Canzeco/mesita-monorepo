@@ -31,17 +31,19 @@ import { word } from "@/i18n/word";
 export const ACTIVITY_META: { label: string; icon: Icon } = { get label() { return word("tabs.label.activity"); }, icon: ChartBarIcon };
 
 // Discounts left with the discount product (MESITA-3299). Activity's pills
-// are Customers · Views · Likes · Reservations · Visits · Vouchers · Gifts · Payouts, plain
+// are Customers · Views · Likes · Reservations · Rewards · Vouchers · Bills · Gifts · Payouts, plain
 // linked lists with no charts (MESITA-4538, MESITA-4732).
 export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
-  views: { get label() { return word("common.label.engagement"); }, icon: EyeIcon },
+  views: { get label() { return word("common.label.views"); }, icon: EyeIcon },
   // Apart from Views (Pato, MESITA-7262).
   likes: { get label() { return word("tabs.label.likes"); }, icon: HeartIcon },
   // The tables booked through Mesita (Pato, MESITA-7413).
   bookings: { get label() { return word("tabs.label.reservations"); }, icon: CalendarCheckIcon },
+  // What happened on the guests' visits cards (MESITA-7750); `rewards` is the menu's page.
+  "reward-events": { get label() { return word("tabs.label.rewards"); }, icon: SealCheckIcon },
   // A receipt, not footprints (Pato, MESITA-4682: "it should express it's
   // financial"): each bill and how it was paid.
-  visits: { get label() { return word("common.label.visits"); }, icon: ReceiptIcon },
+  bills: { get label() { return word("common.label.bills"); }, icon: ReceiptIcon },
   vouchers: { get label() { return word("common.label.vouchers"); }, icon: TicketIcon },
   // Activity's Bids (MESITA-6544): guests offer to pay now for credits; the
   // live ones, the numbers and the ended ones (MESITA-7738). A fire (Pato,
@@ -51,7 +53,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // Card payments and Payouts are two pages (MESITA-4679). Its URL stays
   // /money: the Payments page owns /payments, and two pages never share a
   // name (MESITA-6275). Stripe card charges only (MESITA-4682, Pato: "just
-  // mention the Stripe Payments events"); cash and credit are on Visits.
+  // mention the Stripe Payments events"); cash and credit are on Bills.
   money: { get label() { return word("common.label.cardPayments"); }, icon: CreditCardIcon },
   payouts: { get label() { return word("tabs.label.payouts"); }, icon: BankIcon },
   customers: { get label() { return word("common.label.customers"); }, icon: UsersThreeIcon },

@@ -8,7 +8,7 @@ import { word } from "@/i18n/word";
 // ── Links ───────────────────────────────────────────────────────────────
 
 const LINK_LABEL: Record<LinkKind, string> = {
-  get visit() { return word("monitor.label.visit"); },
+  get visit() { return word("monitor.label.bill"); },
   get payment() { return word("monitor.label.payment"); },
   get voucher() { return word("monitor.label.voucher"); },
   get credit() { return word("monitor.label.credit"); },
@@ -23,7 +23,7 @@ export function linkHref(placeId: string, link: MonitorLink): string {
   const id = encodeURIComponent(link.id);
   switch (link.kind) {
     case "visit":
-      return `${placeTabHref(placeId, "visits")}?id=${id}`;
+      return `${placeTabHref(placeId, "bills")}?id=${id}`;
     case "payment":
       return `${placeTabHref(placeId, "money")}?id=${id}`;
     case "voucher":
@@ -52,7 +52,7 @@ export function customerHref(placeId: string, customer: string): string {
 }
 
 /** The page of one kind filtered to one guest. */
-export function customerListHref(placeId: string, page: "views" | "visits" | "vouchers" | "gifts" | "money", customer: string): string {
+export function customerListHref(placeId: string, page: "views" | "bills" | "vouchers" | "gifts" | "money", customer: string): string {
   return `${placeTabHref(placeId, page)}?customer=${encodeURIComponent(customer)}`;
 }
 
@@ -66,8 +66,8 @@ export function monitorPageHref(placeId: string, page: PlaceTab, query: Record<s
 }
 
 /** A link kind's page, for "+N" overflow: the parent's guest filter there. */
-export function linkKindPage(kind: LinkKind): "visits" | "money" | "vouchers" | null {
-  if (kind === "visit") return "visits";
+export function linkKindPage(kind: LinkKind): "bills" | "money" | "vouchers" | null {
+  if (kind === "visit") return "bills";
   if (kind === "payment") return "money";
   if (kind === "voucher") return "vouchers";
   if (kind === "credit") return null;
@@ -87,7 +87,7 @@ export function customerParam(v: string | string[] | undefined): string | null {
 }
 
 export const NOUN: Record<MonitorKind, { one: string; many: string }> = {
-  visits: { one: "visit", many: "visits" },
+  visits: { one: "bill", many: "bills" },
   vouchers: { one: "voucher", many: "vouchers" },
   payments: { one: "payment", many: "payments" },
   gifts: { one: "gift", many: "gifts" },

@@ -1,4 +1,4 @@
-// Engagement's skeleton (MESITA-5779, MESITA-7650): the page's own shape, so
+// Views' skeleton (MESITA-5779, MESITA-7650): the page's own shape, so
 // nothing jumps when it lands. The Export bar, the three numbers, the three
 // charts and six log rows of face, two lines and the time. Brand tokens only,
 // like MonitorLoading.

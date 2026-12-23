@@ -60,7 +60,7 @@ export function CreditBadge({ kind, voucher }: { kind: string; voucher: string |
     return (
       <span className={cn(PILL, "bg-muted text-foreground")}>
         <ReceiptIcon size={12} weight="fill" aria-hidden />
-        {word("monitor.label.visit")}
+        {word("monitor.label.bill")}
       </span>
     );
   }

@@ -33,7 +33,7 @@ export function PageHeader({
   right?: React.ReactNode;
 }) {
   // The open sub-page's line; `subPages.line` when the open page is one the
-  // bar does not name (Likes, under Engagement). `sub` is the page's own.
+  // bar does not name (Likes, under Views). `sub` is the page's own.
   const line = subPages ? (subPages.line ?? subPages.items.find((p) => p.key === subPages.current)?.line ?? sub) : null;
   return (
     // Below `lg` (MESITA-6550) the title and its grey line stand alone and the

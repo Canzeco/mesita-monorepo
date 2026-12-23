@@ -159,13 +159,14 @@ export function TableFoot({
   );
 }
 
-/** An empty list's one line. */
-export function MonitorEmpty({ text }: { text: string }) {
+/** An empty list's one line; `action` leads to where the list starts. */
+export function MonitorEmpty({ text, action }: { text: string; action?: ReactNode }) {
   return (
     <View style={styles.empty}>
       <Text role="small" tone="muted" style={styles.center}>
         {text}
       </Text>
+      {action}
     </View>
   );
 }
@@ -177,7 +178,7 @@ const styles = StyleSheet.create({
   boneStats: { height: 200, borderRadius: radius["2xl"] },
   boneList: { height: 320, borderRadius: radius["2xl"] },
   card: { borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
-  empty: { paddingHorizontal: 20, paddingVertical: space.xxl },
+  empty: { alignItems: "center", gap: space.md, paddingHorizontal: 20, paddingVertical: space.xxl },
   center: { textAlign: "center" },
   head: { flexDirection: "row", alignItems: "baseline", gap: space.sm, paddingHorizontal: space.lg, paddingTop: 18, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: colors.hairline },
   foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 44, paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.hairline },
