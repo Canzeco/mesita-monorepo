@@ -6,7 +6,10 @@ import type { ServerSupabase } from "./supabase/server";
  *  no longer takes reads as signed out, never as an error: the guest signs in
  *  again on the same page. */
 export async function readCard(supabase: ServerSupabase, placeId: string): Promise<CardAnswer> {
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
+  // Auth did not answer: that says nothing about the session, so the page
+  // keeps the card it has.
+  if (error && !refused(error.status)) return { read: { kind: "failed" }, signedIn: false };
   let signedIn = Boolean(data?.claims);
   let r: EfAnswer = await callEF(signedIn ? supabase : null, "consumer-reward-card-get", { place_id: placeId });
   if (signedIn && !r.ok && r.status === 401) {
@@ -17,3 +20,6 @@ export async function readCard(supabase: ServerSupabase, placeId: string): Promi
   // 404 not_available and no_card read the same to a guest: no card here.
   return { read: { kind: r.status === 404 ? "none" : "failed" }, signedIn };
 }
+
+/** Auth looked at the session and said no, rather than being down or busy. */
+const refused = (status: number | undefined) => status !== undefined && status >= 400 && status < 500 && status !== 429;

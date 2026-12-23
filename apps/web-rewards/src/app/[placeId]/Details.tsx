@@ -29,7 +29,8 @@ export function Details({ placeId, missing, googleName, onDone }: { placeId: str
       ...(asks("birth_year") ? { birth_year: Number(year) } : {}),
     });
     setBusy(false);
-    if (r.outcome === "failed") return setFailed(true);
+    // The session ended: the page signs the guest in again.
+    if (r.outcome === "failed" && r.signedIn !== false) return setFailed(true);
     if (r.outcome !== "refused") return onDone(r);
     const field = r.field ?? "birth_year";
     setError({ field, line: t(field === "first_name" ? "details.badName" : "details.badYear") });

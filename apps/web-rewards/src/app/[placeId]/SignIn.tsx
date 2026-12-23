@@ -29,7 +29,7 @@ export function useGoogle(placeId: string, link: boolean) {
 
 /** Google first, the phone second; inside another app's browser, where Google
  *  refuses, the phone alone. */
-export function SignIn({ placeId, embedded, onDone }: { placeId: string; embedded: boolean; onDone: (r: Outcome) => void }) {
+export function SignIn({ placeId, embedded, onDone }: { placeId: string; embedded: boolean; onDone: (r: Outcome) => Promise<void> }) {
   const t = useT();
   const google = useGoogle(placeId, false);
   const [phone, setPhone] = useState(false);

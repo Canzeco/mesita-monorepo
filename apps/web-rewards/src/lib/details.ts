@@ -27,3 +27,9 @@ export function googleFirstName(meta: unknown): string {
   const cut = full.lastIndexOf(" ");
   return cut === -1 ? full : full.slice(0, cut);
 }
+
+/** Came in by phone and never connected Google: the one guest who is offered it. */
+export function phoneOnly(appMetadata: unknown): boolean {
+  const providers = (appMetadata as { providers?: unknown } | null | undefined)?.providers;
+  return Array.isArray(providers) && providers.includes("phone") && !providers.includes("google");
+}

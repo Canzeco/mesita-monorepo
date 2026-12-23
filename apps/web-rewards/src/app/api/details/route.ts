@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     if (r.status === 400 || r.status === 422) {
       return NextResponse.json({ outcome: "refused", field: "first_name" in save ? "first_name" : "birth_year" });
     }
-    return NextResponse.json({ outcome: "failed" });
+    return NextResponse.json({ outcome: "failed", signedIn: r.status !== 401 });
   }
   return NextResponse.json(await join(supabase, p.place));
 }

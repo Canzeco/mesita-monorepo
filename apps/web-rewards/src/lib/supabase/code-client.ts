@@ -1,14 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { readSupabaseEnv } from "./env";
 
-// The browser's only Supabase client: it sends and checks a phone code and
-// keeps nothing. No storage, no refresh, no session read from the address.
-let client: SupabaseClient | null = null;
-
+/** The browser's only Supabase client: it sends or checks one phone code. A
+ *  new one each time, held by nobody, so the session a code gives is gone
+ *  from the page once the server has it. */
 export function codeClient(): SupabaseClient {
-  if (!client) {
-    const { url, publishableKey } = readSupabaseEnv();
-    client = createClient(url, publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-  }
-  return client;
+  const { url, publishableKey } = readSupabaseEnv();
+  return createClient(url, publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 }

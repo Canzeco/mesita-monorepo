@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { phoneOnly } from "@/lib/details";
 import { enter } from "@/lib/enter";
 import { readPost } from "@/lib/post";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -12,11 +13,11 @@ export async function POST(request: Request) {
   const { access_token, refresh_token } = p.body;
   if (typeof access_token !== "string" || typeof refresh_token !== "string") return NextResponse.json({ ok: false }, { status: 400 });
   const supabase = await createServerSupabase();
-  const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+  const { data, error } = await supabase.auth.setSession({ access_token, refresh_token });
   if (error) {
     console.error("[rewards session]", { code: error.code ?? null, status: error.status ?? null });
     return NextResponse.json({ outcome: "failed", signedIn: false });
   }
   const entered = await enter(supabase, p.place);
-  return NextResponse.json({ ...entered, signedIn: entered.outcome !== "closed" });
+  return NextResponse.json({ ...entered, signedIn: entered.outcome !== "closed", phoneOnly: phoneOnly(data.user?.app_metadata) });
 }

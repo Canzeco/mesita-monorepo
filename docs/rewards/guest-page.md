@@ -13,11 +13,13 @@ The place's printed QR opens `rewards.mesita.ai/<place id>`: that place's card, 
 
 The press that signs in is also the press that joins, so a guest with a finished profile goes straight from Google to the card. An address never joins anyone: the press is remembered in a cookie for fifteen minutes, and a crafted link does nothing. Signed in without the card, the page offers **Get the card**.
 
+Where the place has no card now, the page says so and offers **I already have a card**, which signs in: a full card is owed under every switch, so its guest can always reach it.
+
 Inside another app's browser (Instagram, Facebook, TikTok and others), where Google refuses to sign in, only the phone way shows, with "To use Google, open this page in your browser".
 
 ## While it is open
 
-The page reads its card again every 5 seconds, every 15 after two minutes, and stops after ten, when **Refresh** appears. It also stops once today's visit has landed on a card that is not full, and never reads while hidden. So the guest sees "Visit counted", "Your card is full" or "Reward given" without touching the phone. After three failed reads it says so, keeps the last card and its QR, and tries every 30 seconds.
+The page reads its card again every 5 seconds, every 15 after two minutes, and stops after ten, when **Refresh** appears. It also stops once today's visit has landed on a card that is not full, and never reads while hidden. So the guest sees "Visit counted", "Your card is full" or "Reward given" without touching the phone. After three failed reads it says so, keeps the last card and its QR, and tries every 30 seconds. A phone taken out again after the ten minutes starts them anew.
 
 A state with no QR says why: the place's card is off, or Rewards is paused, and the visits are kept. **Leave this card** asks once more. A guest who left can get the same card back; one who left a full card still has its QR.
 
@@ -32,7 +34,7 @@ A Rewards guest who later opens the phone app signs in with the same account and
 - **Only the server holds it.** The cookies are HttpOnly, Secure and SameSite=Lax, and last 400 days, so the next visit opens straight on the card. No script on the page can read them.
 - **The phone code is sent and checked in the browser**, by a client that stores nothing, so Supabase's limits count the guest's address and not this server's. The session it gets is handed to the server and forgotten.
 - **Each POST must come from the site's own page** (`same-origin.ts`). Sign out ends this browser only.
-- A session the server no longer takes reads as signed out, on the same card.
+- A session the server no longer takes reads as signed out, on the same card. When Supabase Auth does not answer, that counts as a failed read, so the open card and its QR stay.
 
 `consumer-phone-signin` runs after every way in, before anything is saved or joined: it makes the guest's row.
 

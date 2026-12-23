@@ -6,17 +6,13 @@ import { useT } from "@/i18n/I18nProvider";
 import { getCard, leaveCard, type Outcome, signOut } from "@/lib/api";
 import type { Card, CardAnswer } from "@/lib/card";
 import type { Missing } from "@/lib/enter";
+import { type Note, NOTE_WORDS } from "@/lib/notes";
 import { Details } from "./Details";
 import { SignIn, useGoogle } from "./SignIn";
 import { useCard } from "./useCard";
 
 // One place's visits card on rewards.mesita.ai. The server says which state
 // this is (docs/rewards/doors.md); each draws one thing to do, or none.
-
-const NOTES = ["google", "closed", "unsaved", "linked", "taken"] as const;
-export type Note = (typeof NOTES)[number];
-export const isNote = (v: unknown): v is Note => NOTES.includes(v as Note);
-const NOTE_WORDS: Record<Note, string> = { google: "signIn.google", closed: "signIn.closed", unsaved: "signIn.unsaved", linked: "connect.linked", taken: "connect.taken" };
 
 type Props = {
   placeId: string;
@@ -31,12 +27,17 @@ type Props = {
 
 export function CardPage(p: Props) {
   const t = useT();
-  const { answer, card, news, stale, lost, read, refresh } = useCard(p.placeId, p.first);
+  const { answer, card, news, stale, lost, readNew, refresh } = useCard(p.placeId, p.first);
   const [ask, setAsk] = useState(p.ask);
   const [note, setNote] = useState<Note | null>(p.note);
   const [phoneOnly, setPhoneOnly] = useState(p.phoneOnly);
   const [fresh, setFresh] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The server answered and the card's own read did not: ask only for the read.
+  const [unread, setUnread] = useState(false);
+  // Each way in that ended without a session starts the sign-in over.
+  const [tries, setTries] = useState(0);
+  const [mine, setMine] = useState(false);
 
   // The address said its one sentence; a reload starts clean.
   useEffect(() => {
@@ -44,12 +45,13 @@ export function CardPage(p: Props) {
   }, [p.placeId]);
 
   /** What every way in, and every form, ends in. */
-  async function entered(r: Outcome, by?: "phone") {
-    if (by === "phone" && r.signedIn) setPhoneOnly(true);
+  async function entered(r: Outcome) {
+    if (r.phoneOnly !== undefined) setPhoneOnly(r.phoneOnly);
     setAsk(r.outcome === "ask" ? (r.missing ?? []) : []);
     setNote(r.outcome === "closed" ? "closed" : r.outcome === "failed" ? "unsaved" : null);
     if (r.outcome === "joined") setFresh(true);
-    await read();
+    setUnread(!(await readNew()));
+    setTries((n) => n + 1);
   }
   async function press(run: () => Promise<unknown>) {
     setBusy(true);
@@ -57,26 +59,36 @@ export function CardPage(p: Props) {
     setBusy(false);
   }
 
-  if (!card) {
-    const failed = answer.read.kind === "failed";
-    return (
-      <main className="card">
-        <h1>{t(failed ? "card.openFailed" : "card.none")}</h1>
-        {failed && (
-          <button type="button" className="go second" disabled={busy} onClick={() => void press(refresh)}>
-            {t("button.again")}
-          </button>
-        )}
-      </main>
-    );
-  }
-
+  const signIn = <SignIn key={tries} placeId={p.placeId} embedded={p.embedded} onDone={entered} />;
   const noteBox = note && (
     <Said key={note} alert={note !== "linked"} plain>
       {t(NOTE_WORDS[note])}
       {note === "google" && p.refId && <span className="foot"> {p.refId}</span>}
     </Said>
   );
+
+  if (!card) {
+    const failed = answer.read.kind === "failed" || unread;
+    return (
+      <main className="card">
+        <h1>{t(failed ? "card.openFailed" : "card.none")}</h1>
+        {!failed && noteBox}
+        {failed && (
+          <button type="button" className="go second" disabled={busy} onClick={() => void press(async () => setUnread(!(await refresh())))}>
+            {t("button.again")}
+          </button>
+        )}
+        {/* A full card is owed whatever the place switched off, so its guest can always reach it. */}
+        {!failed && !answer.signedIn &&
+          (mine || note ? signIn : (
+            <button type="button" className="text" onClick={() => setMine(true)}>
+              {t("button.have")}
+            </button>
+          ))}
+        {!failed && answer.signedIn && <SignOut placeId={p.placeId} />}
+      </main>
+    );
+  }
 
   if (card.state === "preview" || card.state === "left") {
     const kept = card.member?.visits ?? 0;
@@ -90,8 +102,15 @@ export function CardPage(p: Props) {
           {kept > 0 && <p className="sub soft">{t("preview.kept", { count: kept })}</p>}
         </div>
         {noteBox}
-        {!answer.signedIn ? (
-          <SignIn placeId={p.placeId} embedded={p.embedded} onDone={(r) => void entered(r, "phone")} />
+        {unread ? (
+          <div className="actions">
+            <p className="error" role="alert">{t("card.readFailed")}</p>
+            <button type="button" className="go second" disabled={busy} onClick={() => void press(async () => setUnread(!(await refresh())))}>
+              {t("button.refresh")}
+            </button>
+          </div>
+        ) : !answer.signedIn ? (
+          signIn
         ) : ask.length > 0 ? (
           <Details key={ask.join()} placeId={p.placeId} missing={ask} googleName={p.googleName} onDone={(r) => void entered(r)} />
         ) : (
@@ -154,7 +173,7 @@ export function CardPage(p: Props) {
       {phoneOnly && !p.embedded && note !== "linked" && <ConnectGoogle placeId={p.placeId} />}
       {card.card.powered_by && <p className="foot">{t("card.powered")}</p>}
       <div className="row">
-        {card.state !== "left_full" && <Leave placeId={p.placeId} read={read} />}
+        {card.state !== "left_full" && <Leave placeId={p.placeId} read={readNew} />}
         <SignOut placeId={p.placeId} />
       </div>
     </main>

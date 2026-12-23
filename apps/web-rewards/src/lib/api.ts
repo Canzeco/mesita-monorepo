@@ -4,7 +4,7 @@ import type { Missing } from "./enter";
 // The page's calls to its own server. A lost answer is `null` or "failed",
 // never a throw.
 
-export type Outcome = { outcome: "joined" | "closed" | "none" | "failed" | "ask" | "refused"; missing?: Missing[]; field?: Missing; signedIn?: boolean };
+export type Outcome = { outcome: "joined" | "closed" | "none" | "failed" | "ask" | "refused"; missing?: Missing[]; field?: Missing; signedIn?: boolean; phoneOnly?: boolean };
 
 const WAIT_MS = 25_000;
 

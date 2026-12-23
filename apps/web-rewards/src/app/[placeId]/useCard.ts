@@ -43,6 +43,12 @@ export function useCard(placeId: string, first: CardAnswer) {
     return reading.current;
   }, [placeId, show]);
 
+  /** The card after a change made here: a read already on its way may be older. */
+  const readNew = useCallback(async () => {
+    await reading.current;
+    return read();
+  }, [read]);
+
   const card = answer.read.kind === "card" ? answer.read.card : null;
   const scannable = Boolean(card?.member?.url);
   const [round, setRound] = useState(0);
@@ -51,7 +57,7 @@ export function useCard(placeId: string, first: CardAnswer) {
     if (!scannable) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const started = Date.now();
+    let started = Date.now();
     const plan = () => {
       const wait = nextReadMs({ elapsed: Date.now() - started, fails: failed.current, last: last.current });
       if (wait === null) {
@@ -69,8 +75,14 @@ export function useCard(placeId: string, first: CardAnswer) {
     const onShow = async () => {
       if (document.visibilityState !== "visible") return;
       clearTimeout(timer);
-      await read();
+      // A phone taken out again at the counter gets its ten minutes anew.
+      if (Date.now() - started >= READ_FOR_MS) {
+        started = Date.now();
+        last.current = null;
+      }
+      const ok = await read();
       if (!alive) return;
+      if (ok) setStale(false);
       clearTimeout(timer);
       plan();
     };
@@ -93,5 +105,5 @@ export function useCard(placeId: string, first: CardAnswer) {
     return ok;
   }, [read]);
 
-  return { answer, card, news, stale, lost: fails >= FAILS_TO_SAY, read, refresh };
+  return { answer, card, news, stale, lost: fails >= FAILS_TO_SAY, readNew, refresh };
 }

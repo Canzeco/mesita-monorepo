@@ -1,12 +1,13 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { readCard } from "@/lib/card-read";
-import { googleFirstName } from "@/lib/details";
+import { googleFirstName, phoneOnly } from "@/lib/details";
 import { isEmbedded } from "@/lib/embedded";
 import { isMissing } from "@/lib/enter";
+import { isNote } from "@/lib/notes";
 import { isPlaceId } from "@/lib/place-id";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { CardPage, isNote } from "./CardPage";
+import { CardPage } from "./CardPage";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const supabase = await createServerSupabase();
   const [answer, { data }] = await Promise.all([readCard(supabase, placeId), supabase.auth.getClaims()]);
   const claims = answer.signedIn ? data?.claims : null;
-  const providers = (claims?.app_metadata as { providers?: unknown } | undefined)?.providers;
   return (
     <CardPage
       placeId={placeId}
@@ -29,7 +29,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       note={isNote(q.note) ? q.note : null}
       refId={typeof q.ref === "string" && /^[0-9a-f]{8}$/.test(q.ref) ? q.ref : null}
       googleName={googleFirstName(claims?.user_metadata)}
-      phoneOnly={Array.isArray(providers) && providers.includes("phone") && !providers.includes("google")}
+      phoneOnly={phoneOnly(claims?.app_metadata)}
       embedded={isEmbedded((await headers()).get("user-agent"))}
     />
   );

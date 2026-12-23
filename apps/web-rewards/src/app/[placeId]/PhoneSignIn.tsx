@@ -12,7 +12,7 @@ const RESEND_S = 60;
 
 /** The phone code: sent and checked from this browser, then the session is
  *  handed to the server and forgotten here. */
-export function PhoneSignIn({ placeId, onDone }: { placeId: string; onDone: (r: Outcome) => void }) {
+export function PhoneSignIn({ placeId, onDone }: { placeId: string; onDone: (r: Outcome) => Promise<void> }) {
   const t = useT();
   const [country, setCountry] = useState("MX");
   const [typed, setTyped] = useState("");
@@ -67,7 +67,7 @@ export function PhoneSignIn({ placeId, onDone }: { placeId: string; onDone: (r: 
       return say(refused);
     }
     // The code is spent: from here the page goes on from what the server says.
-    onDone(await sendSession(placeId, { access_token: data.session.access_token, refresh_token: data.session.refresh_token }));
+    await onDone(await sendSession(placeId, { access_token: data.session.access_token, refresh_token: data.session.refresh_token }));
   }
 
   if (!sentTo) {

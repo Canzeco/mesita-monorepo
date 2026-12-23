@@ -76,10 +76,10 @@
     "name": "Nombre",
     "year": "Año de nacimiento",
     "pick": "Elige un año",
-    "age": "Mesita es para mayores de 14 años.",
+    "age": "Mesita es para personas de 14 años o más.",
     "needName": "Escribe tu nombre.",
     "badName": "Este texto no se puede usar. Cámbialo e inténtalo de nuevo.",
-    "badYear": "No se creó la tarjeta. Mesita es para mayores de 14 años. Revisa el año."
+    "badYear": "No se creó la tarjeta. Mesita es para personas de 14 años o más. Revisa el año."
   },
   "connect": {
     "why": "Entraste con tu teléfono. Conecta Google para abrir esta misma tarjeta de las dos formas.",
@@ -105,6 +105,7 @@
     "back": "Get the card back",
     "refresh": "Refresh",
     "again": "Try again",
+    "have": "I already have a card",
     "connect": "Connect Google",
     "leave": "Leave this card",
     "stay": "Stay",

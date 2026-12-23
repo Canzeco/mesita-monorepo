@@ -1320,8 +1320,10 @@ verify_jwt = false
 [functions.internal-reward-card-draw]
 verify_jwt = true
 
+# An anonymous visitor reads the card to get before signing in; the function
+# checks who is asking (MESITA-7705).
 [functions.consumer-reward-card-get]
-verify_jwt = true
+verify_jwt = false
 
 [functions.consumer-reward-join]
 verify_jwt = true

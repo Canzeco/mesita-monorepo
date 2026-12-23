@@ -8,7 +8,9 @@ vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: async () => ({ a
 
 import { GET as callback } from "@/app/auth/callback/route";
 import { POST as join } from "@/app/api/join/route";
+import { readCard } from "./card-read";
 import { SESSION_COOKIE } from "./supabase/cookies";
+import type { ServerSupabase } from "./supabase/server";
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
 const SITE = "https://rewards.mesita.ai";
@@ -77,4 +79,11 @@ it("joins only for a press on the site's own page", async () => {
 
 it("keeps the session where no script can read it", () => {
   expect(SESSION_COOKIE).toMatchObject({ httpOnly: true, secure: true, sameSite: "lax" });
+});
+
+it("a quiet Auth is a failed read, never a signed-out guest", async () => {
+  const supabase = (status: number | undefined) => ({ auth: { ...auth, getClaims: async () => ({ data: null, error: { status } }) } }) as unknown as ServerSupabase;
+  doors["consumer-reward-card-get"] = [404, { ok: false, code: "no_card" }];
+  for (const status of [undefined, 0, 429, 503]) expect(await readCard(supabase(status), PLACE)).toEqual({ read: { kind: "failed" }, signedIn: false });
+  expect(await readCard(supabase(400), PLACE)).toEqual({ read: { kind: "none" }, signedIn: false });
 });
