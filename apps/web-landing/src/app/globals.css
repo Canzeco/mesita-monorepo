@@ -515,7 +515,6 @@
       transparent 60%
     ),
     linear-gradient(180deg, oklch(0.99 0.012 10), oklch(0.96 0.02 5));
-  --shadow-elev: 0 25px 60px -15px oklch(0.18 0.06 15 / 0.18);
 }
 
 @theme inline {
@@ -616,12 +615,6 @@
   .bg-hero {
     background: var(--gradient-hero);
   }
-  .bg-pink-gradient {
-    background: var(--gradient-pink);
-  }
-  .shadow-elev {
-    box-shadow: var(--shadow-elev);
-  }
   .text-confirmed {
     color: var(--confirmed);
   }
@@ -714,7 +707,6 @@
      paper, `shadow-float` for what floats. The media shadow under words on
      a photo and the danger glow are not lifts and stay. */
   --shadow-rest: var(--ds-shadow-card);
-  --shadow-elev: var(--ds-shadow-card);
   --shadow-glow-sm: var(--ds-shadow-card);
   --shadow-glow: var(--ds-shadow-float);
   --shadow-media: 0 1px 4px oklch(0 0 0 / 0.5);

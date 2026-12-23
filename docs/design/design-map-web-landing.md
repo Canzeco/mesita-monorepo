@@ -4,7 +4,7 @@ How mesita.ai (`apps/web-landing`) looks. It holds two looks: the browse-only gu
 
 ## Which look a visitor sees
 
-The server-only switch `GUEST_WEB` (`src/lib/guest-web.ts`, read by `guestWebOn()`) decides, in `src/proxy.ts`. On (production), `/` is Discover (the proxy rewrites it to `app/(guest)/search`, and `/search` and `/home/*` answer 308 to `/`), and every page in the `src/app/(guest)/` group answers. Off, `/` is a plain 404 and every old guest address answers the "Open Mesita" page. `src/app/page.tsx`, the pink landing, is reached by no request either way. `/pricing`, `/terms` and `/privacy` answer either way. `/about` redirects (308) to `/business`, `/create` to `/add` and `/referrals` to `/add?referrals` (`next.config.ts`). Vercel binds env vars to a deployment, so flipping the switch takes a redeploy.
+The server-only switch `GUEST_WEB` (`src/lib/guest-web.ts`, read by `guestWebOn()`) decides, in `src/proxy.ts`. On (production), `/` is Discover (the proxy rewrites it to `app/(guest)/search`, and `/search` and `/home/*` answer 308 to `/`), and every page in the `src/app/(guest)/` group answers. Off, `/` is a plain 404 and every old guest address answers the "Open Mesita" page. `/pricing`, `/terms` and `/privacy` answer either way. `/about` redirects (308) to `/business`, `/create` to `/add` and `/referrals` to `/add?referrals` (`next.config.ts`). Vercel binds env vars to a deployment, so flipping the switch takes a redeploy.
 
 ## Type and shape
 
@@ -12,9 +12,9 @@ Inter for every word: the app loads no display face, and `.font-display` maps to
 
 ## The landing kit: the brand at full strength
 
-The one surface where pink leads. `:root` sets `--primary` to `--brand-pink-text` (pink 600), `--ring` to `--brand-pink`, `--secondary` to `--brand-pink-deep`, and the canvas carries a whisper of the brand hue (`--background` `oklch(0.985 0.012 10)`, `--foreground` `oklch(0.18 0.06 15)`, `--border` `oklch(0.9 0.02 10)`). `.bg-hero` is two pink radials over a pink-white wash; `.bg-pink-gradient` is the call to action and `shadow-elev` the lift. There is no `.bg-brand` and no dark theme. Body-size pink text is `--brand-pink-text` ([the contrast rule](../brand/colour.md#mesita-pink)).
+The one surface where pink leads. `:root` sets `--primary` to `--brand-pink-text` (pink 600), `--ring` to `--brand-pink`, `--secondary` to `--brand-pink-deep`, and the canvas carries a whisper of the brand hue (`--background` `oklch(0.985 0.012 10)`, `--foreground` `oklch(0.18 0.06 15)`, `--border` `oklch(0.9 0.02 10)`). `.bg-hero` is two pink radials over a pink-white wash (Discover's map wears it while it loads). There is no `.bg-pink-gradient`, no `.bg-brand` and no dark theme. Body-size pink text is `--brand-pink-text` ([the contrast rule](../brand/colour.md#mesita-pink)).
 
-**The kit:** `components/landing/*` (`pricing-page.tsx` for `/pricing`, `legal.tsx` for `/terms` and `/privacy`, and the sections `page.tsx` still stacks: `Nav` · `Hero` · `Guests` · `Places` · `Modules` · `Offers` · `Pricing` · `Close` · `Footer`) and `components/ui/` (`button`, `badge`), which since MESITA-7625 are the design system's Button (a 50px capsule, 17px semibold, `primary` pink `tint` under dark words, 30px and 15px bold when small) and Badge (a 20px capsule, 12px semibold).
+**The kit:** `components/landing/*` (`pricing-page.tsx` for `/pricing`, `legal.tsx` for `/terms` and `/privacy`, and the `Nav` and `Footer` around both) and `components/ui/button`, which since MESITA-7625 is the design system's Button (a 50px capsule, 17px semibold, `primary` pink `tint` under dark words, 30px and 15px bold when small).
 
 ## The guest web: the phone's greys
 

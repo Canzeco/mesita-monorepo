@@ -47,7 +47,7 @@ They sit outside the guest group and answer in both switch states.
 
 ## The older landing
 
-Mesita's earlier one-page marketing site at `src/app/page.tsx` was deleted on 2026-12-17 (MESITA-7297): no request had reached it since Discover took `/`. Its sections still sit in `components/landing/`; `/pricing`, `/terms` and `/privacy` use that folder's nav, footer and `pricing-page.tsx`.
+Mesita's earlier one-page marketing site at `src/app/page.tsx` was deleted on 2026-12-17 (MESITA-7297): no request had reached it since Discover took `/`. Its sections and their words are deleted too (MESITA-7741). `components/landing/` holds what `/pricing`, `/terms` and `/privacy` draw: the nav, the footer, `pricing-page.tsx` and `legal.tsx`.
 
 ## Checks
 

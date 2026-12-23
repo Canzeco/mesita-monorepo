@@ -47,4 +47,4 @@ Admin draws them with the kit's `StatusChip`; Mesita Business with `StatusBox` (
 - `--gradient-pink` (class `.bg-pink-gradient`): the primary call to action and brand surfaces, 135°.
 - `--gradient-brand` (class `.bg-brand`): a three-stop wash for full-bleed panels and tiles.
 
-Both are snapped to the sRGB chroma ceiling. The two consoles define both classes; the landing defines `.bg-pink-gradient` only. Inside the guest scopes (`.guest-web`, and the consoles' `.member-phone` frame) the gradients turn to ink. No app defines `.btn-primary` or a `text-pink-gradient` utility. Never hand-compose `bg-pink-gradient bg-clip-text`: the `background` shorthand resets the clip and the letters disappear.
+Both are snapped to the sRGB chroma ceiling. The two consoles define both classes; the landing defines neither. Inside the guest scopes (`.guest-web`, and the consoles' `.member-phone` frame) the gradients turn to ink. No app defines `.btn-primary` or a `text-pink-gradient` utility. Never hand-compose `bg-pink-gradient bg-clip-text`: the `background` shorthand resets the clip and the letters disappear.
