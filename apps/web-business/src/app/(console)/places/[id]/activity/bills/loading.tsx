@@ -1,12 +1,12 @@
 import { word } from "@/i18n/word";
-// Visits' bones (MESITA-4732; design pass MESITA-5781): the analytics grid,
-// then one card of visit rows shaped like the real ones, face · name and
+// Bills' bones (MESITA-4732; design pass MESITA-5781): the analytics grid,
+// then one card of bill rows shaped like the real ones, face · name and
 // status · time on the left, the total on the right, how it was paid under
 // them, so a chip tap never leaves the old screen painted and nothing jumps
 // when the list lands.
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label={word("monitor.label.loadingVisits")}>
+    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label={word("monitor.label.loadingBills")}>
       <div className="border-border bg-card overflow-hidden rounded-2xl border">
         <div className="-mr-px -mb-px grid grid-cols-2 sm:grid-cols-3">
           {Array.from({ length: 9 }, (_, i) => (

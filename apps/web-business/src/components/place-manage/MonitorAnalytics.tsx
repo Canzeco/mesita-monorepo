@@ -19,8 +19,8 @@ export function MonitorAnalytics({ analytics, currency }: { analytics: Analytics
   if (analytics.kind === "visits") {
     const a = analytics;
     rows = [
-      [t("common.label.visits"), count(a.visits), t("monitor.note.visits")],
-      [t("monitor.label.bills"), money(a.billed_cents, currency), t("monitor.note.bills")],
+      [t("common.label.bills"), count(a.visits), t("monitor.note.bills")],
+      [t("monitor.label.billed"), money(a.billed_cents, currency), t("monitor.note.billed")],
       [t("monitor.label.paidInCredit"), maybe(a.credit_cents, currency), t("monitor.note.paidInCredit")],
       [t("monitor.label.tips"), money(a.tips_cents, currency), t("monitor.note.tips")],
     ];
@@ -48,7 +48,7 @@ export function MonitorAnalytics({ analytics, currency }: { analytics: Analytics
 
 export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics; currency: string }) {
   const t = useT();
-  // MESITA-7700: three of the four are money (visits, spent, owed); with
+  // MESITA-7700: three of the four are money (bills, spent, owed); with
   // Payments off the card goes and the table's head keeps the count.
   const paymentsOn = useCapabilities().payments;
   if (!paymentsOn) return null;
@@ -56,7 +56,7 @@ export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics;
     <AnalyticsCard
       rows={[
         [t("common.label.customers"), count(a.customers), t("monitor.note.customers")],
-        [t("common.label.visits"), count(a.visits), t("monitor.note.customerVisits")],
+        [t("common.label.bills"), count(a.visits), t("monitor.note.customerBills")],
         [t("monitor.label.spent"), money(a.spent_cents, currency), t("monitor.note.spent")],
         // The credit guests hold here: what the place owes them.
         [t("monitor.label.youOwe"), money(a.owed_cents, currency), t("monitor.note.owe")],

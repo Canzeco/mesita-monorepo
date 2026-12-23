@@ -115,13 +115,18 @@ export function MonitorCard({ children }: { children: React.ReactNode }) {
 
 /** A list with no rows (MESITA-5673): one quiet glyph and one line, centred
  *  in the card, the same on every Monitor page. */
-export function MonitorEmpty({ text }: { text: string }) {
+export function MonitorEmpty({ text, link }: { text: string; /** Where the list starts, when the owner can start it. */ link?: { href: string; label: string } }) {
   return (
     <div className="border-hairline flex flex-col items-center gap-3 border-t px-6 py-8 text-center">
       <span className="bg-muted text-muted-foreground grid size-11 place-items-center rounded-full">
         <TrayIcon size={20} aria-hidden />
       </span>
       <p className="text-muted-foreground max-w-sm text-ds-subhead">{text}</p>
+      {link ? (
+        <Link href={link.href} className={QUIET_PILL_CLASS}>
+          {link.label}
+        </Link>
+      ) : null}
     </div>
   );
 }

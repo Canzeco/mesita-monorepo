@@ -773,7 +773,7 @@ body{padding:0}
 .bar a{height:44px;display:flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-lg);border-radius:var(--radius-md);color:var(--on-dark);text-decoration:none;white-space:nowrap;font-size:15px;line-height:20px;font-weight:600}
 .bar a[aria-current]{background:var(--paper);color:var(--ink);box-shadow:var(--shadow-segment)}
 .ph :focus-visible{outline-color:var(--on-dark)}
-""", f"""<header class="ph"><div><h1>Activity</h1></div><div class="ctl"><button>{icon('calendar', 18, 2)} Last 30 days {icon('chevron-down', 16, 2.5)}</button><button>{icon('download', 18, 2)} Export</button></div><nav class="bar" aria-label="Activity"><a href="#" aria-current="page">Customers</a><a href="#">Engagement</a><a href="#">Reservations</a><a href="#">Visits</a><a href="#">Vouchers</a><a href="#">Gifts</a><a href="#">Payouts</a></nav><p>Guests who liked, visited or bought here.</p></header>""", """
+""", f"""<header class="ph"><div><h1>Activity</h1></div><div class="ctl"><button>{icon('calendar', 18, 2)} Last 30 days {icon('chevron-down', 16, 2.5)}</button><button>{icon('download', 18, 2)} Export</button></div><nav class="bar" aria-label="Activity"><a href="#" aria-current="page">Customers</a><a href="#">Views</a><a href="#">Reservations</a><a href="#">Rewards</a><a href="#">Vouchers</a><a href="#">Bills</a><a href="#">Gifts</a><a href="#">Payouts</a></nav><p>Guests who liked, visited or bought here.</p></header>""", """
 Every Mesita Business page's header, web and phone: a dark band with the page's name, its controls, its sub-pages in one bar inside it, and one line.
 
 - The band is `ink` on the web (the wine on the phone). The name is 28px bold; the line 15px in `on-dark-muted`.

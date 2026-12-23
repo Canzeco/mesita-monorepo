@@ -36,8 +36,9 @@ export const ADD_PLACE = "/add";
 // Preview is a modal on Profile (MESITA-3136). All is the one page listing
 // every product, current and future (MESITA-3238).
 // Payments (MESITA-3296) holds the place's Stripe account and money switches.
-// Operations is Views · Likes · Visits · Vouchers · Gifts · Money
-// (MESITA-3301, MESITA-3308; the ticket kinds, MESITA-4487). Visits is a page, not the MESITA-3202 log.
+// Operations is Views · Likes · Bills · Vouchers · Gifts · Money
+// (MESITA-3301, MESITA-3308; the ticket kinds, MESITA-4487). Bills read Visits until MESITA-7750;
+// `reward-events` is Activity's Rewards, at /activity/rewards: `rewards` is the menu's own page.
 // No Wallet (MESITA-3391, Pato: "wallet is for consumers, not for
 // businesses"): credits are the guest's, and
 // a place's ways to pay live on Payments.
@@ -59,24 +60,24 @@ export const ADD_PLACE = "/add";
 // gone: its address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "card", "settings", "admin"] as const;
+const PLACE_TABS = ["views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "bills", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "card", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
  *  MESITA-6781): records, not configuration. One menu row, Activity, and one
  *  page at /places/<id>/activity/<tab>; the pills under its header move
  *  between them, as Profile's do (MESITA-7147). */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
+export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "bills", "gifts", "money", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102): Activity's Bids and money lists. Until then each
- *  wears a padlock and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes
- *  and Reservations are open from day one (Pato, 2026-12-17, MESITA-7223). */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
+ *  wears a padlock and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes,
+ *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223). */
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "bills", "gifts", "money", "payouts"];
 
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
-  return MONITOR_TABS.includes(tab) ? `${base}/activity/${tab}` : `${base}/${tab}`;
+  return MONITOR_TABS.includes(tab) ? `${base}/activity/${tab === "reward-events" ? "rewards" : tab}` : `${base}/${tab}`;
 }
 
 /** Commerce's sub-pages (MESITA-7230). The menu has two (MESITA-7260): Account
@@ -218,7 +219,8 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   const inActivity = parts[3] === "activity";
   const seg = inActivity ? parts[4] : parts[3];
   if (seg === "past-bids" && !flags.bids) return null;
-  const tab = PLACE_TABS.find((t) => t === seg);
+  // Activity's Rewards wears the menu page's word; its own name is no address.
+  const tab = inActivity && seg === "rewards" ? "reward-events" : seg === "reward-events" ? undefined : PLACE_TABS.find((t) => t === seg);
   return tab && MONITOR_TABS.includes(tab) === inActivity && tabOn(tab, flags.capabilities ?? CAPABILITY_DEFAULTS) ? tab : null;
 }
 

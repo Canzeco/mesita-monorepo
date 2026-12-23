@@ -67,6 +67,15 @@
     "openQr": "Open QR",
     "download": "Download PDF",
     "openGuest": "See the guest's page",
-    "share": "Share PDF"
+    "share": "Share PDF",
+    "event": "Event",
+    "openRewards": "Open Rewards"
+  },
+  "eventsEmpty": "Todavía ningún comensal tiene tu tarjeta. Imprime tu QR y ponlo donde tus comensales lo vean.",
+  "eventsEmptyPeriod": "No pasó nada en las tarjetas de tus comensales en este periodo.",
+  "event": {
+    "joined": "Joined",
+    "visit": "Visit counted",
+    "given": "Reward given"
   }
 }

@@ -13,9 +13,9 @@ import { word } from "@/i18n/word";
 import { requireTab } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
-export const metadata = { get title() { return word("common.label.visits"); } };
+export const metadata = { get title() { return word("common.label.bills"); } };
 
-// Visits (MESITA-4538): every bill, one list, each linked to the payments that
+// Bills (Visits until MESITA-7750; MESITA-4538): every bill, one list, each linked to the payments that
 // paid it. Rows, not a table (MESITA-4732); a
 // row opens its modal (MESITA-5379). A failed read is the Monitor frame's
 // error card, an empty list its empty state. No off state: Mesita Credits are
@@ -23,13 +23,13 @@ export const metadata = { get title() { return word("common.label.visits"); } };
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
   // MESITA-7700: with the capability off this address is a 404, like any unknown one.
-  await requireTab("visits");
+  await requireTab("bills");
   const sp = await searchParams;
   // MESITA-6728: the period rides with the filter, so later pages and the export follow it.
   const period = await pagePeriod(sp);
   const filter = { id: uuidParam(sp.id), customer: customerParam(sp.customer), period };
   const r = await listMonitor(id, "visits", filter);
-  if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "visits", filter)} />;
+  if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "bills", filter)} />;
   // Analytics on top (MESITA-4677): first, unfiltered page only.
   const analytics = r.data.analytics ? ({ kind: "visits" as const, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"]) : null;
   return (
@@ -37,7 +37,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}
       <LiveRefresh />
       <MonitorToolbar>
-        <ExportButton placeId={id} kind="visits" filter={filter} name="visits" />
+        <ExportButton placeId={id} kind="visits" filter={filter} name="bills" />
       </MonitorToolbar>
       {/* MESITA-6728: the period over the numbers and the list. */}
       <PeriodPicker value={period} />
@@ -48,7 +48,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           placeId={id}
           initial={r.data}
           filter={filter}
-          clearHref={placeTabHref(id, "visits")}
+          clearHref={placeTabHref(id, "bills")}
         />
       </MonitorCard>
     </div>

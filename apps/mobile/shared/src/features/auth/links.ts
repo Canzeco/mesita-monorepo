@@ -16,7 +16,10 @@ const BUSINESS_TABS: Record<string, string> = {
   views: "views",
   likes: "likes",
   bookings: "bookings",
-  visits: "visits",
+  // Activity's Rewards, as flatActivityLink names it (MESITA-7750).
+  "reward-events": "reward-events",
+  bills: "bills",
+  visits: "bills",
   vouchers: "vouchers",
   gifts: "gifts",
   money: "card-payments",

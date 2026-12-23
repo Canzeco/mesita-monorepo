@@ -42,7 +42,7 @@
   "teamResent": "Enviada de nuevo a {{email}}.",
   "teamEmailsPlaceholder": "Sus correos, separados por comas",
   "teamRole_editor": "Edita el perfil, ve clientes, acepta pujas. Sin ajustes de dinero.",
-  "teamRole_viewer": "Ve el perfil, las vistas y las visitas. No cambia nada.",
+  "teamRole_viewer": "Ve el perfil, las vistas y las cuentas. No cambia nada.",
   "teamLinkDays": "El enlace dura 14 días.",
   "teamError_changed": "Los lugares cambiaron. Recarga e intenta de nuevo.",
   "teamError_already_member": "Esa persona ya está en el equipo.",
