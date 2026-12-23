@@ -32,7 +32,7 @@ import { ConfigPageLayout, SectionCard } from "@/components/admin-ui";
 **Special pages:**
 
 - **Multiple Places** is three cards: Google Search, Mesita Search and Actions, whose bar sticks to the foot of the screen (`MultiplePlacesClient`, `ActionBar`).
-- **Admins, Consumers, Managers, Places and Commerces** are one component, `components/ObjectTable.tsx`: a search over one table. A page passes rows and columns and draws nothing itself (MESITA-7416). A place's name is `PlaceName`, which opens Mesita Business's Admin tab; Admin has no place screen of its own.
+- **Admins, Consumers, Managers, Places, Commerces and Stripes** are one component, `components/ObjectTable.tsx`: a search over one table. A page passes rows and columns and draws nothing itself (MESITA-7416). A place's name is `PlaceName`, which opens Mesita Business's Admin tab; Admin has no place screen of its own.
 - **Sign-in and the access gate** are a centred `bg-hero` with an `OVERLAY_SURFACE_CLASS` card; the title is `title-2`, bold, in the sans.
 
 **Loading and crashes:** the shared `(app)/loading.tsx` draws `<PageSkeleton />` (a band and card bones). Table pages (Logs, Consumers, Managers, Places, Reservations) add their own `loading.tsx` with the table variant; card pages (Commerce, Payments at `/payments`) the cards variant; Models draws its own two-card skeleton. A crash is the shared `(app)/error.tsx` with `PageErrorState`, whose Try again is a full reload.

@@ -2,7 +2,7 @@
 
 // The one page of Objects (Pato, 2026-12-18, MESITA-7416: "one size fits all
 // … just a table with a searchbar"): a search over one plain table. Admins,
-// Consumers, Managers, Places and Commerces each pass their rows and columns
+// Consumers, Managers, Places, Commerces and Stripes each pass their rows and columns
 // and nothing else, so no list can look different from the next. Revisions'
 // pages use it too, with a State column and one button at the end of a row
 // (MESITA-7449). Every list
