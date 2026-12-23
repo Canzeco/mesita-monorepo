@@ -24,8 +24,9 @@ import { commerceState, LeaveRow, PlaceSettings } from "../places/place-settings
 //          Leave this place under it (MESITA-7696; also on Places' rows).
 //   Place  every life-cycle action of the place, one row each with one line
 //          saying what it does (MESITA-7696): Transfer this place, its
-//          Commerce account (opens Commerce › Account, where ending it
-//          lives; no row with no account) and Remove this place. Its owner's
+//          Commerce account (opens Payments › Account), Terminate
+//          account (MESITA-7751; neither row with no account) and
+//          Remove this place. Its owner's
 //          alone: anyone else has no bar, and its address opens Team. The
 //          owner is whoever holds the owner seat (`seat`), Mesita staff or
 //          not: `role` says `superadmin` for staff who own the place, which

@@ -18,6 +18,7 @@ import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
 import { day, money, when } from "../monitor/model";
+import { TerminateCommerce } from "../payments/commerce-end";
 import { leavePlace } from "../general/api";
 import { removePlace, transferPlace, type OwnedPlace } from "./api";
 import { closingLine, myPlacesKey } from "./my-places";
@@ -25,10 +26,11 @@ import { closingLine, myPlacesKey } from "./my-places";
 // SETTINGS › PLACE (the web's PlaceSettings, MESITA-7660, Pato 2026-12-22;
 // these sat on each row of Places before): every life-cycle action of the
 // place, its owner's, one row each with one line saying what it does
-// (MESITA-7696): Transfer, its Commerce account, Remove. The Commerce row
-// says the account's state and opens Commerce › Account, where ending it
-// lives; a place with no account has no such row, and Remove says that
-// account must end first. Transfer offers the place to another person
+// (MESITA-7696): Transfer, its Commerce account, Terminate account, Remove.
+// The Commerce row says the account's state and opens Payments › Account;
+// Terminate opens the sheet that ends it, or says ending is not open yet
+// (MESITA-7751). A place with no account has neither row, and Remove says
+// that account must end first. Transfer offers the place to another person
 // by email, who can accept from 24 hours later, for 30 days, and nothing
 // changes until they do; a place whose guests hold credit cannot be offered,
 // and its alert says so and leads to Remove. Remove takes it off Mesita;
@@ -58,7 +60,7 @@ export function commerceState(place: OwnedPlace, signed: boolean | null): Commer
 }
 
 export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace; commerce?: CommerceState; t: BusinessT }) {
-  // MESITA-7700: no link to Commerce's ending page while Payments is off.
+  // Ending the account waits for its switch, and for Payments (MESITA-7700).
   const identity = useBusinessIdentity().data;
   const canEnd = identity?.flags.commerce_terminate === true && identity.capabilities.payments;
   const router = useRouter();
@@ -79,6 +81,13 @@ export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace
   const reread = () => {
     void client.invalidateQueries({ queryKey: myPlacesKey(guestId) });
     void client.invalidateQueries({ queryKey: businessKeys.identity(guestId) });
+  };
+
+  /** The account ended: every read of this place is old, and Payments is
+   *  where it pays what it owes. */
+  const ended = async () => {
+    void client.invalidateQueries({ queryKey: ["business"] });
+    router.push(placeHref(placeId, "payments") as Href);
   };
 
   async function run<T>(p: () => Promise<T>, then?: (v: T) => void) {
@@ -212,6 +221,16 @@ export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace
             </View>
           </SettingsRow>
         ) : null}
+        {commerce && commerce !== "ended" ? (
+          <SettingsRow label={t("owner.terminateAccount")} action={canEnd ? <TerminateCommerce placeId={placeId} onEnded={ended} t={t} /> : null}>
+            <Text role="small">{t("owner.terminateAbout")}</Text>
+            {canEnd ? null : (
+              <Text role="small" tone="muted">
+                {t("commerce.no_closed")}
+              </Text>
+            )}
+          </SettingsRow>
+        ) : null}
         <SettingsRow
           label={t("owner.removePlace")}
           action={
@@ -230,11 +249,6 @@ export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace
               <Text role="small" tone="muted">
                 {closingLine(t, closing, canEnd)}
               </Text>
-              {closing.commerce === "open" && canEnd ? (
-                <View style={styles.start}>
-                  <Pill label={t("owner.label.endCommerce")} disabled={busy} onPress={() => router.push(commerceHref(placeId, "terminate") as Href)} />
-                </View>
-              ) : null}
             </>
           ) : null}
         </SettingsRow>
