@@ -31,6 +31,33 @@ export type PlaceLite = {
   updatedAt: string | null;
 };
 
+/** One place as Google answers it, under the field masks below. */
+type GooglePlaceLite = {
+  id?: string;
+  displayName?: { text?: string };
+  formattedAddress?: string;
+  location?: { latitude?: number; longitude?: number };
+  rating?: number;
+  userRatingCount?: number;
+  primaryType?: string;
+};
+
+function placeLite(id: string, p: GooglePlaceLite): PlaceLite {
+  return {
+    id,
+    displayName: p.displayName?.text ?? "",
+    formattedAddress: p.formattedAddress ?? "",
+    lat: typeof p.location?.latitude === "number" ? p.location.latitude : null,
+    lng: typeof p.location?.longitude === "number" ? p.location.longitude : null,
+    rating: typeof p.rating === "number" ? p.rating : null,
+    userRatingCount: typeof p.userRatingCount === "number" ? p.userRatingCount : null,
+    primaryType: typeof p.primaryType === "string" ? p.primaryType : null,
+    existsInMesita: false,
+    createdAt: null,
+    updatedAt: null,
+  };
+}
+
 export async function searchTextWithPagination(
   textQuery: string,
   maxResults: number,
@@ -62,34 +89,13 @@ export async function searchTextWithPagination(
     }
 
     const data = (await r.json()) as {
-      places?: Array<{
-        id?: string;
-        displayName?: { text?: string };
-        formattedAddress?: string;
-        location?: { latitude?: number; longitude?: number };
-        rating?: number;
-        userRatingCount?: number;
-        primaryType?: string;
-      }>;
+      places?: GooglePlaceLite[];
       nextPageToken?: string;
     };
 
     for (const p of data.places ?? []) {
       if (!p.id) continue;
-      out.push({
-        id: p.id,
-        displayName: p.displayName?.text ?? "",
-        formattedAddress: p.formattedAddress ?? "",
-        lat: typeof p.location?.latitude === "number" ? p.location.latitude : null,
-        lng: typeof p.location?.longitude === "number" ? p.location.longitude : null,
-        rating: typeof p.rating === "number" ? p.rating : null,
-        userRatingCount:
-          typeof p.userRatingCount === "number" ? p.userRatingCount : null,
-        primaryType: typeof p.primaryType === "string" ? p.primaryType : null,
-        existsInMesita: false,
-        createdAt: null,
-        updatedAt: null,
-      });
+      out.push(placeLite(p.id, p));
       if (out.length >= maxResults) break;
     }
 
@@ -114,28 +120,6 @@ export async function fetchPlaceLiteById(
     { apiKey, fieldMask: PLACE_LITE_FIELD_MASK },
   );
   if (!r.ok) throw await googleErrorFromResponse(r);
-  const p = (await r.json()) as {
-    id?: string;
-    displayName?: { text?: string };
-    formattedAddress?: string;
-    location?: { latitude?: number; longitude?: number };
-    rating?: number;
-    userRatingCount?: number;
-    primaryType?: string;
-  };
-  const id = p.id ?? placeId;
-  return {
-    id,
-    displayName: p.displayName?.text ?? "",
-    formattedAddress: p.formattedAddress ?? "",
-    lat: typeof p.location?.latitude === "number" ? p.location.latitude : null,
-    lng: typeof p.location?.longitude === "number" ? p.location.longitude : null,
-    rating: typeof p.rating === "number" ? p.rating : null,
-    userRatingCount:
-      typeof p.userRatingCount === "number" ? p.userRatingCount : null,
-    primaryType: typeof p.primaryType === "string" ? p.primaryType : null,
-    existsInMesita: false,
-    createdAt: null,
-    updatedAt: null,
-  };
+  const p = (await r.json()) as GooglePlaceLite;
+  return placeLite(p.id ?? placeId, p);
 }

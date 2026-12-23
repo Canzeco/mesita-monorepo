@@ -49,10 +49,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { isAllowedReturnUrl } from "../_shared/integrations/stripe/stripe.ts";
-import { startPlaceCreateCheckout } from "../_shared/places/place-create-checkout.ts";
-import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
-import { parsePlan } from "../_shared/places/place-create-row.ts";
+import { parsePlaceCreateStart, startPlaceCreateCheckout } from "../_shared/places/place-create-checkout.ts";
 
 serveJson("consumer-place-create-start", async (req) => {
   const ctx = await requireConsumerRequest(req);
@@ -65,23 +62,11 @@ serveJson("consumer-place-create-start", async (req) => {
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
-  const googlePlaceId = parseGooglePlaceId(body.google_place_id);
-  const returnUrl = typeof body.return_url === "string" ? body.return_url : "";
-  const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 300) : null;
-  if (!googlePlaceId) {
-    return json({ ok: false, code: "invalid", error: "google_place_id is required" }, 400);
-  }
-  if (!isAllowedReturnUrl(returnUrl)) {
-    return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" }, 400);
-  }
-  const plan = parsePlan(body.plan);
-  if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0" }, 400);
+  const parsed = parsePlaceCreateStart(body);
+  if (!parsed.ok) return parsed.response;
 
   return await startPlaceCreateCheckout({ ...ctx, headers: req.headers }, {
-    googlePlaceId,
-    name,
-    returnUrl,
-    plan,
+    ...parsed.start,
     partnerCode: body.partner_code,
     flowId: body.flow_id,
   });

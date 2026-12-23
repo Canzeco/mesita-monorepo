@@ -14,8 +14,7 @@
 // sent and kept when it is not, so an older tab saving a switch keeps it. It carries the
 // `expectedUpdatedAt` the page loaded: none is 409 `stampRequired()`, a stale
 // one 409 `config_conflict` (MESITA-5979).
-import { asRecord } from "../core/config-coerce.ts";
-import { jsonError, jsonOk } from "../core/http.ts";
+import { jsonOk } from "../core/http.ts";
 import {
   capabilitiesFrom,
   CAPABILITY_NAMES,
@@ -25,8 +24,7 @@ import {
   rewardsTestPlacesFrom,
 } from "../core/capabilities.ts";
 import { isUuid } from "../places/place-id.ts";
-import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
-import { appConfigMissing, type ConfigSection, type SectionWriteContext } from "./config-section-base.ts";
+import { mergeSectionColumn, type ConfigSection, type SectionWriteContext } from "./config-section-base.ts";
 
 type SectionAnswer = CapabilityStates & { [REWARDS_TEST_PLACES]: string[] };
 
@@ -69,26 +67,10 @@ export async function writeCapabilitiesSection(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
-  const expected = requireExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
-  if (!expected.ok) return expected.response;
-  const checked = validateCapabilityChanges(ctx.body.config);
-  if (!checked.ok) return jsonError(checked.error, 400);
-
-  const cur = await readAppConfig(ctx.admin, section.column, `${section.column}_read`);
-  if (!cur.ok) return cur.response;
-  if (!cur.row) return appConfigMissing();
-
-  const next = { ...asRecord(cur.row[section.column]), ...checked.changes };
-  const saved = await writeAppConfig(
-    ctx.admin,
-    { [section.column]: next, updated_by: ctx.userId },
-    `${section.column}, updated_at`,
-    `${section.column}_update`,
-    { expectedUpdatedAt: expected.stamp },
-  );
+  const saved = await mergeSectionColumn(ctx, section, validateCapabilityChanges);
   if (!saved.ok) return saved.response;
   return jsonOk({
-    config: capabilitiesSectionFrom(saved.row[section.column]),
-    updatedAt: saved.row.updated_at,
+    config: capabilitiesSectionFrom(saved.stored),
+    updatedAt: saved.updatedAt,
   });
 }

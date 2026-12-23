@@ -17,6 +17,7 @@
 // Lives apart from config-sections.ts (the registry) only to keep the imports
 // acyclic: the section modules import this, the registry imports them.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { asRecord } from "../core/config-coerce.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
 import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 
@@ -101,4 +102,35 @@ export async function writeSectionColumn(
     config: section.normalize(res.row[section.column]),
     updatedAt: res.row.updated_at,
   });
+}
+
+/**
+ * The per-key merge the capabilities, edition and money sections save with:
+ * `validate` refuses the save or answers the keys to lay over, every other
+ * stored key stays, and the write is conditional on `expectedUpdatedAt` as
+ * above. The caller shapes its own answer from the saved row.
+ */
+export async function mergeSectionColumn(
+  ctx: SectionWriteContext,
+  section: ConfigSection,
+  validate: (sent: unknown) => { ok: true; changes: Record<string, unknown> } | { ok: false; error: string },
+): Promise<{ ok: true; stored: unknown; updatedAt: unknown } | { ok: false; response: Response }> {
+  const expected = requireExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
+  if (!expected.ok) return expected;
+  const checked = validate(ctx.body.config);
+  if (!checked.ok) return { ok: false, response: jsonError(checked.error, 400) };
+
+  const cur = await readAppConfig(ctx.admin, section.column, `${section.column}_read`);
+  if (!cur.ok) return cur;
+  if (!cur.row) return { ok: false, response: appConfigMissing() };
+
+  const saved = await writeAppConfig(
+    ctx.admin,
+    { [section.column]: { ...asRecord(cur.row[section.column]), ...checked.changes }, updated_by: ctx.userId },
+    `${section.column}, updated_at`,
+    `${section.column}_update`,
+    { expectedUpdatedAt: expected.stamp },
+  );
+  if (!saved.ok) return saved;
+  return { ok: true, stored: saved.row[section.column], updatedAt: saved.row.updated_at };
 }

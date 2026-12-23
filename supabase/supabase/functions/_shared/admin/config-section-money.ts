@@ -55,7 +55,7 @@
 // those ran, the card shows the last stored rate under its own date.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord, isIntIn } from "../core/config-coerce.ts";
-import { jsonError, jsonOk } from "../core/http.ts";
+import { jsonOk } from "../core/http.ts";
 import { fxStore, fxSupported, normRate, rate4 } from "../business/fx.ts";
 import { FLAG_NAMES, FLAGS, flagsFrom } from "../core/flags.ts";
 import { BASKET_MAX_QTY } from "../wallet/voucher-basket.ts";
@@ -70,9 +70,10 @@ import {
   payBillGraceFrom,
   SEEN_STAMP_SECONDS,
 } from "../wallet/money-config.ts";
-import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
+import { readAppConfig } from "./write-config.ts";
 import {
   appConfigMissing,
+  mergeSectionColumn,
   type ConfigSection,
   type SectionWriteContext,
 } from "./config-section-base.ts";
@@ -301,29 +302,11 @@ export async function writeMoneySection(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
-  const expected = requireExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
-  if (!expected.ok) return expected.response;
-  const checked = validateMoneyChanges(ctx.body.config);
-  if (!checked.ok) return jsonError(checked.error, 400);
-
-  const cur = await readAppConfig(ctx.admin, section.column, `${section.column}_read`);
-  if (!cur.ok) return cur.response;
-  if (!cur.row) return appConfigMissing();
-
-  // Every stored key stays (sending_live, the settle bounds); only the sent
-  // keys are laid over.
-  const next = { ...asRecord(cur.row[section.column]), ...checked.changes };
-  const saved = await writeAppConfig(
-    ctx.admin,
-    { [section.column]: next, updated_by: ctx.userId },
-    `${section.column}, updated_at`,
-    `${section.column}_update`,
-    { expectedUpdatedAt: expected.stamp },
-  );
+  const saved = await mergeSectionColumn(ctx, section, validateMoneyChanges);
   if (!saved.ok) return saved.response;
   return jsonOk({
-    config: moneySectionFrom(saved.row[section.column]),
-    updatedAt: saved.row.updated_at,
+    config: moneySectionFrom(saved.stored),
+    updatedAt: saved.updatedAt,
     limits: MONEY_LIMITS,
   });
 }
