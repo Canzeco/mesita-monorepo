@@ -1,16 +1,14 @@
 # Special vouchers: what is not built
 
-**State: built, switched off, with these parts still to do.** The server for Special vouchers shipped in MESITA-7718 and is off: how it works is in [Special vouchers](../vouchers/special.md). This file is the list of what that server does not do. Nothing here is live, and none of it is promised.
+**State: built, switched off, with these parts still to do.** Special vouchers shipped in MESITA-7718, 7725, 7726 and 7727 and are off: how it works is in [Special vouchers](../vouchers/special.md). This file is the list of what is still missing. Nothing here is live, and none of it is promised.
 
 ## The screens
 
-No screen shows Special. The server answers Special rows only to a client that sends `special: true`, and no shipped client sends it. Three pieces follow the server:
+Admin, Business and the guest's phone app show Special once it is on ([Special vouchers](../vouchers/special.md), [for guests](../vouchers/special-for-guests.md)). Still to do:
 
-- **Admin**: record an advance, pause or close it, read each place's Special capacity and what is owed either way. The four doors exist (`admin-special-*`); the page does not.
-- **Business**: the place's Menu Advance, what it has sold and Your share.
-- **Guests**: the Special voucher on Buy Credits, with how many are left.
-
-Until those ship, Admin's lists and the Business Monitor show a Special purchase like any other voucher.
+- **Admin**: settling what a place owes Mesita (only what Mesita owes the place can be settled), and Special requests in the rail's badge, which counts Standard ones.
+- **Business**: onboarding asks for Standard capacity only.
+- **Guests**: Special on Home, Search and map cards, on the Pay › Buy Credits list of places and on the place screen's Buy Bonus button, which read `consumer-place-get` and the list rows, and neither carries Special; the kind on a guest's ticket (`consumer-wallet-get` sends it, and the ticket still reads "Voucher"); and the web twin of the rows in `packages/place-profile`, which no app mounts.
 
 ## Automatic return of the share
 

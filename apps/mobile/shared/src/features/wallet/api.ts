@@ -160,8 +160,11 @@ export type WalletRead = z.infer<typeof walletSchema>;
 
 export const WALLET_KEY = ["wallet"] as const;
 
+/** `special: true` (MESITA-7727): a Special purchase still Processing, or
+ *  Failed, is listed in Tickets like any other. The server changes nothing
+ *  for a guest with none, or while its gate is off. */
 function readWallet(signal?: AbortSignal): Promise<WalletRead> {
-  return callEdge("consumer-wallet-get", {}, walletSchema, { signal });
+  return callEdge("consumer-wallet-get", { special: true }, walletSchema, { signal });
 }
 
 // WHICH CARDS SHOW, IN WHAT ORDER (MESITA-6292, the deleted web guest app's use-wallet.ts

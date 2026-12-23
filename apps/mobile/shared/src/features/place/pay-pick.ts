@@ -1,5 +1,7 @@
 import { moneyLabel } from "@/generated/shared/lib/money";
-import type { VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
+import { specialBuyable } from "@/generated/shared/lib/offers";
+import type { SpecialVoucherKey } from "@/generated/shared/money-state";
+import type { SpecialOfferRow, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 
 /** The most of one voucher in one purchase (MESITA-7238), the server's own
  *  cap (BASKET_MAX_QTY); it refuses past it whatever this says. */
@@ -24,7 +26,31 @@ export function qtyParam(value: unknown): number {
  *  never names one offer while the checkout opens another. Amounts are the
  *  server's catalog line times the quantity (MESITA-7238), which never goes
  *  past what fits in the place's credit (`stockMax`; null when unknown). */
-export type PayPick = { key: VoucherKey; qty: number; max: number; total: VoucherCatalogLine; pay: string; get: string };
+export type PayPick<K extends string = VoucherKey> = { key: K; qty: number; max: number; total: VoucherCatalogLine; pay: string; get: string };
+
+/** A SPECIAL VOUCHER AS THE PICK (MESITA-7727): the server's row for the
+ *  key, only when this guest can buy it now. ALWAYS ONE UNIT, whatever was
+ *  asked: the server refuses a Special voucher with any other quantity or
+ *  line (special_alone). The amounts are the row's own. */
+export function specialPick(want: string | null | undefined, rows: readonly SpecialOfferRow[], currency: string): PayPick<SpecialVoucherKey> | null {
+  const row = rows.find((r) => r.voucher === want);
+  if (!row || !specialBuyable(row)) return null;
+  const total: VoucherCatalogLine = {
+    price_cents: row.price_cents,
+    bonus_cents: row.bonus_cents,
+    credit_cents: row.credit_cents,
+    available_after_sec: row.available_after_sec,
+    ...(row.bonus_after_sec !== undefined ? { bonus_after_sec: row.bonus_after_sec } : {}),
+  };
+  return {
+    key: row.voucher,
+    qty: 1,
+    max: 1,
+    total,
+    pay: moneyLabel(total.price_cents, currency),
+    get: moneyLabel(total.price_cents + Math.max(0, total.bonus_cents), currency),
+  };
+}
 
 export function payPick(
   want: VoucherKey | null,

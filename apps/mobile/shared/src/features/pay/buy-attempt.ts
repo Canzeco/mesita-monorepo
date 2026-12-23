@@ -33,12 +33,15 @@ export const buyAttempts = {
     return attempt;
   },
   /** The purchase ended (paid, failed, expired, or closed): the next tap is
-   *  a new purchase. */
-  end: (key: string) => void open.delete(key),
+   *  a new purchase. With `id`, only that attempt: a late answer never ends
+   *  the one after it. */
+  end(key: string, id?: string) {
+    if (id === undefined || open.get(key)?.id === id) open.delete(key);
+  },
   /** A try ended undecided: the next tap's success is that earlier purchase. */
-  hold(key: string) {
+  hold(key: string, id?: string) {
     const attempt = open.get(key);
-    if (attempt) attempt.held = true;
+    if (attempt && (id === undefined || attempt.id === id)) attempt.held = true;
   },
   has: (key: string) => open.has(key),
 };

@@ -117,6 +117,10 @@
       "payments_unavailable": "Los pagos no están disponibles ahora. Inténtalo más tarde.",
       "place_cap": "Este lugar no puede recibir más crédito por ahora. Inténtalo más tarde.",
       "price_changed": "Los precios aquí cambiaron. Revisa los nuevos montos.",
+      "special_alone": "Un voucher Special se compra de uno en uno, solo.",
+      "special_off": "Los vouchers Special no están a la venta por ahora.",
+      "special_sold_out": "Ya no quedan tantos aquí. Regresa para ver los que quedan.",
+      "special_unavailable": "Este lugar no está vendiendo vouchers Special por ahora.",
       "stripe_unreachable": "No pudimos conectar con el banco. Inténtalo de nuevo.",
       "voucher_retired": "Este voucher ya no se vende."
     },

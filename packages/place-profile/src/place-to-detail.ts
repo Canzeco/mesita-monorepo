@@ -8,8 +8,8 @@
 // client-side later.
 
 import { googleTypeEmoji } from "./lib/google-type-emoji";
-import { VOUCHER_KEYS, type PlaceBalance, type PlaceDetail, type PlaceMoney, type VoucherKey } from "./place-detail";
-import type { VoucherReason } from "./money-state";
+import { VOUCHER_KEYS, type PlaceBalance, type PlaceDetail, type PlaceMoney, type SpecialOfferRow, type VoucherKey } from "./place-detail";
+import { isSpecialVoucher, type SpecialVoucherKey, type VoucherReason } from "./money-state";
 import { capabilitiesFrom } from "./capabilities";
 import { detectMenuKind } from "./lib/menu-url";
 import { parseMenuNutrition } from "./lib/nutrition";
@@ -130,6 +130,34 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     if (price === null || bonus === null || credit === null || after === null) continue;
     catalog[k] = { price_cents: price, bonus_cents: bonus, credit_cents: credit, available_after_sec: after };
   }
+  // MESITA-7727: the Special rows, only the known keys with whole amounts; a
+  // bad row is dropped, and an answer without the block has none.
+  const sp = m.special && typeof m.special === "object" ? (m.special as Record<string, unknown>).offers : null;
+  const specialOffers: SpecialOfferRow[] = [];
+  for (const raw of Array.isArray(sp) ? sp : []) {
+    if (!raw || typeof raw !== "object") continue;
+    const r = raw as Record<string, unknown>;
+    const key = r.voucher;
+    const price = cents(r.price_cents);
+    const bonus = cents(r.bonus_cents);
+    const credit = cents(r.credit_cents);
+    const after = n(r.available_after_sec);
+    if (!isSpecialVoucher(typeof key === "string" ? key : null) || specialOffers.some((o) => o.voucher === key)) continue;
+    if (price === null || bonus === null || credit === null || after === null) continue;
+    const bonusAfter = n(r.bonus_after_sec);
+    specialOffers.push({
+      voucher: key as SpecialVoucherKey,
+      price_cents: price,
+      bonus_cents: bonus,
+      credit_cents: credit,
+      available_after_sec: after,
+      ...(bonusAfter !== null ? { bonus_after_sec: bonusAfter } : {}),
+      left_count: cents(r.left_count),
+      on_sale: r.on_sale === true,
+      reason: typeof r.reason === "string" ? r.reason : null,
+      max_qty: Math.min(1, cents(r.max_qty) ?? 0),
+    });
+  }
   const b = m.balance && typeof m.balance === "object" ? (m.balance as Record<string, unknown>) : null;
   const balance: PlaceBalance | null = b
     ? {
@@ -174,6 +202,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     unavailable,
     catalog,
     balance,
+    ...(specialOffers.length > 0 ? { special: { offers: specialOffers } } : {}),
   };
 }
 
