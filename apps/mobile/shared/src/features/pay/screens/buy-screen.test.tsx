@@ -6,7 +6,7 @@ import { setSession } from "@/features/auth";
 import { heldSpecials } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 
-import { buyVoucher, buyVoucherExpress, cancelPrepay, readPrepayStatus } from "../api";
+import { buyVoucher, buyVoucherExpress, cancelPrepay, readPrepayStatus } from "../voucher-api";
 import { showWalletSheet, walletReady } from "../wallet-sheet";
 import { buyAttempts } from "../buy-attempt";
 import { specialAttemptKey } from "../special-buy";
@@ -29,8 +29,8 @@ jest.mock("@/components/screen", () => {
   const { createElement, Fragment } = jest.requireActual("react");
   return { Screen: ({ children, footer }: { children: unknown[]; footer: unknown }) => createElement(Fragment, null, ...children, footer) };
 });
-jest.mock("../api", () => ({
-  ...jest.requireActual("../api"),
+jest.mock("../voucher-api", () => ({
+  ...jest.requireActual("../voucher-api"),
   payCard: jest.fn(async () => ({ id: "pm_1", brand: "visa", last4: "4242" })),
   buyVoucher: jest.fn(),
   buyVoucherExpress: jest.fn(),

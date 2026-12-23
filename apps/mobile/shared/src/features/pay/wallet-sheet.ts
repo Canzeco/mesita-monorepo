@@ -3,7 +3,7 @@ import { confirmPlatformPayPayment, isPlatformPaySupported, PlatformPay } from "
 import { env } from "@/lib/env";
 import { startStripe } from "@/lib/stripe";
 
-import type { ExpressStep } from "./api";
+import type { ExpressStep } from "./voucher-api";
 import { type SheetEnd, sheetFailure, walletAmountText } from "./wallet-pay";
 
 // The native wallet sheet (Stripe's platform pay) on the place's connected

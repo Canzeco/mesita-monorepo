@@ -1,6 +1,6 @@
 import { isZeroDecimalCurrency } from "@/generated/shared/lib/money";
 
-import type { ExpressSetup, ExpressStep, Wallet } from "./api";
+import type { ExpressSetup, ExpressStep, Wallet } from "./voucher-api";
 
 // APPLE PAY AND GOOGLE PAY ON THE BUY SCREEN (MESITA-5842, the phone twin of
 // the web's MESITA-4384). The screen decides nothing about money: the server

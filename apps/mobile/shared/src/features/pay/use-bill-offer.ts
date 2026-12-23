@@ -9,7 +9,7 @@ import { report } from "@/lib/report";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { limitReopenLine } from "@/generated/shared/lib/limit-reopen";
 
-import { buyBillPrepay, cancelPrepay, readPrepayStatus, trackBillOffer } from "./api";
+import { buyBillPrepay, cancelPrepay, readPrepayStatus, trackBillOffer } from "./voucher-api";
 import { runBankCheck } from "./bank-check";
 import { buyAttemptClosed } from "./buy-attempt";
 import {
