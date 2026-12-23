@@ -64,11 +64,11 @@ export const CAPABILITIES_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "Why can Card not be switched on?",
+    q: "What does Card show?",
     a: (
       <p>
-        It has no page yet, so on would show nothing. Card is a place&apos;s own Mesita card, designed and not built.
-        Its switch opens the day its page does.
+        A row in the Business menu, between Payments and Premier, and one page that says Card is not available yet.
+        Card is a place&apos;s own Mesita card, designed and not built, so no place can ask for one.
       </p>
     ),
   },
