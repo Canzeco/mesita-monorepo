@@ -22,7 +22,7 @@ Business has two surfaces again (Rules §2). A change to the website is made in 
 
 | | Website | App |
 | --- | --- | --- |
-| Push to the team | No | Yes, for [bids](bids.md) |
+| Push to the team | No | Yes, for [bids](../bids/README.md) |
 | Premier | Shows it and sells it | Shows it, sells nothing |
 
 Everything else that differs is a control the phone has of its own: a sheet instead of a window, the photo picker instead of a file picker.
@@ -42,7 +42,7 @@ Everything else that differs is a control the phone has of its own: a sheet inst
 3. Pato finishes the store listings and the production keys (MESITA-6833).
 4. A push is seen reaching a team.
 5. It is built for iPhone and Android when Pato says "build", and passes review.
-6. The store URLs are set on Vercel and `BUSINESS_APP_OPEN` turns true in both files: the blue bar and the store buttons come back (MESITA-7592).
+6. The store URLs are set on Vercel and `BUSINESS_APP_OPEN` turns true: the bar and the listing show the store buttons (MESITA-7592).
 
 ## Where the detail lives
 
