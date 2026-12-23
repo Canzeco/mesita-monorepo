@@ -83,7 +83,7 @@ export async function getPayouts(placeId: string, before?: string | null, period
   return { ok: true, data: r.data };
 }
 
-/** What Mesita paid the place ahead for its forward sales (MESITA-7762). The
+/** What Mesita paid the place ahead for its Mesita Capital purchases (MESITA-7762). The
  *  owner and Mesita staff only; `not_available` while Special is off. */
 export async function listAdvances(placeId: string): Promise<Result<{ advances: PlaceAdvance[]; timezone: string | null }>> {
   const r = await efInvoke<{ advances: PlaceAdvance[]; timezone: string | null }>("business-place-advances-list", { place_id: placeId });

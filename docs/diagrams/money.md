@@ -32,7 +32,7 @@ Mesita holds no balance for payouts today: Stripe Global Payouts needs two finan
 
 - **Mesita's fee on rows 1 to 3** is 5% (of a bill's card part, of a voucher's or a bid's price), carried by the charge as Stripe's application fee. It is built and off (`money_config.collect_fee`): Stripe refused it from a US platform on a Mexican account. Today the place keeps the whole price, less Stripe's card fee, which the place pays.
 - **Rows 7 and 13** wait for the flag `global_payouts`, which waits for Stripe to approve Mesita; no payout has ever been sent. Row 7 also waits for Referrals itself (`genesis_partners`, off). Row 14 waits for `commerce_terminate`.
-- **Row 15** is the sale side of rows 8 and 11, built in MESITA-7718: credit a place sells out of a forward sale ([Special vouchers](../vouchers/special.md)). It waits for the flag `special_vouchers` and for `money_config.collect_special_share`, and that switch waits for the same answer from Stripe as the 5%. The advance itself (row 8) is still paid outside Mesita, by bank: staff only record it, and no code sends it. A refund comes off the place's Stripe balance, and Mesita then owes the place back its share of that sale; a person settles it.
+- **Row 15** is the sale side of rows 8 and 11, built in MESITA-7718: credit a place sells out of a Mesita Capital purchase ([Special vouchers](../vouchers/special.md)). It waits for the flag `special_vouchers` and for `money_config.collect_special_share`, and that switch waits for the same answer from Stripe as the 5%. The advance itself (row 8) is still paid outside Mesita, by bank: staff only record it, and no code sends it. A refund comes off the place's Stripe balance, and Mesita then owes the place back its share of that sale; a person settles it.
 - **Row 6** has no Pro and no Max: Premier is the one paid plan. On the phone the same two prices are built for Apple's and Google's sheet, off (`store_purchases`).
 
 ## What is proposed
@@ -47,7 +47,7 @@ Mesita holds no balance for payouts today: Stripe Global Payouts needs two finan
 | 11 | Route B: the place sells | Guest → place | Card charge on the place's account; Mesita's share is the fee on it, up to all of it | The place | Built and off as row 15 |
 | 12 | A card for the owner | Mesita → issuer → the place's card | Bank transfer to the issuer, then its API; never fed by Stripe payouts | — | Waits for a licensed issuer |
 
-- Row 8 is a purchase of meals in advance, never a loan. It needs no card and no new company. It goes to the place's bank, never into its Stripe account, and the place reads it in Activity › Advances. Sending it from code would need Global Payouts, which Stripe has not approved for Mesita.
+- Row 8 is a purchase of meals in advance, never a loan. It needs no card and no new company. It goes to the place's bank, never into its Stripe account, and the place reads it in Activity › Funding. Sending it from code would need Global Payouts, which Stripe has not approved for Mesita.
 - A Mexican company with its own Stripe Mexico account does not exist. It would be needed only to resell at scale in Mexico.
 - Rows 10 and 11 are two different charges, not a setting: who is liable is fixed per place, not per sale.
 

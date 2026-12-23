@@ -23,10 +23,10 @@ import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 import { flagOn } from "../core/flags.ts";
 
-/** The answer to a Forward capacity request while the flag is off. */
+/** The answer to a Mesita Capital request while the flag is off. */
 export const SPECIAL_OFF = { ok: false, code: "not_available", error: "Not available yet" } as const;
 
-/** MESITA-7712: a place asks for Forward capacity only once the flag
+/** MESITA-7712: a place asks for Mesita Capital only once the flag
  *  special_vouchers is on. Off (or unread), the request answers 404
  *  not_available and nothing is read or written for it. A standard request
  *  never reads the flag. Staff doors do not come through here. */

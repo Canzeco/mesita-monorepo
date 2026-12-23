@@ -53,7 +53,7 @@ export async function commerceEnded(admin: SupabaseClient, placeId: string): Pro
  *  has held a credit line the owner accepted, ended or not (the rule that
  *  unlocks Commerce for the owner, MESITA-5865, on the open account alone).
  *  MESITA-7712: a line of either kind counts, on purpose. Guests spend credit
- *  sold under standard or Forward capacity the same way, by paying the bill;
+ *  sold under standard or Mesita Capital the same way, by paying the bill;
  *  the SQL twin in catalog_rank_lanes and map_rank_lanes reads the same.
  *  `placeId` asks about one place. A failed read throws: a caller never takes
  *  money on an unknown answer (MESITA-7240). */

@@ -1,6 +1,6 @@
 "use client";
 
-// Activity › Advances (MESITA-7762): each forward sale Mesita paid the place
+// Activity › Funding (MESITA-7762): each Mesita Capital purchase Mesita paid the place
 // for, and how much of its credit is sold. The money went to the place's bank,
 // outside Stripe, and the line under the title says so.
 

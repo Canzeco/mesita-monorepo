@@ -22,7 +22,7 @@
 // acceptCreditLineRow for going live (MESITA-6751, an RPC).
 //
 // TWO CAPACITIES (MESITA-7712). A row has a kind: "standard", the balance
-// limit above, or "special", Forward capacity: room for credit Mesita pays the
+// limit above, or "special", Mesita Capital: room for credit Mesita pays the
 // place for up front. Each kind is requested, decided and put live on its own
 // and neither counts in the other's limit (SQL: place_credit_limit is the
 // standard lines, place_special_limit the special ones). A caller that names
@@ -44,7 +44,7 @@ export const NOT_IN_CATALOG_SENTENCE = "Pick US$1,000, US$10,000 or US$100,000";
  *  (MESITA-7407). Older versions stay stored as signed. A new text is a new
  *  version in a migration. */
 export const CREDIT_TERMS_VERSION = "balance-2026-12";
-/** MESITA-7712: the terms a Forward capacity request accepts. A placeholder
+/** MESITA-7712: the terms a Mesita Capital request accepts. A placeholder
  *  text until a lawyer writes it (the migration that seeds it says so). */
 export const SPECIAL_TERMS_VERSION = "special-2026-12";
 
@@ -279,7 +279,7 @@ export async function readUnreadDecision(admin: SupabaseClient, placeId: string,
  *  `not_found` when the line is not this place's, `not_decided` when it is
  *  pending or withdrawn.
  *  MESITA-7712: only decisions of the shown line's own kind are stamped, so
- *  reading the balance limit's decision never marks a Forward capacity one as
+ *  reading the balance limit's decision never marks a Mesita Capital one as
  *  read. `kind_mismatch` when the line is not of `kind`; nothing is stamped. */
 export async function markDecisionsSeen(
   admin: SupabaseClient,

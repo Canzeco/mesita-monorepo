@@ -44,7 +44,7 @@ export type Advance = {
   purchases?: AdvancePurchase[];
 };
 
-/** A place's Forward capacity and what uses it. `max_face_cents`: the largest
+/** A place's Mesita Capital and what uses it. `max_face_cents`: the largest
  *  face a new advance may have. `stop`: why the place sells none now, or null. */
 export type AdvancePlace = {
   place_id: string;
@@ -133,7 +133,7 @@ export function settleRequest(purchaseId: string, reference: string, expectedCen
 }
 
 const STOP_WORDS: Record<string, string> = {
-  no_special_capacity: "The place has no live Forward capacity",
+  no_special_capacity: "The place has no live Mesita Capital",
   place_closing: "Its Commerce account is closing",
   owner_not_current: "The owner has not accepted the current terms",
   guarantor_missing: "The guarantor has not signed",
@@ -167,7 +167,7 @@ export const STATUS_CHIP: Record<AdvanceStatus, { word: string; tone: "success" 
 /** The refusal of a face that does not fit, with its numbers. */
 export function limitRefusalText(l: LimitDetail, currency: string): string {
   const m = (c: number | undefined) => money(c ?? null, currency);
-  return `The face does not fit in the place's Forward capacity. Forward capacity ${m(l.limit_cents)}; already linked ${m(l.linked_owed_cents)}${(l.in_flight_cents ?? 0) > 0 ? `; being paid ${m(l.in_flight_cents)}` : ""}; open face ${m(l.open_face_cents)}; asked ${m(l.requested_face_cents)}; the most that fits ${m(l.max_face_cents)}.`;
+  return `The face does not fit in the place's Mesita Capital. Limit ${m(l.limit_cents)}; already linked ${m(l.linked_owed_cents)}${(l.in_flight_cents ?? 0) > 0 ? `; being paid ${m(l.in_flight_cents)}` : ""}; open face ${m(l.open_face_cents)}; asked ${m(l.requested_face_cents)}; the most that fits ${m(l.max_face_cents)}.`;
 }
 
 /** A purchase where a share is owed either way. */

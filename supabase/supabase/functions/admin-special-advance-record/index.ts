@@ -1,9 +1,9 @@
 // Supabase Edge Function — admin-special-advance-record
 //
-// MESITA-7718: store a forward sale Mesita already paid a place, outside
+// MESITA-7718: store a Mesita Capital purchase Mesita already paid a place, outside
 // Mesita (special_advance_record). This door moves no money: it records the
 // payment and opens that much Special credit (face) for the place to sell.
-// The place needs live Forward capacity with room for the face.
+// The place needs live Mesita Capital with room for the face.
 // paid_reference is the bank's reference: stored, never logged.
 //
 // Auth: verify_jwt = true + requireAdminRequest (super_admins only).

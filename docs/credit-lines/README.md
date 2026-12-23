@@ -9,11 +9,11 @@ It is not credit, and no screen a place reads calls it that (Pato, 2026-12-18, M
 A line has a **kind**, set when it is stored and never changed (MESITA-7712):
 
 - **standard** is the balance limit this page describes, **Prepaid capacity** to owners and Admin (MESITA-7752): room for the credit a place sells to its guests. Every line before kinds existed is standard, and so is every request that names no kind.
-- **special** is **Forward capacity**: room for credit Mesita pays the place for up front, a forward sale, which the place then sells as [Special vouchers](../vouchers/special.md). The server is built and off (MESITA-7718): no advance exists and nothing sells under it.
+- **special** is **Mesita Capital**: room for credit Mesita pays the place for up front, a Mesita Capital purchase, which the place then sells as [Special vouchers](../vouchers/special.md). The server is built and off (MESITA-7718): no advance exists and nothing sells under it.
 
-Each kind is requested, reviewed and put live on its own, through the same steps and under its own terms. One request of each kind may wait at once. A decision on one never changes the other. The balance limit counts standard lines only, so Forward capacity never lets a place sell more of its own credit ([Capacity](capacity.md#two-kinds-of-line)).
+Each kind is requested, reviewed and put live on its own, through the same steps and under its own terms. One request of each kind may wait at once. A decision on one never changes the other. The balance limit counts standard lines only, so Mesita Capital never lets a place sell more of its own credit ([Capacity](capacity.md#two-kinds-of-line)).
 
-A place cannot ask for Forward capacity yet: the flag `special_vouchers` is off, and a special request answers 404 `not_available` ([Feature flags](../operations/feature-flags.md)). Staff can still grant it on Admin's door, which is how a pilot starts. Until the flag is on no screen offers it.
+A place cannot ask for Mesita Capital yet: the flag `special_vouchers` is off, and a special request answers 404 `not_available` ([Feature flags](../operations/feature-flags.md)). Staff can still grant it on Admin's door, which is how a pilot starts. Until the flag is on no screen offers it.
 
 ## Three steps
 
@@ -21,7 +21,7 @@ On Business › Payments, the owner:
 
 1. **Signs the Commerce agreement**, which opens the [Commerce account](commerce-accounts.md), always first. The text names no amount ([Sign the Commerce agreement](sign-the-commerce-account.md)).
 2. **Connects Stripe** ([Stripe Connect](../stripe-connect/README.md)).
-3. **Requests capacity**, in two rows: Prepaid capacity, required, US$1,000 or US$10,000 in one click ([Request a balance limit](request-a-credit-line.md)), then waits inside the same step while Mesita approves it on Admin › Approvals ([Approvals](staff-decision.md)). Forward capacity is the second row, optional, only while its flag is on. Steps 2 and 3 go in either order. Until 2026-12-22 the wait was a fourth step (MESITA-7661).
+3. **Requests capacity**, in two rows: Prepaid capacity, required, US$1,000 or US$10,000 in one click ([Request a balance limit](request-a-credit-line.md)), then waits inside the same step while Mesita approves it on Admin › Approvals ([Approvals](staff-decision.md)). Mesita Capital is the second row, optional, only while its flag is on. Steps 2 and 3 go in either order. Until 2026-12-22 the wait was a fourth step (MESITA-7661).
 
 The limit is **live** once Mesita approved it and Stripe takes payments, whichever comes last, with no further click.
 

@@ -1,7 +1,7 @@
 // Supabase Edge Function — business-place-advances-list
 //
-// Business › Activity › Advances (MESITA-7762): what Mesita paid this place
-// ahead for a forward sale, newest first, and how much of its credit is sold
+// Business › Activity › Funding (MESITA-7762): what Mesita paid this place
+// ahead for a Mesita Capital purchase, newest first, and how much of its credit is sold
 // (_shared/business/advances-list.ts). The money went by bank, outside
 // Stripe; this reads the record and moves nothing. The owner and Mesita staff
 // only. 404 `not_available` while the flag `special_vouchers` is off.

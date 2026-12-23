@@ -352,7 +352,7 @@ export type PlaceAdvance = z.infer<typeof placeAdvance>;
 const advancesAnswer = z.object({ advances: z.array(placeAdvance), timezone: z.string().nullish() });
 
 /** business-place-advances-list: what Mesita paid the place ahead for its
- *  forward sales, by bank and outside Stripe (MESITA-7762). */
+ *  Mesita Capital purchases, by bank and outside Stripe (MESITA-7762). */
 export async function listAdvances(placeId: string) {
   return callBusiness("business-place-advances-list", { place_id: placeId }, advancesAnswer);
 }

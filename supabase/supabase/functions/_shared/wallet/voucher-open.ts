@@ -84,7 +84,7 @@ export function specialSoldOut(voucher: string, leftCount: unknown): BuyRefusal 
   };
 }
 
-/** The place cannot sell Special now: no Forward capacity, a signature
+/** The place cannot sell Special now: no Mesita Capital, a signature
  *  missing, the owner not confirmed, or the account closing. */
 export const SPECIAL_UNAVAILABLE: BuyRefusal = { ok: false, status: 409, code: "special_unavailable", error: "This place isn't selling Special vouchers right now." };
 

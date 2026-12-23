@@ -44,7 +44,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 **Revisions**
 
 - Verifications (`/verifications`): people waiting to be confirmed as running a place. [Approvals and People](credit-lines-and-people.md)
-- Approvals (`/credit-lines`; Activations until MESITA-7407): approve, reject or grant [balance limits](../credit-lines/README.md); decide Prepaid and Forward capacity on their own lists; record and manage a place's advances; switch a place's sales off; close a place. [Approvals and People](credit-lines-and-people.md)
+- Approvals (`/credit-lines`; Activations until MESITA-7407): approve, reject or grant [balance limits](../credit-lines/README.md); decide Prepaid and Mesita Capital on their own lists; record and manage a place's advances; switch a place's sales off; close a place. [Approvals and People](credit-lines-and-people.md)
 - Reports (`/reports`): what consumers and places report, one list, newest first. [Reports](reports.md)
 - Refunds (`/refunds`): what Mesita has to pay consumers whose place closed its Commerce account. [Refunds](payouts.md)
 - Issues (`/issues`) left the menu (Pato, 2026-12-18, MESITA-7448) and stays at its address: money issues, voucher disputes, reservations needing attention, Google IDs to look at. [System and Activity](system-and-activity.md#issues)

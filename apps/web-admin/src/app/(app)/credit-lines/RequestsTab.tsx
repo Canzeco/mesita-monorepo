@@ -6,7 +6,7 @@
 // Reject; Details opens any other, with who decided and when.
 //
 // MESITA-7725: while the Special door is on the tab holds two of these lists,
-// Prepaid capacity and Forward capacity. Each list decides with its own kind
+// Prepaid capacity and Mesita Capital. Each list decides with its own kind
 // and never shows a line of the other.
 
 import { useMemo, useState } from "react";
@@ -32,12 +32,12 @@ const COLUMNS: readonly ObjectColumn<AdminCreditLine>[] = [
   { label: "Requested", cell: (l) => formatShortDate(l.signed_at) },
 ];
 
-/** The Special list: no Used (nothing draws on Forward capacity here), and
+/** The Special list: no Used (nothing draws on Mesita Capital here), and
  *  what the place sold lately beside each request, read only. */
 const specialColumns = (sold: Sold): readonly ObjectColumn<AdminCreditLine>[] => [
   COLUMNS[0],
   COLUMNS[1],
-  { label: "Forward capacity", numeric: true, cell: asks },
+  { label: "Mesita Capital", numeric: true, cell: asks },
   COLUMNS[3],
   COLUMNS[4],
   { label: `Credit sold, ${sold.sold_weeks} weeks`, numeric: true, cell: (l) => soldText(sold, l.place_id) },
@@ -82,7 +82,7 @@ export function RequestsTab({
         }}
         words={words}
         placeholder="Place or state"
-        empty={kind === "special" ? "No place has asked for Forward capacity yet." : "No place has asked for Prepaid capacity yet."}
+        empty={kind === "special" ? "No place has asked for Mesita Capital yet." : "No place has asked for Prepaid capacity yet."}
         loadError={null}
       />
       {open ? <RequestDialog key={open.id} l={open} lines={lines} kind={kind} sold={sold} changed={changed} onClose={() => setOpen(null)} /> : null}
@@ -119,7 +119,7 @@ function RequestDialog({ l, lines, kind, sold, changed, onClose }: { l: AdminCre
 
   return (
     <ReviewDialog
-      title={`${l.place_name}: ${asks(l)}${special ? " of Forward capacity" : ""}`}
+      title={`${l.place_name}: ${asks(l)}${special ? " of Mesita Capital" : ""}`}
       onClose={onClose}
       actions={
         waiting
@@ -131,7 +131,7 @@ function RequestDialog({ l, lines, kind, sold, changed, onClose }: { l: AdminCre
       }
     >
       {waiting ? (
-        <p>{`About ${money(l.local_cents, l.currency)} more than today. ${l.stripe_charging ? "Approved, it goes live now at today's rate." : "Approved, it goes live once the place's Stripe account takes payments, at that day's rate."} The owner is emailed. ${special ? "Forward capacity cannot be lowered later, and Prepaid capacity does not move." : "Prepaid capacity cannot be lowered later."}`}</p>
+        <p>{`About ${money(l.local_cents, l.currency)} more than today. ${l.stripe_charging ? "Approved, it goes live now at today's rate." : "Approved, it goes live once the place's Stripe account takes payments, at that day's rate."} The owner is emailed. ${special ? "Mesita Capital cannot be lowered later, and Prepaid capacity does not move." : "Prepaid capacity cannot be lowered later."}`}</p>
       ) : null}
       {block && waiting ? <Notice tone="warning">{`${block}, so it can't be approved.`}</Notice> : null}
       {moves ? <Notice tone="warning">{`This moves the place's fee range from ${pct(newest.fee_min_bps)}–${pct(newest.fee_max_bps)} to ${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}.`}</Notice> : null}

@@ -1,5 +1,5 @@
-// Activity › Advances (MESITA-7762): what Mesita paid a place ahead for a
-// forward sale (special_advances), as Business reads it. The money goes from
+// Activity › Funding (MESITA-7762): what Mesita paid a place ahead for a
+// Mesita Capital purchase (special_advances), as Business reads it. The money goes from
 // Mesita's bank to the place's bank, never through the place's Stripe
 // account, and staff record it (admin-special-advance-record).
 //
@@ -15,7 +15,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { SpecialAdvanceStatus } from "../admin/special-advances.ts";
 import { json } from "../core/http.ts";
 
-/** One forward sale as the place reads it. `paid_cents` is null when it was
+/** One Mesita Capital purchase as the place reads it. `paid_cents` is null when it was
  *  recorded under a former owner's signature; `recorded_at` is when staff
  *  recorded it, never the bank's own date. */
 type PlaceAdvance = {

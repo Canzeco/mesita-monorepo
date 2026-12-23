@@ -153,7 +153,7 @@ export type PlacePayments = {
   commerce: PlaceCommerce | null;
   /** MESITA-7684: Commerce › Google. Null from an older server. */
   google: GoogleOffer | null;
-  /** MESITA-7726: Forward capacity and the Special vouchers. Null while the
+  /** MESITA-7726: Mesita Capital and the Special vouchers. Null while the
    *  Special gate is off (the server then sends none): nothing Special draws. */
   special: SpecialPayments | null;
 };

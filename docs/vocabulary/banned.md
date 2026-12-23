@@ -60,7 +60,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **House Credits · Loyalty Cards** → Credits. The visits card is Rewards, never a loyalty card.
 - **Credits Agreement**, **Credit Account**, **Commerce agreement** → Commerce account, which an owner signs to open; the text they read is its terms (MESITA-7389). As a place's state, in the admin console and Business › Admin, the row reads Commerce. Stored names keep the old words (`credit_account_terms`, `credit_account_signed`).
 - **Credits Limit · Capacity** (alone, for the prepaid one) → Prepaid capacity.
-- **Special capacity · Menu Advance** (to an owner) → Forward capacity · Forward Sales (MESITA-7752).
+- **Forward capacity · Special capacity** → Mesita Capital. **Forward Sales · Menu Advance** → Mesita Capital (MESITA-7764; mesita.ai still prints Forward Sales).
 
 ## The waiter and the bill
 

@@ -287,8 +287,8 @@ Deno.test("everApprovedLineByPlace answers every place asked, in one read", asyn
   assertEquals(await everApprovedLineByPlace(failed.client, [PLACE], false), null);
 });
 
-// MESITA-7752: Forward capacity is optional in setup and never ends it.
-Deno.test("a live Forward capacity line alone does not finish setup", async () => {
+// MESITA-7752: Mesita Capital is optional in setup and never ends it.
+Deno.test("a live Mesita Capital line alone does not finish setup", async () => {
   const { client } = fake({ approved: [{ livemode: false, kind: "special" }] });
   assertEquals(Object.fromEntries((await everApprovedLineByPlace(client, [PLACE], false)) ?? []), { [PLACE]: false });
 });

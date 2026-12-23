@@ -12,9 +12,9 @@ One card of three rows, each its circle, its name and one line (Pato, 2026-12-22
 2. **Connect Stripe**.
 3. **Request capacity**. Steps 2 and 3 open together, in either order. It opens to two rows (Pato, 2026-12-23, MESITA-7752), the same row Account draws after setup (`payments/CreditLineRow.tsx`), each with its own request:
    - **Prepaid capacity**, "How much credit your guests can hold at once.": required.
-   - **Forward capacity**, "How much Mesita can pay you ahead.": marked Optional, and there only while the [Special gate](../vouchers/special.md) is on.
+   - **Mesita Capital**, "How much Mesita can pay you ahead.": marked Optional, and there only while the [Special gate](../vouchers/special.md) is on.
 
-   A row not asked for has **Request**; asked for, "US$1,000 requested …, waiting for Mesita" with **Withdraw**; approved, its amount (it says so while it waits for Stripe), with **Request more** once live. Not approved, it shows Mesita's reason and Request again. The step is Done once Prepaid capacity is live. Forward capacity never blocks it and never makes it Done. Mesita's approval is part of this step, not a row of its own.
+   A row not asked for has **Request**; asked for, "US$1,000 requested …, waiting for Mesita" with **Withdraw**; approved, its amount (it says so while it waits for Stripe), with **Request more** once live. Not approved, it shows Mesita's reason and Request again. The step is Done once Prepaid capacity is live. Mesita Capital never blocks it and never makes it Done. Mesita's approval is part of this step, not a row of its own.
 
 A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When Prepaid capacity goes live, Payments draws the Switches in place of this view.
 
@@ -41,7 +41,7 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 
 ## 9. Request capacity
 
-**Request** opens one dialog, titled **Request Prepaid capacity** or **Request Forward capacity** (`payments/CreditLineRequestDialog.tsx`, MESITA-7561): one card a size, US$1,000 or US$10,000 large with about how much that is in the place's currency under it, a size that opens later as a line below, then two rows, the rate (fixed the day the capacity goes live) and Mesita's fee (not on Forward capacity), and one sentence, "Sending as … accepts the Prepaid capacity terms", whose last words open the terms. One button sends and accepts them. The rules are in [Request a balance limit](../credit-lines/request-a-credit-line.md).
+**Request** opens one dialog, titled **Request Prepaid capacity** or **Request Mesita Capital** (`payments/CreditLineRequestDialog.tsx`, MESITA-7561): one card a size, US$1,000 or US$10,000 large with about how much that is in the place's currency under it, a size that opens later as a line below, then two rows, the rate (fixed the day the capacity goes live) and Mesita's fee (not on Mesita Capital), and one sentence, "Sending as … accepts the Prepaid capacity terms", whose last words open the terms. One button sends and accepts them. The rules are in [Request a balance limit](../credit-lines/request-a-credit-line.md).
 
 - **Function:** `business-credit-line-request`.
 - **Then Mesita decides**, on Admin › Approvals; the owner gets one email. The capacity is live once it is approved and Stripe takes payments, whichever comes last, with nothing more to press.

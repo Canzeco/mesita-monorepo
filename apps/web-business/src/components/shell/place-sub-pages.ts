@@ -52,7 +52,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
 
   if (MONITOR_TABS.includes(tab)) {
     // MESITA-7700: a sub-page whose capability is off is not listed.
-    // Bids and Advances also wait for their own flag.
+    // Bids and Funding also wait for their own flag.
     const base = ACTIVITY.filter((k) => tabOn(k, capabilities) && (k !== "past-bids" || flags.bids) && (k !== "advances" || flags.advances === true));
     // Likes lights Views; Card payments has no place of its own, so
     // when a link reached it the bar names it last.

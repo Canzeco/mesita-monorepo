@@ -9,7 +9,7 @@ import { word } from "@/i18n/word";
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("advances.label.advances"); } };
 
-// Activity › Advances (Pato, 2026-12-23, MESITA-7762): what Mesita paid the
+// Activity › Funding (Pato, 2026-12-23, MESITA-7762): what Mesita paid the
 // place ahead for credit it will sell. Behind `special_vouchers`: off, a 404.
 // No period: credit out of an old one may still be selling.
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

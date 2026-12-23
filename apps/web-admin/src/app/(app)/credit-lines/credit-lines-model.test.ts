@@ -92,7 +92,7 @@ describe("earlierLines", () => {
   });
 });
 
-// Money (MESITA-7725): Prepaid and Forward capacity are decided apart. A
+// Money (MESITA-7725): Prepaid and Mesita Capital are decided apart. A
 // decision carries the kind of the list it was made on, so the server refuses
 // a line of the other kind instead of approving it.
 describe("the two lists", () => {

@@ -486,7 +486,7 @@ export function Panel({
             guarantor: data.guarantor ? <GuarantorBox setup placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null,
           }}
           below={{
-            // MESITA-7752: Prepaid capacity, required; Forward capacity, optional,
+            // MESITA-7752: Prepaid capacity, required; Mesita Capital, optional,
             // only when the server sent `special`.
             limits: (
               <>

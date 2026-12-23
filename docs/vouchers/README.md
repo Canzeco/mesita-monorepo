@@ -11,5 +11,5 @@ Key words: **price** (what the guest pays), **bonus** (the percent on top, paid 
 - [Catalog and prices](catalog-and-prices.md)
 - [Buy Credits: how a purchase runs](buy-credits.md)
 - [The voucher ticket](ticket.md)
-- [Special vouchers](special.md): credit sold out of a forward sale, and the three kinds of voucher (built, off)
+- [Special vouchers](special.md): credit sold out of a Mesita Capital purchase, and the three kinds of voucher (built, off)
 - [Special vouchers for guests](special-for-guests.md): the gold card on Buy Credits, "N left", and buying one

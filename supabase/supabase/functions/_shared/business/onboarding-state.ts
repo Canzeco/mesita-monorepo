@@ -78,7 +78,7 @@ export type OnboardingRead<K extends OnboardingStep = OnboardingStep> = {
 };
 
 // MESITA-7712: the two-argument place_credit_lines_live is the standard lines,
-// so this step is the balance limit; Forward capacity alone sells no credit.
+// so this step is the balance limit; Mesita Capital alone sells no credit.
 async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<boolean | null> {
   const { data, error } = await admin.rpc("place_credit_lines_live", { p_place_id: placeId, p_livemode: livemode }).select("id").limit(1);
   if (error) {
@@ -94,7 +94,7 @@ async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode:
  *  (l.currency = lower(p.currency)): a line approved in an earlier currency
  *  opens nothing, so the gate fails closed like has_approved_line. `null`
  *  when either read fails. MESITA-7752: only a standard line counts. An owner
- *  can ask for Forward capacity in setup, and it never finishes setup. */
+ *  can ask for Mesita Capital in setup, and it never finishes setup. */
 export async function everApprovedLineByPlace(
   admin: SupabaseClient,
   ids: readonly string[],

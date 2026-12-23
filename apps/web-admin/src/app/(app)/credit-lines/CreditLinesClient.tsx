@@ -9,7 +9,7 @@
 // ClosuresTab.tsx. A limit only grows: nothing here lowers or ends one.
 //
 // MESITA-7725: while the Special door is on (data.special), Requests is two
-// lists, Prepaid capacity and Forward capacity, each with its own count and
+// lists, Prepaid capacity and Mesita Capital, each with its own count and
 // its own decisions, and Manage shows the place's advances
 // (AdvancesPanel.tsx). Off, the page is the one it was.
 
@@ -48,7 +48,7 @@ export function CreditLinesClient({
     // A Special half that could not be read keeps the one on screen, so the
     // Special list and Grant's Kind never turn into Standard by a failed read.
     if (next.ok) setData((was) => (next.special_error && was ? { ...next, special: was.special, special_error: was.special_error } : next));
-    const failed = !next.ok ? { what: "the list", error: next.error } : next.special_error ? { what: "Forward capacity", error: next.special_error } : null;
+    const failed = !next.ok ? { what: "the list", error: next.error } : next.special_error ? { what: "Mesita Capital", error: next.special_error } : null;
     setStale(failed ? `The change saved, but ${failed.what} could not be read again (${failed.error}). What you see may be out of date: reload the page.` : null);
   };
 
@@ -67,7 +67,7 @@ export function CreditLinesClient({
     <>
       {done ? <Notice tone="success">{done}</Notice> : null}
       {stale ? <Notice tone="warning">{stale}</Notice> : null}
-      {data.special_error ? <Notice>{`Couldn't read Forward capacity: ${data.special_error}. Grant is off until it is read: reload the page.`}</Notice> : null}
+      {data.special_error ? <Notice>{`Couldn't read Mesita Capital: ${data.special_error}. Grant is off until it is read: reload the page.`}</Notice> : null}
       <div className="flex flex-wrap items-center gap-ds-sm">
         <ChoicePill active={tab === "requests"} onClick={() => setTab("requests")}>Requests</ChoicePill>
         <ChoicePill active={tab === "all"} onClick={() => setTab("all")}>All places</ChoicePill>

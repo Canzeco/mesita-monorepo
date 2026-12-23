@@ -46,7 +46,7 @@ export function CreditLinesTable({
   special = false,
 }: {
   lines: CreditLineView[];
-  /** MESITA-7726: Forward capacity's requests: their own title, and no fee
+  /** MESITA-7726: Mesita Capital's requests: their own title, and no fee
    *  range (a Special sale has shares, not a Mesita fee). */
   special?: boolean;
 }) {

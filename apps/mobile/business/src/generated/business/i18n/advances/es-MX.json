@@ -1,10 +1,10 @@
 {
-  "none": "Aún no hay adelantos. Cuando Mesita te compre parte de tus ventas futuras, aquí verás lo que te pagó.",
-  "bank": "Mesita te los paga directo a tu banco. No pasan por Stripe, así que no están en Payouts.",
+  "none": "Aún no hay Funding. Cuando Mesita te compre parte de tus ventas futuras, aquí verás lo que te pagó.",
+  "bank": "Mesita te lo paga directo a tu banco. No pasa por Stripe, así que no está en Payouts.",
   "recordedOn": "Registrado el {{date}}",
   "label": {
-    "advances": "Advances",
-    "forwardSale": "Forward sale",
+    "advances": "Funding",
+    "forwardSale": "Mesita Capital",
     "paidFor": "Paid for",
     "recorded": "Recorded",
     "paid": "Mesita paid",

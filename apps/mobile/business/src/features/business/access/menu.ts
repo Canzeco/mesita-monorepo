@@ -75,7 +75,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   // numbers and the past ones (MESITA-7738).
   "past-bids": { label: "Bids", icon: "hand-coins", line: "past-bids" },
   // Behind the `special_vouchers` flag (MESITA-7762).
-  advances: { label: "Advances", icon: "banknote", line: "advances" },
+  advances: { label: "Funding", icon: "banknote", line: "advances" },
   gifts: { label: "Gifts", icon: "gift", line: "gifts" },
   "card-payments": { label: "Card payments", icon: "card", line: "money" },
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
@@ -215,7 +215,7 @@ export function isPerformance(tab: PlaceTab | null): boolean {
 }
 
 /** The sub-pages Activity's bar offers (the web's place-sub-pages, MESITA-7586):
- *  every one from day one, locked or not; Bids and Advances with their flags; Likes is
+ *  every one from day one, locked or not; Bids and Funding with their flags; Likes is
  *  Views' own list (MESITA-7474), so no choice of its own; Card
  *  payments, reached by links only, while it is open. */
 export function activityChoices(on: { bids: boolean; advances: boolean }, open: PlaceTab, capabilities: Capabilities = CAPABILITY_DEFAULTS): PlaceTab[] {

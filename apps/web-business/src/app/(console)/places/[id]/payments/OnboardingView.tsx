@@ -12,13 +12,13 @@
 //   2 Connect Stripe               openStripe (./StripeRow)
 //   3 Request capacity             two rows (MESITA-7752, Pato 2026-12-23), the
 //                                  same ./CreditLineRow as Account's: Prepaid
-//                                  capacity, required, and Forward capacity,
+//                                  capacity, required, and Mesita Capital,
 //                                  optional, only when the server sent
 //                                  `special`. Each has its own Request
 //                                  (./CreditLineRequestDialog), Withdraw while
 //                                  Mesita reads it, and Mesita's reason after a
 //                                  decline. Done once Prepaid capacity is live;
-//                                  Forward capacity never blocks or makes it
+//                                  Mesita Capital never blocks or makes it
 // 2 and 3 open together once the agreement is signed, in either order. The
 // limit goes live when Mesita approved it and Stripe takes payments, whichever
 // is last; the server does it, with no click.
@@ -103,7 +103,7 @@ export function OnboardingView({
   const [error, setError] = useState<string | null>(back === "refresh" ? t("onboard.stripeExpired") : null);
   const [lines, setLines] = useState<CreditLineView[]>(initial.credit_lines ?? []);
   const [catalog, setCatalog] = useState<CreditLineCatalog | null>(initial.credit_line_catalog);
-  // MESITA-7752: Forward capacity; null while the Special gate is off.
+  // MESITA-7752: Mesita Capital; null while the Special gate is off.
   const [special, setSpecial] = useState<SpecialPayments | null>(initial.special);
   const specialLines = special?.lines ?? [];
   const [guarantor, setGuarantor] = useState<Guarantor | null>(initial.guarantor);
@@ -176,7 +176,7 @@ export function OnboardingView({
   const row = { currency, canEdit, agreementSigned: contract.signed, formatDay: day, t };
   // Until the first limit is live there is no limit to have failed to read.
   const prepaidCase = creditLineCase({ ...row, limit: initial.credit_limit ?? { limit_cents: null, outstanding_cents: 0, fee_bps: null }, lines, catalog });
-  const forwardCase = special
+  const capitalCase = special
     ? creditLineCase({
         ...row,
         limit: special.capacity ? { limit_cents: special.capacity.limit_cents, outstanding_cents: special.capacity.used_cents, fee_bps: null } : null,
@@ -300,7 +300,7 @@ export function OnboardingView({
                 {key === "limits" && (now || done) ? (
                   <ul className="border-hairline divide-hairline bg-card basis-full divide-y rounded-xl border sm:ml-14" data-onboard-capacities>
                     <CreditLineRow rowCase={prepaidCase} flow={flow} setup />
-                    {forwardCase ? <CreditLineRow rowCase={forwardCase} flow={specialFlow} special setup /> : null}
+                    {capitalCase ? <CreditLineRow rowCase={capitalCase} flow={specialFlow} special setup /> : null}
                   </ul>
                 ) : null}
               </li>

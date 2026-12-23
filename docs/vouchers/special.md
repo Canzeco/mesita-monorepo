@@ -1,6 +1,6 @@
 # Special vouchers
 
-A Special voucher is credit a place sells out of a **forward sale**: Mesita paid the place first, for less than the credit is worth, and the place then sells that credit to its guests. On each sale Mesita takes **Mesita's share** of the price and the place keeps **Your share**. It is a purchase of future sales. The place is the seller on every charge, on its own Stripe account.
+A Special voucher is credit a place sells out of a **Mesita Capital purchase**: Mesita paid the place first, for less than the credit is worth, and the place then sells that credit to its guests. On each sale Mesita takes **Mesita's share** of the price and the place keeps **Your share**. It is a purchase of future sales. The place is the seller on every charge, on its own Stripe account.
 
 Built and **off** (MESITA-7718), the [guest side](special-for-guests.md) included: no place has an advance, and nothing is sold. This is how it works once on.
 
@@ -9,18 +9,18 @@ Built and **off** (MESITA-7718), the [guest side](special-for-guests.md) include
 | Kind | Keys | What it is | Its room |
 | --- | --- | --- | --- |
 | **Standard** | `voucher_200`, `voucher_1000`, `voucher_5000` | Buy Credits: the place sells its own credit ([Catalog and prices](catalog-and-prices.md)) | The balance limit ([Capacity](../credit-lines/capacity.md)) |
-| **Special** | `special_small`, `special_big` | Credit sold out of a forward sale | The advance's face, inside Forward capacity |
+| **Special** | `special_small`, `special_big` | Credit sold out of a Mesita Capital purchase | The advance's face, inside Mesita Capital |
 | **Bid** | `bid` | A won bid's money ([Bids](../bids/README.md)) | The balance limit |
 
 All three are rows of `wallet_purchases`, told apart by the `voucher` column. One helper names the kind everywhere: `voucherKindOf` in TypeScript (`_shared/wallet/money-state.ts`, and its twins) and `internal.voucher_is_special` in SQL. Credit of any kind is spent the same way, by paying the bill.
 
 ## Words
 
-- **Forward sale** (`special_advances`): one payment Mesita made to a place, outside Mesita, and the credit the place sells for it.
+- **Mesita Capital purchase** (`special_advances`): one payment Mesita made to a place, outside Mesita, and the credit the place sells for it.
 - **Paid** (`paid_cents`): what Mesita paid the place.
 - **Face** (`face_cents`): the credit the place may sell out of that advance, price plus bonus.
 - **Sold** (`sold_cents`): the credit sold so far. A purchase still waiting for its payment holds its credit here too, so two guests never buy the same credit.
-- **Forward capacity**: the most face a place may have open, its live `special` lines ([Balance limit](../credit-lines/README.md#two-capacities)).
+- **Mesita Capital**: the most face a place may have open, its live `special` lines ([Balance limit](../credit-lines/README.md#two-capacities)).
 - **Mesita's share**: the part of each sale's price that goes to Mesita, 90%.
 - **Your share**: the part the place keeps, 10% (`place_share_bps`).
 - **Give-back**: credit that returns to its advance to be sold again: all of a purchase's credit when it ends unpaid, and the credit a refund or a lost dispute takes back from the guest.
@@ -37,7 +37,7 @@ A Special voucher sells at the price of the Standard voucher of its size: `speci
 
 Mesita's share of a sale is `floor(price × (10000 − place_share_bps) / 10000)`: of the price only, never of the bonus, rounded down so the odd cent stays with the place. It is computed in one place, `specialShareCents` in `_shared/wallet/fee.ts`, stored on the row in `application_fee_cents` when the purchase opens, and recomputed by `wallet_open_purchase`, which refuses a row that disagrees (`share_mismatch`).
 
-The configuration changes with one statement, in a migration:
+It changes in a migration:
 
 ```sql
 update public.app_config
@@ -63,8 +63,8 @@ Mesita pays a place MX$10,000 for a face of MX$20,000.
 
 - **Alone.** One Special voucher per purchase: one unit, no other line in the basket. Anything else is 400 `special_alone`.
 - **The gate first.** With the gate off the door answers 409 `special_off` before any row opens.
-- **Its own room.** The balance limit is not read. Inside the place's lock `wallet_open_purchase` finds the oldest selling advance with room for the whole voucher and adds the credit to its `sold_cents`. No advance with room is 409 `special_sold_out`, with `voucher` and `left_count`. No Forward capacity, an owner who has not confirmed, a missing guarantor or a closing account is 409 `special_unavailable`.
-- **It takes none of the balance limit.** Special credit is left out of the outstanding that Standard vouchers and bids are measured against (`place_standard_outstanding`). One guard covers both kinds: everything the place owes never passes the balance limit plus Forward capacity, so a Special sale past that total is 409 `place_cap` ([Capacity](../credit-lines/capacity.md#two-kinds-of-line)).
+- **Its own room.** The balance limit is not read. Inside the place's lock `wallet_open_purchase` finds the oldest selling advance with room for the whole voucher and adds the credit to its `sold_cents`. No advance with room is 409 `special_sold_out`, with `voucher` and `left_count`. No Mesita Capital, an owner who has not confirmed, a missing guarantor or a closing account is 409 `special_unavailable`.
+- **It takes none of the balance limit.** Special credit is left out of the outstanding that Standard vouchers and bids are measured against (`place_standard_outstanding`). One guard covers both kinds: everything the place owes never passes the balance limit plus Mesita Capital, so a Special sale past that total is 409 `place_cap` ([Capacity](../credit-lines/capacity.md#two-kinds-of-line)).
 - **The guest's own limit is unchanged**: at most the credit of 10 Big vouchers at one place, whatever the kind (`guest_cap`).
 - **The charge** is one PaymentIntent on the place's account. `special_big` asks the bank for 3-D Secure, as Big does.
 - **Only the server opens a purchase.** `wallet_open_purchase` is granted to the service role alone (no guest or place session can call it), so the gate, the price and the share are always the Edge Function's and the lock's, never a client's.
@@ -86,7 +86,7 @@ Neither switch affects the other kind (`collectSwitchFor`). A Special purchase p
 
 ## What the place sees
 
-**Activity › Advances** (`business-place-advances-list`, MESITA-7762; owner and staff, while `special_vouchers` is on) lists every advance: when it was recorded, what Mesita paid, credit sold out of the face, and its state. It is apart from Payouts: Mesita pays the place's bank, never its Stripe account. A new owner reads "Former owner", not the amount, on one recorded before they signed. The bank reference and a closing reason stay with staff.
+**Activity › Funding** (`business-place-advances-list`, MESITA-7762; owner and staff, while `special_vouchers` is on) lists every advance: when it was recorded, what Mesita paid, credit sold out of the face, and its state. It is apart from Payouts: Mesita pays the place's bank, never its Stripe account. A new owner reads "Former owner", not the amount, on one recorded before they signed. The bank reference and a closing reason stay with staff.
 
 ## An advance's states
 
@@ -114,8 +114,8 @@ Four Edge Functions, super-admins only. Each answers 409 `special_off` while the
 
 | Door | What it does |
 | --- | --- |
-| `admin-special-advances-list` | One place's advances, or every place's: each advance with its purchases, and each place's Forward capacity, what uses it, and what is owed either way |
-| `admin-special-advance-record` | Stores an advance Mesita paid: `paid_cents`, `face_cents` (left out: twice what was paid), `paid_reference`. Refused without a live `special` line, when the face does not fit in the Forward capacity left (`special_limit_exceeded`), and when the same reference was already recorded for the place (`duplicate_reference`) |
+| `admin-special-advances-list` | One place's advances, or every place's: each advance with its purchases, and each place's Mesita Capital, what uses it, and what is owed either way |
+| `admin-special-advance-record` | Stores an advance Mesita paid: `paid_cents`, `face_cents` (left out: twice what was paid), `paid_reference`. Refused without a live `special` line, when the face does not fit in the Mesita Capital left (`special_limit_exceeded`), and when the same reference was already recorded for the place (`duplicate_reference`) |
 | `admin-special-advance-status` | Pauses, resumes or closes one advance. Closing needs a reason |
 | `admin-special-share-settle` | Stores that Mesita paid a place back the share it was owed on one purchase: `purchase_id`, `reference` and `expected_cents`, the amount the admin confirmed. Refused, with nothing written, when that is no longer what is owed (`amount_changed`) |
 
@@ -127,7 +127,7 @@ Four Edge Functions, super-admins only. Each answers 409 `special_off` while the
 
 The switches are migrations; the rest is in Admin › Approvals.
 
-1. The place has a live `special` line: its Forward capacity ([Approvals](../credit-lines/staff-decision.md)).
+1. The place has a live `special` line: its Mesita Capital ([Approvals](../credit-lines/staff-decision.md)).
 2. A migration turns the flag on: `feature_flags || '{"special_vouchers": true}'` ([Feature flags](../operations/feature-flags.md)).
 3. With the flag on, staff record the advance in Admin › Approvals (`admin-special-advance-record`).
 4. A migration turns the share switch on: `money_config || '{"collect_special_share": true}'`. From here Special is listed and sold.

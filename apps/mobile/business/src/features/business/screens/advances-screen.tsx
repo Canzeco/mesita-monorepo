@@ -21,7 +21,7 @@ import { PhoneRows } from "../monitor/phone-rows";
 const TONE: Record<string, StatusTone> = { selling: "green", sold_out: "blue", paused: "amber", closed: "grey" };
 const STATUS: Record<string, string> = { selling: "advances.label.open", sold_out: "advances.label.soldOut", paused: "advances.label.paused", closed: "advances.label.closed" };
 
-/** ACTIVITY › ADVANCES (web Advances, MESITA-7762): what Mesita paid the place
+/** ACTIVITY › FUNDING (web Advances, MESITA-7762): what Mesita paid the place
  *  ahead for credit it will sell, by bank and outside Stripe. Behind the
  *  `special_vouchers` flag. No period: an old one may still be selling. */
 export function AdvancesScreen({ placeId }: { placeId: string }) {

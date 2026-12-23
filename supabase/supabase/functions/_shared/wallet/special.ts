@@ -2,7 +2,7 @@
 // every Special path shares.
 //
 // THE THREE KINDS. A voucher is Standard (the place's own switch and its
-// balance limit), Special (credit a place sells out of a forward sale:
+// balance limit), Special (credit a place sells out of a Mesita Capital purchase:
 // Mesita paid the place first and takes its share of each sale) or a Bid.
 // voucherKindOf (money-state.ts) is the one test.
 //

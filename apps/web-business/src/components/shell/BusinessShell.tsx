@@ -189,7 +189,7 @@ export function BusinessShell({
   person?: ShellPerson;
   /** The `bids` flag, as the server answered (MESITA-6544). */
   bids?: boolean;
-  /** The `special_vouchers` flag: Activity lists Advances (MESITA-7762). */
+  /** The `special_vouchers` flag: Activity lists Funding (MESITA-7762). */
   advances?: boolean;
   /** Mesita's capabilities, as the server answered (MESITA-7700). */
   capabilities?: Capabilities;

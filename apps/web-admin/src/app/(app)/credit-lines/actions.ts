@@ -77,7 +77,7 @@ export type CapacityKind = "standard" | "special";
  *  plus bonus, in its own currency (upper case). */
 export type CreditSold = { cents: number; currency: string };
 
-/** MESITA-7725: the Forward capacity requests, read apart from the standard
+/** MESITA-7725: the Mesita Capital requests, read apart from the standard
  *  ones, and what each place sold lately, to size a limit against. */
 export type SpecialRequests = {
   pending: { count: number; oldest_signed_at: string | null };

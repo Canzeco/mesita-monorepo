@@ -187,7 +187,7 @@ export type PayoutsAnswer =
   | { state: "no_account" }
   | { state: "stripe_error" };
 
-/** What Mesita paid the place ahead for a forward sale (MESITA-7762), by bank
+/** What Mesita paid the place ahead for a Mesita Capital purchase (MESITA-7762), by bank
  *  and outside Stripe: business-place-advances-list. */
 export type PlaceAdvance = {
   id: string;

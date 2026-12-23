@@ -12,7 +12,7 @@ import type { AdvancesData, LimitDetail, RecordBody, SettleBody, StatusBody } fr
 type Refusal = { ok: false; error: string; code?: string | null };
 type Result<T> = ({ ok: true } & T) | Refusal;
 
-/** One place's advances, its Forward capacity and what is owed either way,
+/** One place's advances, its Mesita Capital and what is owed either way,
  *  through "admin-special-advances-list". Read only. */
 export async function readAdvances(placeId: string): Promise<Result<{ data: AdvancesData }>> {
   const r = await efInvoke<Partial<AdvancesData>>("admin-special-advances-list", { place_id: placeId });
