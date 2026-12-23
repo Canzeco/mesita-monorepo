@@ -14,63 +14,58 @@ import {
   assertStringIncludes,
 } from "@std/assert";
 import { join, relative } from "@std/path";
+import { add, findWorkspace, seedFrom } from "./worktree-add.ts";
 import {
-  add,
   alertsLine,
-  AUDIT_TIMEOUT_MS,
   auditLine,
   boot,
-  buildOutputOf,
-  businessLineFrom,
-  checksVerdict,
-  classifyLanded,
+  defaultRunner,
+  describeAlerts,
+  describeAudit,
+  hostHash,
+} from "./worktree.ts";
+import {
+  AUDIT_TIMEOUT_MS,
   type Cloud,
   cloudFromEnv,
   composeClaim,
   decide,
-  decideRemote,
   declaredPlatform,
-  defaultRunner,
-  describeAlerts,
-  describeAudit,
-  diagramsLineFrom,
-  docsLineFrom,
   ensureWorktreeConfig,
   type Env,
   type Exec,
-  findWorkspace,
   FLEET_DIR,
   fleetDirOf,
   GhError,
-  hostHash,
   isClean,
   isCloudPlatform,
-  landNotices,
-  leave,
   lockReason,
-  mainMovedNotices,
-  mobileLineFrom,
-  originFlags,
   parseLock,
-  parseOriginRefs,
   parseWorktreeList,
   platformDirOf,
-  pr,
   prefixFor,
   preflight,
   PREFLIGHT_SH,
-  remove,
-  repairLobby,
-  seedFrom,
   showPath,
-  sweep,
-  sweepCounts,
   TIMEOUT_CODE,
   validateId,
   validateSlug,
-  withJoin,
   WtError,
-} from "./worktree.ts";
+} from "./worktree-core.ts";
+import { buildOutputOf } from "./worktree-disk.ts";
+import {
+  businessLineFrom,
+  diagramsLineFrom,
+  docsLineFrom,
+  mobileLineFrom,
+  pr,
+  withJoin,
+} from "./worktree-pr.ts";
+import { checksVerdict, landNotices, mainMovedNotices } from "./worktree-land.ts";
+import { classifyLanded } from "./worktree-github.ts";
+import { decideRemote, originFlags, parseOriginRefs, sweep, sweepCounts } from "./worktree-sweep.ts";
+import { leave, remove } from "./worktree-leave.ts";
+import { repairLobby } from "./worktree-lobby.ts";
 
 // ── Fixture ─────────────────────────────────────────────────────────────────
 
