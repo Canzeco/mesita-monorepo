@@ -1,4 +1,4 @@
--- MESITA-7708: a visit's two parts. The reward part sits on the first bill a
+-- MESITA-7739: a visit's two parts. The reward part sits on the first bill a
 -- guest paid that day on the place's calendar, else on a row of its own; it
 -- never moves between pages; a client that does not ask sees the rows as they
 -- were, and no money figure changes.
@@ -18,10 +18,14 @@ insert into public.places (id, slug, status, content_status, currency, timezone,
 -- Ana: two bills on 10 June, one just before midnight (05:30Z on the 11th),
 -- and a scan on the 10th; a cancelled bill on the 12th, when she was scanned
 -- too. Beto: scanned on the 10th at the instant of Ana's first bill, no bill.
-insert into public.pay_bills (id, consumer_id, place_id, livemode, status, bill_cents, tip_cents, created_at, paid_at, updated_at) values
-  ('00000000-0000-4000-8000-000000117708', '00000000-0000-4000-8000-0000000a7708', '00000000-0000-4000-8000-000000017708', false, 'paid', 10000, 0, '2026-06-10T20:00Z', '2026-06-10T20:00Z', '2026-06-10T20:00Z'),
-  ('00000000-0000-4000-8000-000000127708', '00000000-0000-4000-8000-0000000a7708', '00000000-0000-4000-8000-000000017708', false, 'paid', 20000, 0, '2026-06-11T05:30Z', '2026-06-11T05:30Z', '2026-06-11T05:30Z'),
-  ('00000000-0000-4000-8000-000000137708', '00000000-0000-4000-8000-0000000a7708', '00000000-0000-4000-8000-000000017708', false, 'cancelled', 30000, 0, '2026-06-12T20:00Z', null, '2026-06-12T20:05Z');
+insert into public.pay_bills (id, consumer_id, place_id, livemode, status, bill_cents, tip_cents, created_at, paid_at, updated_at,
+                              currency, quote, staff_key_hash, expires_at, tender, credit_cents, cash_cents, card_cents, ended_by) values
+  ('00000000-0000-4000-8000-000000117708', '00000000-0000-4000-8000-0000000a7708', '00000000-0000-4000-8000-000000017708', false, 'paid', 10000, 0, '2026-06-10T20:00Z', '2026-06-10T20:00Z', '2026-06-10T20:00Z',
+   'mxn', '{}'::jsonb, repeat('d', 64), '2026-06-13T00:00Z', 'cash', 0, 10000, 0, null),
+  ('00000000-0000-4000-8000-000000127708', '00000000-0000-4000-8000-0000000a7708', '00000000-0000-4000-8000-000000017708', false, 'paid', 20000, 0, '2026-06-11T05:30Z', '2026-06-11T05:30Z', '2026-06-11T05:30Z',
+   'mxn', '{}'::jsonb, repeat('d', 64), '2026-06-13T00:00Z', 'cash', 0, 20000, 0, null),
+  ('00000000-0000-4000-8000-000000137708', '00000000-0000-4000-8000-0000000a7708', '00000000-0000-4000-8000-000000017708', false, 'cancelled', 30000, 0, '2026-06-12T20:00Z', null, '2026-06-12T20:05Z',
+   'mxn', '{}'::jsonb, repeat('d', 64), '2026-06-13T00:00Z', null, null, null, null, 'guest');
 insert into public.place_visits (id, place_id, consumer_id, local_day, created_at) values
   ('00000000-0000-4000-8000-000000217708', '00000000-0000-4000-8000-000000017708', '00000000-0000-4000-8000-0000000a7708', '2026-06-10', '2026-06-10T19:00Z'),
   ('00000000-0000-4000-8000-000000227708', '00000000-0000-4000-8000-000000017708', '00000000-0000-4000-8000-0000000a7708', '2026-06-12', '2026-06-12T19:00Z'),
