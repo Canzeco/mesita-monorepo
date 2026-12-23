@@ -1,3 +1,4 @@
+import { readPeriod } from "@/lib/monitor-period";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { listMonitor } from "@/lib/api/monitor";
@@ -47,7 +48,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const show = Array.isArray(sp.show) ? sp.show[0] : sp.show;
   const part: VisitPart | null = on.rewards && on.payments && (show === "reward" || show === "bill") ? show : null;
   const query = { id: uuidParam(sp.id), customer: customerParam(sp.customer), show: part };
-  const here = monitorPageHref(id, "visits", query);
+  // A period in the address stays there when the filter moves.
+  const kept = { ...query, period: readPeriod(Array.isArray(sp.period) ? sp.period[0] : sp.period) };
+  const here = monitorPageHref(id, "visits", kept);
 
   // A 404 place never gets here: the layout read it first.
   const place = on.rewards && on.payments ? await getManagePlace(id) : null;
@@ -58,7 +61,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (!rewards.data.settings.saved) return <SetUpPaymentsPanel placeId={id} />;
   }
   // One visit by its id is not a part of the list.
-  const picker = on.rewards && on.payments && !query.id ? <VisitFilter placeId={id} value={part} query={query} /> : null;
+  const picker = on.rewards && on.payments && !query.id ? <VisitFilter placeId={id} value={part} query={kept} /> : null;
   if (waiting && part === "bill") {
     return (
       <div className="flex flex-col gap-4 sm:gap-6">

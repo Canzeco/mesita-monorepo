@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -11,7 +11,7 @@ import { useSession } from "@/features/auth";
 import { businessColors as colors, radius, shadow, space } from "@/theme";
 
 import { placeHref } from "../access/menu";
-import { useCapabilities, useFramePlace } from "../access/queries";
+import { businessKeys, useCapabilities, useFramePlace } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { SetUpPayments } from "../components/set-up-payments";
 import { visitsAnalytics, type VisitPart, type VisitRewards } from "../monitor/api";
@@ -49,6 +49,7 @@ function status(row: MonitorRow) {
  *    Payments alone         bills, as before Rewards. */
 export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: string; customer?: string }) {
   const router = useRouter();
+  const client = useQueryClient();
   const { guestId } = useSession();
   const on = useCapabilities(placeId);
   const frame = useFramePlace(placeId);
@@ -65,9 +66,19 @@ export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: 
   const { t, lng, first, rows, open, timezone } = m;
   const page = locked
     ? { ...m.pageProps, action: undefined, pending: false, error: null, refreshing: card.isRefetching, onRefresh: () => void card.refetch() }
-    : waiting && card.isError
+    : waiting && card.isError && !card.data
       ? { ...m.pageProps, pending: false, error: card.error, refreshing: card.isRefetching, onRefresh: () => void card.refetch() }
-      : m.pageProps;
+      : shown === "only"
+        ? {
+            ...m.pageProps,
+            // The list may have failed because Rewards went off: what the
+            // place has is read again with it.
+            onRefresh: () => {
+              void client.invalidateQueries({ queryKey: businessKeys.identity(guestId) });
+              m.pageProps.onRefresh();
+            },
+          }
+        : m.pageProps;
   // One visit by its id is not a part of the list.
   const filter = both && !id && !(waiting && !saved) ? <PartFilter value={part} onPick={setPicked} t={t} /> : null;
   const a = !m.filtered && first ? visitsAnalytics.safeParse(first.analytics) : null;

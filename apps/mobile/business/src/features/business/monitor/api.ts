@@ -167,6 +167,13 @@ export type MonitorFilter = {
 export type VisitRewards = "both" | "only";
 export type VisitPart = "reward" | "bill";
 
+/** A visit as a page with no bills reads it (MESITA-7750): its reward alone.
+ *  A day with both parts comes as its bill's row, so the money, the payments
+ *  and the account are dropped here, before the row, its sheet or the CSV. */
+function rewardAlone(row: MonitorRow): MonitorRow {
+  return { ...row, payload: { status: "reward", ticket_status: null, reward: row.payload.reward }, links: [], account: null };
+}
+
 /** business-place-monitor-list: one kind's rows, newest first, 50 a page.
  *  `noAnalytics`: the Export's reads, which have no use for the figures. */
 export async function listMonitor(placeId: string, kind: MonitorKind, filter: MonitorFilter, before?: MonitorCursor, noAnalytics = false): Promise<MonitorPageData> {
@@ -193,8 +200,9 @@ export async function listMonitor(placeId: string, kind: MonitorKind, filter: Mo
     );
     // Rewards went off since the page asked: what came back is bills, which a
     // page with no money must not show.
-    if (filter.rewards === "only" && !page.rewards) throw new CurrencyMissing();
-    return page;
+    if (filter.rewards !== "only") return page;
+    if (!page.rewards) throw new CurrencyMissing();
+    return { ...page, rows: page.rows.map(rewardAlone), analytics: undefined, accounts: undefined };
   } catch (e) {
     if (e instanceof EdgeError && e.code === "unreadable_answer") throw new CurrencyMissing();
     throw e;

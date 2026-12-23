@@ -114,6 +114,13 @@ export function isRewardOnly(row: MonitorRow): boolean {
   return row.payload.status === "reward";
 }
 
+/** A visit as a page with no bills reads it (MESITA-7750): its reward alone.
+ *  A day with both parts comes as its bill's row, so the money, the payments
+ *  and the account are dropped here, before the row, its modal or the CSV. */
+export function rewardAlone(row: MonitorRow): MonitorRow {
+  return { ...row, payload: { status: "reward", ticket_status: null, reward: row.payload.reward }, links: [], account: null };
+}
+
 /** A visit's reward part in words, "Visit 5 · Card full"; null with none.
  *  With no `t`, English (the CSV). */
 export function rewardText(row: MonitorRow, t: (key: string, values: Record<string, unknown>) => string = EN_T): string | null {

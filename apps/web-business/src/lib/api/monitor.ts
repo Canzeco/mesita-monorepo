@@ -8,7 +8,7 @@ import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
 import { EN_T } from "@/i18n/english";
 import type { MonitorPeriod } from "@/lib/monitor-period";
-import { CURRENCY_MISSING, namesCurrency } from "@/lib/monitor";
+import { CURRENCY_MISSING, namesCurrency, rewardAlone } from "@/lib/monitor";
 import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer } from "@/lib/monitor";
 
 // ── Monitor lists (MESITA-4538) ─────────────────────────
@@ -46,7 +46,10 @@ export async function listMonitor(
   if (!namesCurrency(r.data)) return { ok: false, error: EN_T("monitor.currencyMissing"), code: CURRENCY_MISSING };
   // Rewards went off since the page asked: what came back is bills, which a
   // page with no money must not show.
-  if (filter.rewards === "only" && r.data.rewards !== true) return { ok: false, error: EN_T("monitor.currencyMissing"), code: "rewards_off" };
+  if (filter.rewards === "only") {
+    if (r.data.rewards !== true) return { ok: false, error: EN_T("monitor.currencyMissing"), code: "rewards_off" };
+    return { ok: true, data: { ...r.data, kind, rows: (r.data.rows ?? []).map(rewardAlone), next: r.data.next ?? null, analytics: undefined, accounts: undefined } };
+  }
   return { ok: true, data: { ...r.data, kind, rows: r.data.rows ?? [], next: r.data.next ?? null } };
 }
 
