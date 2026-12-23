@@ -159,6 +159,10 @@
     "today": {
       "title": "Today's visit is counted"
     },
+    "givenToday": {
+      "title": "Reward given today",
+      "line": "The new card counts from tomorrow."
+    },
     "full": {
       "title": "Card full",
       "line": "Give it now or on the next visit. After Given, the card starts again at 0."
@@ -170,9 +174,6 @@
     "alreadyGiven": {
       "title": "Already given · {{time}}",
       "line": "Don't give it again."
-    },
-    "notFull": {
-      "title": "This card isn't full any more"
     },
     "paused": {
       "title": "Rewards are paused",
@@ -192,7 +193,7 @@
     },
     "tooMany": {
       "title": "Too many scans",
-      "line": "Wait a few minutes."
+      "line": "Try again in an hour."
     },
     "notReady": {
       "title": "Rewards isn't ready",

@@ -85,6 +85,7 @@ export function CardScreen({ code }: { code: string }) {
 
   function again() {
     setSlow(false);
+    setArmed(false);
     setAnswer(null);
     void scan();
   }

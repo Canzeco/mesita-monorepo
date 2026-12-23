@@ -12,11 +12,12 @@ One box: a mark, what happened, the guest's first name (or "Guest"), and N of M.
 | --- | --- | --- |
 | Visit counted | ink, a check | none |
 | Today's visit is counted | grey | none |
+| The reward was given earlier today: the new card counts from tomorrow | grey | none |
 | Card full, on the scan that fills it and on every later one | pink, a gift | **Given** |
 | Reward given, with the new card's 0 of N | ink, a check | none |
 | Already given, with the time: don't give it again | grey | none |
-| Rewards are paused · the place's card is off · the guest left · not full any more | grey | none |
-| That card doesn't scan · too many scans · Rewards isn't ready | plain page | none |
+| Rewards are paused · the place's card is off · the guest left | grey | none |
+| That card doesn't scan · scan it again · too many scans · Rewards isn't ready | plain page | none |
 | No connection · a fault | plain page | Try again |
 
 No box is green: green is a bought voucher and a paid bill. "Given" and "Try again" stay English, like every button of Mesita Service. The rest follows the phone's language.

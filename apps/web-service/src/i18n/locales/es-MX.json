@@ -159,6 +159,10 @@
     "today": {
       "title": "La visita de hoy ya está contada"
     },
+    "givenToday": {
+      "title": "La recompensa se entregó hoy",
+      "line": "La tarjeta nueva cuenta desde mañana."
+    },
     "full": {
       "title": "Tarjeta llena",
       "line": "Entrégala ahora o en la próxima visita. Al tocar Given, la tarjeta empieza de nuevo en 0."
@@ -170,9 +174,6 @@
     "alreadyGiven": {
       "title": "Ya se entregó · {{time}}",
       "line": "No la entregues de nuevo."
-    },
-    "notFull": {
-      "title": "Esta tarjeta ya no está llena"
     },
     "paused": {
       "title": "Rewards está en pausa",
@@ -192,7 +193,7 @@
     },
     "tooMany": {
       "title": "Demasiados escaneos",
-      "line": "Espera unos minutos."
+      "line": "Inténtalo en una hora."
     },
     "notReady": {
       "title": "Rewards todavía no está listo",

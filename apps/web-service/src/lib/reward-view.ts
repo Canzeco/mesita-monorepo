@@ -28,7 +28,7 @@ const CARD: Record<string, RewardView> = {
 const REFUSED: Record<string, RewardView> = {
   card_left: view("fill", "left"),
   card_off: view("fill", "off"),
-  not_full: view("fill", "notFull"),
+  not_full: view("plain", "scanAgain"),
   not_available: view("fill", "paused"),
   card_gone: view("plain", "gone"),
   bad_request: view("plain", "scanAgain"),
@@ -39,6 +39,8 @@ const REFUSED: Record<string, RewardView> = {
 
 /** Null: a refusal this build has no words for, read as the server's own. */
 export function rewardView(a: RewardAnswer): RewardView | null {
+  // An empty card already seen today: the reward was given today.
+  if (a.kind === "card" && a.card.outcome === "already_today" && a.card.visits === 0) return view("fill", "givenToday");
   if (a.kind === "card") return CARD[a.card.outcome];
   if (a.kind === "refused") return Object.hasOwn(REFUSED, a.code) ? REFUSED[a.code] : null;
   return view("plain", a.kind === "offline" ? "offline" : "failed", false, "again");
