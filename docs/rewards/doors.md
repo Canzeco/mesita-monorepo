@@ -6,7 +6,7 @@ Eight Edge Functions, three callers. The rules themselves are the database's ([T
 
 ## Is Rewards on here
 
-Rewards is on at a place when the switch on Admin › Capabilities is on, **or** when the place is on the list of test places beside it ([Capabilities](../admins/capabilities.md)). `rewardsOn` in `_shared/core/capabilities.ts` is the one reader, and below "off" always means off at that place.
+Rewards is on at a place when the switch on Admin › Capabilities is on, **or** when the place is on the list of test places beside it ([Capabilities](../admins/capabilities.md)). `rewardsOn` in `_shared/core/capabilities.ts` is the one reader. Below, "off" means off at that place.
 
 - **Off, a door that starts something refuses:** 404 `not_available`. That is joining, and the owner's three doors.
 - **Off, what a guest holds stays.** A full card is still shown with its QR, still scans as `full` and is still given. A card with some visits is shown with its count kept and no QR, and scans as `paused`. A guest can always leave.
@@ -14,11 +14,11 @@ Rewards is on at a place when the switch on Admin › Capabilities is on, **or**
 
 ### Test places
 
-`rewards_test_places`, beside the switches in `capabilities_config`, is a list of at most 20 place ids where Rewards works **while its switch is off** (Pato, 2026-12-22). It only ever opens Rewards: with the switch on, the list changes nothing. `rewardsOn(switches, placeId)` is its one reader. An entry that is not a place id opens nothing and is logged.
+`rewards_test_places`, beside the switches in `capabilities_config`, is a list of at most 20 place ids where Rewards works **while its switch is off** (Pato, 2026-12-22). It only ever opens Rewards: with the switch on, the list changes nothing. An entry that is not a place id opens nothing and is logged.
 
 It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. Only the admin's read carries it, never a guest's or an owner's. The page does not draw it yet: until it does, the list is set through `admin-config-update`.
 
-It is how Rewards is tried on real phones first, on Mesita's own test place and then a few pilot places, before the switch opens it to everyone. To end a pilot: tell the place and its members, leave the place on the list for 30 days, then take it off. Full cards stay owed.
+It is how Rewards is tried on real phones first: Mesita's own test place, then a few pilot places. To end a pilot: tell the place and its members, leave the place on the list for 30 days, then take it off. Full cards stay owed.
 
 ## Every answer
 
@@ -104,7 +104,7 @@ The QR on a card is `https://service.mesita.ai/card/<code>`. The code is `r1.<me
 
 The Pay QR is `…/pay/<token>` on the same site, so one scanner already reads both and the two can become one code later.
 
-The place's printed QR is another address: `https://rewards.mesita.ai/<place id>`, the place's card page. It uses the place's id, never its slug, so a printed QR outlives a rename. A place's id never changes, so the address is permanent.
+The place's printed QR is another address: `https://rewards.mesita.ai/<place id>`, the place's card page. It uses the place's id, which never changes, so a printed QR outlives a rename.
 
 ## Who can scan, and what a photo of a code can do
 
