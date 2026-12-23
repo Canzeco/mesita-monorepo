@@ -4,7 +4,7 @@ Rewards is a free visits card a place gives its guests. The owner sets one numbe
 
 It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places.
 
-**State: being built, switched off.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Turning it on is Pato's, on Admin › Capabilities. Before that it can be opened at a few [test places](doors.md#test-places). Off, no one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. What is built so far is the model and the doors. The pictures, the guest's page at rewards.mesita.ai, the wallet passes, the scan in Mesita Service and Business › Rewards each land in their own change (MESITA-7701) and get their page here as they land.
+**State: being built, switched off.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Turning it on is Pato's, on Admin › Capabilities. Before that it can be opened at a few [test places](doors.md#test-places). Off, no one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. What is built so far is the model, the doors and the card's pictures. The guest's page at rewards.mesita.ai, the wallet passes, the scan in Mesita Service and Business › Rewards each land in their own change (MESITA-7701) and get their page here as they land.
 
 ## The rules
 
@@ -60,5 +60,6 @@ It walks every card under every switch, the order of the staff's checks, a forge
 
 - [The model](model.md)
 - [The doors](doors.md)
+- [The card's picture](pictures.md)
 
 What is still only a plan, credits on the card and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).

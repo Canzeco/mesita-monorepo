@@ -82,7 +82,7 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 | `place_off` | a member, while the place's card is off or the place is closed; the count is kept | no |
 | `paused` | a member, while Rewards is off here; the count is kept | no |
 
-`can_rejoin` is true for `left`, and for `left_full` while Rewards is on. A state with no QR answers `code` and `url` as null.
+`can_rejoin` is true for `left`, and for `left_full` while Rewards is on. A state with no QR answers `code` and `url` as null. `picture` is the [drawn card](pictures.md)'s address, or null until it is ready.
 
 Joining needs a first name and a year of birth on the profile, and nothing else: never sex, never Instagram. `consumer-profile-update` holds the age floor of 14.
 
@@ -108,7 +108,7 @@ The place's printed QR is another address: `https://rewards.mesita.ai/<place id>
 
 ## Who can scan, and what a photo of a code can do
 
-Anyone who holds the card's QR can scan it, the same as the Pay QR: no waiter codes, no paired phones. **Whoever holds a photo of a code can count that card's visit once a day, and press Given on a full card.** So a guest who opens their own QR on another phone every day can fill a whole card without coming, and earn a whole reward. The staff look at the card before they give, and `scanner_id` shows a card that one phone alone fills. Closing it would need the staff's phone to prove it belongs to the place, which Mesita chose not to build for payments either.
+Anyone who holds the card's QR can scan it, the same as the Pay QR: no waiter codes, no paired phones. **Whoever holds a photo of a code can count that card's visit once a day, and press Given on a full card.** So a guest who opens their own QR on another phone every day can fill a whole card without coming, and earn a whole reward. The staff look at the card before they give, and `scanner_id` shows a card that one phone alone fills. Closing it would need a paired staff phone, which Mesita does not ask for payments either.
 
 The one caller refused is the card's own guest when their session rides the call (403 `own_card`). Mesita Service carries no guest session, so it never fires from there.
 

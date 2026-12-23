@@ -1315,6 +1315,11 @@ verify_jwt = false
 [functions.service-reward-redeem]
 verify_jwt = false
 
+# Draws one Rewards card picture into Storage. Called by the card's door in the
+# background; it runs alone because it carries the renderer (MESITA-7704).
+[functions.internal-reward-card-draw]
+verify_jwt = true
+
 [functions.consumer-reward-card-get]
 verify_jwt = true
 
