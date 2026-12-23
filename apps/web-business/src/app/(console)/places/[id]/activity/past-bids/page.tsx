@@ -3,7 +3,6 @@ import { getBids } from "@/lib/api/bids";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { flagOn, getIdentityCached, requireTab } from "@/lib/identity";
 import { placeTabHref } from "@/lib/routes";
-import { LiveRefresh } from "@/lib/realtime/live-page";
 import { MonitorError } from "@/components/place-manage/MonitorList";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
@@ -36,9 +35,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const canAccept = (identity.ok && identity.data.isSuperAdmin) || me?.role === "owner" || me?.role === "editor";
   return (
     <>
-      <LiveRefresh />
       <PeriodPicker value={period} />
-      <PastBidsPanel key={period} placeId={id} data={r.data} period={period} canAccept={canAccept} />
+      <PastBidsPanel placeId={id} data={r.data} period={period} canAccept={canAccept} />
     </>
   );
 }

@@ -11,7 +11,6 @@
 
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
 import { MonitorCard, MonitorEmpty, TableFoot, TableHead } from "@/components/place-manage/MonitorList";
@@ -23,6 +22,7 @@ import { getBids, type BidCursor, type PlaceBid, type PlaceBids } from "@/lib/ap
 import { BID_TIMEZONE, answerKey, bidBox, bidMoney, guestName, pctLabel, sizeKey } from "@/lib/bids";
 import { isoLocal, when } from "@/lib/monitor";
 import type { Column } from "@/lib/monitor-columns";
+import { useLiveRefresh } from "@/lib/realtime/live-page";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT, withAccount } from "@/lib/row-account";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
@@ -89,10 +89,17 @@ function exportRow(b: PlaceBid): string[] {
   ];
 }
 
-export function PastBidsPanel({ placeId, data, period, canAccept }: { placeId: string; data: PlaceBids; period: MonitorPeriod | null; canAccept: boolean }) {
+export function PastBidsPanel({ placeId, data: sent, period, canAccept }: { placeId: string; data: PlaceBids; period: MonitorPeriod | null; canAccept: boolean }) {
   const t = useT();
-  const router = useRouter();
-  const [older, setOlder] = useState<{ rows: PlaceBid[]; next: BidCursor } | null>(null);
+  // What the page shows: the server's answer, or a later re-read of it. The
+  // re-read is the panel's own, never router.refresh nor a remount: a failed
+  // one keeps the page, so an open Accept never goes away under it.
+  const [shown, setShown] = useState({ sent, period, data: sent });
+  if (shown.sent !== sent) setShown({ sent, period, data: sent });
+  const { data } = shown;
+  // The rows past the first page, of the period they were read for.
+  const [olderState, setOlder] = useState<{ period: MonitorPeriod | null; rows: PlaceBid[]; next: BidCursor } | null>(null);
+  const older = olderState?.period === period ? olderState : null;
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -101,10 +108,19 @@ export function PastBidsPanel({ placeId, data, period, canAccept }: { placeId: s
   const columns = useMemo(() => historyColumns(t), [t]);
 
   const next = older ? older.next : data.next;
-  const first = data.history;
-  const rows = [...first, ...(older?.rows ?? []).filter((o) => !first.some((f) => f.id === o.id))];
+  // Newest first; a bid read twice shows its latest read.
+  const rows = [...data.history, ...(older?.rows ?? [])].filter((b, i, all) => all.findIndex((o) => o.id === b.id) === i);
   const { stats } = data;
   const cur = data.currency ?? data.live[0]?.currency ?? rows[0]?.currency ?? "mxn";
+
+  async function reread() {
+    const r = await getBids(placeId, null, period).catch(() => null);
+    if (!r?.ok) return;
+    // A bid the new first page pushes off stays in the list.
+    setOlder((o) => (o?.period === period ? { ...o, rows: [...data.history, ...o.rows] } : o));
+    setShown((s) => (s.period === period ? { ...s, data: r.data } : s));
+  }
+  useLiveRefresh(() => void reread());
 
   async function loadOlder() {
     if (!next) return;
@@ -113,7 +129,7 @@ export function PastBidsPanel({ placeId, data, period, canAccept }: { placeId: s
     const r = await getBids(placeId, next, period).catch(() => null);
     setLoadingOlder(false);
     if (!r?.ok) return setOlderError(r ? r.error : t("bids.stale"));
-    setOlder((o) => ({ rows: [...(o?.rows ?? []), ...r.data.history], next: r.data.next }));
+    setOlder((o) => ({ period, rows: [...(o?.period === period ? o.rows : data.history), ...r.data.history], next: r.data.next }));
   }
 
   async function exportCsv() {
@@ -157,7 +173,7 @@ export function PastBidsPanel({ placeId, data, period, canAccept }: { placeId: s
         </button>
       </MonitorToolbar>
 
-      <LiveBids placeId={placeId} initial={data} canAccept={canAccept} rows={rows} openId={openId} open={open} close={close} onEnded={() => router.refresh()} />
+      <LiveBids placeId={placeId} initial={data} canAccept={canAccept} rows={rows} openId={openId} open={open} close={close} onEnded={() => void reread()} />
 
       <AnalyticsCard
         rows={[

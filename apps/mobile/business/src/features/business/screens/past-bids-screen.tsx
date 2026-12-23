@@ -129,8 +129,7 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
       tab="past-bids"
       t={t}
       pending={read.isPending}
-      // A failed re-read keeps the page: taking it away would close an Accept
-      // that is still out.
+      // A failed re-read keeps the numbers and the list.
       error={data ? null : read.error}
       refreshing={read.isRefetching}
       onRefresh={() => {
@@ -138,8 +137,24 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
         void read.refetch();
       }}
       action={<ExportFile name="bids" build={() => bidsCsv(placeId, t)} />}
+      // The live bids never wait on the period's read, nor go with it: an
+      // Accept may be out.
+      above={
+        <LiveBids
+          placeId={placeId}
+          t={t}
+          lng={lng}
+          rows={rows}
+          openId={openId}
+          setOpenId={setOpenId}
+          onEnded={() => {
+            // Older reads again from the new first page: its last bid moved.
+            setOlder(null);
+            void read.refetch();
+          }}
+        />
+      }
     >
-      <LiveBids placeId={placeId} t={t} lng={lng} rows={rows} openId={openId} setOpenId={setOpenId} onEnded={() => void read.refetch()} />
       {stats ? (
         <StatGrid
           stats={[

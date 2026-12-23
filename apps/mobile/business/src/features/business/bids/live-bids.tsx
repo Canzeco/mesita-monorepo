@@ -155,6 +155,8 @@ export function LiveBids({
   const acceptRow = accepting ? (live.find((b) => b.id === accepting.id) ?? null) : null;
 
   if (full.isPending) return <Skeleton style={styles.bone} />;
+  // Null: the server said bids are off, and the page goes to Customers.
+  if (!data && !full.error) return null;
   if (!data) return <ErrorState title={t("monitor.failedTitle")} message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void refetchFull()} />;
   return (
     <>
