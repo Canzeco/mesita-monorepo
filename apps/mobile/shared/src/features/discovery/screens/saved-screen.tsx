@@ -27,7 +27,6 @@ type Nav = {
   onOpenPlace: (id: string) => void;
   onReserve: (id: string) => void;
   onOffers: (id: string) => void;
-  onBid?: () => void;
 };
 
 export function SavedScreen({ nav, tables }: { nav: Nav; tables?: ReadonlyMap<string, CardTable> }) {
@@ -72,7 +71,6 @@ export function SavedScreen({ nav, tables }: { nav: Nav; tables?: ReadonlyMap<st
             onOpen={() => nav.onOpenPlace(item.id)}
             onReserve={() => nav.onReserve(item.id)}
             onPrepay={() => nav.onOffers(item.id)}
-            onBid={nav.onBid}
             onSave={() => setDrop(item)}
             onShare={() => void share(item)}
             onGenerate={item.googleOnly ? generateOf(item) : undefined}

@@ -56,29 +56,29 @@ export type OfferInput = {
    *  every offers object); absent or malformed reads PREVIEW_ORDER. */
   preview_order?: readonly string[] | null;
   /** MESITA-7659: the bonus a bid starts at, in whole percent, where the
-   *  place takes bids (a list row's field). Absent: no Bid Bonus button. */
+   *  place takes bids (a list row's field). No card draws it since
+   *  MESITA-7775 (Bid is a choice inside Buy Credits); the server still sends
+   *  it for the builds that do. */
   bid_pct?: number | null;
 };
 
-/** One of a card's two bonus buttons. */
-export type CardBonus = { key: "buy" | "bid"; pct: number };
+/** A card's bonus button. */
+export type CardBonus = { key: "buy"; pct: number };
 
-/** THE CARD'S BONUS BUTTONS (Pato, 2026-12-22, MESITA-7659: Home and Search
- *  cards show only Buy and Bid, each "a big percent with a small label",
- *  "always the best bonus the place really offers right now"): Buy first,
- *  the highest bonus among the vouchers on sale here; then Bid, the bonus a
- *  bid starts at where the place takes bids. A place that sells no voucher
- *  with a bonus has no Buy; one that takes no bids no Bid; neither, an empty
- *  list and no strip. Pay Bill is not an offer and never appears here. The
- *  numbers are the server's (`voucher_pct`, `bid_pct`), never worked out. */
+/** THE CARD'S BONUS BUTTON (Pato, 2026-12-22, MESITA-7659: "a big percent
+ *  with a small label", "always the best bonus the place really offers right
+ *  now"): Buy Bonus, the highest bonus among the vouchers on sale here. A
+ *  place that sells no voucher with a bonus has none: an empty list and no
+ *  row. BID HAS NO BUTTON ON A CARD (Pato, 2026-12-23, MESITA-7775: "que solo
+ *  diga como Buy Credits ... y salga la tercera que diga como Bid"; the issue:
+ *  where the guest sees both, only Buy stays): the blue Bid Bonus button that
+ *  sat beside it went, and Bid is the third choice on the page Buy Bonus
+ *  opens. Pay Bill is not an offer and never appears here. The number is the
+ *  server's (`voucher_pct`), never worked out. */
 export function cardBonuses(o: OfferInput | null | undefined): CardBonus[] {
   if (!o) return [];
-  const out: CardBonus[] = [];
   const buy = bestVoucherPct(o);
-  if (buy > 0) out.push({ key: "buy", pct: buy });
-  const bid = typeof o.bid_pct === "number" && Number.isFinite(o.bid_pct) ? Math.round(o.bid_pct) : 0;
-  if (bid > 0) out.push({ key: "bid", pct: bid });
-  return out;
+  return buy > 0 ? [{ key: "buy", pct: buy }] : [];
 }
 
 /** The highest bonus among the vouchers on sale here, in whole percent; 0
