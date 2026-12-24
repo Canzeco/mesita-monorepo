@@ -1,10 +1,10 @@
-# Mesita Thesis 1.0
+# Mesita Thesis 1.1
 
 **Future sales, paid today.**
 
 Mesita is the global discovery and prepayment platform for restaurants and cafés. For guests: **Discover more and pay less.** For places: **Get discovered and get prepaid.**
 
-A draft, not published (MESITA-7782). This version sets the structure, one short section each; the ideas are developed in later versions, listed at the end. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
+A draft, not published (MESITA-7783). This version sets the structure, one short section each; the ideas are developed in later versions, listed at the end. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
 ## The problem
 
@@ -14,11 +14,11 @@ The usual ways to get money ahead do not fit. A loan comes with fixed payments, 
 
 ## Mesita Capital
 
-Mesita Capital is the product this thesis rests on. Mesita pays a place today for food and drinks it will serve later, at two for one: for each peso Mesita pays, the place owes two pesos of credit. The place then sells that credit to guests through Mesita, and most of what guests pay goes to Mesita. The guests come to spend it. That is the line: future sales, paid today.
+Mesita Capital is the product this thesis rests on. Mesita pays a place today for food and drinks it will serve later, at two for one: for each dollar Mesita pays, the place owes two dollars of credit. The place then sells that credit to guests through Mesita, and most of what guests pay goes to Mesita. The guests come to spend it. That is the line: future sales, paid today.
 
-It is designed as a purchase of future sales, not a loan. Whether the law reads it that way is open. While its account with Mesita is open, the place owes food and drinks, not money, so there is no interest and no fixed payment in a slow month. The cost to the place is the discount: two pesos of menu price for each peso it receives.
+It is designed as a purchase of future sales, not a loan. Whether the law reads it that way is open. While its account with Mesita is open, the place owes food and drinks, not money, so there is no interest and no fixed payment in a slow month. The cost to the place is the discount: two dollars of menu price for each dollar it receives.
 
-A place can afford that on guests it would not otherwise have served, because most of its costs are fixed. Once the room is open and the staff is in, serving one more guest costs the ingredients and little else. So the credit costs the place what it takes to serve it, which is less than its menu price. **To fill:** what one peso of credit costs a place to serve.
+A place can afford that on guests it would not otherwise have served, because most of its costs are fixed. Once the room is open and the staff is in, serving one more guest costs the ingredients and little else. So the credit costs the place what it takes to serve it, which is less than its menu price. **To fill:** what one dollar of credit costs a place to serve.
 
 It is not offered yet. Mesita Capital is built and switched off, and no place has been funded. The model itself is not new: inKind, in the United States, says it buys food and drink credit from restaurants at about two for one and resells it to diners.
 
@@ -32,7 +32,7 @@ The second is prepayments. A guest pays a place before the visit and receives mo
 
 Mesita earns nothing today from what guests pay places. Its only income is two single payments: US$20 to add a place and US$200 for one year of Premier. The model has one fee, 5% of a voucher, an accepted bid or a bill paid by card. It is built and not charged: Stripe refused that fee from Mesita's United States account on a place's Mexican account.
 
-Mesita Capital is planned as the main revenue: the difference between what Mesita pays a place and what it receives as the credit sells. With today's settings, Mesita pays MX$10,000 for MX$20,000 of credit; guests buy that credit for MX$15,000; the place keeps MX$1,500 and Mesita receives MX$13,500, if all of it sells and none is refunded. These are settings, not results. Mesita's share is collected the same way as the 5% fee, so it meets the same refusal from Stripe.
+Mesita Capital is planned as the main revenue: the difference between what Mesita pays a place and what it receives as the credit sells. With today's settings, the guest gets a third more credit than they pay and the place keeps 10% of each sale. As an example in dollars: Mesita pays US$10,000 for US$20,000 of credit; guests buy that credit for US$15,000; the place keeps US$1,500 and Mesita receives US$13,500, if all of it sells and none is refunded. These are settings, not results, and Mesita runs in Mexican pesos today. Mesita's share is collected the same way as the 5% fee, so it meets the same refusal from Stripe.
 
 ## How it is funded
 
@@ -70,4 +70,5 @@ Each version is one merged change to this file. Earlier texts are in the file's 
 
 | Version | Date | What changed |
 |---|---|---|
+| 1.1 | 2026-12-24 | Amounts are in dollars, not pesos. |
 | 1.0 | 2026-12-24 | The first numbered version. The line is "Future sales, paid today." The thesis is centred on Mesita Capital, with discovery and prepayments underneath, four stages, and the rule that equity pays for the company and debt for what is paid to places. Structure only. |
