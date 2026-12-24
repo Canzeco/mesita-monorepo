@@ -1,6 +1,8 @@
 # Mesita Stories
 
-**State: designed, not built.** Earlier versions were built, tested and removed in November 2026. Nothing runs today.
+**State: superseded (Pato, 2026-12-23), not built.** A validated Story now earns one stamp on the place's Rewards card, never credits: [the Story stamp](../rewards/story-stamp.md). The credits for a Story this page describes are the older idea and are not the plan. The page stays for what the earlier versions, built, tested and removed in November 2026, teach a build. Nothing runs today.
+
+"Why it waits", "When to bring it back" and "Steps to bring it back" below describe that older plan for credits. They are history, not steps to follow; what a build of the stamp needs is on the Story stamp's page.
 
 ## What it is
 
