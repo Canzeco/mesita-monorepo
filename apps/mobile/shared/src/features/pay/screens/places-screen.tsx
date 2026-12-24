@@ -13,6 +13,7 @@ import { colors, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
 import { checkoutOn, prepayBonuses, prepayTileName, VOUCHERS, type PayDoor, type PayPlace } from "../places";
+import { takesBidNow } from "../bids";
 import { useBids } from "../use-bids";
 import { BuyTip } from "./buy-tip";
 import { PlacePhoto } from "./photo";
@@ -94,9 +95,10 @@ export function PlacesScreen({
   const googleWaiting = q.length > 0 && google.isFetching;
   // THE PLACES THAT TAKE A BID NOW (MESITA-7775): the bids read Pay already
   // warmed, asked only on Buy Credits. Flag off, not read yet or failed:
-  // none, and every card keeps its two voucher buttons.
+  // none, and every card keeps its two voucher buttons. A place with no bid
+  // of either size left takes none (takesBidNow): no Bid button there.
   const bids = useBids(door === "prepay").query.data;
-  const takesBids = (id: string) => bids?.places.some((p) => p.place_id === id) === true;
+  const takesBids = (id: string) => takesBidNow(id, bids?.places ?? []);
   const loading = pages.isLoading;
   const failed = pages.isError && shown.length === 0;
   const onRetry = () => void pages.refetch();

@@ -22,8 +22,9 @@ import { capabilityOn } from "@/generated/shared/capabilities";
 // words, the row's full width (MESITA-7673, Pato 2026-12-22). The blue Bid
 // Bonus button beside it went (Pato, 2026-12-23, MESITA-7775): Bid is the
 // third choice on the page Buy Bonus opens. Where the place sells no voucher
-// and takes bids, the one button is the bid's: "+50% Bid Bonus", blue with
-// white words, and it opens the same page, which holds Bid alone. Nothing
+// and takes a bid now (`takesBids`, the bids read's answer), the one button
+// is the bid's: "+50% Bid Bonus", blue with white words, and it opens the
+// same page, which holds Bid alone. Nothing
 // moves (MESITA-6568); the row reads the ten-minute clock for the next
 // Reserve times and the Credits bonus time, so the screen around it never
 // redraws on the tick.
@@ -33,6 +34,7 @@ export function OfferRow({
   place,
   loading,
   table,
+  takesBids,
   onReserve,
   onOffers,
   onCredits,
@@ -42,6 +44,10 @@ export function OfferRow({
   /** The first money read is out: Offers says "…" and does nothing. */
   loading: boolean;
   table: { when: string; confirmed: boolean; label: string } | null;
+  /** The place takes a bid now: the bids read lists it with a bid left
+   *  (pay's takesBidNow, handed in by the route). The place read's own
+   *  `bids` is only the flag and the place's switch, and never decides. */
+  takesBids: boolean;
   onReserve: () => void;
   onOffers: () => void;
   onCredits: () => void;
@@ -77,12 +83,12 @@ export function OfferRow({
   );
   const reserveLive = table !== null || row.reserve.works;
   // BUY BONUS: the highest bonus among the vouchers on sale here. Where the
-  // place sells none and takes bids (the place read's `bids`, MESITA-6568),
+  // place sells none and takes a bid now (`takesBids`),
   // the number is the bonus a bid starts at and the button says so, Bid
   // Bonus in the bid's blue: a bid's percent never reads as a voucher's
   // (MESITA-7775). Neither, no button.
   const voucherPct = row.offers.works ? Math.max(bestVoucherPct(place.money), row.offers.slides[0]?.bonus ?? 0) : 0;
-  const bidPct = paymentsOn && place.bids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
+  const bidPct = paymentsOn && takesBids && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
   const buyPct = voucherPct > 0 ? voucherPct : bidPct;
   const fromBid = voucherPct <= 0 && bidPct > 0;
   // The table's day and time too, while the button has the row to itself

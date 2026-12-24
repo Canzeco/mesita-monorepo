@@ -6,7 +6,7 @@
 // accept gets it and only then is the card charged. The credits land at
 // once, the bonus `bonus_after_sec` later. Nobody accepts: nothing is
 // charged. Behind the `bids` flag: off, consumer-bids-list answers 404
-// not_available and the phone shows no Bid Credits tile and no Bids tab.
+// not_available and the phone shows no Bid choice in Buy Credits and no Bids tab.
 // Every number is the server's; the phone only formats it and counts the
 // seconds between two reads.
 
@@ -293,6 +293,16 @@ export function bidBonus(bid: Pick<Bid, "amount_cents" | "bonus_bps" | "bonus_ce
 export function canPick(place: Pick<BidPlace, "bids_left">, size: BidSize): boolean {
   const left = place.bids_left?.[size];
   return left === null || left === undefined || left > 0;
+}
+
+/** Whether a place takes a bid NOW (MESITA-7775): the bids read lists it
+ *  (the `bids` flag, the place's switch, Stripe charging, a signed Commerce
+ *  account, vouchers not off) and it has a bid of some size left. The place
+ *  read's own `bids` is only the flag and the switch, so it never decides a
+ *  Bid button: one drawn from it led to Send a bid without the place. Pure. */
+export function takesBidNow(placeId: string, places: readonly Pick<BidPlace, "place_id" | "bids_left">[]): boolean {
+  const place = places.find((p) => p.place_id === placeId);
+  return place !== undefined && SIZES.some((size) => canPick(place, size));
 }
 
 /** The places Send a bid starts with when a place's Buy Credits page opened

@@ -95,12 +95,16 @@ function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: Place
  *  when it can be bought; its own page between the list and the checkout
  *  went. BID IS THE THIRD CHOICE (Pato, 2026-12-23, MESITA-7775: "que solo
  *  diga como Buy Credits y salgan los dos vouchers y salga la tercera que
- *  diga como Bid"): a blue card under the vouchers, only where the place read
- *  says the place takes bids (`bids`: the flag and the place's switch); it
- *  opens Send a bid with this place picked, and is never the pick. WHERE THE
- *  PLACE SELLS NO VOUCHER AND TAKES BIDS the page is the Bid card alone: no
- *  shut voucher cards, no pay bar with nothing to select. */
-export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: string }) {
+ *  diga como Bid"): a blue card under the vouchers, only where the place
+ *  takes a bid now (`takesBids`: the bids read lists it with a bid left, the
+ *  answer Send a bid itself picks places from; the route hands it in. The
+ *  place read's `bids` is only the flag and the place's switch and never
+ *  decides). It opens Send a bid with this place picked, and is never the
+ *  pick. Until the bids read answers, with the flag off or on a failed read
+ *  there is no Bid card. WHERE THE PLACE SELLS NO VOUCHER AND TAKES A BID the
+ *  page is the Bid card alone: no shut voucher cards, no pay bar with nothing
+ *  to select. */
+export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: { id: string; offerKey?: string; takesBids?: boolean }) {
   const pt = usePlaceT();
   const t = useT();
   const router = useRouter();
@@ -198,12 +202,14 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     : payPick(want, moneyBox?.catalog, currency, buyable, qty, want ? (moneyBox?.stock?.[want]?.max_qty ?? null) : null);
   const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable) || specials.some(specialBuyable);
   const dim = moneyBox?.test_mode !== true;
-  // Bid, where bids work here; its percent is the bonus a bid starts at.
-  const takesBids = !failed && place?.bids === true;
+  // Bid, where the place takes one now; its percent is the bonus a bid starts at.
+  const takesBids = !failed && bidsNow;
   const bidPct = takesBids && typeof place?.bid_pct === "number" && place.bid_pct > 0 ? bonusPctWords(Math.round(place.bid_pct)) : null;
   // BIDS ONLY (MESITA-7775): nothing of the vouchers is drawn where the place
   // sells none (not on sale, none sold out, no Special one) and takes bids.
-  const bidsOnly = takesBids && !prepayOnSale(moneyBox) && !standardFull && specials.length === 0;
+  // Decided only once the Special read answered: while it is out, or failed,
+  // a Special voucher may be on sale, so the vouchers and the pay bar stay.
+  const bidsOnly = takesBids && !prepayOnSale(moneyBox) && !standardFull && specials.length === 0 && !special.pending && !special.failed;
   const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k) && !RETIRED_VOUCHERS.includes(k))];
   // Sold-out packs go last (the web's `ordered`).
   const soldOut = (key: VoucherKey) => stockWord(moneyBox, key) !== null;

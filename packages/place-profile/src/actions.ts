@@ -57,6 +57,14 @@ export type PlaceActions = {
    *  (MESITA-2692; they opened Report alone, MESITA-2684). */
   onMore?: () => void;
   onReserve?: () => void;
+  /** The place takes a bid NOW (MESITA-7775): the host's bids read
+   *  (consumer-bids-list) lists it with a bid left. Only then, where the
+   *  place sells no voucher, the bonus button is the bid's. The place read's
+   *  `bids` is only the flag and the place's switch and never decides: a
+   *  place it names may have no Stripe account that charges. Absent (the
+   *  guest web, which has no sign-in and so no bids read; the previews): no
+   *  Bid Bonus. */
+  takesBids?: boolean;
   /** The guest's live reservation here (MESITA-3640): a guest holds at most
    *  one per place. Since MESITA-4404 it takes the Reserve tile's place, red,
    *  Booking or Booked; a tap runs `onReserve` (`onOpen` without one).

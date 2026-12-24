@@ -74,7 +74,7 @@ export const BRAND_ACTIONS = [
     on: "#ffffff",
     contrast: 5.17,
     means: "Bidding for credits: a guest names an amount and the places that want it answer with a bonus.",
-    use: "The Bid Credits tile, Send bid, the live bid's card and the Pick places pins. White words on it. Yellow is Premier's, red is Reserve's.",
+    use: "The Bid choice inside Buy Credits, Send bid, the live bid's card and the Pick places pins. White words on it. Yellow is Premier's, red is Reserve's.",
   },
   {
     token: "--action-reserve",

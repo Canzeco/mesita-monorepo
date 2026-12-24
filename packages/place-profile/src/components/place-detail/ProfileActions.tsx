@@ -44,8 +44,8 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 // the place (MESITA-2619).
 //
 // Row 2 draws each button only where it works: Reserve where the place takes
-// bookings, Buy Bonus while it sells vouchers or takes bids (the place read's
-// `bids`). With neither there is no row. Bid has no button of its own (Pato,
+// bookings, Buy Bonus while it sells vouchers or takes a bid now (the host's
+// `actions.takesBids`, its bids read's answer). With neither there is no row. Bid has no button of its own (Pato,
 // 2026-12-23, MESITA-7775): it is the third choice on the page Buy Bonus
 // opens, after Small and Big. Where the place sells no voucher and takes
 // bids the one button is the bid's, "+50% Bid Bonus" in the bid's blue, and
@@ -283,7 +283,8 @@ export function ProfileActions({
  *  under it, with its width, height, corner and gap, the bonus button: a big
  *  percent and a smaller label on one baseline, "+20% Buy Bonus" green with
  *  dark words. It shows the highest bonus among the vouchers on sale here and
- *  opens the buy page; where the place sells none and takes bids (`bids`), it
+ *  opens the buy page; where the place sells none and takes a bid now (the
+ *  host's `actions.takesBids`, never the place read's looser `bids`), it
  *  shows the bonus a bid starts at (`bid_pct`) and says Bid Bonus, blue with
  *  white words, since that number is a bid's and Bid is that page's choice
  *  (MESITA-7775; the blue Bid Bonus button beside Buy Bonus went). With
@@ -308,7 +309,7 @@ export function MesitaActions({
   const showReserve = Boolean(reservation) || row.reserve.works;
   const lead = row.offers.slides[0];
   const voucherPct = row.offers.works ? Math.max(bestVoucherPct(place.money), lead?.bonus ?? 0) : 0;
-  const bidPct = paymentsOn && place.bids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
+  const bidPct = paymentsOn && actions?.takesBids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
   const buyPct = voucherPct > 0 ? voucherPct : bidPct;
   const fromBid = voucherPct <= 0 && bidPct > 0;
   const onBuy = buyPct > 0 && onOpenRewards ? () => onOpenRewards(lead?.section ?? "prepayment") : undefined;
