@@ -1,6 +1,7 @@
 // MESITA-7728 (money): a guest who is mid-purchase when Payments goes off.
-//   1. No NEW purchase starts while Payments is off; a request id that
-//      already has the guest's purchase is still answered from it.
+//   1. No NEW purchase starts while Payments is off, and no new PaymentIntent:
+//      only a request id whose purchase already has its PaymentIntent is
+//      still answered from it.
 //   2. A payment started before the switch still settles and credits while
 //      off: the Connect receiver, the settle cron and the nightly check read
 //      no capability.
@@ -9,8 +10,9 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import type { PurchaseCardRow } from "./purchase-pi.ts";
-import { heldPurchaseDoor } from "./voucher-buy.ts";
+import { buyVoucher, heldPurchaseDoor } from "./voucher-buy.ts";
 import { checkFields, checkPurchase, intentTruth } from "./purchase-check.ts";
+import { readPurchase } from "./purchase-get.ts";
 import { handleConnectEvent } from "./connect-events.ts";
 import type { ConnectEvent } from "./connect-event-shape.ts";
 import { type BatchRow, SETTLE_DEFAULTS, settleRow } from "../bills/settle-cron.ts";
@@ -26,7 +28,9 @@ const T0 = Date.parse("2026-12-24T18:00:00Z");
 function switches(payments: boolean, rest: (op: FakeOp) => FakeResult = () => ({ data: null })) {
   return (op: FakeOp): FakeResult => op.table === "app_config" && (op.columns ?? "").includes("capabilities_config") ? { data: { capabilities_config: { payments } } } : rest(op);
 }
-const requestRow = { id: PURCHASE, voucher: "voucher_200", place_id: PLACE, currency: "mxn", status: "open", stripe_checkout_session_id: null, pay_source: "card" };
+const requestRow = { id: PURCHASE, voucher: "voucher_200", place_id: PLACE, currency: "mxn", status: "open", stripe_checkout_session_id: null, stripe_payment_intent_id: "pi_7728", pay_source: "card" };
+/** The same tap's row before Stripe was ever asked: no PaymentIntent. */
+const unopenedRow = { ...requestRow, status: "opening", stripe_payment_intent_id: null };
 
 // ── 1. The door ────────────────────────────────────────────────────────────
 
@@ -51,10 +55,27 @@ Deno.test("Payments off: a body with no usable request id is refused without rea
   }
 });
 
-Deno.test("Payments off: a request id that has this guest's purchase passes, and only as that purchase", async () => {
+Deno.test("Payments off: a request id whose purchase has its PaymentIntent passes, and only as that purchase", async () => {
   const fake = fakeAdmin({ table: switches(false, (op) => op.table === "wallet_purchases" ? { data: requestRow } : { data: null }) });
   assertEquals(await heldPurchaseDoor(fake.client, GUEST, REQUEST), { heldOnly: true });
   assertEquals(fake.ops.filter((o) => o.kind !== "select"), []);
+  // The read asks for the PaymentIntent it decides on.
+  assert((fake.ops.find((o) => o.table === "wallet_purchases")?.columns ?? "").includes("stripe_payment_intent_id"));
+});
+
+Deno.test("Payments off: a request id whose purchase is still opening, with no PaymentIntent, is refused as a new tap", async () => {
+  const fake = fakeAdmin({ table: switches(false, (op) => op.table === "wallet_purchases" ? { data: unopenedRow } : { data: null }) });
+  const door = await heldPurchaseDoor(fake.client, GUEST, REQUEST);
+  assert("refuse" in door);
+  assertEquals(door.refuse.status, 404);
+  assertEquals(await door.refuse.json(), { ok: false, code: "not_available", capability: "payments", error: "Payments are not available right now." });
+  assertEquals(fake.rpcs, []);
+  assertEquals(fake.ops.filter((o) => o.kind !== "select"), []);
+});
+
+Deno.test("Payments off: a purchase that left opening is answered even with no PaymentIntent (it can only be read as closed)", async () => {
+  const fake = fakeAdmin({ table: switches(false, (op) => op.table === "wallet_purchases" ? { data: { ...unopenedRow, status: "failed" } } : { data: null }) });
+  assertEquals(await heldPurchaseDoor(fake.client, GUEST, REQUEST), { heldOnly: true });
 });
 
 Deno.test("Payments off: another guest's request id finds nothing and is refused", async () => {
@@ -70,13 +91,131 @@ Deno.test("Payments on: the door passes every tap and reads no purchase", async 
   assertEquals(fake.ops.filter((o) => o.table === "wallet_purchases"), []);
 });
 
-Deno.test("the buy opens nothing past the replay when only a held purchase may answer", async () => {
-  const src = await Deno.readTextFile(new URL("./voucher-buy.ts", import.meta.url));
-  const replayEnds = src.indexOf("if (input.heldOnly) return json(capabilityOffBody(\"payments\"), 404);");
-  assert(replayEnds > src.indexOf("const replay = await readRequestRow(admin, userId, requestId);"), "heldOnly is not asked after the replay");
-  for (const next of ["takeVoucherBuySlot(admin, userId, requestId)", "openVoucherCard(admin, stripe", "voucherOffer(admin, place"]) {
-    assert(src.indexOf(next, replayEnds) > replayEnds && src.slice(src.indexOf("export async function buyVoucher"), replayEnds).indexOf(next) < 0, `${next} can run before the heldOnly stop`);
+// The buy itself, told that only a held purchase may answer (heldOnly), on a
+// fake database and a fake Stripe (global fetch). Every table operation, RPC
+// and Stripe call is recorded.
+const PLACE_ROW = { id: PLACE, name: "Casa", state: "active", currency: "mxn", boost_tier: 0, profile_photo: null };
+const leadRow = (over: Record<string, unknown> = {}) => ({
+  id: PURCHASE,
+  status: "open",
+  consumer_id: GUEST,
+  place_id: PLACE,
+  voucher: "voucher_200",
+  amount_cents: 20000,
+  bonus_cents: 2000,
+  stripe_account_id: ACCT,
+  stripe_checkout_session_id: null,
+  stripe_payment_intent_id: "pi_7728",
+  created_at: new Date(T0 - 60_000).toISOString(),
+  basket_lead_id: null,
+  pay_source: "card",
+  pay_with: null,
+  application_fee_cents: null,
+  fee_collected: "invoice",
+  paid_at: null,
+  pay_window_minutes: 10,
+  currency: "mxn",
+  ...over,
+});
+/** The database of one buy: the place, the money config, and the guest's
+ *  purchase under REQUEST (`row`; null when the request id has none). */
+function buyDatabase(row: Record<string, unknown> | null, strict = true) {
+  return fakeAdmin({
+    rpc: (name) => {
+      // The one read the replay makes: places a new owner has not settled.
+      if (name === "places_awaiting_signature") return { data: [] };
+      if (strict) throw new Error(`no rpc expected: ${name}`);
+      return { data: null };
+    },
+    table: (op) => {
+      if (op.kind !== "select" && strict) throw new Error(`no write expected: ${op.kind} on ${op.table}`);
+      if (op.table === "places") return { data: PLACE_ROW };
+      if (op.table === "app_config") return { data: { money_config: null, capabilities_config: { payments: false } } };
+      if (op.table === "consumer_stripe_customers") return { data: { stripe_customer: "cus_guest" } };
+      if (op.table === "place_payment_accounts") return { data: { place_id: PLACE, stripe_account_id: ACCT, livemode: false } };
+      if (op.table === "wallet_purchases") {
+        // The lead by its request id or its own id; it has no followers.
+        if (op.filters.request_id === REQUEST || op.filters.id === PURCHASE) return { data: row };
+        return { data: op.single ? null : [] };
+      }
+      return { data: op.single ? null : [] };
+    },
+  });
+}
+/** Runs `fn` with a test Stripe key; Stripe's HTTP is answered here (the
+ *  guest's card, and the PaymentIntent as `piStatus`) and every call kept. */
+async function withStripe(piStatus: string, fn: (calls: string[]) => Promise<void>) {
+  const env = ["PAYMENTS_STRIPE_MODE", "STRIPE_SECRET_KEY_TEST"].map((k) => [k, Deno.env.get(k)] as const);
+  const realFetch = globalThis.fetch;
+  const calls: string[] = [];
+  Deno.env.delete("PAYMENTS_STRIPE_MODE");
+  Deno.env.set("STRIPE_SECRET_KEY_TEST", "sk_test_payments_off");
+  globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    calls.push(`${init?.method ?? (input instanceof Request ? input.method : "GET")} ${new URL(url).pathname}`);
+    const body = url.includes("/payment_intents/")
+      ? { id: "pi_7728", status: piStatus, amount: 20000, currency: "mxn", metadata: { purchase_id: PURCHASE } }
+      : { id: "pm_x", type: "card", customer: "cus_guest" };
+    return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+  }) as typeof fetch;
+  try {
+    await fn(calls);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const [k, v] of env) v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v);
   }
+}
+const heldBuy = (admin: Parameters<typeof buyVoucher>[0], heldOnly = true) =>
+  buyVoucher(admin, GUEST, { placeId: PLACE, requestId: REQUEST, items: [{ voucher: "voucher_200", qty: 1 }], origin: null, express: false, cardPmId: "pm_x", heldOnly });
+const NOT_AVAILABLE = { ok: false, code: "not_available", capability: "payments", error: "Payments are not available right now." };
+
+Deno.test("held only: a request id with no purchase is 404 not_available; no row, no limit slot, no Stripe call", async () => {
+  await withStripe("processing", async (calls) => {
+    const fake = buyDatabase(null);
+    const res = await heldBuy(fake.client);
+    assertEquals(res.status, 404);
+    assertEquals(await res.json(), NOT_AVAILABLE);
+    assertEquals(calls, []);
+    assertEquals(fake.rpcs, []);
+    assertEquals(fake.ops.filter((o) => o.kind !== "select"), []);
+    // It stopped before the offer was read: no gate of a new purchase ran.
+    assertEquals(fake.ops.filter((o) => o.table === "place_settings" || o.table === "place_payment_accounts"), []);
+  });
+});
+
+Deno.test("held only: a purchase still opening with no PaymentIntent is 404 not_available; no PaymentIntent is created or confirmed", async () => {
+  await withStripe("processing", async (calls) => {
+    const fake = buyDatabase(leadRow({ status: "opening", stripe_payment_intent_id: null }));
+    const res = await heldBuy(fake.client);
+    assertEquals(res.status, 404);
+    assertEquals(await res.json(), NOT_AVAILABLE);
+    assertEquals(calls, []);
+    assertEquals(fake.rpcs, []);
+    assertEquals(fake.ops.filter((o) => o.kind !== "select"), []);
+  });
+});
+
+Deno.test("held only: a purchase that has its PaymentIntent is answered from it; Stripe is only read, and nothing opens", async () => {
+  await withStripe("processing", async (calls) => {
+    const fake = buyDatabase(leadRow());
+    const res = await heldBuy(fake.client);
+    assertEquals(res.status, 200);
+    assertEquals(await res.json(), { ok: true, purchase_id: PURCHASE, card: { status: "processing", payment_intent_id: "pi_7728" } });
+    assert(calls.includes("GET /v1/payment_intents/pi_7728"), "the purchase's PaymentIntent was not read");
+    assertEquals(calls.filter((c) => !c.startsWith("GET ")), []);
+    assertEquals(fake.rpcs.map((c) => c.name), ["places_awaiting_signature"]);
+    assertEquals(fake.ops.filter((o) => o.kind !== "select"), []);
+  });
+});
+
+// The control: the very purchase refused above is the one the buy would send
+// to Stripe with Payments on. Without the stop it creates a PaymentIntent.
+Deno.test("not held only: the same opening purchase goes on to Stripe (so the stop above is what holds it)", async () => {
+  await withStripe("processing", async (calls) => {
+    const fake = buyDatabase(leadRow({ status: "opening", stripe_payment_intent_id: null }), false);
+    await heldBuy(fake.client, false).then((r) => r.body?.cancel(), () => undefined);
+    assert(calls.some((c) => c.startsWith("POST ")), `nothing was sent to Stripe: ${calls.join(", ")}`);
+  });
 });
 
 // ── 2. Money in flight lands while Payments is off ─────────────────────────
@@ -196,14 +335,43 @@ Deno.test("check: every Stripe status is read with GET only; none cancels, confi
 });
 
 Deno.test("check: the four truths, and can_finish only with not_charged", () => {
-  assertEquals(intentTruth("succeeded").payment, "charged");
-  assertEquals(intentTruth("canceled"), { payment: "not_charged", can_finish: false, status: "failed" });
-  for (const waits of ["requires_action", "requires_confirmation", "requires_payment_method"]) {
-    assertEquals(intentTruth(waits), { payment: "not_charged", can_finish: true, status: "requires_action" });
+  for (const source of ["card", "express", null, undefined]) {
+    assertEquals(intentTruth("succeeded", source).payment, "charged");
+    assertEquals(intentTruth("canceled", source), { payment: "not_charged", can_finish: false, status: "failed" });
+    for (const waits of ["requires_action", "requires_confirmation"]) {
+      assertEquals(intentTruth(waits, source), { payment: "not_charged", can_finish: true, status: "requires_action" });
+    }
+    for (const open of ["processing", "requires_capture", "odd", undefined, null, 3]) {
+      assertEquals(intentTruth(open, source), { payment: "unknown", can_finish: false, status: "processing" });
+    }
   }
-  for (const open of ["processing", "requires_capture", "odd", undefined, null, 3]) {
-    assertEquals(intentTruth(open), { payment: "unknown", can_finish: false, status: "processing" });
+});
+
+// requires_payment_method is a DECLINE on a saved card (the server confirmed
+// the charge itself) and the normal wait on an express purchase (the wallet
+// sheet has not confirmed yet).
+Deno.test("check: a saved card left at requires_payment_method was declined: not charged, nothing to finish", async () => {
+  const declined = { payment: "not_charged", can_finish: false, status: "failed" } as const;
+  assertEquals(intentTruth("requires_payment_method", "card"), declined);
+  // A row older than pay_source is a saved card.
+  assertEquals(intentTruth("requires_payment_method", null), declined);
+  assertEquals(intentTruth("requires_payment_method"), declined);
+  for (const source of ["card", null, undefined]) {
+    const s = stripeSays("requires_payment_method");
+    assertEquals(await checkPurchase(readOnly(), s.stripe, purchase({ pay_source: source })), declined);
+    assertEquals(s.calls, [`GET payment_intents/pi_7728 ${ACCT}`]);
   }
+  // Another purchase may start only when the server reads Payments on.
+  assertEquals(await checkFields(fakeAdmin({ table: switches(true) }).client, declined), { payment: "not_charged", can_finish: false, can_buy_again: true });
+  assertEquals(await checkFields(fakeAdmin({ table: switches(false) }).client, declined), { payment: "not_charged", can_finish: false, can_buy_again: false });
+});
+
+Deno.test("check: an express purchase at requires_payment_method still waits on the wallet sheet: it can be finished", async () => {
+  const waits = { payment: "not_charged", can_finish: true, status: "requires_action" } as const;
+  assertEquals(intentTruth("requires_payment_method", "express"), waits);
+  const s = stripeSays("requires_payment_method");
+  assertEquals(await checkPurchase(readOnly(), s.stripe, purchase({ pay_source: "express" })), waits);
+  assertEquals((await checkFields(fakeAdmin({ table: switches(true) }).client, waits)).can_buy_again, false);
 });
 
 Deno.test("check: a stored end is answered without Stripe", async () => {
@@ -242,4 +410,71 @@ Deno.test("check: another purchase is offered only when this one ended unpaid AN
   // The check reads the switch and writes nothing.
   assertEquals([...on.ops, ...off.ops].filter((o) => o.kind !== "select"), []);
   assertEquals([...on.rpcs, ...off.rpcs], []);
+});
+
+// ── 4. The door itself: consumer-voucher-purchase-get with check: true ─────
+
+/** The read's database: the guest's purchase as `row`, Payments as `payments`.
+ *  Every operation is kept; a write or an RPC is answered, never refused, so
+ *  the assertions below are what prove none happened. */
+function purchaseDatabase(row: PurchaseCardRow, payments: boolean) {
+  return fakeAdmin({
+    rpc: () => ({ data: 0 }),
+    table: switches(payments, (op) => {
+      if (op.table === "wallet_purchases" && op.kind === "select" && op.filters.id === PURCHASE) return { data: { ...row, origin: null, dispute_status: null } };
+      return { data: op.single ? null : [] };
+    }),
+  });
+}
+
+Deno.test("purchase-get, check: true: Stripe says paid and the door writes nothing, with Payments on or off", async () => {
+  for (const payments of [true, false]) {
+    const fake = purchaseDatabase(purchase(), payments);
+    const s = stripeSays("succeeded");
+    const res = await readPurchase(fake.client, GUEST, { purchase_id: PURCHASE, check: true }, s.stripe);
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals([body.payment, body.can_finish, body.can_buy_again, body.status], ["charged", false, false, "processing"]);
+    assertEquals(s.calls, [`GET payment_intents/pi_7728 ${ACCT}`]);
+    assertEquals(fake.rpcs, []);
+    assertEquals(fake.ops.filter((o) => o.kind !== "select"), []);
+  }
+});
+
+Deno.test("purchase-get, check: true: a purchase already paid re-prices no bill; the plain read does", async () => {
+  const paid = purchase({ status: "paid", paid_at: new Date(T0).toISOString() });
+  const none: StripeCall = () => Promise.reject(new Error("no stripe call expected"));
+
+  const checked = purchaseDatabase(paid, false);
+  const res = await readPurchase(checked.client, GUEST, { purchase_id: PURCHASE, check: true }, none);
+  const body = await res.json();
+  assertEquals([res.status, body.payment, body.status, body.can_buy_again], [200, "confirmed", "paid", false]);
+  assertEquals(checked.rpcs, []);
+  assertEquals(checked.ops.filter((o) => o.kind !== "select"), []);
+
+  // The control: without `check` the same read writes (the bill's re-price).
+  const plain = purchaseDatabase(paid, false);
+  assertEquals((await readPurchase(plain.client, GUEST, { purchase_id: PURCHASE }, none)).status, 200);
+  assertEquals(plain.rpcs.map((c) => c.name), ["pay_bill_requote"]);
+});
+
+Deno.test("purchase-get, check: true: a declined saved card reads not charged, and another purchase only with Payments on", async () => {
+  for (const payments of [true, false]) {
+    const fake = purchaseDatabase(purchase({ pay_source: "card" }), payments);
+    const res = await readPurchase(fake.client, GUEST, { purchase_id: PURCHASE, check: true }, stripeSays("requires_payment_method").stripe);
+    const body = await res.json();
+    assertEquals([body.payment, body.can_finish, body.can_buy_again], ["not_charged", false, payments]);
+    assertEquals(fake.rpcs, []);
+    assertEquals(fake.ops.filter((o) => o.kind !== "select"), []);
+  }
+});
+
+Deno.test("purchase-get, check: true: another guest's purchase is not found, and Stripe is never asked", async () => {
+  const fake = purchaseDatabase(purchase({ consumer_id: "someone-else" }), true);
+  const s = stripeSays("succeeded");
+  const res = await readPurchase(fake.client, GUEST, { purchase_id: PURCHASE, check: true }, s.stripe);
+  assertEquals(res.status, 404);
+  assertEquals((await res.json()).code, "not_found");
+  assertEquals(s.calls, []);
+  assertEquals(fake.ops.filter((o) => o.kind !== "select"), []);
 });

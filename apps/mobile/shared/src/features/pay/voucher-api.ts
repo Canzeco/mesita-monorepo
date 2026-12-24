@@ -56,12 +56,13 @@ export function buyVoucher(
  *  that has a purchase from that purchase, before every gate; one that has
  *  none is refused (a line with no price is never sold: price_changed, or an
  *  earlier gate) before any row or charge. So this never opens a purchase. */
-export function replayVoucherBuy(args: Pick<VoucherBuy, "placeId" | "requestId" | "cardId" | "voucher">): Promise<VoucherBuyAnswer> {
+export function replayVoucherBuy(args: Pick<VoucherBuy, "placeId" | "requestId" | "cardId" | "voucher" | "qty">): Promise<VoucherBuyAnswer> {
   return sendVoucherBuy({
     place_id: args.placeId,
     request_id: args.requestId,
     card_pm_id: args.cardId,
-    items: [{ voucher: args.voucher, qty: 1 }],
+    // The purchase's own basket: the server refuses another under its id.
+    items: [{ voucher: args.voucher, qty: args.qty ?? 1 }],
   });
 }
 

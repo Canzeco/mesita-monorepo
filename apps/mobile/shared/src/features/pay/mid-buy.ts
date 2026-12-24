@@ -10,7 +10,7 @@ import { buyAttempts, buySends } from "./buy-attempt";
 
 /** A buy is out, or one of this guest's purchases is still undecided. */
 export function midBuy(guestId: string | null): boolean {
-  return buySends.any() || buyAttempts.anyHeld() || heldSpecials.all().some((h) => h.guestId === guestId);
+  return buySends.any() || buyAttempts.anyHeld(guestId) || heldSpecials.all().some((h) => h.guestId === guestId);
 }
 
 /** The buy screen of an undecided purchase this phone still holds the request
@@ -18,5 +18,5 @@ export function midBuy(guestId: string | null): boolean {
 export function heldBuyOf(purchaseId: string, guestId: string | null): { placeId: string; voucher: string; qty: number; name: string } | null {
   const special = heldSpecials.all().find((h) => h.guestId === guestId && h.purchaseId === purchaseId);
   if (special) return { placeId: special.placeId, voucher: special.row.voucher, qty: 1, name: "" };
-  return buyAttempts.ofPurchase(purchaseId) ?? null;
+  return buyAttempts.ofPurchase(purchaseId, guestId) ?? null;
 }

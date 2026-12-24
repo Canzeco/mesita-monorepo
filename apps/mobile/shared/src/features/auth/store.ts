@@ -20,3 +20,26 @@ function subscribe(listen: () => void) {
 export function useSession(): Session {
   return useSyncExternalStore(subscribe, getSession, getSession);
 }
+
+const leavers = new Set<() => void>();
+
+/** Called when the guest leaves (a sign-out, a dead session, a deleted
+ *  account): a feature drops what it kept in memory for that guest
+ *  (MESITA-7728: the buy screen's held attempts). Features sit above auth, so
+ *  they listen here; auth never imports them. */
+export function onLeave(run: () => void): () => void {
+  leavers.add(run);
+  return () => void leavers.delete(run);
+}
+
+/** The session's one way out says the guest left. A listener that throws
+ *  never stops the sign-out. */
+export function tellLeft(): void {
+  leavers.forEach((run) => {
+    try {
+      run();
+    } catch {
+      // The guest still leaves.
+    }
+  });
+}

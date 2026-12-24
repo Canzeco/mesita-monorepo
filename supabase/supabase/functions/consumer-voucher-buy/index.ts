@@ -69,11 +69,13 @@
 //   429 daily_limit (+retry_at; MESITA-5760)
 //   502 card_failed | stripe_unreachable · 503 payments not configured
 //
-// MESITA-7728, PAYMENTS OFF (Admin › Capabilities): a request_id that already
-// has this guest's purchase is still answered from that purchase (the replay
-// below: the bank's check finished, a lost answer asked again); it opens
-// nothing. Any other tap is 404 not_available (+capability: "payments") before
-// the body is judged, a row, a limit slot or a Stripe call.
+// MESITA-7728, PAYMENTS OFF (Admin › Capabilities): a request_id whose
+// purchase of this guest already has its PaymentIntent is still answered from
+// that purchase (the replay below: the bank's check finished, a lost answer
+// asked again); it opens nothing. Any other tap is 404 not_available
+// (+capability: "payments") before the body is judged, a row, a limit slot or
+// a Stripe call: also a request_id whose purchase is still `opening` with no
+// PaymentIntent, since answering it would create and confirm one.
 //
 // THE GATES, IN ORDER (MESITA-5760 lists them all): body shape → the card or
 // express choice → the place is active → the replay (the same request_id:
@@ -166,8 +168,8 @@ serveJson("consumer-voucher-buy", async (req) => {
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
   // MESITA-7700: off, this door refuses before anything is charged.
-  // MESITA-7728: except a request id that already has this guest's purchase,
-  // which is answered from that purchase and opens nothing.
+  // MESITA-7728: except a request id whose purchase of this guest already has
+  // its PaymentIntent, which is answered from that purchase and opens nothing.
   const door = await heldPurchaseDoor(admin, userId, bodyRes.ok ? bodyRes.body.request_id : null);
   if ("refuse" in door) return door.refuse;
   if (!bodyRes.ok) return bodyRes.response;

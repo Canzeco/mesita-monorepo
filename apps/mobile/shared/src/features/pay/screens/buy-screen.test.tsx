@@ -195,14 +195,19 @@ describe("by wallet", () => {
     expect(again.getByText("Mesita is checking")).toBeTruthy();
     expect(again.queryByText(/^Pay MX/)).toBeNull();
     expect(again.queryByText("Finish payment")).toBeNull();
-    // The server says it was not charged and waits on the guest: it can be finished.
+    // The server says it was not charged and waits on the guest. It was paid
+    // by wallet, whose sheet is never shown twice: nothing finishes it from
+    // here, so the screen offers only the read.
     check.mockResolvedValue({ truth: "not_charged", canFinish: true, canBuyAgain: false });
+    cancel.mockClear();
     await fireEvent.press(again.getByText("Check again"));
     await settle();
+    expect(again.getByText("You were not charged")).toBeTruthy();
     expect(again.queryByText(/^Pay MX/)).toBeNull();
-    await fireEvent.press(again.getByText("Finish payment"));
+    expect(again.queryByText("Finish payment")).toBeNull();
+    await fireEvent.press(again.getByText("Check again"));
     await settle();
-    expect(cancel).toHaveBeenLastCalledWith("w1");
+    expect(cancel).not.toHaveBeenCalled();
     expect(buy).not.toHaveBeenCalled();
     await again.unmount();
   });

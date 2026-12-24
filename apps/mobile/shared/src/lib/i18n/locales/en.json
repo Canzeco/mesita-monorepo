@@ -422,7 +422,6 @@
       "unknownLine": "Mesita is checking this payment with the bank. Don't pay again: this page will say what happened.",
       "checking": "Checking your payment…",
       "checkAgain": "Check again",
-      "checkPayment": "Check payment",
       "finish": "Finish payment"
     }
   },

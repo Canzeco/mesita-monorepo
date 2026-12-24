@@ -277,7 +277,7 @@ export async function readRequestRow(
   requestId: string,
 ): Promise<RequestRow | null> {
   const { data, error } = await admin.from("wallet_purchases")
-    .select("id, voucher, place_id, currency, status, stripe_checkout_session_id, pay_source")
+    .select("id, voucher, place_id, currency, status, stripe_checkout_session_id, stripe_payment_intent_id, pay_source")
     .eq("consumer_id", consumerId).eq("request_id", requestId)
     .maybeSingle();
   if (error) throw new Error(`purchase_read: ${error.message}`);
@@ -285,13 +285,15 @@ export async function readRequestRow(
 }
 
 /** A tap's lead row as the replay reads it; pay_source 'card' on old rows. */
-type RequestRow = {
+export type RequestRow = {
   id: string;
   voucher: string | null;
   place_id: string;
   currency: string;
   status: string;
   stripe_checkout_session_id: string | null;
+  /** MESITA-7728: null until the purchase's PaymentIntent is stored. */
+  stripe_payment_intent_id?: string | null;
   pay_source: string;
 };
 

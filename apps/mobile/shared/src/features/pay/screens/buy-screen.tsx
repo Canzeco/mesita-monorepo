@@ -79,6 +79,10 @@ import { showWalletSheet, walletReady } from "../wallet-sheet";
 // checking". While the answer is not "not charged", nothing on the screen
 // pays: no Pay button, no wallet button. It works the same with Payments on
 // or off; the wallet's routes keep this screen for a guest mid-purchase.
+// "Finish payment" sends the purchase's OWN request id again, with the card it
+// was started with (finish), never a key rebuilt from the card and price on
+// screen. A purchase started with Apple Pay or Google Pay cannot be finished
+// from here (its sheet is never shown twice): it draws "Check again".
 
 /** How long a processing purchase is read before the screen stops waiting. */
 const POLL_MS = 2_000;
@@ -124,12 +128,13 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     }, [rereadCard]),
   );
   // MESITA-7728: opened on a purchase left undecided, it starts by asking.
-  const [phase, setPhase] = useState<Phase>(() => (!isSpecialVoucher(voucher) && buyAttempts.heldAt(placeId, voucher, buyUnits(voucher, askedQty)) ? "waiting" : "idle"));
+  const [phase, setPhase] = useState<Phase>(() => (!isSpecialVoucher(voucher) && buyAttempts.heldAt(guestId, placeId, voucher, buyUnits(voucher, askedQty)) ? "waiting" : "idle"));
   const [error, setError] = useState<string | null>(null);
   // Said while a purchase is undecided (MESITA-5645): not an error, not bought.
   const [notice, setNotice] = useState<string | null>(null);
   // MESITA-7728: what the server said is true about an undecided purchase.
-  const [truth, setTruth] = useState<{ purchaseId: string; key: string; requestId: string; charged: ChargedCard | null; check: PayCheck } | null>(null);
+  // `cardId`: the saved card the purchase was sent with, null for a wallet.
+  const [truth, setTruth] = useState<{ purchaseId: string; key: string; requestId: string; charged: ChargedCard | null; cardId: string | null; check: PayCheck } | null>(null);
   // One request id per place, voucher, quantity, card and price (buy-attempt.ts): a
   // retry after an unknown outcome, or while the purchase is undecided,
   // carries the same one, so it never charges twice. It is not the screen's:
@@ -203,31 +208,32 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   // the request id; anything else keeps it, held, and the screen says so. A
   // read that failed is "Mesita is checking", never a guess.
   const showTruth = useCallback(
-    async (purchaseId: string, key: string, requestId: string, earlier: boolean, charged: ChargedCard | null) => {
+    async (purchaseId: string, key: string, requestId: string, earlier: boolean, charged: ChargedCard | null, cardId: string | null) => {
+      const kept = { guestId, purchaseId, placeId, voucher, qty, name, cardId };
       const check = await checkPayment(purchaseId).catch(() => PAY_UNKNOWN);
-      if (!alive.current) return buyAttempts.hold(key, requestId, { purchaseId, placeId, voucher, qty, name });
+      if (!alive.current) return buyAttempts.hold(key, requestId, kept);
       if (check.truth === "confirmed") {
         endAttempt(key, requestId);
         return done(purchaseId, earlier, charged);
       }
       if (payTruthView(check, true).over) endAttempt(key, requestId);
-      else buyAttempts.hold(key, requestId, { purchaseId, placeId, voucher, qty, name });
+      else buyAttempts.hold(key, requestId, kept);
       setError(null);
       setNotice(null);
-      setTruth({ purchaseId, key, requestId, charged, check });
+      setTruth({ purchaseId, key, requestId, charged, cardId, check });
       setPhase("idle");
     },
-    [done, endAttempt, name, placeId, qty, voucher],
+    [done, endAttempt, guestId, name, placeId, qty, voucher],
   );
   // Back on a Standard purchase left undecided: asked at once, so the screen
   // never opens with a Pay button on money whose fate is not known.
   useFocusEffect(
     useCallback(() => {
       if (isSpecial || paying.current) return;
-      const kept = buyAttempts.heldAt(placeId, voucher, qty);
+      const kept = buyAttempts.heldAt(guestId, placeId, voucher, qty);
       if (!kept) return;
-      void showTruth(kept.purchase.purchaseId, kept.key, kept.id, true, null);
-    }, [isSpecial, placeId, qty, showTruth, voucher]),
+      void showTruth(kept.purchase.purchaseId, kept.key, kept.id, true, null, kept.purchase.cardId);
+    }, [guestId, isSpecial, placeId, qty, showTruth, voucher]),
   );
   // Paid at once. A Special one paid after the guest left the screen is kept
   // as known instead: the next buy screen reads it paid and says so, and no
@@ -242,14 +248,14 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   useFocusEffect(
     useCallback(() => {
       if (!held || held.purchaseId === null || paying.current) return;
-      const { key, requestId, purchaseId, charged } = held;
+      const { key, requestId, purchaseId, charged, cardId } = held;
       let on = true;
       void readPrepayStatus(purchaseId)
         .then(buyStatusEnd, () => "waiting" as const)
         .then((end) => {
           if (!on || paying.current) return;
           // MESITA-7728: still undecided: the server says what is true.
-          if (end === "waiting") return void showTruth(purchaseId, key, requestId, true, charged);
+          if (end === "waiting") return void showTruth(purchaseId, key, requestId, true, charged, cardId);
           endAttempt(key, requestId);
           if (end === "bought") done(purchaseId, true, charged);
           else setError(BUY_REFUSAL.failed);
@@ -312,10 +318,13 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
 
   // MESITA-7728: what the screen says about an undecided purchase, and
   // whether anything on it may pay (pay-truth.ts decides, never this screen).
-  const said = truth ? payTruthView(truth.check, true) : null;
+  // Only a card purchase can be finished from here, by its own request id.
+  const said = truth ? payTruthView(truth.check, truth.cardId !== null) : null;
   const blocked = !!said && !mayPay(said.next);
 
-  const waitFor = async (purchaseId: string, key: string, requestId: string, earlier: boolean, charged: ChargedCard | null = null) => {
+  // `cardId`: the saved card this purchase was sent with; null for a wallet.
+  const waitFor = async (purchaseId: string, key: string, requestId: string, earlier: boolean, charged: ChargedCard | null, cardId: string | null) => {
+    const kept = { guestId, purchaseId, placeId, voucher, qty, name, cardId };
     setPhase("waiting");
     waitingId.current = purchaseId.toLowerCase();
     const end = await waitForPurchase({
@@ -330,7 +339,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     });
     // The screen went away: the attempt keeps its request id, held as
     // undecided; nothing else.
-    if (end === "left") return buyAttempts.hold(key, requestId, { purchaseId, placeId, voucher, qty, name });
+    if (end === "left") return buyAttempts.hold(key, requestId, kept);
     if (end === "bought") {
       endAttempt(key, requestId);
       return done(purchaseId, earlier, charged);
@@ -346,8 +355,8 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     // and says so; the attempt keeps its request id, so Pay reads this same
     // purchase again and cannot start a second one.
     // MESITA-7728: and the server says what is true about the money.
-    buyAttempts.hold(key, requestId, { purchaseId, placeId, voucher, qty, name });
-    await showTruth(purchaseId, key, requestId, earlier, charged);
+    buyAttempts.hold(key, requestId, kept);
+    await showTruth(purchaseId, key, requestId, earlier, charged, cardId);
   };
 
   const pay = async () => {
@@ -360,7 +369,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     const buy = isSpecial ? next?.row : line;
     if (!buy || !cardId) return;
     paying.current = true;
-    const key = isSpecial ? specialAttemptKey({ guestId, placeId, voucher }) : buyAttemptKey({ placeId, voucher, qty, cardId, priceCents: buy.price_cents });
+    const key = isSpecial ? specialAttemptKey({ guestId, placeId, voucher }) : buyAttemptKey({ guestId, placeId, voucher, qty, cardId, priceCents: buy.price_cents });
     const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
     const firstTry = attempt.tries === 1;
     const heldAtTap = attempt.held;
@@ -388,7 +397,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       if (step.status === "succeeded") return paid(key, attempt.id, purchaseId, earlier, chargedCard);
       heldSpecials.known(attempt.id, purchaseId, chargedCard);
       if (step.status === "requires_action") await runBankCheck(step).catch(() => undefined);
-      await waitFor(purchaseId, key, attempt.id, earlier, chargedCard);
+      await waitFor(purchaseId, key, attempt.id, earlier, chargedCard, cardId);
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
       // MESITA-5848: only a closed purchase frees the request id; any other
@@ -407,7 +416,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       if (code === "card_not_found") void card.refetch();
       if (!alive.current) return;
       // Another send of it was answered meanwhile: that purchase decides.
-      if (still?.purchaseId) return await waitFor(still.purchaseId, key, attempt.id, true, still.charged);
+      if (still?.purchaseId) return await waitFor(still.purchaseId, key, attempt.id, true, still.charged, cardId);
       if (how === "lost" || still) setNotice(i18n.t(STILL_CONFIRMING));
       // MESITA-5760: the limit reads in the guest's language; MESITA-5896:
       // with when buying opens again, from the refusal's retry_at. While a
@@ -427,8 +436,8 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     const answered = buySends.start();
     const how = setup.data;
     // Its own attempt: a wallet purchase never shares a card's request id, nor
-    // a Special one another guest's on this phone.
-    const key = buyAttemptKey({ placeId, voucher, qty, cardId: isSpecial ? `wallet:${wallet}:${guestId}` : `wallet:${wallet}`, priceCents: line.price_cents });
+    // another guest's on this phone (the key carries the guest).
+    const key = buyAttemptKey({ guestId, placeId, voucher, qty, cardId: `wallet:${wallet}`, priceCents: line.price_cents });
     const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
     const firstTry = attempt.tries === 1;
     const heldAtTap = attempt.held;
@@ -469,7 +478,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       // (MESITA-5929): the purchase's own status decides, never "failed".
       if (end.end === "waiting") {
         keep(end.purchaseId);
-        return await waitFor(end.purchaseId, key, attempt.id, buyAnswerEarlier(end.earlier, heldAtTap));
+        return await waitFor(end.purchaseId, key, attempt.id, buyAnswerEarlier(end.earlier, heldAtTap), null, null);
       }
       // The sheet closed, broke, or the wallet's card was declined:
       // payWithWallet already cancelled the server's PaymentIntent and
@@ -481,7 +490,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       // With no sheet shown (not kept) there was nothing to confirm.
       else if (isSpecial && kept) {
         keep(end.purchaseId);
-        return await waitFor(end.purchaseId, key, attempt.id, heldAtTap);
+        return await waitFor(end.purchaseId, key, attempt.id, heldAtTap, null, null);
       }
       if (!alive.current) return;
       if (end.end === "declined") setError(BUY_REFUSAL.wallet_declined);
@@ -523,7 +532,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       if (end.end === "bought") return paid(one.key, one.requestId, end.purchaseId, true, end.charged);
       if (end.end === "wait") {
         heldSpecials.known(one.requestId, end.purchaseId, end.charged);
-        return await waitFor(end.purchaseId, one.key, one.requestId, true, end.charged);
+        return await waitFor(end.purchaseId, one.key, one.requestId, true, end.charged, one.cardId);
       }
       endAttempt(one.key, one.requestId);
       if (!alive.current) return;
@@ -538,7 +547,48 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   const recheck = () => {
     if (!truth || phase !== "idle" || paying.current) return;
     setPhase("waiting");
-    void showTruth(truth.purchaseId, truth.key, truth.requestId, true, truth.charged);
+    void showTruth(truth.purchaseId, truth.key, truth.requestId, true, truth.charged, truth.cardId);
+  };
+
+  // FINISH PAYMENT (MESITA-7728): the purchase the server says waits on the
+  // guest is asked again by ITS OWN request id and the card it was sent with,
+  // whatever card or price the screen shows now. The server answers from that
+  // purchase (the bank's check, or where it stands) and never opens another:
+  // no price goes with it. A Special one goes through Pay, which checks its
+  // kept purchase the same way (nextBuy). A wallet purchase never gets here.
+  const finish = async () => {
+    if (!truth || phase !== "idle" || paying.current) return;
+    if (isSpecial) return pay();
+    const { purchaseId: heldId, key, requestId, charged, cardId } = truth;
+    if (cardId === null) return recheck();
+    paying.current = true;
+    setError(null);
+    setNotice(null);
+    setTruth(null);
+    setPhase("paying");
+    const answered = buySends.start();
+    try {
+      const { purchaseId, card: step, chargedCard } = await replayVoucherBuy({ placeId, requestId, cardId, voucher, qty });
+      if (step.status === "succeeded") return paid(key, requestId, purchaseId, true, chargedCard ?? charged);
+      if (step.status === "requires_action") await runBankCheck(step).catch(() => undefined);
+      await waitFor(purchaseId, key, requestId, true, chargedCard ?? charged, cardId);
+    } catch (err) {
+      const code = err instanceof EdgeError ? err.code : null;
+      // The server closed it (a decline, or it was cancelled): over, not charged.
+      if (buyAttemptClosed(code, false)) {
+        endAttempt(key, requestId);
+        if (!alive.current) return;
+        setError(refusalLine(code, err));
+        setPhase("idle");
+        return;
+      }
+      // No sure answer: the server says what is true, and the id is kept.
+      await showTruth(heldId, key, requestId, true, charged, cardId);
+      if (alive.current && err instanceof EdgeError && err.kind === "refusal") setError(refusalLine(code, err));
+    } finally {
+      answered();
+      paying.current = false;
+    }
   };
 
   const busy = phase !== "idle";
@@ -565,7 +615,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
           // MESITA-7728: one state, one button, and it pays only to finish a
           // purchase the server says was not charged.
           said.next === "finish" ? (
-            <Button label={t("pay.truth.finish")} busy={busy} onPress={() => void pay()} />
+            <Button label={t("pay.truth.finish")} busy={busy} onPress={() => void finish()} />
           ) : said.next === "check_again" ? (
             <Button label={t("pay.truth.checkAgain")} kind="secondary" busy={busy} onPress={recheck} />
           ) : (
