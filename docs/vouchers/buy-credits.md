@@ -37,6 +37,26 @@ A guest buys vouchers in the phone app, one charge per basket, on the place's ow
 - **The guest is told twice.** When the credit is written: "MX$2,000 in credits at (place). Bonus of MX$400 in 3 hours." (kind `credit_arrived`, written in the crediting transaction, push switch `voucher_principal_credited`). When the bonus lands: "MX$400 is ready to spend" (kind `credit_ready`, written by the settle cron, push switch `bonus_credited`). Each is a Me › Notifications row and a push in the device's language ([Notifications](../notifications/README.md)). A basket is one notice for its charge. A failed or refunded purchase tells nothing.
 - **Charged twice.** If a purchase under review for more than 24 hours, which no longer blocks a new one, later succeeds after the guest bought again, the guest is charged twice and each charge is credited; Money issues shows it. Until then the guest sees it on Tickets › Vouchers as Processing ([The voucher ticket](ticket.md)).
 
+## A purchase still undecided: what is true
+
+A guest can be mid-purchase when the app closes, an answer is lost, or Payments is switched off ([Capabilities](../admins/capabilities.md)). The server says what happened to the money; the phone never decides it from a switch it remembers (MESITA-7728).
+
+- **The check.** `consumer-voucher-purchase-get` with `check: true` reads the purchase and, while it is open, its PaymentIntent. It writes nothing: no credit, no release, no bill re-priced (`checkPurchase`). The answer adds `payment`, `can_finish` and `can_buy_again`, the same with Payments on or off. Without `check` the read settles, as before.
+- **Four states**, one text each, in English and Spanish (`pay.truth.*`):
+
+| `payment` | When | The guest reads |
+| --- | --- | --- |
+| `confirmed` | Charged, and the credit is written | Paid |
+| `charged` | Stripe took the money; the receiver or the cron writes the credit | Charged. Your Credits are on the way |
+| `not_charged` | Failed, expired, cancelled, or still waiting on the guest's bank or wallet | You were not charged |
+| `unknown` | The bank is deciding, Stripe could not be read, or the purchase is under review and never paid | Mesita is checking |
+
+- **What may be tapped.** `can_finish` (only with `not_charged`): the purchase waits on the guest, and Finish payment sends its own request id again, if this phone still holds it. `can_buy_again`: the purchase ended unpaid and the server read Payments on. In `charged` and `unknown` nothing on the screen pays, by card or by wallet; Check again only reads. One pure function, `features/pay/pay-truth.ts`, maps any answer (an older server's, a broken one, none) to a state and its one button.
+- **Where.** The buy screen, when its status reads run out or it opens again on a purchase left undecided; and the purchase's ticket in Tickets › Vouchers, which is where a guest who closed the app finds the same truth.
+- **Payments off.** A `request_id` that already has the guest's purchase is still answered from that purchase (the replay), so a bank check can be finished; a new one is 404 `not_available` before any row or charge (`heldPurchaseDoor`). The receiver and the crons read no switch, so a payment taken still lands. The phone keeps the buy screen for a guest mid-purchase, and Me keeps Tickets while a purchase is undecided.
+
+Pinned by `_shared/wallet/payments-off.test.ts` and `pay-truth.test.ts`.
+
 ## The Pay Bill offer
 
 When a bill arrives at the table, the guest's payment view may show one optional box: prepay a voucher that covers what is left to pay (the bill before tip, less spendable credit). It offers the smallest voucher on sale whose price covers the remainder, Small or Big, and only when that price is at most twice the remainder (`pickBillOffer` in `packages/place-profile/src/bill-offer.ts`, `BILL_OFFER_MAX_MULTIPLE` 2). A bill with MX$500 left gets no box: Small does not cover it and Big is more than twice. If the buy door answers `place_cap`, the box tries the next larger voucher once, then hides. The buy carries `origin: "pay_bill"`.
