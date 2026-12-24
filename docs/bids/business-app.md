@@ -21,20 +21,28 @@ From top to bottom, after the header: Live bids, the four numbers, Past bids, Ho
 
 ## Who is bidding
 
-A bid tells the place who is asking, so a local owner can value a guest for their history here and not only for the money. Under the guest's name on a live bid, in quiet type, the username and then one line with the two figures ("Visits here: 4 · Spent here: MX$3,200"), the same on the web (`BidWho`) and the phone (`Who` in `live-bid-block.tsx`):
+A bid tells the place who is asking, so a local owner can value a guest for their history here and not only for the money. Under the guest's name on every live bid, in quiet type, for those who can accept: Instagram, then one line with two figures ("Visits here: 4 · Spent here: MX$3,200"), the same on the web (`BidWho`) and the phone (`Who` in `live-bid-block.tsx`).
 
-- **@username**, the guest's Instagram, a link that opens Instagram. Only when Social itself would show that handle: a Public adult with a saved, shared handle ([Privacy levels](../social/privacy-levels.md)). The rule is SQL's `place_shown_handle`, read as a computed column of `consumers`; nothing in the door decides who is Private. Never a follower count: Mesita reads none from Instagram.
-- **Visits here** and **Spent here**: the bills this guest paid at this place and their total, net of refunds. They are Activity › Customers' own figures, read from `place_customers` one guest at a time (`readCustomerVisits` in `_shared/business/customer-list.ts`), so the two pages never disagree. A guest who never paid a bill here reads 0 and MX$0.
+- **Instagram**: the guest's @username, a link that opens Instagram. Only when Social itself would show that handle: a Public adult with a saved, shared handle ([Privacy levels](../social/privacy-levels.md)). Never a follower count: Mesita reads none from Instagram.
+- **Visits here** and **Spent here**: the bills this guest paid at this place, and never at another, and their total, net of refunds. They are counted as Activity › Customers counts them, from the same rows (`place_visit_rows` of the place): a visit is a paid bill, the spend is bill + tip − refunded.
+
+The row is always there, and each of the three always says something: its value, or one of three words.
+
+| Word | When |
+|---|---|
+| **Private** | The guest bid with Show my profile off ("Private guest"), or their privacy is Private. All three read Private. |
+| **None** | No Instagram that Social would show; no bill paid here. |
+| **Not available** | The read failed, or the bid is past the 20 looked up. |
 
 The rules:
 
-- Only a guest who bid with **Show my profile** on. Off, they are "Private guest" and are never looked up.
-- Only for a caller who can accept: the owner, editors and Mesita staff (`canEdit`). A viewer's answer is what it was, the name and photo, and their read makes neither look-up.
+- **A Private guest shares nothing.** With Show my profile off the guest is "Private guest" and is never looked up. With it on, a guest whose privacy is Private keeps the name and photo they chose to show, and the answer carries `facts_private: true` and no handle, no visits and no spend: their figures are never read. Who is Private is SQL's call alone, `consumer_social_level` and `place_shown_handle`, read as computed columns of `consumers`; if that read fails everyone reads as Private.
+- Only for a caller who can accept: the owner, editors and Mesita staff (`canEdit`). A viewer's answer is what it was, the name and photo, and their read makes neither look-up; the row is not drawn for them.
 - Only on a bid the place can still answer. An ended bid carries the name and photo alone.
 - Never the guest's age, sex, phone or email: the door reads none of them.
 - The line states facts about the guest's history at the place. It never ranks guests or tells the place whom to accept.
 
-A failed read hides its part and never the bid: no handle, or no figures. One read looks up at most 20 guests (`BID_WHO_CAP`), the oldest bids first, since they close soonest; a bid past that shows the name and photo. `bid-who.test.ts` pins the profile-off guest, the Private member and the viewer.
+**Two reads, however many bids.** One read of `consumers` for the level and handle of every bidder, then one of `place_visit_rows` for the figures of those who are not Private (`readCustomerVisits` in `_shared/business/customer-list.ts`), summed in the door. Never a read per bid. One answer looks up at most 20 guests (`BID_WHO_CAP`), the oldest bids first, since they close soonest. If the figures' page comes back full (1,000 bills), the guests it may have cut read Not available, never a number that is too low. A failed read hides its part and never the bid. `bid-who.test.ts` pins, on the answer itself: the profile-off guest, the Private member with bills at the place, this place only, the single read, the failed privacy read and the viewer.
 
 ## Accept
 
@@ -62,7 +70,7 @@ Opened by a bid, live or past, or by `?open=<bidId>` (the link the team's pushes
 - `live` answers `{ place_credit, bids_left, life_min, live }`: `bids_left` is `{ small, big }`, what the place's room still holds of each size;
 - `full` adds `history` (bids not live or accepting, `(created_at, id)` descending), `next` (the cursor, or null) and `stats` (`live`, `sent`, `ended`, `accepted`, `received_cents`, `credit_cents`, `bonus_cents`, read page by page to the end).
 
-Each bid carries its `size` (`small` or `big`), `place_cents`, `fee_cents`, `give_cents` (credit − place cents), `credit_cents`, `fits` (the room holds it), `your_answer` (null, `not_now`, `card_declined` or `accepted`), `bids_left_after` (bids of this size left once this one is accepted), `places_count` (read past the 1,000-row cap), the `timeline` and the guest: `{ private: true, label }` or `{ private: false, name, avatar_url }`, plus `instagram`, `visits` and `spent_cents` on a live bid for a caller who can accept ([Who is bidding](#who-is-bidding); each null when there is none or its read failed). The answer also carries `currency`, the place's own (lower case): the credit room and the four numbers are in it, and the apps format the page in it. Times read in `America/Mexico_City`: the list carries no timezone, so a place in dollars reads its bids' times in Mexico City's too. A bid being charged by another place, or past its time and not yet swept, is in neither list for up to a minute, until the cron moves it. A live bid this place already answered is in neither list until it ends.
+Each bid carries its `size` (`small` or `big`), `place_cents`, `fee_cents`, `give_cents` (credit − place cents), `credit_cents`, `fits` (the room holds it), `your_answer` (null, `not_now`, `card_declined` or `accepted`), `bids_left_after` (bids of this size left once this one is accepted), `places_count` (read past the 1,000-row cap), the `timeline` and the guest: `{ private: true, label }` or `{ private: false, name, avatar_url }`, plus `facts_private`, `instagram`, `visits` and `spent_cents` on a live bid for a caller who can accept ([Who is bidding](#who-is-bidding); the three null when the guest is Private, each null when there is none or its read failed). The answer also carries `currency`, the place's own (lower case): the credit room and the four numbers are in it, and the apps format the page in it. Times read in `America/Mexico_City`: the list carries no timezone, so a place in dollars reads its bids' times in Mexico City's too. A bid being charged by another place, or past its time and not yet swept, is in neither list for up to a minute, until the cron moves it. A live bid this place already answered is in neither list until it ends.
 
 ## Files
 
