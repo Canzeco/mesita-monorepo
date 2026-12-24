@@ -42,7 +42,7 @@ Every refusal is `{ ok: false, code, error }`, with two exceptions that carry no
 | `consumer-reward-join` | `joined`, `rejoined`, `already` | 200 | the card, on the first two | Show the card. |
 | | `profile_needed`, with `missing` | 409 | no | Ask for those, save through `consumer-profile-update`, join again. |
 | | `no_card` 404, `sign_in` 401 | | no | Say so; sign in. |
-| `consumer-reward-pass-get`, `public-reward-pass-serve` | the card as a wallet pass | | | [The card in a wallet](wallet-passes.md#the-doors). |
+| `consumer-reward-pass-get`, `public-reward-pass-serve` | | | | [The card in a wallet](wallet-passes.md#the-doors) |
 | `consumer-reward-leave` | `left`, `already` | 200 | `left` only | Read the card again: it is `left`, or `left_full` with its QR when a reward is still owed. |
 | | `no_card` 404, `sign_in` 401 | | no | |
 | `business-rewards-get`, `-members-list`, `-events-list`, `-sheet-get` | the page, the members, what happened, the printed sheet | 200 | no | |
@@ -79,7 +79,7 @@ The owner's doors are in [The owner's side](business-page.md).
 | `place_off` | a member, while the place's card is off or the place is closed; the count is kept | no |
 | `paused` | a member, while Rewards is off here; the count is kept | no |
 
-`can_rejoin` is true for `left`, and for `left_full` while Rewards is on. A state with no QR answers `code` and `url` as null. `picture` is the [drawn card](pictures.md)'s address, or null until it is ready. `wallets` says which [wallets](wallet-passes.md) are set up.
+`can_rejoin` is true for `left`, and for `left_full` while Rewards is on. A state with no QR answers `code` and `url` as null. `picture` is the [drawn card](pictures.md)'s address, or null until it is ready. [`wallets`](wallet-passes.md#what-the-guest-sees) too.
 
 Joining needs a first name and a year of birth on the profile, and nothing else: never sex, and Instagram only as an offer on [the guest's page](guest-page.md#getting-the-card), saved by `consumer-instagram-claim`. `consumer-profile-update` holds the age floor of 14.
 
