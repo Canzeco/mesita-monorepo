@@ -9,7 +9,7 @@
 // later), canceled releases it (_shared/wallet/voucher-purchase.ts). Paid re-prices
 // the guest's live bill at the place (MESITA-5422, requoteLiveBill).
 //
-// Body: { purchase_id: uuid, special?: true }
+// Body: { purchase_id: uuid, special?: true, check?: true }
 // Response: { ok: true, purchase_id, status: processing | requires_action |
 //   paid | failed | expired (MESITA-5611: a purchase under review that was
 //   never paid reads processing, as its ticket_status does), ticket_status (MESITA-5545, the ticket catalog's
@@ -27,6 +27,20 @@
 // Stripe (the settle cron and the Connect receiver still credit it). Every
 // other purchase answers exactly as before, with or without the marker.
 //
+// MESITA-7728, CHECK MY PAYMENT: with `check: true` the read WRITES NOTHING
+// (no credit, no release, no bill re-priced; checkPurchase) and the answer
+// also carries what is true about the money: payment: confirmed (charged,
+// credit written) | charged (Stripe took it, the credit lands by the receiver
+// or the cron) | not_charged | unknown (nobody can say yet); can_finish (the
+// purchase waits on the guest's bank or wallet: the same request_id sent to
+// consumer-voucher-buy finishes it; only ever with not_charged); can_buy_again
+// (a new purchase may start: Payments is on and this one ended unpaid). It
+// answers the same with Payments on or off. Without `check` nothing changed.
+//   Example request:  { "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "check": true }
+//   Example response: { "ok": true, "purchase_id": "0f2f4f1e-…", "status": "processing",
+//     "ticket_status": "processing", "voucher": "voucher_200", "origin": null,
+//     "bonus_available_at": null, "payment": "charged", "can_finish": false, "can_buy_again": false }
+//
 // Example request:
 //   { "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "special": true }
 // Example response:
@@ -39,7 +53,8 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { purchaseStore } from "../_shared/wallet/purchase-pi.ts";
-import { purchaseStatus, purchaseTicketStatus, type StoredPurchase } from "../_shared/wallet/voucher-purchase.ts";
+import { checkPurchase, type PurchaseCheck, purchaseStatus, purchaseTicketStatus, type StoredPurchase } from "../_shared/wallet/voucher-purchase.ts";
+import { capabilityOn } from "../_shared/core/capabilities.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { requoteLiveBill } from "../_shared/bills/pay-bill.ts";
@@ -65,9 +80,13 @@ serveJson("consumer-voucher-purchase-get", async (req) => {
 
   const key = paymentsStripeKey();
   if (!key) return json({ ok: false, error: "Payments are not available right now" }, 503);
+  // MESITA-7728: the check reads and never settles.
+  const checking = bodyRes.body.check === true;
   let status;
+  let check: PurchaseCheck | null = null;
   try {
-    status = await purchaseStatus(store, stripeClient(key), row, Date.now());
+    if (checking) check = await checkPurchase(store, stripeClient(key), row);
+    status = check ? check.status : await purchaseStatus(store, stripeClient(key), row, Date.now());
   } catch (err) {
     console.error("[consumer-voucher-purchase-get] status", JSON.stringify({ purchase_id: row.id, error: errorMessage(err) }));
     return json({ ok: false, code: "stripe_unreachable", error: "We couldn't reach the bank. Try again." }, 502);
@@ -81,8 +100,9 @@ serveJson("consumer-voucher-purchase-get", async (req) => {
   if (extraErr) console.error("[consumer-voucher-purchase-get] stored_read", JSON.stringify({ purchase_id: row.id, error: extraErr.message }));
   const stored = extra as ({ origin: string | null } & StoredPurchase) | null;
   if (status === "paid") {
-    // MESITA-5422: the credit re-prices a bill waiting on this guest here.
-    await requoteLiveBill(admin, user.id, row.place_id);
+    // MESITA-5422: the credit re-prices a bill waiting on this guest here
+    // (a write: never on a check).
+    if (!checking) await requoteLiveBill(admin, user.id, row.place_id);
     const { data, error: bonusErr } = await admin.from("wallet_entries").select("available_at").eq("purchase_id", row.id)
       .eq("kind", "bonus").gt("amount_cents", 0).order("available_at", { ascending: false, nullsFirst: false }).limit(1);
     // MESITA-6162: a failed read is logged; the answer then carries no bonus time.
@@ -98,5 +118,12 @@ serveJson("consumer-voucher-purchase-get", async (req) => {
     origin: stored?.origin ?? null,
     bonus_available_at: bonusAt,
     ...(special ? { voucher_kind: "special" } : {}),
+    ...(check
+      ? {
+        payment: check.payment,
+        can_finish: check.can_finish,
+        can_buy_again: check.payment === "not_charged" && !check.can_finish && (await capabilityOn(admin, "payments")),
+      }
+      : {}),
   });
 });

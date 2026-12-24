@@ -20,6 +20,23 @@ import { specialGate } from "./special.ts";
 import { offerLines } from "./vouchers.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
+import { capabilityOffBody, capabilityRefusal } from "../core/capabilities.ts";
+import { isUuid } from "../places/place-id.ts";
+
+/** MESITA-7728, PAYMENTS OFF KEEPS WHAT A GUEST HOLDS. The buy door's lock,
+ *  asked once. On: `{ heldOnly: false }`, the buy as always. Off, a request id
+ *  that already has this guest's purchase passes as `{ heldOnly: true }`: the
+ *  buy then answers from that purchase (the replay) and opens nothing, so a
+ *  bank check or a wallet sheet started before the switch can be finished and
+ *  a lost answer asked again. Every other tap is `refuse`, the 404
+ *  `not_available` of any closed door, before a row, a limit slot or a Stripe
+ *  call. One read of app_config and, only while off, one of wallet_purchases. */
+export async function heldPurchaseDoor(admin: SupabaseClient, userId: string, requestId: unknown): Promise<{ refuse: Response } | { heldOnly: boolean }> {
+  const off = await capabilityRefusal(admin, "payments");
+  if (!off) return { heldOnly: false };
+  if (isUuid(requestId) && (await readRequestRow(admin, userId, requestId))) return { heldOnly: true };
+  return { refuse: off };
+}
 
 /** MESITA-5760: what the guest reads when the purchases of the window are
  *  used up. No number: the limit is Pato's to change (app_limits). The
@@ -79,6 +96,8 @@ export async function buyVoucher(
     origin: PurchaseOrigin | null;
     express: boolean;
     cardPmId: string;
+    /** MESITA-7728: Payments is off, so only the replay may answer. */
+    heldOnly?: boolean;
   },
 ): Promise<Response> {
   const { placeId, requestId, express, cardPmId } = input;
@@ -151,6 +170,9 @@ export async function buyVoucher(
       return json({ ok: true, purchase_id: res.purchase_id, card: res.card });
     }
   }
+
+  // MESITA-7728: Payments is off and no purchase answered above: nothing new.
+  if (input.heldOnly) return json(capabilityOffBody("payments"), 404);
 
   // MESITA-4384: the kill switch stops a sheet that is already open too.
   if (express && money.express_wallets.length === 0) {

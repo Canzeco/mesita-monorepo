@@ -69,6 +69,12 @@
 //   429 daily_limit (+retry_at; MESITA-5760)
 //   502 card_failed | stripe_unreachable · 503 payments not configured
 //
+// MESITA-7728, PAYMENTS OFF (Admin › Capabilities): a request_id that already
+// has this guest's purchase is still answered from that purchase (the replay
+// below: the bank's check finished, a lost answer asked again); it opens
+// nothing. Any other tap is 404 not_available (+capability: "payments") before
+// the body is judged, a row, a limit slot or a Stripe call.
+//
 // THE GATES, IN ORDER (MESITA-5760 lists them all): body shape → the card or
 // express choice → the place is active → the replay (the same request_id:
 // reads its PaymentIntent and runs no other gate, takes no limit slot) →
@@ -146,23 +152,24 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { expressBodyGate, voucherBuyGate } from "../_shared/wallet/voucher-card-gates.ts";
 import { parseBasket, parseOrigin } from "../_shared/wallet/voucher-basket.ts";
-import { buyVoucher } from "../_shared/wallet/voucher-buy.ts";
+import { buyVoucher, heldPurchaseDoor } from "../_shared/wallet/voucher-buy.ts";
 
 serveJson("consumer-voucher-buy", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
-  // MESITA-7700: off, this door refuses before anything is read or charged.
-  const off = await capabilityRefusal(ctx.admin, "payments");
-  if (off) return off;
   const { admin, user } = ctx;
   const userId = user.id;
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
+  // MESITA-7700: off, this door refuses before anything is charged.
+  // MESITA-7728: except a request id that already has this guest's purchase,
+  // which is answered from that purchase and opens nothing.
+  const door = await heldPurchaseDoor(admin, userId, bodyRes.ok ? bodyRes.body.request_id : null);
+  if ("refuse" in door) return door.refuse;
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, request_id: requestId } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, code: "bad_body", field: "place_id", error: "place_id must be a Mesita place id" }, 400);
@@ -190,5 +197,5 @@ serveJson("consumer-voucher-buy", async (req) => {
     cardPmId = gate.cardPmId;
   }
 
-  return await buyVoucher(admin, userId, { placeId, requestId, items: basket.items, origin: originRes.origin, express, cardPmId });
+  return await buyVoucher(admin, userId, { placeId, requestId, items: basket.items, origin: originRes.origin, express, cardPmId, heldOnly: door.heldOnly });
 });

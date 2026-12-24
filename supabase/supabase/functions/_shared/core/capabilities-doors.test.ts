@@ -15,7 +15,6 @@ import type { CapabilityName } from "./capabilities.ts";
 const DOORS: Record<Exclude<CapabilityName, "rewards">, readonly string[]> = {
   reservations: ["consumer-reservation-create"],
   payments: [
-    "consumer-voucher-buy",
     "consumer-bid-send",
     "consumer-gift-send",
     "consumer-pay-code-get",
@@ -88,3 +87,16 @@ for (const [name, doors] of Object.entries(DOORS)) {
     });
   }
 }
+
+// MESITA-7728: the buy door asks through heldPurchaseDoor, which refuses every
+// tap while Payments is off except a request id that already has the guest's
+// purchase (answered from that purchase; nothing opens). What it answers is
+// _shared/wallet/payments-off.test.ts.
+Deno.test("consumer-voucher-buy asks the Payments door before any product work, and returns its refusal", async () => {
+  const src = await Deno.readTextFile(new URL("../../consumer-voucher-buy/index.ts", import.meta.url));
+  const at = src.search(/const door = await heldPurchaseDoor\(admin, userId, [^;]+\);\s*if \("refuse" in door\) return door\.refuse;/);
+  assert(at >= 0, "consumer-voucher-buy does not ask heldPurchaseDoor and return its refusal");
+  const before = src.slice(src.indexOf("serveJson("), at);
+  assert(!/\.rpc\(|stripe\.\w+\.\w+\(|buyVoucher\(|return json\(|return bodyRes/i.test(before), "consumer-voucher-buy answers or works before it asks");
+  assert(/buyVoucher\(admin, userId, \{[^}]*heldOnly: door\.heldOnly[^}]*\}\)/.test(src), "the buy is not told that only a held purchase may answer");
+});
