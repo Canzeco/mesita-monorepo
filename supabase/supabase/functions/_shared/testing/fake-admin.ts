@@ -135,7 +135,8 @@ class Builder implements PromiseLike<FakeResult> {
 type FakeAdmin = {
   client: SupabaseClient;
   ops: FakeOp[];
-  rpcs: Array<{ name: string; args: Record<string, unknown> }>;
+  /** `filters`, only when one was chained on a set-returning function: `.in("c", [..])` → { "c:in": [..] }. */
+  rpcs: Array<{ name: string; args: Record<string, unknown>; filters?: Record<string, unknown> }>;
 };
 
 /**
@@ -145,7 +146,7 @@ type FakeAdmin = {
  */
 export function fakeAdmin(handlers: Partial<FakeHandlers> & { lenient?: boolean } = {}): FakeAdmin {
   const ops: FakeOp[] = [];
-  const rpcs: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const rpcs: FakeAdmin["rpcs"] = [];
   const lenient = handlers.lenient === true;
   const table: FakeHandlers["table"] = handlers.table ?? (lenient ? () => ({ data: null }) : (op) => {
     throw new Error(`fakeAdmin: no table handler for ${op.kind} on ${op.table} (pass a handler, or lenient: true)`);
@@ -155,15 +156,27 @@ export function fakeAdmin(handlers: Partial<FakeHandlers> & { lenient?: boolean 
   });
   const client = {
     from: (name: string) => new Builder(table, ops, name),
-    // `.order()` and `.range()` on a set-returning function change nothing
-    // here: a fake answers fewer rows than a page.
+    // `.order()`, `.range()`, `.select()` and `.limit()` on a set-returning
+    // function change nothing here: a fake answers fewer rows than a page.
+    // `.in()` is recorded on the call and not applied: the handler answers
+    // the rows, so a test can hand back one that was not asked for.
     rpc: (name: string, args: Record<string, unknown> = {}) => {
-      rpcs.push({ name, args });
+      const call: FakeAdmin["rpcs"][number] = { name, args };
+      rpcs.push(call);
       const answer = (async () => {
         const r = await rpc(name, args);
         return { data: r.data ?? null, error: r.error ?? null };
       })();
-      const paged = Object.assign(answer, { order: () => paged, range: () => paged });
+      const paged = Object.assign(answer, {
+        order: () => paged,
+        range: () => paged,
+        select: () => paged,
+        limit: () => paged,
+        in: (k: string, v: unknown) => {
+          (call.filters ??= {})[`${k}:in`] = v;
+          return paged;
+        },
+      });
       return paged;
     },
   } as unknown as SupabaseClient;
