@@ -2,13 +2,16 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { GuestAvatar } from "@/components/badges";
 import { Text } from "@/components/text";
+import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { bidMoney as money, clockLabel, guestName, pctLabel, sizeKey, type PlaceBid } from "./api";
 
 // ONE LIVE BID ON A PHONE (MESITA-6782, the web's LiveBids block; the fixed
-// bid, MESITA-7662): the guest and "Small Bid · +50% bonus" (blue); the clock
+// bid, MESITA-7662): the guest and "Small Bid · +50% bonus" (blue), and under
+// them who they are to this place (MESITA-7776, the web's BidWho:
+// Instagram · Visits here · Spent here, always the three, only for those who can accept); the clock
 // and its wine bar; Guest pays · You receive now (green) · You owe (red) ·
 // Bid limit after this; "Sent to N places: the first to accept gets it. If
 // you do nothing it closes by itself."; then Not now and Accept. A viewer
@@ -31,6 +34,38 @@ function Figure({ label, value, sub, ink = "ink" }: { label: string; value: stri
           {sub}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** Who is bidding (MESITA-7776, the web's BidWho), on every live bid for
+ *  those who can accept: Instagram, then one line with the bills the guest
+ *  paid here and their total. Each of the three always says something: the
+ *  server's value, or a word for why there is none. "Private": Show my profile
+ *  off, or the guest's privacy is Private. "None": no Instagram to show, no
+ *  bill paid here. "Not available": the read failed. */
+function Who({ bid, canAccept, t }: { bid: PlaceBid; canAccept: boolean; t: BusinessT }) {
+  if (!canAccept) return null;
+  // `shown`: a guest whose facts the server sent; null, a Private one.
+  const shown = bid.guest.private || bid.guest.facts_private === true ? null : bid.guest;
+  const handle = shown?.instagram ?? null;
+  const said = (v: number | null | undefined, show: (n: number) => string) =>
+    !shown ? t("bids.label.whoPrivate") : typeof v !== "number" ? t("bids.label.whoUnavailable") : v > 0 ? show(v) : t("bids.label.whoNone");
+  const noHandle = !shown ? t("bids.label.whoPrivate") : shown.facts_private === null ? t("bids.label.whoUnavailable") : t("bids.label.whoNone");
+  return (
+    <View style={styles.whoFacts}>
+      {handle ? (
+        <Text role="voucherNote" tone="muted" numberOfLines={1} style={styles.link} accessibilityRole="link" onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(handle)}/`)}>
+          @{handle}
+        </Text>
+      ) : (
+        <Text role="voucherNote" tone="muted">
+          {`${t("bids.label.instagram")}: ${noHandle}`}
+        </Text>
+      )}
+      <Text role="voucherNote" tone="muted" style={styles.num}>
+        {`${t("bids.label.visitsHere")}: ${said(shown?.visits, (n) => n.toLocaleString("en-US"))} · ${t("bids.label.spentHere")}: ${said(shown?.spent_cents, (n) => money(n, bid.currency))}`}
+      </Text>
     </View>
   );
 }
@@ -74,6 +109,8 @@ export function LiveBidBlock({
           </Text>
         </View>
       </Pressable>
+
+      <Who bid={bid} canAccept={canAccept} t={t} />
 
       <View style={styles.clock}>
         {left > 0 ? (
@@ -161,4 +198,6 @@ const styles = StyleSheet.create({
   off: { opacity: disabledOpacity },
   num: { fontVariant: ["tabular-nums"] },
   bold: { fontWeight: "700" },
+  whoFacts: { alignItems: "flex-start", gap: space.xs },
+  link: { textDecorationLine: "underline" },
 });
