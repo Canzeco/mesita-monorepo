@@ -122,13 +122,18 @@ function customerFigures(r: Record<string, unknown>) {
  *  bills they paid here, and `spent_cents`, their total net of refunds. */
 export type CustomerVisits = { visits: number; spent_cents: number };
 
-/** The Customers figures of a few guests, by consumer id (MESITA-7776: a live
- *  bid shows the place the bidder's history here). Each is read from
- *  place_customers itself, one guest at a time by their customer key, so no
- *  other page counts a visit or a refund its own way. A guest with no row at
- *  the place reads 0 and 0. A side read: a guest whose read failed is left out
- *  of the map, and nothing is thrown. Only the two figures leave this
- *  function: the row's name and email never do. */
+/** PostgREST's page (config.toml `max_rows`): a read that fills it was cut. */
+export const VISIT_ROWS_PAGE = 1000;
+
+/** The Customers figures of a few guests AT ONE PLACE, by consumer id, in ONE
+ *  read whatever the number of guests (MESITA-7776: a live bid shows the place
+ *  the bidder's history here). The rows are place_visit_rows(place, livemode),
+ *  the paid bills of that place alone, which is what place_customers counts:
+ *  a visit is a row, and the spend is bill + tip − refunded, never under 0.
+ *  A guest with no paid bill at the place reads 0 and 0. A side read: when it
+ *  fails the map is empty, and when the page came back full the guests it may
+ *  have cut are left out, so nobody reads a figure that is too low; nothing is
+ *  thrown. Only the two figures leave this function. */
 export async function readCustomerVisits(
   admin: SupabaseClient,
   placeId: string,
@@ -136,18 +141,31 @@ export async function readCustomerVisits(
   consumerIds: string[],
 ): Promise<Map<string, CustomerVisits>> {
   const out = new Map<string, CustomerVisits>();
-  await Promise.all(consumerIds.map(async (consumerId) => {
-    try {
-      const key = await admin.rpc("place_customer_key", { p_place_id: placeId, p_consumer_id: consumerId });
-      if (key.error || typeof key.data !== "string") throw new Error(key.error?.message ?? "no customer key");
-      const { data, error } = await admin.rpc("place_customers", { p_place_id: placeId, p_livemode: livemode, p_customer: key.data, p_before: null });
-      if (error) throw new Error(error.message);
-      const row = ((data ?? {}) as CustomersAnswer).rows?.[0];
-      const figures = row ? customerFigures(row) : null;
-      out.set(consumerId, { visits: figures?.visits ?? 0, spent_cents: figures?.spent_cents ?? 0 });
-    } catch (err) {
-      console.error(`[customers] visits place=${placeId} error=${err instanceof Error ? err.message : err}`);
-    }
-  }));
+  const ids = [...new Set(consumerIds)];
+  if (ids.length === 0) return out;
+  const { data, error } = await admin
+    .rpc("place_visit_rows", { p_place_id: placeId, p_livemode: livemode })
+    .in("consumer_id", ids)
+    .select("consumer_id, bill_cents, tip_cents, refunded_cents")
+    .order("consumer_id", { ascending: true })
+    .limit(VISIT_ROWS_PAGE);
+  if (error) {
+    console.error(`[customers] visits place=${placeId} error=${error.message}`);
+    return out;
+  }
+  const rows = (data ?? []) as Array<{ consumer_id: string | null; bill_cents: number | null; tip_cents: number | null; refunded_cents: number | null }>;
+  // A full page was cut somewhere in its last guest: that guest and every one
+  // after them in the order are unknown.
+  const cutAt = rows.length >= VISIT_ROWS_PAGE ? rows[rows.length - 1].consumer_id : null;
+  const sums = new Map<string, { visits: number; net: number }>();
+  for (const id of ids) if (cutAt === null || id < cutAt) sums.set(id, { visits: 0, net: 0 });
+  for (const r of rows) {
+    const sum = r.consumer_id ? sums.get(r.consumer_id) : undefined;
+    if (!sum) continue; // not asked for, or cut
+    sum.visits += 1;
+    sum.net += Number(r.bill_cents ?? 0) + Number(r.tip_cents ?? 0) - Number(r.refunded_cents ?? 0);
+  }
+  for (const [id, sum] of sums) out.set(id, { visits: sum.visits, spent_cents: Math.max(0, sum.net) });
+  if (cutAt !== null) console.error(`[customers] visits place=${placeId} page_full guests=${ids.length}`);
   return out;
 }

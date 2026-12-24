@@ -134,41 +134,52 @@ async function guestFaces(admin: SupabaseClient, bids: BidRow[]): Promise<Map<st
 
 /** More of a guest who shows their profile on a live bid, for those who can
  *  accept it: their Instagram username when Social would show it, and what
- *  Activity › Customers counts of them here. Null: not read, or the read failed. */
-export type GuestFacts = { instagram: string | null; visits: number | null; spent_cents: number | null };
+ *  Activity › Customers counts of them at this place. `facts_private`: the
+ *  guest's privacy is Private (or could not be read), so all three are null
+ *  and nothing of them was looked up. Otherwise null is: no handle, or the
+ *  figures' read failed. */
+export type GuestFacts = { facts_private: boolean; instagram: string | null; visits: number | null; spent_cents: number | null };
+
+const FACTS_PRIVATE: GuestFacts = { facts_private: true, instagram: null, visits: null, spent_cents: null };
 
 /** How many live bidders one read looks up, oldest bid first; a place's live
- *  bids are a handful, and each look-up is a Customers read. */
+ *  bids are a handful. */
 export const BID_WHO_CAP = 20;
 
-/** The Instagram username Social would show of each guest, by id. The rule is
- *  SQL's alone, place_shown_handle (a Public adult with a saved, shared
- *  handle; docs/social/privacy-levels.md), read as a computed column of
- *  consumers: nothing here decides who is Private. A failed read shows no
- *  handle at all. */
-async function guestHandles(admin: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
+/** What Social would show of each guest, by id, in one read: whether their
+ *  privacy is anything but Private, and their Instagram username. Both rules
+ *  are SQL's alone, consumer_social_level and place_shown_handle (a Public
+ *  adult with a saved, shared handle; docs/social/privacy-levels.md), read as
+ *  computed columns of consumers: nothing here decides who is Private. A guest
+ *  who is Private, or whose level did not come back, is not in the map; a
+ *  failed read leaves it empty, so everyone reads as Private. */
+async function guestShown(admin: SupabaseClient, ids: string[]): Promise<Map<string, { instagram: string | null }>> {
+  const out = new Map<string, { instagram: string | null }>();
   if (ids.length === 0) return out;
-  const { data, error } = await admin.from("consumers").select("id, place_shown_handle").in("id", ids);
+  const { data, error } = await admin.from("consumers").select("id, consumer_social_level, place_shown_handle").in("id", ids);
   if (error) {
-    console.error("[business-bid-list] guest_handles", JSON.stringify({ error: error.message }));
+    console.error("[business-bid-list] guest_shown", JSON.stringify({ error: error.message }));
     return out;
   }
-  for (const c of (data ?? []) as Array<{ id: string; place_shown_handle: string | null }>) {
-    const handle = cleanHandle(c.place_shown_handle);
-    if (handle) out.set(c.id, handle);
+  for (const c of (data ?? []) as Array<{ id: string; consumer_social_level: string | null; place_shown_handle: string | null }>) {
+    if (c.consumer_social_level !== "public" && c.consumer_social_level !== "instagram") continue;
+    out.set(c.id, { instagram: cleanHandle(c.place_shown_handle) || null });
   }
   return out;
 }
 
-/** The facts of the guests in `ids`: the handle and the Customers figures. */
+/** The facts of the guests in `ids`, in two reads however many they are: what
+ *  Social shows of them, then the Customers figures at THIS place of those who
+ *  are not Private. A Private guest's figures are never read. */
 async function guestFacts(admin: SupabaseClient, placeId: string, livemode: boolean, ids: string[]): Promise<Map<string, GuestFacts>> {
   const out = new Map<string, GuestFacts>();
   if (ids.length === 0) return out;
-  const [handles, visits] = await Promise.all([guestHandles(admin, ids), readCustomerVisits(admin, placeId, livemode, ids)]);
+  const shown = await guestShown(admin, ids);
+  const visits = await readCustomerVisits(admin, placeId, livemode, ids.filter((id) => shown.has(id)));
   for (const id of ids) {
+    const s = shown.get(id);
     const v = visits.get(id);
-    out.set(id, { instagram: handles.get(id) ?? null, visits: v?.visits ?? null, spent_cents: v?.spent_cents ?? null });
+    out.set(id, s ? { facts_private: false, instagram: s.instagram, visits: v?.visits ?? null, spent_cents: v?.spent_cents ?? null } : FACTS_PRIVATE);
   }
   return out;
 }
@@ -177,8 +188,10 @@ async function guestFacts(admin: SupabaseClient, placeId: string, livemode: bool
  *  profile off, or a name that could not be read: "Private guest" and nothing
  *  else. On: the name and photo for every team member, as before; the facts
  *  only for a caller who can accept (the owner, an editor, Mesita staff), so a
- *  viewer's answer never carries a handle, a visit count or a spend. Never the
- *  guest's age, sex, phone or email: none is read here. Pure. */
+ *  viewer's answer never carries a handle, a visit count or a spend. A guest
+ *  whose privacy is Private carries `facts_private: true` and three nulls,
+ *  whatever `facts` holds. Never the guest's age, sex, phone or email: none
+ *  is read here. Pure. */
 export function bidGuest(
   b: { show_profile: boolean | null; consumer_id: string | null },
   face: GuestFace | null | undefined,
@@ -187,7 +200,8 @@ export function bidGuest(
 ): GuestFace | (Extract<GuestFace, { private: false }> & GuestFacts) {
   if (b.show_profile !== true || !b.consumer_id || !face || face.private) return PRIVATE_GUEST;
   if (!canAccept || !facts) return face;
-  return { ...face, instagram: facts.instagram, visits: facts.visits, spent_cents: facts.spent_cents };
+  if (facts.facts_private) return { ...face, ...FACTS_PRIVATE };
+  return { ...face, facts_private: false, instagram: facts.instagram, visits: facts.visits, spent_cents: facts.spent_cents };
 }
 
 const PRIVATE_GUEST: GuestFace = { private: true, label: "Private guest" };
