@@ -3,13 +3,16 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { GuestAvatar } from "@/components/badges";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { clockLabel, guestName, pctLabel, sizeKey, type PlaceBid } from "./api";
 
 // ONE LIVE BID ON A PHONE (MESITA-6782, the web's LiveBids block; the fixed
-// bid, MESITA-7662): the guest and "Small Bid · +50% bonus" (blue); the clock
+// bid, MESITA-7662): the guest and "Small Bid · +50% bonus" (blue), and under
+// them who they are to this place (MESITA-7776, the web's BidWho:
+// @instagram · Visits here · Spent here, only for those who can accept); the clock
 // and its wine bar; Guest pays · You receive now (green) · You owe (red) ·
 // Bid limit after this; "Sent to N places: the first to accept gets it. If
 // you do nothing it closes by itself."; then Not now and Accept. A viewer
@@ -35,6 +38,31 @@ function Figure({ label, value, sub, ink = "ink" }: { label: string; value: stri
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/** Who is bidding (MESITA-7776, the web's BidWho): the guest's Instagram
+ *  username as a link, the bills they paid here and their total. Every value
+ *  is the server's, sent only to someone who can accept and only for a guest
+ *  who shows their profile; with none, nothing is drawn. */
+function Who({ bid, t }: { bid: PlaceBid; t: BusinessT }) {
+  const g = bid.guest;
+  if (g.private) return null;
+  const handle = g.instagram;
+  const facts: string[] = [];
+  if (g.visits !== null) facts.push(`${t("bids.label.visitsHere")}: ${g.visits.toLocaleString("en-US")}`);
+  if (g.spent_cents !== null) facts.push(`${t("bids.label.spentHere")}: ${money(g.spent_cents, bid.currency)}`);
+  if (!handle && facts.length === 0) return null;
+  return (
+    <Text role="voucherNote" tone="muted" style={styles.num}>
+      {handle ? (
+        <Text role="voucherNote" tone="muted" style={styles.link} accessibilityRole="link" onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(handle)}/`)}>
+          @{handle}
+        </Text>
+      ) : null}
+      {handle && facts.length > 0 ? " · " : null}
+      {facts.join(" · ")}
+    </Text>
   );
 }
 
@@ -77,6 +105,8 @@ export function LiveBidBlock({
           </Text>
         </View>
       </Pressable>
+
+      <Who bid={bid} t={t} />
 
       <View style={styles.clock}>
         {left > 0 ? (
@@ -164,4 +194,5 @@ const styles = StyleSheet.create({
   off: { opacity: disabledOpacity },
   num: { fontVariant: ["tabular-nums"] },
   bold: { fontWeight: "700" },
+  link: { textDecorationLine: "underline" },
 });

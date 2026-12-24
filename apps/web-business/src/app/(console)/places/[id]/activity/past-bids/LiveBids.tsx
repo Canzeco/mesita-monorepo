@@ -3,7 +3,9 @@
 // THE LIVE BIDS, on top of Activity › Bids (MESITA-7738; a page and a menu row
 // of their own from MESITA-6781 on; the fixed bid, MESITA-7662).
 //
-//   A live bid, one block at every width: the guest · the clock and its bar ·
+//   A live bid, one block at every width: the guest, and under their name
+//   who they are to this place (MESITA-7776: @instagram · Visits here ·
+//   Spent here, only for those who can accept) · the clock and its bar ·
 //   "Small Bid · +50% bonus" · Guest pays · You receive now (green) · You
 //   owe (red) · Bid limit after this · Not now and Accept.
 //   Foot: the credit room and the bids left of each size.
@@ -36,7 +38,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { ACCEPT_BUTTON, AcceptDialog, type AcceptState } from "./AcceptDialog";
 import { BidTicket } from "./BidTicket";
-import { BidGuest, GREEN, RED } from "./parts";
+import { BidGuest, BidWho, GREEN, RED } from "./parts";
 
 /** A second-by-second clock for the countdowns. */
 function useNow(): number {
@@ -202,13 +204,17 @@ export function LiveBids({
   const cur = polled.data?.currency ?? full.currency ?? live[0]?.currency ?? full.history[0]?.currency ?? "mxn";
 
   const guest = (b: PlaceBid) => (
-    <button type="button" onClick={() => open(b.id)} className={cn("-m-1 max-w-full min-w-0 rounded-lg p-1 text-left", FOCUS_RING_CLASS)}>
-      <BidGuest
-        bid={b}
-        size={48}
-        sub={<span className="text-ds-bid-credits-ink text-ds-footnote font-semibold">{t("bids.sizeBonus", { size: t(sizeKey(b.size)), pct: pctLabel(b.bonus_bps) })}</span>}
-      />
-    </button>
+    <div className="flex max-w-full min-w-0 flex-col items-start gap-3">
+      <button type="button" onClick={() => open(b.id)} className={cn("-m-1 max-w-full min-w-0 rounded-lg p-1 text-left", FOCUS_RING_CLASS)}>
+        <BidGuest
+          bid={b}
+          size={48}
+          sub={<span className="text-ds-bid-credits-ink text-ds-footnote font-semibold">{t("bids.sizeBonus", { size: t(sizeKey(b.size)), pct: pctLabel(b.bonus_bps) })}</span>}
+        />
+      </button>
+      {/* MESITA-7776: who is bidding, for those who can accept. */}
+      <BidWho bid={b} />
+    </div>
   );
   const clock = (b: PlaceBid) => {
     const s = left(b);
