@@ -45,7 +45,7 @@ When a guest pays part of a bill with credit, only the card part carries the 5%:
 
 ### Flow 3: a MX$2,000 accepted bid
 
-A guest offers MX$2,000 (a Big Bid, at a fixed +60% bonus) for credit to several restaurants Mesita brought them to; the first to accept is paid ([Bids](../bids/README.md)).
+A guest offers MX$2,000 (a Big Bid, at a fixed +40% bonus) for credit to several restaurants Mesita brought them to; the first to accept is paid ([Bids](../bids/README.md)).
 
 | Line | Amount |
 | --- | --- |
@@ -53,7 +53,7 @@ A guest offers MX$2,000 (a Big Bid, at a fixed +60% bonus) for credit to several
 | Mesita's fee (5% of the price) | MX$100 |
 | The restaurant receives at once | MX$1,900 |
 | Stripe's card fee, paid by Mesita | about MX$90 |
-| The guest's credit at the restaurant | MX$2,000 now + MX$1,200 bonus 3 hours later = MX$3,200 |
+| The guest's credit at the restaurant | MX$2,000 now + MX$800 bonus 3 hours later = MX$2,800 |
 
 ### Flow 4: what Mesita sells directly
 

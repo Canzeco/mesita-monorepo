@@ -14,7 +14,7 @@ The Business bid pages, web and phone, show the place what it will really get an
 - **Fee off (today):** `fee_cents` 0, `place_cents` the whole price. The Accept window: "The guest pays MX$2,000. You receive MX$2,000 now: Mesita takes no fee on it. Stripe's card fee is yours." The figure reads "no Mesita fee".
 - **A bid the place won** reads its own charge, whatever the switch says now: the stored `application_fee_cents` when the purchase row is marked `fee_collected = application_fee`, else none. The four numbers' "You received" sums the same way.
 
-The apps choose the sentence by `fee_cents` (above 0, the 5% line; 0, the no-fee line). Then the owe line: "You owe MX$3,200 in food, products or services: MX$2,000 now and the MX$1,200 bonus in 3 hours. This cannot be undone."
+The apps choose the sentence by `fee_cents` (above 0, the 5% line; 0, the no-fee line). Then the owe line: "You owe MX$2,800 in food, products or services: MX$2,000 now and the MX$800 bonus in 3 hours. This cannot be undone."
 
 ## The switch
 

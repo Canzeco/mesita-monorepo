@@ -15,7 +15,7 @@ A reservation moves no money, and a [refund](refund.md) starts with a place, not
 | Who starts | The guest buys | The guest sends to 2–20 places | The guest shows a QR, the waiter scans it | The guest sends a link |
 | Who confirms | The bank | An owner's or editor's Accept, then the bank | The guest's Pay, the waiter's Receive | A friend takes it |
 | When money moves | At Buy | At Accept, never at Send | At Pay (credit, cash or card) | Never: only credit moves |
-| Bonus | Fixed by Mesita's package | Fixed by the bid's size: +50% Small, +60% Big | None | None |
+| Bonus | Fixed by Mesita's package | Fixed by the bid's size: +30% Small, +40% Big | None | None |
 | Wait | Bonus 3 hours | Bonus 3 hours | None | None; the friend's credit lands at once |
 | Clock | The pay window | 10 minutes to be accepted | 10 minutes | None; a link never expires |
 | Mesita's fee | 5% of the price | 5% of the price | 5% of the card part; none on credit or cash | None |

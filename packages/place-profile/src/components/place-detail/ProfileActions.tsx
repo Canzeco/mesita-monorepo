@@ -35,7 +35,7 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 //   [ Like ] [ Maps ] [ Contact ] [ Share ] [ Claim ]    dark grey, glyph over label
 //   [            Credits            MX$120 ]              pinned, only with credit here
 //   [ Reserve ]                                          pinned, solid buttons
-//   [ +20% Buy Bonus ]                                  or [ +50% Bid Bonus ], blue
+//   [ +20% Buy Bonus ]                                  or [ +30% Bid Bonus ], blue
 //
 // Claim is the fifth tile, always drawn and always that word, claimed or not
 // (Pato, 2026-12-17, MESITA-7221; it said Upgrade since MESITA-7101). It opens
@@ -48,7 +48,7 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 // `actions.takesBids`, its bids read's answer). With neither there is no row. Bid has no button of its own (Pato,
 // 2026-12-23, MESITA-7775): it is the third choice on the page Buy Bonus
 // opens, after Small and Big. Where the place sells no voucher and takes
-// bids the one button is the bid's, "+50% Bid Bonus" in the bid's blue, and
+// bids the one button is the bid's, "+30% Bid Bonus" in the bid's blue, and
 // opens the same page. Nothing moves:
 // the rotating Offers tile and its "Off" pill are gone (MESITA-6546, 6568).
 //
