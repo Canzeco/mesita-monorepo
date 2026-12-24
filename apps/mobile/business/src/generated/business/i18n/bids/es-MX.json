@@ -96,6 +96,12 @@
     "size": "Size",
     "yourAnswer": "Your answer",
     "bid": "Bid",
-    "placesSent": "Places sent to"
+    "placesSent": "Places sent to",
+    "visitsHere": "Visits here",
+    "spentHere": "Spent here",
+    "instagram": "Instagram",
+    "whoPrivate": "Private",
+    "whoNone": "None",
+    "whoUnavailable": "Not available"
   }
 }

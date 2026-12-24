@@ -31,6 +31,16 @@
 //   timeline: [{ key: sent | accepted | bonus | ended, at }],
 //   account: { id, number, stripe_account_id } | null (the Commerce account it was sent on),
 //   guest: { private: true, label } | { private: false, name, avatar_url } }
+// Who is bidding (MESITA-7776): on a live bid, for a caller who can accept and
+// a guest with Show my profile on, guest also carries
+//   facts_private (true: the guest's privacy is Private, SQL's
+//     consumer_social_level, and the three below are null and were not read),
+//   instagram (the username, only when Social would show it: SQL's
+//     place_shown_handle; never a follower count), visits and spent_cents
+//     (the bills they paid AT THIS PLACE and their total net of refunds, as
+//     Activity › Customers counts them, in one read for every guest; null
+//     when that read failed).
+// A viewer's answer is the one above. Never the guest's age, sex, phone or email.
 // Refusals: 400 invalid · 401 · 403 google_only · 404 not_found | not_available
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
