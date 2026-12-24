@@ -18,6 +18,7 @@ All three are rows of `wallet_purchases`, told apart by the `voucher` column. On
 
 - **Mesita Capital purchase** (`special_advances`): one payment Mesita made to a place, outside Mesita, and the credit the place sells for it.
 - **Paid** (`paid_cents`): what Mesita paid the place.
+- **Payee** (`payee_stripe_account_id`, `payee_owner_id`): who was paid. One per advance ([The payee](#the-payee)).
 - **Face** (`face_cents`): the credit the place may sell out of that advance, price plus bonus.
 - **Sold** (`sold_cents`): the credit sold so far. A purchase still waiting for its payment holds its credit here too, so two guests never buy the same credit.
 - **Mesita Capital**: the most face a place may have open, its live `special` lines ([Balance limit](../credit-lines/README.md#two-capacities)).
@@ -57,6 +58,19 @@ Mesita pays a place MX$10,000 for a face of MX$20,000.
 - Mesita's share is 75 × MX$180 = **MX$13,500**.
 - Your share is 75 × MX$20 = **MX$1,500**, on top of the MX$10,000 already paid.
 
+## The payee
+
+Every advance names one payee, and it is always the same kind: **the place's own Stripe account** (MESITA-7767). It is the current account of `place_payment_accounts` in the advance's Stripe mode, confirmed by the place's owner, at the moment staff record the advance. The advance stores that account (`payee_stripe_account_id`) and the owner who held it then (`payee_owner_id`). Neither ever changes.
+
+- **Required.** Both columns are `not null`. An advance with no payee cannot be written, by any path.
+- **Never invented.** The admin sends the account the list showed; `special_advance_record` refuses one that is not the place's own (`payee_mismatch`). A trigger, `internal.special_advances_payee`, checks every insert again and stamps the owner, so a direct write is held to the same rule. An archived or pending account (`place_payment_accounts_other`), another place's account, an account of the other Stripe mode and a mock account are all refused.
+- **No account, no advance.** A place with no Stripe account in that mode is `no_payee_account`. A place with no owner, or one that changed hands and whose new owner has not yet [kept or replaced the account](../stripe-connect/connect-stripe.md), is `payee_not_confirmed`.
+- **No backfill.** The migration that added the columns (`20270211220100`) refuses to run while `special_advances` holds any row, test mode included. There were none.
+
+The payee says **who** was paid: the business that holds that Stripe account. It does not say how. Recording an advance moves no money; the payment is still made by bank, outside Mesita, and named by its reference.
+
+Who may read an advance's amounts follows from it ([What the place sees](#what-the-place-sees)).
+
 ## The sale
 
 `consumer-voucher-buy` sells a Special voucher through the same door as any voucher, with these differences:
@@ -86,11 +100,15 @@ Neither switch affects the other kind (`collectSwitchFor`). A Special purchase p
 
 ## What the place sees
 
-**Activity › Funding** (`business-place-advances-list`, MESITA-7762; owner and staff, while `special_vouchers` is on) lists every advance: when it was recorded, what Mesita paid, credit sold out of the face, and its state. It is apart from Payouts: Mesita pays the place's bank, never its Stripe account. A new owner reads "Former owner", not the amount, on one recorded before they signed. The bank reference and a closing reason stay with staff.
+**Activity › Funding** (`business-place-advances-list`, MESITA-7762; owner and staff, while `special_vouchers` is on) lists every advance: when it was recorded, what Mesita paid, credit sold out of the face, and its state. It is apart from Payouts: the payment was made by bank, not through the place's Stripe balance.
+
+The amounts of an advance are shown only to its payee: the place's owner now, when that is the stored `payee_owner_id` (`placeAdvances` in `_shared/business/advances-list.ts`). The date staff recorded it decides nothing, so a payment recorded after a place changed hands, and paid to the former owner, is still the former owner's. Anyone else reads the row with **no amount at all**: "Former owner" for what was paid, and "—" for the credit, because `paid_cents`, `face_cents` and `sold_cents` are all answered `null`. The face is hidden too because it is twice what was paid unless staff said otherwise, and the credit sold reaches the face when the advance sells out. Staff who open the page read what the owner reads. The bank reference, the payee's Stripe account and a closing reason stay with staff.
+
+The Mesita Capital figure on Payments (`business-payments-get`) is not per advance: it is how much of the place's limit is in use, which the owner now needs to run the place.
 
 ## An advance's states
 
-`selling` → `sold_out` when not even one `special_small` fits → `selling` again on a give-back. Staff can make it `paused` (sells nothing, still takes give-backs) and resume it, or `closed`, which is final: it sells nothing, takes no give-back, and the face left is no longer sold. Ending the Commerce account closes its advances first. What was paid, the face, the currency and the reference never change.
+`selling` → `sold_out` when not even one `special_small` fits → `selling` again on a give-back. Staff can make it `paused` (sells nothing, still takes give-backs) and resume it, or `closed`, which is final: it sells nothing, takes no give-back, and the face left is no longer sold. Ending the Commerce account closes its advances first. What was paid, who was paid, the face, the currency and the reference never change.
 
 ## What is shown, and to whom
 
@@ -114,8 +132,8 @@ Four Edge Functions, super-admins only. Each answers 409 `special_off` while the
 
 | Door | What it does |
 | --- | --- |
-| `admin-special-advances-list` | One place's advances, or every place's: each advance with its purchases, and each place's Mesita Capital, what uses it, and what is owed either way |
-| `admin-special-advance-record` | Stores an advance Mesita paid: `paid_cents`, `face_cents` (left out: twice what was paid), `paid_reference`. Refused without a live `special` line, when the face does not fit in the Mesita Capital left (`special_limit_exceeded`), and when the same reference was already recorded for the place (`duplicate_reference`) |
+| `admin-special-advances-list` | One place's advances, or every place's: each advance with its payee and its purchases, and each place's Mesita Capital, what uses it, what is owed either way, and who a new advance would be paid to (`payee_stripe_account_id`, or `payee_stop`) |
+| `admin-special-advance-record` | Stores an advance Mesita paid: `paid_cents`, `face_cents` (left out: twice what was paid), `paid_reference` and `payee_stripe_account_id`, [the payee](#the-payee). Refused with no payee (`payee_required`), a payee that is not the place's own Stripe account (`payee_mismatch`, `no_payee_account`, `payee_not_confirmed`), without a live `special` line, when the face does not fit in the Mesita Capital left (`special_limit_exceeded`), and when the same reference was already recorded for the place (`duplicate_reference`) |
 | `admin-special-advance-status` | Pauses, resumes or closes one advance. Closing needs a reason |
 | `admin-special-share-settle` | Stores that Mesita paid a place back the share it was owed on one purchase: `purchase_id`, `reference` and `expected_cents`, the amount the admin confirmed. Refused, with nothing written, when that is no longer what is owed (`amount_changed`) |
 
@@ -129,7 +147,7 @@ The switches are migrations; the rest is in Admin › Approvals.
 
 1. The place has a live `special` line: its Mesita Capital ([Approvals](../credit-lines/staff-decision.md)).
 2. A migration turns the flag on: `feature_flags || '{"special_vouchers": true}'` ([Feature flags](../operations/feature-flags.md)).
-3. With the flag on, staff record the advance in Admin › Approvals (`admin-special-advance-record`).
+3. With the flag on, staff record the advance in Admin › Approvals (`admin-special-advance-record`). The place needs its own Stripe account in that mode, confirmed by its owner: it is the payee.
 4. A migration turns the share switch on: `money_config || '{"collect_special_share": true}'`. From here Special is listed and sold.
 5. A client sends `special: true`: the guest's phone app and both Business apps do.
 
@@ -141,4 +159,4 @@ Every place's connected account is created with one controller setting, `CONNECT
 
 For Special this matters more than for Standard: Mesita has already paid the advance, so a refunded sale costs Mesita its share while the advance stays paid. So the share owed back is tracked per purchase and a person reviews it.
 
-Tested by `_shared/wallet/special.test.ts` (Deno) and the pgTAP files of MESITA-7718.
+Tested by `_shared/wallet/special.test.ts` and `_shared/business/advances-list.test.ts` (Deno) and the pgTAP files of MESITA-7718; the payee by `special_advances.test.sql`.
