@@ -7,7 +7,7 @@ import { INPUT_BASE, PhoneField } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
-import { ERROR_KEY, PRIMARY, QUIET_LINK, type ManualFields } from "./claim-ui";
+import { claimErrorWords, PRIMARY, QUIET_LINK, type ManualFields } from "./claim-ui";
 
 export function ManualStep({
   placeId,
@@ -46,7 +46,7 @@ export function ManualStep({
     const r = await attempt(requestVerification({ placeId, name, role, contact, note, flowId }));
     setBusy(false);
     if (!r.ok) {
-      setError(r.code && ERROR_KEY[r.code] ? t(ERROR_KEY[r.code]) : r.error);
+      setError(claimErrorWords(t, r.code, r.error));
       return;
     }
     onSent(r.data);

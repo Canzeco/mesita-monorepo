@@ -7,12 +7,11 @@ import { FormScroll } from "@/components/form-scroll";
 import { SaveBar } from "@/components/save-bar";
 import { Skeleton } from "@/components/skeleton";
 import { useSession } from "@/features/auth";
-import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import { REWARDS_VIEWS, rewardsHref, TAB_META, type RewardsView } from "../access/menu";
 import { useBusinessIdentity, useFramePlace } from "../access/queries";
-import { useBusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { getRewards, rewardsError } from "../rewards/api";
 import { CardView, useRewardsForm } from "../rewards/card-view";
@@ -37,8 +36,7 @@ export function RewardsScreen({ placeId, view }: { placeId: string; view: Reward
   const client = useQueryClient();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   const queryKey = ["business", "rewards", guestId, placeId];
   const read = useQuery({ queryKey, queryFn: ({ signal }) => getRewards(placeId, signal) });
   const frame = useFramePlace(placeId);

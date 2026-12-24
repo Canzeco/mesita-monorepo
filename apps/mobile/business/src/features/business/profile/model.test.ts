@@ -4,7 +4,7 @@ import { buildPatch, placeToForm } from "./model";
 // Unwanted writes (MVP test rule): the save sends only what the owner changed,
 // so a field nobody touched stays Enrich's.
 
-const limits = { placeNameMax: 80, descriptionMax: 500, tagsPerPlaceMax: 20, familiesPerPlaceMax: 7, photosMax: 10 };
+const limits = { descriptionMax: 500, tagsPerPlaceMax: 20, familiesPerPlaceMax: 7, photosMax: 10 };
 const place = {
   id: "p1",
   name: "Casa",

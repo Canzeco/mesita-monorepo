@@ -5,13 +5,13 @@ import { PageHeader } from "@/components/shell/Page";
 import { PlainCard, ROW_ACTION_CLASS } from "@/components/place-manage/SettingsRows";
 import { getJoinInvite } from "@/lib/api/team";
 import { getIdentityCached } from "@/lib/identity";
+import { uuidParam } from "@/lib/monitor";
 import { PLACES, placeHomeHref } from "@/lib/routes";
 import { ROLE_LABEL } from "@/lib/roles";
 import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const metadata = { get title() { return word("claim.label.joinATeam"); } };
 
 // The link in a team invite email (MESITA-6944): business.mesita.ai/join/<id>.
@@ -26,7 +26,7 @@ export default async function JoinPage({ params }: { params: Promise<{ id: strin
   const t = await getServerT();
   // Takes this person's open invites (place_invite_accept) before we ask.
   await getIdentityCached();
-  const r = UUID.test(id) ? await getJoinInvite(id) : null;
+  const r = uuidParam(id) ? await getJoinInvite(id) : null;
   if (r?.ok && r.data.state === "joined") redirect(placeHomeHref(r.data.place_id));
 
   const place = r?.ok ? (r.data.place_name ?? t("places.unnamed")) : null;

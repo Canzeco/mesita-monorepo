@@ -14,9 +14,8 @@ import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
 import { FreeRow, PlainCard } from "../components/settings-card";
+import { uuidParam } from "../monitor/model";
 import { getJoinInvite } from "../places/api";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** JOIN (web-business join/[id]/page.tsx, MESITA-6944; phone MESITA-7584):
  *  a team invite's link. The identity read takes this person's open invites
@@ -29,7 +28,7 @@ export function JoinScreen({ inviteId }: { inviteId: string }) {
   const { guestId } = useSession();
   const identity = useBusinessIdentity();
   const t = useBusinessT(identity.data?.flags.business_language === true);
-  const valid = UUID.test(inviteId ?? "");
+  const valid = uuidParam(inviteId) !== null;
   // Asked only after the identity read, which takes the invite.
   const invite = useQuery({
     queryKey: ["business", "invite", guestId, inviteId],

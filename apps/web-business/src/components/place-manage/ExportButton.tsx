@@ -5,7 +5,8 @@
 // a BOM, so accents survive). It reads every page with the same filters the
 // screen shows, up to 5,000 rows, through the same EFs, which refuse a role the page
 // refuses.
-// MESITA-6026: every file starts Guest name · Customer no., every date is
+// MESITA-6026: every guest list starts Guest name · Customer no. (Payouts has
+// no guest, so neither), every date is
 // ISO-8601 in the place's time with its offset, and the server is asked for
 // no analytics (`no_analytics`), which an export would throw away.
 import type { MonitorPeriod } from "@/lib/monitor-period";
@@ -33,9 +34,10 @@ import { useCapabilities } from "@/lib/place-tab";
 import { customerColumns, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
 import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
+import { DEFAULT_PLACE_TZ } from "@mesita/place-profile/lib/place-time";
 
 const MAX = 5000;
-/** Every export's first two columns, in this order (MESITA-6026). */
+/** A guest list's first two columns, in this order (MESITA-6026). */
 const who = () => [word("monitor.label.guestName"), word("monitor.label.customerNo")];
 /** How long the file's blob URL outlives the click: the download must start
  *  first (MESITA-6026). */
@@ -162,7 +164,7 @@ export function ExportButton({
   kind,
   filter = {},
   name,
-  timezone = "America/Mexico_City",
+  timezone = DEFAULT_PLACE_TZ,
 }: {
   placeId: string;
   kind: ExportKind;

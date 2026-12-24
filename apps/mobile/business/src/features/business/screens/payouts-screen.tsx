@@ -13,11 +13,11 @@ import { Skeleton } from "@/components/skeleton";
 import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
-import { useLocale } from "@/lib/i18n/useT";
+import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
 import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
 import { useBusinessIdentity } from "../access/queries";
-import { useBusinessT, type BusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { headStyles } from "../components/head-button";
 import { getPayouts, listMonitor, openPaymentDashboard, paymentsState, type Payout } from "../monitor/api";
 import { day, knownTotal, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
@@ -26,7 +26,7 @@ import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 import { accountLines, accountRowLine } from "../monitor/row-account";
 import { ExportButton } from "../monitor/export-button";
 
-/** A payout has no guest: Export reads every payout. */
+/** A payout has no guest: the door and Export read every row. */
 const NO_FILTER = { id: null, customer: null };
 
 /** Payouts are not tickets: the word is payoutStatus's, only the box is coloured. */
@@ -53,9 +53,8 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
-  const door = useQuery({ queryKey: ["business", "monitor", "payments", guestId, placeId, null, null, "door"], queryFn: () => listMonitor(placeId, "payments", { id: null, customer: null }) });
+  const lng = useBusinessLng(languageOn);
+  const door = useQuery({ queryKey: ["business", "monitor", "payments", guestId, placeId, null, null, "door"], queryFn: () => listMonitor(placeId, "payments", NO_FILTER) });
   const stripe = useQuery({ queryKey: ["business", "payments-state", guestId, placeId], queryFn: () => paymentsState(placeId) });
   // MESITA-6754: payouts created in the period; the balance stays now.
   const period = usePeriod();
@@ -81,7 +80,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
   const open = openId ? rows.find((p) => p.id === openId) : undefined;
   // The count is every payout Stripe lists, from the first answer (web Payouts).
   const total = first?.state === "ok" ? knownTotal(first.analytics?.listed, rows.length, Boolean(list.hasNextPage)) : null;
-  const tz = door.data?.timezone ?? "America/Mexico_City";
+  const tz = door.data?.timezone ?? DEFAULT_PLACE_TZ;
   const hasAccount = stripe.data ? stripe.data.hasAccount : false;
   const off = stripe.data ? !stripe.data.takesCards : false;
   const toPayments = () => router.push(monitorHref(placeId, "payments") as Href);

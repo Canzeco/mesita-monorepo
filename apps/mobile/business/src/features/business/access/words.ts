@@ -16,9 +16,14 @@ for (const [language, bundle] of Object.entries(BUSINESS_CATALOGS)) {
 
 export type BusinessT = (key: string, values?: Record<string, unknown>) => string;
 
-export function useBusinessT(languageOn: boolean): BusinessT {
+/** The language the Business side speaks: the phone's while the flag is on, else English. */
+export function useBusinessLng(languageOn: boolean): string {
   const locale = useLocale();
-  const language = languageOn ? locale : "en";
+  return languageOn ? locale : "en";
+}
+
+export function useBusinessT(languageOn: boolean): BusinessT {
+  const language = useBusinessLng(languageOn);
   return useMemo(() => {
     const t = i18n.getFixedT(language, NS);
     return (key: string, values: Record<string, unknown> = {}) => String(t(key, values));

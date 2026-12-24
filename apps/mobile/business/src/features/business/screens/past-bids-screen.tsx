@@ -5,17 +5,15 @@ import { useState } from "react";
 import { GuestAvatar } from "@/components/badges";
 import { StatGrid } from "@/components/stat-grid";
 import { useSession } from "@/features/auth";
-import { moneyLabel } from "@/generated/shared/lib/money";
-import { useLocale } from "@/lib/i18n/useT";
 
 import { placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
-import { useBusinessT, type BusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { answerKey, BID_TIMEZONE, bidBox, bidsKeys, guestName, pctLabel, readPlaceBids, sizeKey, type BidCursor, type PlaceBid } from "../bids/api";
 import { HowBidsWork, LiveBids } from "../bids/live-bids";
 import { csvText, EXPORT_MAX } from "../monitor/export";
 import { ExportFile } from "../monitor/export-button";
-import { count, isoLocal, when } from "../monitor/model";
+import { count, isoLocal, money, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
 import { currentPeriod, usePeriod, type MonitorPeriod } from "../monitor/period";
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
@@ -29,8 +27,6 @@ import { ACCOUNT_CSV, accountRowLine } from "../monitor/row-account";
 // the bonus, what the place owes and what it answered (Not now, or the
 // guest's card declined here; MESITA-7662). Every figure is the server's
 // (business-bid-list).
-
-const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
 
 function describe(b: PlaceBid, t: BusinessT, lng: string, accounts: number | undefined): PhoneRow {
   const box = bidBox(b.status);
@@ -96,8 +92,7 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
   const flags = useBusinessIdentity().data?.flags;
   const languageOn = flags?.business_language === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   const period = usePeriod();
   const read = useQuery({ queryKey: [...bidsKeys.full(guestId, placeId), period], queryFn: ({ signal }) => readPlaceBids(placeId, null, signal, period) });
   const [olderState, setOlder] = useState<Older | null>(null);

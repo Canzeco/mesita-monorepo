@@ -209,7 +209,7 @@ function FamiliesModal({
                     className={
                       `hover:bg-muted/60 flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-ds-subhead transition sm:min-h-0 ${FOCUS_RING_CLASS} ` +
                       (isOn ? "bg-muted/40" : "") +
-                      (!isOn && atLimit ? " cursor-not-allowed opacity-40" : "")
+                      (!isOn && atLimit ? " cursor-not-allowed opacity-ds-disabled" : "")
                     }
                   >
                     <span

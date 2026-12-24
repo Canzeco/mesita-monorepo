@@ -297,7 +297,6 @@ export type PlaceTagFacet = {
 };
 
 export type PlaceFieldLimits = {
-  placeNameMax: number;
   descriptionMax: number;
   tagsPerPlaceMax: number;
   /** Mesita families per place (MESITA-2893); the trigger refuses an eighth. */
@@ -329,7 +328,6 @@ export type ProfileRead = {
 };
 
 const DEFAULT_PLACE_FIELD_LIMITS: PlaceFieldLimits = {
-  placeNameMax: 80,
   descriptionMax: 2000,
   tagsPerPlaceMax: 20,
   familiesPerPlaceMax: 7,
@@ -340,7 +338,6 @@ function readPlaceFieldLimits(
   fieldLimits?: Record<string, { max: number }>,
 ): PlaceFieldLimits {
   return {
-    placeNameMax: fieldLimits?.placeName?.max ?? DEFAULT_PLACE_FIELD_LIMITS.placeNameMax,
     descriptionMax:
       fieldLimits?.description?.max ?? DEFAULT_PLACE_FIELD_LIMITS.descriptionMax,
     tagsPerPlaceMax:

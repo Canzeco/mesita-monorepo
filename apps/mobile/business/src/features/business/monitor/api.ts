@@ -51,7 +51,7 @@ const customersPage = z.object({
   next: customerCursor,
   analytics: customersAnalytics.nullish().catch(null),
 });
-export type CustomersPage = z.infer<typeof customersPage>;
+type CustomersPage = z.infer<typeof customersPage>;
 
 /** business-place-customers-list: guests with money rows here, what the place owes each. */
 export async function listCustomers(
@@ -131,7 +131,7 @@ const monitorPage = z.object({
   refund_note: lineNote,
   invoice_note: lineNote,
 });
-export type MonitorPageData = z.infer<typeof monitorPage> & { rows: MonitorRow[] };
+type MonitorPageData = z.infer<typeof monitorPage> & { rows: MonitorRow[] };
 
 /** The Visits page's nine figures (web MonitorAnalytics, kind visits). */
 export const visitsAnalytics = z.object({
@@ -192,6 +192,7 @@ export const vouchersAnalytics = z.object({
 });
 
 const currencyTotal = z.object({ currency: z.string(), cents: z.number() });
+const totals = z.array(currencyTotal).catch([]);
 /** The Gifts page's nine figures; the values one line per currency. */
 export const giftsAnalytics = z.object({
   gifts: z.number(),
@@ -201,8 +202,8 @@ export const giftsAnalytics = z.object({
   senders: z.number(),
   friends: z.number(),
   gifts30d: z.number(),
-  claimed_value: z.array(currencyTotal).catch([]),
-  waiting_value: z.array(currencyTotal).catch([]),
+  claimed_value: totals,
+  waiting_value: totals,
 });
 
 const OFFERED_VOUCHER_KEYS = ["voucher_200", "voucher_5000"] as const;
@@ -215,7 +216,7 @@ const placePayments = z.object({
   vouchers_on_sale: z.boolean().nullish().catch(null),
 });
 
-export type PaymentsState = { hasAccount: boolean; takesCards: boolean; vouchersLive: boolean };
+type PaymentsState = { hasAccount: boolean; takesCards: boolean; vouchersLive: boolean };
 
 /** What Monitor needs from business-payments-get (web offers-state): an
  *  account at all, one that takes cards in the server's mode, and whether
@@ -278,7 +279,7 @@ const viewEvent = z.object({
 });
 export type ViewEvent = z.infer<typeof viewEvent>;
 const viewsLog = z.object({ events: z.array(viewEvent).catch([]), next: z.string().nullish().catch(null) });
-export type ViewsLog = z.infer<typeof viewsLog>;
+type ViewsLog = z.infer<typeof viewsLog>;
 
 /** The two pages over the log (MESITA-7262): Views is opens and shares. */
 export type ViewsList = "views" | "likes";
@@ -304,7 +305,6 @@ const payout = z.object({
   account: rowAccount,
 });
 export type Payout = z.infer<typeof payout>;
-const totals = z.array(currencyTotal).catch([]);
 const payoutsAnalytics = z.object({
   available: totals,
   pending: totals,
@@ -330,7 +330,7 @@ const payoutsAnswer = z.discriminatedUnion("state", [
   z.object({ state: z.literal("no_account") }),
   z.object({ state: z.literal("stripe_error") }),
 ]);
-export type PayoutsAnswer = z.infer<typeof payoutsAnswer>;
+type PayoutsAnswer = z.infer<typeof payoutsAnswer>;
 
 /** business-place-payouts-get: payouts to the place's bank, live from Stripe, 10 a page. */
 export async function getPayouts(placeId: string, before?: string | null, period?: MonitorPeriod | null): Promise<PayoutsAnswer> {
@@ -348,7 +348,6 @@ const placeAdvance = z.object({
   currency: z.string(),
   status: z.string(),
 });
-export type PlaceAdvance = z.infer<typeof placeAdvance>;
 const advancesAnswer = z.object({ advances: z.array(placeAdvance), timezone: z.string().nullish() });
 
 /** business-place-advances-list: what Mesita paid the place ahead for its
@@ -384,7 +383,7 @@ const bookingsPage = z.object({
   total: z.number().nullish().catch(null).transform((v) => v ?? null),
   timezone: z.string().catch("America/Mexico_City"),
 });
-export type BookingsPage = z.infer<typeof bookingsPage>;
+type BookingsPage = z.infer<typeof bookingsPage>;
 
 /** business-place-reservations-list (web lib/api/bookings.ts, MESITA-7413):
  *  the tables guests booked here through Mesita, newest ask first, 50 a page. */

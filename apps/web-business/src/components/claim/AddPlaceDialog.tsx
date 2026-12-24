@@ -11,10 +11,10 @@
 // guest/create/CreateDialog.tsx, MESITA-7463), in the same classes and
 // tokens; the two apps cannot share a component, so change both together.
 // The photo fills the top with the name over a dark fade, then the price
-// (always US$, MESITA-7534), four lines with pink checks, the black button
-// with the price, the Stripe line. No stars (MESITA-7463), and the pitch
+// (always US$, MESITA-7534), five lines with pink checks (four while
+// reservations are off), the black button with the price, the Stripe line. No stars (MESITA-7463), and the pitch
 // names no network (MESITA-5265); the photo's author credit stays. Only the
-// wiring is Business's: the fourth line and what follows the payment, the
+// wiring is Business's: the last line and what follows the payment, the
 // place in Your places and its claim (ClaimSearch).
 // While Add runs the button gives way to a status row: the create steps
 // (free add), "Opening the payment…" (paid) or "Building the profile…"

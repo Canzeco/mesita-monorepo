@@ -64,7 +64,7 @@ export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow):
   const a: ModalAction[] = [];
   if (row.customer) {
     a.push({ key: "customer", href: customerHref(placeId, row.customer), label: word("monitor.label.customerCard"), icon: UserCircleIcon });
-    a.push({ key: "theirs", href: customerListHref(placeId, KIND_PAGE[kind], row.customer), label: word("monitor.label.allTheir", { many: NOUN[kind].many }) });
+    a.push({ key: "theirs", href: customerListHref(placeId, KIND_PAGE[kind], row.customer), label: word("monitor.label.allTheir", { many: NOUN[kind] }) });
   }
   const byKind = new Map<LinkKind, MonitorLink[]>();
   // A credit movement has no list, so its links have nowhere to land;

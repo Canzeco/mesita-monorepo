@@ -12,6 +12,7 @@ import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportBu
 import { placeTabHref } from "@/lib/routes";
 import { word } from "@/i18n/word";
 import { requireTab } from "@/lib/identity";
+import { DEFAULT_PLACE_TZ } from "@mesita/place-profile/lib/place-time";
 
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("common.label.views"); } };
@@ -38,7 +39,7 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
   const period = await pagePeriod(sp);
   const [views, log, { language }] = await Promise.all([getPlaceViews(id, period), listPlaceViewsLog(id, list, undefined, customer, period), getConsoleLanguage()]);
   if (!log.ok) return <MonitorError code={log.code} error={log.error} retryHref={monitorPageHref(id, "views", { customer })} />;
-  const timezone = views.ok ? views.data.timezone : "America/Mexico_City";
+  const timezone = views.ok ? views.data.timezone : DEFAULT_PLACE_TZ;
   const base = placeTabHref(id, "views");
   return (
     <div className="flex flex-col gap-4 sm:gap-6">

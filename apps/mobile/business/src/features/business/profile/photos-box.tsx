@@ -14,6 +14,7 @@ import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { FreeRow, PlainCard } from "../components/settings-card";
 import { uploadPlacePhoto, type ProfilePlace } from "./api";
+import { hostIs } from "./model";
 import { readPhotoAnalysis } from "./photo-analysis";
 import { pickPhotos, shrinkPhoto } from "./photo-pick";
 
@@ -28,11 +29,11 @@ const GOOGLE_PHOTO_HOSTS = ["googleusercontent.com", "ggpht.com", "googleapis.co
 function onHost(url: string, domains: readonly string[]): boolean {
   let host: string;
   try {
-    host = new URL(url).hostname.toLowerCase();
+    host = new URL(url).hostname;
   } catch {
     return false;
   }
-  return domains.some((d) => host === d || host.endsWith(`.${d}`));
+  return hostIs(host, domains);
 }
 
 /** Where a photo came from, in words; what nothing proves says so. */
@@ -331,10 +332,10 @@ function PhotoViewer({
                   </View>
                 ))}
               </ScrollView>
-              <Pressable accessibilityRole="button" accessibilityLabel={t("profile.label.previousPhoto")} disabled={at === 0} onPress={() => go(at - 1)} style={[styles.arrow, styles.arrowLeft, at === 0 && styles.faint]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("profile.label.previousPhoto")} disabled={at === 0} onPress={() => go(at - 1)} style={[styles.arrow, styles.arrowLeft, at === 0 && styles.off]}>
                 <Icon name="arrow-left" size={20} color={colors.onPhoto} />
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={t("profile.label.nextPhoto")} disabled={at === count - 1} onPress={() => go(at + 1)} style={[styles.arrow, styles.arrowRight, at === count - 1 && styles.faint]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("profile.label.nextPhoto")} disabled={at === count - 1} onPress={() => go(at + 1)} style={[styles.arrow, styles.arrowRight, at === count - 1 && styles.off]}>
                 <Icon name="arrow-right" size={20} color={colors.onPhoto} />
               </Pressable>
             </View>
@@ -346,7 +347,7 @@ function PhotoViewer({
                   accessibilityLabel={t("profile.label.photoOf", { number: k + 1, total: count })}
                   accessibilityState={{ selected: k === at }}
                   onPress={() => go(k)}
-                  style={[styles.thumb, k === at ? styles.thumbOn : styles.faint]}
+                  style={[styles.thumb, k === at ? styles.thumbOn : styles.off]}
                 >
                   <Image source={{ uri: photoUrl(src, "card") }} style={styles.fill} contentFit="cover" />
                 </Pressable>
@@ -450,7 +451,6 @@ const styles = StyleSheet.create({
   arrow: { position: "absolute", top: "50%", marginTop: -22, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.counterScrim },
   arrowLeft: { left: space.md },
   arrowRight: { right: space.md },
-  faint: { opacity: disabledOpacity },
   thumbs: { gap: 10, paddingHorizontal: space.lg, paddingTop: space.md },
   thumb: { width: 56, height: 56, borderRadius: radius.lg, overflow: "hidden" },
   thumbOn: { borderWidth: 2, borderColor: colors.onPhoto },

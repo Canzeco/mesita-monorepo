@@ -1,5 +1,7 @@
 import { moneyLabel } from "@/generated/shared/lib/money";
 
+import type { CreditDecision } from "../access/api";
+import type { BusinessT } from "../access/words";
 import { readCreditLineCatalog, readCreditLines, type CreditLineCatalog, type CreditLineView } from "./credit";
 import type { SwitchRow } from "./switches-list";
 
@@ -10,18 +12,16 @@ import type { SwitchRow } from "./switches-list";
 // no screen draws anything Special. Display only: every amount, share and
 // count is the server's. Nothing here adds, divides or applies a rate.
 
-type T = (key: string, values?: Record<string, unknown>) => string;
-
-export type SpecialVoucherKey = "special_small" | "special_big";
+type SpecialVoucherKey = "special_small" | "special_big";
 /** Whether a Mesita Capital purchase is open at the place, by the best one it has. */
-export type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
+type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
 /** Why nothing Special sells whatever the advances say, the server's reason.
  *  `other` is also any reason this build does not know. */
-export type SpecialStopped = "owner" | "guarantor" | "closing" | "no_capacity" | "stripe" | "mesita" | "vouchers_off" | "other";
+type SpecialStopped = "owner" | "guarantor" | "closing" | "no_capacity" | "stripe" | "mesita" | "vouchers_off" | "other";
 
 /** One Special voucher: how one sale divides, and how many more can sell
  *  (null when the server could not count). */
-export type SpecialOffer = {
+type SpecialOffer = {
   voucher: SpecialVoucherKey;
   price_cents: number;
   bonus_cents: number;
@@ -31,15 +31,13 @@ export type SpecialOffer = {
   left_count: number | null;
 };
 
-export type SpecialDecision = { lineId: string; decision: "approved" | "rejected"; usdCents: number | null; localCents: number; currency: string; note: string | null };
-
 export type SpecialPayments = {
   /** Mesita Capital and what is in use of it; null when unread. */
   capacity: { limit_cents: number; used_cents: number; currency: string } | null;
   lines: CreditLineView[];
   catalog: CreditLineCatalog | null;
   /** Mesita's newest unread decision on a Mesita Capital request. */
-  decision: SpecialDecision | null;
+  decision: CreditDecision | null;
   advance: SpecialAdvanceState;
   stopped: SpecialStopped | null;
   offers: SpecialOffer[];
@@ -81,7 +79,7 @@ function readOffer(v: unknown): SpecialOffer | null {
   };
 }
 
-function readDecision(v: unknown): SpecialDecision | null {
+function readDecision(v: unknown): CreditDecision | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   if (typeof o.line_id !== "string" || (o.decision !== "approved" && o.decision !== "rejected") || typeof o.local_cents !== "number" || typeof o.currency !== "string") return null;
@@ -114,7 +112,7 @@ export function readSpecialPayments(v: unknown): SpecialPayments | null {
 }
 
 /** A Special row's pill on Sell, and the line under its explanation. */
-export function specialRowStatus(advance: SpecialAdvanceState, stopped: SpecialStopped | null, left: number | null): { pill: "left" | "sold_out" | "paused" | "none"; count: number | null; why: string } {
+function specialRowStatus(advance: SpecialAdvanceState, stopped: SpecialStopped | null, left: number | null): { pill: "left" | "sold_out" | "paused" | "none"; count: number | null; why: string } {
   if (advance === "none") return { pill: "none", count: null, why: "offers.specialNoneWhy" };
   if (stopped) return { pill: stopped === "mesita" ? "paused" : "none", count: null, why: STOPPED_WHY[stopped] };
   if (advance === "paused") return { pill: "paused", count: null, why: "offers.specialPausedWhy" };
@@ -126,7 +124,7 @@ export function specialRowStatus(advance: SpecialAdvanceState, stopped: SpecialS
 /** The Special rows of Sell: one per Special voucher the server sent, while
  *  the place has a Mesita Capital purchase or live Mesita Capital. No switch. [] with
  *  the Special gate off. */
-export function specialSwitchRows(special: SpecialPayments | null, currency: string, t: T): SwitchRow[] {
+export function specialSwitchRows(special: SpecialPayments | null, currency: string, t: BusinessT): SwitchRow[] {
   if (!special || (special.advance === "none" && !special.lines.some((l) => l.state === "live"))) return [];
   return special.offers.map((o): SwitchRow => {
     const status = specialRowStatus(special.advance, special.stopped, o.left_count);

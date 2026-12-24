@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { GuestAvatar, StatusBox, VoucherBadge } from "@/components/badges";
+import { StatusBox, VoucherBadge } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { Icon } from "@/components/icon";
 import { SplitBar } from "@/components/split-bar";
@@ -91,7 +91,7 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
         <DetailSheet
           open
           onClose={m.close}
-          face={<GuestAvatar photo={open.customer ? (open.face?.avatar_url ?? null) : null} instagram={open.customer ? (open.face?.instagram ?? false) : false} size={40} />}
+          face={<RowFace face={open.face} customer={open.customer} size={40} />}
           title={open.guest ?? "Deleted guest"}
           badge={<VoucherBadge name={voucherName(open.payload.voucher, voucherKind(open.payload.voucher_kind))} />}
           sub={when(open.at, timezone, lng)}

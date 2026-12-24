@@ -3,7 +3,7 @@
 
 import { statNum } from "./model";
 
-export type BoxState = "no-link" | "never-synced" | "syncing" | "synced" | "error";
+type BoxState = "no-link" | "never-synced" | "synced" | "error";
 export type StoredReview = { quote: string; rating: number | null; date: string | null };
 export type ReviewSort = "newest" | "highest" | "lowest";
 
@@ -40,7 +40,6 @@ export function reviewBoxState(armed: boolean, status: string | undefined): BoxS
 /** The box's line under its title. */
 export function hintFor(state: BoxState, detail: string, error: string | undefined, when: string | null, now = Date.now()): string {
   if (state === "no-link") return "No link configured";
-  if (state === "syncing") return "Syncing";
   if (state === "error") return error?.trim() ? formatSyncError(error) : "Error";
   if (state === "synced") return when ? `Synced ${relative(when, now)} · ${detail}` : `Synced · ${detail}`;
   return `Never synced · ${detail}`;

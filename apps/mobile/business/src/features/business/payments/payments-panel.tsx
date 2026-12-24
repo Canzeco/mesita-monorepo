@@ -26,7 +26,7 @@ import { SpecialBox } from "./special-box";
 import { specialSwitchRows } from "./special";
 import { guarantorSays } from "./guarantor";
 import { GuarantorBox } from "./guarantor-box";
-import { PAYMENT_NAMES, SwitchesList, type SwitchRow } from "./switches-list";
+import { feePct, PAYMENT_NAMES, SwitchesList, type SwitchRow } from "./switches-list";
 import { onboardSteps, placeOnboarded, stepStates, type OnboardingState } from "./onboarding";
 import { SetupSteps } from "./onboarding-view";
 import { confirmAccount, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage } from "./api";
@@ -61,7 +61,6 @@ const STAGE: Record<StripeStage, { label: string; tone: StatusTone }> = {
   confirm: { label: "New owner", tone: "amber" },
   restricted: { label: "Restricted", tone: "red" },
 };
-const pct = (bps: number) => `${bps / 100}%`;
 
 /** What a Stripe button does (web StripeRow's StripeAct, MESITA-7108). */
 type StripeAct = "open" | "setup" | "replace" | "keep";
@@ -141,12 +140,11 @@ export function Panel({
   const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);
   const saleRule = moneyState(settings as MoneySettings, { charges_enabled: account.charges_enabled }, null).vouchers_on_sale;
   const why = anyVoucherOn ? pausedWhy(data, saleRule) : null;
-  const live = data.lineStates.includes("live");
-  const pendingLine = data.lineStates.includes("pending");
+  const live = data.lines.some((l) => l.state === "live");
+  const pendingLine = data.lines.some((l) => l.state === "pending");
   const waiting = pendingLine || !!data.special?.lines.some((l) => l.state === "pending") || data.guarantor?.state === "invited";
   const limit = data.creditLimit;
   const payBill = payBillSwitch(settings);
-  // Mesita Payments (MESITA-6656, web PaymentsPanel's twin): as stored; On needs Stripe.
   const pkg = data.package ?? PACKAGE_SEED;
   // Where the Accounts card sits in the page and its credit rows in the card, for the step links.
   const spots = useRef({ stripe: 0, credit: 0 });
@@ -258,7 +256,7 @@ export function Panel({
           setError(null);
           void attempt(receiveCash(placeId, row.attempt_id, row.cash_cents)).then((r) => {
             setReceiving(null);
-            const next = afterReceive(r.ok ? { ok: true } : r);
+            const next = afterReceive(r);
             if (next.drop) patch((d) => ({ ...d, cashDue: d.cashDue.filter((x) => x.attempt_id !== row.attempt_id) }));
             if (next.refetch) void refetch();
             if (next.error) setError(next.error === "amount_changed" ? t("offers.amountChanged") : next.error);
@@ -331,24 +329,25 @@ export function Panel({
     const bps = cat && cat.price_cents > 0 ? Math.round((cat.bonus_cents * 10000) / cat.price_cents) : pkg[r.field];
     const credit = cat?.credit_cents ?? price + Math.floor((price * bps) / 10000);
     const isOn = settings[r.key] === true;
+    const feeBps = rates?.voucher_bps ?? data.feeBps ?? null;
     return [
       {
         key: r.key,
         kind: "voucher" as const,
         name: r.name,
-        bonus: `+${pct(bps)}`,
+        bonus: `+${feePct(bps)}`,
         // MESITA-6768: Mesita's share is taken at the charge; the server's split.
         explanation:
-          cat?.fee_cents != null && cat.place_cents != null && (rates?.voucher_bps ?? data.feeBps) != null
+          cat?.fee_cents != null && cat.place_cents != null && feeBps != null
             ? t("offers.explainVoucherNet", {
                 pays: moneyLabel(price, currency),
                 net: moneyLabel(cat.place_cents, currency),
-                pct: pct((rates?.voucher_bps ?? data.feeBps) as number),
+                pct: feePct(feeBps),
                 fee: moneyLabel(cat.fee_cents, currency),
                 gets: moneyLabel(credit, currency),
               })
             : t("offers.explainVoucher", { pays: moneyLabel(price, currency), gets: moneyLabel(credit, currency) }),
-        feeBps: rates?.voucher_bps ?? data.feeBps ?? null,
+        feeBps,
         on: isOn,
         // Off is always allowed; On needs both modules.
         locked: pending || (!isOn && !modulesOn),
@@ -559,7 +558,7 @@ export function Panel({
         }}
       >
         <PlainCard title={t("offers.accountsTitle")}>
-          <AccountRow label="Stripe account" status={STAGE[stage] ?? STAGE.onboarding} actions={stripeButton}>
+          <AccountRow label="Stripe account" status={STAGE[stage]} actions={stripeButton}>
             <Text role="small">{ready ? [account.country ? countryName(account.country, lng) : null, stripeLine].filter(Boolean).join(" · ") : stripeLine}</Text>
           </AccountRow>
           <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>

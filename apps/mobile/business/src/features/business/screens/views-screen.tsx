@@ -11,12 +11,12 @@ import { Skeleton } from "@/components/skeleton";
 import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
-import { useLocale } from "@/lib/i18n/useT";
+import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
 import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
 import { useBusinessIdentity, useCapabilities } from "../access/queries";
-import { useBusinessT, type BusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { getPlaceViews, listCustomers, listViewsLog, type PlaceViews, type ViewEvent, type ViewsList } from "../monitor/api";
 import { count, customerHref, customerListHref, customerParam, knownTotal, monitorHref, money, when } from "../monitor/model";
 import { ExportButton } from "../monitor/export-button";
@@ -26,10 +26,16 @@ import { guestLine, PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 /** One decimal, no trailing ".0": 1.2, 15, 1.5. */
 const oneDecimal = (n: number) => String(Math.round(n * 10) / 10).replace(/\.0$/, "");
 
+/** A count, or a dash with none. */
+const n = (v: number | null | undefined) => (v === null || v === undefined ? "—" : count(v));
+
+/** "1.2K", "15", "1.5M": the follower count without its word, for a line. */
+const followersShort = (n: number) => (n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`);
+
 /** "1.2K followers", "1.5M followers"; null with none. */
 function followersLine(n: number, t: BusinessT): string | null {
   if (n <= 0) return null;
-  const text = n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`;
+  const text = followersShort(n);
   return t("views.followers", { count: n, n: text });
 }
 
@@ -54,8 +60,7 @@ export function ViewsScreen({ placeId, list: listRaw, customer: customerRaw }: {
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   // The table's list: the data calls an open a view.
   const [logList, setLogList] = useState<ViewsList>(!customer && listRaw === "likes" ? "likes" : "views");
   // MESITA-6754: the totals, analytics and log follow the period.
@@ -71,11 +76,10 @@ export function ViewsScreen({ placeId, list: listRaw, customer: customerRaw }: {
   // The log carries no count: the whole number is known once nothing older is
   // left. Likes' comes with the summary.
   const total = knownTotal(logList === "likes" ? (summary.data?.likes ?? null) : null, events.length, Boolean(log.hasNextPage));
-  const tz = summary.data?.timezone ?? "America/Mexico_City";
+  const tz = summary.data?.timezone ?? DEFAULT_PLACE_TZ;
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ? events.find((e) => eventId(e) === openId) : undefined;
   const s = summary.data ?? null;
-  const n = (v: number | null | undefined) => (v === null || v === undefined ? "—" : count(v));
   const label = (k: ViewsList) => (k === "likes" ? t("monitor.label.likes") : t("common.label.clicks"));
 
   return (
@@ -183,7 +187,6 @@ function RowWords({ label, note }: { label: string; note: string }) {
 function EngagementRows({ data, t }: { data: PlaceViews; t: BusinessT }) {
   const a = data.analytics;
   const src = data.sources;
-  const n = (v: number | null | undefined) => (v === null || v === undefined ? "—" : count(v));
   const opens = a?.views ?? data.views ?? 0;
   const groups: { key: string; label: string; dot: string; rows: EngagementRow[] }[] = [
     {
@@ -237,9 +240,6 @@ function EngagementRows({ data, t }: { data: PlaceViews; t: BusinessT }) {
     </View>
   );
 }
-
-/** "1.2K", "15", "1.5M": the follower count without its word, for a line. */
-const followersShort = (n: number) => (n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`);
 
 /** One event as the web's phone row (MESITA-6550/6551): "#code · when"
  *  under the name, Instagram as a line under it. */

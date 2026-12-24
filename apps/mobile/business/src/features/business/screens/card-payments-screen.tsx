@@ -1,4 +1,4 @@
-import { GuestAvatar, MethodBadges } from "@/components/badges";
+import { MethodBadges } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 
 import { cents, linkLabel, money, paymentCents, rowStatus, shortId, when, type MonitorRow } from "../monitor/model";
@@ -29,7 +29,7 @@ export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string;
         <DetailSheet
           open
           onClose={m.close}
-          face={<GuestAvatar photo={open.customer ? (open.face?.avatar_url ?? null) : null} instagram={open.customer ? (open.face?.instagram ?? false) : false} size={40} />}
+          face={<RowFace face={open.face} customer={open.customer} size={40} />}
           title={open.guest ?? "Deleted guest"}
           badge={<MethodBadges card={cents(open, "card_cents") > 0} cash={cents(open, "outside_cents") > 0} credit={cents(open, "credit_cents") > 0} />}
           sub={when(open.at, timezone, lng)}
@@ -50,7 +50,7 @@ export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string;
 
 /** One card payment as the web's phone row (MESITA-6550/6551): "#code ·
  *  when" under the name, the amount and its status word on the right (a
- *  card payment is not a ticket: no box), then Visit and ID. */
+ *  card payment is not a ticket: no box), then Bill and ID. */
 function paymentRow(r: MonitorRow, timezone: string, lng: string, accounts: number | undefined): PhoneRow {
   return {
     key: r.id,

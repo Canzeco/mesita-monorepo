@@ -42,15 +42,19 @@ function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-/** `flowId` (MESITA-6467): the claim was started by Upgrade
- *  (consumer-premier-upgrade-start). The call and the request carry it, and a
- *  verified claim continues to the place's Upgrade page with it, where the
- *  owner picks Pro or Max and pays. */
 /** The guest app's Upgrade page for this place, on the upgrade flow. */
 function upgradeHref(placeId: string, flowId: string): string {
   return `/place/${encodeURIComponent(placeId)}/upgrade?flow=${encodeURIComponent(flowId)}`;
 }
 
+function errorWords(t: BusinessT, e: unknown): string {
+  const code = codeOf(e);
+  return code && ERROR_KEY[code] ? t(ERROR_KEY[code]) : messageOf(e);
+}
+
+/** `flowId` (MESITA-6467): Upgrade started this claim
+ *  (consumer-premier-upgrade-start). The call and the request carry it, and
+ *  the verified panel's Choose a plan opens `upgradeHref` with it. */
 export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; t: BusinessT; flowId?: string | null }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -110,10 +114,7 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
     );
   }
 
-  const show = (e: unknown) => {
-    const code = codeOf(e);
-    setError(code && ERROR_KEY[code] ? t(ERROR_KEY[code]) : messageOf(e));
-  };
+  const show = (e: unknown) => setError(errorWords(t, e));
 
   async function call() {
     setBusy(true);
@@ -354,8 +355,7 @@ function ManualStep({
     try {
       onSent(await requestVerification({ placeId, name, role, contact, note, flowId }));
     } catch (e) {
-      const code = codeOf(e);
-      setError(code && ERROR_KEY[code] ? t(ERROR_KEY[code]) : messageOf(e));
+      setError(errorWords(t, e));
     } finally {
       setBusy(false);
     }

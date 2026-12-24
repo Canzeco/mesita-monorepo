@@ -9,12 +9,11 @@ import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
-import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
 import { useBusinessIdentity, useCapabilities } from "../access/queries";
-import { useBusinessT, type BusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { headStyles } from "../components/head-button";
 import { PageHead } from "../components/page-head";
 import { FreeRow, PlainCard } from "../components/settings-card";
@@ -29,14 +28,12 @@ const ORIGINS = new Set(["mesita", "guest", "owner"]);
 /** The refusals the owner reads in words (premier.refused.<code>). */
 const REFUSED = new Set(["archived", "unlisted", "paid_higher", "cap_reached", "upgrade_needed", "no_pro", "in_progress", "stripe_unavailable", "not_available", "owner_only", "below_minimum"]);
 
-/** What each plan gives, as checklist rows. Pro and Max
- *  name their perks only (MESITA-6553). */
-const FEATURES: Record<"free" | "pro" | "max", string[]> = {
+/** What each plan gives, as checklist rows. Premier names its perks only (MESITA-6553). */
+const FEATURES: Record<"free" | "pro", string[]> = {
   // Design A, the web's (MESITA-7468): Premier has two perks, Free one, each a
   // bold lead (`premier.feat.*`) over one sentence (`premier.featSay.*`).
   free: [1].map((n) => `premier.feat.free.${n}`),
   pro: [1, 2].map((n) => `premier.feat.pro.${n}`),
-  max: [1].map((n) => `premier.feat.max.${n}`),
 };
 
 /** Premier's Rewards perk, the web's (Pato, 2026-12-22, MESITA-7711): the
@@ -67,8 +64,7 @@ export function PremierScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   const read = useQuery({ queryKey: ["business", "premier", guestId, placeId], queryFn: ({ signal }) => getPremier(placeId, signal) });
   const said = useErrorCopy(read.error);
   const meta = TAB_META.premier;
@@ -105,12 +101,11 @@ export function PremierScreen({ placeId }: { placeId: string }) {
 }
 
 function Panel({ placeId, data, t, lng }: { placeId: string; data: PlacePremier; t: BusinessT; lng: string }) {
-  const shop = data.shop;
-  const sells = shop != null;
+  const sells = data.shop != null;
   const origin = (o: string) => t(`premier.origin.${ORIGINS.has(o) ? o : "mesita"}`);
   return (
     <>
-      <Tiers placeId={placeId} data={{ ...data, shop }} t={t} lng={lng} footnote={sells ? null : t("premier.aboutGuests")} />
+      <Tiers placeId={placeId} data={data} t={t} lng={lng} footnote={sells ? null : t("premier.aboutGuests")} />
 
       {data.upgrades.length > 0 ? (
         <PlainCard title="Upgrades">
@@ -154,7 +149,7 @@ function Tiers({ placeId, data, t, lng, footnote }: { placeId: string; data: Pla
         </Text>
       </View>
     );
-    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only" && p.code !== "downgrade");
+    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only");
     if (pack?.available && !ownerOnly) return current ? <CurrentMark dark={dark} t={t} /> : line(t("premier.refused.not_available"));
     if (current) return <CurrentMark dark={dark} t={t} />;
     if (ownerOnly) return line(t("premier.ownerOnly"), true);
@@ -194,7 +189,7 @@ function Tiers({ placeId, data, t, lng, footnote }: { placeId: string; data: Pla
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               period={p?.period ?? ""}
               note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={tier === 1 ? [...FEATURES.pro, ...(rewards ? [REWARDS_PERK] : [])] : FEATURES.max}
+              features={[...FEATURES.pro, ...(rewards ? [REWARDS_PERK] : [])]}
               dark
               cta={action(tier, level === tier, true)}
               t={t}
@@ -305,13 +300,10 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
   bone: { height: 360, borderRadius: radius["2xl"] },
-  card: { gap: space.sm, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   bold: { fontWeight: "600" },
   num: { fontVariant: ["tabular-nums"] },
   flex: { flex: 1, minWidth: 0 },
   right: { flexShrink: 1, textAlign: "right" },
-  counts: { flexDirection: "row", gap: space.md, marginTop: space.sm },
-  count: { flex: 1, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.xl, backgroundColor: colors.fillSoft },
   upgrade: { paddingVertical: 14, gap: 2 },
   between: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
   tiers: { flexDirection: "row", alignItems: "stretch", gap: space.sm, paddingTop: space.sm },

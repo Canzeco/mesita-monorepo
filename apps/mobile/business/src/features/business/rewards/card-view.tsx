@@ -153,7 +153,7 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
     },
   };
 }
-export type RewardsForm = ReturnType<typeof useRewardsForm>;
+type RewardsForm = ReturnType<typeof useRewardsForm>;
 
 /** REWARDS › CARD (the web's RewardsCard, MESITA-7708). A place that never
  *  saved its card gets one panel: the card as guests see it, 5 · 8 · 10, the

@@ -10,7 +10,7 @@ const range = z.object({ open: z.string().nullish().catch(null), close: z.string
 const strOrNull = z.string().nullish().catch(null).transform((v) => v ?? null);
 const numOrNull = z.union([z.number(), z.string()]).nullish().catch(null).transform((v) => (v == null ? null : v));
 
-export const placeRow = z
+const placeRow = z
   .object({
     id: z.string(),
     name: strOrNull,
@@ -71,7 +71,7 @@ const profileRead = z.object({
   tags: z.array(tag).catch([]),
   facets: z.array(facet).catch([]),
   fieldLimits: z
-    .object({ placeName: limit, description: limit, tagsPerPlace: limit, familiesPerPlace: limit, photos: limit })
+    .object({ description: limit, tagsPerPlace: limit, familiesPerPlace: limit, photos: limit })
     .partial()
     .nullish()
     .catch(null),
@@ -80,7 +80,7 @@ export type FamilyOption = z.infer<typeof family>;
 export type TagOption = z.infer<typeof tag>;
 export type TagFacet = z.infer<typeof facet>;
 
-export type FieldLimits = { placeNameMax: number; descriptionMax: number; tagsPerPlaceMax: number; familiesPerPlaceMax: number; photosMax: number };
+export type FieldLimits = { descriptionMax: number; tagsPerPlaceMax: number; familiesPerPlaceMax: number; photosMax: number };
 
 export type ProfileData = {
   place: ProfilePlace;
@@ -103,7 +103,6 @@ export async function getProfile(placeId: string, signal?: AbortSignal): Promise
     tags: p?.tags ?? [],
     facets: p?.facets ?? [],
     limits: {
-      placeNameMax: l.placeName?.max ?? 80,
       descriptionMax: l.description?.max ?? 2000,
       tagsPerPlaceMax: l.tagsPerPlace?.max ?? 20,
       familiesPerPlaceMax: l.familiesPerPlace?.max ?? 7,

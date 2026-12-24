@@ -12,6 +12,7 @@ import { useT } from "@/i18n/useT";
 import { useModalKeys, useReturnFocus } from "@/lib/use-modal-keys";
 import { word } from "@/i18n/word";
 import { readPhotoAnalysis } from "@/lib/photo-analysis";
+import { hostIs } from "./profile-form";
 
 /** Google's photo hosts: a Google photo kept at its source URL (a mirror
  *  that failed) still says Google. */
@@ -20,11 +21,11 @@ const GOOGLE_PHOTO_HOSTS = ["googleusercontent.com", "ggpht.com", "googleapis.co
 function onHost(url: string, domains: readonly string[]): boolean {
   let host: string;
   try {
-    host = new URL(url).hostname.toLowerCase();
+    host = new URL(url).hostname;
   } catch {
     return false;
   }
-  return domains.some((d) => host === d || host.endsWith(`.${d}`));
+  return hostIs(host, domains);
 }
 
 /** Where a photo came from, in words. What no record names and no host

@@ -10,6 +10,7 @@ import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { TrayIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { useT } from "@/i18n/useT";
+import { count } from "./AnalyticsCard";
 import type { TFunction } from "i18next";
 
 /** The whole count a table can say (MESITA-6549): what is loaded once nothing
@@ -25,7 +26,7 @@ export function TableHead({ title, total }: { title: string; total: number | nul
   return (
     <div className="flex items-baseline gap-2 px-4 pt-5 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
       <h2 className={CARD_TITLE_CLASS}>{title}</h2>
-      {total !== null ? <span className="text-muted-foreground text-ds-subhead tabular-nums">{total.toLocaleString("en-US")}</span> : null}
+      {total !== null ? <span className="text-muted-foreground text-ds-subhead tabular-nums">{count(total)}</span> : null}
     </div>
   );
 }
@@ -60,8 +61,8 @@ export function TableFoot({
       <div className="border-hairline flex min-h-11 items-center justify-between gap-3 border-t px-4 py-3 sm:px-6 sm:py-4">
         <p className="text-muted-foreground text-ds-footnote tabular-nums">
           {total !== null
-            ? t("monitor.shown", { n: shown.toLocaleString("en-US"), m: total.toLocaleString("en-US") })
-            : t("monitor.shownSome", { n: shown.toLocaleString("en-US") })}
+            ? t("monitor.shown", { n: count(shown), m: count(total) })
+            : t("monitor.shownSome", { n: count(shown) })}
         </p>
         {more ? (
           <button
