@@ -34,7 +34,7 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 //   3. What Mesita does: three cards, named as the app listing names them.
 //   4. How a prepayment works: four steps, on grey.
 //   5. How Mesita earns: the dark card (Pato: "i love the left black box"),
-//      four rows. Forward Sales (key `resale`) leads ("lo más importante es el resale") and
+//      four rows. Mesita Capital (key `resale`) leads ("lo más importante es el resale") and
 //      wears "Not built yet", because it is not in the product.
 // The top band is the page's one pink thing, so every button is ink, the
 // send button too. The words are precise, never marketing (MESITA-7680): the
@@ -42,7 +42,7 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 
 // The fee, the prices and the two vouchers come from the price and fee twins
 // (lib/platform-prices.ts and lib/credit-terms.ts, each pinned to the server
-// by its test), never typed into words. Forward Sales has no twin: nothing on the
+// by its test), never typed into words. Mesita Capital has no twin: nothing on the
 // server sets it yet, so its "2 for 1" is a word in the catalog, beside the
 // badge.
 const FEE = pct(MESITA_FEE_BPS.voucher);
