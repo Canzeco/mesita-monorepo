@@ -23,7 +23,7 @@ import { capabilityOn } from "@/generated/shared/capabilities";
 // Bonus button beside it went (Pato, 2026-12-23, MESITA-7775): Bid is the
 // third choice on the page Buy Bonus opens. Where the place sells no voucher
 // and takes a bid now (`takesBids`, the bids read's answer), the one button
-// is the bid's: "+50% Bid Bonus", blue with white words, and it opens the
+// is the bid's: "+30% Bid Bonus", blue with white words, and it opens the
 // same page, which holds Bid alone. Nothing
 // moves (MESITA-6568); the row reads the ten-minute clock for the next
 // Reserve times and the Credits bonus time, so the screen around it never
