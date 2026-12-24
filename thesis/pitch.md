@@ -73,7 +73,7 @@ The aim is 100,000 independent restaurants in the United States by 2030.
 - Menus may rise to cover the bonus.
 - Restaurants may answer bids too slowly.
 
-How each is handled is in [the thesis](thesis.md#how-it-could-be-wrong).
+How each is handled is in [the thesis](thesis.md#risks).
 
 ## 12. The team and the ask
 

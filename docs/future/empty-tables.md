@@ -69,4 +69,4 @@ So the aim is not reached by limiting what a guest's credit can do. No plan here
 
 There is nothing to measure until places sell credit and guests spend it. The words Mesita uses for places change to the aim only when the numbers support it, and that is Pato's call.
 
-Until then, the line is written as an aim and is called one. The Investors pages and the thesis still open with it ([For Investors](../guest-web/investors.md)); MESITA-7774 drafts a new thesis for Pato to review.
+Until then, the line is written as an aim and is called one. The Investors pages still open with it ([For Investors](../guest-web/investors.md)). The draft in `thesis/thesis.md` no longer does (MESITA-7774): it states the balance and calls the line an aim, and waits for Pato's review.
