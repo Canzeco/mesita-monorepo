@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { useT } from "@/i18n/I18nProvider";
 import { type Outcome, sendDetails } from "@/lib/api";
-import { birthYears, tidyName } from "@/lib/details";
+import { birthYears, instagramOk, tidyName } from "@/lib/details";
 import type { Missing } from "@/lib/enter";
 
 type Field = Missing | "instagram";
@@ -27,6 +27,7 @@ export function Details({ placeId, missing, googleName, onDone }: { placeId: str
     setFailed(false);
     if (asks("first_name") && !tidyName(name)) return setError({ field: "first_name", line: t("details.needName") });
     if (asks("birth_year") && !year) return setError({ field: "birth_year", line: t("details.pick") });
+    if (instagram.trim() && !instagramOk(instagram)) return setError({ field: "instagram", line: t(BAD.instagram) });
     setError(null);
     setBusy(true);
     const r = await sendDetails(placeId, {
