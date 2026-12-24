@@ -42,7 +42,7 @@ function Figure({ label, value, sub, ink = "ink" }: { label: string; value: stri
 }
 
 /** Who is bidding (MESITA-7776, the web's BidWho): the guest's Instagram
- *  username as a link, the bills they paid here and their total. Every value
+ *  username as a link, then one line with the bills they paid here and their total. Every value
  *  is the server's, sent only to someone who can accept and only for a guest
  *  who shows their profile; with none, nothing is drawn. */
 function Who({ bid, t }: { bid: PlaceBid; t: BusinessT }) {
@@ -54,15 +54,18 @@ function Who({ bid, t }: { bid: PlaceBid; t: BusinessT }) {
   if (g.spent_cents !== null) facts.push(`${t("bids.label.spentHere")}: ${money(g.spent_cents, bid.currency)}`);
   if (!handle && facts.length === 0) return null;
   return (
-    <Text role="voucherNote" tone="muted" style={styles.num}>
+    <View style={styles.whoFacts}>
       {handle ? (
-        <Text role="voucherNote" tone="muted" style={styles.link} accessibilityRole="link" onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(handle)}/`)}>
+        <Text role="voucherNote" tone="muted" numberOfLines={1} style={styles.link} accessibilityRole="link" onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(handle)}/`)}>
           @{handle}
         </Text>
       ) : null}
-      {handle && facts.length > 0 ? " · " : null}
-      {facts.join(" · ")}
-    </Text>
+      {facts.length > 0 ? (
+        <Text role="voucherNote" tone="muted" style={styles.num}>
+          {facts.join(" · ")}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -194,5 +197,6 @@ const styles = StyleSheet.create({
   off: { opacity: disabledOpacity },
   num: { fontVariant: ["tabular-nums"] },
   bold: { fontWeight: "700" },
+  whoFacts: { alignItems: "flex-start", gap: space.xs },
   link: { textDecorationLine: "underline" },
 });

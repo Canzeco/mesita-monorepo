@@ -204,17 +204,13 @@ export function LiveBids({
   const cur = polled.data?.currency ?? full.currency ?? live[0]?.currency ?? full.history[0]?.currency ?? "mxn";
 
   const guest = (b: PlaceBid) => (
-    <div className="flex max-w-full min-w-0 flex-col items-start gap-3">
-      <button type="button" onClick={() => open(b.id)} className={cn("-m-1 max-w-full min-w-0 rounded-lg p-1 text-left", FOCUS_RING_CLASS)}>
-        <BidGuest
-          bid={b}
-          size={48}
-          sub={<span className="text-ds-bid-credits-ink text-ds-footnote font-semibold">{t("bids.sizeBonus", { size: t(sizeKey(b.size)), pct: pctLabel(b.bonus_bps) })}</span>}
-        />
-      </button>
-      {/* MESITA-7776: who is bidding, for those who can accept. */}
-      <BidWho bid={b} />
-    </div>
+    <button type="button" onClick={() => open(b.id)} className={cn("-m-1 max-w-full min-w-0 rounded-lg p-1 text-left", FOCUS_RING_CLASS)}>
+      <BidGuest
+        bid={b}
+        size={48}
+        sub={<span className="text-ds-bid-credits-ink text-ds-footnote font-semibold">{t("bids.sizeBonus", { size: t(sizeKey(b.size)), pct: pctLabel(b.bonus_bps) })}</span>}
+      />
+    </button>
   );
   const clock = (b: PlaceBid) => {
     const s = left(b);
@@ -313,6 +309,9 @@ export function LiveBids({
               <li key={b.id} className="flex flex-col gap-5 px-4 py-6 sm:px-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   {guest(b)}
+                  {/* MESITA-7776: who is bidding, for those who can accept:
+                      under the name on a phone, a row under the clock from sm. */}
+                  <BidWho bid={b} className="w-full sm:order-last" />
                   {clock(b)}
                 </div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-4">

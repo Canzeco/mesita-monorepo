@@ -21,7 +21,7 @@ From top to bottom, after the header: Live bids, the four numbers, Past bids, Ho
 
 ## Who is bidding
 
-A bid tells the place who is asking, so a local owner can value a guest for their history here and not only for the money. Under the guest's name on a live bid, one quiet line:
+A bid tells the place who is asking, so a local owner can value a guest for their history here and not only for the money. Under the guest's name on a live bid, in quiet type, the username and then one line with the two figures ("Visits here: 4 · Spent here: MX$3,200"), the same on the web (`BidWho`) and the phone (`Who` in `live-bid-block.tsx`):
 
 - **@username**, the guest's Instagram, a link that opens Instagram. Only when Social itself would show that handle: a Public adult with a saved, shared handle ([Privacy levels](../social/privacy-levels.md)). The rule is SQL's `place_shown_handle`, read as a computed column of `consumers`; nothing in the door decides who is Private. Never a follower count: Mesita reads none from Instagram.
 - **Visits here** and **Spent here**: the bills this guest paid at this place and their total, net of refunds. They are Activity › Customers' own figures, read from `place_customers` one guest at a time (`readCustomerVisits` in `_shared/business/customer-list.ts`), so the two pages never disagree. A guest who never paid a bill here reads 0 and MX$0.
