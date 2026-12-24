@@ -25,7 +25,7 @@
 // MESITA-6301 (Pato's design review, 2026-12-07): General's one card pattern
 // (SettingsRows). The editors end in one Editors row ("None yet" or a count)
 // whose Invite editor opens the email field on tap. Revoking the owner is a
-// staff door and lives on Admin (`revokeOwner`), never on General.
+// staff door and lives on Admin (`revokeOwner`), never on Settings › Team.
 //
 // MESITA-6552 (Pato, 2026-12-09: "your role must be displayed in team"): the
 // card's grey line says who you are here ("You are the owner", "You are an

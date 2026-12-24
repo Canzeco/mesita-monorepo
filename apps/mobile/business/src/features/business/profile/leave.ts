@@ -31,7 +31,8 @@ export function unsavedPlaces(): string[] {
 /** Run `go`, first asking while any of `ids` (default: every place) holds a
  *  draft. Returns true when it asked. */
 export function guardLeave(t: BusinessT, go: () => void, ids: string[] = unsavedPlaces()): boolean {
-  const held = ids.filter((id) => getDraft(id) !== null || dirtyRewards().includes(id));
+  const rewards = dirtyRewards();
+  const held = ids.filter((id) => getDraft(id) !== null || rewards.includes(id));
   if (held.length === 0) {
     go();
     return false;
@@ -40,7 +41,7 @@ export function guardLeave(t: BusinessT, go: () => void, ids: string[] = unsaved
     ...new Set(
       held.flatMap((id) => {
         const d = getDraft(id);
-        return [...(d ? dirtyNames(d.form, d.saved) : []), ...(dirtyRewards().includes(id) ? [t("tabs.label.rewards")] : [])];
+        return [...(d ? dirtyNames(d.form, d.saved) : []), ...(rewards.includes(id) ? [t("tabs.label.rewards")] : [])];
       }),
     ),
   ];

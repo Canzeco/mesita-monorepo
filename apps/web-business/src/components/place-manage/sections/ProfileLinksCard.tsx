@@ -10,7 +10,7 @@ import { numberOrNull } from "@/lib/utils";
 import { SettingsCard, SettingsRow } from "../SettingsRows";
 import { useLanguage, useT } from "@/i18n/useT";
 import { dateLocale } from "@/i18n/date-locale";
-import { CHANNELS, type Form } from "./profile-form";
+import { CHANNELS, hostIs, type Form } from "./profile-form";
 
 /** OpenTable's own domains, one per country it serves. */
 const OPENTABLE_DOMAINS = [
@@ -31,13 +31,6 @@ const OPENTABLE_DOMAINS = [
   "opentable.co.th",
   "opentable.com.tw",
 ];
-
-/** The host is the domain or one of its subdomains: never a look-alike such
- *  as ubereats.com.evil.example or myopentable.example (MESITA-6030). */
-function hostIs(host: string, domains: readonly string[]): boolean {
-  const h = host.toLowerCase();
-  return domains.some((d) => h === d || h.endsWith(`.${d}`));
-}
 
 function verifiedAction(key: string, value: string): string | null {
   const raw = value.trim();

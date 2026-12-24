@@ -17,15 +17,14 @@ import { CurrentMark, REWARDS_PERK, Tier } from "./Tier";
 const CODE_PAUSE_MS = 450;
 
 /** What each plan gives, as checklist rows. The paid
- *  levels (keyed pro and max, the catalog's names) name their perks only (MESITA-6553, Pato: "it's just publicity"). */
-const FEATURES: Record<"free" | "pro" | "max", string[]> = {
+ *  level (keyed pro, the catalog's name) names its perks only (MESITA-6553, Pato: "it's just publicity"). */
+const FEATURES: Record<"free" | "pro", string[]> = {
   // DESIGN A (MESITA-7468, Pato: "rewrite the perks of premier. keep it
   // cleaner", "the perk … is just more visibility on the app", "that and the
   // premier tag"): Premier has two perks and Free one. Each is a bold lead
   // (`premier.feat.*`) over one sentence (`premier.featSay.*`).
   free: [1].map((n) => `premier.feat.free.${n}`),
   pro: [1, 2].map((n) => `premier.feat.pro.${n}`),
-  max: [1].map((n) => `premier.feat.max.${n}`),
 };
 
 /** The plans, side by side where the page has room and stacked where it
@@ -186,7 +185,7 @@ export function PlanTiers({
   /** The tier's call to action: Buy / Upgrade / Renew, a refusal, the lock,
    *  the catalog's line, or the Current plan mark. */
   function action(tier: 1 | 2, current: boolean, dark: boolean) {
-    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only" && p.code !== "downgrade");
+    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only");
     if (pack?.available && !ownerOnly) {
       const { action: words } = packLabel(t, pack, language);
       return (
@@ -267,7 +266,7 @@ export function PlanTiers({
               was={p?.was != null ? moneyLabel(p.was, currency) : null}
               period={p?.period ?? ""}
               note={p?.until && level === tier ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={tier === 1 ? [...FEATURES.pro, ...(rewards ? [REWARDS_PERK] : [])] : FEATURES.max}
+              features={[...FEATURES.pro, ...(rewards ? [REWARDS_PERK] : [])]}
               codeLine={savedApplies && p?.was != null ? t("premier.withSavedCode", { percent: percentOff }) : null}
               dark
               cta={action(tier, level === tier, true)}

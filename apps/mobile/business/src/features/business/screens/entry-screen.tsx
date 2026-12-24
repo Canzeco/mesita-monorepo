@@ -11,7 +11,7 @@ import { HOME_TAB, PLACES, placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 
 /** Where Business opens (the web's post-sign-in): one place you run → its
- *  live bids, or Customers while the `bids` flag is off (MESITA-6782); several, none, or Mesita staff → Places. */
+ *  first page, Activity › Customers (HOME_TAB, MESITA-7738); several, none, or Mesita staff → Places. */
 export function EntryScreen() {
   const router = useRouter();
   const identity = useBusinessIdentity();

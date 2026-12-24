@@ -2,13 +2,12 @@ import { StyleSheet, View } from "react-native";
 
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { Bold } from "../components/bold";
 import { Pill } from "../components/pill";
-import { BID_BONUS_HOURS, guestFirst, pctLabel, sizeKey, type PlaceBid } from "./api";
+import { BID_BONUS_HOURS, bidMoney as money, guestFirst, pctLabel, sizeKey, type PlaceBid } from "./api";
 
 // ACCEPT A BID ON A PHONE (MESITA-6782, the web's bids/AcceptDialog; the
 // fixed bid, MESITA-7662): the question, the bid's size and fixed bonus, what
@@ -23,8 +22,6 @@ export type AcceptState =
   | { kind: "processing"; message: string }
   | { kind: "refused"; message: string }
   | { kind: "unknown" };
-
-const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
 
 export function AcceptSheet({
   bid,
@@ -72,7 +69,7 @@ export function AcceptSheet({
         ) : null}
         {state.kind === "processing" ? (
           <Text role="small" tone="statusBlueInk" accessibilityLiveRegion="polite" style={styles.processing}>
-            {state.message || t("bids.processing")}
+            {state.message}
           </Text>
         ) : null}
         {state.kind === "unknown" ? (

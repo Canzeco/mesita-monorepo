@@ -1,4 +1,4 @@
-import { GuestAvatar, VisitBadge } from "@/components/badges";
+import { VisitBadge } from "@/components/badges";
 import { DetailSheet, type DetailLine } from "@/components/detail-sheet";
 import { StatGrid } from "@/components/stat-grid";
 
@@ -59,7 +59,7 @@ export function BillsScreen({ placeId, id, customer }: { placeId: string; id?: s
         <DetailSheet
           open
           onClose={m.close}
-          face={<GuestAvatar photo={open.customer ? (open.face?.avatar_url ?? null) : null} instagram={open.customer ? (open.face?.instagram ?? false) : false} size={40} />}
+          face={<RowFace face={open.face} customer={open.customer} size={40} />}
           title={open.guest ?? "Deleted guest"}
           badge={<VisitBadge status={status(open)} />}
           sub={[when(open.at, timezone, lng), open.payload.ticket ? `Ticket ${String(open.payload.ticket)}` : null].filter(Boolean).join(" · ")}

@@ -5,9 +5,9 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useSession } from "@/features/auth";
 import { supabase } from "@/lib/supabase";
 
-// GOOGLE ON THIS ACCOUNT (docs/mobile-app/business-side.md): Business takes only an account with a
-// Google identity. A guest who signed in with Apple or a phone links Google
-// to the same account (manual linking is on, MESITA-6343): one user, two
+// GOOGLE ON THIS ACCOUNT (docs/mobile-app/business-side.md): Business takes
+// an account with a Google or an email-code identity (access/door.ts). A
+// guest who signed in with Apple or a phone links Google to the same account (manual linking is on, MESITA-6343): one user, two
 // sides, and switching sides never switches accounts.
 
 let providers: string[] | null = null;
@@ -48,7 +48,7 @@ export function useProviders(): string[] | null {
 
 /** What linking ended in: linked (null), the sheet was closed, the Google
  *  account belongs to another Mesita user, or a refusal. */
-export type LinkOutcome = null | "cancelled" | "taken" | Error;
+type LinkOutcome = null | "cancelled" | "taken" | Error;
 
 /** Supabase's linkIdentity in the system's browser sheet, the way
  *  signInWithGoogle signs in (PKCE: the sheet comes back with a code). */

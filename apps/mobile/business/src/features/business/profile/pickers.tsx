@@ -4,7 +4,7 @@ import { FlatList, Pressable, SectionList, StyleSheet, TextInput, View } from "r
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
-import { businessColors as colors, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   change: { alignItems: "flex-start" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fillSoft, paddingHorizontal: 10, paddingVertical: 4 },
-  off: { opacity: 0.4 },
+  off: { opacity: disabledOpacity },
   head: { padding: space.lg, gap: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
   flex: { flex: 1, minWidth: 0 },

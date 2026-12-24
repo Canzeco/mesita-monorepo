@@ -4,7 +4,7 @@
 // MESITA-7565); this is the app's reading of it, so a guest who signed in
 // with Apple or a phone is asked to link Google before any call is refused.
 
-export type Door =
+type Door =
   /** Signed out: sign in with Google or an email code, then come back here. */
   | "sign-in"
   /** Signed in with neither Google nor an email code: link Google to this account. */

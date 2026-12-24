@@ -6,13 +6,12 @@ import { Alert, StyleSheet, View } from "react-native";
 import { Field } from "@/components/field";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
-import { useSession } from "@/features/auth";
 import { EdgeError } from "@/lib/edge";
 import { useLocale } from "@/lib/i18n/useT";
 import { space } from "@/theme";
 
 import { commerceHref, PLACES, placeHref } from "../access/menu";
-import { businessKeys, useBusinessIdentity } from "../access/queries";
+import { useBusinessIdentity } from "../access/queries";
 import { forgetPlace } from "../access/side";
 import { said, type BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
@@ -21,7 +20,7 @@ import { day, money, when } from "../monitor/model";
 import { TerminateCommerce } from "../payments/commerce-end";
 import { leavePlace } from "../general/api";
 import { removePlace, transferPlace, type OwnedPlace } from "./api";
-import { closingLine, myPlacesKey } from "./my-places";
+import { closingLine, steps, timezone, useReread } from "./my-places";
 
 // SETTINGS › PLACE (the web's PlaceSettings, MESITA-7660, Pato 2026-12-22;
 // these sat on each row of Places before): every life-cycle action of the
@@ -37,9 +36,7 @@ import { closingLine, myPlacesKey } from "./my-places";
 // while its guests hold credit it is Closing until they spend it. A window on
 // the web is the phone's alert here; the server decides every rule.
 
-const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-export type CommerceState = "selling" | "notSelling" | "ended" | null;
+type CommerceState = "selling" | "notSelling" | "ended" | null;
 
 /** The Commerce account's state for its row: null with no account (no row).
  *  A place being removed says its account's own status; else a signed
@@ -57,7 +54,6 @@ export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace
   const canEnd = identity?.flags.commerce_terminate === true && identity.capabilities.payments;
   const router = useRouter();
   const client = useQueryClient();
-  const { guestId } = useSession();
   const lng = useLocale();
   const [moving, setMoving] = useState(false);
   const [email, setEmail] = useState("");
@@ -69,11 +65,7 @@ export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace
   const closing = place.closing ?? null;
   const move = place.move ?? null;
 
-  /** Both reads again: what you own and who you are to Business. */
-  const reread = () => {
-    void client.invalidateQueries({ queryKey: myPlacesKey(guestId) });
-    void client.invalidateQueries({ queryKey: businessKeys.identity(guestId) });
-  };
+  const reread = useReread();
 
   /** The account ended: every read of this place is old, and Payments is
    *  where it pays what it owes. */
@@ -136,8 +128,8 @@ export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace
   const sendOffer = () => {
     const to = email.trim();
     if (!to) return;
-    const steps = [1, 2, 3].map((n) => `${n}. ${t(`owner.moveStep${n}`)}`).join("\n");
-    const body = [place.credit ? t("owner.moveNoCredit") : null, steps, t("owner.moveExport"), t("owner.cannotUndo")].filter(Boolean).join("\n\n");
+    const steps3 = steps(t, "owner.moveStep");
+    const body = [place.credit ? t("owner.moveNoCredit") : null, steps3, t("owner.moveExport"), t("owner.cannotUndo")].filter(Boolean).join("\n\n");
     Alert.alert(t("owner.moveTitle", { name }), body, [
       { text: t("common.label.cancel"), style: "cancel" },
       {
@@ -261,15 +253,10 @@ export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace
  *  left, Places opens. */
 export function LeaveRow({ placeId, name, t }: { placeId: string; name: string | null; t: BusinessT }) {
   const router = useRouter();
-  const client = useQueryClient();
-  const { guestId } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shown = name ?? t("places.unnamed");
-  const reread = () => {
-    void client.invalidateQueries({ queryKey: myPlacesKey(guestId) });
-    void client.invalidateQueries({ queryKey: businessKeys.identity(guestId) });
-  };
+  const reread = useReread();
   const leave = () =>
     Alert.alert(t("account.leaveTitle", { name: shown }), t("account.leaveBody"), [
       { text: t("common.label.cancel"), style: "cancel" },

@@ -4,12 +4,11 @@ import { RefreshControl, StyleSheet } from "react-native";
 
 import { FormScroll } from "@/components/form-scroll";
 import { useSession } from "@/features/auth";
-import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, space } from "@/theme";
 
 import { SETTINGS_VIEWS, settingsHref, TAB_META, type SettingsView } from "../access/menu";
 import { useBusinessIdentity, useCapabilities, useFramePlace } from "../access/queries";
-import { useBusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { getTeam } from "../general/api";
 import { TeamCard } from "../general/team-card";
@@ -41,8 +40,7 @@ export function SettingsScreen({ placeId, view }: { placeId: string; view: Setti
   const t = useBusinessT(languageOn);
   // MESITA-7700: with Payments off the Commerce row is not there.
   const paymentsOn = useCapabilities().payments;
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   // TeamCard reads the same key: one read, and pull-to-refresh reads it again.
   const team = useQuery({ queryKey: ["business", "team", guestId, placeId], queryFn: ({ signal }) => getTeam(placeId, signal) });
   const mine = useMyPlaces();

@@ -7,12 +7,11 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
-import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import { commerceHref, TAB_META } from "../access/menu";
 import { useBusinessIdentity, useFramePlace } from "../access/queries";
-import { useBusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import type { SubPage } from "../components/sub-page-bar";
 import { CommerceEnded } from "../payments/commerce-end";
@@ -33,9 +32,8 @@ import { getPayments } from "../payments/api";
 // (`/payments/setup`) holds the setup steps until the place is onboarded,
 // then the Accounts card; SELL (`/payments/manage`)
 // holds the switches, padlocked until then. `/payments` alone opens the one
-// the place needs now (commerceLanding). The dark
-// picker is the web's phone-width select. Onboarded is one-way, and an
-// unread step counts as onboarded. An ended account is one page, no picker.
+// the place needs now (commerceLanding). Onboarded is one-way, and an
+// unread step counts as onboarded. An ended account is one page, no bar.
 
 export function PaymentsScreen({ placeId }: { placeId: string }) {
   const router = useRouter();
@@ -45,8 +43,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const languageOn = flags?.business_language === true;
   const bidsOn = flags?.bids === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   const key = ["business", "payments", guestId, placeId, lng];
   const read = useQuery({ queryKey: key, queryFn: ({ signal }) => getPayments(placeId, lng, signal) });
   const said = useErrorCopy(read.error);

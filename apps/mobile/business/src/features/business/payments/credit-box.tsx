@@ -6,6 +6,7 @@ import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { businessColors as colors, radius, space } from "@/theme";
 
+import type { CreditDecision } from "../access/api";
 import type { BusinessT } from "../access/words";
 import { markDecisionSeen, signContract, withdrawLine, type LoyaltyCardsContract } from "./credit-api";
 import { creditLineCase, fullDay, headline, money, type CreditLineCatalog, type CreditLineView } from "./credit";
@@ -24,7 +25,7 @@ import { Pill } from "../components/pill";
 /** The codes whose sentence already says everything; any other names the id. */
 const KNOWN = new Set(["not_owner", "not_pending"]);
 
-export type CreditInput = {
+type CreditInput = {
   placeId: string;
   canEdit: boolean;
   currency: string;
@@ -133,7 +134,6 @@ export function CreditBox({
   }
 
   const value = room ? (room.over ? t("credit.bar.over", { amount: money(room.cents, currency) }) : t("credit.bar.left", { amount: money(room.cents, currency) })) : null;
-  const busy = withdrawing;
   const date = contract.signed_at && (contract.signed || resign) ? fullDay(contract.signed_at, lng) : null;
 
   const agreeSheet = (
@@ -200,11 +200,11 @@ export function CreditBox({
       status={rowCase.state}
       actions={
         rowCase.action === "request" ? (
-          <Pill primary label={t("commerce.label.request")} disabled={busy} onPress={request} />
+          <Pill primary label={t("commerce.label.request")} disabled={withdrawing} onPress={request} />
         ) : rowCase.action === "request_more" ? (
-          <Pill label={t("credit.bar.requestMore")} disabled={busy} onPress={request} />
+          <Pill label={t("credit.bar.requestMore")} disabled={withdrawing} onPress={request} />
         ) : rowCase.action === "withdraw" ? (
-          <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} disabled={busy} onPress={askWithdraw} />
+          <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} disabled={withdrawing} onPress={askWithdraw} />
         ) : null
       }
     >
@@ -311,7 +311,7 @@ export function CreditDecisionNotice({
   special = false,
 }: {
   placeId: string;
-  decision: { lineId: string; decision: "approved" | "rejected"; usdCents: number | null; localCents: number; currency: string; note: string | null };
+  decision: CreditDecision;
   t: BusinessT;
   /** MESITA-7726: the decision is on a Mesita Capital request: it says so,
    *  and it is marked read with its own kind. */
@@ -348,7 +348,7 @@ export function CreditDecisionNotice({
 const styles = StyleSheet.create({
   card: { gap: space.lg, padding: 20, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   notice: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
-  smallMark: { width: 36, height: 36, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
+  smallMark: { width: 36, height: 36, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1, minWidth: 0 },
   link: { color: colors.ink, fontWeight: "600", textDecorationLine: "underline" },
   reason: { marginTop: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.lg, backgroundColor: colors.statusRed },

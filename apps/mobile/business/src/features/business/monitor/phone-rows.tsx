@@ -8,7 +8,7 @@ import { businessColors as colors, fontMono, space } from "@/theme";
 import { customerCode, type Face } from "./model";
 
 /** A label-and-value line under a row. */
-export type RowLine = {
+type RowLine = {
   label: string;
   value: string;
   numeric?: boolean;

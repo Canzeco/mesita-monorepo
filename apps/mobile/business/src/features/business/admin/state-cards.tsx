@@ -7,7 +7,7 @@ import { placeBoxes, STATE_KIND_LABEL, type BoxState, type PlaceBoxesInput } fro
 import type { MoneySettings } from "@/generated/shared/money-state";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
-import type { AdminPlace } from "./api";
+import { isBuilt, type AdminPlace } from "./api";
 import { usePlaceStateReads, type PlaceStateReads } from "./state-reads";
 import { utc } from "./utc";
 
@@ -18,7 +18,6 @@ import { utc } from "./utc";
 // the rest is a cited port of each card. A fact the payload
 // does not carry reads "?", never a false no.
 
-const has = (v: unknown) => typeof v === "string" && v.trim().length > 0;
 const row = (place: AdminPlace) => place as Record<string, unknown>;
 
 type ScoreRow = { label: string; value: string; detail: string; href?: string | null };
@@ -79,7 +78,7 @@ function placeBoxesInput(place: AdminPlace, reads: PlaceStateReads, bidsLive: bo
       content_state: text(place.content_state),
       business_state: text(place.business_state),
       business_state_at: text(place.business_state_at),
-      built: typeof place.enriched === "boolean" ? place.enriched : has(place.enriched_at),
+      built: isBuilt(place),
       built_at: text(place.enriched_at),
       premier_tier: typeof place.boost_tier === "number" ? place.boost_tier : null,
       reservations: typeof place.reservations_enabled === "boolean" ? place.reservations_enabled : null,
@@ -90,7 +89,7 @@ function placeBoxesInput(place: AdminPlace, reads: PlaceStateReads, bidsLive: bo
       ? {
           account: p.account,
           settings: p.settings as MoneySettings & { bids?: boolean },
-          contract: p.contract ?? null,
+          contract: p.contract,
           vouchers_on_sale: p.onSale,
           vouchers_paused: p.paused,
           room_cents: p.stock?.room_cents ?? null,

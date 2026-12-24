@@ -3,11 +3,11 @@ import { useRouter, type Href } from "expo-router";
 
 import { GuestAvatar, type StatusTone } from "@/components/badges";
 import { useSession } from "@/features/auth";
-import { useLocale } from "@/lib/i18n/useT";
+import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
 
 import { rewardsHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
-import { useBusinessT, type BusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { ExportButton } from "../monitor/export-button";
 import { knownTotal, when } from "../monitor/model";
@@ -27,8 +27,7 @@ export function RewardEventsScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   const period = usePeriod();
   const list = useInfiniteQuery({
     queryKey: ["business", "reward-events", guestId, placeId, period],
@@ -38,7 +37,7 @@ export function RewardEventsScreen({ placeId }: { placeId: string }) {
   });
   const first = list.data?.pages[0];
   const rows = list.data?.pages.flatMap((p) => p.rows) ?? [];
-  const tz = first?.timezone ?? "America/Mexico_City";
+  const tz = first?.timezone ?? DEFAULT_PLACE_TZ;
   const total = knownTotal(first?.total ?? null, rows.length, Boolean(list.hasNextPage));
 
   return (

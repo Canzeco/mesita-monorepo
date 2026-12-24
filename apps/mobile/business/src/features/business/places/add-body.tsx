@@ -22,10 +22,11 @@ import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview 
 // the twin of web-business AddPlaceDialog (MESITA-7636), itself the guest
 // web's Add a place box, design B (MESITA-7463). The photo fills the top
 // with the name over a dark fade and a white close, then the price (always
-// US$, MESITA-7534) with "once, no subscription", four lines with pink
-// checks, the black button with the price, the Stripe line. No stars
+// US$, MESITA-7534) with "once, no subscription", five lines with pink
+// checks (four while reservations are off), the black button with the
+// price, the Stripe line. No stars
 // (MESITA-7463), no network named (MESITA-5265); the photo's author credit
-// stays. Only the wiring is Business's: the fourth line (you claim it next)
+// stays. Only the wiring is Business's: the last line (you claim it next)
 // and what follows the payment, the claim sheet. Change both apps together.
 
 /** "US$20": dollars, never a bare "$" (it reads as pesos). */

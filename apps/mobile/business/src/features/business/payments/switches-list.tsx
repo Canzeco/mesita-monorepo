@@ -18,7 +18,7 @@ import { FreeRow } from "../components/settings-card";
 // many are left, and no Mesita fee line. Presentational: the owner of the state passes each row's
 // switch.
 
-export type PaymentKind = "bill" | "voucher" | "bid";
+type PaymentKind = "bill" | "voucher" | "bid";
 
 export type SwitchRow = {
   key: string;
@@ -54,7 +54,7 @@ const MARK: Record<PaymentKind, { icon: IconName; bg: string }> = {
   bid: { icon: "hand-coins", bg: colors.statusBlueInk },
 };
 
-const bpsPct = (bps: number) => `${bps / 100}%`;
+export const feePct = (bps: number) => `${bps / 100}%`;
 
 export function SwitchesList({ rows, t }: { rows: SwitchRow[]; t: BusinessT }) {
   return (
@@ -113,7 +113,7 @@ export function SwitchesList({ rows, t }: { rows: SwitchRow[]; t: BusinessT }) {
             ) : (
               <View style={[styles.fee, r.feeBps === 0 && styles.free]}>
                 <Text role="caption" tone={r.feeBps === 0 ? "statusGreenInk" : "ink"} style={styles.bold}>
-                  {r.feeBps === 0 ? t("offers.feeFree") : bpsPct(r.feeBps)}
+                  {r.feeBps === 0 ? t("offers.feeFree") : feePct(r.feeBps)}
                 </Text>
               </View>
             )}

@@ -6,10 +6,10 @@ import { useState } from "react";
 import type { DetailAction } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
 import { useSession } from "@/features/auth";
-import { useLocale } from "@/lib/i18n/useT";
+import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
 
 import { useBusinessIdentity } from "../access/queries";
-import { useBusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT } from "../access/words";
 import { listMonitor, type MonitorCursor, type MonitorFilter } from "./api";
 import { ExportButton } from "./export-button";
 import { useLiveRefresh } from "./live";
@@ -27,8 +27,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   // MESITA-6754: the rows follow the Analytics period.
   const period = usePeriod();
   const list = useInfiniteQuery({
@@ -61,7 +60,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
     open,
     filtered,
     fresh,
-    timezone: first?.timezone ?? "America/Mexico_City",
+    timezone: first?.timezone ?? DEFAULT_PLACE_TZ,
     /** MESITA-7160: how many Commerce accounts the place has had. */
     accounts: first?.accounts,
     openRow: (row: MonitorRow) => setOpenId(row.id),

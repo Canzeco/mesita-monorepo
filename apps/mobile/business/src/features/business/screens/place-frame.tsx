@@ -48,8 +48,7 @@ export function PlaceFrame({ placeId, children }: { placeId: string; children: R
   return <View style={styles.page}>{children}</View>;
 }
 
-/** A place with no page named opens its first one (MESITA-6782). An identity
- *  that did not read opens Customers, which every place has. */
+/** A place with no page named opens Customers (HOME_TAB, MESITA-7738) once the identity read settles; a read that failed opens it too. */
 export function PlaceHome({ placeId }: { placeId: string }) {
   const identity = useBusinessIdentity();
   if (identity.isPending) {

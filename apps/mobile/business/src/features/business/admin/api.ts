@@ -5,8 +5,8 @@ import { callAdmin, callBusiness } from "@/lib/edge";
 // ADMIN's reads and writes (web-business places/[id]/admin, Mesita staff
 // only): the claim requests and their decision, the staff writes of Special
 // actions, and the internal fields business-place-get adds only for a
-// super-admin. Every door refuses anyone else. Two are admin doors
-// (MESITA-6393): the enrichment read and Deep Update, as on the web.
+// super-admin. Every door refuses anyone else. One is an admin door
+// (MESITA-6393): Deep Update, `admin-place-reviews-reload`, as on the web.
 
 const str = z.string().nullish().catch(null);
 
@@ -26,15 +26,10 @@ const adminRead = z.object({
       embedding: z.union([z.string(), z.array(z.number())]).nullish().catch(null),
       // The state cards' facts (Admin II): read loosely by each card, so an
       // older or newer payload reads "?" rather than failing the page.
-      seeded: z.boolean().nullish().catch(null),
-      listed: z.boolean().nullish().catch(null),
       business_state: str,
       business_state_at: str,
       boost_tier: z.number().nullish().catch(null),
       reservations_enabled: z.boolean().nullish().catch(null),
-      google_found: z.boolean().nullish().catch(null),
-      instagram_found: z.boolean().nullish().catch(null),
-      facebook_found: z.boolean().nullish().catch(null),
       scores: z.unknown().optional(),
       foursquare_details: z.unknown().optional(),
       google_id: z.unknown().optional(),
@@ -46,6 +41,9 @@ const adminRead = z.object({
   role: str,
 });
 export type AdminPlace = z.infer<typeof adminRead>["place"];
+
+/** Whether the place is built: the server's `enriched`, else a stamped `enriched_at`. */
+export const isBuilt = (place: AdminPlace): boolean => (typeof place.enriched === "boolean" ? place.enriched : typeof place.enriched_at === "string" && place.enriched_at.trim() !== "");
 
 /** business-place-get with the staff-only fields; `staff` says whether the
  *  caller is Mesita staff (anyone else leaves Admin for Profile). */

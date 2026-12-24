@@ -17,6 +17,13 @@ export const DAYS = [
 ] as const;
 export type Day = (typeof DAYS)[number];
 
+/** The host is the domain or one of its subdomains: never a look-alike such
+ *  as ubereats.com.evil.example or myopentable.example (MESITA-6030). */
+export function hostIs(host: string, domains: readonly string[]): boolean {
+  const h = host.toLowerCase();
+  return domains.some((d) => h === d || h.endsWith(`.${d}`));
+}
+
 /** A day's name in the console's language, capitalised ("Monday", "Lunes",
  *  "Segunda-feira"): 2024-01-01 was a Monday. */
 export function weekdayName(day: Day, language: string): string {

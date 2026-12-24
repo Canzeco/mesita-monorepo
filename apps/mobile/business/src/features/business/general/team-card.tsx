@@ -10,6 +10,7 @@ import { TwoTapButton } from "@/components/two-tap-button";
 import { useSession } from "@/features/auth";
 import { businessColors as colors, radius, space } from "@/theme";
 
+import { emailOf } from "../access/door";
 import { businessKeys } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
@@ -50,7 +51,6 @@ const INVITE_ROLES = [
   ["editor", ROLE_LABEL.editor],
   ["viewer", ROLE_LABEL.viewer],
 ] as const;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The emails typed in Add member: split on commas, spaces and new lines,
  *  lower-cased, each once. */
@@ -99,7 +99,7 @@ function Person({ m, role, children }: { m: TeamMember; role?: ReactNode; childr
   );
 }
 
-function inviteDay(iso: string, lng: string): string {
+export function inviteDay(iso: string, lng: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(lng, { day: "numeric", month: "short", year: "numeric" });
 }
@@ -116,7 +116,7 @@ export function TeamCard({
   lng: string;
   onChanged?: () => void;
   /** Admin's staff-only Revoke on the owner (MESITA-6301), and with it Make
-   *  owner (MESITA-7447); General has neither.
+   *  owner (MESITA-7447); Settings › Team has neither.
    *  `run` performs it and reads the team again. */
   ownerAction?: (owner: TeamMember, run: (key: string, fn: () => Promise<void>) => Promise<boolean>, busy: string | null) => ReactNode;
 })  {
@@ -131,6 +131,8 @@ export function TeamCard({
   const [inviteRole, setInviteRole] = useState<InviteRole>("editor");
   const [notice, setNotice] = useState<string | null>(null);
 
+  const errorOf = (r: { code?: string | null; error: string }) => (r.code && TEAM_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error;
+
   async function run(k: string, fn: () => Promise<unknown>): Promise<boolean> {
     setBusy(k);
     setError(null);
@@ -138,7 +140,7 @@ export function TeamCard({
     const r = await attempt(fn());
     setBusy(null);
     if (!r.ok) {
-      setError((r.code && TEAM_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error);
+      setError(errorOf(r));
       return false;
     }
     await read.refetch();
@@ -153,13 +155,12 @@ export function TeamCard({
   const owner = team?.members.find((m) => m.role === "owner") ?? null;
   const others = team?.members.filter((m) => m.role !== "owner") ?? [];
   const manage = team?.manage === true;
-  const errorOf = (r: { code?: string | null; error: string }) => (r.code && TEAM_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error;
   /** One invite per email, one after another; the ones that failed stay in
    *  the field with their reasons. */
   const invite = async () => {
     const list = splitEmails(email);
     if (list.length === 0 || busy !== null) return;
-    const bad = list.filter((e) => !EMAIL.test(e));
+    const bad = list.filter((e) => emailOf(e) === null);
     if (bad.length > 0) {
       setError(t("general.teamError_bad_emails", { emails: bad.join(", ") }));
       return;

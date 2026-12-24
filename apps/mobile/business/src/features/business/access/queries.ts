@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useSession } from "@/features/auth";
 import { EdgeError, onRefusal } from "@/lib/edge";
 
-import { getFramePlace, getIdentity } from "./api";
+import { getFramePlace, getIdentity, type BusinessIdentity } from "./api";
 import { CAPABILITY_DEFAULTS, capabilitiesAt, type Capabilities } from "./menu";
 
 export const businessKeys = {
@@ -44,7 +44,7 @@ export function useHearCapabilityOff(): void {
       if (refusal.code !== "not_available" || asked.has(refusal.capability)) return;
       const key = businessKeys.identity(guestId);
       const on = () => {
-        const now = client.getQueryData<Awaited<ReturnType<typeof getIdentity>>>(key);
+        const now = client.getQueryData<BusinessIdentity>(key);
         // Off for Mesita, Rewards is still drawn at the test places (MESITA-7708).
         return now?.capabilities?.[refusal.capability] !== false || (refusal.capability === "rewards" && (now.rewards_test_places ?? []).length > 0);
       };

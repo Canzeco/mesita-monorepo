@@ -70,7 +70,6 @@ export function linkKindPage(kind: LinkKind): "bills" | "money" | "vouchers" | n
   if (kind === "visit") return "bills";
   if (kind === "payment") return "money";
   if (kind === "voucher") return "vouchers";
-  if (kind === "credit") return null;
   return null;
 }
 
@@ -86,9 +85,4 @@ export function customerParam(v: string | string[] | undefined): string | null {
   return s && /^[0-9a-f]{32}$/.test(s) ? s : null;
 }
 
-export const NOUN: Record<MonitorKind, { one: string; many: string }> = {
-  visits: { one: "bill", many: "bills" },
-  vouchers: { one: "voucher", many: "vouchers" },
-  payments: { one: "payment", many: "payments" },
-  gifts: { one: "gift", many: "gifts" },
-};
+export const NOUN: Record<MonitorKind, string> = { visits: "bills", vouchers: "vouchers", payments: "payments", gifts: "gifts" };

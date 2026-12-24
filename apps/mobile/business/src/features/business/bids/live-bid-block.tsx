@@ -2,12 +2,11 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { GuestAvatar } from "@/components/badges";
 import { Text } from "@/components/text";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
-import { clockLabel, guestName, pctLabel, sizeKey, type PlaceBid } from "./api";
+import { bidMoney as money, clockLabel, guestName, pctLabel, sizeKey, type PlaceBid } from "./api";
 
 // ONE LIVE BID ON A PHONE (MESITA-6782, the web's LiveBids block; the fixed
 // bid, MESITA-7662): the guest and "Small Bid · +50% bonus" (blue), and under
@@ -18,8 +17,6 @@ import { clockLabel, guestName, pctLabel, sizeKey, type PlaceBid } from "./api";
 // you do nothing it closes by itself."; then Not now and Accept. A viewer
 // sees both greyed with "Viewers can't accept.": the clock still runs, so
 // they can call the owner.
-
-const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
 
 type FigureInk = "ink" | "business" | "statusGreenInk" | "statusRedInk";
 

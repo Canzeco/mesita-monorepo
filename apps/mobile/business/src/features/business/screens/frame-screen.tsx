@@ -67,7 +67,9 @@ function Frame({ children }: { children: ReactNode }) {
   // The URL's place, else the remembered one (while you run it, or for staff,
   // until the server says it is gone), else the first you run.
   const remembered = last && (owned.some((p) => p.place_id === last.id) || isStaff) ? last.id : null;
-  const placeId = placeIdOf(pathname) ?? remembered ?? owned[0]?.place_id ?? null;
+  const onPlace = placeIdOf(pathname);
+  const openTab = tabOf(pathname);
+  const placeId = onPlace ?? remembered ?? owned[0]?.place_id ?? null;
   const framePlace = useFramePlace(placeId);
   useEffect(() => {
     if (placeId && remembered === placeId && isNotYours(framePlace.error)) forgetPlace(placeId);
@@ -86,11 +88,11 @@ function Frame({ children }: { children: ReactNode }) {
   // (off) no count. Activity › Bids polls the same read itself, faster.
   const bidsOn = data?.flags.bids === true;
   const capabilities = useCapabilities(placeId);
-  const onBids = tabOf(pathname) === "past-bids";
+  const onBids = openTab === "past-bids";
   const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS, paused: onBids }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
   // MESITA-7102: payments were never turned on here: Activity's Bids and money lists are locked and
-  // Commerce wears "Activate". An unread place counts as on.
+  // Payments wears "Activate". An unread place counts as on.
   const locked = read?.onboarded === false;
   // The Account row's face (MESITA-6846): Google's photo, else the initials
   // of Google's name or of the email.
@@ -117,7 +119,6 @@ function Frame({ children }: { children: ReactNode }) {
 
   // Android Back off a place whose Profile or Rewards holds a draft asks first; Discard
   // then takes the back it stood in for. The open menu's Modal takes Back.
-  const onPlace = placeIdOf(pathname);
   useEffect(() => {
     if (!onPlace) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -127,7 +128,6 @@ function Frame({ children }: { children: ReactNode }) {
     });
     return () => sub.remove();
   });
-  const openTab = tabOf(pathname);
   const go = (href: string | null) => (href ? () => router.replace(href as Href) : null);
   const item = (row: MenuRow): MenuItem => ({ ...row, onPress: go(row.href) });
 

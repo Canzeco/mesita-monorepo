@@ -217,10 +217,7 @@ export function AddScreen() {
       const made = await createPlace(p.google_place_id);
       session.current = null;
       if (made.building && !(await waitBuilt(p.google_place_id))) return;
-      const hit = (await findPlaces({ placeId: made.placeId }).catch(() => []))[0];
-      setPicked(null);
-      if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: made.created });
-      else router.push(claimHref(made.placeId) as Href);
+      await openClaimOf(made.placeId, made.created);
     } catch (e) {
       const refused = partnerRefusalOf(e);
       if (refused) return partner.refuse(refused.status, refused.message);
