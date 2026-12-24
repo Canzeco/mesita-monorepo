@@ -55,9 +55,11 @@ create function pg_temp.sweep() returns void language sql as $$
   delete from public.wallet_purchases where place_id = pg_temp.place();
   delete from public.special_advances where place_id = pg_temp.place();
   delete from public.place_credit_lines where place_id = pg_temp.place();
+  delete from public.place_members where place_id = pg_temp.place();
+  delete from public.place_payment_accounts where place_id = pg_temp.place();
   delete from public.places where id = pg_temp.place();
-  delete from public.consumers where id in (pg_temp.guest('a'), pg_temp.guest('b'), pg_temp.guest('c'), pg_temp.guest('d'));
-  delete from auth.users where id in (pg_temp.guest('a'), pg_temp.guest('b'), pg_temp.guest('c'), pg_temp.guest('d'));
+  delete from public.consumers where id in (pg_temp.guest('a'), pg_temp.guest('b'), pg_temp.guest('c'), pg_temp.guest('d'), pg_temp.guest('e'));
+  delete from auth.users where id in (pg_temp.guest('a'), pg_temp.guest('b'), pg_temp.guest('c'), pg_temp.guest('d'), pg_temp.guest('e'));
 $$;
 
 -- The other sessions reach this same server by the address this one came in
@@ -113,19 +115,24 @@ update public.app_config
    set money_config = coalesce(money_config, '{}'::jsonb) || '{"collect_special_share": true}'::jsonb
  where id = 1;
 
-insert into auth.users (id) values (pg_temp.guest('a')), (pg_temp.guest('b')), (pg_temp.guest('c')), (pg_temp.guest('d'));
-insert into public.consumers (id) values (pg_temp.guest('a')), (pg_temp.guest('b')), (pg_temp.guest('c')), (pg_temp.guest('d'));
+insert into auth.users (id) values (pg_temp.guest('a')), (pg_temp.guest('b')), (pg_temp.guest('c')), (pg_temp.guest('d')), (pg_temp.guest('e'));
+insert into public.consumers (id) values (pg_temp.guest('a')), (pg_temp.guest('b')), (pg_temp.guest('c')), (pg_temp.guest('d')), (pg_temp.guest('e'));
 insert into public.places (id, slug, status, content_status, currency, name) values
   (pg_temp.place(), 'mesita-7718-race', 'active', 'ready', 'MXN', 'Last Special Left');
+-- An advance is paid to the place's own Stripe account, confirmed by its
+-- owner (MESITA-7767): guest e owns the place.
+insert into public.place_members (place_id, consumer_id, role, method) values (pg_temp.place(), pg_temp.guest('e'), 'owner', 'review');
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values (pg_temp.place(), 'acct_test_7718_race', false, true);
 -- A live special line of MX$1,000, and two advances of exactly one Small
 -- each (MX$266.66 of face), the first the older.
 insert into public.place_credit_lines (place_id, livemode, kind, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at)
 values (pg_temp.place(), false, 'special', gen_random_uuid(), 'mxn', 'manual', 100000, 500, 500, 500,
         'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now());
-insert into public.special_advances (place_id, livemode, paid_cents, face_cents, currency, paid_reference, status, created_at)
-values (pg_temp.place(), false, 13333, 26666, 'mxn', 'RACE-7718-1', 'selling', now() - interval '2 hours'),
-       (pg_temp.place(), false, 13333, 26666, 'mxn', 'RACE-7718-2', 'selling', now() - interval '1 hour');
+insert into public.special_advances (place_id, livemode, paid_cents, face_cents, currency, paid_reference, status, created_at, payee_stripe_account_id)
+values (pg_temp.place(), false, 13333, 26666, 'mxn', 'RACE-7718-1', 'selling', now() - interval '2 hours', 'acct_test_7718_race'),
+       (pg_temp.place(), false, 13333, 26666, 'mxn', 'RACE-7718-2', 'selling', now() - interval '1 hour', 'acct_test_7718_race');
 
 select is(
   (select special_small_left || ':' || special_big_left from public.place_special_left_batch(array[pg_temp.place()], false)),
