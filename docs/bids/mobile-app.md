@@ -1,12 +1,14 @@
 # Bid Credits on the phone
 
-The guest's side of Bids lives in the phone app (`apps/mobile`): a blue tile on the Pay tab, a screen to send a bid, a page to pick places, the sent bid with its 10-minute clock and each place's answer, and the bid's ticket. Every number on these screens is the server's; the phone only formats and ticks it. With the `bids` flag off, `consumer-bids-list` answers 404 `not_available` and the phone shows no Bids tab and no live bid; it also shows no Bid Credits tile on Pay, and the place screen draws its Bid Credits button only where the place read's `bids` is true ([How a bid works](overview.md)).
+The guest's side of Bids lives in the phone app (`apps/mobile`): a blue tile on the Pay tab, a blue Bid card on a place's Buy Credits page, a screen to send a bid, a page to pick places, the sent bid with its 10-minute clock and each place's answer, and the bid's ticket. Every number on these screens is the server's; the phone only formats and ticks it. With the `bids` flag off, `consumer-bids-list` answers 404 `not_available` and the phone shows no Bids tab and no live bid; it also shows no Bid Credits tile on Pay, and the place screen draws its Bid Credits button only where the place read's `bids` is true ([How a bid works](overview.md)).
 
 **Pay's Bid Credits tile** shows only while `consumer-bids-list` answers (the `bids` flag on) and pushes Send a bid (`/pay/bid`). No Coming soon promo stands in its place (gone since MESITA-7599, [The promo's list](launching-bids.md#the-promos-list)). The screens below are the ones a bid uses ([Bids](README.md)).
 
 Bid Credits is **blue** everywhere (`colors.bid`, white words; the soft pill is `colors.onBidSoft`). Yellow belongs to Premier. The bid screens draw only with the design system ([The design system](../design/design-system.md)): cards on the 12 corner (`radius.md`), capsules 50 high (`tileHeight`), spacing from `space` (MESITA-7597).
 
 **The Bid Bonus button.** A place that takes bids wears a blue "+50% Bid Bonus" button, white words, under Reserve on its Home and Search card and on its place screen, on the phone and on mesita.ai ([Home and Search cards](../mobile-app/home-search-cards.md#the-place-card)). The percent is the bonus a bid starts at: `bid_config.start_bps` as a whole percent, read by `bidTopPct` (`_shared/places/bid-bonus.ts`) and sent as `offers.bid_pct` on a list row and `bid_pct` on the place read, only while the `bids` flag is on and the place's `place_settings.bids` is true. A failed read sends no number and draws no button. On the phone it opens Send a bid (`/pay/bid`); on the web, the app modal. It replaced the place screen's Bid Credits button.
+
+**Bid inside Buy Credits** (MESITA-7775). A guest's card at a place has one button to buy, Buy Credits; it opens the place's Buy Credits page, where Bid is the third card under Small and Big, only where the place read's `bids` is true, and opens Send a bid (`/pay/bid`) unchanged ([The Offers page](../offers/the-offers-page.md#the-phones-offers-page)). The card's own Bid Credits button is gone. The Pay tab's tile and the Bid Bonus button stay.
 
 ## One read
 

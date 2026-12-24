@@ -14,7 +14,7 @@ import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp, creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
-import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, bonusPctWords, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
 import { isSpecialVoucher, type SpecialVoucherKey } from "@/generated/shared/money-state";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -93,7 +93,12 @@ function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: Place
  *  words, "Pay MX$1,000 · Get MX$1,150", and opens the native checkout with
  *  the guest's saved card (MESITA-5430). An asked offer (`key`) opens picked
  *  when it can be bought; its own page between the list and the checkout
- *  went. */
+ *  went.
+ *  BID IS THE THIRD CHOICE (Pato, 2026-12-23, MESITA-7775): under the
+ *  vouchers, where the place read says the place takes bids (`bids`: the
+ *  flag and the place's own switch), one blue card opens Send a bid, the
+ *  same flow the card's Bid Credits button opened. It is a link, never a
+ *  pick: the pay bar stays the vouchers'. */
 export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: string }) {
   const pt = usePlaceT();
   const t = useT();
@@ -319,6 +324,31 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
             </Pressable>
           );
         })}
+        {place?.bids === true ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[t("pay.label.bid"), t("bids.tileLine"), t("bids.firstGets")].join(", ")}
+            onPress={() => router.push("/pay/bid")}
+            style={({ pressed }) => [styles.card, styles.bidCard, pressed && styles.cardPressed]}
+            testID="offers-bid"
+          >
+            <View style={styles.cardBody}>
+              <Text role="voucherSize" tone="onBid" style={styles.sizeWord}>{t("pay.label.bid")}</Text>
+              <Text role="voucherLineBold" tone="onBid">{t("bids.tileLine")}</Text>
+              <Text role="voucherLine" tone="onBid">{t("bids.firstGets")}</Text>
+            </View>
+            <View style={[styles.square, narrow && styles.squareNarrow, styles.bidSquare]}>
+              {typeof place.bid_pct === "number" && place.bid_pct > 0 ? (
+                <>
+                  <Text role={narrow ? "voucherPctNarrow" : "voucherPct"} tone="onInk">{bonusPctWords(Math.round(place.bid_pct))}</Text>
+                  <Text role="voucherBonus" tone="onInk">{pt("cardBonus")}</Text>
+                </>
+              ) : (
+                <Icon name="gavel" size={28} strokeWidth={2.25} color={colors.onInk} />
+              )}
+            </View>
+          </Pressable>
+        ) : null}
       </View>
       {moneyBox ? <HowItWorks offers={keys.map((key) => ({ key, short: SHORT[key] }))} catalog={moneyBox.catalog} currency={currency} /> : null}
       {failed ? fine : null}
@@ -381,6 +411,9 @@ const styles = StyleSheet.create({
   list: { gap: space.md },
   card: { flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: voucherRadius.card, borderWidth: 2, overflow: "hidden" },
   cardOff: { opacity: soldOutOpacity },
+  // Bid is blue everywhere (colors.bid, white words).
+  bidCard: { backgroundColor: colors.bid, borderColor: colors.bid },
+  bidSquare: { backgroundColor: colors.voucherSquare },
   cardPressed: { opacity: 0.9 },
   // Never cut: a long line wraps (Big at 375pt).
   cardBody: { flex: 1, minWidth: 0 },
