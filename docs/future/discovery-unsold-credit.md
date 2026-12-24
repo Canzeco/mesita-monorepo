@@ -6,7 +6,7 @@
 
 Pato, 2026-12-22. With [Mesita Capital](../vouchers/special.md) Mesita pays a place first, and the money comes back only as guests buy that place's Special vouchers. The only visibility a place can buy is [Premier](../premier/README.md), and a place Mesita has paid may not have bought it. So the credit Mesita paid for can sit unseen. His direction: give a place an advantage in Discovery while it holds credit Mesita paid for and has not sold.
 
-It also fits [the balance](empty-tables.md#the-balance): a guest who finds a place in Discovery is more often one who was not coming anyway.
+**Suggestion**, the writer's reading and not Pato's words: it may also help [the balance](empty-tables.md#the-balance), if a guest who finds a place in Discovery is more often one who was not coming anyway. Nothing measures that.
 
 ## What exists today
 
@@ -45,25 +45,30 @@ One new column on the feed table, **Capital Factor** (`capital`), the same on ev
 
 ### Beside Premier
 
-An owner paid for Premier; this lift is free to the place. So it must stay smaller.
+An owner paid for Premier; this lift is free to the place. So a place with stock must never be listed above a Premier place at the same distance and quality (the issue's second point).
 
-- A Premier slot picks by score × Premier Factor. **The lift at full stock, 1 + Capital Factor, is held under the feed's Premier Factor**: the server clamps it when it reads the row. In a slot, a Premier place then always beats a place with stock at the same distance and quality.
-- A regular spot never counts Premier today, so there the lift works like any other part of the score.
-- A Premier place with stock gets both: Capital in its score, Premier in the slot.
-- On a feed with no slots (Premier Factor 1, as on Credits and Pay) there is nothing to protect and no clamp.
+- **The trap.** A feed gives its regular spots first, by score alone, and a Premier slot after every few of them, by score × Premier Factor. Premier counts in slots only. If only stock moved Capital, a place with full stock would take the regular spot above an equal Premier place with none, and the Premier place would follow in the slot. Holding the lift under the Premier Factor does not help: that decides who wins the slot, not the spot before it.
+- **The rule.** While a feed's Capital Factor is above 0, **a Premier place reads an unsold share of 1**, with or without stock. Its Capital is the top value, so at the same distance and quality no place with stock scores above it, in a regular spot or in a slot. A tie goes to the Premier place.
+- **The cost.** Premier then counts in regular spots too, which it does not today: a Premier place rises above an equal place with no stock, by 1 + Capital Factor. One ranked list cannot avoid it. If stock ranks above no stock, and Premier is never below stock, then Premier is above no stock. It adds to what Premier gives and takes nothing away, and it grows with the knob. Whether Pato wants that is an open question below.
+- **The shuffle.** The rule holds for the ranked order. Mixing Temperature then redraws each page, as it does today for every place.
+- On a feed with no slots (Premier Factor 1, as on Credits and Pay) Premier buys nothing, so the rule is off and the lift works like any other part of the score.
+- At 0 nothing changes: Capital is 1 for every place, Premier or not.
 
-Not chosen: a separate "Special" row or filter. It needs a new screen for guests, and the aim is that the places are seen where guests already look.
+Not chosen:
+
+- **Only holding the lift under the Premier Factor.** It fails in regular spots, as above.
+- **A separate "Special" row or filter.** It is the one way to lift stock without touching Premier's rank, but it needs a new screen for guests, and the aim is that the places are seen where guests already look.
 
 ### No floors to pass
 
 The issue asks that a lifted place does not pass the quality floors. Discovery has no minimum of stars or reviews (MESITA-7415). What holds instead:
 
 - **Gates and always-on rules come first.** A closed place, one that is not ready or one with no family is never a candidate, whatever its stock.
-- **Zero stays zero.** A place with no Google numbers scores 0, and 0 × any lift is 0.
+- **Zero stays zero.** On a feed with Google on, a place with no Google numbers scores 0, and 0 × any lift is 0. Credits and Pay have Google off, so there this does not hold.
 
 ### What the guest is told
 
-No mark on the card. The place did not pay for the lift, the place's own Buy button will show the Special voucher once the guest's screens are built, and the Premier seal keeps one meaning: a paid slot.
+No mark on the card. The place did not pay for the lift, the place's own Buy Bonus button will show the Special voucher once the guest's screens are built, and the Premier seal keeps one meaning: a paid slot.
 
 Mesita does gain from the ranking, though. **Open question**, for Pato and the lawyer who clears Special: whether the terms, or a line where Mesita explains its ranking, must say that Mesita may rank higher a place whose credit it paid for.
 
@@ -73,16 +78,17 @@ On the same call Pato asked whether Commerce should be split, or should count se
 
 ## What is missing
 
-- **The read.** A SQL function for the unsold share, service role only, used by `catalog_rank_lanes` and `map_rank_lanes`, with a TypeScript twin for `recipeScore` and the two money lists, and a test that pins both to the same arithmetic.
-- **The column.** `capital` in `params.feeds`: its default, its bounds and the clamp under Premier (`discovery-feed-params.ts`), the admin twin, and the contract tests that keep them equal.
+- **The read.** A SQL function for the unsold share (1 for a Premier place on a feed with slots), service role only, used by `catalog_rank_lanes` and `map_rank_lanes`, with a TypeScript twin for `recipeScore` and the two money lists, and a test that pins both to the same arithmetic.
+- **The column.** `capital` in `params.feeds`: its default and its bounds (`discovery-feed-params.ts`), the admin twin, and the contract tests that keep them equal.
 - **Admin › Discovery.** The twelfth column and a FAQ.
 - **The Scores card** in Mesita Business › Admin: one more row.
-- **The score on the wire.** A card's breakdown (`area`) carries each part. The Capital part would tell anyone reading it how much of a place's advance is unsold. It stays off the wire, or goes only to staff.
-- **The guest's screens.** Home, Search and map cards, and the place screen's Buy button, do not carry Special yet ([Special vouchers: what is not built](special-vouchers.md#the-screens)). A lift that sends a guest to a place where nothing shows the voucher brings no sale.
+- **The score on the wire.** A card's breakdown (`area`) carries each part. The Capital part would tell anyone reading it how much of a place's advance is unsold, and so would the final score, since Capital is that score divided by the other parts. So both stay clear of it: the Capital part is not sent and the final score on the wire leaves Capital out, or both go only to staff.
+- **The guest's screens.** Home, Search and map cards, and the place screen's Buy Bonus button, do not carry Special yet ([Special vouchers: what is not built](special-vouchers.md#the-screens)). A lift that sends a guest to a place where nothing shows the voucher brings no sale.
 
 ## Open questions
 
-- The range of Capital Factor. The clamp under Premier is its real top; the box needs a number.
+- **Premier in regular spots.** The rule under [Beside Premier](#beside-premier) keeps a place with stock from passing an equal Premier place, and its cost is that Premier rises above equal places with no stock in regular spots. The other ways are a separate row for Special, or to accept that a place with stock passes an equal Premier place in regular spots.
+- The range of Capital Factor. The box needs a number, and with the rule above it is also how far Premier rises in regular spots.
 - Share or pesos. A share treats every advance alike. Mesita's exposure is in pesos, so a large unsold advance may deserve more lift than a small one.
 - Whether Memo's searches should read it. They rank with the same feed rows, so they would by default.
 - Whether an advance that sells too slowly should also show in Admin before anyone raises the factor. Nothing measures the pace of sales today.
