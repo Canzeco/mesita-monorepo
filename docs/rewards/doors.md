@@ -16,7 +16,7 @@ Rewards is on at a place when the switch on Admin › Capabilities is on, **or**
 
 `rewards_test_places`, beside the switches in `capabilities_config`, is a list of at most 20 place ids where Rewards works **while its switch is off** (Pato, 2026-12-22). It only ever opens Rewards: with the switch on, the list changes nothing. An entry that is not a place id opens nothing and is logged.
 
-It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. The admin's read carries it, `business-identity-get` says which of the caller's own places are on it, and no guest answer does. The page does not draw it yet: until it does, the list is set through `admin-config-update`.
+It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. The admin's read carries it, `business-identity-get` says which of the caller's own places are on it, and no guest answer does. The admin edits it in the **Rewards test places** box of Admin › Capabilities (MESITA-7740). Its search runs in the browser over every place, read through `admin-places-search`; it ignores case and accents and skips a place already chosen. Add and Remove save nothing until the page's Save, which sends the list only when it changed. If the places do not load, the chosen ones show their ids and can only be removed. A deleted place says so.
 
 It is how Rewards is tried on real phones first: Mesita's own test place, then a few pilot places. To end a pilot: tell the place and its members, leave the place on the list for 30 days, then take it off. Full cards stay owed.
 
