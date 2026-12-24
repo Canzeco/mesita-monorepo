@@ -8,7 +8,7 @@ A place's profile carries Social in two spots: the **Like** tile, where the gues
 - **Like** writes a `saved` event ([The two events](the-two-events.md)). Once liked the tile reads **Liked** with a red heart.
 - **Tapping Liked** asks for confirmation, then removes the like and confirms it in a toast.
 - **Signed out,** the tile asks the visitor to sign in first and finishes the like after.
-- Below the band, the pinned Mesita row (a Credits row when the guest holds credit here, then Reserve · Buy Credits, and Bid Credits once bids are on) and the tab strip stay on screen as the page scrolls. Those belong to [Reservations](../reservations/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
+- Below the band, the pinned Mesita row (a Credits row when the guest holds credit here, then Reserve over Buy Bonus) and the tab strip stay on screen as the page scrolls. Those belong to [Reservations](../reservations/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
 
 ## The Social tab
 

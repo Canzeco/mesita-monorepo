@@ -4,7 +4,7 @@ How the phone shows money: the Pay tab's place lists, a place's offers and the n
 
 ## The Pay tab
 
-The Pay tab (`features/pay/screens/pay-screen.tsx`), white, holds the rose **Pay Bill** tile across the row (Pay Bill buttons elsewhere stay `payBill` black), the live bid while there is one, then three tiles (MESITA-7232): mint **Buy Credits**, sky **Bid Credits** (only while the `bids` flag is on) and lilac **Gift Credits**, the light grey Method and Tickets half tiles, and the light grey Credits box (one row per place, with its Send Gift button; the rows scroll inside it, MESITA-6986). Its look: [the phone's Pay tab](../pay-bill/mobile-pay-tab.md).
+The Pay tab (`features/pay/screens/pay-screen.tsx`), white, holds the rose **Pay Bill** tile across the row (Pay Bill buttons elsewhere stay `payBill` black), the live bid while there is one, then two tiles (MESITA-7232; MESITA-7775): **Buy Credits** and **Gift Credits**, the light grey Method and Tickets half tiles, and the light grey Credits box (one row per place, with its Send Gift button; the rows scroll inside it, MESITA-6986). Its look: [the phone's Pay tab](../pay-bill/mobile-pay-tab.md).
 
 ## The place lists
 
@@ -31,7 +31,7 @@ The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`
 
 ## A place's Credits and Send Gift
 
-- `/wallet/place/<id>` is the guest's **credits at one place** (`features/wallet/screens/loyalty-card-screen.tsx`): a black box with the pink card (the amount, the next bonus and its clock) and up to five round buttons, Buy Credits · Bid Credits · Pay Bill · Send Gift · View Place, each only where it works; the held line; then this place's **Tickets**, Vouchers · Bids · Visits · Gifts, and Remove from Wallet for a pinned empty card. Credit locked because the place's Commerce account ended shows on the card with a lock and one line saying Mesita pays when the restaurant pays, and See your Refund opens [its ticket](../tickets/refund.md); Pay's row reads "MX$190 locked" ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). The bids come from the route, because the wallet feature cannot read `features/pay`.
+- `/wallet/place/<id>` is the guest's **credits at one place** (`features/wallet/screens/loyalty-card-screen.tsx`): a black box with the pink card (the amount, the next bonus and its clock) and up to four round buttons, Buy Credits · Pay Bill · Send Gift · View Place, each only where it works (Buy Credits: the place sells a voucher or takes bids); the held line; then this place's **Tickets**, Vouchers · Bids · Visits · Gifts, and Remove from Wallet for a pinned empty card. Credit locked because the place's Commerce account ended shows on the card with a lock and one line saying Mesita pays when the restaurant pays, and See your Refund opens [its ticket](../tickets/refund.md); Pay's row reads "MX$190 locked" ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). The bids come from the route, because the wallet feature cannot read `features/pay`.
 - `/wallet/place/<id>/send` is **Send Gift**: open gifts first, the twelve-key pad, Pack, then WhatsApp · Instagram · Messages · Copy link, and Take it back. A sent gift ends on its ticket with the share sheet open.
 
 ## A gift link
@@ -65,7 +65,7 @@ When a watched side goes silent past its grace ([Live screens](../pay-bill/live-
 
 ## Bid Credits
 
-With the `bids` flag on, Pay's sky tile opens `/pay/bid` (`bid-screen.tsx`): send a bid to a place, then watch the live bid; a bid's ticket is `/tickets/bid`. The place screen's Bid Credits shows only where the place takes bids. How the phone draws Bids is [Bids › on the phone](../bids/mobile-app.md).
+Bid has no button beside Buy Credits (Pato, MESITA-7775): it is the third choice on a place's Offers page, after Small and Big, where the place takes bids. It opens `/pay/bid` (`bid-screen.tsx`): send a bid, watch the live bid; its ticket is `/tickets/bid`. How the phone draws Bids is [Bids › on the phone](../bids/mobile-app.md).
 
 ## Adding a place
 

@@ -4,7 +4,7 @@ Bids are in the MVP (Pato, 2026-12-21: "return bids system", "yes, both for the 
 
 ## What a guest sees
 
-- **Pay** shows the blue Bid Credits tile; it opens Send a bid (`/pay/bid`). Place profiles draw Bid Credits for a place whose own Bids switch is on.
+- **Buy Credits** offers Bid as its third choice, after Small and Big, on the Offers page of a place whose own Bids switch is on; it opens Send a bid (`/pay/bid`). Pay has no Bid Credits tile (MESITA-7775).
 - **Tell me when it's ready** is gone with the Coming soon page (MESITA-7599), and its list with it (MESITA-7602, [The promo's list](#the-promos-list)).
 - **Places** see Bids in Business, on the web and in the Mesita Business phone app, and get the team's push on that app.
 
