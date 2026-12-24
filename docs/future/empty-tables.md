@@ -10,11 +10,26 @@ This is the value Mesita must give a place. Mesita does not state it as a fact t
 
 ## What Mesita says today
 
-> **Liquidity that comes with customers.**
+> **Get discovered and get prepaid.**
 
-This is true as the product works: every peso a place receives ahead comes from a guest who then shows up. It claims nothing about which table that guest takes, or at what hour.
+Pato, 2026-12-23 and 2026-12-24. It is true as the product works: a place is found, and it is paid before the visit. It claims nothing about which table the guest takes, or at what hour. It does not cover Mesita Capital, which he accepts for now ("por el momento está bien").
+
+**Liquidity that comes with customers** is Mesita Capital's own line: every peso a place receives ahead comes with a guest who then shows up.
+
+On 2026-12-24 the Business page of mesita.ai and the Investors pages still print the aim; MESITA-7773 changes the first.
 
 The line for guests does not change: **Discover more and pay less.**
+
+## The balance
+
+Pato's reason, 2026-12-24. Every bonus a place gives sits on a balance.
+
+- **The green side:** guests who would not have come. The bonus brings them, and the place still earns a little over what the visit costs it to serve.
+- **The red side:** guests who were coming anyway. They take the bonus too, and the place only loses margin.
+
+If red weighs more than green, Mesita creates no real value for the place. "Empty tables become liquidity and customers" names only the green side, and Mesita sells the whole balance: full tables become liquidity too. So the line is not honest today.
+
+He keeps it as a very interesting value proposition to judge again later, on one condition: that the product really delivers it.
 
 ## Why it is not true yet
 
@@ -45,6 +60,7 @@ So the aim is not reached by limiting what a guest's credit can do. No plan here
 
 ## What would make it true
 
+- Green has to weigh more than red, and Mesita has to be able to show it.
 - **Suggestion:** measure first. For each peso of credit spent, record the hour and whether the guest had been to the place before. The aim is met when most credit is spent at quiet times, by guests the place did not have.
 - **Suggestion:** show a place who is asking when a bid arrives, a first visit or a return visit, so it can accept the guests it does not have yet.
 - Open question: what makes a guest choose a quiet hour without a rule that forces it.
@@ -53,4 +69,4 @@ So the aim is not reached by limiting what a guest's credit can do. No plan here
 
 There is nothing to measure until places sell credit and guests spend it. The words Mesita uses for places change to the aim only when the numbers support it, and that is Pato's call.
 
-Until then, the line is written as an aim and is called one. The Investors pages and the thesis still open with it ([For Investors](../guest-web/investors.md)); whether they change is Pato's call too.
+Until then, the line is written as an aim and is called one. The Investors pages and the thesis still open with it ([For Investors](../guest-web/investors.md)); MESITA-7774 drafts a new thesis for Pato to review.

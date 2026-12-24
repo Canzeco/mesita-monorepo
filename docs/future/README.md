@@ -8,7 +8,7 @@ A file here is a plan and a memory, not a promise. A line marked **Suggestion** 
 
 > **EMPTY TABLES BECOME LIQUIDITY AND CUSTOMERS.**
 
-This must be the value Mesita gives a place. **It is not true today** (Pato, 2026-12-22). What Mesita says today is "Liquidity that comes with customers". [Empty tables](empty-tables.md) holds why, and what would make it true.
+This must be the value Mesita gives a place. **It is not true today** (Pato, 2026-12-22). What Mesita says today is "Get discovered and get prepaid." (Pato, 2026-12-24). [Empty tables](empty-tables.md) holds why, the balance behind it, and what would make it true.
 
 ## The list
 
