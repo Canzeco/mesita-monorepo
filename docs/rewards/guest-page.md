@@ -21,6 +21,8 @@ Inside another app's browser (Instagram, Facebook, TikTok and others), where Goo
 
 The page reads its card again every 5 seconds, every 15 after two minutes, and stops after ten, when **Refresh** appears. It also stops once today's visit has landed on a card that is not full, and never reads while hidden. So the guest sees "Visit counted", "Your card is full" or "Reward given" without touching the phone. After three failed reads it says so, keeps the last card and its QR, and tries every 30 seconds. A phone taken out again after the ten minutes starts them anew.
 
+Under the QR a phone shows its wallet's button, once that wallet is set up: [The card in a wallet](wallet-passes.md).
+
 A state with no QR says why: the place's card is off, or Rewards is paused, and the visits are kept. **Leave this card** asks once more. A guest who left can get the same card back; one who left a full card still has its QR.
 
 ## Two ways in, two accounts
