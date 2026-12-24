@@ -27,7 +27,7 @@ What the guest reads when a Story would fill the card:
 
 ## What a build needs
 
-- **Story checking, rebuilt.** It was dropped in `20261123230000_vip_back_stories_out.sql`: the table `story_mentions`, its functions and the jobs `verify-stories` and `recheck-stories`. The name is on the dropped-names guard (`_shared/guards/dropped-table-refs.test.ts`), so a new table takes a new name or leaves the guard. It reads Meta's Instagram API: the Story mention webhook on Mesita's account, which `webhook-instagram-message` answers and ignores today. What the older builds learned is in [Mesita Stories](../future/mesita-stories.md).
+- **Story checking, rebuilt.** It was dropped in two steps. The `recheck-stories` job went on 2026-11-22 (`20261122170000_stories_stop.sql`, `20261122180000_stories_backend_gone.sql`). The table `story_mentions`, its functions and the `verify-stories` job went in `20261123230000_vip_back_stories_out.sql`. The table's name is on the dropped-names guard (`_shared/guards/dropped-table-refs.test.ts`), so a new table takes a new name or leaves the guard. It reads Meta's Instagram API: the Story mention webhook on Mesita's account, which `webhook-instagram-message` answers and ignores today. What the older builds learned is in [Mesita Stories](../future/mesita-stories.md).
 - **A `story` kind on `reward_events`**, with the Story's own id, unique, and at most one `story` row a card a cycle.
 - **A stamp function** that locks the card and answers one of four outcomes:
   - `written`: the card gains one stamp and a `story` row.
