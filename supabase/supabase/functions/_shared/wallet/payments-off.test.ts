@@ -10,7 +10,7 @@ import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.t
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import type { PurchaseCardRow } from "./purchase-pi.ts";
 import { heldPurchaseDoor } from "./voucher-buy.ts";
-import { checkPurchase, intentTruth } from "./voucher-purchase.ts";
+import { checkFields, checkPurchase, intentTruth } from "./purchase-check.ts";
 import { handleConnectEvent } from "./connect-events.ts";
 import type { ConnectEvent } from "./connect-event-shape.ts";
 import { type BatchRow, SETTLE_DEFAULTS, settleRow } from "../bills/settle-cron.ts";
@@ -223,4 +223,23 @@ Deno.test("check: unknown when nobody can say: under review and never paid, no P
   assertEquals(await checkPurchase(readOnly([purchase({ id: "f", status: "needs_review", paid_at: null })]), none, purchase({ status: "paid" })), unknown);
   assertEquals(await checkPurchase(readOnly(), none, purchase({ status: "opening", stripe_payment_intent_id: null })), unknown);
   assertEquals(await checkPurchase(readOnly(), stripeSays(new Error("network")).stripe, purchase()), unknown);
+});
+
+Deno.test("check: another purchase is offered only when this one ended unpaid AND Payments is on now", async () => {
+  const ended = { payment: "not_charged", can_finish: false, status: "failed" } as const;
+  const on = fakeAdmin({ table: switches(true) });
+  const off = fakeAdmin({ table: switches(false) });
+  assertEquals(await checkFields(on.client, ended), { payment: "not_charged", can_finish: false, can_buy_again: true });
+  assertEquals(await checkFields(off.client, ended), { payment: "not_charged", can_finish: false, can_buy_again: false });
+  for (const check of [
+    { payment: "not_charged", can_finish: true, status: "requires_action" },
+    { payment: "charged", can_finish: false, status: "processing" },
+    { payment: "confirmed", can_finish: false, status: "paid" },
+    { payment: "unknown", can_finish: false, status: "processing" },
+  ] as const) {
+    assertEquals((await checkFields(on.client, check)).can_buy_again, false, check.payment);
+  }
+  // The check reads the switch and writes nothing.
+  assertEquals([...on.ops, ...off.ops].filter((o) => o.kind !== "select"), []);
+  assertEquals([...on.rpcs, ...off.rpcs], []);
 });

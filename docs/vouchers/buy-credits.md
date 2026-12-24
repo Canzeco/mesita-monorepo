@@ -41,7 +41,7 @@ A guest buys vouchers in the phone app, one charge per basket, on the place's ow
 
 A guest can be mid-purchase when the app closes, an answer is lost, or Payments is switched off ([Capabilities](../admins/capabilities.md)). The server says what happened to the money; the phone never decides it from a switch it remembers (MESITA-7728).
 
-- **The check.** `consumer-voucher-purchase-get` with `check: true` reads the purchase and, while it is open, its PaymentIntent. It writes nothing: no credit, no release, no bill re-priced (`checkPurchase`). The answer adds `payment`, `can_finish` and `can_buy_again`, the same with Payments on or off. Without `check` the read settles, as before.
+- **The check.** `consumer-voucher-purchase-get` with `check: true` reads the purchase and, while it is open, its PaymentIntent. It writes nothing: no credit, no release, no bill re-priced (`_shared/wallet/purchase-check.ts`). The answer adds `payment`, `can_finish` and `can_buy_again`, the same with Payments on or off. Without `check` the read settles, as before.
 - **Four states**, one text each, in English and Spanish (`pay.truth.*`):
 
 | `payment` | When | The guest reads |
