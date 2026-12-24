@@ -117,3 +117,37 @@ function customerFigures(r: Record<string, unknown>) {
     vouchers: Number(r.vouchers ?? 0),
   };
 }
+
+/** What Activity › Customers counts of one guest at the place: `visits`, the
+ *  bills they paid here, and `spent_cents`, their total net of refunds. */
+export type CustomerVisits = { visits: number; spent_cents: number };
+
+/** The Customers figures of a few guests, by consumer id (MESITA-7776: a live
+ *  bid shows the place the bidder's history here). Each is read from
+ *  place_customers itself, one guest at a time by their customer key, so no
+ *  other page counts a visit or a refund its own way. A guest with no row at
+ *  the place reads 0 and 0. A side read: a guest whose read failed is left out
+ *  of the map, and nothing is thrown. Only the two figures leave this
+ *  function: the row's name and email never do. */
+export async function readCustomerVisits(
+  admin: SupabaseClient,
+  placeId: string,
+  livemode: boolean,
+  consumerIds: string[],
+): Promise<Map<string, CustomerVisits>> {
+  const out = new Map<string, CustomerVisits>();
+  await Promise.all(consumerIds.map(async (consumerId) => {
+    try {
+      const key = await admin.rpc("place_customer_key", { p_place_id: placeId, p_consumer_id: consumerId });
+      if (key.error || typeof key.data !== "string") throw new Error(key.error?.message ?? "no customer key");
+      const { data, error } = await admin.rpc("place_customers", { p_place_id: placeId, p_livemode: livemode, p_customer: key.data, p_before: null });
+      if (error) throw new Error(error.message);
+      const row = ((data ?? {}) as CustomersAnswer).rows?.[0];
+      const figures = row ? customerFigures(row) : null;
+      out.set(consumerId, { visits: figures?.visits ?? 0, spent_cents: figures?.spent_cents ?? 0 });
+    } catch (err) {
+      console.error(`[customers] visits place=${placeId} error=${err instanceof Error ? err.message : err}`);
+    }
+  }));
+  return out;
+}
