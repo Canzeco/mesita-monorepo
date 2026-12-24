@@ -1343,3 +1343,14 @@ verify_jwt = true
 
 [functions.consumer-reward-leave]
 verify_jwt = true
+
+# The guest's card as a wallet pass: Apple's signed .pkpass, or Google's save
+# link (MESITA-7706). 503 not_configured until that wallet's secrets are set.
+[functions.consumer-reward-pass-get]
+verify_jwt = true
+
+# Apple Wallet's web service: Wallet itself calls it, with no Supabase JWT.
+# The function checks the pass's own token, "Authorization: ApplePass <token>"
+# (MESITA-7706).
+[functions.public-reward-pass-serve]
+verify_jwt = false

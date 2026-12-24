@@ -13,7 +13,7 @@ import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { ascii, children, concat, readNode, readPem, unbase64, writePem } from "./pass-der.ts";
 import { buildPkpass, readAppleSigner, readCert, signDetached } from "./pass-apple-sign.ts";
 import { readGoogleSigner, signSaveJwt } from "./pass-google-sign.ts";
-import { TEST_PASS_TYPE, TEST_TEAM, testAppleSecrets, testGoogleSecrets } from "./pass-fixtures.ts";
+import { TEST_PASS_TYPE, TEST_TEAM, testAppleSecrets, testGoogleSecrets } from "./pass.fixtures.ts";
 
 const RSA_SHA256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } as const;
 const hex = (b: ArrayBuffer | Uint8Array) => Array.from(b instanceof Uint8Array ? b : new Uint8Array(b), (v) => v.toString(16).padStart(2, "0")).join("");

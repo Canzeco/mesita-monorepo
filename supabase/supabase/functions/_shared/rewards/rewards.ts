@@ -137,9 +137,11 @@ export type MembershipRow = {
   code_epoch: number;
   joined_at: string;
   left_at: string | null;
+  /** When the card last changed: what a wallet pass's freshness is told by. */
+  updated_at?: string;
 };
 
-export const MEMBERSHIP_COLUMNS = "id, place_id, consumer_id, visits, visits_to_fill, cycle, last_visit_day, full_at, code_epoch, joined_at, left_at";
+export const MEMBERSHIP_COLUMNS = "id, place_id, consumer_id, visits, visits_to_fill, cycle, last_visit_day, full_at, code_epoch, joined_at, left_at, updated_at";
 export const MEMBERS_PAGE = 100;
 
 /** "Ana G.": a first name and one initial, as much as a card list needs. Pure. */
@@ -152,7 +154,7 @@ export function memberName(first: unknown, last: unknown): string | null {
 
 /** The place's members, newest card activity first, a page at a time. */
 export async function listMembers(admin: SupabaseClient, placeId: string, offset: number) {
-  const { data, error } = await admin.from("reward_memberships").select(`${MEMBERSHIP_COLUMNS}, updated_at`)
+  const { data, error } = await admin.from("reward_memberships").select(MEMBERSHIP_COLUMNS)
     .eq("place_id", placeId).is("left_at", null)
     .order("updated_at", { ascending: false }).order("id", { ascending: true })
     .range(offset, offset + MEMBERS_PAGE);

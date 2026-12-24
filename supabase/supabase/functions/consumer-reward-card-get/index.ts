@@ -11,6 +11,7 @@
 //             card: { enabled, visits_to_fill, reward_line, powered_by },
 //             member: { visits, visits_to_fill, cycle, full, joined_at, code, url } | null }
 //             picture: the drawn card's address, or null until it is ready
+//             wallets: { apple, google }: whether that wallet's secrets are set
 //   code and url are null in a state with no QR (guest-card.ts)
 //   404 not_available (Rewards is off here) | no_card (no such place, or its
 //   card is off); a guest holding a card still sees it

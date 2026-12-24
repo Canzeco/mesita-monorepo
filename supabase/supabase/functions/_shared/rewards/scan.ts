@@ -27,6 +27,7 @@ import { isUuid } from "../places/place-id.ts";
 import { readGuestFirstName } from "./guests.ts";
 import { checkCardCode } from "./card-code.ts";
 import { readRewardsGate, requireCardSecret, tryAgainRefusal } from "./gate.ts";
+import { passChanged } from "./pass-notify.ts";
 import { callRewardRpc, type MembershipRow, readMembership, readRewardPlace, readRewardSettings, type RewardPlace, type RewardSettings } from "./rewards.ts";
 
 export type ScanDeps = {
@@ -43,6 +44,8 @@ export type ScanDeps = {
   readSettings: (placeId: string) => Promise<RewardSettings>;
   readFirstName: (consumerId: string) => Promise<string | null>;
   rpc: (fn: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  /** The card changed: its wallet passes follow, in the background (pass-notify.ts). */
+  changed?: (membershipId: string) => void;
 };
 
 const GONE = () => json({ ok: false, code: "card_gone", error: "That card doesn't scan. Ask the guest to open their card again." }, 404);
@@ -101,6 +104,7 @@ export async function scanCard(deps: ScanDeps, body: Record<string, unknown>): P
     : { outcome: m.full_at !== null ? "full" : "paused" };
   const outcome = String(r.outcome);
   console.log("[service-reward-scan]", JSON.stringify({ outcome, place_id: m.place_id }));
+  if (outcome === "counted" || outcome === "filled") deps.changed?.(m.id);
   if (["counted", "filled", "already_today", "full", "paused"].includes(outcome)) return await answer(deps, m, r, outcome);
   if (outcome === "left") return json({ ok: false, code: "card_left", error: "This guest left the card. They can get it again with the place's QR." }, 409);
   if (outcome === "off") return json({ ok: false, code: "card_off", error: "This place's card is off right now." }, 409);
@@ -124,6 +128,7 @@ export async function redeemCard(deps: ScanDeps, body: Record<string, unknown>):
   const r = await deps.rpc("reward_redeem", { p_membership_id: m.id, p_place_id: m.place_id, p_cycle: cycle, p_scanner_id: scannerIdOf(body.scanner_id) });
   const outcome = String(r.outcome);
   console.log("[service-reward-redeem]", JSON.stringify({ outcome, place_id: m.place_id }));
+  if (outcome === "redeemed") deps.changed?.(m.id);
   if (outcome === "redeemed" || outcome === "already_given") return await answer(deps, m, r, outcome);
   if (outcome === "not_full") {
     return json({ ok: false, code: "not_full", error: "This card isn't full any more.", visits: Number(r.visits), visits_to_fill: Number(r.visits_to_fill), cycle: Number(r.cycle) }, 409);
@@ -159,5 +164,6 @@ export function scanDeps(
     readSettings: (placeId) => readRewardSettings(admin, placeId),
     readFirstName: (consumerId) => readGuestFirstName(admin, consumerId),
     rpc: (fn, args) => callRewardRpc(admin, fn, args),
+    changed: (id) => passChanged({ fnName, env, admin }, { id }),
   };
 }
