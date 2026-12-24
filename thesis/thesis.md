@@ -4,7 +4,7 @@
 
 Mesita is the global discovery and prepayment platform for restaurants and cafés. For guests: **Discover more and pay less.** For places: **Get discovered and get prepaid.**
 
-A draft for Pato to review (MESITA-7782). Nothing in it is published: `/investors` and `/investors/thesis` still print an earlier text, and they change on his word. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md). This version sets the structure, one short section each; the ideas are developed in later versions, listed at the end.
+A draft, not published (MESITA-7782). This version sets the structure, one short section each; the ideas are developed in later versions, listed at the end. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
 ## The problem
 
@@ -16,11 +16,11 @@ The usual ways to get money ahead do not fit. A loan comes with fixed payments, 
 
 Mesita Capital is the product this thesis rests on. Mesita pays a place today for food and drinks it will serve later, at two for one: for each peso Mesita pays, the place owes two pesos of credit. The place then sells that credit to guests through Mesita, and most of what guests pay goes to Mesita. The guests come to spend it. That is the line: future sales, paid today.
 
-It is a purchase of future sales, not a loan. The place owes food and drinks, never money, so there is no interest and no fixed payment in a slow month.
+It is designed as a purchase of future sales, not a loan. Whether the law reads it that way is open. While its account with Mesita is open, the place owes food and drinks, not money, so there is no interest and no fixed payment in a slow month. The cost to the place is the discount: two pesos of menu price for each peso it receives.
 
-A place can afford two for one because most of its costs are fixed. Once the room is open and the staff is in, serving one more guest costs the ingredients and little else. So the credit costs the place what it takes to serve it, which is less than its menu price. **To fill:** what one peso of credit costs a place to serve.
+A place can afford that on guests it would not otherwise have served, because most of its costs are fixed. Once the room is open and the staff is in, serving one more guest costs the ingredients and little else. So the credit costs the place what it takes to serve it, which is less than its menu price. **To fill:** what one peso of credit costs a place to serve.
 
-It is not offered yet. Mesita Capital is built and switched off, and no place has been funded. The model itself is not new: inKind, in the United States, buys food and drink credit from restaurants at about two for one and resells it to diners.
+It is not offered yet. Mesita Capital is built and switched off, and no place has been funded. The model itself is not new: inKind, in the United States, says it buys food and drink credit from restaurants at about two for one and resells it to diners.
 
 ## What it stands on
 
@@ -28,39 +28,41 @@ Mesita Capital needs two things underneath it, and Mesita built both first. Both
 
 The first is discovery. Guests find places on one map, on the phone and on the web. These are the guests the credit is sold to. Without them, credit bought from a place has no buyer.
 
-The second is prepayments. A guest pays a place before the visit and receives more to spend there than they paid: a voucher adds 10% or 20%, and a bid lets two or more places compete for the guest's money. Each payment is charged on the place's own Stripe account, and Mesita never holds it. This is Prepaid Sales, where the guest is the one who pays ahead. In Mesita Capital, Mesita is.
+The second is prepayments. A guest pays a place before the visit and receives more to spend there than they paid. A voucher adds 10% or 20%. A bid, sent to two or more places and taken by the first to accept, adds 50% or 60%. Each payment is charged on the place's own Stripe account, and Mesita never holds it. This is Prepaid Sales, where the guest is the one who pays ahead. In Mesita Capital, Mesita is.
 
-Mesita earns nothing from sales today. The model has one fee, 5% of what a guest pays, built and not charged yet. Mesita Capital is planned as the main revenue: the difference between what Mesita pays a place and what it receives as the credit sells. As it is configured today, that is MX$10,000 paid and MX$13,500 received, if all of the credit sells. These are settings, not results.
+Mesita earns nothing today from what guests pay places. Its only income is two single payments: US$20 to add a place and US$200 for one year of Premier. The model has one fee, 5% of a voucher, an accepted bid or a bill paid by card. It is built and not charged: Stripe refused that fee from Mesita's United States account on a place's Mexican account.
+
+Mesita Capital is planned as the main revenue: the difference between what Mesita pays a place and what it receives as the credit sells. With today's settings, Mesita pays MX$10,000 for MX$20,000 of credit; guests buy that credit for MX$15,000; the place keeps MX$1,500 and Mesita receives MX$13,500, if all of it sells and none is refunded. These are settings, not results. Mesita's share is collected the same way as the 5% fee, so it meets the same refusal from Stripe.
 
 ## How it is funded
 
-Two pockets, kept apart. Equity pays for the company: the platform, the team and the go-to-market. That is risk capital. What Mesita pays places ahead comes from debt, never from equity. The line between them will not always be sharp, but it is the rule, because it keeps financial risk in order as Mesita grows. An investor owns part of the company. A lender is repaid as the credit sells.
+Mesita uses two kinds of money and keeps them apart. Equity pays for the company: the platform, the team and the go-to-market. That is money that can be lost. What Mesita pays places ahead comes from debt, not from equity. The line between them will not always be sharp, but it is the rule, because it keeps Mesita's own risk separate from the risk of the credit it buys. An investor owns part of the company. A lender would be paid back only from what guests pay for the credit, so it depends on guests buying across many places, not on any one place.
 
-When a place closes, or its credit sells slowly, the place carries the loss. Mesita does not, and neither does its lender. inKind's terms with restaurants say the same. How far a place can carry that loss before the law reads the purchase as a loan is a question for a lawyer, and it is open.
+The rule Mesita wants is that the place carries the loss when it closes or its credit sells slowly. That rule is not in the contract or in the product yet. As built, it is the opposite: a place whose account ends owes nothing for credit that was not sold, and what Mesita paid stays paid. And a place that has closed may not be able to pay whatever the contract says. So today the limit Mesita sets on each place is what protects Mesita and its lender, and it is untested. How far a place can carry the loss before the law reads the purchase as a loan is a question for a lawyer.
 
-inKind shows that this kind of book can be funded with debt: it reports more than US$1 billion paid to restaurants, with financing from Citi and Liberty Mutual Investments among others. Those are its figures, not Mesita's.
+inKind reports that it has paid restaurants more than US$1 billion, with financing from Citi and Liberty Mutual Investments among others. Those are its claims about itself, and Mesita has not checked them.
 
 ## The path
 
 Mesita gets there in four stages. Each one has to prove something before the next source of money opens.
 
-Stage 1 is today: Discovery and Prepaid Sales. Guests pay places directly, so none of Mesita's money is at risk. It has to prove that guests buy credit and come to spend it. The go-to-market belongs to this stage, and it is tactics: places come first, each place brings its own regulars, and Rewards, a free visits card, is the way in.
+Stage 1 is today: Discovery and Prepaid Sales. Guests pay places directly, so Mesita pays nothing ahead; the guest carries the risk that a place closes. This stage has to prove that guests buy credit and come to spend it. The go-to-market belongs here, and it is tactics: places come first, each place brings its own regulars, and Rewards, a free loyalty card that counts visits, is the way in.
 
-Stage 2 is a first small book of Mesita Capital, on a small first debt. It has to prove the balance. A bonus brings guests who would not have come, and it is also taken by guests who were coming anyway, who only cost the place margin. The first group has to outweigh the second. This first debt is the hardest money to get, because a lender wants to see a book perform before it lends against one.
+Stage 2 is a first small book of Mesita Capital, on a small first debt. The book is the credit Mesita has bought from places and not yet sold. This stage has to prove that the credit sells, that guests come to spend it, and that a place is better off with the cash ahead. It also has to measure how many of those guests the place would not otherwise have had. This first debt is the hardest money to get, because a lender wants to see a book perform before it lends against one. Who funds the first book if no lender will is open.
 
-Stage 3 is a credit line secured by the credit Mesita has bought. It has to prove that the book is repaid on time across many places.
+Stage 3 is a credit line secured by the credit Mesita has bought. It has to prove that the credit sells on time across many places.
 
-Stage 4, at scale, is bonds, issued through an investment bank that underwrites them and sells them on. That is a preference, not a plan: how much it would take is not known.
+Stage 4, at scale, is bonds: a bank issues them and sells them to investors. It has to prove that the book behaves the same way over years and across cities. This is a preference, not a plan. **To fill:** the size of book a bond needs.
 
 ## What is not proven, and what Mesita will not build
 
-Nothing has been funded. Mesita Capital is switched off, the 5% fee is not collected, and no debt is raised. The balance is not measured: not how much credit is bought by guests a place did not already have, and not at what hours it is spent. The legal form is open. A place that has closed may not be able to make good what it owes, so the limit Mesita sets on each place is the real defence, and it is untested. And all of it needs guests on Mesita first.
+Nothing has been funded. Mesita Capital is switched off, and no debt is raised. Neither the 5% fee nor Mesita's share of a Mesita Capital sale can be collected in Mexico until Stripe allows it or another way is built. The rule that the place carries the loss is not written. The legal form is open. Nothing is measured: not how much credit is bought by guests a place did not already have, and not at what hours it is spent. And all of it needs guests on Mesita first.
 
-Mesita will not build more than this. It is not a payments, marketing or operations suite, and it is not software to run a restaurant. It solves one problem, cash ahead that guests repay by coming, and means to solve it better than anyone.
+Mesita will not build more than this. It will not become a payments, marketing or operations suite, or software to run a restaurant. It solves one problem: a place is paid ahead for food and drinks, and guests come to eat and drink them. Mesita means to solve that one better than anyone.
 
 ## Where we are
 
-We are raising capital: a pre-seed. It pays for the company, not for what Mesita Capital pays places.
+We are raising capital: a pre-seed. It pays for the company, not for what Mesita Capital pays places. This document describes a plan. It is not an offer of securities, and nothing in it is a forecast.
 
 ## Versions
 
