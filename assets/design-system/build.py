@@ -85,7 +85,7 @@ colors = [
     c("special-credits-ink", "#5c4407", "Words on special-credits-wash (7.5:1)."),
     c("bid-credits", "#2563eb", "Bid Credits: its mark and its button. The blue means a bid and nothing else."),
     c("on-bid-credits", "#ffffff", "Words and icons on bid-credits (5.2:1)."),
-    c("bid-credits-wash", "#c7dbff", "The Bid Credits tile and a bid badge."),
+    c("bid-credits-wash", "#c7dbff", "A bid's soft pill and a bid badge."),
     c("bid-credits-ink", "#1e3a8a", "Words on bid-credits-wash (7.5:1)."),
     c("gift-credits-wash", "#e2d4fb", "Gift Credits: its tile and a gift badge. The purple means a gift and nothing else."),
     c("gift-credits-ink", "#43217a", "Words on gift-credits-wash (9.5:1), and the Gift Credits mark under a white icon."),

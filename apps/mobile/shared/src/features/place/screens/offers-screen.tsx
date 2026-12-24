@@ -14,7 +14,7 @@ import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp, creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
-import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, bonusPctWords, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayOnSale, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
 import { isSpecialVoucher, type SpecialVoucherKey } from "@/generated/shared/money-state";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -93,8 +93,18 @@ function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: Place
  *  words, "Pay MX$1,000 · Get MX$1,150", and opens the native checkout with
  *  the guest's saved card (MESITA-5430). An asked offer (`key`) opens picked
  *  when it can be bought; its own page between the list and the checkout
- *  went. */
-export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: string }) {
+ *  went. BID IS THE THIRD CHOICE (Pato, 2026-12-23, MESITA-7775: "que solo
+ *  diga como Buy Credits y salgan los dos vouchers y salga la tercera que
+ *  diga como Bid"): a blue card under the vouchers, only where the place
+ *  takes a bid now (`takesBids`: the bids read lists it with a bid left, the
+ *  answer Send a bid itself picks places from; the route hands it in. The
+ *  place read's `bids` is only the flag and the place's switch and never
+ *  decides). It opens Send a bid with this place picked, and is never the
+ *  pick. Until the bids read answers, with the flag off or on a failed read
+ *  there is no Bid card. WHERE THE PLACE SELLS NO VOUCHER AND TAKES A BID the
+ *  page is the Bid card alone: no shut voucher cards, no pay bar with nothing
+ *  to select. */
+export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: { id: string; offerKey?: string; takesBids?: boolean }) {
   const pt = usePlaceT();
   const t = useT();
   const router = useRouter();
@@ -192,6 +202,14 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     : payPick(want, moneyBox?.catalog, currency, buyable, qty, want ? (moneyBox?.stock?.[want]?.max_qty ?? null) : null);
   const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable) || specials.some(specialBuyable);
   const dim = moneyBox?.test_mode !== true;
+  // Bid, where the place takes one now; its percent is the bonus a bid starts at.
+  const takesBids = !failed && bidsNow;
+  const bidPct = takesBids && typeof place?.bid_pct === "number" && place.bid_pct > 0 ? bonusPctWords(Math.round(place.bid_pct)) : null;
+  // BIDS ONLY (MESITA-7775): nothing of the vouchers is drawn where the place
+  // sells none (not on sale, none sold out, no Special one) and takes bids.
+  // Decided only once the Special read answered: while it is out, or failed,
+  // a Special voucher may be on sale, so the vouchers and the pay bar stay.
+  const bidsOnly = takesBids && !prepayOnSale(moneyBox) && !standardFull && specials.length === 0 && !special.pending && !special.failed;
   const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k) && !RETIRED_VOUCHERS.includes(k))];
   // Sold-out packs go last (the web's `ordered`).
   const soldOut = (key: VoucherKey) => stockWord(moneyBox, key) !== null;
@@ -209,7 +227,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     // On sale and not buyable is the guest's own limit here (max_qty 0).
     return { key: row.voucher, line: row, out: false, can, lock: can ? "" : pt("lockGuestFull"), left: specialLeftWords(row.left_count, locale) };
   });
-  const cards: Card[] = [...standardCards.filter((c) => !c.out), ...specialCards, ...standardCards.filter((c) => c.out)];
+  const cards: Card[] = bidsOnly ? [] : [...standardCards.filter((c) => !c.out), ...specialCards, ...standardCards.filter((c) => c.out)];
   const buy = () => {
     if (!pick) return;
     const key = pick.key;
@@ -244,7 +262,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       {standardFull && !specialOnSale ? <Text role="strong">{pt("soldOutAll")}</Text> : null}
       {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, MESITA-6219 D5,
           the web's): "Taquería Orinoco has MX$14,664 left to sell". */}
-      {creditLine && !(standardFull && specialOnSale) ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
+      {creditLine && !bidsOnly && !(standardFull && specialOnSale) ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
       {/* THE SYSTEM'S VOUCHERCARD (assets/design-system/build.py,
           MESITA-7520; first drawn MESITA-6429): each voucher a green card,
           the size in capitals, "Pay X" / "Get Y right now" / "Get Z in 3
@@ -319,15 +337,41 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
             </Pressable>
           );
         })}
+        {takesBids ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[t("pay.label.bid"), t("bids.tileLine"), t("bids.firstGets"), bidPct ? `${bidPct} ${pt("cardBonus")}` : null].filter(Boolean).join(", ")}
+            onPress={() => router.push({ pathname: "/pay/bid", params: { placeId: id } })}
+            style={({ pressed }) => [styles.card, styles.bidCard, pressed && styles.cardPressed]}
+            testID="offers-bid"
+          >
+            <View style={styles.cardBody}>
+              <Text role="voucherSize" tone="onBid" style={styles.sizeWord}>{t("pay.label.bid")}</Text>
+              <Text role="voucherLineBold" tone="onBid">{t("bids.tileLine")}</Text>
+              <Text role="voucherLine" tone="onBid">{t("bids.firstGets")}</Text>
+            </View>
+            <View style={[styles.square, narrow && styles.squareNarrow, styles.bidSquare]}>
+              {bidPct ? (
+                <>
+                  <Text role={narrow ? "voucherPctNarrow" : "voucherPct"} tone="onInk">{bidPct}</Text>
+                  <Text role="voucherBonus" tone="onInk">{pt("cardBonus")}</Text>
+                </>
+              ) : (
+                <Icon name="gavel" size={24} strokeWidth={2.25} color={colors.onInk} />
+              )}
+            </View>
+          </Pressable>
+        ) : null}
       </View>
-      {moneyBox ? <HowItWorks offers={keys.map((key) => ({ key, short: SHORT[key] }))} catalog={moneyBox.catalog} currency={currency} /> : null}
+      {moneyBox && !bidsOnly ? <HowItWorks offers={keys.map((key) => ({ key, short: SHORT[key] }))} catalog={moneyBox.catalog} currency={currency} /> : null}
       {failed ? fine : null}
       </ScrollView>
       {/* THE PAY BAR, ONE BUTTON (MESITA-5584, the web's): green with the
           pick's two amounts; solid grey "Select an offer" when nothing can
           be bought. No bar on a failed read: the fine print stays under the
-          list. */}
-      {failed ? null : (
+          list. None where Bid is the only choice (MESITA-7775): there is no
+          voucher to select, and Send a bid has its own button and terms. */}
+      {failed || bidsOnly ? null : (
         <View style={[styles.footer, { paddingBottom: Math.max(space.md, insets.bottom) }]}>
           {/* HOW MANY (Pato, 2026-12-17, MESITA-7238): 1 to 5 of the pick in
               one payment, never more than the place's credit fits. */}
@@ -381,6 +425,9 @@ const styles = StyleSheet.create({
   list: { gap: space.md },
   card: { flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: voucherRadius.card, borderWidth: 2, overflow: "hidden" },
   cardOff: { opacity: soldOutOpacity },
+  // Bid's card: the system's bid blue, white words, the vouchers' ink square.
+  bidCard: { backgroundColor: colors.bid, borderColor: colors.bid },
+  bidSquare: { backgroundColor: colors.voucherSquare },
   cardPressed: { opacity: 0.9 },
   // Never cut: a long line wraps (Big at 375pt).
   cardBody: { flex: 1, minWidth: 0 },

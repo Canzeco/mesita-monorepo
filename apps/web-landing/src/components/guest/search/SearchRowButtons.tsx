@@ -16,15 +16,14 @@ import { Skeleton } from "../home/Skeleton";
 // details:
 // - RESERVE, black, the column's full width. Never locked (MESITA-6738): a
 //   place that takes no reservations still shows it; the app says the rest.
-// - THE BONUS BUTTONS, directly under Reserve, with its width, height,
-//   corner and gap: Buy Bonus green at the left, Bid Bonus blue at the
-//   right, two equal halves; one alone takes the column's full width. Each
-//   is a big percent and a smaller label on one baseline, centred, in
-//   Reserve's font: "+20% Buy Bonus". White words on blue, dark on green.
-//   Where a half is too narrow for the label it says "Buy" or "Bid" alone.
-//   Buy shows the highest bonus among the vouchers the place sells, Bid the
-//   bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; neither,
-//   no row. No Pay Bill here.
+// - THE BONUS BUTTON, directly under Reserve, with its width, height,
+//   corner and gap: Buy Bonus, green with dark words, the column's full
+//   width. A big percent and a smaller label on one baseline, centred, in
+//   Reserve's font: "+20% Buy Bonus"; where the button is too narrow for the
+//   label it says "Buy" alone. It shows the highest bonus among the vouchers
+//   the place sells; no vouchers, no button. The blue Bid Bonus that shared
+//   the row went (Pato, 2026-12-23, MESITA-7775): Bid is a choice inside Buy
+//   Credits, in the app. No Pay Bill here.
 // - A HIDDEN PRODUCT HAS NO BUTTON (MESITA-7700, Admin console ›
 //   Capabilities): Reservations off, no Reserve; Payments off, no bonus
 //   buttons; both off, nothing is drawn.
@@ -41,17 +40,14 @@ const LIVE =
 const BIG = "h-10";
 /** Reserve is black (Pato, 2026-12-21, MESITA-7649), on every card. */
 const DARK = "bg-(--ds-ink) text-(--ds-on-dark)";
-/** The bonus colours, the design system's: voucher green under dark words,
- *  bid blue under white (MESITA-7673). */
-const BONUS_TONE = {
-  buy: "bg-(--ds-buy-credits) text-(--ds-on-buy-credits)",
-  bid: "bg-(--ds-bid-credits) text-(--ds-on-bid-credits)",
-} as const;
+/** The bonus colour, the design system's: voucher green under dark words
+ *  (MESITA-7673). */
+const BONUS_TONE = "bg-(--ds-buy-credits) text-(--ds-on-buy-credits)";
 /** Reserve's words, and a bonus label's. */
 const WORD = "text-[12px] font-semibold";
 const BIG_WORD = "lg:text-[13px]";
 
-/** Reserve, then the bonus buttons under it; Reserve is always in colour,
+/** Reserve, then the bonus button under it; Reserve is always in colour,
  *  never locked (MESITA-6738). */
 export function SearchRowButtons({
   place,
@@ -87,18 +83,10 @@ export function SearchRowButtons({
         </button>
       ) : null}
       {bonuses.length > 0 ? (
-        <div
-          className={cn(
-            "grid gap-2",
-            bonuses.length === 2 ? "grid-cols-2" : "grid-cols-1",
-          )}
-          data-bonus-row
-        >
+        <div className="grid grid-cols-1 gap-2" data-bonus-row>
           {bonuses.map((bonus) => {
             const pct = bonusPctWords(bonus.pct);
-            const label = t(
-              bonus.key === "buy" ? "home.card.buyBonus" : "home.card.bidBonus",
-            );
+            const label = t("home.card.buyBonus");
             // "Buy Bonus": the first word always, the rest where it fits.
             const [first, ...rest] = label.split(" ");
             return (
@@ -113,7 +101,7 @@ export function SearchRowButtons({
                 className={cn(
                   CELL,
                   LIVE,
-                  BONUS_TONE[bonus.key],
+                  BONUS_TONE,
                   "@container items-baseline gap-1 px-1",
                   big && BIG,
                 )}

@@ -27,8 +27,6 @@ type Props = {
   onReserve?: () => void;
   /** Buy Bonus's tap: the place's buy page; the place opens when absent. */
   onPrepay?: () => void;
-  /** Bid Bonus's tap: the bid page; the place opens when absent. */
-  onBid?: () => void;
   /** The temporary score label (Discovery's Score overlay switch, MESITA-4757). */
   showScores?: boolean;
   ad?: boolean;
@@ -60,22 +58,20 @@ const STEP = space.sm;
  * (MESITA-5024). The whole info box opens the place; Reserve, Save and Share
  * catch their own taps.
  *
- * THE BONUS BUTTONS SIT UNDER RESERVE, IN ITS COLUMN (Pato, 2026-12-22,
- * MESITA-7673; never a strip under the photo, as MESITA-7659 drew them),
- * with Reserve's width, height, corner and gap: "+20% Buy Bonus" green with
- * dark words at the left, "+50% Bid Bonus" blue with white words at the
- * right, each the best bonus the place really offers now. Two are equal
- * halves, and a half says "Buy" or "Bid" alone: the full label does not
- * fit there. One alone takes the column and says "Buy Bonus". No vouchers,
- * no Buy; no bids, no Bid; neither, no row. No Pay Bill on a card. Reserve
- * is black. A Premier place wears a pink pill beside its name, never on the
+ * THE BONUS BUTTON SITS UNDER RESERVE, IN ITS COLUMN (Pato, 2026-12-22,
+ * MESITA-7673; never a strip under the photo, as MESITA-7659 drew it),
+ * with Reserve's width, height, corner and gap: "+20% Buy Bonus", green with
+ * dark words, the best voucher bonus the place really offers now. No
+ * vouchers, no button and no row. The blue Bid Bonus that shared the row
+ * went (Pato, 2026-12-23, MESITA-7775): Bid is the third choice on the page
+ * Buy Bonus opens. No Pay Bill on a card. Reserve is black. A Premier place wears a pink pill beside its name, never on the
  * photo.
  *
  * THE NETWORK COUNTERS, ONE SMALL GREY LINE (Pato, 2026-12-22, MESITA-7687),
  * under the facts and over Reserve: each network's mark and its followers in
  * short ("116K"), a dot between. A place with none draws no line.
  */
-export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, onBid, showScores = false, ad = false, rank = null, map = false, likesBar = false, table = null }: Props) {
+export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null, map = false, likesBar = false, table = null }: Props) {
   const t = useT();
   // MESITA-7700: a product Mesita switched off draws nothing on a card: no
   // Reserve, no bonus buttons, no Premier pill. A table already booked stays
@@ -216,7 +212,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           ) : null}
           {bonuses.length > 0 ? (
             <View style={styles.actions} testID="bonus-row">
-              {bonuses.map((bonus) => bonusButton(place.name, bonus, (bonus.key === "buy" ? onPrepay : onBid) ?? onOpen, bonuses.length > 1))}
+              {bonuses.map((bonus) => bonusButton(place.name, bonus, onPrepay ?? onOpen))}
             </View>
           ) : null}
           {map && !(onGenerate && google) ? null : onGenerate && google ? (
@@ -256,27 +252,21 @@ function reserveButton(name: string, onPress: () => void, table: CardTable | nul
   );
 }
 
-/** A BONUS BUTTON (MESITA-7673): Reserve's capsule, the percent the big
+/** THE BONUS BUTTON (MESITA-7673): Reserve's capsule, the percent the big
  *  part, the label smaller on the same baseline, centred. Green with dark
- *  words for Buy, blue with white words for Bid. `half`: it shares the row,
- *  so the label is its first word alone ("Buy", "Bid"). */
-function bonusButton(name: string, bonus: CardBonus, onPress: () => void, half: boolean) {
-  const buy = bonus.key === "buy";
-  const label = placeWord(buy ? "wordBuyBonus" : "wordBidBonus");
-  const ink = buy ? styles.onBuy : styles.onBid;
+ *  words: "+20% Buy Bonus". */
+function bonusButton(name: string, bonus: CardBonus, onPress: () => void) {
   return (
     <Pressable
       key={bonus.key}
       accessibilityRole="button"
-      accessibilityLabel={placeWord(buy ? "wordBuyBonusSpoken" : "wordBidBonusSpoken", { place: name, pct: bonus.pct })}
+      accessibilityLabel={placeWord("wordBuyBonusSpoken", { place: name, pct: bonus.pct })}
       onPress={onPress}
-      style={({ pressed }) => [styles.bonus, buy ? styles.bonusBuy : styles.bonusBid, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.bonus, styles.bonusBuy, pressed && styles.pressed]}
       testID={`bonus-${bonus.key}`}
     >
-      <Text numberOfLines={1} style={[styles.bonusPct, ink]}>{bonusPctWords(bonus.pct)}</Text>
-      <Text numberOfLines={1} style={[styles.bonusWord, ink, styles.shrink]}>
-        {half ? label.split(" ")[0] : label}
-      </Text>
+      <Text numberOfLines={1} style={[styles.bonusPct, styles.onBuy]}>{bonusPctWords(bonus.pct)}</Text>
+      <Text numberOfLines={1} style={[styles.bonusWord, styles.onBuy, styles.shrink]}>{placeWord("wordBuyBonus")}</Text>
     </Pressable>
   );
 }
@@ -322,9 +312,7 @@ const styles = StyleSheet.create({
   // A bonus button: Reserve's capsule, the words on one baseline.
   bonus: { flex: 1, minWidth: 0, height: BUTTON, flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 4, paddingHorizontal: 3, borderRadius: radius.full },
   bonusBuy: { backgroundColor: colors.prepay },
-  bonusBid: { backgroundColor: colors.bid },
   onBuy: { color: colors.onPrepay },
-  onBid: { color: colors.onBid },
   // The percent is the big part; the label is Reserve's word. Each takes
   // the capsule's height as its line, so the baseline centres.
   bonusPct: { ...text.base, lineHeight: BUTTON, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },

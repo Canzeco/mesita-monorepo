@@ -29,6 +29,8 @@
 // their fallback numbers from this file).
 
 import { readActivityAccounts } from "../business/activity-accounts.ts";
+import { readCustomerVisits } from "../business/customer-list.ts";
+import { cleanHandle } from "../social/place-activity.ts";
 import { isMonitorPeriod, type MonitorPeriod } from "../business/monitor-period.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -126,6 +128,80 @@ async function guestFaces(admin: SupabaseClient, bids: BidRow[]): Promise<Map<st
     out.set(c.id, { private: false, name: initial ? `${first} ${initial}.` : first, avatar_url: c.avatar_url ?? null });
   }
   return out;
+}
+
+// ── Who is bidding (MESITA-7776) ────────────────────────────────────────────
+
+/** More of a guest who shows their profile on a live bid, for those who can
+ *  accept it: their Instagram username when Social would show it, and what
+ *  Activity › Customers counts of them at this place. `facts_private`: the
+ *  guest's privacy is Private (or could not be read), so all three are null
+ *  and nothing of them was looked up. Otherwise null is: no handle, or the
+ *  figures' read failed. */
+export type GuestFacts = { facts_private: boolean; instagram: string | null; visits: number | null; spent_cents: number | null };
+
+const FACTS_PRIVATE: GuestFacts = { facts_private: true, instagram: null, visits: null, spent_cents: null };
+
+/** How many live bidders one read looks up, oldest bid first; a place's live
+ *  bids are a handful. */
+export const BID_WHO_CAP = 20;
+
+/** What Social would show of each guest, by id, in one read: whether their
+ *  privacy is anything but Private, and their Instagram username. Both rules
+ *  are SQL's alone, consumer_social_level and place_shown_handle (a Public
+ *  adult with a saved, shared handle; docs/social/privacy-levels.md), read as
+ *  computed columns of consumers: nothing here decides who is Private. A guest
+ *  who is Private, or whose level did not come back, is not in the map; a
+ *  failed read leaves it empty, so everyone reads as Private. */
+async function guestShown(admin: SupabaseClient, ids: string[]): Promise<Map<string, { instagram: string | null }>> {
+  const out = new Map<string, { instagram: string | null }>();
+  if (ids.length === 0) return out;
+  const { data, error } = await admin.from("consumers").select("id, consumer_social_level, place_shown_handle").in("id", ids);
+  if (error) {
+    console.error("[business-bid-list] guest_shown", JSON.stringify({ error: error.message }));
+    return out;
+  }
+  for (const c of (data ?? []) as Array<{ id: string; consumer_social_level: string | null; place_shown_handle: string | null }>) {
+    if (c.consumer_social_level !== "public" && c.consumer_social_level !== "instagram") continue;
+    out.set(c.id, { instagram: cleanHandle(c.place_shown_handle) || null });
+  }
+  return out;
+}
+
+/** The facts of the guests in `ids`, in two reads however many they are: what
+ *  Social shows of them, then the Customers figures at THIS place of those who
+ *  are not Private. A Private guest's figures are never read. */
+async function guestFacts(admin: SupabaseClient, placeId: string, livemode: boolean, ids: string[]): Promise<Map<string, GuestFacts>> {
+  const out = new Map<string, GuestFacts>();
+  if (ids.length === 0) return out;
+  const shown = await guestShown(admin, ids);
+  const visits = await readCustomerVisits(admin, placeId, livemode, ids.filter((id) => shown.has(id)));
+  for (const id of ids) {
+    const s = shown.get(id);
+    const v = visits.get(id);
+    out.set(id, s ? { facts_private: false, instagram: s.instagram, visits: v?.visits ?? null, spent_cents: v?.spent_cents ?? null } : FACTS_PRIVATE);
+  }
+  return out;
+}
+
+/** The guest of one bid as this caller reads them (MESITA-7776). Show my
+ *  profile off, or a name that could not be read: "Private guest" and nothing
+ *  else. On: the name and photo for every team member, as before; the facts
+ *  only for a caller who can accept (the owner, an editor, Mesita staff), so a
+ *  viewer's answer never carries a handle, a visit count or a spend. A guest
+ *  whose privacy is Private carries `facts_private: true` and three nulls,
+ *  whatever `facts` holds. Never the guest's age, sex, phone or email: none
+ *  is read here. Pure. */
+export function bidGuest(
+  b: { show_profile: boolean | null; consumer_id: string | null },
+  face: GuestFace | null | undefined,
+  facts: GuestFacts | null | undefined,
+  canAccept: boolean,
+): GuestFace | (Extract<GuestFace, { private: false }> & GuestFacts) {
+  if (b.show_profile !== true || !b.consumer_id || !face || face.private) return PRIVATE_GUEST;
+  if (!canAccept || !facts) return face;
+  if (facts.facts_private) return { ...face, ...FACTS_PRIVATE };
+  return { ...face, facts_private: false, instagram: facts.instagram, visits: facts.visits, spent_cents: facts.spent_cents };
 }
 
 const PRIVATE_GUEST: GuestFace = { private: true, label: "Private guest" };
@@ -346,6 +422,17 @@ export async function listPlaceBids(
     readWonCharges(admin, all.filter((b) => b.accepted_place_id === placeId && b.purchase_id).map((b) => b.purchase_id as string)),
   ]);
 
+  // MESITA-7776: who is bidding. Only the bids this place can still answer,
+  // and only for a caller who can accept them; a viewer's read makes neither
+  // look-up. The cap keeps the oldest bids, the ones on top of the list that
+  // close soonest, and a row already past its time takes no slot.
+  const open = liveRows.filter((b) => answerOf(b) === null);
+  const openIds = new Set(open.map((b) => b.id));
+  const asked = open.filter((b) => b.show_profile && b.consumer_id && faces.has(b.consumer_id) && bidView(b, nowMs, placeId).status === "live").reverse();
+  const who = canAccept
+    ? await guestFacts(admin, placeId, livemode, [...new Set(asked.map((b) => b.consumer_id as string))].slice(0, BID_WHO_CAP))
+    : new Map<string, GuestFacts>();
+
   const shape = (b: SentRow) => {
     const view = bidView(b, nowMs, placeId);
     // MESITA-7595: what the place really gets. A bid it won reads its own
@@ -371,7 +458,7 @@ export async function listPlaceBids(
       bids_left_after: room ? Math.max(0, bidsLeft(room.available_cents, view.credit_cents) - 1) : 0,
       places_count: (counts.get(b.id) ?? []).length,
       timeline: bidTimeline(b, view),
-      guest: (b.show_profile && b.consumer_id ? faces.get(b.consumer_id) : null) ?? PRIVATE_GUEST,
+      guest: bidGuest(b, b.consumer_id ? faces.get(b.consumer_id) : null, openIds.has(b.id) && b.consumer_id ? who.get(b.consumer_id) : null, canAccept),
       // MESITA-7160: the Commerce account and the Stripe account it was sent on.
       account: accounts.of(b.id),
     };
@@ -381,7 +468,7 @@ export async function listPlaceBids(
   // already past their time.
   // MESITA-7662: a bid this place answered (Not now, or a card refused at
   // its Accept) leaves its live list at once; it reads in History when it ends.
-  const live = liveRows.filter((b) => answerOf(b) === null).map(shape).filter((v) => v.status === "live").reverse();
+  const live = open.map(shape).filter((v) => v.status === "live").reverse();
   if (!full) return json({ ok: true, scope: "live", can_accept: canAccept, currency, place_credit: room, bids_left: left, life_min: rules.life_min, accounts: accounts.accounts, live });
 
   const last = histRows.length === BID_HISTORY_PAGE ? histRows[histRows.length - 1] : null;

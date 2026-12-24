@@ -6,7 +6,7 @@ The words to know: a **bid** is one offer (`wallet_bids`), sent to its **places*
 
 Bids sit behind the `bids` feature flag, which only a migration turns on or off ([Feature flags](../operations/feature-flags.md)). With it off every bid door answers 404 `not_available` except `consumer-bid-cancel`, so a guest can always take a live bid back.
 
-**Bids are live** (Pato, 2026-12-21: "return bids system", "yes, both for the mvp"; the flag went on in MESITA-7601), and fixed since MESITA-7662 (Pato, 2026-12-22). Business shows Bids on the web and in the Mesita Business phone app, the team gets its push, and the phone's Pay tab draws the blue Bid Credits tile (shown while `consumer-bids-list` answers); a tap opens Send a bid (`/pay/bid`). The guest landing (mesita.ai, `/investors` and its thesis) describes Bid Credits as live, its numbers from the `bid_config` twin. Mesita staff read every bid on Admin › Activity › Bids ([Admin › Bids](../admins/bids.md)). What is on, what must hold and how to close them: [Bids are live, and how to close them](launching-bids.md).
+**Bids are live** (Pato, 2026-12-21: "return bids system", "yes, both for the mvp"; the flag went on in MESITA-7601), and fixed since MESITA-7662 (Pato, 2026-12-22). Business shows Bids on the web and in the Mesita Business phone app, the team gets its push, and on the phone Bid is the third choice of a place's Buy Credits, after Small and Big, where the place takes a bid now (MESITA-7775); a tap opens Send a bid (`/pay/bid`). The guest landing (mesita.ai, `/investors` and its thesis) describes Bid Credits as live, its numbers from the `bid_config` twin. Mesita staff read every bid on Admin › Activity › Bids ([Admin › Bids](../admins/bids.md)). What is on, what must hold and how to close them: [Bids are live, and how to close them](launching-bids.md).
 
 The whole lifecycle on one page, from Send to its end, is [The bid lifecycle](lifecycle.md).
 
@@ -26,4 +26,4 @@ The whole lifecycle on one page, from Send to its end, is [The bid lifecycle](li
 
 ## Hidden by Capabilities
 
-Bid Credits needs the `bids` flag and Admin › Capabilities › Payments ([Capabilities](../admins/capabilities.md), MESITA-7700). Payments off: no Bid Credits button or Bid Bonus percent anywhere, no Activity › Bids in the Business app, and `consumer-bid-send` answers 404 `not_available`. A bid already sent keeps its ticket and can still be cancelled, accepted or run out.
+Bid Credits needs the `bids` flag and Admin › Capabilities › Payments ([Capabilities](../admins/capabilities.md), MESITA-7700). Payments off: no Bid choice or Bid Bonus percent anywhere, no Activity › Bids in the Business app, and `consumer-bid-send` answers 404 `not_available`. A bid already sent keeps its ticket and can still be cancelled, accepted or run out.

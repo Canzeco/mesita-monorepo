@@ -18,9 +18,13 @@ import { capabilityOn } from "@/generated/shared/capabilities";
 // THE MESITA ROW (the web's MesitaActions in ProfileActions.tsx, MESITA-6357):
 // Credits as its own long row with credit here (lib/credits-row.ts words), then
 // Reserve, black, with Pay Bill beside it where the place takes bills, and
-// directly under them the two bonus buttons, "+20% Buy Bonus" green with dark
-// words and "+50% Bid Bonus" blue with white words (MESITA-7673, Pato
-// 2026-12-22; Reserve · Buy Credits · Bid Credits until MESITA-7659). Nothing
+// directly under them the one bonus button, "+20% Buy Bonus" green with dark
+// words, the row's full width (MESITA-7673, Pato 2026-12-22). The blue Bid
+// Bonus button beside it went (Pato, 2026-12-23, MESITA-7775): Bid is the
+// third choice on the page Buy Bonus opens. Where the place sells no voucher
+// and takes a bid now (`takesBids`, the bids read's answer), the one button
+// is the bid's: "+50% Bid Bonus", blue with white words, and it opens the
+// same page, which holds Bid alone. Nothing
 // moves (MESITA-6568); the row reads the ten-minute clock for the next
 // Reserve times and the Credits bonus time, so the screen around it never
 // redraws on the tick.
@@ -30,21 +34,23 @@ export function OfferRow({
   place,
   loading,
   table,
+  takesBids,
   onReserve,
   onOffers,
   onCredits,
-  onBid,
   onPayBill: payBillDoor,
 }: {
   place: PlaceDetail;
   /** The first money read is out: Offers says "…" and does nothing. */
   loading: boolean;
   table: { when: string; confirmed: boolean; label: string } | null;
+  /** The place takes a bid now: the bids read lists it with a bid left
+   *  (pay's takesBidNow, handed in by the route). The place read's own
+   *  `bids` is only the flag and the place's switch, and never decides. */
+  takesBids: boolean;
   onReserve: () => void;
   onOffers: () => void;
   onCredits: () => void;
-  /** Bid Bonus (MESITA-6566, MESITA-7659): the Bid screen. */
-  onBid: () => void;
   /** Pay Bill (MESITA-7157), where the place takes it; null draws none. */
   onPayBill: (() => void) | null;
 }) {
@@ -76,11 +82,15 @@ export function OfferRow({
     [place, clock, row.reserve.works],
   );
   const reserveLive = table !== null || row.reserve.works;
-  // BUY BONUS: the highest bonus among the vouchers on sale here. BID BONUS:
-  // the bonus a bid starts at, only where the place read's `bids` is true
-  // (MESITA-6568). Neither, no strip.
-  const buyPct = row.offers.works ? Math.max(bestVoucherPct(place.money), row.offers.slides[0]?.bonus ?? 0) : 0;
-  const bidPct = paymentsOn && place.bids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
+  // BUY BONUS: the highest bonus among the vouchers on sale here. Where the
+  // place sells none and takes a bid now (`takesBids`),
+  // the number is the bonus a bid starts at and the button says so, Bid
+  // Bonus in the bid's blue: a bid's percent never reads as a voucher's
+  // (MESITA-7775). Neither, no button.
+  const voucherPct = row.offers.works ? Math.max(bestVoucherPct(place.money), row.offers.slides[0]?.bonus ?? 0) : 0;
+  const bidPct = paymentsOn && takesBids && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
+  const buyPct = voucherPct > 0 ? voucherPct : bidPct;
+  const fromBid = voucherPct <= 0 && bidPct > 0;
   // The table's day and time too, while the button has the row to itself
   // (Pato, 2026-12-17, MESITA-7256); beside Pay Bill, and on cards, its state alone.
   const alone = !onPayBill;
@@ -141,33 +151,21 @@ export function OfferRow({
         ) : null}
       </View>
       ) : null}
-      {/* THE BONUS BUTTONS, UNDER RESERVE (MESITA-7673, the web's
+      {/* THE BONUS BUTTON, UNDER RESERVE (MESITA-7673, the web's
           MesitaActions): its height, corner and gap, a big percent and a
-          smaller label on one baseline; halves, or one alone the full width. */}
-      {buyPct > 0 || bidPct > 0 ? (
+          smaller label on one baseline, the full width. */}
+      {buyPct > 0 ? (
         <View style={styles.split} testID="bonus-row">
-          {buyPct > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={pt("wordBuyBonusSpoken", { place: place.name, pct: buyPct })}
-              onPress={onOffers}
-              style={({ pressed }) => [styles.button, styles.bonus, styles.buyButton, pressed && pressedSoft]}
-            >
-              <Text numberOfLines={1} style={styles.bonusPct}>{bonusPctWords(buyPct)}</Text>
-              <Text numberOfLines={1} style={styles.bonusWord}>{pt("wordBuyBonus")}</Text>
-            </Pressable>
-          ) : null}
-          {bidPct > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={pt("wordBidBonusSpoken", { place: place.name, pct: bidPct })}
-              onPress={onBid}
-              style={({ pressed }) => [styles.button, styles.bonus, styles.bidButton, pressed && pressedSoft]}
-            >
-              <Text numberOfLines={1} style={[styles.bonusPct, styles.onBid]}>{bonusPctWords(bidPct)}</Text>
-              <Text numberOfLines={1} style={[styles.bonusWord, styles.onBid]}>{pt("wordBidBonus")}</Text>
-            </Pressable>
-          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={pt(fromBid ? "wordBidBonusSpoken" : "wordBuyBonusSpoken", { place: place.name, pct: buyPct })}
+            onPress={onOffers}
+            style={({ pressed }) => [styles.button, styles.bonus, fromBid ? styles.bidButton : styles.buyButton, pressed && pressedSoft]}
+            testID={fromBid ? "bonus-bid" : "bonus-buy"}
+          >
+            <Text numberOfLines={1} style={[styles.bonusPct, fromBid && styles.onBid]}>{bonusPctWords(buyPct)}</Text>
+            <Text numberOfLines={1} style={[styles.bonusWord, fromBid && styles.onBid]}>{pt(fromBid ? "wordBidBonus" : "wordBuyBonus")}</Text>
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -188,10 +186,11 @@ const styles = StyleSheet.create({
   bonus: { alignItems: "baseline", gap: 6 },
   bonusPct: { ...text.xl, lineHeight: tileHeight, fontWeight: weight.bold, color: colors.onPrepay, fontVariant: ["tabular-nums"] },
   bonusWord: { ...text.sm, lineHeight: tileHeight, fontWeight: weight.bold, color: colors.onPrepay, flexShrink: 1 },
-  onBid: { color: colors.onBid },
   buyButton: { backgroundColor: colors.prepay },
-  payButton: { backgroundColor: colors.payBill },
+  // The bid's own colours, where the percent is a bid's (MESITA-7775).
   bidButton: { backgroundColor: colors.bid },
+  onBid: { color: colors.onBid },
+  payButton: { backgroundColor: colors.payBill },
   // The Credits row: pink edge to edge, the glyph then the words (MESITA-6380).
   creditsRow: { backgroundColor: colors.credits, alignItems: "center", paddingHorizontal: space.md, gap: space.md },
   creditsWords: { flex: 1, minWidth: 0, justifyContent: "center", gap: 2 },

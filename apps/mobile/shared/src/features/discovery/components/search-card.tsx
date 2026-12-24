@@ -28,8 +28,6 @@ type Props = {
   onReserve: () => void;
   /** Buy Bonus's tap: the place's buy page (MESITA-5171, MESITA-7659). */
   onPrepay?: () => void;
-  /** Bid Bonus's tap: the bid page. */
-  onBid?: () => void;
   onSave: () => void;
   onShare: () => void;
 };
@@ -39,7 +37,7 @@ type Props = {
  *  (MESITA-5175); name with its Premier pill, facts, Reserve; under the row the bonus strip (MESITA-7659).
  *  It was a black Premier · Reserve · Prepay band over a 134 pt card
  *  (MESITA-5094 to MESITA-5145) with the credit chip on the photo. */
-export function SearchCard({ place, width, saved, onOpen, onReserve, onPrepay, onBid, onSave, onShare }: Props) {
+export function SearchCard({ place, width, saved, onOpen, onReserve, onPrepay, onSave, onShare }: Props) {
   return (
     <View style={[styles.frame, styles.fill, { width }]}>
       <PlaceCard
@@ -49,7 +47,6 @@ export function SearchCard({ place, width, saved, onOpen, onReserve, onPrepay, o
         onOpen={onOpen}
         onReserve={onReserve}
         onPrepay={onPrepay}
-        onBid={onBid}
         onSave={onSave}
         onShare={onShare}
         onGenerate={place.googleOnly === true ? onOpen : undefined}
