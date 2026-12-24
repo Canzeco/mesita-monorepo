@@ -1,4 +1,5 @@
-// The profile editor's rules (web-business PlaceSection.tsx, a cited port):
+// The profile editor's rules (web-business sections/profile-form.ts, with
+// ProfileLinksCard.tsx's link checks, a cited port):
 // the form a place row becomes, and the one patch the save bar sends. Only
 // keys that differ from the saved value travel, so an untouched field stays
 // Enrich's.
@@ -64,7 +65,7 @@ const OPENTABLE_DOMAINS = [
 ];
 
 /** The domain or one of its subdomains, never a look-alike. */
-function hostIs(host: string, domains: readonly string[]): boolean {
+export function hostIs(host: string, domains: readonly string[]): boolean {
   const h = host.toLowerCase();
   return domains.some((d) => h === d || h.endsWith(`.${d}`));
 }
@@ -83,7 +84,7 @@ export function verifiedAction(key: ChannelKey, value: string): string | null {
   return null;
 }
 
-export type Range = { open: string; close: string };
+type Range = { open: string; close: string };
 export type DayHours = { closed: boolean; open: string; close: string; more: Range[] };
 export type Form = {
   description: string;
@@ -142,9 +143,9 @@ export function dirtyNames(form: Form, saved: Form): string[] {
   return [d.basics || d.time || d.channels ? "Place" : null, d.photos ? "Photos" : null, d.picture ? "Profile picture" : null].filter((x): x is string => x !== null);
 }
 
-export type PatchResult = { kind: "clean" } | { kind: "invalid"; day: Day } | { kind: "patch"; patch: Record<string, unknown> & { id: string } };
+type PatchResult = { kind: "clean" } | { kind: "invalid"; day: Day } | { kind: "patch"; patch: Record<string, unknown> & { id: string } };
 
-/** The one patch (web PlaceSection boxToPatch, joined): Basics sends only
+/** The one patch (web profile-form.ts boxToPatch, joined): Basics sends only
  *  its changed keys, trimmed to the limits; Hours and Links send their box
  *  whole once touched; Photos sends the gallery and Profile picture the
  *  pick (null follows the cover); a day with half a shift blocks the save. */

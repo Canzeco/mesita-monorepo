@@ -33,9 +33,9 @@ const read = z.object({
 });
 
 export type PremierPack = z.infer<typeof pack>;
-export type PremierUpgrade = z.infer<typeof upgrade>;
-export type PremierCatalogLine = { tier: 1 | 2; days: number; price_cents: number; currency: string };
-export type PremierShop = { plan: { tier: 1 | 2; ends_at: string } | null; packs: PremierPack[]; noRefund: { en: string; es: string } | null };
+type PremierUpgrade = z.infer<typeof upgrade>;
+type PremierCatalogLine = { tier: 1 | 2; days: number; price_cents: number; currency: string };
+type PremierShop = { plan: { tier: 1 | 2; ends_at: string } | null; packs: PremierPack[]; noRefund: { en: string; es: string } | null };
 export type PlacePremier = {
   role: string;
   level: 0 | 1 | 2;

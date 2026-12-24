@@ -14,7 +14,7 @@ import type { BusinessT } from "../access/words";
 const MAX_EDGE = 2048;
 const MAX_SEND_BYTES = 3.8 * 1024 * 1024;
 
-export type Picked = { ok: true; jpeg: Uint8Array } | { ok: false; error: string };
+type Picked = { ok: true; jpeg: Uint8Array } | { ok: false; error: string };
 
 /** Up to `limit` photos from the library; [] when cancelled or denied. */
 export async function pickPhotos(limit: number): Promise<ImagePicker.ImagePickerAsset[]> {

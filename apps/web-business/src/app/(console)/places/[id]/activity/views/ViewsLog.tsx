@@ -62,7 +62,7 @@ function useFollowersLine() {
   const t = useT();
   return (n: number): string | null => {
     if (n <= 0) return null;
-    const text = n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`;
+    const text = followersShort(n);
     return t("views.followers", { count: n, n: text });
   };
 }

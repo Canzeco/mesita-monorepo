@@ -6,7 +6,6 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, radius, space } from "@/theme";
 
@@ -16,7 +15,7 @@ import { Bold } from "../components/bold";
 import { FreeRow, PlainCard } from "../components/settings-card";
 import { count } from "../monitor/model";
 import { AcceptSheet, type AcceptState } from "./accept-sheet";
-import { acceptPlaceBid, BID_BONUS_HOURS, bidsKeys, BIDS_PAGE_POLL_MS, declinePlaceBid, readPlaceBids, secondsLeftNow, useLiveBids, type PlaceBid } from "./api";
+import { acceptPlaceBid, BID_BONUS_HOURS, bidMoney as money, bidsKeys, BIDS_PAGE_POLL_MS, declinePlaceBid, readPlaceBids, secondsLeftNow, useLiveBids, type PlaceBid } from "./api";
 import { BidTicketSheet } from "./bid-ticket-sheet";
 import { LiveBidBlock } from "./live-bid-block";
 
@@ -31,8 +30,6 @@ import { LiveBidBlock } from "./live-bid-block";
 // this card (`onEnded`). This card draws every bid's ticket on the page, a
 // live one's or a row of the list below (`rows`). Every figure is the
 // server's (business-bid-list).
-
-const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
 
 /** The clock: now, every second. */
 function useNow(): number {

@@ -1,16 +1,16 @@
 import { moneyLabel } from "@/generated/shared/lib/money";
 
+import type { BusinessT } from "../access/words";
+
 // THE BALANCE LIMIT, AS BUSINESS READS IT: a cited port of web-business
 // lib/credit-lines.ts (MESITA-7407). Display only: every amount, rate and state
 // is the server's. Asking for a limit happens on the web console; the app shows
 // where it stands and opens that page.
 
-type T = (key: string, values?: Record<string, unknown>) => string;
-
 /** `approved` is a limit Mesita approved that waits for Stripe; it is live
  *  once the place's Stripe account takes payments. */
-export type CreditLineState = "pending" | "approved" | "live" | "rejected" | "withdrawn" | "ended";
-export type CreditLineKind = "signed" | "legacy" | "manual";
+type CreditLineState = "pending" | "approved" | "live" | "rejected" | "withdrawn" | "ended";
+type CreditLineKind = "signed" | "legacy" | "manual";
 
 export type CreditLineView = {
   id: string;
@@ -45,7 +45,7 @@ export type CreditLineView = {
   remaining_cents: number;
 };
 
-export type CreditLineBlock =
+type CreditLineBlock =
   | "not_owner"
   /** The terms are not accepted at the current version (MESITA-5577). */
   | "needs_contract"
@@ -59,7 +59,7 @@ export type CreditLineBlock =
 /** One size of the catalog, the new total: what the limit would be in the
  *  place's money today, and whether the place can ask for it. The server
  *  marks each one; the app never computes the rule. */
-export type CreditLineOption = {
+type CreditLineOption = {
   usd_cents: number;
   local_cents: number;
   open: boolean;
@@ -127,7 +127,7 @@ export function fullDay(iso: string | null | undefined, lng: string): string {
 
 /** The limit live today: its US$ size, null with none or with only granted
  *  rows. */
-export function liveUsd(lines: readonly CreditLineView[]): number | null {
+function liveUsd(lines: readonly CreditLineView[]): number | null {
   const sizes = lines.filter((l) => l.state === "live" && l.usd_cents !== null).map((l) => l.usd_cents as number);
   return sizes.length > 0 ? Math.max(...sizes) : null;
 }
@@ -145,7 +145,7 @@ export function lastRejection(lines: readonly CreditLineView[]): string | null {
 
 type CreditLineAction = "none" | "request" | "request_more" | "withdraw";
 
-export type CreditLineRowCase = {
+type CreditLineRowCase = {
   /** The status box; null when the row is a failed read. */
   state: { label: "Live" | "Pending" | "Approved" | "Not approved" | "Not available"; tone: "green" | "amber" | "red" | "grey" } | null;
   line: string;
@@ -156,7 +156,7 @@ export type CreditLineRowCase = {
   reason: string | null;
 };
 
-export type CreditLineCaseInputs = {
+type CreditLineCaseInputs = {
   limit: { limit_cents: number | null; outstanding_cents: number; fee_bps: number | null } | null;
   lines: CreditLineView[];
   catalog: CreditLineCatalog | null;
@@ -165,7 +165,7 @@ export type CreditLineCaseInputs = {
   agreementSigned: boolean;
   /** Formats a timestamp the app's way (`day()`). */
   formatDay: (iso: string | null) => string;
-  t: T;
+  t: BusinessT;
   /** MESITA-7726: the row is Mesita Capital: its own sentences, and never
    *  the balance limit's Mesita fee. */
   special?: boolean;

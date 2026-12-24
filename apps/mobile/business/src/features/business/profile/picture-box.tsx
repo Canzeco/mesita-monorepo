@@ -84,7 +84,7 @@ export function PictureBox({
       {choosing ? (
         <View style={styles.grid}>
           {gallery.map((src, i) => {
-            const selected = (pick ?? cover) === src;
+            const selected = shown === src;
             return (
               <Pressable
                 key={src}

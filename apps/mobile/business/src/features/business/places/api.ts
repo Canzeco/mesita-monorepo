@@ -87,7 +87,7 @@ export async function getAddTiers(): Promise<AddTiers | null> {
   return { totalCents: r.price_cents, noRefund: r.no_refund ?? null, flowId: r.flow_id ?? null };
 }
 
-export type PaidAddStart = { kind: "checkout"; url: string; rowId: string } | { kind: "exists"; placeId: string; building: boolean } | { kind: "free" };
+type PaidAddStart = { kind: "checkout"; url: string; rowId: string } | { kind: "exists"; placeId: string; building: boolean } | { kind: "free" };
 
 /** Opens the add's Stripe Checkout; `free_mode` answers `free` (the free create serves). */
 export async function startPaidAdd(input: { googlePlaceId: string; name: string | null; returnUrl: string; flowId: string | null; partnerCode: string | null }): Promise<PaidAddStart> {
@@ -181,9 +181,9 @@ const ownedPlace = z.object({
   name: z.string().nullish().catch(null),
   photo: z.string().nullish().catch(null),
   sells: z.boolean().nullish().catch(null),
+  reported: z.object({ signal: z.enum(["closed", "credits"]).catch("closed"), since: z.string() }).nullish().catch(null),
   // `commerce` (MESITA-7658): the status of the Commerce account that must end,
   // or be paid, before the place leaves; null when nothing of it is in the way.
-  reported: z.object({ signal: z.enum(["closed", "credits"]).catch("closed"), since: z.string() }).nullish().catch(null),
   closing: z.object({ since: z.string(), owed_cents: z.number().catch(0), currency: z.string().nullish().catch(null), commerce: z.string().nullish().catch(null) }).nullish().catch(null),
   move: z.object({ email: z.string(), offered_at: z.string(), opens_at: z.string().nullish().catch(null), ends_at: z.string().nullish().catch(null) }).nullish().catch(null),
   credit: credit.nullish().catch(null),
@@ -211,7 +211,7 @@ const placeOffer = z.object({
 export type OwnedPlace = z.infer<typeof ownedPlace>;
 export type JoinRequest = z.infer<typeof joinRequest>;
 export type PlaceOffer = z.infer<typeof placeOffer>;
-export type MyPlaces = { places: OwnedPlace[]; requests: JoinRequest[]; offers: PlaceOffer[] };
+type MyPlaces = { places: OwnedPlace[]; requests: JoinRequest[]; offers: PlaceOffer[] };
 
 /** business-my-places-get: the places you own, who asks to join them, and
  *  what another person offered you. */
@@ -235,7 +235,7 @@ export async function decideJoinRequest(requestId: string, role: "editor" | "vie
   );
 }
 
-export type MoveChange = { action: "offer"; email: string } | { action: "cancel" | "decline" } | { action: "accept"; owed_cents?: number; currency?: string };
+type MoveChange = { action: "offer"; email: string } | { action: "cancel" | "decline" } | { action: "accept"; owed_cents?: number; currency?: string };
 
 /** One place to another person (MESITA-7469, MESITA-7477): its owner offers
  *  it to an email, who accepts from 24 hours later, or declines. Answers
@@ -264,7 +264,7 @@ const joinInvite = z.object({
   role: z.enum(["editor", "viewer"]).catch("editor"),
   email: z.string().nullish().catch(null),
 });
-export type JoinInvite = z.infer<typeof joinInvite>;
+type JoinInvite = z.infer<typeof joinInvite>;
 
 /** A team invite's link (MESITA-6944): joined, for another account, or ended. */
 export async function getJoinInvite(inviteId: string, signal?: AbortSignal): Promise<JoinInvite> {

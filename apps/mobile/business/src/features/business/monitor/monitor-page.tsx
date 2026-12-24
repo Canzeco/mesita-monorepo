@@ -15,6 +15,7 @@ import type { BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { PeriodPill, useActivitySubPages } from "../components/activity-head";
 import { CurrencyMissing } from "./api";
+import { count } from "./model";
 
 /** One of Activity's sub-pages (MESITA-6782, MESITA-7147): the wine header,
  *  Activity with the sub-page's one line and its action; its period and its
@@ -100,7 +101,7 @@ export function TableHead({ title, total }: { title: string; total: number | nul
       </Text>
       {total !== null ? (
         <Text role="boxTitle" tone="muted" style={styles.num}>
-          {total.toLocaleString("en-US")}
+          {count(total)}
         </Text>
       ) : null}
     </View>
@@ -129,7 +130,7 @@ export function TableFoot({
   onOlder: () => void;
 }) {
   if (shown === 0 && !error) return null;
-  const n = shown.toLocaleString("en-US");
+  const n = count(shown);
   return (
     <View>
       {error ? (
@@ -141,7 +142,7 @@ export function TableFoot({
       ) : null}
       <View style={styles.foot}>
         <Text role="small" tone="muted" style={[styles.shown, styles.num]}>
-          {total !== null ? t("monitor.shown", { n, m: total.toLocaleString("en-US") }) : t("monitor.shownSome", { n })}
+          {total !== null ? t("monitor.shown", { n, m: count(total) }) : t("monitor.shownSome", { n })}
         </Text>
         {more ? (
           <Pressable

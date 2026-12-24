@@ -65,13 +65,13 @@ export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
  *  MESITA-6781): records, not configuration. One menu row, Activity, and one
- *  page at /places/<id>/activity/<tab>; the pills under its header move
- *  between them, as Profile's do (MESITA-7147). */
+ *  page at /places/<id>/activity/<tab>; the bar in its header (SubPageBar,
+ *  MESITA-7676) moves between them, as Profile's does (MESITA-7147). */
 export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102): Activity's Bids and money lists. Until then each
- *  wears a padlock and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes,
+ *  stays a tab with no mark (MESITA-7634) and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes,
  *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223). */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
 

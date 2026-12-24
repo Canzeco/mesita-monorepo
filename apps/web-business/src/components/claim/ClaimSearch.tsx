@@ -239,12 +239,7 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
       if (started.data.kind === "exists") {
         const placeId = started.data.placeId;
         if (started.data.building && !(await waitBuilt(p.google_place_id))) return;
-        const found = await attempt(findPlaces({ placeId }));
-        setAdding(null);
-        setPicked(null);
-        const hit = found.ok ? found.data[0] : null;
-        if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: false });
-        else router.push(claimHref(placeId, { added: false }));
+        await openClaimOf(placeId, false);
         return;
       }
       // free: adding is free right now, the free create below.
@@ -257,13 +252,18 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
     }
     session.current = null;
     if (r.data.building && !(await waitBuilt(p.google_place_id))) return;
-    // The new place, with its listing phone, for the claim modal.
-    const found = await attempt(findPlaces({ placeId: r.data.placeId }));
+    await openClaimOf(r.data.placeId, r.data.created);
+  }
+
+  // The place, with its listing phone, for the claim modal; its own claim
+  // page when the read finds nothing.
+  async function openClaimOf(placeId: string, added: boolean) {
+    const found = await attempt(findPlaces({ placeId }));
     setAdding(null);
     setPicked(null);
     const hit = found.ok ? found.data[0] : null;
-    if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: r.data.created });
-    else router.push(claimHref(r.data.placeId, { added: r.data.created }));
+    if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added });
+    else router.push(claimHref(placeId, { added }));
   }
 
   // MESITA-6926: waits while the place builds, asking the get-or-create door

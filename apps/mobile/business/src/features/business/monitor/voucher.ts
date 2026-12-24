@@ -20,7 +20,7 @@ const VOUCHER: Record<string, string> = {
 
 /** A voucher row's kind as the server names it (MESITA-7726): `voucher_kind`,
  *  sent only while the Special gate is on; null for any other answer. */
-export type VoucherKind = "standard" | "special" | "bid";
+type VoucherKind = "standard" | "special" | "bid";
 export function voucherKind(v: unknown): VoucherKind | null {
   return v === "standard" || v === "special" || v === "bid" ? v : null;
 }
@@ -43,9 +43,9 @@ export function voucherName(code: unknown, kind: VoucherKind | null = null): str
   return typeof code === "string" ? (VOUCHER[code] ?? "Voucher") : "Voucher";
 }
 
-export type SplitBarData = { title: string; total: string; parts: SplitPart[]; caption?: string };
-export type TicketField = { label: string; value: string; status?: StatusColor };
-export type VoucherTicket = { paid: SplitBarData | null; credits: SplitBarData | null; fields: TicketField[] };
+type SplitBarData = { title: string; total: string; parts: SplitPart[]; caption?: string };
+type TicketField = { label: string; value: string; status?: StatusColor };
+type VoucherTicket = { paid: SplitBarData | null; credits: SplitBarData | null; fields: TicketField[] };
 
 /** B6 (Genesis): the invoice is the restaurant's to give, never Mesita's. */
 export const VOUCHER_INVOICE_LINE = {
@@ -60,7 +60,7 @@ const PAYMENT_METHOD: Record<string, string> = { card: "Card", apple_pay: "Apple
 export function noteIn(note: { en: string; es: string } | null | undefined, lng: string | null | undefined): string | null {
   if (!note) return null;
   const text = (lng ?? "").toLowerCase().startsWith("es") ? note.es : note.en;
-  return typeof text === "string" && text.trim() ? text : null;
+  return text.trim() ? text : null;
 }
 
 function sentCents(v: unknown): number | null {

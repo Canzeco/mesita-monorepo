@@ -35,8 +35,6 @@ export type MenuItem = {
   active: boolean;
   dot?: string;
   badge?: string;
-  /** The page waits for payments (MESITA-7102): a padlock; the row still opens. */
-  locked?: boolean;
   /** Live bids now: a wine round count. */
   live?: number;
   /** The account's face: the photo, else the initials, as its box's mark. */
@@ -188,7 +186,6 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
           </Text>
         </View>
       ) : null}
-      {row.locked ? <Icon name="lock" size={16} color={colors.onMenuSoft} strokeWidth={2.5} /> : null}
       {row.dot ? <View style={styles.dot} /> : null}
     </>
   );
@@ -202,7 +199,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={row.locked ? t("app.label.locked", { label: row.label }) : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? t("app.label.live", { label: row.label, live: row.live }) : row.label}
+      accessibilityLabel={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? t("app.label.live", { label: row.label, live: row.live }) : row.label}
       accessibilityState={{ selected: row.active }}
       onPress={onPress}
       style={({ pressed }) => [styles.row, (row.active || pressed) && styles.pill]}

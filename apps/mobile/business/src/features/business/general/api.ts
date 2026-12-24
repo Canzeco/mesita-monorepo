@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { callBusiness } from "@/lib/edge";
 
+import { roleOf } from "../access/api";
+
 // TEAM's reads and writes (web-business places/[id]/settings, components/team
 // and lib/api/team): one place's team, your own push switches on its seat
 // (MESITA-6552; Account draws them, one set for all your seats, MESITA-7660),
@@ -60,7 +62,7 @@ const teamRead = z.object({
   invites: z.array(invite).nullish().catch(null),
 });
 export type TeamMember = z.infer<typeof member>;
-export type TeamInvite = z.infer<typeof invite>;
+type TeamInvite = z.infer<typeof invite>;
 /** `role` is yours here (MESITA-6552: Team's grey line says it). */
 export type Team = { role: "owner" | "editor" | "viewer" | "superadmin"; manage: boolean; members: TeamMember[]; invites: TeamInvite[] };
 export type InviteRole = "editor" | "viewer";
@@ -68,7 +70,7 @@ export type InviteRole = "editor" | "viewer";
 /** business-team-get: the owner, the editors, the viewers and the open invites. */
 export async function getTeam(placeId: string, signal?: AbortSignal): Promise<Team> {
   const r = await callBusiness("business-team-get", { place_id: placeId }, teamRead, { signal });
-  const role = r.role === "superadmin" || r.role === "owner" || r.role === "editor" ? r.role : "viewer";
+  const role = roleOf(r.role);
   return { role, manage: role === "owner" || role === "superadmin", members: r.members ?? [], invites: r.invites ?? [] };
 }
 
