@@ -7,6 +7,7 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 - **Credits** — what a guest holds at one place: the place's debt to that guest, in that place's currency. They spend only there, never expire, and can be sent to another guest. One pool per place. "Credits" is the guest's word; "Prepaid capacity" is the place's.
 - **Available · Pending** — a guest's balance at a place: what can be spent now, and the bonus still on its way.
 - **Wallet** — code's word for the guest's credits, one row per place (`consumer-wallet-get`, `/wallet/place/<id>`). On the Pay tab the section reads **Credits**.
+- **Loyalty card** — the place's card in the guest's phone app (`/wallet/place/<id>`): the guest's credits there first and, where they hold that place's Rewards card, their **stamps** under them (Pato, 2026-12-23, MESITA-7772). One card, two systems: paying a bill never adds a stamp, and the card shows no QR for one. **Stamps** is the card's word for the visits counted on a [Rewards](../rewards/README.md) card; in Spanish, sellos.
 - **bonus** — the credit added on top of what the guest paid, in percent. It lands 3 hours after a voucher is paid or a bid is accepted, and reads Pending until then.
 
 ## Getting credits
