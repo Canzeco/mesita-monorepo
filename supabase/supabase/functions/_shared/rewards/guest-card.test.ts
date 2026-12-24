@@ -31,14 +31,18 @@ Deno.test("state: every card under every switch", () => {
 
 const place: RewardPlace = { id: "p", name: "Casa", slug: "casa", photo: null, premier: true, open: true };
 const settings: RewardSettings = { saved: true, enabled: true, visits_to_fill: 5, reward_line: "A coffee", nearby_notice: true, updated_at: "s" };
-const answer = async (on: boolean, m: MembershipRow | null, over: { place?: RewardPlace | null; key?: string | null; enabled?: boolean } = {}) => {
+const answer = async (on: boolean, m: MembershipRow | null, over: { place?: RewardPlace | null; key?: string | null; enabled?: boolean; stampsOnly?: boolean } = {}) => {
   let asked = 0;
+  let drawn = 0;
   const key = over.key === undefined ? "s" : over.key;
   const res = await guestCard({ on, premierOn: true }, over.place === undefined ? place : over.place, { ...settings, enabled: over.enabled ?? true }, m, () => {
     asked++;
     return key ?? new Response(JSON.stringify({ code: "not_ready" }), { status: 503 });
-  }, ({ filled, total }) => Promise.resolve(`${filled}-of-${total}`));
-  return { status: res.status, body: await res.json(), asked };
+  }, ({ filled, total }) => {
+    drawn++;
+    return Promise.resolve(`${filled}-of-${total}`);
+  }, over.stampsOnly);
+  return { status: res.status, body: await res.json(), asked, drawn };
 };
 
 Deno.test("answer: a QR only on a card that can be scanned, and the key asked only then", async () => {
@@ -75,6 +79,15 @@ Deno.test("answer: without the key the preview and the kept card still show, a Q
   assertEquals((await answer(true, WHO.none, { key: null })).status, 200);
   assertEquals((await answer(false, WHO.member, { key: null })).status, 200);
   assertEquals((await answer(true, WHO.member, { key: null })).status, 503);
+});
+
+// MESITA-7772: the phone's loyalty card shows the count and never the QR.
+Deno.test("answer: stamps only carries the count with no QR and no picture, and never asks the key", async () => {
+  for (const [m, state] of [[WHO.member, "active"], [WHO.full, "full"], [WHO.left_full, "left_full"]] as const) {
+    const r = await answer(true, m, { key: null, stampsOnly: true });
+    assertEquals([r.status, r.body.state, r.body.member.visits, r.body.member.code, r.body.member.url, r.body.picture, r.asked, r.drawn], [200, state, m.visits, null, null, null, 0, 0]);
+  }
+  assertEquals((await answer(false, WHO.left, { stampsOnly: true })).body.code, "not_available");
 });
 
 Deno.test("answer: no card says why: the place has none, or Rewards is off", async () => {
