@@ -2338,7 +2338,7 @@
       "sizePlain": "{{size}}: {{amount}}",
       "places_one": "Pick at least {{count}} place",
       "places_other": "Pick at least {{count}} places",
-      "placesLine": "Up to {{count}}. They all get your bid at once.",
+      "placesLine": "Up to {{count}}. They all get your bid at once. With Show my profile on, they see your name, your photo, your visits and what you spent there, and your Instagram if your profile is Public.",
       "wait_one": "Places have {{count}} minute",
       "wait_other": "Places have {{count}} minutes",
       "waitLine": "Each one can accept or say Not now.",

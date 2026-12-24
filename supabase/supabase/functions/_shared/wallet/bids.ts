@@ -137,8 +137,8 @@ async function guestFaces(admin: SupabaseClient, bids: BidRow[]): Promise<Map<st
  *  Activity › Customers counts of them here. Null: not read, or the read failed. */
 export type GuestFacts = { instagram: string | null; visits: number | null; spent_cents: number | null };
 
-/** How many live bidders one read looks up; a place's live bids are a
- *  handful, and each look-up is a Customers read. */
+/** How many live bidders one read looks up, oldest bid first; a place's live
+ *  bids are a handful, and each look-up is a Customers read. */
 export const BID_WHO_CAP = 20;
 
 /** The Instagram username Social would show of each guest, by id. The rule is
@@ -410,11 +410,13 @@ export async function listPlaceBids(
 
   // MESITA-7776: who is bidding. Only the bids this place can still answer,
   // and only for a caller who can accept them; a viewer's read makes neither
-  // look-up.
+  // look-up. The cap keeps the oldest bids, the ones on top of the list that
+  // close soonest, and a row already past its time takes no slot.
   const open = liveRows.filter((b) => answerOf(b) === null);
   const openIds = new Set(open.map((b) => b.id));
+  const asked = open.filter((b) => b.show_profile && b.consumer_id && faces.has(b.consumer_id) && bidView(b, nowMs, placeId).status === "live").reverse();
   const who = canAccept
-    ? await guestFacts(admin, placeId, livemode, [...new Set(open.filter((b) => b.show_profile && b.consumer_id && faces.has(b.consumer_id)).map((b) => b.consumer_id as string))].slice(0, BID_WHO_CAP))
+    ? await guestFacts(admin, placeId, livemode, [...new Set(asked.map((b) => b.consumer_id as string))].slice(0, BID_WHO_CAP))
     : new Map<string, GuestFacts>();
 
   const shape = (b: SentRow) => {

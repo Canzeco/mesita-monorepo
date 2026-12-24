@@ -34,7 +34,7 @@ The rules:
 - Never the guest's age, sex, phone or email: the door reads none of them.
 - The line states facts about the guest's history at the place. It never ranks guests or tells the place whom to accept.
 
-A failed read hides its part and never the bid: no handle, or no figures. One read looks up at most 20 guests (`BID_WHO_CAP`); a bid past that shows the name and photo. `bid-who.test.ts` pins the profile-off guest, the Private member and the viewer.
+A failed read hides its part and never the bid: no handle, or no figures. One read looks up at most 20 guests (`BID_WHO_CAP`), the oldest bids first, since they close soonest; a bid past that shows the name and photo. `bid-who.test.ts` pins the profile-off guest, the Private member and the viewer.
 
 ## Accept
 

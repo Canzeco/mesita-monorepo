@@ -2,7 +2,9 @@
 // bid. A guest who bid with Show my profile off is "Private guest" and is
 // never looked up. A member Social keeps Private has no Instagram username
 // here: the rule is SQL's place_shown_handle, and this door only passes on
-// what it answers. A viewer's answer carries the name and photo it always
+// what it answers (pgTAP pins the rule itself: place_events.test.sql its
+// answers, schema_invariants.test.sql its signature and service_role grant,
+// which is what the computed column needs). A viewer's answer carries the name and photo it always
 // did, and no handle, visit count or spend; their read makes neither look-up.
 // Nobody's answer carries an email, an age or a sex.
 
