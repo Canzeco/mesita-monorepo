@@ -23,7 +23,8 @@ const STATUSES = ["live", "paid_bonus_pending", "completed", "expired", "cancell
 type PlaceBidStatus = (typeof STATUSES)[number];
 
 // MESITA-7776: on a live bid, for someone who can accept, a guest who shows
-// their profile also carries `instagram` (their username, only when Social
+// their profile also carries `facts_private` (true: their privacy is Private
+// and the rest is null), `instagram` (their username, only when Social
 // would show it), `visits` (bills they paid at this place) and `spent_cents`
 // (their total here). null for a viewer, on an ended bid, from a server that
 // does not say yet, or when there is none.
@@ -33,6 +34,7 @@ const guest = z.union([
     private: z.literal(false),
     name: z.string(),
     avatar_url: z.string().nullish().catch(null).transform((v) => v ?? null),
+    facts_private: z.boolean().nullish().catch(null).transform((v) => v ?? null),
     instagram: z.string().nullish().catch(null).transform((v) => v || null),
     visits: z.number().nullish().catch(null).transform((v) => v ?? null),
     spent_cents: z.number().nullish().catch(null).transform((v) => v ?? null),

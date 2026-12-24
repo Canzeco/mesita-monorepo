@@ -98,6 +98,10 @@
     "bid": "Bid",
     "placesSent": "Places sent to",
     "visitsHere": "Visits here",
-    "spentHere": "Spent here"
+    "spentHere": "Spent here",
+    "instagram": "Instagram",
+    "whoPrivate": "Private",
+    "whoNone": "None",
+    "whoUnavailable": "Not available"
   }
 }

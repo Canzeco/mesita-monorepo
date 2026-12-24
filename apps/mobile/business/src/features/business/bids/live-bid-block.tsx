@@ -11,7 +11,7 @@ import { bidMoney as money, clockLabel, guestName, pctLabel, sizeKey, type Place
 // ONE LIVE BID ON A PHONE (MESITA-6782, the web's LiveBids block; the fixed
 // bid, MESITA-7662): the guest and "Small Bid · +50% bonus" (blue), and under
 // them who they are to this place (MESITA-7776, the web's BidWho:
-// @instagram · Visits here · Spent here, only for those who can accept); the clock
+// Instagram · Visits here · Spent here, always the three, only for those who can accept); the clock
 // and its wine bar; Guest pays · You receive now (green) · You owe (red) ·
 // Bid limit after this; "Sent to N places: the first to accept gets it. If
 // you do nothing it closes by itself."; then Not now and Accept. A viewer
@@ -38,30 +38,34 @@ function Figure({ label, value, sub, ink = "ink" }: { label: string; value: stri
   );
 }
 
-/** Who is bidding (MESITA-7776, the web's BidWho): the guest's Instagram
- *  username as a link, then one line with the bills they paid here and their total. Every value
- *  is the server's, sent only to someone who can accept and only for a guest
- *  who shows their profile; with none, nothing is drawn. */
-function Who({ bid, t }: { bid: PlaceBid; t: BusinessT }) {
-  const g = bid.guest;
-  if (g.private) return null;
-  const handle = g.instagram;
-  const facts: string[] = [];
-  if (g.visits !== null) facts.push(`${t("bids.label.visitsHere")}: ${g.visits.toLocaleString("en-US")}`);
-  if (g.spent_cents !== null) facts.push(`${t("bids.label.spentHere")}: ${money(g.spent_cents, bid.currency)}`);
-  if (!handle && facts.length === 0) return null;
+/** Who is bidding (MESITA-7776, the web's BidWho), on every live bid for
+ *  those who can accept: Instagram, then one line with the bills the guest
+ *  paid here and their total. Each of the three always says something: the
+ *  server's value, or a word for why there is none. "Private": Show my profile
+ *  off, or the guest's privacy is Private. "None": no Instagram to show, no
+ *  bill paid here. "Not available": the read failed. */
+function Who({ bid, canAccept, t }: { bid: PlaceBid; canAccept: boolean; t: BusinessT }) {
+  if (!canAccept) return null;
+  // `shown`: a guest whose facts the server sent; null, a Private one.
+  const shown = bid.guest.private || bid.guest.facts_private === true ? null : bid.guest;
+  const handle = shown?.instagram ?? null;
+  const said = (v: number | null | undefined, show: (n: number) => string) =>
+    !shown ? t("bids.label.whoPrivate") : typeof v !== "number" ? t("bids.label.whoUnavailable") : v > 0 ? show(v) : t("bids.label.whoNone");
+  const noHandle = !shown ? t("bids.label.whoPrivate") : shown.facts_private === null ? t("bids.label.whoUnavailable") : t("bids.label.whoNone");
   return (
     <View style={styles.whoFacts}>
       {handle ? (
         <Text role="voucherNote" tone="muted" numberOfLines={1} style={styles.link} accessibilityRole="link" onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(handle)}/`)}>
           @{handle}
         </Text>
-      ) : null}
-      {facts.length > 0 ? (
-        <Text role="voucherNote" tone="muted" style={styles.num}>
-          {facts.join(" · ")}
+      ) : (
+        <Text role="voucherNote" tone="muted">
+          {`${t("bids.label.instagram")}: ${noHandle}`}
         </Text>
-      ) : null}
+      )}
+      <Text role="voucherNote" tone="muted" style={styles.num}>
+        {`${t("bids.label.visitsHere")}: ${said(shown?.visits, (n) => n.toLocaleString("en-US"))} · ${t("bids.label.spentHere")}: ${said(shown?.spent_cents, (n) => money(n, bid.currency))}`}
+      </Text>
     </View>
   );
 }
@@ -106,7 +110,7 @@ export function LiveBidBlock({
         </View>
       </Pressable>
 
-      <Who bid={bid} t={t} />
+      <Who bid={bid} canAccept={canAccept} t={t} />
 
       <View style={styles.clock}>
         {left > 0 ? (

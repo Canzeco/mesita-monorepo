@@ -4,8 +4,8 @@
 // of their own from MESITA-6781 on; the fixed bid, MESITA-7662).
 //
 //   A live bid, one block at every width: the guest, and under their name
-//   who they are to this place (MESITA-7776: @instagram · Visits here ·
-//   Spent here, only for those who can accept) · the clock and its bar ·
+//   who they are to this place (MESITA-7776: Instagram · Visits here ·
+//   Spent here, always the three, only for those who can accept) · the clock and its bar ·
 //   "Small Bid · +50% bonus" · Guest pays · You receive now (green) · You
 //   owe (red) · Bid limit after this · Not now and Accept.
 //   Foot: the credit room and the bids left of each size.
@@ -311,7 +311,7 @@ export function LiveBids({
                   {guest(b)}
                   {/* MESITA-7776: who is bidding, for those who can accept:
                       under the name on a phone, a row under the clock from sm. */}
-                  <BidWho bid={b} className="w-full sm:order-last" />
+                  <BidWho bid={b} canAccept={mayAccept} className="w-full sm:order-last" />
                   {clock(b)}
                 </div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-4">

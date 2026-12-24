@@ -2350,7 +2350,7 @@
       "sizePlain": "{{size}}: {{amount}}",
       "places_one": "Elige al menos {{count}} lugar",
       "places_other": "Elige al menos {{count}} lugares",
-      "placesLine": "Hasta {{count}}. A todos les llega tu oferta al mismo tiempo. Con Mostrar mi perfil activado, ven tu nombre, tu foto, tus visitas y lo que has gastado ahí, y tu Instagram si tu perfil es Público.",
+      "placesLine": "Hasta {{count}}. A todos les llega tu oferta al mismo tiempo. Con Mostrar mi perfil activado, ven tu nombre y tu foto y, si tu perfil es Público, tus visitas, lo que has gastado ahí y tu Instagram.",
       "wait_one": "Los lugares tienen {{count}} minuto",
       "wait_other": "Los lugares tienen {{count}} minutos",
       "waitLine": "Cada uno puede aceptar o decir que ahora no.",
