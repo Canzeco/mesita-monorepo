@@ -1,10 +1,10 @@
-# Mesita Thesis 1.1
+# Mesita Thesis 1.2
 
 **Future sales, paid today.**
 
 Mesita is the global discovery and prepayment platform for restaurants and cafés. For guests: **Discover more and pay less.** For places: **Get discovered and get prepaid.**
 
-A draft, not published (MESITA-7783). This version sets the structure, one short section each; the ideas are developed in later versions, listed at the end. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
+A draft, not published (MESITA-7787). This version sets the structure, one short section each; the ideas are developed in later versions, listed at the end. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
 ## The problem
 
@@ -28,7 +28,7 @@ Mesita Capital needs two things underneath it, and Mesita built both first. Both
 
 The first is discovery. Guests find places on one map, on the phone and on the web. These are the guests the credit is sold to. Without them, credit bought from a place has no buyer.
 
-The second is prepayments. A guest pays a place before the visit and receives more to spend there than they paid. A voucher adds 10% or 20%. A bid, sent to two or more places and taken by the first to accept, adds 50% or 60%. Each payment is charged on the place's own Stripe account, and Mesita never holds it. This is Prepaid Sales, where the guest is the one who pays ahead. In Mesita Capital, Mesita is.
+The second is prepayments. A guest pays a place before the visit and receives more to spend there than they paid. A voucher adds 10% or 20%. A bid, sent to two or more places and taken by the first to accept, adds 30% or 40%. Each payment is charged on the place's own Stripe account, and Mesita never holds it. This is Prepaid Sales, where the guest is the one who pays ahead. In Mesita Capital, Mesita is.
 
 Mesita earns nothing today from what guests pay places. Its only income is two single payments: US$20 to add a place and US$200 for one year of Premier. The model has one fee, 5% of a voucher, an accepted bid or a bill paid by card. It is built and not charged: Stripe refused that fee from Mesita's United States account on a place's Mexican account.
 
@@ -70,5 +70,6 @@ Each version is one merged change to this file. Earlier texts are in the file's 
 
 | Version | Date | What changed |
 |---|---|---|
+| 1.2 | 2026-12-24 | A bid adds 30% or 40%, no longer 50% or 60%. |
 | 1.1 | 2026-12-24 | Amounts are in dollars, not pesos. |
 | 1.0 | 2026-12-24 | The first numbered version. The line is "Future sales, paid today." The thesis is centred on Mesita Capital, with discovery and prepayments underneath, four stages, and the rule that equity pays for the company and debt for what is paid to places. Structure only. |

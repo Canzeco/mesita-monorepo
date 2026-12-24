@@ -25,7 +25,7 @@ What stays: the notification kind `bids_open` (one per guest at most), its push 
 | Part | What it does | Where |
 | --- | --- | --- |
 | The offer | a Small Bid of MX$200 or a Big Bid of MX$2,000 (US$10, US$100) to 2 to 20 places for 10 minutes | [How a bid works](overview.md) |
-| The bonus | fixed by the size: +50% Small, +60% Big; it lands 3 hours after the win | [The fixed bonus](overview.md#the-fixed-bonus) |
+| The bonus | fixed by the size: +30% Small, +40% Big; it lands 3 hours after the win | [The fixed bonus](overview.md#the-fixed-bonus) |
 | Bids left | a place takes bids while its balance limit has room for the full credit | [Bids left](overview.md#bids-left) |
 | The guest's screens | Send a bid, Pick places, Bid sent, the ticket | [Bid Credits on the phone](mobile-app.md), [The bid ticket](ticket.md) |
 | The place's pages | live bids to answer, Not now or Accept, and every past bid | [Bids on the Business side](business-app.md) |
