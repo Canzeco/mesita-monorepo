@@ -34,7 +34,8 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 //
 //   [ Like ] [ Maps ] [ Contact ] [ Share ] [ Claim ]    dark grey, glyph over label
 //   [            Credits            MX$120 ]              pinned, only with credit here
-//   [ Reserve ] [ Buy Credits ] [ Bid Credits ]          pinned, solid buttons
+//   [ Reserve ]                                          pinned, solid buttons
+//   [ +20% Buy Bonus ]                                  or [ +50% Bid Bonus ], blue
 //
 // Claim is the fifth tile, always drawn and always that word, claimed or not
 // (Pato, 2026-12-17, MESITA-7221; it said Upgrade since MESITA-7101). It opens
@@ -43,8 +44,12 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 // the place (MESITA-2619).
 //
 // Row 2 draws each button only where it works: Reserve where the place takes
-// bookings, Buy Credits while it sells vouchers, Bid Credits where the place
-// read's `bids` is true. With none of them there is no row. Nothing moves:
+// bookings, Buy Bonus while it sells vouchers or takes a bid now (the host's
+// `actions.takesBids`, its bids read's answer). With neither there is no row. Bid has no button of its own (Pato,
+// 2026-12-23, MESITA-7775): it is the third choice on the page Buy Bonus
+// opens, after Small and Big. Where the place sells no voucher and takes
+// bids the one button is the bid's, "+50% Bid Bonus" in the bid's blue, and
+// opens the same page. Nothing moves:
 // the rotating Offers tile and its "Off" pill are gone (MESITA-6546, 6568).
 //
 // Every button is 44px or more (MESITA-2324). A missing callback leaves its
@@ -71,8 +76,7 @@ export const PROFILE_TILES_ROW_CLASS = "grid auto-cols-fr grid-flow-col gap-2";
  *  glyph-over-label before that. */
 export const PROFILE_TILE_BOX_CLASS =
   "flex h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-ds-lg px-1";
-/** Row 2's bones, pinned: Reserve over the bonus buttons (MESITA-7673; was halves, MESITA-7101: Bid
- *  Credits is off every profile while bids are off). */
+/** Row 2's bones, pinned: Reserve over the bonus button (MESITA-7673; was halves, MESITA-7101). */
 export const PROFILE_MESITA_ROW_CLASS = "flex flex-col gap-2";
 
 /** The tiles' ink: the system's ink, as the phone's tiles (MESITA-7618; was
@@ -272,18 +276,19 @@ export function ProfileActions({
  *  scrollable, those stuck at the top"): it rides in PlaceDetailBody's
  *  sticky block with the tab strip; the black tiles above scroll away.
  *
- *  RESERVE, THEN BUY BONUS · BID BONUS UNDER IT (Pato, 2026-12-22,
- *  MESITA-7673; MESITA-7659 put them in place of the Buy Credits and Bid
- *  Credits buttons). Reserve is black, the row's full width, shown where the
- *  place takes bookings (or the guest holds a table here: then it says
- *  Booking or Booked and the time). Directly under it, with its width,
- *  height, corner and gap, the bonus buttons: a big percent and a smaller
- *  label on one baseline, "+20% Buy Bonus" green with dark words at the
- *  left, "+50% Bid Bonus" blue with white words at the right, two equal
- *  halves; one alone takes the full width. Buy shows the highest bonus among
- *  the vouchers on sale here and opens the buy page; Bid shows the bonus a
- *  bid starts at (`bid_pct`, only where the place read's `bids` is true) and
- *  opens the bid page. With none of the three nothing is drawn. */
+ *  RESERVE, THEN BUY BONUS UNDER IT (Pato, 2026-12-22, MESITA-7673;
+ *  MESITA-7659 put it in place of the Buy Credits button). Reserve is black,
+ *  the row's full width, shown where the place takes bookings (or the guest
+ *  holds a table here: then it says Booking or Booked and the time). Directly
+ *  under it, with its width, height, corner and gap, the bonus button: a big
+ *  percent and a smaller label on one baseline, "+20% Buy Bonus" green with
+ *  dark words. It shows the highest bonus among the vouchers on sale here and
+ *  opens the buy page; where the place sells none and takes a bid now (the
+ *  host's `actions.takesBids`, never the place read's looser `bids`), it
+ *  shows the bonus a bid starts at (`bid_pct`) and says Bid Bonus, blue with
+ *  white words, since that number is a bid's and Bid is that page's choice
+ *  (MESITA-7775; the blue Bid Bonus button beside Buy Bonus went). With
+ *  neither button nothing is drawn. */
 export function MesitaActions({
   place,
   actions,
@@ -303,12 +308,12 @@ export function MesitaActions({
   const reservation = reservationsOn ? (actions?.reservation ?? null) : null;
   const showReserve = Boolean(reservation) || row.reserve.works;
   const lead = row.offers.slides[0];
-  const buyPct = row.offers.works ? Math.max(bestVoucherPct(place.money), lead?.bonus ?? 0) : 0;
+  const voucherPct = row.offers.works ? Math.max(bestVoucherPct(place.money), lead?.bonus ?? 0) : 0;
+  const bidPct = paymentsOn && actions?.takesBids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
+  const buyPct = voucherPct > 0 ? voucherPct : bidPct;
+  const fromBid = voucherPct <= 0 && bidPct > 0;
   const onBuy = buyPct > 0 && onOpenRewards ? () => onOpenRewards(lead?.section ?? "prepayment") : undefined;
-  const onBid = actions?.onBidCredits;
-  const bidPct = paymentsOn && place.bids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
-  const bonuses = (buyPct > 0 ? 1 : 0) + (bidPct > 0 ? 1 : 0);
-  const count = (showReserve ? 1 : 0) + bonuses;
+  const count = (showReserve ? 1 : 0) + (buyPct > 0 ? 1 : 0);
   // CREDITS, ITS OWN LONG ROW, ONLY WITH CREDIT HERE (MESITA-5157).
   const credit = paymentsOn ? (place.money?.balance?.spendable_cents ?? 0) : 0;
   return (
@@ -331,30 +336,17 @@ export function MesitaActions({
           data="reserve"
         />
       ) : null}
-      {bonuses > 0 ? (
-        <div className={cn("grid gap-2", bonuses === 2 ? "grid-cols-2" : "grid-cols-1")} data-bonus-strip>
-          {buyPct > 0 ? (
-            <BonusButton
-              pct={buyPct}
-              word={t("wordBuyBonus")}
-              tone={BUY_BUTTON}
-              onClick={onBuy}
-              ariaLabel={t("wordBuyBonusSpoken", { place: place.name, pct: buyPct })}
-              mark={needsApp(actions, "offers")}
-              data="buy"
-            />
-          ) : null}
-          {bidPct > 0 ? (
-            <BonusButton
-              pct={bidPct}
-              word={t("wordBidBonus")}
-              tone={BID_BUTTON}
-              onClick={onBid}
-              ariaLabel={t("wordBidBonusSpoken", { place: place.name, pct: bidPct })}
-              mark={needsApp(actions, "bid")}
-              data="bid"
-            />
-          ) : null}
+      {buyPct > 0 ? (
+        <div className="grid grid-cols-1 gap-2" data-bonus-strip>
+          <BonusButton
+            pct={buyPct}
+            word={t(fromBid ? "wordBidBonus" : "wordBuyBonus")}
+            tone={fromBid ? BID_BUTTON : BUY_BUTTON}
+            onClick={onBuy}
+            ariaLabel={t(fromBid ? "wordBidBonusSpoken" : "wordBuyBonusSpoken", { place: place.name, pct: buyPct })}
+            mark={needsApp(actions, "offers")}
+            data={fromBid ? "bid" : "buy"}
+          />
         </div>
       ) : null}
     </div>
@@ -372,13 +364,15 @@ export function MesitaActions({
   );
 }
 
-/** The three colours (MESITA-7659, the design system's): Reserve black with
+/** The two colours (MESITA-7659, the design system's): Reserve black with
  *  white words, on the web as on the phone (Pato, 2026-12-22: "Reserve is
  *  black on these cards and on the profile"); Buy Bonus voucher green with
- *  dark words, Bid Bonus bid blue with white words (MESITA-7673). No app repaints them: the guest web's
+ *  dark words (MESITA-7673). No app repaints them: the guest web's
  *  pink Reserve and Discounts (MESITA-7455) went with this row's redesign. */
 const RESERVE_BUTTON = "bg-ds-ink text-ds-on-dark";
 const BUY_BUTTON = "bg-ds-buy-credits text-ds-on-buy-credits";
+/** The same button where its percent is a bid's (MESITA-7775): bid blue,
+ *  white words, the design system's. */
 const BID_BUTTON = "bg-ds-bid-credits text-ds-on-bid-credits";
 
 /** A BONUS BUTTON (MESITA-7659): the row's 52px and corner, the percent big

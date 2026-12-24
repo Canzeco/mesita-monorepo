@@ -106,7 +106,8 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
 
 export default function TabsLayout() {
   const t = useT();
-  // Pay's Bid Credits tile waits on this read: start it with the app (MESITA-7643).
+  // Pay's live bid row and every Bid choice inside Buy Credits wait on this
+  // read: start it with the app (MESITA-7643, MESITA-7775).
   useWarmBids();
   return (
     <Tabs

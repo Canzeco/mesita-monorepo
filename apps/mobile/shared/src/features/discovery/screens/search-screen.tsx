@@ -66,8 +66,6 @@ type Nav = {
   onReserve?: (placeId: string) => void;
   /** A card's Prepay: the place's Offers page (MESITA-5171). */
   onOffers?: (placeId: string) => void;
-  /** The card's Bid Bonus: the bid page (MESITA-7659). */
-  onBid?: () => void;
   /** Add a place, leaning to the map's point. */
   onAdd?: (at: Point | null, q?: string) => void;
 };
@@ -77,7 +75,7 @@ const SEARCH_FAILED = "search.failed";
 const SEARCH_UNAVAILABLE = "search.unavailable";
 
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
-export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserve, onOffers, onBid, onAdd }: Nav) {
+export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserve, onOffers, onAdd }: Nav) {
   const t = useT();
   const { location, mapChip, selectMapChip } = useActiveLocation();
   // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
@@ -656,7 +654,6 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
                     }
                     onReserve={() => (onReserve ? onReserve(place.id) : onOpen(place.id))}
                     onPrepay={() => (onOffers ? onOffers(place.id) : onOpen(place.id))}
-                    onBid={onBid}
                     onSave={() => onSave(place)}
                     onShare={() => void share(place)}
                   />

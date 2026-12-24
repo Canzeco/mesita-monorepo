@@ -14,7 +14,7 @@ import { labelWidth, LABEL_LEFT } from "../search-map";
 export type Pin = { id: string; lat: number; lng: number; name: string | null; red: boolean; dot: boolean };
 
 /** A place whose pin is red: Premier, or credits on sale. */
-export const isRed = (place: CatalogPlace) => place.isPremier || cardBonusesOf(place).some((b) => b.key === "buy");
+export const isRed = (place: CatalogPlace) => place.isPremier || cardBonusesOf(place).length > 0;
 
 export function pinsOf(places: readonly CatalogPlace[], dots: readonly { id: string; lat: number; lng: number; premier: boolean }[]): Pin[] {
   const fromCards = places.flatMap((place) =>

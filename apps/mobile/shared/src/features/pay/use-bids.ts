@@ -11,7 +11,7 @@ import { guestTag } from "@/lib/i18n/date-tag";
 import { catalogStatus } from "@/lib/ticket-status";
 
 import { readPayMethod } from "./api";
-import { BIDS_KEY, bidCredited, bidWon, liveBid, readBids, secondsLeftAt, wholePct, type Bid } from "./bids";
+import { BIDS_KEY, bidCredited, bidWon, liveBid, readBids, secondsLeftAt, takesBidNow, wholePct, type Bid } from "./bids";
 
 /** How often a live bid is read again while the screen is in front: a place
  *  that accepts shows within this. */
@@ -35,7 +35,7 @@ export function useBids(enabled = true) {
 }
 
 /** Starts the bids read when the app opens (MESITA-7643), so Pay already
- *  has it and Bid Credits lands with Buy and Gift Credits. With Payments off
+ *  has it for a live bid's row. With Payments off
  *  there is no Pay to warm (MESITA-7700); a bid's own ticket still reads. */
 export function useWarmBids(): void {
   useBids(useCapabilities().payments);
@@ -61,7 +61,10 @@ export function useNow(on: boolean, ms = 1000): number {
 
 /** One place's bids for its credits page (MESITA-6779): the ones it won, and
  *  the ones sent to it that no other place won. Null while the `bids` flag is
- *  off or they are not read yet: no Bids tab and no Bid Credits there. */
+ *  off or they are not read yet: no Bids tab there. `takesBids`: the place
+ *  takes a bid now (`takesBidNow`), the one answer every Bid door reads: the
+ *  card's Buy Credits, the place screen's Bid Bonus and the Bid card on the
+ *  place's Buy Credits page (MESITA-7775). */
 export function usePlaceBids(placeId: string): { rows: PlaceTicketRow[]; takesBids: boolean } | null {
   const { query } = useBids(!!placeId);
   const now = useNow(false);
@@ -69,7 +72,7 @@ export function usePlaceBids(placeId: string): { rows: PlaceTicketRow[]; takesBi
   if (!read) return null;
   return {
     rows: read.bids.filter((b) => (b.accepted_place_id ? b.accepted_place_id === placeId : b.place_ids.includes(placeId))).map((b) => placeBidRow(b, now, read.readAt)),
-    takesBids: read.places.some((p) => p.place_id === placeId),
+    takesBids: takesBidNow(placeId, read.places),
   };
 }
 

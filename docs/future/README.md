@@ -48,6 +48,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | System | State | What it waits for |
 | --- | --- | --- |
 | [Email migration](email-migration.md) to mesita.ai | Designed, not built | A day to do it |
+| [Discovery favours unsold credit](discovery-unsold-credit.md): a lift in the score while Mesita still has unsold credit at a place | Designed, not built; it ships at 0 | Special vouchers switched on, and the guest's screens for them |
 
 ## What is not here, on purpose
 

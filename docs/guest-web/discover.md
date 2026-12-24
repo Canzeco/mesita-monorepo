@@ -40,7 +40,7 @@ Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map
 `SearchRowButtons.tsx`, the same on every card at every width. No Like, Share or Pay Bill on a card.
 
 - **Reserve** is black, alone in the card's details. It is never locked: the Reserve modal naming the place says the rest.
-- **The bonus buttons** sit directly under Reserve in its column, with its width, height, corner and gap, never under the photo (Pato, MESITA-7673): **Buy Bonus** green with dark words at the left, **Bid Bonus** blue with white words at the right, two equal halves, one alone the full width. Each is a big bold percent and a smaller label on one baseline ("+20% Buy Bonus"); a half too narrow for the label says "Buy" or "Bid".
+- **The bonus button** sits directly under Reserve in its column, with its width, height, corner and gap, never under the photo (Pato, MESITA-7673): **Buy Bonus**, green with dark words, the column's full width, a big bold percent and a smaller label on one baseline ("+20% Buy Bonus"); where it is too narrow for the label it says "Buy". A card has no Bid Bonus (Pato, 2026-12-23, MESITA-7775): Bid is a choice inside Buy Credits, in the app.
 - The percents and which buttons show follow the phone's rule ([the place card](../mobile-app/home-search-cards.md#the-place-card)). Both open the Discounts modal naming the place.
 
 The modals are described in [The frame](frame.md#the-app-modals). Buying credits happens only in the phone app ([Vouchers](../vouchers/README.md)).
