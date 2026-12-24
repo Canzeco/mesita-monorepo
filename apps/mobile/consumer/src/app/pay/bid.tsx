@@ -8,10 +8,12 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 export default function Route() {
   const router = useRouter();
   // Send it again from a bid's ticket (MESITA-6770): its size and places.
-  const { again } = useLocalSearchParams<{ again?: string }>();
+  // From a place's Buy Credits page (MESITA-7775): that place, picked.
+  const { again, placeId } = useLocalSearchParams<{ again?: string; placeId?: string }>();
   return (
     <BidScreen
       againId={typeof again === "string" ? again : undefined}
+      placeId={typeof placeId === "string" && placeId ? placeId : undefined}
       onAddCard={() => router.push("/add-card")}
       onHow={() => router.push("/pay/bid-how")}
       onTicket={(id) => router.push({ pathname: "/tickets/bid", params: { id } })}

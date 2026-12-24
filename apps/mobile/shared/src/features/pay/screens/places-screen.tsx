@@ -13,6 +13,7 @@ import { colors, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
 import { checkoutOn, prepayBonuses, prepayTileName, VOUCHERS, type PayDoor, type PayPlace } from "../places";
+import { useBids } from "../use-bids";
 import { BuyTip } from "./buy-tip";
 import { PlacePhoto } from "./photo";
 import { PlaceBox, placeListStyles, Who } from "./place-box";
@@ -24,7 +25,9 @@ import { PlaceButton, placeButtonRow } from "./place-button";
  *  Pay Bill: one black Pay Bill button, under a green tip strip that turns
  *  the list into Buy Credits. Buy Credits: the two vouchers as two green
  *  buttons, each with its bonus and price; one opens the place's offers with
- *  that voucher picked. */
+ *  that voucher picked. A place that sells no voucher and takes bids has one
+ *  blue Bid button instead, which opens the same page (MESITA-7775): there it
+ *  holds the Bid card alone. */
 export function PlacesScreen({
   door,
   onBack,
@@ -89,6 +92,11 @@ export function PlacesScreen({
   });
   const googleOnly: Suggestion[] = q ? (google.data?.rows ?? []).filter((row) => row.kind !== "location" && !row.mesitaId) : [];
   const googleWaiting = q.length > 0 && google.isFetching;
+  // THE PLACES THAT TAKE A BID NOW (MESITA-7775): the bids read Pay already
+  // warmed, asked only on Buy Credits. Flag off, not read yet or failed:
+  // none, and every card keeps its two voucher buttons.
+  const bids = useBids(door === "prepay").query.data;
+  const takesBids = (id: string) => bids?.places.some((p) => p.place_id === id) === true;
   const loading = pages.isLoading;
   const failed = pages.isError && shown.length === 0;
   const onRetry = () => void pages.refetch();
@@ -125,7 +133,7 @@ export function PlacesScreen({
         contentContainerStyle={[placeListStyles.list, { paddingBottom: insets.bottom + space.lg }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
+        renderItem={({ item }) => <PlaceCard place={item} door={door} bid={door === "prepay" && takesBids(item.place_id)} onPick={onPick} onPay={onPay} />}
         // NOTHING TO SHOW (MESITA-6292, the deleted web guest app's PayPick): a search that
         // matched nothing says so; an empty list without a point asks for
         // the location, with one says none is near.
@@ -172,8 +180,10 @@ function GoogleHit({ hit }: { hit: Suggestion }) {
 
 /** A PLACE (MESITA-5249, MESITA-6779): who, then what this door does there: one
  *  wide Pay Bill, or Small and Big. Where it does nothing the same buttons
- *  stay, grey and blocked, saying Not available (Pato, MESITA-7394). */
-function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayDoor; onPick: (id: string, voucher: string) => void; onPay: (id: string) => void }) {
+ *  stay, grey and blocked, saying Not available (Pato, MESITA-7394). `bid`:
+ *  the place takes a bid now; with no voucher on sale its two blocked buttons
+ *  give way to one Bid button into its Buy Credits page (MESITA-7775). */
+function PlaceCard({ place, door, bid, onPick, onPay }: { place: PayPlace; door: PayDoor; bid: boolean; onPick: (id: string, voucher: string) => void; onPay: (id: string) => void }) {
   const t = useT();
   const name = place.name ?? "A Mesita place";
   if (door === "pay") {
@@ -188,6 +198,16 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
     );
   }
   const bonuses = prepayBonuses(place);
+  if (bid && bonuses.every((pct) => pct === null)) {
+    return (
+      <PlaceBox>
+        <Who place={place} name={name} />
+        <View style={placeButtonRow}>
+          <PlaceButton look="bid" name={t("pay.label.bid")} line={t("bids.tileLine")} label={`${t("pay.pick.buyAt", { place: name })}: ${t("pay.label.bid")}, ${t("bids.tileLine")}`} onPress={() => onPick(place.place_id, "")} />
+        </View>
+      </PlaceBox>
+    );
+  }
   return (
     <PlaceBox>
       <Who place={place} name={name} />

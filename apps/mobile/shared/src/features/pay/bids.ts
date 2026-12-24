@@ -295,6 +295,22 @@ export function canPick(place: Pick<BidPlace, "bids_left">, size: BidSize): bool
   return left === null || left === undefined || left > 0;
 }
 
+/** The places Send a bid starts with when a place's Buy Credits page opened
+ *  it (MESITA-7775): that place, where the read lists it as taking a bid
+ *  now; none otherwise. Pure. */
+export function seedPlaces(placeId: string | undefined, places: readonly Pick<BidPlace, "place_id">[]): string[] {
+  return placeId && places.some((p) => p.place_id === placeId) ? [placeId] : [];
+}
+
+/** The size Send a bid starts on for that place: the first of `sizes` it has
+ *  bids left for, so it is not dropped from the pick on arrival. null (the
+ *  screen's own first size) with no such place or no size left. Pure. */
+export function seedSize(placeId: string | undefined, places: readonly Pick<BidPlace, "place_id" | "bids_left">[], sizes: readonly Pick<BidOffer, "key">[]): BidSize | null {
+  const place = placeId ? places.find((p) => p.place_id === placeId) : undefined;
+  if (!place) return null;
+  return sizes.find((s) => canPick(place, s.key))?.key ?? null;
+}
+
 /** The picked places that can still be picked once the size is `size`, and
  *  how many dropped out. Pure. */
 export function keepPickable(picked: ReadonlySet<string>, places: readonly BidPlace[], size: BidSize): { kept: Set<string>; dropped: number } {

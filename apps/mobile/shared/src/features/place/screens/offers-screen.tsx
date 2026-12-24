@@ -14,7 +14,7 @@ import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp, creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
-import { ALWAYS_SHOWN, bonusPctWords, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, bonusPctWords, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayOnSale, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
 import { isSpecialVoucher, type SpecialVoucherKey } from "@/generated/shared/money-state";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -97,7 +97,9 @@ function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: Place
  *  diga como Buy Credits y salgan los dos vouchers y salga la tercera que
  *  diga como Bid"): a blue card under the vouchers, only where the place read
  *  says the place takes bids (`bids`: the flag and the place's switch); it
- *  opens the Bid screen as it is, and is never the pick. */
+ *  opens Send a bid with this place picked, and is never the pick. WHERE THE
+ *  PLACE SELLS NO VOUCHER AND TAKES BIDS the page is the Bid card alone: no
+ *  shut voucher cards, no pay bar with nothing to select. */
 export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: string }) {
   const pt = usePlaceT();
   const t = useT();
@@ -199,6 +201,9 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   // Bid, where bids work here; its percent is the bonus a bid starts at.
   const takesBids = !failed && place?.bids === true;
   const bidPct = takesBids && typeof place?.bid_pct === "number" && place.bid_pct > 0 ? bonusPctWords(Math.round(place.bid_pct)) : null;
+  // BIDS ONLY (MESITA-7775): nothing of the vouchers is drawn where the place
+  // sells none (not on sale, none sold out, no Special one) and takes bids.
+  const bidsOnly = takesBids && !prepayOnSale(moneyBox) && !standardFull && specials.length === 0;
   const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k) && !RETIRED_VOUCHERS.includes(k))];
   // Sold-out packs go last (the web's `ordered`).
   const soldOut = (key: VoucherKey) => stockWord(moneyBox, key) !== null;
@@ -216,7 +221,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     // On sale and not buyable is the guest's own limit here (max_qty 0).
     return { key: row.voucher, line: row, out: false, can, lock: can ? "" : pt("lockGuestFull"), left: specialLeftWords(row.left_count, locale) };
   });
-  const cards: Card[] = [...standardCards.filter((c) => !c.out), ...specialCards, ...standardCards.filter((c) => c.out)];
+  const cards: Card[] = bidsOnly ? [] : [...standardCards.filter((c) => !c.out), ...specialCards, ...standardCards.filter((c) => c.out)];
   const buy = () => {
     if (!pick) return;
     const key = pick.key;
@@ -251,7 +256,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       {standardFull && !specialOnSale ? <Text role="strong">{pt("soldOutAll")}</Text> : null}
       {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, MESITA-6219 D5,
           the web's): "Taquería Orinoco has MX$14,664 left to sell". */}
-      {creditLine && !(standardFull && specialOnSale) ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
+      {creditLine && !bidsOnly && !(standardFull && specialOnSale) ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
       {/* THE SYSTEM'S VOUCHERCARD (assets/design-system/build.py,
           MESITA-7520; first drawn MESITA-6429): each voucher a green card,
           the size in capitals, "Pay X" / "Get Y right now" / "Get Z in 3
@@ -330,7 +335,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={[t("pay.label.bid"), t("bids.tileLine"), t("bids.firstGets"), bidPct ? `${bidPct} ${pt("cardBonus")}` : null].filter(Boolean).join(", ")}
-            onPress={() => router.push("/pay/bid")}
+            onPress={() => router.push({ pathname: "/pay/bid", params: { placeId: id } })}
             style={({ pressed }) => [styles.card, styles.bidCard, pressed && styles.cardPressed]}
             testID="offers-bid"
           >
@@ -352,14 +357,15 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           </Pressable>
         ) : null}
       </View>
-      {moneyBox ? <HowItWorks offers={keys.map((key) => ({ key, short: SHORT[key] }))} catalog={moneyBox.catalog} currency={currency} /> : null}
+      {moneyBox && !bidsOnly ? <HowItWorks offers={keys.map((key) => ({ key, short: SHORT[key] }))} catalog={moneyBox.catalog} currency={currency} /> : null}
       {failed ? fine : null}
       </ScrollView>
       {/* THE PAY BAR, ONE BUTTON (MESITA-5584, the web's): green with the
           pick's two amounts; solid grey "Select an offer" when nothing can
           be bought. No bar on a failed read: the fine print stays under the
-          list. */}
-      {failed ? null : (
+          list. None where Bid is the only choice (MESITA-7775): there is no
+          voucher to select, and Send a bid has its own button and terms. */}
+      {failed || bidsOnly ? null : (
         <View style={[styles.footer, { paddingBottom: Math.max(space.md, insets.bottom) }]}>
           {/* HOW MANY (Pato, 2026-12-17, MESITA-7238): 1 to 5 of the pick in
               one payment, never more than the place's credit fits. */}

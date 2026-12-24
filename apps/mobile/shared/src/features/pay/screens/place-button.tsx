@@ -9,11 +9,12 @@ const LOOK = {
   pay: { fill: colors.payBill, tone: "onPayBill" },
   buy: { fill: colors.prepay, tone: "onPrepay" },
   gift: { fill: colors.giftInk, tone: "onInk" },
+  bid: { fill: colors.bid, tone: "onBid" },
 } as const;
 
 /** ONE BUTTON FOR THE THREE LISTS (Pato, MESITA-7473): Pay Bill, a voucher and
  *  Gift Credits share its height, corners and type; only the color is the
- *  door's. With no `onPress` it is blocked: the same button in grey, a lock by
+ *  door's (Bid, in Buy Credits' list, wears the bid's blue: MESITA-7775). With no `onPress` it is blocked: the same button in grey, a lock by
  *  its name and Not available under it. */
 export function PlaceButton({ look, name, line, label, onPress }: {
   look: keyof typeof LOOK;

@@ -65,7 +65,7 @@ When a watched side goes silent past its grace ([Live screens](../pay-bill/live-
 
 ## Bid Credits
 
-Bid has no button beside Buy Credits (Pato, MESITA-7775): it is the third choice on a place's Offers page, after Small and Big, where the place takes bids. It opens `/pay/bid` (`bid-screen.tsx`): send a bid, watch the live bid; its ticket is `/tickets/bid`. How the phone draws Bids is [Bids › on the phone](../bids/mobile-app.md).
+Bid has no button beside Buy Credits (Pato, MESITA-7775): it is the third choice on a place's Offers page, after Small and Big, where the place takes bids. It opens `/pay/bid?placeId=<id>` (`bid-screen.tsx`) with that place picked: send a bid, watch the live bid; its ticket is `/tickets/bid`. A place that takes bids and sells no voucher is still reachable: Buy Credits' list of places gives it one blue Bid button (`places-screen.tsx` reads which places take a bid from the bids read, `useBids`; before that read answers, or with the flag off, the card keeps its two voucher buttons), and its Offers page is the Bid card alone ([The Offers page](../offers/the-offers-page.md)). How the phone draws Bids is [Bids › on the phone](../bids/mobile-app.md).
 
 ## Adding a place
 
