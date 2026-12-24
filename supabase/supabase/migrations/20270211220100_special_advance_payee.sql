@@ -42,8 +42,9 @@
 
 -- ── 1. Never over existing money ───────────────────────────────────────────
 
-lock table public.special_advances in access exclusive mode;
-
+-- (A row written between this count and the ALTER below is refused all the
+-- same: a NOT NULL column with no default cannot be added to a table that
+-- holds a row.)
 do $guard$
 declare
   v_rows bigint;
