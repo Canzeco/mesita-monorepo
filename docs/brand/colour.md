@@ -22,7 +22,7 @@ One colour per thing a person does, in `brand.json` `color.action`. The script w
 | --- | --- | --- | --- | --- | --- |
 | `buy-credits` | Money that works for the guest: buying credits ahead and the bonus that comes with them | green `#00d66f` | ink `#0a0a0a`, never white | 10.23:1 | The Buy Credits tile, its modal, its button on a place row, the offer boxes that sell credits |
 | `pay-bill` | Paying the bill of a visit happening now | black `#0a0a0a` | white | 19.8:1 | The Pay Bill tile (a white circle behind its QR), its modal, the Pay button on a place row |
-| `bid-credits` | Bidding: the guest names an amount, places answer with a bonus | blue `#2563eb` | white | 5.17:1 | The Bid Credits tile, Send bid, the live bid's card, the Pick places pins |
+| `bid-credits` | Bidding: the guest names an amount, places answer with a bonus | blue `#2563eb` | white | 5.17:1 | The Bid choice inside Buy Credits, Send bid, the live bid's card, the Pick places pins |
 | `reserve` | Booking a table for later | red `#da3743` | white | 4.56:1 | The Reserve button and the reservation pickers |
 | `business` | The owner's main action on a Mesita Business page | near-black `#1a0708` (`oklch(0.16 0.035 15)`) | the page ground `#fbf6f7` | 18.21:1 | Mesita Business's primary buttons (Save, Continue, sign in) and its ON switches |
 

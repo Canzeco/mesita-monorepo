@@ -9,12 +9,12 @@ import { useT } from "@/i18n/useT";
 import { useCapabilities } from "@/lib/use-capabilities";
 import { cn } from "@/lib/utils";
 
-// WHAT A CARD OFFERS (MESITA-7659, Pato 2026-12-22): Buy and Bid only, each
-// a bonus button, "+20% Buy Bonus" · "+50% Bid Bonus", in a strip under the
-// card's photo-and-details row (search/CardBonusStrip). The numbers are the
-// shared rule's (cardBonuses): the highest voucher bonus on sale here, and
-// the bonus a bid starts at where the place takes bids. No Pay Bill on a
-// card. The Discounts cell and the gold Premier pill on the photo are gone.
+// WHAT A CARD OFFERS (MESITA-7659, Pato 2026-12-22): one bonus button,
+// "+20% Buy Bonus", under Reserve (search/SearchRowButtons). The number is
+// the shared rule's (cardBonuses): the highest voucher bonus on sale here.
+// The blue Bid Bonus beside it went (MESITA-7775): Bid is a choice inside
+// Buy Credits. No Pay Bill on a card. The Discounts cell and the gold
+// Premier pill on the photo are gone.
 
 /** A list row's offers as the shared rule reads them. */
 export function cardOfferBoxes(

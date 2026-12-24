@@ -19,7 +19,7 @@ import { ShareModal } from "./ShareModal";
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
 // Share, Maps, Contact, Claim and a menu work on the web; Like, Reserve,
 // Buy Credits and Credits open the Get the app modal. Claim is the fifth
-// tile, always drawn (MESITA-7221); PlaceView points it at the dots menu. Bid Credits shows where the server says the place takes bids (place.bids) and opens the Get the app modal. No voucher or reservation read, no Social, no Pay, no
+// tile, always drawn (MESITA-7221); PlaceView points it at the dots menu. Bid has no button here (MESITA-7775): it is a choice inside Buy Credits, in the app. No voucher or reservation read, no Social, no Pay, no
 // distance or score.
 
 /** The tiles the web hands to the app. */
@@ -98,7 +98,6 @@ export function useGuestPlaceActions(
     onReserve: caps.reservations
       ? () => openAppDialog("reserve", place.name ?? undefined)
       : undefined,
-    onBidCredits: openCredits,
     onOpenMenu: (item) => {
       const index = place.products.menu.findIndex((m) => m.name === item.name && m.url === item.url);
       if (index < 0) return;
