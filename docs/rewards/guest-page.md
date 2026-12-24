@@ -8,7 +8,7 @@ The place's printed QR opens `rewards.mesita.ai/<place id>`: that place's card, 
 
 1. **The card first.** Signed out, the page shows the place, its picture, how many visits fill the card and the reward.
 2. **Sign in.** Continue with Google, then Continue with phone. "Use the same one each time" sits under them, then what the place will see (first name, last initial, visits), then the terms and the privacy policy.
-3. **What is missing.** The year of birth (14 and over), and the first name only when Mesita has none; Google's is filled in to start with. Never sex, never Instagram. **Get the card** saves both and joins.
+3. **What is missing.** The year of birth (14 and over), and the first name only when Mesita has none; Google's is filled in to start with. Never sex. Under them, **Instagram (optional)** (Pato, 2026-12-24, MESITA-7770): a typed username is saved as any handle is, Not verified and seen by other members ([Instagram, for Social](../social/instagram-for-social.md)), and the line under the field says so. It is there for the Story stamp, which is not built (MESITA-7771). Blank saves nothing; a text that is no username is refused before the card. **Get the card** saves them and joins. A guest with nothing missing skips this step and is never asked.
 4. **The card.** The picture, N of M visits, the reward, the guest's QR titled "Visits card", and "Powered by Mesita" unless the place has Premier.
 
 The press that signs in is also the press that joins, so a guest with a finished profile goes straight from Google to the card. An address never joins anyone: the press is remembered in a cookie for fifteen minutes, and a crafted link does nothing. Signed in without the card, the page offers **Get the card**.

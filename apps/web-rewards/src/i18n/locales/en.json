@@ -79,7 +79,10 @@
     "age": "Mesita is for 14 and over.",
     "needName": "Enter your first name.",
     "badName": "This text can't be used. Change it and try again.",
-    "badYear": "No card was made. Mesita is for 14 and over. Check the year."
+    "badYear": "No card was made. Mesita is for 14 and over. Check the year.",
+    "instagram": "Instagram (optional)",
+    "instagramSeen": "Other Mesita members can see it.",
+    "badInstagram": "That isn't an Instagram username. Check it, or leave it empty."
   },
   "connect": {
     "why": "You came in with your phone. Connect Google to open this same card either way.",

@@ -80,7 +80,7 @@ The owner's doors are in [The owner's side](business-page.md).
 
 `can_rejoin` is true for `left`, and for `left_full` while Rewards is on. A state with no QR answers `code` and `url` as null. `picture` is the [drawn card](pictures.md)'s address, or null until it is ready.
 
-Joining needs a first name and a year of birth on the profile, and nothing else: never sex, never Instagram. `consumer-profile-update` holds the age floor of 14.
+Joining needs a first name and a year of birth on the profile, and nothing else: never sex, and Instagram only as an offer on [the guest's page](guest-page.md#getting-the-card), saved by `consumer-instagram-claim`. `consumer-profile-update` holds the age floor of 14.
 
 ## The staff: Mesita Service
 
