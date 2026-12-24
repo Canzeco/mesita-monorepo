@@ -270,8 +270,8 @@ export function offerFor(sizes: readonly BidOffer[], picked: BidSize | null): Bi
 }
 
 /** The bonus of a size in whole pesos or whole dollars, rounded down: the
- *  server's own bidBonusCents (MX$200 at 50% is MX$100; MX$2,000 at 60% is
- *  MX$1,200). Null while the bonus is unknown. Pure. */
+ *  server's own bidBonusCents (MX$200 at 30% is MX$60; MX$2,000 at 40% is
+ *  MX$800). Null while the bonus is unknown. Pure. */
 export function offerBonusCents(offer: BidOffer): number | null {
   return offer.bonusBps === null ? null : bidBonusCents(offer.amountCents, offer.bonusBps);
 }
@@ -347,7 +347,7 @@ export function pctLabel(bps: number): string {
   return `${(bps / 100).toFixed(2)}%`;
 }
 
-/** "50%" or "60%": a whole percent without decimals. */
+/** "30%" or "40%": a whole percent without decimals. */
 export function wholePct(bps: number): string {
   return `${Math.round(bps / 100)}%`;
 }

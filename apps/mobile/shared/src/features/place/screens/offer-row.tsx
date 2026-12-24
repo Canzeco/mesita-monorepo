@@ -19,7 +19,7 @@ import { capabilityOn } from "@/generated/shared/capabilities";
 // Credits as its own long row with credit here (lib/credits-row.ts words), then
 // Reserve, black, with Pay Bill beside it where the place takes bills, and
 // directly under them the two bonus buttons, "+20% Buy Bonus" green with dark
-// words and "+50% Bid Bonus" blue with white words (MESITA-7673, Pato
+// words and "+30% Bid Bonus" blue with white words (MESITA-7673, Pato
 // 2026-12-22; Reserve · Buy Credits · Bid Credits until MESITA-7659). Nothing
 // moves (MESITA-6568); the row reads the ten-minute clock for the next
 // Reserve times and the Credits bonus time, so the screen around it never

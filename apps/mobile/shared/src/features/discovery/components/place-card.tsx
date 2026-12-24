@@ -63,7 +63,7 @@ const STEP = space.sm;
  * THE BONUS BUTTONS SIT UNDER RESERVE, IN ITS COLUMN (Pato, 2026-12-22,
  * MESITA-7673; never a strip under the photo, as MESITA-7659 drew them),
  * with Reserve's width, height, corner and gap: "+20% Buy Bonus" green with
- * dark words at the left, "+50% Bid Bonus" blue with white words at the
+ * dark words at the left, "+30% Bid Bonus" blue with white words at the
  * right, each the best bonus the place really offers now. Two are equal
  * halves, and a half says "Buy" or "Bid" alone: the full label does not
  * fit there. One alone takes the column and says "Buy Bonus". No vouchers,

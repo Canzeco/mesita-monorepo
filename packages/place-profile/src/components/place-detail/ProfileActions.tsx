@@ -279,7 +279,7 @@ export function ProfileActions({
  *  Booking or Booked and the time). Directly under it, with its width,
  *  height, corner and gap, the bonus buttons: a big percent and a smaller
  *  label on one baseline, "+20% Buy Bonus" green with dark words at the
- *  left, "+50% Bid Bonus" blue with white words at the right, two equal
+ *  left, "+30% Bid Bonus" blue with white words at the right, two equal
  *  halves; one alone takes the full width. Buy shows the highest bonus among
  *  the vouchers on sale here and opens the buy page; Bid shows the bonus a
  *  bid starts at (`bid_pct`, only where the place read's `bids` is true) and

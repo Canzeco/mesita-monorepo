@@ -93,8 +93,8 @@ export function bidCurrencyOf(currencies: readonly (string | null | undefined)[]
 
 /** The bonus at `bps` in whole units of the currency, rounded down: whole
  *  pesos or whole dollars (both count in hundredths), as
- *  wallet_bid_accept_open writes it. MX$200 at 50% is MX$100; MX$2,000 at
- *  60% is MX$1,200. Pure. */
+ *  wallet_bid_accept_open writes it. MX$200 at 30% is MX$60; MX$2,000 at
+ *  40% is MX$800. Pure. */
 export function bidBonusCents(amountCents: number, bps: number): number {
   return Math.floor((amountCents * bps) / 10000 / 100) * 100;
 }

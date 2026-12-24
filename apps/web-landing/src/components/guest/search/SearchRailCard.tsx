@@ -32,7 +32,7 @@ import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 //   │ photo ││ Open · until 03:30   │
 //   │       ││ ◎ 116K · f 150K      │  ← small, grey; only what is known
 //   │       ││ [      Reserve     ] │  ← black
-//   │       ││ [+20% Buy][+50% Bid] │  ← green, blue; only what is live
+//   │       ││ [+20% Buy][+30% Bid] │  ← green, blue; only what is live
 //   └───────┘└──────────────────────┘
 //
 // The bonus buttons sit under Reserve in its column, with its width, height

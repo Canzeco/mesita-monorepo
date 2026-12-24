@@ -10,7 +10,7 @@ import { useCapabilities } from "@/lib/use-capabilities";
 import { cn } from "@/lib/utils";
 
 // WHAT A CARD OFFERS (MESITA-7659, Pato 2026-12-22): Buy and Bid only, each
-// a bonus button, "+20% Buy Bonus" · "+50% Bid Bonus", in a strip under the
+// a bonus button, "+20% Buy Bonus" · "+30% Bid Bonus", in a strip under the
 // card's photo-and-details row (search/CardBonusStrip). The numbers are the
 // shared rule's (cardBonuses): the highest voucher bonus on sale here, and
 // the bonus a bid starts at where the place takes bids. No Pay Bill on a
