@@ -65,5 +65,6 @@ It walks every card under every switch, the order of the staff's checks, a forge
 - [The staff's scan](staff-scan.md)
 - [The owner's side](business-page.md)
 - [Reading the trial](trial.md)
+- [The Story stamp](story-stamp.md), designed and not built
 
 What is still only a plan, credits on the card and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).

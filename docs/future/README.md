@@ -22,7 +22,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | [Calls to guests](guest-calls.md) | Built, then removed | Guests who miss news in the app, or booking by phone |
 | [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
-| [Mesita Stories](mesita-stories.md) | Designed, not built (older versions were built and removed) | Bills paid on Mesita, and Meta's message access |
+| [Mesita Stories](mesita-stories.md), credits for a Story | Designed, not built, and superseded by [the Story stamp](../rewards/story-stamp.md) on the Rewards card; kept for what the removed builds teach | Nothing: the stamp's build is MESITA-7771 |
 | [Loyalty cards](loyalty-cards.md): credits on the Rewards card, and a price to drop the Mesita line | Designed, not built | [Rewards](../rewards/README.md), the visits card, built and switched on first |
 | [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |
 | [MCP connector](mcp-connector.md) | Idea | Demand, and a design |
