@@ -9,6 +9,8 @@ export type Card = {
   place: { id: string; name: string; photo: string | null };
   card: { visits_to_fill: number; reward_line: string | null; powered_by: boolean };
   picture: string | null;
+  /** Which wallets a card can go in now. Absent from an older answer. */
+  wallets?: { apple: boolean; google: boolean };
   member: { visits: number; visits_to_fill: number; cycle: number; full: boolean; url: string | null } | null;
 };
 

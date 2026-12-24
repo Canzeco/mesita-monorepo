@@ -89,6 +89,12 @@
     "linked": "Google quedó conectado. Ya puedes usar cualquiera de los dos.",
     "taken": "Esa cuenta de Google ya tiene su propia cuenta de Mesita. Aquí sigue usando tu teléfono."
   },
+  "wallet": {
+    "apple": "Add to Apple Wallet",
+    "google": "Add to Google Wallet",
+    "making": "Preparando tu tarjeta",
+    "failed": "No pudimos agregar tu tarjeta a tu wallet. Inténtalo de nuevo."
+  },
   "leave": {
     "sure": "¿Dejar esta tarjeta? Tus visitas se conservan si vuelves.",
     "failed": "Sigues en esta tarjeta. Inténtalo de nuevo."
