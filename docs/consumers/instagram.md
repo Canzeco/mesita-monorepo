@@ -4,7 +4,7 @@ A guest's Instagram is just a handle they typed. It is saved Not verified and ne
 
 ## The handle
 
-- **Where it is set:** onboarding's optional last step ([Onboarding](../sign-in/onboarding.md)) or Me › Instagram, whose round logo, like Me's Connect Instagram button, wears Instagram's own gradient (Pato, MESITA-7393).
+- **Where it is set:** onboarding's optional last step ([Onboarding](../sign-in/onboarding.md)), the Rewards sign-up on the web ([the guest's page](../rewards/guest-page.md)) or Me › Instagram, whose round logo, like Me's Connect Instagram button, wears Instagram's own gradient (Pato, MESITA-7393).
 - **The server door** is `consumer-instagram-claim` (`_shared/social/instagram-claim-actions.ts`), with five actions: `channel`, `set`, `disconnect`, `start_dm`, `dm_status`.
 - **`set`** takes a username, `@username` or profile URL, normalized by `packages/place-profile/src/lib/instagram-handle.ts`: `@` and case dropped, letters, numbers, periods and underscores, 1 to 30 (the same rule is a CHECK on `consumer_instagram.instagram_handle`). Saving never reads the verification flag.
 - **Shown by default:** `consumer_instagram_set_handle` saves `instagram_handle_shown` true. Whether other guests see it is still the privacy level's call: a Private guest, a minor or a guest with no year of birth never shows it. A handle another account has proved is saved hidden.

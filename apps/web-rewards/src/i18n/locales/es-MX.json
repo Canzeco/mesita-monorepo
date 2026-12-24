@@ -79,7 +79,10 @@
     "age": "Mesita es para personas de 14 años o más.",
     "needName": "Escribe tu nombre.",
     "badName": "Este texto no se puede usar. Cámbialo e inténtalo de nuevo.",
-    "badYear": "No se creó la tarjeta. Mesita es para personas de 14 años o más. Revisa el año."
+    "badYear": "No se creó la tarjeta. Mesita es para personas de 14 años o más. Revisa el año.",
+    "instagram": "Instagram (opcional)",
+    "instagramSeen": "Otros miembros de Mesita pueden verlo.",
+    "badInstagram": "Ese no es un usuario de Instagram. Revísalo o déjalo vacío."
   },
   "connect": {
     "why": "Entraste con tu teléfono. Conecta Google para abrir esta misma tarjeta de las dos formas.",

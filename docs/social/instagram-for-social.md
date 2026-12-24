@@ -5,6 +5,7 @@ A guest's Instagram handle exists for Social: it is how a Public adult shows oth
 ## How a member gets one
 
 - **Sign-up asks for it** on onboarding's fourth and last step, optional, with Skip. It is saved **Not verified** and shared by default. A minor's handle never shows, because a minor is always Private ([Privacy levels](privacy-levels.md)).
+- **The Rewards sign-up** offers it too, optional, on the last step of rewards.mesita.ai (MESITA-7770; [the guest's page](../rewards/guest-page.md)). Same door, same rules.
 - **Me › Instagram** changes or removes it later.
 
 ## Where other members see it
