@@ -184,8 +184,8 @@ const UNBUILT =
 
 // `unbuilt` marks a product a place cannot get yet: it wears a grey capsule
 // (`<key>.badge`), because a public page never shows an unbuilt product as
-// live. Forward Sales is the same name For Investors uses, Mesita Resale
-// until MESITA-7719 (Pato, 2026-12-22, MESITA-7683: "as a third perk add credit"): Mesita
+// live. Mesita Capital is the same name Business and For Investors use
+// (Forward Sales until MESITA-7773, Mesita Resale until MESITA-7719; Pato, 2026-12-22, MESITA-7683: "as a third perk add credit"): Mesita
 // pays today for food and drinks the place serves later. It is a purchase,
 // never a loan, so its words never say credit, lend or loan.
 const FEATURES: Record<
