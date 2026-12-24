@@ -41,9 +41,6 @@ export default function Route() {
       onReserve={() => router.push(reserveHref(tables, placeId))}
       onOffers={() => go("offers")}
       onPayBill={payBill ? () => router.push({ pathname: "/pay/code", params: { placeId } }) : null}
-      // Coming soon needs no account (MESITA-6839); its own page in the
-      // place's stack, like Buy Credits (MESITA-6959).
-      onBid={() => router.push("/pay/bid")}
       onUpgrade={() => router.push({ pathname: "/place/[id]/upgrade", params: { id: placeId } })}
       onReport={() => router.push({ pathname: "/place/[id]/report", params: { id: placeId } })}
       // The native Loyalty Card (MESITA-5428).

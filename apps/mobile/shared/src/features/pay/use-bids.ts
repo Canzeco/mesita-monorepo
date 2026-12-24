@@ -35,7 +35,7 @@ export function useBids(enabled = true) {
 }
 
 /** Starts the bids read when the app opens (MESITA-7643), so Pay already
- *  has it and Bid Credits lands with Buy and Gift Credits. With Payments off
+ *  has it for a live bid's row. With Payments off
  *  there is no Pay to warm (MESITA-7700); a bid's own ticket still reads. */
 export function useWarmBids(): void {
   useBids(useCapabilities().payments);
@@ -61,7 +61,8 @@ export function useNow(on: boolean, ms = 1000): number {
 
 /** One place's bids for its credits page (MESITA-6779): the ones it won, and
  *  the ones sent to it that no other place won. Null while the `bids` flag is
- *  off or they are not read yet: no Bids tab and no Bid Credits there. */
+ *  off or they are not read yet: no Bids tab there. `takesBids`: Buy Credits
+ *  shows there even where the place sells no voucher (MESITA-7775). */
 export function usePlaceBids(placeId: string): { rows: PlaceTicketRow[]; takesBids: boolean } | null {
   const { query } = useBids(!!placeId);
   const now = useNow(false);

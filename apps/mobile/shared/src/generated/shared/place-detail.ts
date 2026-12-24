@@ -148,10 +148,10 @@ export type PlaceDetail = {
   can_upgrade?: boolean;
   /** Does this place take bids (MESITA-6568)? The server's answer: true only
    *  with the `bids` flag on and the place taking bids (place_settings.bids).
-   *  Absent (an older EF, a Google-only card) or false hides Bid Credits. */
+   *  Absent (an older EF, a Google-only card) or false hides Bid. */
   bids?: boolean;
   /** The bonus a bid starts at, in whole percent (MESITA-7659), sent only
-   *  where `bids` is true: the Bid Bonus button's number. Absent: no button. */
+   *  where `bids` is true: the percent on Buy Credits' Bid choice. Absent: none. */
   bid_pct?: number;
   /** The money products the place has on (MESITA-3299): the owner's switches
    *  (Business › Payments) and whether its Stripe account can charge. The

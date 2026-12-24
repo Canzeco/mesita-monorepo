@@ -40,11 +40,14 @@ import i18n from "@/lib/i18n/config";
 // THE GUEST'S CREDITS AT ONE PLACE (MESITA-5428; the canvas Pato approved,
 // MESITA-6779). Top to bottom: a round Back and the place's name; the black
 // box with the pink card (the amount, CREDITS, the next bonus and its clock)
-// and up to five round buttons (Buy Credits · Bid Credits · Pay Bill · Send
-// Gift · View Place); this place's tickets (Vouchers · Bids · Visits ·
-// Gifts); Remove from Wallet for a pinned empty card; How it works. The
-// Wallet paints it; the bids come from the route, since features/pay reads
-// them. No card here: back to Pay.
+// and up to four round buttons (Buy Credits · Pay Bill · Send Gift · View
+// Place); this place's tickets (Vouchers · Bids · Visits · Gifts); Remove
+// from Wallet for a pinned empty card; How it works. Buy Credits is the one
+// door to buying here (Pato, 2026-12-23, MESITA-7775): the place's Offers
+// page, where Bid is the third choice after Small and Big, so it shows where
+// the place sells a voucher or takes a bid. The Wallet paints it; the bids
+// come from the route, since features/pay reads them. No card here: back to
+// Pay.
 
 /** The bonus clock's tick. */
 const TICK_MS = 1_000;
@@ -105,7 +108,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
           <View style={styles.dark}>
             <Skeleton style={styles.cardBone} />
             <View style={styles.actions}>
-              {[0, 1, 2, 3, 4].map((i) => (
+              {[0, 1, 2, 3].map((i) => (
                 <Skeleton key={i} style={styles.roundBone} />
               ))}
             </View>
@@ -242,8 +245,7 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
         <Text role="small" tone="onInkSoft">{t("pay.card.gone")}</Text>
       ) : (
         <View style={styles.actions}>
-          {card.sells ? <Round icon="percent" label={t("app.label.buyCredits")} onPress={() => go(`/place/${card.placeId}/offers`)} /> : null}
-          {takesBids ? <Round icon="gavel" label={t("pay.label.bidCredits")} onPress={() => go("/pay/bid")} /> : null}
+          {card.sells || takesBids ? <Round icon="percent" label={t("app.label.buyCredits")} onPress={() => go(`/place/${card.placeId}/offers`)} /> : null}
           {locked ? null : <Round icon="qr" label={t("pay.label.payBill")} onPress={() => go(`/pay/code?placeId=${encodeURIComponent(card.placeId)}`)} />}
           {gift === "open" ? (
             <Round icon="gift" label={t("pay.label.sendGift")} onPress={() => go(`/wallet/place/${card.placeId}/send`)} />

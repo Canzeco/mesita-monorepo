@@ -44,7 +44,7 @@ export function PayScreen({
   onCard: (placeId: string) => void;
   /** The Method tile: Payment methods, inside Pay. */
   onMethod: () => void;
-  /** Bid Credits (MESITA-6543): Send a bid, or the live bid. */
+  /** The live bid's row (MESITA-6543): the bid as it waits. */
   onBid: () => void;
   /** Gift Credits: pick the credit to send. */
   onGift: () => void;
@@ -71,12 +71,11 @@ export function PayScreen({
     refetchInterval: focused ? OPEN_BILL_READ_MS : false,
   });
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;
-  // BID CREDITS (MESITA-6543; MESITA-7599): the blue tile shows only while
-  // the `bids` flag is on (the read answers null when it is off) and opens
-  // Send a bid; a live bid is the first row, with its time left and its
-  // fixed bonus (MESITA-7662).
+  // BIDS (MESITA-6543): a live bid is the first row, with its time left and
+  // its fixed bonus (MESITA-7662). Pay has no Bid Credits tile (Pato,
+  // 2026-12-23, MESITA-7775): Bid is the third choice of a place's Buy
+  // Credits, after Small and Big.
   const bids = useBids(true).query;
-  const bidsOn = !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
   const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
   const landing = credits.data?.credits.some((row) => nextLanding(row.pending, now)) ?? false;
@@ -91,7 +90,7 @@ export function PayScreen({
     <View style={styles.page}>
       {/* THE PAY PAGE (MESITA-6779; E2, MESITA-6985): no header, a white page
           from the status bar down. Pay Bill (See your bill while a bill is
-          open) first, a live bid, Buy, Bid and Gift Credits in three, then
+          open) first, a live bid, Buy and Gift Credits in halves, then
           the grey Method and Tickets half tiles and the grey My Credits box. */}
       {/* THE PAGE IS ONE SCREEN TALL (MESITA-6986): the content takes the
           scroller's own height, so the Credits box ends above the tab bar
@@ -102,8 +101,8 @@ export function PayScreen({
         onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}
         contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }, pageHeight >= 560 ? { height: pageHeight } : null]}
       >
-        {/* ONE OVER THREE (Pato, MESITA-7233): Pay Bill is a tile like the
-            other three, as wide as all of them together and as tall as them. */}
+        {/* ONE OVER TWO (Pato, MESITA-7233): Pay Bill is a tile like the
+            other two, as wide as both together and as tall as them. */}
         <Pressable
           accessibilityRole="button"
           testID="pay-bill"
@@ -133,17 +132,6 @@ export function PayScreen({
           />
         ) : null}
         <View style={styles.pair} onLayout={(e) => setCreditHeight(e.nativeEvent.layout.height)}>
-          {/* ONE ROW, ALL AT ONCE (Pato, MESITA-7643: "bid credits must load
-              too, not separated"): until the bids read answers, three still
-              tiles hold the row, then Buy, Bid and Gift Credits land together. */}
-          {bids.isPending ? (
-            <>
-              <TileBone />
-              <TileBone />
-              <TileBone />
-            </>
-          ) : (
-          <>
           <CreditTile
             title={t("app.label.buyCredits")}
             line={t("pay.tile.prepay")}
@@ -153,17 +141,6 @@ export function PayScreen({
             mark={<Text role="title" style={styles.percent}>%</Text>}
             onPress={() => onList("prepay")}
           />
-          {bidsOn ? (
-            <CreditTile
-              title={t("bids.tile")}
-              line={t("bids.tileLine")}
-              wash={colors.bidWash}
-              markFill={colors.bid}
-              soft="bidInk"
-              mark={<Icon strokeWidth={2.25} name="gavel" size={24} color={colors.ink} />}
-              onPress={onBid}
-            />
-          ) : null}
           <CreditTile
             testID="gift-credits"
             title={t("pay.label.giftCredits")}
@@ -174,8 +151,6 @@ export function PayScreen({
             mark={<Icon strokeWidth={2.25} name="gift" size={24} color={colors.ink} />}
             onPress={onGift}
           />
-          </>
-          )}
         </View>
         {/* Method and Tickets under the credit tiles, over My Credits (Pato,
             MESITA-7232): the colors together on top, the grey below. */}
@@ -257,8 +232,8 @@ export function PayScreen({
   );
 }
 
-/** Buy, Bid or Gift Credits (MESITA-7232): a third of the row, its circle
- *  over its name and what it does, all three the same height. The system's
+/** Buy or Gift Credits (MESITA-7232): half of the row, its circle over its
+ *  name and what it does, both the same height. The system's
  *  PayTile (MESITA-7521): the wash, a mark in the colour's full strength,
  *  the name in ink and the line in the colour's ink. */
 function CreditTile({
@@ -275,7 +250,7 @@ function CreditTile({
   line: string;
   wash: string;
   markFill: string;
-  soft: "prepayInk" | "bidInk" | "giftInk";
+  soft: "prepayInk" | "giftInk";
   mark: ReactNode;
   onPress: () => void;
   testID?: string;
@@ -294,17 +269,6 @@ function CreditTile({
       <Text role="payLine" tone="onInk" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
       <Text role="note" numberOfLines={2} style={styles.tileLine}>{line}</Text>
     </Pressable>
-  );
-}
-
-/** A credit tile's still placeholder, the same parts so the same height. */
-function TileBone() {
-  return (
-    <View style={[styles.tile, styles.creditTile, styles.bone]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={styles.mark} />
-      <Text role="payLine" style={styles.hidden}> </Text>
-      <Text role="note" style={styles.hidden}>{" \n "}</Text>
-    </View>
   );
 }
 
@@ -492,7 +456,6 @@ const styles = StyleSheet.create({
   row: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs, paddingLeft: space.sm, paddingRight: space.xs, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   rowOpen: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
   bone: { backgroundColor: colors.bone },
-  hidden: { opacity: 0 },
   photo: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.bone },
   amounts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
   pill: { minHeight: 20, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, borderRadius: radius.full, backgroundColor: colors.bonusPill },

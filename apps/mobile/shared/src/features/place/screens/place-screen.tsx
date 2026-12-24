@@ -45,8 +45,6 @@ type Nav = {
   onOffers: () => void;
   /** The Credits box: the guest's Loyalty Card at this place. */
   onCredits: () => void;
-  /** Bid Credits (MESITA-6566): the Bid screen. */
-  onBid: () => void;
   /** Pay Bill here (MESITA-7157); null or absent where the place takes none. */
   onPayBill?: (() => void) | null;
   onBack: () => void;
@@ -118,7 +116,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   );
 }
 
-function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBid, onPayBill = null, onBack, saved, onSave, onShare, table = null, onUpgrade, onReport }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
+function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onPayBill = null, onBack, saved, onSave, onShare, table = null, onUpgrade, onReport }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
   const t = useT();
   const pt = usePlaceT();
   const openLink = usePlaceLink();
@@ -170,7 +168,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
             then the five black tiles, Like · Maps · Contact · Share · Claim
             (the web's ProfileActions; Claim always drawn and always that
             word, claimed or not, MESITA-7221; it opens the dots' menu). Not pinned — only the Mesita row (Credits,
-            Reserve, Buy Credits, Bid Credits) and the tab strip stick, as on the
+            Reserve, Buy Bonus) and the tab strip stick, as on the
             web (PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS wraps
             MesitaActions + PlaceTabBar, not the tiles above them). */}
         <View style={styles.band}>
@@ -237,7 +235,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
           {/* The row: 16pt sides, 16pt under, a hairline, then the strip
               with nothing between (PLACE_STICKY_ROW_CLASS). */}
           <View style={styles.stickyRow}>
-            <OfferRow place={place} loading={moneyLoading} table={table} onReserve={onReserve} onOffers={onOffers} onCredits={onCredits} onBid={onBid} onPayBill={onPayBill} />
+            <OfferRow place={place} loading={moneyLoading} table={table} onReserve={onReserve} onOffers={onOffers} onCredits={onCredits} onPayBill={onPayBill} />
           </View>
           <View style={styles.tabs}>
             {TABS.map((name) => (
