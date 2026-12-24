@@ -16,20 +16,6 @@ export type OnboardingState = {
   ever_approved_line: boolean | null;
 };
 
-const step = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
-
-/** The server's `onboarding`, or every step unknown (an older server, a
- *  malformed answer). */
-export function readOnboarding(v: unknown): OnboardingState {
-  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  return {
-    stripe_ready: step(o.stripe_ready),
-    credit_account_signed: step(o.credit_account_signed),
-    has_approved_line: step(o.has_approved_line),
-    ever_approved_line: step(o.ever_approved_line),
-  };
-}
-
 /** done      the step is done
  *  open      it can be tried now
  *  locked    a step before it is not done
@@ -37,9 +23,9 @@ export function readOnboarding(v: unknown): OnboardingState {
  *  review    the last step only: Mesita is reading the request
  *  rejected  the request only: Mesita did not approve the last one; the owner
  *            can send another */
-export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected";
+type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected";
 
-export type OnboardSteps = {
+type OnboardSteps = {
   /** Sign the Commerce agreement. */
   account: StepStatus;
   /** Connect Stripe. */

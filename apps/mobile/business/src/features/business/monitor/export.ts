@@ -2,8 +2,9 @@
 // of MESITA-4554, 4682, 6026, 6032): every Monitor list as one CSV file a
 // spreadsheet opens, the same file the web downloads. It reads every page
 // with the filter the screen shows, up to 5,000 rows, through the same
-// owner-only Edge Functions, asking for no analytics. Every file starts Guest
-// name · Customer no.; every date is ISO-8601 in the place's time with its
+// owner-only Edge Functions, asking for no analytics. Every guest list starts
+// Guest name · Customer no. (Payouts and Reservations have neither column);
+// every date is ISO-8601 in the place's time with its
 // offset; the words stay English; UTF-8 with a BOM, so accents survive; a
 // cell a spreadsheet would run as a formula is quoted first.
 //
@@ -12,15 +13,15 @@
 import { currentPeriod } from "./period";
 import { getPayouts, listBookings, listCustomers, listMonitor, listViewsLog, type BookingCursor, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList } from "./api";
 import { listRewardEvents, type RewardEventRow } from "../rewards/api";
-import { bookingStatus } from "./booking";
-import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
+import { bookingName, bookingStatus } from "./booking";
+import { cents as n, collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { ACCOUNT_CSV } from "./row-account";
 import { voucherKind, voucherName } from "./voucher";
 
 /** The most rows a file holds (the web's MAX). */
 export const EXPORT_MAX = 5000;
 
-/** Every export's first two columns, in this order. */
+/** A guest list's first two columns, in this order. */
 const WHO = ["Guest name", "Customer no."];
 
 export type ExportKind = MonitorKind | "customers" | ViewsList | "payouts" | "bookings" | "reward-events";
@@ -28,7 +29,6 @@ export type ExportKind = MonitorKind | "customers" | ViewsList | "payouts" | "bo
 /** One CSV column: its header and its cell. */
 type CsvColumn<R> = { label: string; group?: string; cell: (row: R, timezone: string) => string };
 
-const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
 const dash = (cents: number, currency: string) => (cents > 0 ? money(cents, currency) : "—");
 const at = <R extends { at: string }>(label: string): CsvColumn<R> => ({ label, cell: (r, tz) => isoLocal(r.at, tz) });
 
@@ -186,7 +186,7 @@ async function bookingRows(placeId: string): Promise<string[][]> {
   do {
     const page = await listBookings(placeId, before, currentPeriod());
     for (const r of page.rows) {
-      out.push([r.name ?? "Guest", isoLocal(r.reserved_at, page.timezone), String(r.party_size), isoLocal(r.created_at, page.timezone), r.reference_code ?? "—", r.notes ?? "—", bookingStatus(r)?.label ?? "—"]);
+      out.push([bookingName(r), isoLocal(r.reserved_at, page.timezone), String(r.party_size), isoLocal(r.created_at, page.timezone), r.reference_code ?? "—", r.notes ?? "—", bookingStatus(r)?.label ?? "—"]);
     }
     before = page.next;
   } while (before && out.length <= EXPORT_MAX);

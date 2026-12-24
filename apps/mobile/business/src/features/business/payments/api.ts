@@ -6,7 +6,6 @@ import { readCreditLineCatalog, readCreditLines, type CreditLineCatalog, type Cr
 import { commerceSchema, type CommerceAccount } from "./commerce";
 import { contractSchema, type LoyaltyCardsContract } from "./credit-api";
 import { guarantorSchema, type Guarantor } from "./guarantor";
-import { readLedger, type Ledger } from "./ledger";
 import { readSpecialPayments, type SpecialPayments } from "./special";
 
 // PAYMENTS' READ AND ITS DOORS (web-business lib/api/payments.ts:
@@ -14,7 +13,7 @@ import { readSpecialPayments, type SpecialPayments } from "./special";
 // startPaymentOnboarding). Every amount is the server's; the phone divides
 // nothing. Credit's part of the read is ./credit's.
 
-export type PaymentKey =
+type PaymentKey =
   | "stripe_payments"
   | "loyalty_cards"
   | "cash_payments"
@@ -28,8 +27,8 @@ export type PaymentKey =
 /** The owner's switches, and Mesita's two above them (read-only here). */
 export type PaymentSettings = Partial<Record<PaymentKey, boolean>> & { admin_vouchers_off?: boolean; admin_pay_off?: boolean };
 
-export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted" | "confirm";
 const STAGES = ["none", "onboarding", "in_review", "connected", "action_needed", "payouts_paused", "restricted", "confirm"] as const;
+export type StripeStage = (typeof STAGES)[number];
 
 const account = z.object({
   other_mode: z.boolean().optional().catch(undefined),
@@ -57,7 +56,7 @@ const line = z.object({
   place_cents: num,
 });
 /** One voucher's catalog line and how one sale of it divides. */
-export type VoucherLine = { price_cents: number; bonus_cents: number; credit_cents: number; bonus_after_sec: number | null; fee_cents: number | null; place_cents: number | null };
+type VoucherLine = { price_cents: number; bonus_cents: number; credit_cents: number; bonus_after_sec: number | null; fee_cents: number | null; place_cents: number | null };
 
 const pkg = z.object({ returning_bps: z.number(), small_bonus_bps: z.number(), medium_bonus_bps: z.number(), big_bonus_bps: z.number() });
 export type OffersPackage = z.infer<typeof pkg>;
@@ -107,7 +106,6 @@ const read = z.object({
   credit_lines: z.unknown().optional(),
   credit_line_catalog: z.unknown().optional(),
   timezone: z.string().min(1).catch("America/Mexico_City"),
-  ledger: z.unknown().optional(),
   commerce: commerceSchema.nullish().catch(null),
   special: z.unknown().optional(),
 });
@@ -135,13 +133,9 @@ export type PlacePayments = {
   onSale: boolean | undefined;
   paused: "off" | "stripe" | "paused" | "no_line" | "limit" | "new_owner" | "guarantor" | null | undefined;
   creditLimit: { limit_cents: number | null; outstanding_cents: number; currency: string; fee_bps: number | null } | null;
-  /** The credit lines' states: whether one is live or pending. */
-  lineStates: string[];
   lines: CreditLineView[];
   creditCatalog: CreditLineCatalog | null;
   timezone: string;
-  /** MESITA-6649: the fee breakdown; null when the read failed. */
-  ledger: Ledger | null;
   /** MESITA-7124: the Commerce account, when it ended or its owner may end
    *  it; else null. */
   commerce: CommerceAccount | null;
@@ -174,7 +168,6 @@ function readCatalog(raw: Record<string, unknown>): PlacePayments["catalog"] {
 
 export async function getPayments(placeId: string, lang: string, signal?: AbortSignal): Promise<PlacePayments> {
   const d = await callBusiness("business-payments-get", { place_id: placeId, lang, special: true }, read, { signal });
-  const lines = readCreditLines(d.credit_lines);
   return {
     canEdit: d.can_edit,
     testMode: d.test_mode,
@@ -194,11 +187,9 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     onSale: d.vouchers_on_sale,
     paused: d.vouchers_paused,
     creditLimit: d.credit_limit ? { ...d.credit_limit, currency: d.credit_limit.currency.toUpperCase(), fee_bps: d.credit_limit.fee_bps ?? null } : null,
-    lineStates: lines.map((l) => l.state),
-    lines,
+    lines: readCreditLines(d.credit_lines),
     creditCatalog: readCreditLineCatalog(d.credit_line_catalog),
     timezone: d.timezone,
-    ledger: readLedger(d.ledger),
     commerce: d.commerce ?? null,
     special: readSpecialPayments(d.special),
   };

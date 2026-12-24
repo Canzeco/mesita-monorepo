@@ -6,11 +6,11 @@ import { GuestAvatar, StatusBox } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
-import { useLocale } from "@/lib/i18n/useT";
+import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
 import { space } from "@/theme";
 
 import { useBusinessIdentity } from "../access/queries";
-import { useBusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT } from "../access/words";
 import { listBookings, type BookingCursor, type BookingRow } from "../monitor/api";
 import { bookingName, bookingStatus } from "../monitor/booking";
 import { ExportButton } from "../monitor/export-button";
@@ -27,8 +27,7 @@ export function BookingsScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   const period = usePeriod();
   const list = useInfiniteQuery({
     queryKey: ["business", "bookings", guestId, placeId, period],
@@ -38,7 +37,7 @@ export function BookingsScreen({ placeId }: { placeId: string }) {
   });
   const first = list.data?.pages[0];
   const rows = list.data?.pages.flatMap((p) => p.rows) ?? [];
-  const tz = first?.timezone ?? "America/Mexico_City";
+  const tz = first?.timezone ?? DEFAULT_PLACE_TZ;
   const total = knownTotal(first?.total ?? null, rows.length, Boolean(list.hasNextPage));
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ? rows.find((r) => r.id === openId) : undefined;

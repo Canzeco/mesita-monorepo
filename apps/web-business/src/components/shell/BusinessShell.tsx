@@ -75,7 +75,6 @@ import {
   ADD_PLACE,
   CAPABILITY_DEFAULTS,
   MONITOR_TABS,
-  PAYMENTS_LOCKED_TABS,
   PLACES,
   capabilitiesAt,
   placeIdFromPathname,
@@ -125,7 +124,7 @@ function menu(
   const tab = (key: PlaceTab): Row => {
     const { label, icon } = PLACE_TAB_META[key];
     const href = placeId ? placeTabHref(placeId, key) : null;
-    return { key, label, icon, href, active: href ? under(href) : false, ...(locked && PAYMENTS_LOCKED_TABS.includes(key) ? { locked } : {}) };
+    return { key, label, icon, href, active: href ? under(href) : false };
   };
   const lit = (key: PlaceTab, also: readonly PlaceTab[]): Row => ({
     ...tab(key),
@@ -144,9 +143,8 @@ function menu(
     rows: [
       // Activity opens on its first tab, Customers, open from day one; while a
       // bid is live, on Bids, since a bid lives minutes (MESITA-7738). The row
-      // itself never wears a padlock; only its money tabs do (Pato,
-      // 2026-12-21, MESITA-7635).
-      { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live, locked: undefined },
+      // never wears a padlock (Pato, 2026-12-21, MESITA-7635).
+      { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live },
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.

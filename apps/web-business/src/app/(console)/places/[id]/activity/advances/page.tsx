@@ -5,6 +5,7 @@ import { listAdvances } from "@/lib/api/monitor";
 import { flagOn, requireTab } from "@/lib/identity";
 import { placeTabHref } from "@/lib/routes";
 import { word } from "@/i18n/word";
+import { DEFAULT_PLACE_TZ } from "@mesita/place-profile/lib/place-time";
 
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("advances.label.advances"); } };
@@ -21,5 +22,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     if (r.code === "not_available") notFound();
     return <MonitorError code={r.code} error={r.error} retryHref={placeTabHref(id, "advances")} />;
   }
-  return <Advances rows={r.data.advances} timezone={r.data.timezone ?? "America/Mexico_City"} />;
+  return <Advances rows={r.data.advances} timezone={r.data.timezone ?? DEFAULT_PLACE_TZ} />;
 }

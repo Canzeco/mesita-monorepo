@@ -8,9 +8,9 @@
 // A description with no tags (an older free-text one) comes back as the
 // caption alone.
 
-export type PhotoVerdict = "white" | "gray" | "black";
+type PhotoVerdict = "white" | "gray" | "black";
 
-export type PhotoAnalysis = {
+type PhotoAnalysis = {
   /** What the photo shows, one sentence; the whole text when untagged. */
   shows: string;
   kind: string | null;

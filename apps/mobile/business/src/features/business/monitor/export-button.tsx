@@ -3,6 +3,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
+import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
 import { space } from "@/theme";
 
 import { HeadButton } from "../components/head-button";
@@ -34,7 +35,7 @@ export function ExportButton({
   kind,
   filter,
   name,
-  timezone = "America/Mexico_City",
+  timezone = DEFAULT_PLACE_TZ,
   paymentsOn = true,
 }: {
   placeId: string;

@@ -7,7 +7,7 @@ import { CAPABILITY_DEFAULTS, capabilitiesAt, PAGE_CAPABILITY, type Capabilities
 // app's lucide twins of the web's Phosphor ones.
 
 /** The place pages. The web's /money is `card-payments` here: the page's own name. */
-export const PLACE_TABS = [
+const PLACE_TABS = [
   "customers",
   "views",
   "likes",
@@ -96,7 +96,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
 export const ACTIVITY_META: { label: string; icon: IconName } = { label: "Activity", icon: "chart-column" };
 
 export const PLACES = "/business/places";
-export const ADD_PLACE = "/business/add";
+const ADD_PLACE = "/business/add";
 const ACCOUNT = "/business/account";
 export const GOOGLE = "/business/google";
 
@@ -117,17 +117,12 @@ export function claimHref(placeId: string): string {
   return `/business/claim/${encodeURIComponent(placeId)}`;
 }
 
-/** A team invite's join link (the web's /join/<id>, MESITA-6944). */
-export function joinHref(inviteId: string): string {
-  return `/business/join/${encodeURIComponent(inviteId)}`;
-}
-
 /** Commerce's sub-pages (the web's COMMERCE_VIEWS, MESITA-7230): Account,
  *  Payments, Google (MESITA-7684: the web's page; the phone opens Commerce
  *  for it until its own page is built). Ending the account is Settings ›
  *  Place's (MESITA-7751). */
 export const COMMERCE_VIEWS = ["setup", "manage", "google"] as const;
-export type CommerceView = (typeof COMMERCE_VIEWS)[number];
+type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
 export function commerceHref(placeId: string, view: CommerceView): string {
   return `${placeHref(placeId, "payments")}/${view}`;
@@ -187,25 +182,25 @@ export function tabOf(pathname: string): PlaceTab | null {
 
 /** The signed-in account's face on the Account row (MESITA-6846): Google's
  *  photo, else the initials. */
-export type Face = { photo: string | null; initials: string };
+type Face = { photo: string | null; initials: string };
 
 /** `href` null: no place is chosen, so the row is drawn greyed and inert. */
-export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; /** A second, grey line: what the page holds. */ sub?: string; dot?: string; badge?: string; live?: number; locked?: boolean; face?: Face };
+export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; face?: Face };
 
-export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
+type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
-export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: MenuRow[] };
+type Menu = { account: MenuRow; switcher: Switcher; rows: MenuRow[] };
 
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
- *  (MESITA-7147); the select under its header moves between them, and they
- *  share the period picker. */
+ *  (MESITA-7147); the bar in its header moves between them (MESITA-7676), and
+ *  they share the period picker. */
 const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids
- *  and money lists. Until then each stays in Activity's select with
- *  a padlock word, as the web's pills wear a padlock (MESITA-7228), and the
- *  page shows one "Set up Commerce" panel. Customers, Views,
+ *  and money lists. Until then each stays a choice in Activity's bar with no
+ *  mark (MESITA-7634), and the page shows one "Activate Payments first" panel
+ *  (components/set-up-payments.tsx). Customers, Views,
  *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "advances", "bills", "gifts", "card-payments", "payouts"];
@@ -222,11 +217,6 @@ export function activityChoices(on: { bids: boolean; advances: boolean }, open: 
   // Bids after Vouchers, the web's tab row (Pato, 2026-12-21, MESITA-7644).
   // MESITA-7700: a sub-page whose capability is off is no choice, open or not.
   return PERFORMANCE_TABS.filter((k) => tabOn(k, capabilities) && (k === open || (k !== "card-payments" && k !== "likes" && (k !== "past-bids" || on.bids) && (k !== "advances" || on.advances))));
-}
-
-/** A locked page waits for payments to be turned on (PAYMENTS_LOCKED_TABS). */
-export function isLocked(tab: PlaceTab, locked: boolean): boolean {
-  return locked && PAYMENTS_LOCKED_TABS.includes(tab);
 }
 
 /** A seat's name in the menu (MESITA-6944): product words, English everywhere. */
@@ -274,11 +264,10 @@ export function menuOf(input: {
     role: placeId ? role : null,
     hasPlace: placeId !== null,
   };
-  const add: MenuRow = { key: "add", label: "Add a place", icon: "plus", href: ADD_PLACE, active: pathname === ADD_PLACE };
   const tab = (key: PlaceTab): MenuRow => {
     const { label, icon } = TAB_META[key];
     const href = placeId ? placeHref(placeId, key) : null;
-    return { key, label, icon, href, active: href ? under(href) : false, ...(input.locked && PAYMENTS_LOCKED_TABS.includes(key) ? { locked: true } : {}) };
+    return { key, label, icon, href, active: href ? under(href) : false };
   };
   const lit = (key: PlaceTab, also: readonly PlaceTab[]): MenuRow => ({
     ...tab(key),
@@ -290,15 +279,14 @@ export function menuOf(input: {
   return {
     account,
     switcher,
-    add,
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
     // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Rewards · Payments · Card · Premier · Settings · Admin.
     rows: [
       // Activity opens on its first sub-page, Customers, open from day one;
       // while a bid is live, on Bids, since a bid lives minutes (MESITA-7738).
-      // The row wears their count. It never wears a padlock; only its money
-      // lists do (Pato, 2026-12-21, MESITA-7635).
-      { ...lit(input.liveBids ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, live: input.liveBids ?? 0, locked: undefined },
+      // The row wears their count, never a padlock (Pato, 2026-12-21,
+      // MESITA-7635).
+      { ...lit(input.liveBids ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, live: input.liveBids ?? 0 },
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.
@@ -330,7 +318,7 @@ export function initialsOf(name: string | null, email: string | null): string {
 /** The top bar's title (the web's PhoneTop): the place's name on its own
  *  pages, since the wine header under it names the page. */
 export function titleOf(pathname: string, menu: Menu): string {
-  if (menu.switcher.active || menu.add.active) return "Places";
+  if (menu.switcher.active) return "Places";
   if (menu.account.active) return "Account";
   return placeIdOf(pathname) ? menu.switcher.name : "Mesita";
 }

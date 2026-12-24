@@ -28,7 +28,7 @@ import { answerPlaceOpen, decideJoinRequest, getMyPlaces, transferPlace, type Jo
 // Settings › Place, MESITA-7660). A window on the web is the phone's alert
 // here; the server decides every rule.
 
-const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+export const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The query key of business-my-places-get. */
 export const myPlacesKey = (guestId: string | null) => ["business", "my-places", guestId] as const;
@@ -39,7 +39,7 @@ export function useMyPlaces() {
 }
 
 /** Both reads again: what you own and who you are to Business. */
-function useReread() {
+export function useReread() {
   const { guestId } = useSession();
   const client = useQueryClient();
   return () => {
@@ -58,7 +58,7 @@ export function closingLine(t: BusinessT, closing: NonNullable<OwnedPlace["closi
   return [holds, account].filter(Boolean).join(" ");
 }
 
-function steps(t: BusinessT, prefix: string): string {
+export function steps(t: BusinessT, prefix: string): string {
   return [1, 2, 3].map((n) => `${n}. ${t(`${prefix}${n}`)}`).join("\n");
 }
 

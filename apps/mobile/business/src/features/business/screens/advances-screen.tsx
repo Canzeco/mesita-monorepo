@@ -6,13 +6,13 @@ import type { StatusTone } from "@/components/badges";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
+import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
 import { EdgeError } from "@/lib/edge";
-import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import { placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
-import { useBusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT } from "../access/words";
 import { listAdvances } from "../monitor/api";
 import { day, money } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableHead } from "../monitor/monitor-page";
@@ -30,15 +30,14 @@ export function AdvancesScreen({ placeId }: { placeId: string }) {
   const flags = identity.data?.flags;
   const languageOn = flags?.business_language === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   // An identity that failed to read leaves the answer to the server.
   const read = useQuery({ queryKey: ["business", "advances", guestId, placeId], queryFn: () => listAdvances(placeId), enabled: flags ? flags.special_vouchers === true : identity.isError });
   if ((flags && flags.special_vouchers !== true) || (read.error instanceof EdgeError && read.error.code === "not_available")) {
     return <Redirect href={placeHref(placeId, "customers") as Href} />;
   }
   const rows = read.data?.advances ?? [];
-  const tz = read.data?.timezone ?? "America/Mexico_City";
+  const tz = read.data?.timezone ?? DEFAULT_PLACE_TZ;
   return (
     <MonitorPage tab="advances" t={t} noPeriod pending={read.isPending} error={read.error} refreshing={read.isRefetching} onRefresh={() => void read.refetch()}>
       {rows.length ? (

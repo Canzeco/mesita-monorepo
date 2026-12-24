@@ -7,6 +7,7 @@ import { AppState } from "react-native";
 import { z } from "zod";
 
 import { useSession } from "@/features/auth";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import { ticketStatus, type StatusColor } from "@/generated/shared/lib/ticket-catalog";
 import { callBusiness, EdgeError } from "@/lib/edge";
 
@@ -19,13 +20,13 @@ import { callBusiness, EdgeError } from "@/lib/edge";
 // not_available and this reads null.
 
 const STATUSES = ["live", "paid_bonus_pending", "completed", "expired", "cancelled", "failed", "taken", "refunded", "disputed"] as const;
-export type PlaceBidStatus = (typeof STATUSES)[number];
+type PlaceBidStatus = (typeof STATUSES)[number];
 
 const guest = z.union([
   z.object({ private: z.literal(true), label: z.string().catch("Private guest") }),
   z.object({ private: z.literal(false), name: z.string(), avatar_url: z.string().nullish().catch(null).transform((v) => v ?? null) }),
 ]).catch({ private: true as const, label: "Private guest" });
-export type BidGuest = z.infer<typeof guest>;
+type BidGuest = z.infer<typeof guest>;
 
 const step = z.object({ key: z.enum(["sent", "accepted", "bonus", "ended"]), at: z.string() });
 
@@ -91,8 +92,8 @@ const fullRead = liveRead.extend({
   accounts: accountCount,
   stats: stats.catch({ live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 }),
 });
-export type PlaceBidsLive = z.infer<typeof liveRead> & { readAt: number };
-export type PlaceBids = z.infer<typeof fullRead> & { readAt: number };
+type PlaceBidsLive = z.infer<typeof liveRead> & { readAt: number };
+type PlaceBids = z.infer<typeof fullRead> & { readAt: number };
 
 /** The light read (scope "live"): the menu badge and the 5 s poll. null:
  *  Bids are off (404 not_available). */
@@ -126,7 +127,7 @@ export async function readPlaceBids(placeId: string, before: BidCursor = null, s
 /** What Accept answered (the web's AcceptAnswer). `unknown`: a 500 or no
  *  answer, so the money may or may not have moved: no failure is shown and
  *  the list reads until the bid settles. */
-export type AcceptAnswer =
+type AcceptAnswer =
   | { outcome: "accepted" }
   | { outcome: "processing"; message: string }
   | { outcome: "refused"; status: number; message: string }
@@ -154,7 +155,7 @@ export async function acceptPlaceBid(placeId: string, bidId: string): Promise<Ac
 /** What Not now answered (business-bid-decline, MESITA-7662; the web's
  *  DeclineAnswer). `gone`: a 404, the bid is no longer this place's to
  *  answer; `refused`: the server's own sentence; `failed`: no answer. */
-export type DeclineAnswer = { outcome: "declined" } | { outcome: "gone" } | { outcome: "refused"; message: string } | { outcome: "failed" };
+type DeclineAnswer = { outcome: "declined" } | { outcome: "gone" } | { outcome: "refused"; message: string } | { outcome: "failed" };
 
 export async function declinePlaceBid(placeId: string, bidId: string): Promise<DeclineAnswer> {
   try {
@@ -224,6 +225,11 @@ export const BID_BONUS_HOURS = 3;
  *  A bid from the falling model keeps its decimals, "35.21%". */
 export function pctLabel(bps: number): string {
   return bps % 100 === 0 ? `${bps / 100}%` : `${(bps / 100).toFixed(2)}%`;
+}
+
+/** "MX$1,234.50": a bid's amount in its own currency (the web's bidMoney). */
+export function bidMoney(cents: number, currency: string): string {
+  return moneyLabel(cents, currency.toUpperCase());
 }
 
 /** "12:05": minutes and seconds left. */

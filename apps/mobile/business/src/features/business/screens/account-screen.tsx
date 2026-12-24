@@ -132,7 +132,7 @@ function AccountCard({ person, t }: { person: Face; t: BusinessT }) {
           disabled={!userId || busy !== null}
           onPress={() => void changePhoto()}
           hitSlop={6}
-          style={({ pressed }) => [styles.camera, pressed && pressedStyle, (!userId || busy !== null) && styles.off]}
+          style={({ pressed }) => [styles.camera, pressed && pressedStyle, (!userId || busy !== null) && styles.dim]}
         >
           <Icon name="camera" size={18} color={colors.onInk} />
         </Pressable>
@@ -225,7 +225,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  off: { opacity: disabledOpacity },
   words: { gap: space.xs },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
 });

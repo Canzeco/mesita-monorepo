@@ -42,15 +42,16 @@ function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-/** `flowId` (MESITA-6467): the claim was started by Upgrade
- *  (consumer-premier-upgrade-start). The call and the request carry it, and a
- *  verified claim continues to the place's Upgrade page with it, where the
- *  owner picks Pro or Max and pays. */
-/** The guest app's Upgrade page for this place, on the upgrade flow. */
-function upgradeHref(placeId: string, flowId: string): string {
-  return `/place/${encodeURIComponent(placeId)}/upgrade?flow=${encodeURIComponent(flowId)}`;
+function errorWords(t: BusinessT, e: unknown): string {
+  const code = codeOf(e);
+  return code && ERROR_KEY[code] ? t(ERROR_KEY[code]) : messageOf(e);
 }
 
+/** `flowId` (MESITA-6467): Upgrade started this claim
+ *  (consumer-premier-upgrade-start). The call and the request carry it, and
+ *  the verified panel's Choose a plan opens the place's Premier page, the
+ *  web's premierWithFlow without the flow: the phone sells nothing, so its
+ *  Premier page has no purchase to carry it to (MESITA-7784). */
 export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; t: BusinessT; flowId?: string | null }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -73,7 +74,7 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
     return (
       <Panel icon="circle-check" tone="done" title={t("claim.verifiedTitle")}>
         <Line>{t("claim.verifiedBody")}</Line>
-        {flowId ? <Big label="Choose a plan" onPress={() => go(upgradeHref(place.id, flowId))} /> : null}
+        {flowId ? <Big label="Choose a plan" onPress={() => go(placeHref(place.id, "premier"))} /> : null}
         <Big secondary={!!flowId} label="Open the profile" onPress={() => go(placeHref(place.id, "profile"))} />
         {/* MESITA-7700: no way into Commerce while Payments is off. */}
         {paymentsOn ? <Big secondary label="Start selling" onPress={() => go(placeHref(place.id, "payments"))} /> : null}
@@ -110,10 +111,7 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
     );
   }
 
-  const show = (e: unknown) => {
-    const code = codeOf(e);
-    setError(code && ERROR_KEY[code] ? t(ERROR_KEY[code]) : messageOf(e));
-  };
+  const show = (e: unknown) => setError(errorWords(t, e));
 
   async function call() {
     setBusy(true);
@@ -354,8 +352,7 @@ function ManualStep({
     try {
       onSent(await requestVerification({ placeId, name, role, contact, note, flowId }));
     } catch (e) {
-      const code = codeOf(e);
-      setError(code && ERROR_KEY[code] ? t(ERROR_KEY[code]) : messageOf(e));
+      setError(errorWords(t, e));
     } finally {
       setBusy(false);
     }

@@ -8,11 +8,11 @@ import { DetailSheet } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
 import { StatGrid } from "@/components/stat-grid";
 import { useSession } from "@/features/auth";
-import { useLocale } from "@/lib/i18n/useT";
+import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
 
 import { useBusinessIdentity, useCapabilities } from "../access/queries";
-import { useBusinessT } from "../access/words";
-import { listCustomers, type CustomerRow } from "../monitor/api";
+import { useBusinessLng, useBusinessT } from "../access/words";
+import { listCustomers, type CustomerCursor, type CustomerRow } from "../monitor/api";
 import { ExportButton } from "../monitor/export-button";
 import { useLiveRefresh } from "../monitor/live";
 import { count, customerLabel, customerParam, customerListHref, knownTotal, monitorHref, money, when } from "../monitor/model";
@@ -31,14 +31,13 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
   // MESITA-7700 (the web's customerColumns): no money figure and no link to a
   // money list while Payments is off.
   const paymentsOn = useCapabilities().payments;
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   // MESITA-6754: the guests seen in the period; what each is owed stays now.
   const period = usePeriod();
   const list = useInfiniteQuery({
     queryKey: ["business", "customers", guestId, placeId, customer, period],
     queryFn: ({ pageParam }) => listCustomers(placeId, customer, pageParam, false, period),
-    initialPageParam: null as Parameters<typeof listCustomers>[2],
+    initialPageParam: null as CustomerCursor,
     getNextPageParam: (last) => last.next ?? undefined,
   });
   const fresh = useLiveRefresh(placeId, list.data, () => list.refetch(), (d) => d?.pages.flatMap((p) => p.rows.map((r) => r.customer)) ?? []);
@@ -51,7 +50,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
   const [reporting, setReporting] = useState(false);
   const shownKey = openKey ?? (customer && rows.length === 1 && !closedAuto ? rows[0].customer : null);
   const open = shownKey ? rows.find((r) => r.customer === shownKey) : undefined;
-  const tz = first?.timezone ?? "America/Mexico_City";
+  const tz = first?.timezone ?? DEFAULT_PLACE_TZ;
   const go = (href: string) => router.push(href as Href);
   // The server counts every customer on every read (the guest filter too).
   const total = first ? knownTotal(first.count, rows.length, Boolean(list.hasNextPage)) : null;

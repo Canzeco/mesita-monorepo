@@ -24,11 +24,11 @@ export const PACKAGE_SEED = { returning_bps: 500, small_bonus_bps: 1000, medium_
 
 /** A failed call: the server's sentence, and its code only when it is a
  *  refusal (a no, not an unknown outcome). */
-export type Failed = { ok: false; error: string; code?: string | null };
+type Failed = { ok: false; error: string; code?: string | null };
 
 /** Any thrown error as a Failed: a refusal keeps its code; no answer, an
  *  unreadable one or a server error leaves the outcome unknown. */
-export function failed(err: unknown): Failed {
+function failed(err: unknown): Failed {
   if (err instanceof EdgeError) return { ok: false, error: err.message, code: err.kind === "refusal" ? err.code : null };
   return { ok: false, error: err instanceof Error ? err.message : "Something went wrong.", code: null };
 }
@@ -45,7 +45,7 @@ export async function attempt<T>(p: Promise<T>): Promise<{ ok: true; data: T } |
 /** A refusal is the server's answer (it holds a code other than internal). */
 export const refused = (r: { code?: string | null }): boolean => !!r.code && r.code !== "internal";
 
-export type SwitchOutcome = { ok: true; settings: PaymentSettings } | { ok: true; settings: null } | { ok: false; error: string };
+type SwitchOutcome = { ok: true; settings: PaymentSettings } | { ok: true; settings: null } | { ok: false; error: string };
 
 /** Saves one switch: at most two calls to `save`, and the second only after
  *  a read that shows the switch not yet where it was asked to be. A refusal

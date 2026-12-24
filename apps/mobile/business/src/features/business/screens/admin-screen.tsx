@@ -15,29 +15,30 @@ import { Text } from "@/components/text";
 import { TwoTapButton } from "@/components/two-tap-button";
 import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
-import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, fontMono, pressedStyle, radius, space } from "@/theme";
 
 import { TAB_META, placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
-import { useBusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
-import { decideVerification, deepUpdatePlace, enrichPlace, getAdminPlace, listVerifications, setPlaceListed, updatePlaceGoogle, type AdminPlace, type PendingRequest } from "../admin/api";
+import { ErrorLine } from "../components/settings-card";
+import { decideVerification, deepUpdatePlace, enrichPlace, getAdminPlace, isBuilt, listVerifications, setPlaceListed, updatePlaceGoogle, type AdminPlace, type PendingRequest } from "../admin/api";
 import { GoogleIdCard } from "../admin/google-id-card";
 import { RushTableCard } from "../admin/rush-table";
 import { adminViewOf, StatesTabs, useAdminSubPages } from "../admin/admin-tabs";
+import { utc } from "../admin/utc";
 import { LifecycleCard } from "../admin/lifecycle-card";
 import { PLACE_VERB, PLACE_WORD } from "@/generated/shared/lib/place-boxes";
 import { FoursquareCard, ScoresCard, StatesCard } from "../admin/state-cards";
-import { TeamCard } from "../general/team-card";
+import { inviteDay, TeamCard } from "../general/team-card";
 import { attempt } from "../payments/rules";
 
 // ADMIN (web-business places/[id]/admin, MESITA-3103, 3104, 3157, 3159,
 // 6301; the phone's MESITA-6378 and 6393): Mesita staff only; anyone else
 // lands on Profile, as on the web. The web's sub-pages (AdminPage.tsx and
 // AdminSection.tsx, MESITA-7260, caught up in MESITA-7588), one at an
-// address, picked from the ink select under the header:
+// address, picked from the bar in the header (MESITA-7676):
 //   States  `status`  one list (MESITA-7539), then Metadata; `lifecycle` the
 //                     same states as roads (MESITA-7564, 7574)
 //   Actions `actions` Special actions (Rebuild, Fast Update, Deep Update,
@@ -61,8 +62,7 @@ export function AdminScreen({ placeId }: { placeId: string }) {
   const languageOn = flags?.business_language === true;
   const bidsLive = flags?.bids === true;
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   const read = useQuery({ queryKey: ["business", "admin", guestId, placeId], queryFn: ({ signal }) => getAdminPlace(placeId, signal) });
   // The same key as Verification's, so the Team row's count costs no read.
   const queue = useQuery({ queryKey: ["business", "verifications", guestId, placeId], queryFn: ({ signal }) => listVerifications(placeId, signal), enabled: read.data?.staff === true });
@@ -122,21 +122,6 @@ export function AdminScreen({ placeId }: { placeId: string }) {
   );
 }
 
-function day(iso: string, lng: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(lng, { day: "numeric", month: "short", year: "numeric" });
-}
-
-function ErrorLine({ text }: { text: string | null }) {
-  return text ? (
-    <View style={styles.error} accessibilityRole="alert">
-      <Text role="small" tone="danger">
-        {text}
-      </Text>
-    </View>
-  ) : null;
-}
-
 function Verification({ placeId, lng }: { placeId: string; lng: string }) {
   const { guestId } = useSession();
   const read = useQuery({ queryKey: ["business", "verifications", guestId, placeId], queryFn: ({ signal }) => listVerifications(placeId, signal) });
@@ -193,7 +178,7 @@ function Verification({ placeId, lng }: { placeId: string; lng: string }) {
                 {r.role ? <StatusBox status={{ label: r.role, tone: "grey" }} /> : null}
               </View>
               <Text role="caption" tone="muted">
-                Asked {day(r.created_at, lng)}
+                Asked {inviteDay(r.created_at, lng)}
               </Text>
               <Text role="small" tone="muted">
                 {[r.phone, r.instagram_handle ? `@${r.instagram_handle}` : null, r.member_number ? `Member ${r.member_number}` : null].filter(Boolean).join(" · ") || "Unknown guest"}
@@ -257,7 +242,7 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
   const [enrichStarted, setEnrichStarted] = useState(false);
   const listed: boolean | "unknown" = typeof place.state === "string" && place.state !== "" ? place.state === "active" : "unknown";
   const rebuilding = enrichStarted || place.content_state === "generating";
-  const enriched = typeof place.enriched === "boolean" ? place.enriched : typeof place.enriched_at === "string" && place.enriched_at.trim() !== "";
+  const enriched = isBuilt(place);
   const hasGoogle = typeof place.google_place_id === "string" && place.google_place_id.trim() !== "";
   const noteFor = (key: Key) => (note?.key === key ? note : null);
 
@@ -369,12 +354,6 @@ function Vectors({ place }: { place: AdminPlace }) {
   );
 }
 
-const utc = (iso: string | null | undefined) => {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-};
-
 /** Who wrote last, by proximity: the Enricher's final write stamps
  *  enriched_at and updated_at together (no updated_by column exists). */
 function lastUpdatedBy(place: AdminPlace): "ai" | "human" | null {
@@ -395,10 +374,10 @@ function Metadata({ place }: { place: AdminPlace }) {
           {place.id}
         </Text>
       </ReadField>
-      <ReadField label="Created at">{utc(place.created_at)}</ReadField>
+      <ReadField label="Created at">{place.created_at ? utc(place.created_at) : "—"}</ReadField>
       <ReadField label="Updated at">
         <View style={styles.wrap}>
-          <Text role="small">{utc(place.updated_at)}</Text>
+          <Text role="small">{place.updated_at ? utc(place.updated_at) : "—"}</Text>
           {by ? <StatusBox status={{ label: `by ${by === "ai" ? "Enricher (AI)" : "human"}`, tone: "grey" }} /> : null}
         </View>
       </ReadField>
@@ -422,5 +401,4 @@ const styles = StyleSheet.create({
   actionRow: { gap: space.sm, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   italic: { fontStyle: "italic" },
   mono: { fontFamily: fontMono, fontVariant: ["tabular-nums"] },
-  error: { padding: space.md, borderRadius: radius.lg, backgroundColor: colors.statusRed },
 });

@@ -6,7 +6,7 @@ import { plain } from "@/lib/storage";
 // on the place last opened, a preference on this device (`plain`), never
 // personal data.
 
-export type NamedPlace = { id: string; name: string | null; photo: string | null };
+type NamedPlace = { id: string; name: string | null; photo: string | null };
 
 const PLACE_KEY = "mesita.business.place";
 

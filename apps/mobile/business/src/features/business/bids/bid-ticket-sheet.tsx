@@ -3,13 +3,12 @@ import { StyleSheet, View } from "react-native";
 import { GuestAvatar, StatusBox } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { Text } from "@/components/text";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { businessColors as colors, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { when } from "../monitor/model";
 import { accountLines } from "../monitor/row-account";
-import { answerKey, BID_TIMEZONE, bidBox, guestFirst, pctLabel, sizeKey, type PlaceBid } from "./api";
+import { answerKey, BID_TIMEZONE, bidBox, bidMoney as money, guestFirst, pctLabel, sizeKey, type PlaceBid } from "./api";
 import { BidPie } from "./bid-pie";
 
 // THE BID TICKET, BUSINESS SIDE, ON A PHONE (MESITA-6544, the web's
@@ -21,7 +20,6 @@ import { BidPie } from "./bid-pie";
 // MESITA-6544: a spend is tied to a payment, not to the bid's purchase).
 
 const STEP_KEY = { sent: "bids.stepSent", accepted: "bids.stepAccepted", bonus: "bids.stepBonus", ended: "bids.stepEnded" } as const;
-const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
 
 export function BidTicketSheet({ bid, secondsLeft, t, lng, onClose }: { bid: PlaceBid; secondsLeft: number | null; t: BusinessT; lng: string; onClose: () => void }) {
   const cur = bid.currency;

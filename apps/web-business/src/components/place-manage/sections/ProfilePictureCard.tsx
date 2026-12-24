@@ -150,7 +150,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
       {choosing ? (
         <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-10">
           {gallery.map((src, i) => {
-            const selected = (pick ?? cover) === src;
+            const selected = shown === src;
             return (
               <button
                 key={src}

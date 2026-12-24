@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import type { Row } from "./shell-menu";
 import { word } from "@/i18n/word";
@@ -11,8 +10,8 @@ import { word } from "@/i18n/word";
  *  Drawn as the system's WebNav links (MESITA-7626): a capsule, `on-dark-muted`
  *  words, the open page a `pink-950` capsule with `pink-200` words.
  *  What a row wears on its right edge is one size too (MESITA-7671): a 20px
- *  pill in the 12px semibold caption (a count, "Activate"), a 16px padlock,
- *  the boxes' 16px chevron, an 8px dot. */
+ *  pill in the 12px semibold caption (a count, "Activate"), the boxes' 16px
+ *  chevron, an 8px dot. */
 export const RAIL_ROW = "flex h-12 shrink-0 items-center gap-ds-md rounded-ds-full px-ds-md text-ds-body transition-colors";
 
 export function RailRow({ row }: { row: Row }) {
@@ -32,7 +31,6 @@ export function RailRow({ row }: { row: Row }) {
       ) : null}
       {/* A pink pill with ink words on the dark menu (MESITA-7500). */}
       {row.badge ? <span className="bg-(--rail-news) text-(--rail-news-foreground) inline-flex h-5 shrink-0 items-center rounded-ds-full px-ds-sm text-ds-caption-1 font-semibold">{row.badge}</span> : null}
-      {row.locked ? <LockSimpleIcon size={16} weight="bold" className="text-ds-on-dark-muted shrink-0" aria-hidden /> : null}
       {row.dot ? <span className="bg-ds-tint size-2 shrink-0 rounded-ds-full" aria-hidden /> : null}
     </>
   );
@@ -49,7 +47,7 @@ export function RailRow({ row }: { row: Row }) {
       // No browser tooltip that only repeats the row's own label
       // (MESITA-6302): only a dot's news earns one.
       title={row.dot ? `${row.label}: ${row.dot}` : undefined}
-      aria-label={row.locked ? word("tabs.label.locked", { label: row.label }) : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? word("tabs.label.live", { label: row.label, live: row.live }) : row.label}
+      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? word("tabs.label.live", { label: row.label, live: row.live }) : row.label}
       aria-current={row.active ? "page" : undefined}
       className={cn(RAIL_ROW, row.active ? "bg-ds-pink-950 text-ds-pink-200 font-semibold" : "text-ds-on-dark-muted hover:bg-muted hover:text-ds-on-dark")}
     >

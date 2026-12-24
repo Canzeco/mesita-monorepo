@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
-import { CreditBadge, GuestAvatar } from "@/components/badges";
+import { CreditBadge } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { StatGrid } from "@/components/stat-grid";
 import { businessColors as colors } from "@/theme";
@@ -46,7 +46,7 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
         <DetailSheet
           open
           onClose={m.close}
-          face={<GuestAvatar photo={open.customer ? (open.face?.avatar_url ?? null) : null} instagram={open.customer ? (open.face?.instagram ?? false) : false} size={40} />}
+          face={<RowFace face={open.face} customer={open.customer} size={40} />}
           title={`${open.guest ?? "Deleted guest"} → ${open.other ?? (open.payload.status === "open" ? t("monitor.notTakenYet") : "—")}`}
           badge={<CreditBadge kind="gift" />}
           sub={when(open.at, timezone, lng)}

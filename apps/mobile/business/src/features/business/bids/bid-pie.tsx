@@ -2,8 +2,9 @@ import { StyleSheet, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 import { Text } from "@/components/text";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { businessColors as colors } from "@/theme";
+
+import { bidMoney } from "./api";
 
 // THE BID'S PIE (MESITA-6544, the web's bids/BidPie.tsx): one donut of the
 // credit the place gives. Green, the cash it gets now (place_cents); red,
@@ -41,7 +42,7 @@ export function BidPie({
           Credits
         </Text>
         <Text role="strong" style={styles.num}>
-          {moneyLabel(creditCents, currency.toUpperCase())}
+          {bidMoney(creditCents, currency)}
         </Text>
       </View>
     </View>

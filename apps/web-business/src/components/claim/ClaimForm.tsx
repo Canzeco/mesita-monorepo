@@ -40,7 +40,7 @@ import { useCapabilities } from "@/lib/place-tab";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 import { CodeStep } from "./CodeStep";
-import { ERROR_KEY, Panel, PRIMARY, QUIET_LINK, type ManualFields } from "./claim-ui";
+import { claimErrorWords, Panel, PRIMARY, QUIET_LINK, type ManualFields } from "./claim-ui";
 import { ManualStep } from "./ManualStep";
 
 /** Why the call can't happen, said above the request form the claim lands on
@@ -146,7 +146,7 @@ export function ClaimForm({ place, flowId = null, join = null }: { place: Claima
     );
   }
 
-  const show = (code: string | null | undefined, fallback: string) => setError(code && ERROR_KEY[code] ? t(ERROR_KEY[code]) : fallback);
+  const show = (code: string | null | undefined, fallback: string) => setError(claimErrorWords(t, code, fallback));
 
   async function call() {
     setBusy(true);

@@ -18,9 +18,9 @@ export { RouteError as ErrorBoundary };
 
 // MESITA BUSINESS (docs/mobile-app/two-apps.md, MESITA-6832): a place's app,
 // its own store app beside Mesita. Signed out it is one screen, Sign in with
-// Google; signed in it is the Business frame (`business/`), the web
-// console's twin (docs/mobile-app/business-side.md). The guest's screens are
-// not in this bundle: a guest's page opens the Mesita app (lib/other-app.ts).
+// Google or an email code; signed in it is the Business frame (`business/`),
+// the web console's twin (docs/mobile-app/business-side.md). The guest's
+// screens are not in this bundle: a guest's page opens the Mesita app (lib/other-app.ts).
 
 startReporting();
 void SplashScreen.preventAutoHideAsync();

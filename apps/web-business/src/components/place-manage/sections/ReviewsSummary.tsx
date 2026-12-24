@@ -19,7 +19,7 @@ import { word } from "@/i18n/word";
 // opens every stored review in a modal, sortable, 10 a page (MESITA-2832,
 // MESITA-3393).
 
-type BoxState = "no-link" | "never-synced" | "syncing" | "synced" | "error";
+type BoxState = "no-link" | "never-synced" | "synced" | "error";
 
 function relative(iso: string): string {
   const then = Date.parse(iso);
@@ -88,7 +88,6 @@ function formatSyncError(raw: string): string {
 
 function hintFor(state: BoxState, detail: string, error?: string, when?: string | null): string {
   if (state === "no-link") return word("profile.label.noLinkConfigured");
-  if (state === "syncing") return word("profile.label.syncing");
   if (state === "error") return error?.trim() ? formatSyncError(error) : word("profile.label.error");
   if (state === "synced") return when ? `Synced ${relative(when)} · ${detail}` : `Synced · ${detail}`;
   return `Never synced · ${detail}`;

@@ -83,7 +83,7 @@ const placeSchema = z.object({
     .catch(null),
 });
 
-export type FramePlace = {
+type FramePlace = {
   id: string;
   name: string | null;
   photo: string | null;
@@ -102,6 +102,11 @@ export type FramePlace = {
 /** The newest credit line decision nobody who runs the place has read yet. */
 export type CreditDecision = { lineId: string; decision: "approved" | "rejected"; usdCents: number | null; localCents: number; currency: string; note: string | null };
 
+/** A role as the server sent it, narrowed: only the literal "owner" grants
+ *  the owner's controls and "editor" an editor's; anything else reads as the
+ *  narrowest, viewer (MESITA-6030, 6944). */
+export const roleOf = (role: string | null | undefined): FramePlace["role"] => (role === "superadmin" || role === "owner" || role === "editor" ? role : "viewer");
+
 /** business-place-get, read for the frame: whoever runs the place and Mesita
  *  staff; anyone else is a 404 (EdgeError). */
 export async function getFramePlace(placeId: string, signal?: AbortSignal): Promise<FramePlace> {
@@ -110,9 +115,7 @@ export async function getFramePlace(placeId: string, signal?: AbortSignal): Prom
     id: r.place.id,
     name: r.place.name ?? null,
     photo: r.place.profile_photo ?? r.place.photos?.[0] ?? null,
-    // Only the literal "owner" grants the owner's controls and "editor" an
-    // editor's; anything else reads as the narrowest, viewer (MESITA-6030, 6944).
-    role: r.role === "superadmin" || r.role === "owner" || r.role === "editor" ? r.role : "viewer",
+    role: roleOf(r.role),
     // An older server sends no seat: then the role says it, as before.
     seat: r.seat === "owner" || r.seat === "editor" || r.seat === "viewer" ? r.seat : r.seat === undefined && (r.role === "owner" || r.role === "editor" || r.role === "viewer") ? r.role : null,
     connectStripe: r.can_sell === false,

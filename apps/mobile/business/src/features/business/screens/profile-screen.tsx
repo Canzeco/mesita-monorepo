@@ -13,13 +13,12 @@ import { useSession } from "@/features/auth";
 import { currencyPrefix } from "@/generated/shared/lib/money";
 import { openOtherApp } from "@/lib/other-app";
 import { useErrorCopy } from "@/lib/error-copy";
-import { useLocale } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, maxFontSizeMultiplier, radius, searchMapStyle, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
 import { useBusinessIdentity, useCapabilities, useFramePlace } from "../access/queries";
-import { useBusinessT, type BusinessT } from "../access/words";
+import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { HeadButton } from "../components/head-button";
 import { ErrorLine, FromNote, PlainCard, SettingsRow } from "../components/settings-card";
@@ -81,8 +80,8 @@ const VIEWS = [
 type ViewKey = (typeof VIEWS)[number][0];
 
 /** PROFILE (web PreviewButton + PlaceSection + PlaceContext + PlaceSaveBar,
- *  MESITA-6782): Preview in the header, one box at a time behind a dark
- *  picker, one save for the page. The draft lives in ../profile/draft, so
+ *  MESITA-6782): Preview in the header, one box at a time picked in the
+ *  header's bar, one save for the page. The draft lives in ../profile/draft, so
  *  an edit survives a change of box. */
 export function ProfileScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
@@ -91,8 +90,7 @@ export function ProfileScreen({ placeId }: { placeId: string }) {
   const staff = identity?.isSuperAdmin === true;
   const frame = useFramePlace(placeId);
   const t = useBusinessT(languageOn);
-  const locale = useLocale();
-  const lng = languageOn ? locale : "en";
+  const lng = useBusinessLng(languageOn);
   const qc = useQueryClient();
   const key = ["business", "profile", guestId, placeId];
   const read = useQuery({ queryKey: key, queryFn: ({ signal }) => getProfile(placeId, signal) });
@@ -247,14 +245,13 @@ function Editor({
     ]);
   };
 
-  // The guest place screen itself, which reads what is saved; the web's two
-  // notes are said on the way in.
+  // The guest place screen itself, which reads what is saved; the web's
+  // note is said on the way in.
   const preview = () => {
     // The guest's page is Mesita's: in the Mesita app, else on mesita.ai.
     const open = () => void openOtherApp(`/place/${place.id}`, `https://mesita.ai/place/${encodeURIComponent(place.id)}`);
-    const notes = [names.length > 0 ? t("profile.previewUnsaved") : null].filter(Boolean);
-    if (notes.length === 0) return open();
-    Alert.alert(t("profile.previewHeading"), notes.join("\n\n"), [
+    if (names.length === 0) return open();
+    Alert.alert(t("profile.previewHeading"), t("profile.previewUnsaved"), [
       { text: "Cancel", style: "cancel" },
       { text: "Preview", onPress: open },
     ]);
