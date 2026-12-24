@@ -4,7 +4,7 @@ Rewards is a free visits card a place gives its guests. The owner sets one numbe
 
 It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places.
 
-**State: being built, switched off.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Turning it on is Pato's, on Admin › Capabilities. Before that it can be opened at a few [test places](doors.md#test-places). Off, no one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. Built: the model, the doors, the card's pictures, the staff's scan, the guest's page, Business › Rewards and Activity › Rewards. Still to come (MESITA-7701): the test places on the admin page, and the wallet passes.
+**State: being built, switched on in production since 2026-12-23.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Turning it on is Pato's, on Admin › Capabilities, and he did (read in production on 2026-12-24: `rewards` is true). Before that it can be opened at a few [test places](doors.md#test-places). Off, no one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. Built: the model, the doors, the card's pictures, the staff's scan, the guest's page, Business › Rewards and Activity › Rewards. Still to come (MESITA-7701): the test places on the admin page, and the wallet passes.
 
 ## The rules
 
