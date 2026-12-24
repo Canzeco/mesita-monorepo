@@ -232,6 +232,14 @@
       "confirming": "Confirming a payment…",
       "seeRefund": "See your Refund"
     },
+    "stamps": {
+      "title": "Stamps",
+      "count": "{{filled}} of {{total}}",
+      "full": "Card full",
+      "paused": "Stamps are paused here. Yours are kept.",
+      "failed": "Couldn't load your stamps. Tap to try again.",
+      "notReady": "Stamps aren't ready yet. Your credits work as always."
+    },
     "strip": {
       "bill": "Bill",
       "payment": "Payment",
