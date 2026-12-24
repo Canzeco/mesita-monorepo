@@ -6,7 +6,7 @@ import { setSession } from "@/features/auth";
 import { heldSpecials } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 
-import { buyVoucher, buyVoucherExpress, cancelPrepay, readPrepayStatus } from "../voucher-api";
+import { buyVoucher, buyVoucherExpress, cancelPrepay, checkPayment, readPrepayStatus } from "../voucher-api";
 import { showWalletSheet, walletReady } from "../wallet-sheet";
 import { buyAttempts } from "../buy-attempt";
 import { specialAttemptKey } from "../special-buy";
@@ -35,6 +35,7 @@ jest.mock("../voucher-api", () => ({
   buyVoucher: jest.fn(),
   buyVoucherExpress: jest.fn(),
   cancelPrepay: jest.fn(),
+  checkPayment: jest.fn(),
   expressSetup: jest.fn(async () => ({ available: true, wallets: ["google_pay"], country: "MX", currency: "mxn", label: "Casa" })),
   readPrepayStatus: jest.fn(),
 }));
@@ -49,6 +50,7 @@ jest.mock("@/features/place", () => {
 });
 const buy = buyVoucher as jest.Mock;
 const status = readPrepayStatus as jest.Mock;
+const check = checkPayment as jest.Mock;
 
 type Answer = { ok: (status: string) => void; no: (code: string, retry?: EdgeError["retry"]) => void };
 let sends: Answer[] = [];
@@ -70,6 +72,8 @@ beforeEach(() => {
     no: (code, retry = "after-fix") => reject(new EdgeError({ fn: "consumer-voucher-buy", kind: "refusal", retry, code, status: 409, message: code, body: {}, requestId: null })),
   })));
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  // MESITA-7728: the server's word on an undecided purchase; a failed read.
+  check.mockRejectedValue(new Error("offline"));
   setSession({ guestId: "g1" });
 });
 afterEach(() => {
@@ -187,10 +191,58 @@ describe("by wallet", () => {
     lose(new Error("offline"));
     await settle();
     expect(heldSpecials.all()).toMatchObject([{ purchaseId: "w1", cardId: null }]);
-    await again.pay();
+    // MESITA-7728: the check could not be read, so nothing on the screen pays.
+    expect(again.getByText("Mesita is checking")).toBeTruthy();
+    expect(again.queryByText(/^Pay MX/)).toBeNull();
+    expect(again.queryByText("Finish payment")).toBeNull();
+    // The server says it was not charged and waits on the guest: it can be finished.
+    check.mockResolvedValue({ truth: "not_charged", canFinish: true, canBuyAgain: false });
+    await fireEvent.press(again.getByText("Check again"));
+    await settle();
+    expect(again.queryByText(/^Pay MX/)).toBeNull();
+    await fireEvent.press(again.getByText("Finish payment"));
+    await settle();
     expect(cancel).toHaveBeenLastCalledWith("w1");
     expect(buy).not.toHaveBeenCalled();
     await again.unmount();
+  });
+
+  // MESITA-7728: money. Charged and not confirmed yet, or unknown: no button
+  // that pays, by card or by wallet, however often the guest checks.
+  test.each([
+    [{ truth: "charged", canFinish: false, canBuyAgain: false }, "Charged. Your Credits are on the way"],
+    [{ truth: "unknown", canFinish: false, canBuyAgain: false }, "Mesita is checking"],
+  ])("an undecided purchase the server reads as %j offers nothing that pays", async (answer, title) => {
+    sheet.mockResolvedValue({ end: "failed", decline: false, code: "Failed" });
+    cancel.mockRejectedValue(new Error("offline"));
+    check.mockResolvedValue(answer);
+    const first = await open();
+    await tapWallet(first);
+    await first.unmount();
+    const again = await open();
+    expect(again.getByText(title)).toBeTruthy();
+    for (let i = 0; i < 2; i++) {
+      expect(again.queryByText(/^Pay MX/)).toBeNull();
+      expect(again.queryByText("Wallet")).toBeNull();
+      expect(again.queryByText("Finish payment")).toBeNull();
+      await fireEvent.press(again.getByText("Check again"));
+      await settle();
+    }
+    expect(buy).not.toHaveBeenCalled();
+    expect(express).toHaveBeenCalledTimes(1);
+    await again.unmount();
+  });
+
+  test("a purchase the server confirms when the screen opens again leaves for the place's card", async () => {
+    sheet.mockResolvedValue({ end: "failed", decline: false, code: "Failed" });
+    cancel.mockRejectedValue(new Error("offline"));
+    check.mockResolvedValue({ truth: "confirmed", canFinish: false, canBuyAgain: false });
+    const first = await open();
+    await tapWallet(first);
+    await first.unmount();
+    await open();
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(heldSpecials.all()).toEqual([]);
   });
 
   test("a purchase the server released leaves nothing held", async () => {

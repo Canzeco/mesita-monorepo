@@ -13,7 +13,12 @@ import i18n from "@/lib/i18n/config";
 
 /** `held`: a try under this id ended undecided (its status reads ran out, or
  *  the screen was left while they ran), so a purchase may exist under it. */
-export type BuyAttempt = { id: string; tries: number; held: boolean };
+export type BuyAttempt = { id: string; tries: number; held: boolean; purchase?: HeldBuy };
+
+/** MESITA-7728: the purchase a held attempt is waiting on, and the buy screen
+ *  that shows it, so the screen can ask the server about it when it opens
+ *  again and a ticket can lead back to it. */
+export type HeldBuy = { purchaseId: string; placeId: string; voucher: string; qty: number; name: string };
 
 const open = new Map<string, BuyAttempt>();
 
@@ -39,11 +44,46 @@ export const buyAttempts = {
     if (id === undefined || open.get(key)?.id === id) open.delete(key);
   },
   /** A try ended undecided: the next tap's success is that earlier purchase. */
-  hold(key: string, id?: string) {
+  hold(key: string, id?: string, purchase?: HeldBuy) {
     const attempt = open.get(key);
-    if (attempt && (id === undefined || attempt.id === id)) attempt.held = true;
+    if (!attempt || (id !== undefined && attempt.id !== id)) return;
+    attempt.held = true;
+    if (purchase) attempt.purchase = purchase;
   },
   has: (key: string) => open.has(key),
+  /** MESITA-7728: the held attempt of this voucher and quantity at the place
+   *  whose purchase the server named, with its key. */
+  heldAt(placeId: string, voucher: string, qty: number): { key: string; id: string; purchase: HeldBuy } | undefined {
+    for (const [key, a] of open) {
+      const p = a.purchase;
+      if (a.held && p && p.placeId === placeId && p.voucher === voucher && p.qty === qty) return { key, id: a.id, purchase: p };
+    }
+    return undefined;
+  },
+  /** The held attempt waiting on this purchase, if this phone still has it. */
+  ofPurchase(purchaseId: string): HeldBuy | undefined {
+    for (const a of open.values()) if (a.held && a.purchase?.purchaseId === purchaseId) return a.purchase;
+    return undefined;
+  },
+  anyHeld(): boolean {
+    for (const a of open.values()) if (a.held) return true;
+    return false;
+  },
+};
+
+/** MESITA-7728: buys that left the phone and have not been answered yet. */
+let sending = 0;
+export const buySends = {
+  /** A buy leaves the phone; call the answer when it is answered or lost. */
+  start(): () => void {
+    sending += 1;
+    let over = false;
+    return () => {
+      if (!over) sending -= 1;
+      over = true;
+    };
+  },
+  any: () => sending > 0,
 };
 
 /** What the buy screen does with a purchase's status: only `paid` is bought;

@@ -1,5 +1,9 @@
 export { defaultCardId, LAST_CARD_KEY, readLastCard, writeLastCard } from "./last-card";
 export { paidWithLabel } from "./method";
+export { heldBuyOf, midBuy } from "./mid-buy";
+export { mayPay, PAY_UNKNOWN, payTruthView } from "./pay-truth";
+export type { PayCheck } from "./pay-truth";
+export { checkPayment } from "./voucher-api";
 export { addedCards } from "./card-charge";
 export { legacyPayTarget } from "./legacy-address";
 export { BIDS_KEY, bidCredited, bidWon, clockLabel, pctLabel, readBids, wholePct } from "./bids";

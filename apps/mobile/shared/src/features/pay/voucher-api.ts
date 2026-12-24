@@ -5,6 +5,7 @@ import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
 import { defaultCardId, readLastCard } from "./last-card";
+import { type PayCheck, payCheckFrom } from "./pay-truth";
 
 // ── Prepay inside Pay Bill (MESITA-5145) ─────────────────────────────────────
 
@@ -241,6 +242,13 @@ export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Prom
     z.object({ status: z.enum(["processing", "requires_action", "paid", "failed", "expired"]).catch("unknown" as never) }),
     { signal },
   ).then((answer) => answer.status as PrepayStatus);
+}
+
+/** CHECK MY PAYMENT (MESITA-7728): what is true about one purchase's money,
+ *  the server's answer. `check: true` makes the read write nothing. Works
+ *  with Payments on or off. A failed read throws; the caller draws unknown. */
+export function checkPayment(purchaseId: string, signal?: AbortSignal): Promise<PayCheck> {
+  return callEdge("consumer-voucher-purchase-get", { purchase_id: purchaseId, special: true, check: true }, z.object({}).passthrough(), { signal }).then(payCheckFrom);
 }
 
 /** Cancels a Prepay still processing; "credited" when it had just gone through. */

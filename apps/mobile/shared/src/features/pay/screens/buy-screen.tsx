@@ -32,6 +32,7 @@ import {
   buyVoucherExpress,
   cancelPrepay,
   type ChargedCard,
+  checkPayment,
   expressSetup,
   payCard,
   readPrepayStatus,
@@ -44,12 +45,14 @@ import {
   buyAttemptClosed,
   buyAttemptKey,
   buyAttempts,
+  buySends,
   buyStatusEnd,
   EARLIER_WENT_THROUGH,
   earlierWentThroughMessage,
   STILL_CONFIRMING,
   waitForPurchase,
 } from "../buy-attempt";
+import { mayPay, PAY_UNKNOWN, type PayCheck, payTruthView } from "../pay-truth";
 import { payWithWallet, phoneWallet } from "../wallet-pay";
 import { showWalletSheet, walletReady } from "../wallet-sheet";
 
@@ -67,6 +70,15 @@ import { showWalletSheet, walletReady } from "../wallet-sheet";
 // the voucher's gates), the wallet button pays the same voucher on ONE
 // PaymentIntent the server opens for its own amount (wallet-pay.ts). Apple
 // Pay also needs the build's merchant id (MESITA-5914). The saved card stays.
+//
+// A PURCHASE STILL UNDECIDED SAYS WHAT IS TRUE (MESITA-7728). When the status
+// reads run out, or the screen opens again on a purchase the server named,
+// the server is asked what happened to the money (checkPayment, a read that
+// writes nothing) and the screen draws that state (pay-truth.ts): charged and
+// confirmed, charged and not confirmed yet, not charged, or "Mesita is
+// checking". While the answer is not "not charged", nothing on the screen
+// pays: no Pay button, no wallet button. It works the same with Payments on
+// or off; the wallet's routes keep this screen for a guest mid-purchase.
 
 /** How long a processing purchase is read before the screen stops waiting. */
 const POLL_MS = 2_000;
@@ -111,10 +123,13 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       void rereadCard();
     }, [rereadCard]),
   );
-  const [phase, setPhase] = useState<Phase>("idle");
+  // MESITA-7728: opened on a purchase left undecided, it starts by asking.
+  const [phase, setPhase] = useState<Phase>(() => (!isSpecialVoucher(voucher) && buyAttempts.heldAt(placeId, voucher, buyUnits(voucher, askedQty)) ? "waiting" : "idle"));
   const [error, setError] = useState<string | null>(null);
   // Said while a purchase is undecided (MESITA-5645): not an error, not bought.
   const [notice, setNotice] = useState<string | null>(null);
+  // MESITA-7728: what the server said is true about an undecided purchase.
+  const [truth, setTruth] = useState<{ purchaseId: string; key: string; requestId: string; charged: ChargedCard | null; check: PayCheck } | null>(null);
   // One request id per place, voucher, quantity, card and price (buy-attempt.ts): a
   // retry after an unknown outcome, or while the purchase is undecided,
   // carries the same one, so it never charges twice. It is not the screen's:
@@ -183,6 +198,37 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     },
     [isSpecial, relist],
   );
+  // MESITA-7728: the server says what is true about this purchase's money.
+  // Confirmed leaves for the place's card; an end with nothing charged frees
+  // the request id; anything else keeps it, held, and the screen says so. A
+  // read that failed is "Mesita is checking", never a guess.
+  const showTruth = useCallback(
+    async (purchaseId: string, key: string, requestId: string, earlier: boolean, charged: ChargedCard | null) => {
+      const check = await checkPayment(purchaseId).catch(() => PAY_UNKNOWN);
+      if (!alive.current) return buyAttempts.hold(key, requestId, { purchaseId, placeId, voucher, qty, name });
+      if (check.truth === "confirmed") {
+        endAttempt(key, requestId);
+        return done(purchaseId, earlier, charged);
+      }
+      if (payTruthView(check, true).over) endAttempt(key, requestId);
+      else buyAttempts.hold(key, requestId, { purchaseId, placeId, voucher, qty, name });
+      setError(null);
+      setNotice(null);
+      setTruth({ purchaseId, key, requestId, charged, check });
+      setPhase("idle");
+    },
+    [done, endAttempt, name, placeId, qty, voucher],
+  );
+  // Back on a Standard purchase left undecided: asked at once, so the screen
+  // never opens with a Pay button on money whose fate is not known.
+  useFocusEffect(
+    useCallback(() => {
+      if (isSpecial || paying.current) return;
+      const kept = buyAttempts.heldAt(placeId, voucher, qty);
+      if (!kept) return;
+      void showTruth(kept.purchase.purchaseId, kept.key, kept.id, true, null);
+    }, [isSpecial, placeId, qty, showTruth, voucher]),
+  );
   // Paid at once. A Special one paid after the guest left the screen is kept
   // as known instead: the next buy screen reads it paid and says so, and no
   // tap there can start another before that.
@@ -201,7 +247,9 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       void readPrepayStatus(purchaseId)
         .then(buyStatusEnd, () => "waiting" as const)
         .then((end) => {
-          if (!on || paying.current || end === "waiting") return;
+          if (!on || paying.current) return;
+          // MESITA-7728: still undecided: the server says what is true.
+          if (end === "waiting") return void showTruth(purchaseId, key, requestId, true, charged);
           endAttempt(key, requestId);
           if (end === "bought") done(purchaseId, true, charged);
           else setError(BUY_REFUSAL.failed);
@@ -209,7 +257,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       return () => {
         on = false;
       };
-    }, [held, endAttempt, done]),
+    }, [held, endAttempt, done, showTruth]),
   );
 
   const money = detail.data?.money;
@@ -262,6 +310,11 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     );
   }
 
+  // MESITA-7728: what the screen says about an undecided purchase, and
+  // whether anything on it may pay (pay-truth.ts decides, never this screen).
+  const said = truth ? payTruthView(truth.check, true) : null;
+  const blocked = !!said && !mayPay(said.next);
+
   const waitFor = async (purchaseId: string, key: string, requestId: string, earlier: boolean, charged: ChargedCard | null = null) => {
     setPhase("waiting");
     waitingId.current = purchaseId.toLowerCase();
@@ -277,7 +330,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     });
     // The screen went away: the attempt keeps its request id, held as
     // undecided; nothing else.
-    if (end === "left") return buyAttempts.hold(key, requestId);
+    if (end === "left") return buyAttempts.hold(key, requestId, { purchaseId, placeId, voucher, qty, name });
     if (end === "bought") {
       endAttempt(key, requestId);
       return done(purchaseId, earlier, charged);
@@ -292,14 +345,15 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     // or the purchase is under review and was never paid. The screen stays
     // and says so; the attempt keeps its request id, so Pay reads this same
     // purchase again and cannot start a second one.
-    buyAttempts.hold(key, requestId);
-    setNotice(i18n.t(STILL_CONFIRMING));
-    setPhase("idle");
+    // MESITA-7728: and the server says what is true about the money.
+    buyAttempts.hold(key, requestId, { purchaseId, placeId, voucher, qty, name });
+    await showTruth(purchaseId, key, requestId, earlier, charged);
   };
 
   const pay = async () => {
     // The ref stops a second tap in the same frame, before the phase is drawn.
-    if (phase !== "idle" || paying.current) return;
+    // MESITA-7728: and nothing pays while the money's fate is not "not charged".
+    if (phase !== "idle" || paying.current || blocked) return;
     const next = isSpecial ? nextBuy(held, { row: specialRow, cardId: card.data?.id }) : null;
     if (next?.act === "check") return checkHeld(next.held);
     const cardId = next ? next.cardId : card.data?.id;
@@ -314,7 +368,9 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     if (next) heldSpecials.send({ guestId, placeId, row: next.row, key, requestId: attempt.id, cardId });
     setError(null);
     setNotice(null);
+    setTruth(null);
     setPhase("paying");
+    const answered = buySends.start();
     try {
       const { purchaseId, card: step, earlier: resumed, chargedCard } = await buyVoucher({
         placeId,
@@ -360,13 +416,15 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       if (how !== "lost" && !(still && (said === BUY_REFUSAL.failed || code === "card_failed"))) setError(said);
       setPhase("idle");
     } finally {
+      answered();
       paying.current = false;
     }
   };
 
   const payWallet = async () => {
-    if (held || !line || !wallet || !setup.data?.available || phase !== "idle" || paying.current) return;
+    if (held || !line || !wallet || !setup.data?.available || phase !== "idle" || paying.current || blocked) return;
     paying.current = true;
+    const answered = buySends.start();
     const how = setup.data;
     // Its own attempt: a wallet purchase never shares a card's request id, nor
     // a Special one another guest's on this phone.
@@ -441,6 +499,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       setError(refusalLine(code, err));
       setPhase("idle");
     } finally {
+      answered();
       paying.current = false;
     }
   };
@@ -452,7 +511,9 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     paying.current = true;
     setError(null);
     setNotice(null);
+    setTruth(null);
     setPhase("paying");
+    const answered = buySends.start();
     try {
       const end = await checkHeldBuy({ ...one, purchaseId: one.purchaseId }, {
         replay: (cardId) => replayVoucherBuy({ placeId, requestId: one.requestId, cardId, voucher }),
@@ -469,8 +530,15 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       setError(BUY_REFUSAL[end.code] || BUY_REFUSAL.failed);
       setPhase("idle");
     } finally {
+      answered();
       paying.current = false;
     }
+  };
+
+  const recheck = () => {
+    if (!truth || phase !== "idle" || paying.current) return;
+    setPhase("waiting");
+    void showTruth(truth.purchaseId, truth.key, truth.requestId, true, truth.charged);
   };
 
   const busy = phase !== "idle";
@@ -480,7 +548,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   // The wallet's own button (Apple's and Google's rules: their mark, their
   // words), above the saved card.
   const walletButton =
-    wallet && total && onSale && !undecided ? (
+    wallet && total && onSale && !undecided && !said ? (
       <PlatformPayButton
         type={PlatformPay.ButtonType.Buy}
         borderRadius={radius.lg}
@@ -493,7 +561,17 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   return (
     <Screen
       footer={
-        card.data || settled ? (
+        said && said.next !== "buy_again" ? (
+          // MESITA-7728: one state, one button, and it pays only to finish a
+          // purchase the server says was not charged.
+          said.next === "finish" ? (
+            <Button label={t("pay.truth.finish")} busy={busy} onPress={() => void pay()} />
+          ) : said.next === "check_again" ? (
+            <Button label={t("pay.truth.checkAgain")} kind="secondary" busy={busy} onPress={recheck} />
+          ) : (
+            <Button label={t("pay.bill.done")} kind="secondary" onPress={() => router.back()} />
+          )
+        ) : card.data || settled ? (
           <>
             {walletButton}
             <Button
@@ -557,7 +635,13 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
           )}
         </View>
       )}
-      {notice || undecided ? (
+      {phase === "waiting" && !said ? <Text role="small" tone="muted">{t("pay.truth.checking")}</Text> : null}
+      {said ? (
+        <View style={styles.panel} accessibilityRole="alert" testID={`pay-truth-${truth?.check.truth ?? ""}`}>
+          <Text role="strong">{t(said.title)}</Text>
+          <Text role="small">{t(said.line)}</Text>
+        </View>
+      ) : notice || undecided ? (
         <Text role="small" accessibilityRole="alert">{notice ?? t(STILL_CONFIRMING)}</Text>
       ) : null}
       {error ? (

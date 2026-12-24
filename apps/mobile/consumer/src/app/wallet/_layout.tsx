@@ -1,7 +1,8 @@
-import { Redirect, Stack } from "expo-router";
+import { Redirect, Stack, useSegments } from "expo-router";
 
 import { taskHeaderOptions } from "@/components/header";
-import { useCapabilities } from "@/features/auth";
+import { useCapabilities, useSession } from "@/features/auth";
+import { midBuy } from "@/features/pay";
 import { useT } from "@/lib/i18n/useT";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -10,7 +11,13 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 export default function Layout() {
   const t = useT();
   // MESITA-7700: Payments off, no credits page opens.
-  if (!useCapabilities().payments) return <Redirect href="/" />;
+  // MESITA-7728: except the buy screen of a guest who is mid-purchase, which
+  // stays so that purchase can be finished or checked. What it may do is the
+  // server's answer: a new buy from there is refused at the door.
+  const page = (useSegments() as string[]).at(-1);
+  const { guestId } = useSession();
+  const payments = useCapabilities().payments;
+  if (!payments && !(page === "buy" && midBuy(guestId))) return <Redirect href="/" />;
   return (
     <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="send" options={{ title: t("pay.label.giftCredits"), headerShown: false }} />

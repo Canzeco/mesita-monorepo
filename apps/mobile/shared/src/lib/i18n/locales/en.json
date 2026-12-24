@@ -407,6 +407,23 @@
       "howItWorks": "How it works",
       "creditFromAFriend": "Credit from a friend",
       "thisPlace": "this place"
+    },
+    "truth": {
+      "confirmedTitle": "Paid",
+      "confirmedLine": "Your card was charged and your Credits are on your card for this place.",
+      "chargedTitle": "Charged. Your Credits are on the way",
+      "chargedLine": "Your card was charged. Mesita is adding your Credits now. You don't need to do anything, and you should not pay again.",
+      "notChargedTitle": "You were not charged",
+      "notChargedLine": "This payment did not go through. No money was taken.",
+      "unfinishedTitle": "Not charged yet",
+      "unfinishedLine": "Your bank still needs you to confirm this payment. Nothing was charged yet.",
+      "unfinishedGoneLine": "This payment was never finished, so nothing was charged. It closes by itself in a few minutes.",
+      "unknownTitle": "Mesita is checking",
+      "unknownLine": "Mesita is checking this payment with the bank. Don't pay again: this page will say what happened.",
+      "checking": "Checking your payment…",
+      "checkAgain": "Check again",
+      "checkPayment": "Check payment",
+      "finish": "Finish payment"
     }
   },
   "settings": {
