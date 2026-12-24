@@ -3,7 +3,7 @@
 // bonus is paid in whole pesos or whole dollars, rounded down. A place with
 // no bids left for the size is never sent a bid.
 
-import { bidAgain, bidBonus, bidCurrencyFor, bidPlaces, canPick, keepPickable, offerBonusCents, offerFor, sizesFor, type Bid, type BidPlace, type BidRules } from "./bids";
+import { bidAgain, bidBonus, bidCurrencyFor, bidPlaces, canPick, keepPickable, offerBonusCents, offerFor, seedPlaces, seedSize, sizesFor, takesBidNow, type Bid, type BidPlace, type BidRules } from "./bids";
 
 const rules: Pick<BidRules, "sizes_by_currency" | "max_places"> = {
   sizes_by_currency: {
@@ -90,6 +90,29 @@ test("a place with no bids left for the size cannot be picked; one that says not
   expect(canPick(place("a", "mxn", { small: 0, big: 3 }), "big")).toBe(true);
   expect(canPick(place("a", "mxn"), "big")).toBe(true);
   expect(canPick(place("a", "mxn", { small: null, big: 0 }), "small")).toBe(true);
+});
+
+test("a bid opened from a place starts with that place, on a size it still takes", () => {
+  const places = [place("a", "mxn", { small: 0, big: 3 }), place("b", "usd")];
+  const mxn = sizesFor(rules, "mxn");
+  expect(seedPlaces("a", places)).toEqual(["a"]);
+  // A place that takes no bid now is not picked; neither is no place at all.
+  expect(seedPlaces("gone", places)).toEqual([]);
+  expect(seedPlaces(undefined, places)).toEqual([]);
+  expect(seedSize("a", places, mxn)).toBe("big");
+  expect(seedSize("b", places, sizesFor(rules, "usd"))).toBe("small");
+  expect(seedSize("gone", places, mxn)).toBeNull();
+  expect(seedSize("a", [place("a", "mxn", { small: 0, big: 0 })], mxn)).toBeNull();
+});
+
+test("a Bid button shows only where the read lists the place with a bid left", () => {
+  const places = [place("a", "mxn", { small: 0, big: 3 }), place("full", "mxn", { small: 0, big: 0 }), place("old", "mxn")];
+  expect(takesBidNow("a", places)).toBe(true);
+  // An older server says nothing of what is left: the place can be picked.
+  expect(takesBidNow("old", places)).toBe(true);
+  // No room for either size, or not in the read (no Stripe, no Commerce): no bid.
+  expect(takesBidNow("full", places)).toBe(false);
+  expect(takesBidNow("gone", places)).toBe(false);
 });
 
 test("changing the size drops the picked places that have none left for it", () => {

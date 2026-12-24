@@ -21,7 +21,7 @@ import { toast } from "@/lib/toast";
 import { colors, disabledOpacity, pressedStyle, radius, space, tileHeight } from "@/theme";
 
 import { runCardCheck } from "../bank-check";
-import { acceptedInMinutes, BID_REFUSAL, BIDS_KEY, bidAgain, bidBonus, bidCurrencyFor, bidSizeKey, bonusHours, canPick, cardActionOf, everyPlacePassed, keepPickable, liveBid, offerBonusCents, offerFor, sendBid, sizesFor, wholePct, type Bid, type BidAgain, type BidSize, type BidsRead } from "../bids";
+import { acceptedInMinutes, BID_REFUSAL, BIDS_KEY, bidAgain, bidBonus, bidCurrencyFor, bidSizeKey, bonusHours, canPick, cardActionOf, everyPlacePassed, keepPickable, liveBid, offerBonusCents, offerFor, seedPlaces, seedSize, sendBid, sizesFor, wholePct, type Bid, type BidAgain, type BidSize, type BidsRead } from "../bids";
 import { defaultCardId, LAST_CARD_KEY, readLastCard } from "../last-card";
 import { cardDots } from "../method";
 import { useBids, useSavedCards } from "../use-bids";
@@ -46,8 +46,10 @@ type BidDoors = {
  *  said, Cancel), is accepted (who, what was paid, the credits, the bonus,
  *  Pay Bill there) or ends (no place accepted; nothing charged; Send to more
  *  places or Buy Credits). The blue is Bid Credits' everywhere. Behind the
- *  `bids` flag: off, the screen says Bids are not available yet. */
-export function BidScreen({ againId, onAddCard, onHow, onTicket, onPayBill, onBuy }: { againId?: string } & BidDoors) {
+ *  `bids` flag: off, the screen says Bids are not available yet. `placeId`:
+ *  the place whose Buy Credits page opened it (MESITA-7775); Send a bid
+ *  starts with it picked, where it can take a bid now. */
+export function BidScreen({ againId, placeId, onAddCard, onHow, onTicket, onPayBill, onBuy }: { againId?: string; placeId?: string } & BidDoors) {
   const t = useT();
   const { query, at } = useBids();
   const copy = useErrorCopy(query.error);
@@ -102,24 +104,26 @@ export function BidScreen({ againId, onAddCard, onHow, onTicket, onPayBill, onBu
     return <EndedBid bid={followed} read={data} onAgain={onAgain} onBuy={onBuy} />;
   }
   // Keyed by the seed, so each Send to more places starts from its own bid.
-  return <SendBid key={again?.bidId ?? "new"} read={data} at={at} again={again} onSent={(id) => setFollowId(id)} onAddCard={onAddCard} onHow={onHow} />;
+  return <SendBid key={again?.bidId ?? "new"} read={data} at={at} again={again} placeId={placeId} onSent={(id) => setFollowId(id)} onAddCard={onAddCard} onHow={onHow} />;
 }
 
 // ── Send a bid ──────────────────────────────────────────────────────────────
 
-function SendBid({ read, at, again, onSent, onAddCard, onHow }: { read: BidsRead; at: { lat: number; lng: number } | null; again: BidAgain | null; onSent: (id: string) => void; onAddCard: () => void; onHow: () => void }) {
+function SendBid({ read, at, again, placeId, onSent, onAddCard, onHow }: { read: BidsRead; at: { lat: number; lng: number } | null; again: BidAgain | null; placeId?: string; onSent: (id: string) => void; onAddCard: () => void; onHow: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
   const rules = read.rules;
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(again?.placeIds ?? []));
+  // Send to more places keeps the old bid's places; else the place that
+  // opened the screen is picked, the others the guest adds (seedPlaces).
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(again?.placeIds ?? seedPlaces(placeId, read.places)));
   // MESITA-6773: one currency per bid, its places'. Picked places decide it,
   // else the nearest place's; Pick places lists only places in it, and the
   // sizes are its own.
   const currency = bidCurrencyFor(read.places, picked);
   // MESITA-7662: Small Bid or Big Bid, each at the server's price and bonus.
   const sizes = sizesFor(rules, currency);
-  const [chosenSize, setSize] = useState<BidSize | null>(again?.size ?? null);
+  const [chosenSize, setSize] = useState<BidSize | null>(() => again?.size ?? seedSize(placeId, read.places, sizes));
   const offer = offerFor(sizes, chosenSize);
   // How many picked places a change of size left out: they have no bids
   // left for the new one.

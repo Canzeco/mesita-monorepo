@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 
+import { useCapabilities } from "@/features/auth";
 import { useActiveLocation, useSaved, useSharePlace, useToggleSaved, type CatalogPlace } from "@/features/discovery";
-import { usePayBillOn } from "@/features/pay";
+import { usePayBillOn, usePlaceBids } from "@/features/pay";
 import { PlaceScreen } from "@/features/place/screens/place-screen";
 import { reserveHref, useLiveTables, whenLine } from "@/features/reservations";
 
@@ -25,6 +26,9 @@ export default function Route() {
   const tables = useLiveTables();
   const live = tables.get(placeId) ?? null;
   const payBill = usePayBillOn(placeId);
+  // Whether this place takes a bid now, the bids read's answer (MESITA-7775),
+  // as the card of credits reads it. Asked only with Payments on.
+  const takesBids = usePlaceBids(useCapabilities().payments ? placeId : "")?.takesBids === true;
   const on = saved.data?.ids.includes(placeId) ?? false;
   const go = (page: "contact" | "offers") => router.push({ pathname: `/place/[id]/${page}`, params: { id: placeId } });
   return (
@@ -40,10 +44,8 @@ export default function Route() {
       table={live ? { when: whenLine(live.when, live.timezone), confirmed: live.confirmed, label: live.label } : null}
       onReserve={() => router.push(reserveHref(tables, placeId))}
       onOffers={() => go("offers")}
+      takesBids={takesBids}
       onPayBill={payBill ? () => router.push({ pathname: "/pay/code", params: { placeId } }) : null}
-      // Coming soon needs no account (MESITA-6839); its own page in the
-      // place's stack, like Buy Credits (MESITA-6959).
-      onBid={() => router.push("/pay/bid")}
       onUpgrade={() => router.push({ pathname: "/place/[id]/upgrade", params: { id: placeId } })}
       onReport={() => router.push({ pathname: "/place/[id]/report", params: { id: placeId } })}
       // The native Loyalty Card (MESITA-5428).

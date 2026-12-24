@@ -73,7 +73,7 @@ export function pinGesture(
 export function placePinTone(
   place: Pick<Place, "boost_tier" | "offers" | "vouchers_on_sale">,
 ): PinTone {
-  return isPremierPlace(place) || cardOfferBoxes(place).some((b) => b.key === "buy")
+  return isPremierPlace(place) || cardOfferBoxes(place).length > 0
     ? "red"
     : "black";
 }
