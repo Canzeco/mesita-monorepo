@@ -1,6 +1,6 @@
 # Loyalty cards
 
-**State: designed, not built.** The visits card this page used to describe is being built as **Rewards**: how it works is in [Rewards](../rewards/README.md), and nothing about it is repeated here. This page keeps only what Rewards does not build: credits on the card, and a price to remove the "Powered by Mesita" line. It is Pato's direction of 2026-12-22, by voice. No code, no price, no date.
+**State: designed, not built.** The visits card this page used to describe is being built as **Rewards**: how it works is in [Rewards](../rewards/README.md), and nothing about it is repeated here. This page keeps only what Rewards does not build: credits on the card, and a price to remove the "Powered by Mesita" line. One part is built (MESITA-7772): the phone's loyalty card shows a guest's credits and, under them, their stamps at that place, read from two systems that stay apart ([Rewards on the phone](../rewards/guest-page.md#on-the-phones-loyalty-card)). It is Pato's direction of 2026-12-22, by voice. No code, no price, no date.
 
 ## Credits are a switch the place turns on later
 
@@ -28,7 +28,7 @@ So the pass shows and identifies. Anything the guest does, such as buying credit
 
 ## What is missing
 
-- The switch that adds credits to a card, on the live Payments steps.
+- The switch that adds credits to a Rewards card, on the live Payments steps: today the phone only shows the two side by side.
 - The bill keypad on a card scan.
 - The payment that removes the line.
 

@@ -27,8 +27,8 @@ export const BID_AMOUNTS_CENTS = [20000, 200000] as const;
 /** A bid's bonus is fixed by its size, and the places have these minutes to
  *  accept it (MESITA-7662). */
 export const BID_BONUS = {
-  small_bonus_bps: 5000,
-  big_bonus_bps: 6000,
+  small_bonus_bps: 3000,
+  big_bonus_bps: 4000,
   life_min: 10,
 } as const;
 

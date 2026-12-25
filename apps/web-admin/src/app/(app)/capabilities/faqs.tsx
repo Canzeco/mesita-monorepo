@@ -83,6 +83,17 @@ export const CAPABILITIES_FAQS: readonly Faq[] = [
     ),
   },
   {
+    q: "What are the Rewards test places?",
+    a: (
+      <p>
+        Up to 20 places where Rewards works while its switch is off, so it can be tried on real phones first. Search a
+        place by its name, add it, and Save. The list only ever opens Rewards: with the switch on it changes nothing.
+        Taking a place off stops new cards and new visits there; a full card is still owed. To end a trial, tell the
+        place and its members, wait 30 days, then take it off.
+      </p>
+    ),
+  },
+  {
     q: "Is this the same as Pause buying or Stop all calls?",
     a: (
       <p>

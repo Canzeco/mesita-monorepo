@@ -163,6 +163,24 @@ test("a purchase started with Apple Pay or Google Pay draws Check again, never F
   }
 });
 
+test("a twin purchase the server resumed draws Check again, never Finish payment: this tap's request id has no row", async () => {
+  buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", payment_intent_id: "pi", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: true, chargedCard: null });
+  await leaveCardPurchaseUndecided();
+  expect(midBuy("g1")).toBe(true);
+
+  const again = await open();
+  expect(check).toHaveBeenCalledWith("twin");
+  expect(again.getByText("You were not charged")).toBeTruthy();
+  expect(again.queryByText("Finish payment")).toBeNull();
+  expect(again.queryByText(/^Pay MX/)).toBeNull();
+  await fireEvent.press(again.getByText("Check again"));
+  await settle();
+  expect(check).toHaveBeenCalledTimes(2);
+  expect(replay).not.toHaveBeenCalled();
+  expect(buy).toHaveBeenCalledTimes(1);
+  await again.unmount();
+});
+
 test("another guest on the same phone sees a plain Pay button, and takes another request id", async () => {
   await leaveCardPurchaseUndecided();
   setSession({ guestId: "g2" });

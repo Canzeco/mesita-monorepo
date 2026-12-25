@@ -232,6 +232,14 @@
       "confirming": "Confirmando un pago…",
       "seeRefund": "Ver tu Refund"
     },
+    "stamps": {
+      "title": "Sellos",
+      "count": "{{filled}} de {{total}}",
+      "full": "Tarjeta llena",
+      "paused": "Los sellos están en pausa aquí. Los tuyos se guardan.",
+      "failed": "No pudimos cargar tus sellos. Toca para intentar de nuevo.",
+      "notReady": "Los sellos aún no están listos. Tus créditos funcionan como siempre."
+    },
     "strip": {
       "bill": "Cuenta",
       "payment": "Pago",

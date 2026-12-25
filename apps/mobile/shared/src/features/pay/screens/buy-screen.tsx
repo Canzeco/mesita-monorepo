@@ -397,7 +397,9 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       if (step.status === "succeeded") return paid(key, attempt.id, purchaseId, earlier, chargedCard);
       heldSpecials.known(attempt.id, purchaseId, chargedCard);
       if (step.status === "requires_action") await runBankCheck(step).catch(() => undefined);
-      await waitFor(purchaseId, key, attempt.id, earlier, chargedCard, cardId);
+      // MESITA-7728: a twin the server resumed has its own request id, which
+      // this phone never had: held with no card, it is only ever checked.
+      await waitFor(purchaseId, key, attempt.id, earlier, chargedCard, resumed ? null : cardId);
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
       // MESITA-5848: only a closed purchase frees the request id; any other

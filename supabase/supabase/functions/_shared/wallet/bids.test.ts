@@ -5,8 +5,8 @@
 // (MESITA-6645; 10% until MESITA-7647). Pato's worked example: MX$1,000 accepted at 70.42% → credit
 // MX$1,704, the place keeps MX$950, the MX$704 bonus lands 3 hours later.
 //
-// MESITA-7662: a bid sent today is fixed (Small MX$200 at +50%, Big MX$2,000
-// at +60%, 10 minutes); it is stored start = floor with no fall, so the same
+// MESITA-7662: a bid sent today is fixed (Small MX$200 at +30%, Big MX$2,000
+// at +40%, MESITA-7787; 10 minutes); it is stored start = floor with no fall, so the same
 // rule reads it. The falling numbers below are how a bid sent before reads.
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
@@ -77,23 +77,23 @@ Deno.test("bids: two sizes only, MX$200 and MX$2,000 in pesos, US$10 and US$100 
 });
 
 // MESITA-7662 (money): what a place owes for a bid, and how many its room holds.
-Deno.test("bids: Small is +50% and Big +60%, fixed; a place's bids left are its room over the full credit", () => {
-  const cfg = { small_bonus_bps: 5000, big_bonus_bps: 6000 };
+Deno.test("bids: Small is +30% and Big +40%, fixed; a place's bids left are its room over the full credit", () => {
+  const cfg = { small_bonus_bps: 3000, big_bonus_bps: 4000 };
   assertEquals(bidSizes(BID_AMOUNTS_BY_CURRENCY.mxn, cfg), [
-    { key: "small", amount_cents: 20000, bonus_bps: 5000 },
-    { key: "big", amount_cents: 200000, bonus_bps: 6000 },
+    { key: "small", amount_cents: 20000, bonus_bps: 3000 },
+    { key: "big", amount_cents: 200000, bonus_bps: 4000 },
   ]);
-  // MX$200 pays MX$300 of credit; MX$2,000 pays MX$3,200. The place keeps 95%.
-  assertEquals([bidSizeCreditCents(20000, 5000), bidSizeCreditCents(200000, 6000)], [30000, 320000]);
+  // MX$200 pays MX$260 of credit; MX$2,000 pays MX$2,800. The place keeps 95%.
+  assertEquals([bidSizeCreditCents(20000, 3000), bidSizeCreditCents(200000, 4000)], [26000, 280000]);
   assertEquals([bidPlaceCents(20000), bidPlaceCents(200000)], [19000, 190000]);
   // A fixed bid reads the same bonus at every moment.
-  const fixed = { created_at: new Date(T0).toISOString(), start_bps: 6000, floor_bps: 6000, decay_bps_per_min: 0 };
-  assertEquals([bidBonusBps(fixed, T0), bidBonusBps(fixed, T0 + 9 * 60_000), bidBonusBps(fixed, T0 + 3600_000)], [6000, 6000, 6000]);
+  const fixed = { created_at: new Date(T0).toISOString(), start_bps: 4000, floor_bps: 4000, decay_bps_per_min: 0 };
+  assertEquals([bidBonusBps(fixed, T0), bidBonusBps(fixed, T0 + 9 * 60_000), bidBonusBps(fixed, T0 + 3600_000)], [4000, 4000, 4000]);
   // Room MX$1,000: three Small bids, no Big one.
   assertEquals(bidsLeftBySize(100000, "mxn", cfg), { small: 3, big: 0 });
-  assertEquals(bidsLeftBySize(1000000, "mxn", cfg), { small: 33, big: 3 });
-  assertEquals(bidsLeftBySize(319999, "mxn", cfg), { small: 10, big: 0 }, "one cent short of a Big bid's credit is none left");
-  assertEquals(bidsLeftBySize(16000, "usd", cfg), { small: 10, big: 1 });
+  assertEquals(bidsLeftBySize(1000000, "mxn", cfg), { small: 38, big: 3 });
+  assertEquals(bidsLeftBySize(279999, "mxn", cfg), { small: 10, big: 0 }, "one cent short of a Big bid's credit is none left");
+  assertEquals(bidsLeftBySize(14000, "usd", cfg), { small: 10, big: 1 });
   assertEquals(bidsLeftBySize(1000000, "cad", cfg), { small: 0, big: 0 }, "no bids where bids are off");
   assertEquals([bidsLeft(0, 30000), bidsLeft(-5, 30000), bidsLeft(100000, 0)], [0, 0, 0]);
 });

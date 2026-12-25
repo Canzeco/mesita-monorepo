@@ -1,6 +1,6 @@
 # The money screens
 
-How the phone shows money: the Pay tab's place lists, a place's offers and the native checkout, a place's Credits and Send Gift, Pay Bill's QR, Bid Credits, a gift link, and paying to add a place. The money systems themselves live elsewhere: [Vouchers](../vouchers/README.md) (Buy Credits), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md), [Gifts](../gifts/README.md), [Credits](../credits/README.md) and [Tickets](../tickets/README.md). The data rules (request ids, the one wallet read, the default card, Apple Pay) are [Data: money](data-money.md). Every money screen is members only.
+How the phone shows money: the Pay tab's place lists, a place's offers and the native checkout, a place's loyalty card and Send Gift, Pay Bill's QR, Bid Credits, a gift link, and paying to add a place. The money systems live elsewhere: [Vouchers](../vouchers/README.md) (Buy Credits), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md), [Gifts](../gifts/README.md), [Credits](../credits/README.md) and [Tickets](../tickets/README.md). The data rules are [Data: money](data-money.md). Every money screen is members only.
 
 ## The Pay tab
 
@@ -27,11 +27,11 @@ Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) 
 
 ## The checkout
 
-The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`), the native checkout for 1 to 5 of one voucher: what you pay and get in all, the saved card in use (Change opens Payment methods; no card, Add a card), and Pay {price}. Apple Pay or Google Pay sits above the card where on. It sends `consumer-voucher-buy` with `card_pm_id`, the quantity and one unit's `expected_cents`, so a changed price answers 409 `price_changed` and the pick stays. It runs the bank's check when asked, reads the purchase until paid (up to a minute), then opens the place's Credits. Several that no longer fit (`place_cap`) ask for fewer; past the guest's own limit (`guest_cap`), to spend first. One request id per guest, voucher, quantity, card, price, kept across an unknown outcome.
+The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`), the native checkout for 1 to 5 of one voucher: what you pay and get in all, the saved card in use (Change opens Payment methods; no card, Add a card), and Pay {price}. Apple Pay or Google Pay sits above the card where on. It sends `consumer-voucher-buy` with `card_pm_id`, the quantity and one unit's `expected_cents`, so a changed price answers 409 `price_changed` and the pick stays. It runs the bank's check when asked, reads the purchase until paid (up to a minute), then opens the place's loyalty card. Several that no longer fit (`place_cap`) ask for fewer; past the guest's own limit (`guest_cap`), to spend first. One request id per guest, voucher, quantity, card, price, kept across an unknown outcome.
 
-## A place's Credits and Send Gift
+## A place's loyalty card and Send Gift
 
-- `/wallet/place/<id>` is the guest's **credits at one place** (`features/wallet/screens/loyalty-card-screen.tsx`): a black box with the pink card (the amount, the next bonus and its clock) and up to four round buttons, Buy Credits · Pay Bill · Send Gift · View Place, each only where it works (Buy Credits: the place sells a voucher or takes a bid now); the held line; then this place's **Tickets**, Vouchers · Bids · Visits · Gifts, and Remove from Wallet for a pinned empty card. Credit locked because the place's Commerce account ended shows on the card with a lock and one line saying Mesita pays when the restaurant pays, and See your Refund opens [its ticket](../tickets/refund.md); Pay's row reads "MX$190 locked" ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). The bids come from the route, because the wallet feature cannot read `features/pay`.
+- `/wallet/place/<id>` is the guest's **loyalty card at one place** (`features/wallet/screens/loyalty-card-screen.tsx`, MESITA-7772): a black box with the pink card of credits (the amount, the next bonus and its clock), the guest's **stamps** there under it ([Rewards on the phone](../rewards/guest-page.md#on-the-phones-loyalty-card)) and up to four round buttons, Buy Credits · Pay Bill · Send Gift · View Place, each only where it works (Buy Credits: the place sells a voucher or takes a bid now); the held line; then this place's **Tickets**, Vouchers · Bids · Visits · Gifts, and Remove from Wallet for a pinned empty card. Credit locked because the place's Commerce account ended shows with a lock and a line saying Mesita pays when the restaurant pays; See your Refund opens [its ticket](../tickets/refund.md); Pay's row reads "MX$190 locked" ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)).
 - `/wallet/place/<id>/send` is **Send Gift**: open gifts first, the twelve-key pad, Pack, then WhatsApp · Instagram · Messages · Copy link, and Take it back. A sent gift ends on its ticket with the share sheet open.
 
 ## A gift link
@@ -40,7 +40,7 @@ The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`
 
 ## Pay Bill
 
-The guest shows the QR for a place, the waiter scans it on Mesita Service and sends the bill, and the guest picks how to pay. It is one white screen from QR to paid, `/pay/code` (`features/pay/screens/code-screen.tsx`, its pieces in `bill-pieces.tsx`), under the one header of [Design system](design-system.md): Cancel, "Pay Bill" over the place, the clock, and five wordless segments for QR, Amount, Method, Cash pay and Receipt. A card or credits go from the third to the fifth. The clock is off on the QR and the receipt.
+The guest shows a place's QR, the waiter scans it on Mesita Service and sends the bill, and the guest picks how to pay. It is one white screen from QR to paid, `/pay/code` (`features/pay/screens/code-screen.tsx`, its pieces in `bill-pieces.tsx`), under the one header of [Design system](design-system.md): Cancel, "Pay Bill" over the place, the clock, and five wordless segments for QR, Amount, Method, Cash pay and Receipt. A card or credits go from the third to the fifth. The clock is off on the QR and the receipt.
 
 | Step | What the guest sees | The buttons |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Bid has no button beside Buy Credits (Pato, MESITA-7775): it is the third choice
 
 ## Adding a place
 
-Three pages, each sliding in over the last (MESITA-7138):
+Three pages, each sliding over the last (MESITA-7138):
 
 1. **Find it** (`/place/add`, `add-screen.tsx`): white, the search field first and fixed, so the keyboard never covers it; under it the three reasons, which the places found replace from two letters on. What was typed in Search is looked up at once. Nothing is created here.
 2. **See it** (`/place/add-place?gid=`, `add-preview-screen.tsx`): Google's photo with its author, name, kind, review count (never stars) and address (`consumer-places-suggest` `previewPlaceId`, read once per place), then what adding it gives and its price, US$20. Premier is not sold here; it has its own page (MESITA-7219). A place this guest may not add says why and has no button. Home, Search, Saved and `/place/google/<gid>` links open this page directly. While adding is free its button adds the place.
