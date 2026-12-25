@@ -11,10 +11,13 @@ import { HoursFigure, LostFigure } from "./ThesisFigures";
 // /investors/thesis, THE MESITA THESIS (MESITA-7553), in three rings since
 // MESITA-7790 (Pato, 2026-12-24: "The three rings: Why (core), How (middle),
 // What (outer)", then "more concise, few stats, just the big picture fast").
-// It is the text of thesis/thesis.md, version 3.0: the line as the title, both
-// sides' lines under it, then Why, How and What. Each paragraph is a bold
-// lead and its text (essay.rings.<ring>.p<n>.{lead,text}); Why ends on one
-// bold line of its own (close), then on the two diagrams of one menu price over every hour.
+// It is the text of thesis/thesis.md, version 3.1 (MESITA-7795, Pato,
+// 2026-12-25: "Save as 3.1"): the line as the title, both sides' lines under
+// it, then Why, How, What and what would prove it wrong. Each paragraph is a
+// bold lead and its text (essay.rings.<ring>.p<n>.{lead,text}); Why ends on
+// one bold line of its own (close), then on the two diagrams of one menu price
+// over every hour. The last ring is a list of bold lines (b<n>) and one plain
+// line under it (note).
 // The four bonuses are the server's through its twin (lib/credit-terms.ts).
 
 const I = "guest.apps.investors";
@@ -36,6 +39,8 @@ const RINGS: {
   key: string;
   paras: number;
   close?: boolean;
+  points?: number;
+  note?: boolean;
   figures?: ReactNode;
 }[] = [
   {
@@ -49,8 +54,9 @@ const RINGS: {
       </>
     ),
   },
-  { key: "how", paras: 7 },
-  { key: "what", paras: 6 },
+  { key: "how", paras: 9 },
+  { key: "what", paras: 5 },
+  { key: "wrong", paras: 0, points: 4, note: true },
 ];
 
 export function ThesisEssay() {
@@ -79,7 +85,7 @@ export function ThesisEssay() {
           {t(`${E}.hook`)}
         </p>
 
-        {RINGS.map(({ key, paras, close, figures }) => (
+        {RINGS.map(({ key, paras, close, points, note, figures }) => (
           <section key={key} className="mt-12" data-thesis-ring={key}>
             <h2 className={H2}>{t(`${E}.rings.${key}.title`)}</h2>
             {Array.from({ length: paras }, (_, i) => (
@@ -95,6 +101,19 @@ export function ThesisEssay() {
                 {t(`${E}.rings.${key}.close`)}
               </p>
             ) : null}
+            {points ? (
+              <ul className="mt-6 list-disc space-y-3 pl-5">
+                {Array.from({ length: points }, (_, i) => (
+                  <li
+                    key={i}
+                    className="text-ds-ink text-[17px] leading-[1.65] font-bold text-pretty"
+                  >
+                    {t(`${E}.rings.${key}.b${i + 1}`)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {note ? <p className={P}>{t(`${E}.rings.${key}.note`)}</p> : null}
             {figures}
           </section>
         ))}

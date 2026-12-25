@@ -367,15 +367,15 @@
               "title": "Por qué",
               "p1": {
                 "lead": "Los restaurantes son una de las industrias más grandes del mundo, y una de las más frágiles.",
-                "text": "La gente gasta cerca de US$3.2 billones al año en comer y beber fuera, y la industria emplea a mucho más de cien millones de personas. Casi toda es de dueños pequeños e independientes, que se quedan con unos cinco centavos de cada dólar que venden."
+                "text": "La gente gasta cerca de US$3.2 billones al año en comer y beber fuera. Casi toda la industria es de dueños pequeños e independientes, y uno típico se queda con unos cinco centavos de cada dólar que vende."
               },
               "p2": {
-                "lead": "La razón es la mesa vacía.",
-                "text": "Los costos de un restaurante son casi todos fijos: la renta y los sueldos se pagan con el salón lleno o vacío. Servir a un comensal más cuesta poco, solo los ingredientes más el gas y la luz. Y una mesa no se puede guardar. La que se quedó vacía hoy ya se perdió."
+                "lead": "Con márgenes tan delgados, la mesa vacía es donde está el dinero.",
+                "text": "La renta y los sueldos se pagan con el salón lleno o vacío. Un comensal más solo cuesta los ingredientes más el gas y la luz, cerca de un tercio del precio del menú. Y una mesa no se puede guardar. La que se quedó vacía hoy ya se perdió."
               },
               "p3": {
                 "lead": "Una mesa se queda vacía por una de dos razones.",
-                "text": "La gente que la llenaría no conoce el lugar, o lo conoce y no va a pagar el precio del menú. Nada de lo que un restaurante tiene hoy resuelve ninguna de las dos. Para que lo encuentren depende de Google Maps, Facebook o Instagram, y ninguno está hecho para decidir a dónde salir. Para llegar a la gente que quiere un precio más bajo solo puede bajar sus precios para todos, incluidos los comensales que ya pagaban completo."
+                "text": "La gente que la llenaría no conoce el lugar, o lo conoce y no va a pagar el precio del menú. Nada de lo que un restaurante tiene hoy resuelve ninguna de las dos. Para que lo encuentren depende de apps hechas para todo. Para ofrecer un precio más bajo solo puede bajar el menú para todos."
               },
               "close": "Mesita existe para convertir mesas vacías en efectivo y clientes para el restaurante."
             },
@@ -386,28 +386,36 @@
                 "text": "Descubrimiento para la gente que no conoce el lugar. Preventas para la gente que no va a pagar el precio del menú."
               },
               "p2": {
-                "lead": "El descubrimiento trabaja en calidad, cantidad e interfaz.",
-                "text": "Un perfil que dice más que cualquier fuente por sí sola, miles de lugares en un mapa y un diseño hecho para elegir. Agentes de IA escriben y mantienen los perfiles, así que una ciudad nueva no necesita un equipo que escriba sus páginas. Eso es lo que hace global a Mesita. El descubrimiento no necesita descuento: un comensal nuevo a precio de menú es la mejor mesa recuperada que hay."
+                "lead": "El descubrimiento empieza con los clientes de siempre de cada lugar.",
+                "text": "Un lugar entra gratis: su perfil ya está escrito, y recibe una tarjeta de lealtad gratis para dársela a sus propios comensales. Esos comensales entran a la app. Los clientes de siempre de un lugar son los comensales nuevos de todos los demás. Agentes de IA escriben y mantienen los perfiles, así que publicar una ciudad nueva no necesita un equipo. Ganarla requiere lugares y sus clientes de siempre, no anuncios."
               },
               "p3": {
-                "lead": "Una preventa es un precio más bajo solo para el comensal que paga por adelantado.",
-                "text": "El comensal paga hoy y recibe más crédito del que pagó. El bono se paga en comida y bebidas, así que al lugar le cuesta menos de lo que vale para el comensal, y el dinero llega antes que el comensal. El menú no cambia."
+                "lead": "Los comensales se quedan porque el lugar que eligen puede costar menos.",
+                "text": "Un mapa muestra a dónde ir. Solo Mesita además vende la visita."
               },
               "p4": {
-                "lead": "El peligro es canibalizar.",
-                "text": "Los clientes de siempre también compran preventas. Cuando un comensal que iba a pagar completo paga menos, el lugar regaló una ganancia que ya tenía. Por eso la preferencia de Mesita es el restaurante: cada bono se fija para sumar primero al excedente del restaurante, y para darle al comensal lo necesario para traerlo, y nada más. Un lugar que pierde deja de vender, y entonces nadie gana."
+                "lead": "Una preventa es un precio más bajo solo para el comensal que paga por adelantado.",
+                "text": "El comensal paga hoy y recibe más crédito del que pagó. El bono se paga en comida y bebidas, así que al lugar le cuesta menos de lo que vale para el comensal. El dinero llega antes que el comensal. El menú no cambia."
               },
               "p5": {
-                "lead": "El precio del menú sigue siendo el precio más alto.",
-                "text": "Un lugar que se llena puede subir su precio de menú y conservar su margen. Los hoteles funcionan así: la tarifa publicada es el precio más alto, y debajo hay formas más baratas de comprar el mismo cuarto, Priceline por ejemplo."
+                "lead": "El bono es pequeño donde el comprador probablemente es un cliente de siempre, y grande solo donde probablemente es nuevo.",
+                "text": "Un voucher lo compra alguien que ya eligió el lugar, muchas veces un cliente de siempre. Suma {{vSmall}} o {{vBig}}, y lo que el lugar compra con él es efectivo por adelantado. Una puja viene de un comensal que no ha elegido. Va a varios lugares, suma {{small}} o {{big}}, y un lugar la acepta solo cuando quiere a ese comensal."
               },
               "p6": {
-                "lead": "Una sola app, porque cada mitad necesita a la otra.",
-                "text": "Una preventa que solo ven los clientes del propio lugar llega a la gente equivocada. El descubrimiento la pone frente a gente nueva. Juntos, el lugar consigue un cliente nuevo y efectivo en la misma venta."
+                "lead": "El peligro es canibalizar, y tiene un número.",
+                "text": "Un comensal que iba a venir de todos modos y paga menos se lleva una ganancia que el lugar ya tenía. Un voucher se paga solo cuando cerca de uno de cada cuatro compradores es nuevo. Una puja necesita casi uno de cada dos."
               },
               "p7": {
+                "lead": "El lugar tiene los controles, y el crédito del comensal no tiene condiciones.",
+                "text": "El crédito nunca vence y sirve a cualquier hora. El lugar se protege de otra forma: apaga los vouchers, deja pasar una puja y sube su precio de menú si se llena. El precio del menú sigue siendo el precio más alto, como la tarifa publicada de un hotel."
+              },
+              "p8": {
                 "lead": "Después, Mesita paga primero.",
-                "text": "La generación anterior de marketplaces juntaba compradores con vendedores y cobraba una comisión. Una nueva generación compra al mayoreo la capacidad sin usar del vendedor, paga por adelantado y la revende al menudeo en su propia app de consumo. Encaja en una industria fragmentada, con costos fijos altos y costos marginales bajos, que es la de los restaurantes. El descubrimiento junta la demanda, las preventas prueban que los comensales pagan por adelantado, y Mesita Capital es el modelo a tamaño completo."
+                "text": "Mesita Capital compra al mayoreo la comida y bebidas de un lugar, dos por uno, paga hoy y las revende a los comensales en su app. Es la oferta más grande y la que menos perdona: al lugar le conviene solo cuando cerca de tres de cada cuatro compradores son nuevos. Por eso abre al final, lugar por lugar, donde las preventas ya mostraron quién compra."
+              },
+              "p9": {
+                "lead": "Este es un nuevo tipo de marketplace.",
+                "text": "La generación anterior juntaba compradores con vendedores y cobraba una comisión. Esta compra al mayoreo la capacidad sin usar de una industria fragmentada, paga por adelantado y la revende al menudeo en su propia app de consumo."
               }
             },
             "what": {
@@ -422,20 +430,24 @@
               },
               "p3": {
                 "lead": "Para lugares: que te descubran, que te paguen por adelantado y consigue capital.",
-                "text": "El lugar está en el mapa antes de registrarse, y el dueño reclama su perfil gratis. El lugar es el vendedor, y el dinero llega a su propia cuenta antes de la visita. Mesita Capital es liquidez que llega con clientes: Mesita compra al mayoreo la comida y bebidas del lugar, por adelantado, y las revende a los comensales en su app."
+                "text": "El lugar está en el mapa antes de registrarse, y el dueño reclama su perfil gratis. El lugar es el vendedor, y el dinero llega a su propia cuenta antes de la visita. Mesita Capital es liquidez que llega con clientes."
               },
               "p4": {
                 "lead": "Y más.",
-                "text": "Reservaciones, recompensas, cuentas, regalos, un feed social, etcétera. La tesis no depende de ellos."
+                "text": "Reservaciones, tarjetas de lealtad, cuentas, regalos, un feed social, etcétera. La tesis no depende de ellos."
               },
               "p5": {
                 "lead": "Ni entregas a domicilio ni comida para llevar.",
                 "text": "Ese mercado está saturado, y un pedido que sale por la puerta no llena una mesa."
-              },
-              "p6": {
-                "lead": "Aún no está probado.",
-                "text": "La apuesta se sostiene si suficientes compradores son comensales que no habrían venido de otro modo, y eso no se ha medido. Mesita Capital está construido y apagado."
               }
+            },
+            "wrong": {
+              "title": "Qué demostraría que está equivocada",
+              "b1": "La mayoría de los compradores son comensales que iban a venir de todos modos: menos de uno de cada cuatro es nuevo en vouchers, o de uno de cada dos en pujas.",
+              "b2": "El crédito se gasta sobre todo en horas en que el lugar ya está lleno.",
+              "b3": "El crédito que compra Mesita Capital se vende más despacio de lo que Mesita lo paga.",
+              "b4": "La ley lee la compra como un préstamo.",
+              "note": "Nada de esto se ha medido todavía. Mesita Capital está construido y apagado."
             }
           },
           "fig": {
