@@ -29,8 +29,8 @@ export function cardCodeSecret(read: (n: string) => string | undefined = (n) => 
   return read("REWARD_CARD_SECRET")?.trim() || null;
 }
 
-async function mac(secret: string, text: string): Promise<string> {
-  const keyBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`reward-card-key:${secret}`)));
+async function mac(secret: string, text: string, purpose = "reward-card-key"): Promise<string> {
+  const keyBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${purpose}:${secret}`)));
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return base64Url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
 }
@@ -49,6 +49,32 @@ export async function checkCardCode(secret: string, code: unknown): Promise<{ me
   // "007" and "7" are the same number and not the same code.
   if (String(Number(m[2])) !== m[2]) return null;
   return timingSafeEqual(m[3], want) ? { membershipId: m[1], epoch: Number(m[2]) } : null;
+}
+
+// ── The pass's token (MESITA-7706) ─────────────────────────────────────────
+//
+// An Apple Wallet pass of a card shows Mesita's web service a token:
+// `p1.<epoch>.<mac>`, the card's code epoch and an HMAC-SHA-256 over the card
+// and that epoch. Like the code it is made again from the row and never
+// stored. Its key is another one, so a token is not a code and a code is not
+// a token. Ending a card's code (its epoch moves) ends its passes' tokens.
+
+const PASS_TOKEN = /^p1\.(\d{1,9})\.([A-Za-z0-9_-]{43})$/;
+
+export async function passAuthToken(secret: string, membershipId: string, epoch: number): Promise<string> {
+  return `p1.${epoch}.${await mac(secret, `${membershipId}:${epoch}`, "reward-pass-key")}`;
+}
+
+/** The epoch a token names when it is ours for THIS card; null otherwise, so
+ *  one card's token opens no other card. Compared in constant time, and
+ *  before any read: a forged token costs no database call. Whether that
+ *  epoch is still the card's is the caller's read. */
+export async function checkPassAuthToken(secret: string, membershipId: string, token: unknown): Promise<number | null> {
+  if (typeof token !== "string" || token.length > 80) return null;
+  const m = PASS_TOKEN.exec(token);
+  if (!m || String(Number(m[1])) !== m[1]) return null;
+  const want = await mac(secret, `${membershipId}:${m[1]}`, "reward-pass-key");
+  return timingSafeEqual(m[2], want) ? Number(m[1]) : null;
 }
 
 /** Where the card's QR points: Mesita Service, on that card. VISIT_WEB_URL

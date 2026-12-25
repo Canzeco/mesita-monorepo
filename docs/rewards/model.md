@@ -1,6 +1,6 @@
 # The Rewards model
 
-Four tables hold Rewards, and the `reward_*` database functions are the only writers. The tables have RLS on and no policy, so no app reads or writes them: every read and write goes through an Edge Function with the service role. The rules of [Rewards](README.md) live in the functions and in one index, so no door can skip them. The migrations are `supabase/supabase/migrations/20270211170000_rewards_model.sql` and `20270211200000_rewards_model_owed.sql`; the test is `supabase/supabase/tests/database/rewards_model.test.sql`.
+Four tables hold Rewards (a fifth, `reward_pass_devices`, holds which phones keep the card in Apple Wallet: [The card in a wallet](wallet-passes.md#keeping-the-pass-current)), and the `reward_*` database functions are the only writers. The tables have RLS on and no policy, so no app reads or writes them: every read and write goes through an Edge Function with the service role. The rules of [Rewards](README.md) live in the functions and in one index, so no door can skip them. The migrations are `supabase/supabase/migrations/20270211170000_rewards_model.sql` and `20270211200000_rewards_model_owed.sql`; the test is `supabase/supabase/tests/database/rewards_model.test.sql`.
 
 ## The tables
 
