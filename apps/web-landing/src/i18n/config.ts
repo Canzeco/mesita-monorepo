@@ -24,6 +24,23 @@ if (!i18n.isInitialized) {
     fallbackLng: "en",
     supportedLngs: [...APP_LANGUAGES],
     interpolation: { escapeValue: false },
+    // Outside production, say so when a key is missing or names an object
+    // instead of a string (MESITA-7797): six card names once shipped as raw
+    // keys with typecheck, lint and tests all green. Production is unchanged.
+    ...(process.env.NODE_ENV === "production"
+      ? {}
+      : {
+          saveMissing: true,
+          missingKeyHandler: (
+            _lngs: readonly string[],
+            _ns: string,
+            key: string,
+          ) => console.warn(`[i18n] missing key: ${key}`),
+          returnedObjectHandler: (key: string) => {
+            console.warn(`[i18n] key is an object, not a string: ${key}`);
+            return key;
+          },
+        }),
   });
 }
 
