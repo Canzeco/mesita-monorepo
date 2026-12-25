@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -16,19 +16,21 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // bar links it after For Businesses; the phone's bottom bar leaves it out
 // (nav-items.ts `wideOnly`), though the address opens on any screen.
 //
-// SEVEN SECTIONS, each on its own ground (MESITA-7794, Pato 2026-12-25, from
-// board G of the canvas in designs/investors: "divide each section with
-// different background", "WE ARE SELLING"). Bands run to the window's edges;
-// the content stays within 1312px, centred.
-//   1. Hero, dark: the line without "app" and nothing under it, two buttons,
-//      and a photo of a full restaurant (this page's own).
-//   2. Thesis, white: the photo of empty tables, "Empty Tables Become Cash
-//      and Customers.", the cost argument, and a second way to the essay
-//      (Pato: "Thesis two buttons, two sections, even if redundant").
-//   3. For restaurants, soft pink: one line and four cards.
-//   4. For consumers, grey: one line and four cards.
-//   5. Mission, wine: three chapters, Discovery, Presales, Capital.
-//   6. Revenue, light pink: four cards, the figure first.
+// SEVEN SECTIONS, each on its own ground (MESITA-7794, Pato 2026-12-25:
+// "divide each section with different background", "WE ARE SELLING"), laid
+// out so no two neighbours look alike (MESITA-7797, board H of the canvas in
+// designs/investors). Bands run to the window's edges; the content stays
+// within 1312px, centred. The sides alternate down the page.
+//   1. Hero, dark: the line and two buttons on the left; from 1024px the
+//      photo of a full restaurant fills the right, up to the window's edge.
+//      Below that the photo is a strip under the text.
+//   2. Thesis, white: the photo of empty tables in its box, "Empty Tables
+//      Become Cash and Customers.", the cost argument, and a second way to
+//      the essay (Pato: "Thesis two buttons, two sections, even if redundant").
+//   3. For restaurants, soft pink: heading left, four cards right (1280px up).
+//   4. For consumers, grey: four rows under hairlines left, heading right.
+//   5. Mission, wine: three panels, each leading to the next.
+//   6. Revenue, light pink: the one row of four cards, the figure first.
 //   7. Contact, the page's one Mesita-pink band: the raise, said as coming
 //      ("we will soon raise", never "we are raising"; MESITA-7693), who we
 //      are (MESITA-7569) and the form in a white box, sent to consumer-contact-send with
@@ -81,8 +83,14 @@ const EYEBROW =
 const H2 =
   "text-[28px] leading-[34px] font-bold tracking-[-0.3px] text-balance md:text-[44px] md:leading-[50px] md:tracking-[-1.2px]";
 const H3 = "text-[22px] leading-7 font-bold tracking-[-0.3px]";
-// One band: its colour runs to the window's edges, its content does not.
-const BAND = "px-4 py-14 md:px-[max(2rem,calc((100%-1312px)/2))] md:py-[120px]";
+// The heading beside a list (sections 3 and 4, 1280px up) is a step smaller.
+const H2_SPLIT = "xl:text-[34px] xl:leading-[41px] xl:tracking-[-0.4px]";
+// One band: its colour runs to the window's edges, its content does not. The
+// hero uses the two halves apart (its photo touches the edge), so nothing here
+// relies on one padding class beating another.
+const BAND_X = "px-4 md:px-[max(2rem,calc((100%-1312px)/2))]";
+const BAND_Y = "py-14 md:py-24";
+const BAND = `${BAND_X} ${BAND_Y}`;
 const BUTTON =
   "flex h-[50px] cursor-pointer items-center justify-center rounded-full px-7 text-[17px] font-semibold transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2";
 const INK_BUTTON = `${BUTTON} bg-ds-ink text-ds-on-dark focus-visible:ring-ds-ink`;
@@ -94,21 +102,23 @@ const FIELD =
 export function InvestorsPage() {
   const t = useT();
   return (
-    <main
-      className="guest-web bg-ds-paper text-ds-ink flex min-h-full flex-col pb-24 md:pb-0"
+    <div
+      className="guest-web bg-ds-paper text-ds-ink flex min-h-full flex-col"
       data-guest-investors
     >
-      <PhoneMesitaHeader className="md:hidden" />
+      <PhoneMesitaHeader />
 
-      {/* 1. HERO, dark: the line, two buttons, a full restaurant. */}
-      <header
-        className={`${BAND} bg-ds-ink text-ds-on-dark border-ds-paper/12 flex flex-col gap-10 border-t md:grid md:grid-cols-[6fr_5fr] md:items-center md:gap-[72px]`}
-      >
-        <div className="flex flex-col items-start gap-6 md:gap-7">
+      {/* 1. HERO, dark: the line and two buttons; the full restaurant fills
+          the right from 1024px, up to the window's edge. The header carries
+          the band's left padding only, so the photo needs no negative margin. */}
+      <header className="bg-ds-ink text-ds-on-dark border-ds-paper/12 flex flex-col border-t lg:grid lg:min-h-[620px] lg:grid-cols-[54fr_46fr] lg:gap-x-12 lg:pl-[max(2rem,calc((100%-1312px)/2))] xl:grid-cols-[minmax(0,676px)_minmax(0,960px)] xl:justify-between">
+        <div
+          className={`${BAND_Y} flex max-w-[676px] flex-col items-start justify-center gap-6 px-4 md:gap-7 md:px-8 lg:px-0`}
+        >
           <p className={`${EYEBROW} text-ds-pink-200`}>
             {t(`${I}.hero.eyebrow`)}
           </p>
-          <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance md:text-[60px] md:leading-[64px] md:tracking-[-2px]">
+          <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance md:text-[44px] md:leading-[50px] md:tracking-[-1.2px] xl:text-[56px] xl:leading-[60px] xl:tracking-[-1.6px]">
             {t(`${I}.hero.title`)}
           </h1>
           <div className="mt-2 flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
@@ -128,14 +138,18 @@ export function InvestorsPage() {
             </Link>
           </div>
         </div>
-        <div className="rounded-ds-xl bg-ds-pink-950 relative aspect-[4/3] w-full overflow-hidden">
+        <div className="bg-ds-ink relative aspect-[16/10] w-full overflow-hidden lg:aspect-auto lg:h-full">
           <Image
             src="/guest/investors-full-tables.webp"
             alt={t(`${I}.hero.photo`)}
             fill
             priority
-            sizes="(min-width: 768px) 42vw, 100vw"
+            sizes="(min-width: 1024px) 46vw, 100vw"
             className="object-cover object-center"
+          />
+          <div
+            aria-hidden
+            className="from-ds-ink absolute inset-y-0 left-0 hidden w-1/5 bg-linear-to-r to-transparent lg:block"
           />
         </div>
       </header>
@@ -144,7 +158,7 @@ export function InvestorsPage() {
       <section
         className={`${BAND} flex flex-col gap-8 md:grid md:grid-cols-[6fr_5fr] md:items-center md:gap-[72px]`}
       >
-        <div className="rounded-ds-xl bg-ds-fill-strong relative aspect-[3/2] w-full overflow-hidden">
+        <div className="rounded-ds-xl bg-ds-fill-strong relative order-2 aspect-[3/2] w-full overflow-hidden md:order-none">
           <Image
             src="/guest/investors-empty-tables.webp"
             alt={t(`${I}.thesis.photo`)}
@@ -174,39 +188,62 @@ export function InvestorsPage() {
         </div>
       </section>
 
-      {/* 3. FOR RESTAURANTS, soft pink. 4. FOR CONSUMERS, grey. */}
-      {(
-        [
-          ["places", PLACE, "bg-ds-pink-50", "text-ds-pink-700"],
-          ["guests", GUEST, "bg-ds-page", "text-ds-muted"],
-        ] as const
-      ).map(([side, rows, ground, label]) => (
-        <section
-          key={side}
-          className={`${BAND} ${ground} flex flex-col gap-8 md:gap-14`}
-          data-investors-side={side}
-        >
-          <div className="flex flex-col gap-3 md:gap-5">
-            <p className={`${EYEBROW} ${label}`}>{t(`${I}.${side}.eyebrow`)}</p>
-            <h2 className={H2}>{t(`${I}.${side}.title`)}</h2>
-          </div>
-          <ul className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
-            {rows.map(({ key, name }) => (
-              <li
-                key={key}
-                className="rounded-ds-xl bg-ds-paper flex flex-col gap-3 p-6 md:p-7"
-              >
-                <h3 className={H3}>{t(name)}</h3>
-                <p className="text-ds-muted text-[17px] leading-6">
-                  {t(`${I}.${side}.${key}`, BONUS)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {/* 3. FOR RESTAURANTS, soft pink: the heading beside four cards. */}
+      <section
+        className={`${BAND} bg-ds-pink-50 flex flex-col gap-8 md:gap-14 xl:grid xl:grid-cols-[5fr_7fr] xl:items-start xl:gap-[72px]`}
+        data-investors-side="places"
+      >
+        <div className="flex flex-col gap-3 md:gap-5">
+          <p className={`${EYEBROW} text-ds-pink-700`}>
+            {t(`${I}.places.eyebrow`)}
+          </p>
+          <h2 className={`${H2} ${H2_SPLIT}`}>{t(`${I}.places.title`)}</h2>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 md:gap-6">
+          {PLACE.map(({ key, name }) => (
+            <li
+              key={key}
+              className="rounded-ds-xl bg-ds-paper flex flex-col gap-3 p-7 xl:p-8"
+            >
+              <h3 className={H3}>{t(name)}</h3>
+              <p className="text-ds-muted text-[17px] leading-[26px]">
+                {t(`${I}.places.${key}`, BONUS)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      {/* 5. MISSION, wine: three chapters. */}
+      {/* 4. FOR CONSUMERS, grey: the mirror, and rows instead of cards, so the
+          two sides do not read as one template. The heading stays first in
+          the markup and moves right from 1280px. */}
+      <section
+        className={`${BAND} bg-ds-page flex flex-col gap-8 md:gap-14 xl:grid xl:grid-cols-[7fr_5fr] xl:items-start xl:gap-[72px]`}
+        data-investors-side="guests"
+      >
+        <div className="flex flex-col gap-3 md:gap-5 xl:order-2">
+          <p className={`${EYEBROW} text-ds-muted`}>
+            {t(`${I}.guests.eyebrow`)}
+          </p>
+          <h2 className={`${H2} ${H2_SPLIT}`}>{t(`${I}.guests.title`)}</h2>
+        </div>
+        <ul className="flex flex-col">
+          {GUEST.map(({ key, name }) => (
+            <li
+              key={key}
+              className="border-ds-border flex flex-col gap-2 border-t py-6 last:border-b sm:flex-row sm:gap-8"
+            >
+              <h3 className={`${H3} sm:w-60 sm:shrink-0`}>{t(name)}</h3>
+              <p className="text-ds-muted max-w-[640px] text-[17px] leading-[26px]">
+                {t(`${I}.guests.${key}`, BONUS)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* 5. MISSION, wine: three panels, each leading to the next. Three
+          across only from 1024px: narrower, a panel cannot hold its name. */}
       <section
         className={`${BAND} bg-ds-pink-950 text-ds-on-dark flex flex-col gap-8 md:gap-14`}
       >
@@ -219,19 +256,25 @@ export function InvestorsPage() {
             {t(`${I}.mission.line`)}
           </p>
         </div>
-        <ol className="grid gap-8 md:grid-cols-3 md:gap-12">
-          {CHAPTERS.map(({ key, n }) => (
+        <ol className="flex flex-col gap-10 lg:grid lg:grid-cols-3 lg:gap-16">
+          {CHAPTERS.map(({ key, n }, i) => (
             <li
               key={key}
-              className="border-ds-paper/35 flex flex-col gap-3 border-t pt-5"
+              className="bg-ds-paper/8 rounded-ds-xl relative flex flex-col gap-3 p-8"
             >
-              <span className="text-ds-pink-200 text-[17px] leading-[22px] font-semibold">
+              <span className={`${EYEBROW} text-ds-pink-200`}>
                 {t(`${I}.mission.chapter`, { n })}
               </span>
               <h3 className={H3}>{t(`${I}.mission.${key}.name`)}</h3>
-              <p className="text-ds-on-dark/78 text-[17px] leading-6">
+              <p className="text-ds-on-dark/78 text-[17px] leading-[26px]">
                 {t(`${I}.mission.${key}.say`)}
               </p>
+              {i < CHAPTERS.length - 1 && (
+                <ChevronRight
+                  aria-hidden
+                  className="text-ds-pink-200 absolute -bottom-8 left-1/2 size-6 -translate-x-1/2 rotate-90 lg:top-1/2 lg:-right-11 lg:bottom-auto lg:left-auto lg:translate-x-0 lg:-translate-y-1/2 lg:rotate-0"
+                />
+              )}
             </li>
           ))}
         </ol>
@@ -247,17 +290,17 @@ export function InvestorsPage() {
           </p>
           <h2 className={H2}>{t(`${I}.revenue.title`)}</h2>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
+        <ul className="grid gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
           {EARNS.map(({ key, figure }) => (
             <li
               key={key}
               className="rounded-ds-xl bg-ds-paper flex flex-col gap-3 p-6 md:p-7"
             >
-              <span className="text-ds-tint-text mb-3 text-[34px] leading-[41px] font-bold tracking-[-0.4px] tabular-nums md:mb-5 md:text-[44px] md:leading-[50px] md:tracking-[-1.2px]">
+              <span className="text-ds-tint-text mb-1 flex items-end text-[34px] leading-[41px] font-bold tracking-[-0.4px] tabular-nums sm:min-h-[82px]">
                 {figure ?? t(`${I}.revenue.${key}.figure`)}
               </span>
               <h3 className={H3}>{t(`${I}.revenue.${key}.name`)}</h3>
-              <p className="text-ds-muted text-[17px] leading-6">
+              <p className="text-ds-muted text-[17px] leading-[26px]">
                 {t(`${I}.revenue.${key}.say`)}
               </p>
             </li>
@@ -286,7 +329,7 @@ export function InvestorsPage() {
           <InvestorForm />
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 
