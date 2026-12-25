@@ -24,14 +24,12 @@
 //                     (MESITA-5134): an Admin save the landing did not follow
 //   search path       every SECURITY DEFINER function of ours pins search_path with pg_catalog
 //                     first and pg_temp last (MESITA-6202)
-//   vercel deploys    each Vercel project's newest main commit its ignore step builds has a READY
-//                     production deployment, that commit's or a later one's (MESITA-5959). With no
-//                     VERCEL_TOKEN it is SKIPPED, never failed: Pato declined that repo secret
-//                     (MESITA-5820), and the weekly Doctor reads Vercel deploys instead (MESITA-6821)
+//   vercel deploys    each Vercel project's newest main commit its ignore step builds was built:
+//                     the Vercel GitHub app's commit status on it, or on a later main commit, says
+//                     so (MESITA-5959). Read with `gh` and no secret (MESITA-7668)
 //
 // Exit 0: no finding outside scripts/pipeline-audit.accepted.json. Exit 1: an unaccepted
-// finding, or a check that could not run. Exit 2: bad usage. A check skipped by decision (no
-// VERCEL_TOKEN) is a named SKIPPED line, not a failure. A check whose call fails reports
+// finding, or a check that could not run. Exit 2: bad usage. A check whose call fails reports
 // `unknown` with the endpoint, the HTTP status and the permission it needs, and fails the sweep:
 // it never reports pass. .github/workflows/pipeline-audit.yml runs it every Monday, and
 // `deno task boot` prints the age and result of the last run.
@@ -87,7 +85,7 @@ const NEEDS = {
   functions: "SUPABASE_ACCESS_TOKEN, or `supabase login` locally",
   membership: "SUPABASE_ACCESS_TOKEN and a linked project (supabase/supabase/.temp/project-ref), or `supabase link` locally",
   git: "a full clone of origin/main (actions/checkout fetch-depth: 0)",
-  vercel: "a VERCEL_TOKEN that reads team canzeco's deployments (`export VERCEL_TOKEN=...` locally; unset, the check is skipped)",
+  statuses: "statuses: read",
 };
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -102,16 +100,13 @@ export type Io = {
   /** One read-only SQL query against the linked cloud project (Management API). */
   sql: (query: string) => Promise<Got>;
   git: (args: string[]) => Promise<Exec>;
-  /** One GET against api.vercel.com, path without the leading slash; null when no VERCEL_TOKEN is set. */
-  vercel: ((path: string) => Promise<Got>) | null;
   now: Date;
 };
 
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
 type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "search-path" | "vercel-deploys";
-/** skipped: why a check did not run by decision (never an outage); it neither passes nor fails the sweep. */
-type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown; skipped?: string };
+type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown };
 
 export type Accepted = Record<string, { reason: string; until: string }>;
 export type Row = { status: "fail" | "accepted" | "unknown"; code: string; detail: string };
@@ -494,6 +489,11 @@ function asUnknown(e: unknown): Unknown {
   return { endpoint: "(reading the response)", status: null, permission: "-", message: e instanceof Error ? e.message : String(e) };
 }
 
+/** Why a read failed, in one line; scripts/main-health.ts prints it after `unknown:`. */
+export function whyUnknown(e: unknown): string {
+  return describeUnknown(asUnknown(e));
+}
+
 function describeUnknown(u: Unknown): string {
   return `${u.endpoint} → ${u.status === null ? "no HTTP status" : `HTTP ${u.status}`}; needs ${u.permission}; ${u.message}`;
 }
@@ -641,8 +641,6 @@ async function checkSearchPath(io: Io): Promise<Omit<CheckResult, "check">> {
 
 // ── Vercel production deploys (MESITA-5959) ─────────────────────────────────
 
-const VERCEL_API = "https://api.vercel.com";
-const VERCEL_TEAM = "canzeco";
 /** Each Vercel project and the app folder whose vercel.json holds its ignore step. */
 export const VERCEL_PROJECTS: Record<string, string> = {
   "mesita-web-admin": "apps/web-admin",
@@ -651,8 +649,8 @@ export const VERCEL_PROJECTS: Record<string, string> = {
   "mesita-web-service": "apps/web-service",
   "mesita-web-rewards": "apps/web-rewards",
 };
-/** How many of a project's newest READY production deployments are searched for the commit. */
-const VERCEL_READY = 20;
+/** How many main commits after the app's own are read for a later build, oldest first. */
+const VERCEL_WALK = 30;
 
 /** The one ignore step every app's vercel.json carries, around its own path list (MESITA-5971). */
 const IGNORE_STEP = {
@@ -683,85 +681,88 @@ export function ignorePaths(vercelJson: string, appDir: string): string[] {
   });
 }
 
-type VercelDeploy = { uid: string; sha: string | null; state: string; created: number };
+/** What the Vercel GitHub app wrote on one commit for one project. */
+export type VercelStatus = { state: "built" | "ignored" | "pending" | "failed" | "none"; description: string };
 
-/** The deployments list (GET /v7/deployments): `readyState` or `state`, `uid` or `id`. */
-function parseDeployments(data: unknown): VercelDeploy[] {
-  const list = (data as { deployments?: unknown } | null)?.deployments;
-  if (!Array.isArray(list)) throw new Error("the Vercel answer holds no deployments list");
-  return list.map((d) => {
-    const state = d?.readyState ?? d?.state;
-    const uid = d?.uid ?? d?.id;
-    if (typeof uid !== "string" || typeof state !== "string") throw new Error(`unreadable Vercel deployment: ${JSON.stringify(d).slice(0, 120)}`);
-    const sha = d?.meta?.githubCommitSha;
-    return { uid, sha: typeof sha === "string" ? sha : null, state, created: Number(d?.created ?? d?.createdAt ?? 0) };
-  });
+/**
+ * The combined status of a commit (GET /commits/<sha>/status), by Vercel project. The app writes
+ * one context a project, `Vercel – <project>`: pending while it deploys, then success with
+ * "Deployment has completed", success with "Canceled by Ignored Build Step" when the ignore step
+ * left the app alone, or failure/error. A success the ignore step cancelled built nothing.
+ */
+export function parseVercelStatuses(data: unknown): Map<string, VercelStatus> {
+  const list = (data as { statuses?: unknown } | null)?.statuses;
+  if (!Array.isArray(list)) throw new Error("the commit status answer holds no statuses list");
+  const out = new Map<string, VercelStatus>();
+  for (const s of list) {
+    const m = /^Vercel \u2013 (.+)$/.exec(typeof s?.context === "string" ? s.context : "");
+    if (!m) continue;
+    const description = typeof s.description === "string" ? s.description : "";
+    const state = s.state === "success" ? (/ignored build step/i.test(description) ? "ignored" : "built") : s.state === "pending" ? "pending" : "failed";
+    out.set(m[1], { state, description });
+  }
+  return out;
 }
 
-async function vercelDeploys(io: Io, project: string, filter: string): Promise<VercelDeploy[]> {
-  const path = `v7/deployments?projectId=${project}&target=production&${filter}&slug=${VERCEL_TEAM}`;
-  const got = await io.vercel!(path);
-  if (!got.ok) throw new Blind({ endpoint: `GET ${VERCEL_API}/${path}`, status: got.status, permission: NEEDS.vercel, message: got.message });
-  return parseDeployments(got.data).sort((a, b) => b.created - a.created);
-}
+export type VercelRow = { project: string; sha: string; verdict: "live" | "young" | "drift"; detail: string };
 
 /**
  * Vercel builds only main (no PR previews), and each project's ignore step cancels a push that
  * left its app untouched. So the newest main commit that touched a project's ignore paths must
- * have a READY production deployment, its own or a later main commit's (a redeploy). A merge
- * under an hour old is not judged. A build that failed, or a push Vercel never built, is a
- * PA-VERCEL-DRIFT finding with the commit and its deployment's state.
+ * have been built: its own Vercel status says "Deployment has completed", or a later main
+ * commit's does (the ignore step diffs against the last deployed commit, so the next push builds
+ * what a failed one left). A merge under an hour old is not judged. One row per project.
  */
-/** Why vercel-deploys does not run without a token (MESITA-6821). */
-export const VERCEL_SKIPPED = "SKIPPED (no VERCEL_TOKEN, Pato 2026-12-11, MESITA-5820); the weekly Doctor checks Vercel deploys through the Vercel connector";
-
-async function checkVercel(io: Io): Promise<Omit<CheckResult, "check">> {
-  if (!io.vercel) return { findings: [], notes: [], skipped: VERCEL_SKIPPED };
-  const findings: Finding[] = [];
-  const notes: string[] = [];
+export async function vercelRows(io: Io): Promise<VercelRow[]> {
+  const read = async (sha: string) =>
+    parseVercelStatuses(await gh(io, `repos/${REPO}/commits/${sha}/status?per_page=100`, NEEDS.statuses));
+  const rows: VercelRow[] = [];
   for (const [project, dir] of Object.entries(VERCEL_PROJECTS)) {
     const paths = ignorePaths(await git(io, ["show", `${MAIN}:${dir}/vercel.json`]), dir);
     const [sha, ct] = (await git(io, ["log", "-1", "--format=%H %ct", MAIN, "--", ...paths])).trim().split(" ");
     if (!sha) throw new Error(`${MAIN} has no commit touching ${paths.join(" ")}`);
     const short = sha.slice(0, 7);
-    const since = new Set([sha, ...lines(await git(io, ["rev-list", `${sha}..${MAIN}`]))]);
-    const ready = (await vercelDeploys(io, project, `state=READY&limit=${VERCEL_READY}`)).find((d) => d.sha !== null && since.has(d.sha));
-    if (ready) {
-      notes.push(`${project}: ${short} is live, ${ready.uid} READY${ready.sha === sha ? "" : ` (built at the later ${ready.sha!.slice(0, 7)})`}`);
+    const own = (await read(sha)).get(project) ?? { state: "none", description: "" };
+    if (own.state === "built") {
+      rows.push({ project, sha, verdict: "live", detail: `${short} is live` });
+      continue;
+    }
+    const later = lines(await git(io, ["rev-list", "--reverse", `${sha}..${MAIN}`])).slice(0, VERCEL_WALK);
+    let built: string | null = null;
+    for (const l of later) {
+      if ((await read(l)).get(project)?.state === "built") {
+        built = l;
+        break;
+      }
+    }
+    if (built) {
+      rows.push({ project, sha, verdict: "live", detail: `${short} is live (built at the later ${built.slice(0, 7)})` });
       continue;
     }
     if (io.now.getTime() - Number(ct) * 1000 < DEPLOY_GRACE_MS) {
-      notes.push(`${project}: ${short} merged under an hour ago; its deploy is not judged yet`);
+      rows.push({ project, sha, verdict: "young", detail: `${short} merged under an hour ago; its deploy is not judged yet` });
       continue;
     }
-    const own = (await vercelDeploys(io, project, `sha=${sha}&limit=20`))[0];
-    const state = own ? `its production deployment ${own.uid} is ${own.state}` : "Vercel has no production deployment for it";
-    findings.push({
-      code: `PA-VERCEL-DRIFT:${project}`,
-      detail: `${short}, the newest main commit its ignore step builds (${paths.join(", ")}), is not live: ${state}, and no later main commit has a READY one. Read that deployment's build log in Vercel, fix, and merge or redeploy`,
+    const state = own.state === "none"
+      ? "Vercel wrote no status on it"
+      : own.state === "ignored"
+      ? "its ignore step cancelled the build"
+      : `its Vercel status is ${own.state}${own.description ? ` ("${own.description}")` : ""}`;
+    rows.push({
+      project,
+      sha,
+      verdict: "drift",
+      detail: `${short}, the newest main commit its ignore step builds (${paths.join(", ")}), is not live: ${state}, and none of the ${later.length} main commit(s) read after it was built. Read that deployment's build log in Vercel, fix, and merge or redeploy`,
     });
   }
-  return { findings, notes };
+  return rows;
 }
 
-/** The live Vercel reader; null with no token (unset or empty), so vercel-deploys is skipped, not failed. */
-export function vercelReader(token: string | undefined, fetchFn: typeof fetch = fetch): ((path: string) => Promise<Got>) | null {
-  if (!token) return null;
-  return async (path) => {
-    try {
-      const res = await fetchFn(`${VERCEL_API}/${path}`, { headers: { Authorization: `Bearer ${token}` } });
-      const text = await res.text();
-      if (!res.ok) {
-        let message = firstLine(text);
-        try {
-          message = JSON.parse(text)?.error?.message ?? message;
-        } catch { /* not JSON: keep the first line */ }
-        return { ok: false, status: res.status, message };
-      }
-      return { ok: true, data: JSON.parse(text) };
-    } catch (e) {
-      return { ok: false, status: null, message: e instanceof Error ? e.message : String(e) };
-    }
+async function checkVercel(io: Io): Promise<Omit<CheckResult, "check">> {
+  const rows = await vercelRows(io);
+  return {
+    findings: rows.filter((r) => r.verdict === "drift").map((r) => ({ code: `PA-VERCEL-DRIFT:${r.project}`, detail: r.detail })),
+    notes: rows.filter((r) => r.verdict !== "drift").map((r) => `${r.project}: ${r.detail}`),
   };
 }
 
@@ -814,7 +815,7 @@ function judge(checks: CheckResult[], accepted: Accepted, problems: Finding[], n
       else rows.push({ status: "fail", code: f.code, detail: f.detail });
     }
   }
-  const ran = new Set(checks.filter((c) => !c.unknown && !c.skipped).map((c) => c.check));
+  const ran = new Set(checks.filter((c) => !c.unknown).map((c) => c.check));
   const fired = new Set(checks.flatMap((c) => c.findings.map((f) => f.code)));
   for (const [code, a] of Object.entries(accepted)) {
     if (expired(a.until, now)) {
@@ -848,7 +849,7 @@ export async function audit(io: Io, rawAccepted: unknown): Promise<Report> {
   }
   const { entries, problems } = parseAccepted(rawAccepted);
   const rows = judge(checks, entries, problems, io.now);
-  const notes = checks.flatMap((c) => [...(c.skipped ? [c.skipped] : []), ...c.notes].map((n) => `${c.check}: ${n}`));
+  const notes = checks.flatMap((c) => c.notes.map((n) => `${c.check}: ${n}`));
   return { head, rows, notes, checks, failed: rows.filter((r) => r.status !== "accepted").length };
 }
 
@@ -900,7 +901,7 @@ export function render(report: Report, now: Date, extraNotes: string[] = []): st
     for (const r of report.rows) out.push(`| ${r.status} | \`${cell(r.code)}\` | ${cell(r.detail)} |`);
     out.push("");
   }
-  const verdict = (c: CheckResult) => c.unknown ? "unknown" : c.skipped ? "SKIPPED" : c.findings.length === 0 ? "ok" : `${c.findings.length} finding(s)`;
+  const verdict = (c: CheckResult) => c.unknown ? "unknown" : c.findings.length === 0 ? "ok" : `${c.findings.length} finding(s)`;
   out.push(`Checks: ${report.checks.map((c) => `${c.check} ${verdict(c)}`).join(" · ")}`);
   const notes = [...extraNotes, ...report.notes];
   if (notes.length > 0) out.push("", "Notes:", ...notes.map((n) => `- ${n}`));
@@ -951,7 +952,7 @@ function json(r: Exec): Got {
   }
 }
 
-function liveIo(): Io {
+export function liveIo(): Io {
   return {
     github: async (path) => json(await exec("gh", ["api", path], repoRoot)),
     functions: async () => json(await exec("supabase", ["functions", "list", "--project-ref", SUPABASE_PROJECT, "-o", "json"], join(repoRoot, "supabase"))),
@@ -961,7 +962,6 @@ function liveIo(): Io {
       return json(r.code === 0 ? r : { ...r, stderr: cliError(r.stderr) });
     },
     git: (args) => exec("git", args, repoRoot),
-    vercel: vercelReader(Deno.env.get("VERCEL_TOKEN")),
     now: new Date(),
   };
 }
