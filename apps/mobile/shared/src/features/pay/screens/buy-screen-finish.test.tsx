@@ -164,7 +164,7 @@ test("a purchase started with Apple Pay or Google Pay draws Check again, never F
 });
 
 test("a twin purchase the server resumed draws Check again, never Finish payment: this tap's request id has no row", async () => {
-  buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", payment_intent_id: "pi", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: true, chargedCard: null });
+  buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", payment_intent_id: "pi", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: true, resumed: true, chargedCard: null });
   await leaveCardPurchaseUndecided();
   expect(midBuy("g1")).toBe(true);
 
@@ -176,6 +176,25 @@ test("a twin purchase the server resumed draws Check again, never Finish payment
   await fireEvent.press(again.getByText("Check again"));
   await settle();
   expect(check).toHaveBeenCalledTimes(2);
+  expect(replay).not.toHaveBeenCalled();
+  expect(buy).toHaveBeenCalledTimes(1);
+  await again.unmount();
+});
+
+// MESITA-7791 (money): the twin had no PaymentIntent yet, so this tap charged
+// it and the answer has no `earlier`. Its row still keeps another request id.
+test("a twin resumed before it had its PaymentIntent (`resumed`, no `earlier`) draws Check again and the not-charged words, never Finish payment", async () => {
+  buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", payment_intent_id: "pi", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: false, resumed: true, chargedCard: null });
+  await leaveCardPurchaseUndecided();
+  expect(midBuy("g1")).toBe(true);
+
+  const again = await open();
+  expect(check).toHaveBeenCalledWith("twin");
+  expect(again.getByText("You were not charged")).toBeTruthy();
+  expect(again.queryByText("Finish payment")).toBeNull();
+  expect(again.queryByText(/^Pay MX/)).toBeNull();
+  await fireEvent.press(again.getByText("Check again"));
+  await settle();
   expect(replay).not.toHaveBeenCalled();
   expect(buy).toHaveBeenCalledTimes(1);
   await again.unmount();

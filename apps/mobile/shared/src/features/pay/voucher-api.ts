@@ -66,7 +66,11 @@ export function replayVoucherBuy(args: Pick<VoucherBuy, "placeId" | "requestId" 
   });
 }
 
-type VoucherBuyAnswer = { purchaseId: string; card: PrepayCardStep; earlier: boolean; chargedCard: ChargedCard | null };
+/** `resumed` (MESITA-7791): the purchase is a twin's, kept under another
+ *  request id, whether or not it had its PaymentIntent: the request id this
+ *  phone sent has no purchase and can never finish it. False from an older
+ *  server, which says so only through `earlier`. */
+type VoucherBuyAnswer = { purchaseId: string; card: PrepayCardStep; earlier: boolean; resumed: boolean; chargedCard: ChargedCard | null };
 
 function sendVoucherBuy(body: Record<string, unknown>): Promise<VoucherBuyAnswer> {
   // `earlier` (MESITA-5848): the server resumed the guest's open purchase of
@@ -79,14 +83,15 @@ function sendVoucherBuy(body: Record<string, unknown>): Promise<VoucherBuyAnswer
       purchase_id: z.string(),
       card: cardStepSchema,
       earlier: z.boolean().catch(false),
+      resumed: z.boolean().optional().catch(false),
       charged_card: z.object({ brand: z.string(), last4: z.string().regex(/^\d{4}$/) }).nullable().optional().catch(null),
     }),
     { mutation: true },
-  ).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card, earlier: answer.earlier, chargedCard: answer.charged_card ?? null }));
+  ).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card, earlier: answer.earlier, resumed: answer.resumed === true || answer.earlier, chargedCard: answer.charged_card ?? null }));
 }
 
 /** Buys one voucher from the bill's Payment step. */
-export function buyBillPrepay(args: VoucherBuy): Promise<{ purchaseId: string; card: PrepayCardStep; earlier: boolean; chargedCard: ChargedCard | null }> {
+export function buyBillPrepay(args: VoucherBuy): Promise<VoucherBuyAnswer> {
   return buyVoucher({ ...args, origin: "pay_bill" });
 }
 

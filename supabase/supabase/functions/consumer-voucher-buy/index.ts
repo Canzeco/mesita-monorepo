@@ -48,7 +48,11 @@
 //           expected_cents, so an old door ignores the field) }
 // Response: { ok: true, purchase_id, card: { status: succeeded | processing |
 //   requires_action, payment_intent_id, client_secret?, stripe_account?,
-//   publishable_key? }, earlier?: true, charged_card?: { brand, last4 } }
+//   publishable_key? }, earlier?: true, resumed?: true,
+//   charged_card?: { brand, last4 } }
+// `resumed` (MESITA-7791): the purchase answered is a twin's, kept under
+// another request_id, whether or not it had its PaymentIntent (`earlier` only
+// when it had): this request_id has no row and can never finish it.
 // MESITA-5848, ONE OPEN PURCHASE PER GUEST, PLACE AND VOUCHER: a new
 // request_id while the guest's purchase of the same vouchers at the place is
 // still being paid or under review (never paid) opens nothing: the answer is
