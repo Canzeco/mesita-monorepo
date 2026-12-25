@@ -27,8 +27,12 @@ export type SpecialOffer = {
 };
 
 export type SpecialPayments = {
-  /** Mesita Capital and what is in use of it; null when unread. */
-  capacity: { limit_cents: number; used_cents: number; currency: string } | null;
+  /** Mesita Capital and what is in use of it; null when unread, and while an
+   *  open Mesita Capital purchase was paid to another owner. */
+  capacity: SpecialCapacity | null;
+  /** Set only then (MESITA-7792): the limit, and what is in use without what
+   *  that purchase can still sell. Never a whole figure. */
+  capacity_partial: SpecialCapacity | null;
   lines: CreditLineView[];
   /** The request box for Mesita Capital, with its own terms. */
   catalog: CreditLineCatalog | null;
@@ -53,6 +57,22 @@ const STOPPED_WHY: Record<SpecialStopped, string> = {
 };
 
 const cents = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+
+type SpecialCapacity = { limit_cents: number; used_cents: number; currency: string };
+
+function readCapacity(v: unknown): SpecialCapacity | null {
+  const cap = (v ?? null) as Record<string, unknown> | null;
+  return cap && cents(cap.limit_cents) && cents(cap.used_cents)
+    ? { limit_cents: cap.limit_cents, used_cents: cap.used_cents, currency: typeof cap.currency === "string" ? cap.currency.toUpperCase() : "MXN" }
+    : null;
+}
+
+/** The limit the Mesita Capital row reads: the whole figure's, or the partial
+ *  one's while a purchase paid to another owner is open. Null: unread. */
+export function specialLimit(special: Pick<SpecialPayments, "capacity" | "capacity_partial">): { limit_cents: number; outstanding_cents: number; fee_bps: null } | null {
+  const cap = special.capacity ?? special.capacity_partial;
+  return cap ? { limit_cents: cap.limit_cents, outstanding_cents: cap.used_cents, fee_bps: null } : null;
+}
 
 /** An unknown reason is still a reason: it never reads as null. */
 const readStopped = (v: unknown): SpecialStopped | null => (typeof v !== "string" || !v ? null : Object.keys(STOPPED_WHY).includes(v) ? (v as SpecialStopped) : "other");
@@ -80,11 +100,9 @@ function readOffer(v: unknown): SpecialOffer | null {
 export function readSpecialPayments(v: unknown): SpecialPayments | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  const cap = (o.capacity ?? null) as Record<string, unknown> | null;
   return {
-    capacity: cap && cents(cap.limit_cents) && cents(cap.used_cents)
-      ? { limit_cents: cap.limit_cents, used_cents: cap.used_cents, currency: typeof cap.currency === "string" ? cap.currency.toUpperCase() : "MXN" }
-      : null,
+    capacity: readCapacity(o.capacity),
+    capacity_partial: readCapacity(o.capacity_partial),
     lines: readCreditLines(o.lines) ?? [],
     catalog: readCreditLineCatalog(o.catalog),
     decision: readCreditDecision(o.decision),

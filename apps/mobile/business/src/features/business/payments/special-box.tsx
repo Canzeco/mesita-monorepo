@@ -11,7 +11,7 @@ import { withdrawLine } from "./credit-api";
 import { creditLineCase, fullDay, headline, money } from "./credit";
 import { LinesTable } from "./credit-lines";
 import { attempt } from "./rules";
-import type { SpecialPayments } from "./special";
+import { specialLimit, type SpecialPayments } from "./special";
 
 // SPECIAL CAPACITY (MESITA-7726; web-business payments/AccountsCard's second
 // row, SpecialBar and CreditLinesTable): the second capacity box of Commerce ›
@@ -55,12 +55,15 @@ export function SpecialBox({
 }) {
   const [withdrawing, setWithdrawing] = useState(false);
   const cap = special.capacity;
+  // MESITA-7792: set instead of `cap` while a purchase paid to a former owner
+  // is open. No whole figure: no "free" amount and no bar.
+  const partial = special.capacity_partial;
   const lines = special.lines;
   const live = lines.some((l) => l.state === "live");
   const pending = lines.find((l) => l.state === "pending") ?? null;
   const room = cap && live ? headline(cap.limit_cents, cap.used_cents) : null;
   const rowCase = creditLineCase({
-    limit: cap ? { limit_cents: cap.limit_cents, outstanding_cents: cap.used_cents, fee_bps: null } : null,
+    limit: specialLimit(special),
     lines,
     catalog: special.catalog,
     currency,
@@ -145,6 +148,10 @@ export function SpecialBox({
               {t("credit.special.bar.held", { held: money(cap.used_cents, cap.currency), limit: money(cap.limit_cents, cap.currency) })}
             </Text>
           </>
+        ) : !cap && partial && live ? (
+          <Text role="caption" tone="muted" style={styles.num}>
+            {t("credit.special.bar.heldPartial", { held: money(partial.used_cents, partial.currency), limit: money(partial.limit_cents, partial.currency) })}
+          </Text>
         ) : null}
       </AccountRow>
 
