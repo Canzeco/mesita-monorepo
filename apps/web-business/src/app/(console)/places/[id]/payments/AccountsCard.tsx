@@ -23,7 +23,7 @@ import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { GuarantorDialogs, GuarantorRow, useGuarantorLink } from "./Guarantor";
 import { AgreementDialog, AgreementRow, SignedAgreementDialog, useAgreement } from "./AgreementRow";
 import { creditLineCase, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
-import type { SpecialPayments } from "@/lib/special";
+import { specialLimit, type SpecialPayments } from "@/lib/special";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { stripeTakesCards } from "@/lib/offers-state";
@@ -99,7 +99,7 @@ export function AccountsCard({
   const specialCase = special
     ? creditLineCase({
         canEdit,
-        limit: special.capacity ? { limit_cents: special.capacity.limit_cents, outstanding_cents: special.capacity.used_cents, fee_bps: null } : null,
+        limit: specialLimit(special),
         lines: specialLines,
         catalog: special.catalog,
         currency,

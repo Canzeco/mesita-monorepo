@@ -49,6 +49,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | --- | --- | --- |
 | [Email migration](email-migration.md) to mesita.ai | Designed, not built | A day to do it |
 | [Discovery favours unsold credit](discovery-unsold-credit.md): a lift in the score while Mesita still has unsold credit at a place | Designed, not built; it ships at 0 | Special vouchers switched on, and the guest's screens for them |
+| [If Google cuts Mesita off](google-cutoff.md): what is held from Google, a second source per field, photos first | Idea, with a plan | A lawyer's reading of Google's terms, and a count of the photos that are Google's |
 
 ## What is not here, on purpose
 

@@ -18,6 +18,9 @@
 //   MESITA-7726: under the same two conditions the answer also carries
 //   `special` (_shared/business/payments-special.ts), one block beside the
 //   page's own keys: { capacity: { limit_cents, used_cents, currency } | null,
+//   capacity_partial: { limit_cents, used_cents, currency } | null (MESITA-7792:
+//   set instead of capacity, and every left_count is null, while an open
+//   advance was paid to another owner),
 //   lines (the special lines, as credit_lines), catalog (the request box for
 //   Mesita Capital, its own terms) | null, decision (the newest unread
 //   decision on a Mesita Capital request) | null, advance: selling |

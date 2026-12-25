@@ -26,8 +26,7 @@ import {
   render,
   type Report,
   runtimeImports,
-  vercelReader,
-  VERCEL_SKIPPED,
+  parseVercelStatuses,
   VERCEL_PROJECTS,
 } from "./pipeline-audit.ts";
 import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/integrations/google/google-type-super.ts";
@@ -116,29 +115,24 @@ function world() {
     // Every SECURITY DEFINER function and its pinned search_path (MESITA-6202).
     definers: [{ fn: "public.a(uuid)", search_path: "pg_catalog, public, pg_temp" }, { fn: "internal.b()", search_path: "pg_catalog, vault, public, pg_temp" }] as Record<string, string | null>[],
     vercel: vercelWorld(),
-    failVercel: null as Got | null,
   };
 }
 type World = ReturnType<typeof world>;
 
-// ── The Vercel world (MESITA-5959) ──────────────────────────────────────────
-// Each project's newest main commit inside its ignore paths, the main commits after it, and its
-// production deployments as GET /v7/deployments lists them (trimmed from team canzeco, 2026-12-05:
-// every main push makes one per project; the ignore step cancels those that left the app alone).
+// ── The Vercel world (MESITA-5959, MESITA-7668) ─────────────────────────────
+// Each project's newest main commit inside its ignore paths, the main commits after it, and the
+// status the Vercel GitHub app wrote on each (trimmed from `gh api commits/<sha>/status`,
+// 2026-12-25: every main push gets one context a project; the ignore step cancels those that
+// left the app alone, and GitHub still calls that success).
 
-type Deploy = { uid: string; state: string; created: number; target: string; meta: { githubCommitSha: string; githubCommitRef: string } };
-type VercelProject = { sha: string; time: string; later: string[]; deploys: Deploy[] };
+type Status = { context: string; state: string; description: string };
+type VercelProject = { sha: string; time: string; later: string[]; statuses: Record<string, [string, string] | undefined> };
 
 const VERCEL_JSON: Record<string, string> = Object.fromEntries(
   Object.values(VERCEL_PROJECTS).map((dir) => [dir, Deno.readTextFileSync(join(repoRoot, dir, "vercel.json"))]),
 );
-const deploy = (uid: string, sha: string, state: string, created: string): Deploy => ({
-  uid,
-  state,
-  created: Date.parse(created),
-  target: "production",
-  meta: { githubCommitSha: sha, githubCommitRef: "main" },
-});
+const BUILT: [string, string] = ["success", "Deployment has completed"];
+const IGNORED: [string, string] = ["success", "Canceled by Ignored Build Step"];
 const sha40 = (seed: string) => seed.repeat(40).slice(0, 40);
 
 function vercelWorld(): Record<string, VercelProject> {
@@ -146,36 +140,19 @@ function vercelWorld(): Record<string, VercelProject> {
   Object.keys(VERCEL_PROJECTS).forEach((project, i) => {
     const sha = sha40(`${i}a`);
     const later = sha40(`${i}b`); // a later merge that left this app alone
-    out[project] = {
-      sha,
-      time: "2026-10-18T12:00:00Z",
-      later: [later],
-      deploys: [
-        deploy(`dpl_${i}later`, later, "CANCELED", "2026-10-18T20:00:00Z"),
-        deploy(`dpl_${i}own`, sha, "READY", "2026-10-18T12:05:00Z"),
-      ],
-    };
+    out[project] = { sha, time: "2026-10-18T12:00:00Z", later: [later], statuses: { [sha]: BUILT, [later]: IGNORED } };
   });
   return out;
 }
 
-function vercelIo(v: Record<string, VercelProject>, calls: string[]): (path: string) => Promise<Got> {
-  return (path) => {
-    calls.push(`vercel ${path}`);
-    const [route, query] = path.split("?");
-    const q = new URLSearchParams(query);
-    const p = v[q.get("projectId") ?? ""];
-    if (route !== "v7/deployments" || !p || q.get("target") !== "production" || q.get("slug") !== "canzeco") {
-      return Promise.resolve({ ok: false, status: 404, message: `unexpected call ${path}` });
-    }
-    const states = q.get("state")?.split(",");
-    const list = p.deploys
-      .filter((d) => !states || states.includes(d.state))
-      .filter((d) => !q.get("sha") || d.meta.githubCommitSha === q.get("sha"))
-      .sort((a, b) => b.created - a.created)
-      .slice(0, Number(q.get("limit") ?? 20));
-    return Promise.resolve(ok({ pagination: { count: list.length, next: null, prev: null }, deployments: list }));
-  };
+/** GET /commits/<sha>/status as GitHub answers it: the newest status of each context. */
+function statusOf(v: Record<string, VercelProject>, sha: string): { state: string; statuses: Status[] } {
+  const statuses: Status[] = [];
+  for (const [project, p] of Object.entries(v)) {
+    const s = p.statuses[sha];
+    if (s) statuses.push({ context: `Vercel \u2013 ${project}`, state: s[0], description: s[1] });
+  }
+  return { state: "success", statuses };
 }
 
 const ok = (data: unknown): Got => ({ ok: true, data });
@@ -215,6 +192,7 @@ function ioFor(w: World): Io & { calls: string[] } {
       return Promise.resolve(wf ? ok({ total_count: 0, workflow_runs: m[2] === "branch" ? wf.main : wf.prs }) : { ok: false, status: 404, message: "gh: Not Found (HTTP 404)" });
     }
     if (path === `${repo}/pulls?state=open&per_page=100`) return Promise.resolve(ok(w.openPrs));
+    if ((m = /^repos\/Canzeco\/mesita-monorepo\/commits\/(\w+)\/status\?per_page=100$/.exec(path))) return Promise.resolve(ok(statusOf(w.vercel, m[1])));
     return Promise.resolve({ ok: false, status: 404, message: `unexpected call ${path}` });
   };
   const git = (args: string[]): Promise<Exec> => {
@@ -228,7 +206,7 @@ function ioFor(w: World): Io & { calls: string[] } {
       const p = w.vercel[project];
       return Promise.resolve(out(`${p.sha} ${secs(p.time)}\n`));
     }
-    if ((m = /^rev-list (\w+)\.\.origin\/main$/.exec(a))) {
+    if ((m = /^rev-list --reverse (\w+)\.\.origin\/main$/.exec(a))) {
       const p = Object.values(w.vercel).find((x) => x.sha === m![1])!;
       return Promise.resolve(out(p.later.map((l) => `${l}\n`).join("")));
     }
@@ -263,9 +241,7 @@ function ioFor(w: World): Io & { calls: string[] } {
         ? ok(w.offers)
         : w.failSql ?? ok(w.membership),
     );
-  const vercelCall = vercelIo(w.vercel, calls);
-  const vercel = (path: string) => w.failVercel ? Promise.resolve(w.failVercel) : vercelCall(path);
-  return { github, git, functions, sql, vercel, now: NOW, calls };
+  return { github, git, functions, sql, now: NOW, calls };
 }
 
 const codes = (r: Report, status?: string) => r.rows.filter((x) => !status || x.status === status).map((x) => x.code);
@@ -352,9 +328,9 @@ const CASES: [string, (w: World) => void, string][] = [
   ["a function pinning no search_path", (w) => w.definers.push({ fn: "public.d()", search_path: null }), "PA-SEARCH-PATH:form"],
   ["a function with pg_catalog not first", (w) => w.definers.push({ fn: "public.e()", search_path: "public, pg_catalog, pg_temp" }), "PA-SEARCH-PATH:form"],
   // MESITA-5959: a merge that touched the app and whose production build failed.
-  ["an app commit whose production build failed", (w) => (w.vercel["mesita-web-admin"].deploys[1].state = "ERROR"), "PA-VERCEL-DRIFT:mesita-web-admin"],
-  ["an app commit Vercel never built", (w) => w.vercel["mesita-web-landing"].deploys.splice(1, 1), "PA-VERCEL-DRIFT:mesita-web-landing"],
-  ["an app commit the ignore step wrongly cancelled", (w) => (w.vercel["mesita-web-service"].deploys[1].state = "CANCELED"), "PA-VERCEL-DRIFT:mesita-web-service"],
+  ["an app commit whose production build failed", (w) => (w.vercel["mesita-web-admin"].statuses[sha40("0a")] = ["failure", "Deployment has failed"]), "PA-VERCEL-DRIFT:mesita-web-admin"],
+  ["an app commit Vercel never built", (w) => (w.vercel["mesita-web-landing"].statuses[sha40("2a")] = undefined), "PA-VERCEL-DRIFT:mesita-web-landing"],
+  ["an app commit the ignore step wrongly cancelled", (w) => (w.vercel["mesita-web-service"].statuses[sha40("3a")] = IGNORED), "PA-VERCEL-DRIFT:mesita-web-service"],
 ];
 
 for (const [name, mutate, code] of CASES) {
@@ -549,100 +525,64 @@ Deno.test("a git failure is unknown too: a shallow clone cannot date a folder", 
   assertStringIncludes(r.rows[0].detail, "fetch-depth: 0");
 });
 
-// ── Vercel production deploys (MESITA-5959) ─────────────────────────────────
+// ── Vercel production deploys (MESITA-5959, MESITA-7668) ────────────────────
 
-Deno.test("vercel-deploys: one line per project, each naming its live deployment", async () => {
-  const r = await audit(ioFor(world()), {});
+Deno.test("vercel-deploys: one line per project, read from commit statuses with no token", async () => {
+  const io = ioFor(world());
+  const r = await audit(io, {});
   const lines = r.notes.filter((n) => n.startsWith("vercel-deploys:"));
   assertEquals(lines.length, Object.keys(VERCEL_PROJECTS).length, lines.join("\n"));
-  assertStringIncludes(lines[0], "mesita-web-admin: 0a0a0a0 is live, dpl_0own READY");
+  assertEquals(lines[0], "vercel-deploys: mesita-web-admin: 0a0a0a0 is live");
+  // A later merge the ignore step rightly cancelled is never read while the app's own commit is built.
+  assertEquals(io.calls.filter((c) => c.includes("/status?")).length, lines.length);
 });
 
-Deno.test("vercel-deploys: a later merge the ignore step rightly cancelled is not a finding", async () => {
-  // Every project's newest deployment is the CANCELED one of a merge that left the app alone.
+Deno.test("vercel-deploys: the finding names the commit and what Vercel said of it", async () => {
   const w = world();
-  for (const p of Object.values(w.vercel)) assertEquals(p.deploys[0].state, "CANCELED");
-  assertEquals(codes(await audit(ioFor(w), {})), []);
-});
-
-Deno.test("vercel-deploys: the finding names the commit and its deployment's state", async () => {
-  const w = world();
-  w.vercel["mesita-web-admin"].deploys[1].state = "ERROR";
-  w.vercel["mesita-web-landing"].deploys.splice(1, 1);
+  w.vercel["mesita-web-admin"].statuses[sha40("0a")] = ["failure", "Deployment has failed"];
+  w.vercel["mesita-web-landing"].statuses[sha40("2a")] = undefined;
+  w.vercel["mesita-web-service"].statuses[sha40("3a")] = ["pending", "Vercel is deploying your app"];
   const r = await audit(ioFor(w), {});
-  assertEquals(codes(r), ["PA-VERCEL-DRIFT:mesita-web-admin", "PA-VERCEL-DRIFT:mesita-web-landing"]);
+  assertEquals(codes(r), ["PA-VERCEL-DRIFT:mesita-web-admin", "PA-VERCEL-DRIFT:mesita-web-landing", "PA-VERCEL-DRIFT:mesita-web-service"]);
   assertStringIncludes(r.rows[0].detail, "0a0a0a0, the newest main commit its ignore step builds (apps/web-admin, packages/place-profile, assets/i18n, assets/brand)");
-  assertStringIncludes(r.rows[0].detail, "its production deployment dpl_0own is ERROR");
-  assertStringIncludes(r.rows[1].detail, "Vercel has no production deployment for it");
-  assertEquals(r.failed, 2);
+  assertStringIncludes(r.rows[0].detail, 'its Vercel status is failed ("Deployment has failed")');
+  assertStringIncludes(r.rows[1].detail, "Vercel wrote no status on it");
+  assertStringIncludes(r.rows[2].detail, "its Vercel status is pending");
+  assertEquals(r.failed, 3);
 });
 
-Deno.test("vercel-deploys: a READY redeploy at a later main commit makes the app commit live", async () => {
+Deno.test("vercel-deploys: a build at a later main commit makes the app commit live; an ignored one does not", async () => {
   const w = world();
   const p = w.vercel["mesita-web-landing"];
-  p.deploys[1].state = "ERROR";
-  p.deploys.push(deploy("dpl_redeploy", p.later[0], "READY", "2026-10-18T21:00:00Z"));
+  p.statuses[p.sha] = ["error", "Deployment has failed"];
+  assertEquals(codes(await audit(ioFor(w), {})), ["PA-VERCEL-DRIFT:mesita-web-landing"]);
+  p.statuses[p.later[0]] = BUILT;
   const r = await audit(ioFor(w), {});
   assertEquals(codes(r), []);
-  assertStringIncludes(r.notes.join("\n"), "mesita-web-landing: 2a2a2a2 is live, dpl_redeploy READY (built at the later 2b2b2b2)");
-});
-
-Deno.test("vercel-deploys: a READY deployment of an older commit does not count", async () => {
-  const w = world();
-  const p = w.vercel["mesita-web-business"];
-  p.deploys[1].state = "BUILDING";
-  p.deploys.push(deploy("dpl_old", sha40("9z"), "READY", "2026-10-10T00:00:00Z"));
-  const r = await audit(ioFor(w), {});
-  assertEquals(codes(r), ["PA-VERCEL-DRIFT:mesita-web-business"]);
-  assertStringIncludes(r.rows[0].detail, "dpl_1own is BUILDING");
+  assertStringIncludes(r.notes.join("\n"), "mesita-web-landing: 2a2a2a2 is live (built at the later 2b2b2b2)");
 });
 
 Deno.test("vercel-deploys: an app merge under an hour old is a note, not a finding", async () => {
   const w = world();
   w.vercel["mesita-web-admin"].time = "2026-10-19T14:30:00Z";
-  w.vercel["mesita-web-admin"].deploys[1].state = "BUILDING";
+  w.vercel["mesita-web-admin"].statuses[sha40("0a")] = ["pending", "Vercel is deploying your app"];
   const r = await audit(ioFor(w), {});
   assertEquals(codes(r), []);
   assertStringIncludes(r.notes.join("\n"), "mesita-web-admin: 0a0a0a0 merged under an hour ago");
 });
 
-Deno.test("vercel-deploys: no VERCEL_TOKEN is a named SKIPPED line, neither a pass nor a failure (MESITA-6821)", async () => {
-  let fetched = 0;
-  const fetchFn = () => {
-    fetched++;
-    return Promise.resolve(new Response("{}"));
-  };
-  assertEquals(vercelReader(undefined, fetchFn), null);
-  assertEquals(vercelReader("", fetchFn), null);
-  assertEquals(fetched, 0);
+Deno.test("vercel-deploys: GitHub refusing the status, or an unreadable answer, is unknown, not pass", async () => {
   const w = world();
-  const r = await audit({ ...ioFor(w), vercel: null }, {});
-  assertEquals(codes(r), []);
-  assertEquals(r.failed, 0);
-  assertEquals(r.checks.find((c) => c.check === "vercel-deploys")?.skipped, VERCEL_SKIPPED);
-  const out = render(r, NOW);
-  assertStringIncludes(out, "**PASS**");
-  assertStringIncludes(out, "vercel-deploys SKIPPED");
-  assertStringIncludes(out, "vercel-deploys: SKIPPED (no VERCEL_TOKEN, Pato 2026-12-11, MESITA-5820)");
-  // An accepted Vercel finding is not called stale while the check is skipped.
-  const kept = await audit({ ...ioFor(w), vercel: null }, { "PA-VERCEL-DRIFT:mesita-web-admin": { reason: "r", until: "2099-01-01" } });
-  assertEquals(codes(kept), []);
-});
-
-Deno.test("vercel-deploys: Vercel answering an error is could-not-run, with its status and message", async () => {
-  const read = vercelReader("t", (_url, init) => {
-    assertEquals((init?.headers as Record<string, string>).Authorization, "Bearer t");
-    return Promise.resolve(new Response(JSON.stringify({ error: { code: "forbidden", message: "Not authorized" } }), { status: 403 }));
-  })!;
-  const got = await read("v7/deployments?projectId=mesita-web-admin");
-  assertEquals(got, { ok: false, status: 403, message: "Not authorized" });
-  const w = world();
-  w.failVercel = got;
+  const path = `repos/Canzeco/mesita-monorepo/commits/${sha40("0a")}/status?per_page=100`;
+  w.failGithub[path] = { ok: false, status: 403, message: "Resource not accessible by integration" };
   const r = await audit(ioFor(w), {});
   assertEquals(codes(r), ["PA-UNKNOWN:vercel-deploys"]);
   assertStringIncludes(r.rows[0].detail, "HTTP 403");
-  const answer = await vercelReader("t", () => Promise.resolve(new Response(JSON.stringify({ deployments: [] }))))!("x");
-  assertEquals(answer, { ok: true, data: { deployments: [] } });
+  assertStringIncludes(r.rows[0].detail, "statuses: read");
+  w.failGithub[path] = ok({ message: "moved" });
+  assertEquals(codes(await audit(ioFor(w), {})), ["PA-UNKNOWN:vercel-deploys"]);
+  // Another app's context on the commit is not this project's.
+  assertEquals([...parseVercelStatuses({ statuses: [{ context: "ci/other", state: "success", description: "" }] })], []);
 });
 
 Deno.test("vercel-deploys: every app's ignore step parses; any other command is unknown", () => {
@@ -658,12 +598,6 @@ Deno.test("vercel-deploys: every app's ignore step parses; any other command is 
     }
     assert(threw, `an unreadable ignore step must not pass: ${ignoreCommand}`);
   }
-});
-
-Deno.test("vercel-deploys: an unreadable answer is unknown, not pass", async () => {
-  const w = world();
-  w.failVercel = ok({ error: "moved" });
-  assertEquals(codes(await audit(ioFor(w), {})), ["PA-UNKNOWN:vercel-deploys"]);
 });
 
 // ── Bundles ─────────────────────────────────────────────────────────────────
@@ -755,19 +689,18 @@ Deno.test("the workflow runs weekly and on dispatch, on main only, with its perm
   };
   assertEquals(doc.on.schedule, [{ cron: "37 15 * * 1" }]);
   assert("workflow_dispatch" in doc.on);
-  assertEquals(doc.permissions, { contents: "read", actions: "read", checks: "read", "pull-requests": "read" });
+  assertEquals(doc.permissions, { contents: "read", actions: "read", checks: "read", "pull-requests": "read", statuses: "read" });
   const [job] = Object.values(doc.jobs);
   assertEquals(job.if, "github.ref == 'refs/heads/main'");
   const audit = job.steps.find((s) => s.run?.includes("deno task pipeline-audit"));
   assert(audit, "no step runs deno task pipeline-audit");
   assertStringIncludes(audit.run!, "set -o pipefail");
-  assertEquals(Object.keys(audit.env ?? {}).sort(), ["GH_TOKEN", "LINEAR_API_KEY", "SUPABASE_ACCESS_TOKEN", "VERCEL_TOKEN"]);
-  assertEquals(audit.env?.VERCEL_TOKEN, "${{ secrets.VERCEL_TOKEN }}");
+  assertEquals(Object.keys(audit.env ?? {}).sort(), ["GH_TOKEN", "LINEAR_API_KEY", "SUPABASE_ACCESS_TOKEN"]);
   // The repo is public: the CI run keeps the live business numbers out of its log (MESITA-5982).
   assertStringIncludes(audit.run!, "deno task pipeline-audit --public");
   const tasks = JSON.parse(await Deno.readTextFile(join(repoRoot, "deno.json"))).tasks;
   assertStringIncludes(tasks["pipeline-audit"], "scripts/pipeline-audit.ts");
-  assertStringIncludes(tasks["pipeline-audit"], "--allow-env=VERCEL_TOKEN,LINEAR_API_KEY --allow-net=api.vercel.com,api.linear.app");
+  assertStringIncludes(tasks["pipeline-audit"], "--allow-env=LINEAR_API_KEY --allow-net=api.linear.app");
   assertStringIncludes(tasks["test:rules"], "scripts/pipeline-audit.test.ts");
 });
 

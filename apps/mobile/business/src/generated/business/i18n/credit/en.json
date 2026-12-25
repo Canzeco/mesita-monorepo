@@ -96,7 +96,8 @@
       "sub": "How much Mesita can pay you ahead.",
       "left": "{{amount}} free for a new Mesita Capital purchase",
       "over": "{{amount}} over your Mesita Capital",
-      "held": "In use: {{held}} of {{limit}}. It frees up as guests spend the credit."
+      "held": "In use: {{held}} of {{limit}}. It frees up as guests spend the credit.",
+      "heldPartial": "In use: {{held}} of {{limit}}, plus what a Mesita Capital purchase paid to a former owner can still sell. That amount is theirs, so it isn't shown."
     },
     "requestAbout": "The most Mesita can pay you ahead and have open here at once. It can grow later, never go down.",
     "raiseAbout": "Pick the new total. Today your Mesita Capital is {{from}}, and it stays while Mesita reviews this.",

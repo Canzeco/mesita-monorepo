@@ -15,7 +15,24 @@ import { cn } from "@/lib/utils";
 // the Special gate off there is no such card.
 export function SpecialBar({ placeId, special, t }: { placeId: string; special: SpecialPayments; t: TFunction }) {
   const cap = special.capacity;
-  if (!cap || !special.lines.some((l) => l.state === "live")) return null;
+  const partial = special.capacity_partial;
+  if (!special.lines.some((l) => l.state === "live")) return null;
+  // MESITA-7792: while a purchase paid to a former owner is open the server
+  // sends no whole figure, so there is no "free" amount and no bar to draw.
+  if (!cap) {
+    if (!partial) return null;
+    return (
+      <Card className="flex flex-col gap-3 p-4 sm:p-6" data-special-bar="partial">
+        <div className="min-w-0">
+          <h2 className={CARD_TITLE_CLASS}>{t("credit.special.bar.title")}</h2>
+          <p className="text-muted-foreground mt-0.5 text-ds-subhead">{t("credit.special.bar.sub")}</p>
+        </div>
+        <p className="text-muted-foreground text-ds-subhead tabular-nums">
+          {t("credit.special.bar.heldPartial", { held: money(partial.used_cents, partial.currency), limit: money(partial.limit_cents, partial.currency) })}
+        </p>
+      </Card>
+    );
+  }
   const room = headline(cap.limit_cents, cap.used_cents);
   const used = cap.limit_cents > 0 ? Math.min(100, (cap.used_cents / cap.limit_cents) * 100) : 100;
   return (

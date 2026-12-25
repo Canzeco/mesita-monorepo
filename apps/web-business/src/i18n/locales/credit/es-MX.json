@@ -96,7 +96,8 @@
       "sub": "Cuánto puede pagarte Mesita por adelantado.",
       "left": "{{amount}} libres para una nueva compra de Mesita Capital",
       "over": "{{amount}} por encima de tu Mesita Capital",
-      "held": "En uso: {{held}} de {{limit}}. Se libera cuando los comensales gastan el crédito."
+      "held": "En uso: {{held}} de {{limit}}. Se libera cuando los comensales gastan el crédito.",
+      "heldPartial": "En uso: {{held}} de {{limit}}, más lo que aún puede vender una compra de Mesita Capital pagada a un dueño anterior. Ese monto es suyo, así que no se muestra."
     },
     "requestAbout": "Lo máximo que Mesita puede pagarte por adelantado y tener abierto aquí a la vez. Puede crecer después, nunca bajar.",
     "raiseAbout": "Elige el nuevo total. Hoy tu Mesita Capital es de {{from}}, y se mantiene mientras Mesita revisa esto.",
