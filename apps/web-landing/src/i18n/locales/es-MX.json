@@ -271,66 +271,80 @@
       "investors": {
         "header": "Mesita para Inversionistas",
         "headerLine": "Cómo funciona Mesita y cómo gana.",
-        "earns": "Cómo gana Mesita",
-        "thesis": {
-          "eyebrow": "Nuestra tesis",
-          "line": "Mesita es la app marketplace global de descubrimiento y preventas para visitar restaurantes y cafés.",
-          "say": "Para comensales: descubre más y paga menos. Para lugares: que te descubran, que te paguen por adelantado y consigue capital.",
-          "read": "Lee la tesis"
+        "hero": {
+          "eyebrow": "Para inversionistas",
+          "title": "Mesita es el marketplace global de descubrimiento y preventas para visitar restaurantes y cafés.",
+          "contact": "Contáctanos",
+          "thesis": "Lee la tesis",
+          "photo": "Un restaurante lleno de noche, con todas las mesas ocupadas y comensales comiendo y platicando bajo luces cálidas"
         },
-        "why": {
-          "p1": "Los costos de un restaurante son casi todos fijos, servir a un comensal más cuesta poco y una mesa no se puede guardar. Por eso una mesa vacía es valor perdido.",
-          "p2": "Una mesa se queda vacía por una de dos razones: la gente no conoce el lugar, o lo conoce y no va a pagar el precio del menú. Mesita responde a la primera con descubrimiento y a la segunda con preventas, en una sola app.",
+        "thesis": {
+          "eyebrow": "Tesis",
+          "line": "Mesita es la app marketplace global de descubrimiento y preventas para visitar restaurantes y cafés.",
+          "title": "Las mesas vacías se convierten en efectivo y clientes.",
+          "p1": "Los restaurantes tienen costos fijos altos y costos marginales bajos. Un restaurante paga renta, sueldos y equipo con la mesa llena o vacía, y un comensal más solo cuesta los ingredientes, más el gas y la luz.",
+          "p2": "Así que en una mesa vacía el restaurante pierde una venta que podía permitirse hacer, y el comensal pierde una visita a un precio que habría pagado. Mesita llena esa mesa con descubrimiento y preventas.",
+          "readFull": "Lee la tesis completa",
           "photo": "El salón de un restaurante entre la comida y la cena, con todas las mesas puestas y vacías"
         },
-        "does": {
-          "eyebrow": "Qué hace Mesita",
-          "title": "Tres productos en una app para comensales.",
-          "discovery": "Restaurantes, cafés y bares en un mapa, en la app y en mesita.ai. Llegando a Monterrey.",
-          "prepaid": "Un comensal paga por adelantado en un lugar y recibe {{small}} o {{big}} más para gastar ahí. El crédito solo sirve en ese lugar y nunca vence.",
-          "agent": "Un agente de IA llama al lugar y reserva la mesa. El comensal no llama."
+        "loyalty": "Loyalty Cards",
+        "places": {
+          "eyebrow": "Para restaurantes",
+          "title": "Que te descubran y que te paguen por adelantado.",
+          "discovery": "Cada restaurante aparece antes de registrarse. El dueño reclama el perfil gratis.",
+          "loyalty": "Gratis, y sus comensales no necesitan una app. El restaurante define los sellos y la recompensa.",
+          "prepaid": "El restaurante es quien vende. El dinero llega a su propia cuenta antes de la visita.",
+          "capital": "Mesita compra comida y bebidas al mayoreo y paga por adelantado. Liquidez que llega con clientes."
         },
-        "steps": {
-          "eyebrow": "Cómo funciona un prepago",
-          "title": "Cuatro pasos, ya en operación.",
-          "step": "Paso {{n}}",
-          "s1": {
-            "name": "El lugar vende vouchers",
-            "say": "Acepta los términos, conecta su propia cuenta de Stripe y recibe un límite de lo que puede deberles a los comensales. Dos vouchers: {{smallPrice}} con {{smallBonus}} más, {{bigPrice}} con {{bigBonus}} más."
+        "guests": {
+          "eyebrow": "Para comensales",
+          "title": "Descubre más y paga menos.",
+          "discovery": "Miles de restaurantes, cafés y bares, cada uno con un perfil escrito y actualizado por agentes de IA.",
+          "loyalty": "Una tarjeta gratis por lugar, en Apple Wallet o Google Wallet. Las visitas y las historias de Instagram verificadas dan sellos.",
+          "prepaid": "Paga antes de la visita y recibe crédito más un bono: {{small}} o {{big}} en un voucher, {{bidSmall}} o {{bidBig}} en una puja.",
+          "agent": "Un agente de IA llama al restaurante y reserva la mesa."
+        },
+        "mission": {
+          "eyebrow": "Misión",
+          "title": "Nuestra misión en 3 capítulos.",
+          "line": "Cada capítulo paga el siguiente. El descubrimiento trae a los restaurantes y a sus comensales. Las preventas convierten a esos comensales en efectivo para el restaurante. El capital escala lo que funciona.",
+          "chapter": "Capítulo {{n}}",
+          "c1": {
+            "name": "Descubrimiento",
+            "say": "Mesita publica cada restaurante y le da una tarjeta de lealtad gratis. El restaurante se la entrega a sus propios clientes frecuentes, así que los comensales llegan a Mesita sin anuncios."
           },
-          "s2": {
-            "name": "Un comensal paga por adelantado",
-            "say": "Con tarjeta, en la app. Lo que pagó es crédito al instante. El bono se suma tres horas después."
+          "c2": {
+            "name": "Preventas",
+            "say": "Esos comensales le pagan al restaurante antes de visitarlo, con vouchers y pujas. El restaurante recibe efectivo antes, y Mesita gana una comisión por cada venta."
           },
-          "s3": {
-            "name": "El lugar cobra",
-            "say": "El pago llega a la cuenta de Stripe del propio lugar. El lugar le debe al comensal el crédito, en comida."
-          },
-          "s4": {
-            "name": "El comensal come",
-            "say": "En la mesa, el personal escanea el QR del comensal y el crédito paga la cuenta. Lo que se gasta libera el mismo monto del límite del lugar."
+          "c3": {
+            "name": "Capital",
+            "say": "Mesita le compra comida y bebidas al restaurante por adelantado, a precio de mayoreo, y las revende a los comensales. El restaurante recibe efectivo hoy, y Mesita gana la diferencia."
           }
         },
-        "resale": {
-          "figure": "2 por 1",
-          "name": "Mesita Capital",
-          "badge": "Aún no construido",
-          "say": "Mesita le paga hoy a un lugar comida y bebidas a la mitad del precio de menú, que sirve después. Los comensales las compran en la app por menos del precio de menú; el lugar es quien vende y Mesita recibe la mayor parte del precio. Cada lugar tiene un límite, y lo que se sirve lo vuelve a abrir. Planeado como la principal línea de ingresos de Mesita; todavía no se ha financiado ninguna."
-        },
-        "sale": {
-          "name": "Cada venta",
-          "say": "{{fee}} del monto que paga el comensal por un voucher, una puja aceptada o una cuenta pagada con tarjeta. Nada sobre el bono. Aún no se cobra."
-        },
-        "add": {
-          "name": "Agregar un lugar",
-          "say": "Un solo pago de quien agrega un lugar que aún no está en Mesita. Desde entonces el lugar aparece para todos los comensales."
-        },
-        "premier": {
-          "name": "Premier",
-          "say": "Un solo pago por un año entre los lugares destacados de Mesita. No se renueva."
+        "revenue": {
+          "eyebrow": "Ingresos",
+          "title": "Cuatro fuentes de ingresos.",
+          "spread": {
+            "figure": "El diferencial",
+            "name": "Mesita Capital",
+            "say": "La diferencia entre lo que Mesita le paga a un restaurante y lo que los comensales pagan por el crédito."
+          },
+          "sale": {
+            "name": "Cada venta prepagada",
+            "say": "Una comisión sobre cada voucher y cada puja."
+          },
+          "add": {
+            "name": "Agregar un lugar",
+            "say": "Un comensal agrega un lugar que Mesita aún no tiene. Un solo pago."
+          },
+          "premier": {
+            "name": "Premier",
+            "say": "Un restaurante compra un año de Premier. Un solo pago, sin renovación."
+          }
         },
         "raise": {
-          "eyebrow": "Para inversionistas",
+          "eyebrow": "Contacto",
           "title": "Pronto levantaremos nuestra ronda seed.",
           "line": "Mesita es un producto de Canzeco Inc, una C-Corp de Delaware en etapa pre-seed. Deja tus datos y te escribimos cuando abra la ronda.",
           "name": "Nombre",
@@ -341,7 +355,8 @@
           "sending": "Enviando…",
           "needName": "Escribe tu nombre.",
           "sent": "Gracias, lo recibimos.",
-          "sentLine": "Te responderemos a {{email}}."
+          "sentLine": "Te responderemos a {{email}}.",
+          "formTitle": "Escríbenos"
         },
         "essay": {
           "title": "La tesis de Mesita",

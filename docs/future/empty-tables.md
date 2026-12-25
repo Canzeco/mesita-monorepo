@@ -69,4 +69,4 @@ So the aim is not reached by limiting what a guest's credit can do. No plan here
 
 There is nothing to measure until places sell credit and guests spend it. The words Mesita uses for places change to the aim only when the numbers support it, and that is Pato's call.
 
-Until then, the line is written as an aim and is called one. Neither the Investors pages nor `thesis/thesis.md` opens with it since Thesis 3.0 (MESITA-7790): both say Mesita exists to turn empty tables into cash and customers, and that it is not proven yet ([For Investors](../guest-web/investors.md)).
+Until then, the line is written as an aim and is called one. `thesis/thesis.md` and `/investors/thesis` do not open with it since Thesis 3.0 (MESITA-7790): they say Mesita exists to turn empty tables into cash and customers, and that it is not proven yet. `/investors` heads its thesis section "Empty tables become cash and customers." since MESITA-7794, Pato's pick for a page that sells ([For Investors](../guest-web/investors.md)).

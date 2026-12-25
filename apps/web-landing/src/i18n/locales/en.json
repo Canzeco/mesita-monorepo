@@ -271,77 +271,92 @@
       "investors": {
         "header": "Mesita for Investors",
         "headerLine": "How Mesita works and earns.",
-        "earns": "How Mesita earns",
-        "thesis": {
-          "eyebrow": "Our thesis",
-          "line": "Mesita is the global discovery and presales marketplace app for visiting restaurants and cafés.",
-          "say": "For guests: discover more and pay less. For places: get discovered, get prepaid, and get capital.",
-          "read": "Read the thesis"
+        "hero": {
+          "eyebrow": "For investors",
+          "title": "Mesita is the global discovery and presales marketplace for visiting restaurants and cafés.",
+          "contact": "Get in Touch",
+          "thesis": "Read the Thesis",
+          "photo": "A full restaurant at night, every table taken, guests eating and talking under warm lights"
         },
-        "why": {
-          "p1": "A restaurant's costs are mostly fixed, serving one more guest costs little, and a table cannot be stored. So an empty table is lost value.",
-          "p2": "A table stays empty for one of two reasons: people do not know the place, or they know it and will not pay the menu price. Mesita answers the first with discovery and the second with presales, in one app.",
+        "thesis": {
+          "eyebrow": "Thesis",
+          "line": "Mesita is the global discovery and presales marketplace app for visiting restaurants and cafés.",
+          "title": "Empty tables become cash and customers.",
+          "p1": "Restaurants have high fixed costs and low marginal costs. A restaurant pays rent, wages and equipment whether a table is full or empty, and one more guest costs only the ingredients, plus gas and electricity.",
+          "p2": "So at an empty table the restaurant loses a sale it could afford to make, and the guest loses a visit at a price they would have paid. Mesita fills that table with discovery and presales.",
+          "readFull": "Read the Full Thesis",
           "photo": "A restaurant dining room between lunch and dinner, every table set and empty"
         },
-        "does": {
-          "eyebrow": "What Mesita does",
-          "title": "Three products in one guest app.",
-          "discovery": "Restaurants, cafés and bars on one map, on the phone app and on mesita.ai. Launching in Monterrey.",
-          "prepaid": "A guest pays a place ahead and gets {{small}} or {{big}} more to spend there. The credit works at that place only and never expires.",
-          "agent": "An AI agent phones the place and books the table. The guest does not call."
+        "loyalty": "Loyalty Cards",
+        "places": {
+          "eyebrow": "For restaurants",
+          "title": "Get discovered and get prepaid.",
+          "discovery": "Every restaurant is listed before it signs up. The owner claims the profile for free.",
+          "loyalty": "Free, with no app for its guests. The restaurant sets the stamps and the reward.",
+          "prepaid": "The restaurant is the seller. The money reaches its own account before the visit.",
+          "capital": "Mesita buys food and drinks wholesale and pays ahead. Liquidity that comes with customers."
         },
-        "steps": {
-          "eyebrow": "How a prepayment works",
-          "title": "Four steps, live today.",
-          "step": "Step {{n}}",
-          "s1": {
-            "name": "The place sells vouchers",
-            "say": "It accepts the terms, connects its own Stripe account and gets a limit on what it may owe guests. Two vouchers: {{smallPrice}} with {{smallBonus}} more, {{bigPrice}} with {{bigBonus}} more."
+        "guests": {
+          "eyebrow": "For consumers",
+          "title": "Discover more and pay less.",
+          "discovery": "Thousands of restaurants, cafés and bars, each with a profile written and kept up to date by AI agents.",
+          "loyalty": "A free card for each place, in Apple Wallet or Google Wallet. Visits and verified Instagram stories earn stamps.",
+          "prepaid": "Pay before the visit and get credit plus a bonus: {{small}} or {{big}} on a voucher, {{bidSmall}} or {{bidBig}} on a bid.",
+          "agent": "An AI agent phones the restaurant and books the table."
+        },
+        "mission": {
+          "eyebrow": "Mission",
+          "title": "Our mission in 3 chapters.",
+          "line": "Each chapter pays for the next. Discovery brings restaurants and their guests. Presales turn those guests into cash for the restaurant. Capital scales what works.",
+          "chapter": "Chapter {{n}}",
+          "c1": {
+            "name": "Discovery",
+            "say": "Mesita lists every restaurant and gives it a free loyalty card. The restaurant hands the card to its own regulars, so guests join Mesita without ads."
           },
-          "s2": {
-            "name": "A guest pays ahead",
-            "say": "By card, in the app. The amount paid is credit at once. The bonus is added three hours later."
+          "c2": {
+            "name": "Presales",
+            "say": "Those guests pay the restaurant before they visit, with vouchers and bids. The restaurant gets cash early, and Mesita earns a fee on each sale."
           },
-          "s3": {
-            "name": "The place is paid",
-            "say": "The payment goes to the place's own Stripe account. The place owes the guest the credit, in food."
-          },
-          "s4": {
-            "name": "The guest eats",
-            "say": "At the table, staff scan the guest's QR and the credit pays the bill. What is spent frees the same amount of the place's limit."
+          "c3": {
+            "name": "Capital",
+            "say": "Mesita buys food and drinks from the restaurant ahead of time, at a wholesale price, and resells them to guests. The restaurant gets cash today, and Mesita earns the difference."
           }
         },
-        "resale": {
-          "figure": "2 for 1",
-          "name": "Mesita Capital",
-          "badge": "Not built yet",
-          "say": "Mesita pays a place today for food and drinks at half the menu price, served later. Guests buy them in the app below menu price; the place is the seller and Mesita receives most of the price. Each place has a limit, and what is served opens it again. Planned as Mesita's main line of revenue; none funded yet."
-        },
-        "sale": {
-          "name": "Every sale",
-          "say": "{{fee}} of the amount a guest pays for a voucher, an accepted bid or a bill paid by card. Nothing on the bonus. Not charged yet."
-        },
-        "add": {
-          "name": "Add a place",
-          "say": "One payment from whoever adds a place that is not on Mesita yet. From then on the place is listed for every guest."
-        },
-        "premier": {
-          "name": "Premier",
-          "say": "One payment for one year among Mesita's featured places. It does not renew."
+        "revenue": {
+          "eyebrow": "Revenue",
+          "title": "Four revenue streams.",
+          "spread": {
+            "figure": "The Spread",
+            "name": "Mesita Capital",
+            "say": "The difference between what Mesita pays a restaurant and what guests pay for the credit."
+          },
+          "sale": {
+            "name": "Every Prepaid Sale",
+            "say": "A fee on each voucher and each bid."
+          },
+          "add": {
+            "name": "Add a Place",
+            "say": "A guest adds a place that Mesita does not list yet. One payment."
+          },
+          "premier": {
+            "name": "Premier",
+            "say": "A restaurant buys one year of Premier. One payment, no renewal."
+          }
         },
         "raise": {
-          "eyebrow": "For investors",
+          "eyebrow": "Contact",
           "title": "We will soon raise our seed round.",
           "line": "Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. Leave your details and we will write to you when the round opens.",
           "name": "Name",
           "email": "Email",
           "firm": "Fund (optional)",
           "notes": "Notes",
-          "send": "Get in touch",
+          "send": "Get in Touch",
           "sending": "Sending…",
           "needName": "Write your name.",
           "sent": "Thanks, we got it.",
-          "sentLine": "We'll answer at {{email}}."
+          "sentLine": "We'll answer at {{email}}.",
+          "formTitle": "Write to us"
         },
         "essay": {
           "title": "The Mesita thesis",

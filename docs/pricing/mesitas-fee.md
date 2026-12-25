@@ -62,9 +62,8 @@ Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_co
 
 ## When the switch turns on
 
-While `collect_fee` is off, Business says what is true today and promises nothing about later (MESITA-7359, MESITA-7613): never "no fee" for good, never the 5%. For Investors prints the rate and says it is not charged yet. The PR that turns `collect_fee` on changes these lines in the same PR:
+While `collect_fee` is off, Business says what is true today and promises nothing about later (MESITA-7359, MESITA-7613): never "no fee" for good, never the 5%. For Investors prints the rate and, since MESITA-7794, no longer says it is not charged yet ([For Investors](../guest-web/investors.md)). The PR that turns `collect_fee` on changes these lines in the same PR:
 
-- `apps/web-landing/src/i18n/locales/en.json` and `es-MX.json`, under `guest.apps.investors`: `sale.say`, "Not charged yet" / "aún no se cobra". The thesis page no longer prints the fee (MESITA-7790).
 - `apps/web-business/src/i18n/locales/ledger/en.json` and `es-MX.json`: `explainFreeTitle`, `explainFree` and `whyFree`, the fee breakdown's "Today bills and vouchers carry no Mesita fee." / "Hoy las cuentas y los vouchers no pagan comisión de Mesita."
 
 ## Refunds and disputes
