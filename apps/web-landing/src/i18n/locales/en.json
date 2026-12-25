@@ -274,13 +274,13 @@
         "earns": "How Mesita earns",
         "thesis": {
           "eyebrow": "Our thesis",
-          "line": "Empty tables become liquidity and customers.",
-          "say": "A guest pays a restaurant before the visit and gets credit worth more than the payment, to spend at that restaurant. The restaurant is paid before it serves the meal.",
+          "line": "Mesita is the global discovery and presales marketplace app for visiting restaurants and cafés.",
+          "say": "For guests: discover more and pay less. For places: get discovered, get prepaid, and get capital.",
           "read": "Read the thesis"
         },
         "why": {
-          "p1": "Rent and wages are fixed: they are paid whether a table is full or empty. Serving one more meal at an empty table adds only its ingredients, a fraction of the menu price.",
-          "p2": "So a restaurant can give a guest more food for paying ahead and still earn on a table that would have earned nothing. The guest pays less per meal. The restaurant is paid today and gets a customer.",
+          "p1": "A restaurant's costs are mostly fixed, serving one more guest costs little, and a table cannot be stored. So an empty table is lost value.",
+          "p2": "A table stays empty for one of two reasons: people do not know the place, or they know it and will not pay the menu price. Mesita answers the first with discovery and the second with presales, in one app.",
           "photo": "A restaurant dining room between lunch and dinner, every table set and empty"
         },
         "does": {
@@ -346,162 +346,85 @@
         "essay": {
           "title": "The Mesita thesis",
           "back": "For Investors",
-          "read": "Read the full thesis",
-          "hook": "A restaurant pays for its room whether or not anyone sits in it. Mesita lets it sell its empty hours ahead, in private, to guests who pay before they come.",
-          "s": {
-            "costs": {
-              "title": "A restaurant's costs do not move with its guests",
-              "p1": "Most of what a restaurant spends, it spends before the first guest sits down. The rent is due whether the room is full or empty. So are the wages of tonight's cooks and waiters and the gas that keeps the kitchen hot. These are fixed costs: they do not change with how many meals are served tonight.",
-              "p2": "What changes with one more guest is small: the food on the plate, and little else. The table is there, the cook is at the stove and the waiter is on the floor. Economists call this the marginal cost, the cost of serving one more. In a restaurant it is a fraction of the menu price.",
-              "p3": "A seat also cannot be stored. A table that sits empty at five on a Tuesday cannot be sold on Saturday night. It is gone, like a seat on a plane that has taken off. So an empty hour is pure loss, and almost any sale in that hour is a gain."
+          "hook": "For guests: discover more and pay less. For places: get discovered, get prepaid, and get capital.",
+          "rings": {
+            "why": {
+              "title": "Why",
+              "p1": {
+                "lead": "Restaurants are one of the largest industries in the world, and one of the most fragile.",
+                "text": "People spend about US$3.2 trillion a year eating and drinking out, and the industry employs well over a hundred million people. Almost all of it belongs to small independent owners, who keep about five cents of every dollar they sell."
+              },
+              "p2": {
+                "lead": "The reason is the empty table.",
+                "text": "A restaurant's costs are mostly fixed: rent and wages are paid whether the room is full or empty. Serving one more guest costs little, only the ingredients plus gas and electricity. And a table cannot be stored. The one that sat empty tonight is gone."
+              },
+              "p3": {
+                "lead": "A table stays empty for one of two reasons.",
+                "text": "The people who would fill it do not know the place, or they know it and will not pay the menu price. Nothing a restaurant has today solves either one. To be found, it depends on Google Maps, Facebook or Instagram, and none is built for deciding where to go out. To reach the people who want a lower price, it can only cut its prices for everybody, including the guests who were paying in full."
+              },
+              "close": "Mesita exists to turn empty tables into cash and customers for the restaurant."
             },
-            "price": {
-              "title": "One price for every hour",
-              "p1": "Yet a restaurant charges one price all week. Dinner costs the same at five on a Tuesday as at nine on a Saturday. The menu price has to pay for the rent and the staff across the whole week, so it sits far above the cost of the food. On Saturday night that price is right: every table is wanted. On Tuesday afternoon the same price keeps the room empty.",
-              "p2": "In that empty hour there are people who would come for less than the menu price and more than the cost of the food. Each of those meals would leave the guest and the restaurant better off. None of them happens, because the only price on offer is the Saturday price. Economists call this a deadweight loss: a trade that suits both sides and that the price keeps apart. Nobody else captures that value. It is never made."
+            "how": {
+              "title": "How",
+              "p1": {
+                "lead": "Two causes, two answers, one app.",
+                "text": "Discovery for the people who do not know the place. Presales for the people who will not pay the menu price."
+              },
+              "p2": {
+                "lead": "Discovery works on quality, quantity and interface.",
+                "text": "A profile that says more than any single source, thousands of places on one map, and a design made for choosing. AI agents write and maintain the profiles, so a new city needs no team to write its pages. That is what makes Mesita global. Discovery needs no discount: a new guest at the menu price is the best recovered table there is."
+              },
+              "p3": {
+                "lead": "A presale is a lower price only for the guest who pays ahead.",
+                "text": "The guest pays today and receives more credit than they paid. The bonus is paid in food and drinks, so it costs the place less than it is worth to the guest, and the money arrives before the guest does. The menu does not change."
+              },
+              "p4": {
+                "lead": "The danger is cannibalizing.",
+                "text": "Regulars buy presales too. When a guest who was going to pay in full pays less, the place has given away profit it already had. So Mesita's preference is the restaurant: each bonus is set to add to the restaurant's surplus first, and to give the guest as much as it takes to bring them, and no more. A place that loses stops selling, and then nobody gains."
+              },
+              "p5": {
+                "lead": "The menu price stays the top price.",
+                "text": "A place that fills up can raise its menu price and keep its margin. Hotels work this way: the listed rate is the highest price, and under it there are cheaper ways to buy the same room, Priceline for example."
+              },
+              "p6": {
+                "lead": "One app, because each half needs the other.",
+                "text": "A presale that only the place's own customers see reaches the wrong people. Discovery puts it in front of new ones. Together, the place gets a new customer and cash in the same sale."
+              },
+              "p7": {
+                "lead": "Then Mesita pays first.",
+                "text": "The last generation of marketplaces matched buyers and sellers and took a fee. A new generation buys the seller's unused capacity wholesale, pays ahead, and resells it at retail in its own consumer app. It fits a fragmented industry with high fixed costs and low marginal costs, which is restaurants. Discovery gathers the demand, presales prove that guests will pay ahead, and Mesita Capital is the model at full size."
+              }
             },
-            "lower": {
-              "title": "Why a restaurant cannot just lower the price",
-              "p1": "Airlines and hotels have the same costs and solved this long ago. They move the price with demand, seat by seat and night by night. Restaurants cannot copy them, for three reasons.",
-              "p2": "A restaurant's prices are public and its guests sit side by side, so a guest who paid in full beside one who paid half is an angry guest. A lower price, once printed, becomes the price: a restaurant that marks its menu down teaches its guests to wait for the markdown. And a public discount reaches everyone, including the guests who would have come anyway. Happy hours and coupons work this way. They are set weeks ahead, shown to all, and mostly give money to regulars instead of filling an empty seat.",
-              "p3": "So the restaurant holds its price and buys what it lacks somewhere else. It buys customers from ad networks and delivery apps. It buys cash from lenders. These are two separate purchases, both expensive, and neither helps the other."
-            },
-            "does": {
-              "title": "What Mesita does",
-              "p1": "Mesita gives a restaurant a way to sell its empty room for less without lowering its price. It works in three layers, and each needs the one before it.",
-              "p2": "The first is discovery. Guests use Mesita to find places worth going to, on the phone and on the web, and Memo, Mesita's agent, phones the place and books the table. Discovery comes first because without guests there is nobody to sell the room to.",
-              "p3": "The second is prepayment. A guest pays a place ahead of time and gets more to spend there than they paid. The extra is a bonus in food, not a cut on the menu. Only that guest and that place see it. The menu does not change, and the guest at the next table does not know.",
-              "p4": "The third is the visit. The guest comes in and pays the bill with the credit.",
-              "p5": "Prepayment has a second effect: the money arrives before the guest does. One sale brings the restaurant the two things it used to buy apart, the customer and the cash. The restaurant settles that money later in food, and food costs it far less than its menu price. It is a sale and not a loan. The restaurant owes meals, not money."
-            },
-            "guests": {
-              "title": "Why guests come",
-              "p1": "A discount only works if someone is there to take it. So Mesita does not start with the discount. It starts with the two things a guest needs on any night out: where to go, and a table.",
-              "p2": "Every restaurant, café and bar Mesita can find is in the app from the first day, on one map, with photos and reviews. The place does nothing for that. Mesita builds each profile from public sources, and the owner can claim it later. A guest can open Mesita in a city where no place sells credit yet and still use it.",
-              "p3": "Then the table. The guest gives a date, a time and a party size, and Mesita's agent phones the place and asks, as any caller would. It works with any place that answers its phone, so the place needs no software and no account.",
-              "p4": "Paying less comes third. A guest who already found and booked a place in the app is shown what paying ahead gets them there: {{vSmall}} or {{vBig}} more on a voucher, {{small}} or {{big}} on a bid. Each layer brings the guest back for the next one, and neither of the first two waits for a restaurant to sign anything.",
-              "p5": "This is the part of the thesis with the least proof. Whether guests open Mesita on a night they are not looking for a discount is not known yet."
-            },
-            "two": {
-              "title": "Liquidity and customers come from two different sales",
-              "p1": "The line at the top promises a restaurant two things. They do not come from the same sale, and the difference matters.",
-              "p2": "Liquidity comes from vouchers, sold in the app as Buy Credits. The place offers two, with a fixed bonus of {{vSmall}} or {{vBig}}, and the credit can be spent at any hour. A voucher suits a guest who already knows the place: a regular, who would have come anyway. That sale fills no empty table. What it does is bring the regular's money forward by weeks. The bonus is what the restaurant pays to have that money early, and it pays it in food.",
-              "p3": "Customers come from bids, in the app as Bid Credits. Here the guest makes the offer, to several places at once, and only a place with room accepts. This is the sale that fills the empty table, and the next section says why it is built as an auction.",
-              "p4": "A third sale is planned: Mesita Capital, where the buyer is Mesita. It has its own section below, because it is where Mesita plans to earn most."
-            },
-            "auction": {
-              "title": "Why it has to be an auction",
-              "p1": "A bonus set once and shown to every guest is a blunt tool. It is the same on Saturday night as on Tuesday afternoon. To aim the discount at the empty hour, someone has to know which hour is empty and what a given guest would pay.",
-              "p2": "Nobody holds both facts. Only the restaurant knows how empty it is right now. Only the guest knows what tonight's dinner is worth to them, and which other places they would be just as happy to go to. Mesita knows neither, and no price list written in advance can. An auction is the device for this case. It does not ask people what they know. It lets them show it by what they do.",
-              "p3": "So on Mesita the guest moves first. A guest prepays and sends that money, as one offer, to at least two places. The offer carries a bonus of {{small}} or {{big}}, far more than a voucher's, and the places have {{minutes}} minutes to answer. The first to accept wins the guest and the money. An empty place can say yes, because a deep bonus on an empty table is still a gain. A full place has no reason to, because the same sale would push out a guest paying in full.",
-              "p4": "Each rule does a job. The offer goes to at least two places because a guest who names one place was going there anyway, and the bonus would be a gift. It is prepaid because money makes it binding: a guest cannot name a second place only to press the first, since the second may accept. The first to accept wins because dinner is tonight, and nobody in a restaurant has time for rounds of offers. And the guest asks while the restaurant answers, so only the places that want the sale respond.",
-              "p5": "Mesita's first version let the bonus fall over an hour until a place took it, which finds the price as well as the place. The live version uses a fixed bonus. It is simpler for a guest to read and for a place to answer, and it leaves the size of the bonus to Mesita."
-            },
-            "sale": {
-              "title": "The same sale, in an empty hour and a full one",
-              "p1": "One bid shows why the restaurant, and not Mesita, has to decide. Suppose the food on a plate costs a place a third of its menu price; that share is an illustration, not Mesita's data. A guest sends a bid of {{bid}} with a bonus of {{small}}, so the place that accepts must serve {{food}} of food and drink at menu prices. That costs it about {{cost}} in food.",
-              "p2": "If the table would otherwise be empty, the place ends about {{gain}} ahead, less Mesita's fee and the card fee, in an hour that would have earned nothing. If the table would otherwise go to a guest paying {{food}} in full, accepting the bid gives up a margin of {{margin}} to earn {{gain}}. The same sale is a gain in an empty hour and a loss in a full one. Only the restaurant knows which hour it is, which is why it is asked and never told."
-            },
-            "resale": {
-              "title": "Mesita Capital: where Mesita plans to earn",
-              "p1": "Mesita Capital is not available yet. In it, Mesita pays a place today for food and drinks it will serve later, at two for one: for every peso Mesita pays, the place owes two pesos at menu prices. Guests buy them in the app below menu price. The place is the seller of each, and Mesita receives most of the price until what it paid for has been served.",
-              "p2": "A place has a limit, approved by Mesita. Inside it, the money reaches the place one of two ways: Mesita sends an amount at once, or the place takes it in parts when it needs it. Each peso is paid ahead of what it buys, and each one served opens the limit again. The amounts are small. This is not growth capital, and nobody writes a large cheque for a second location.",
-              "p3": "Three rules hold this together. The ratio never moves: it is always two for one, so a place always knows what a forward sale costs it in food and drinks. The limit starts small and grows only with the place's own sales on Mesita. And Mesita, not the place, chooses when they are offered to guests, and aims them at the hours when that place's tables stand empty.",
-              "p4": "The arithmetic is the one above. If food costs a place a third of its menu price, two pesos of food and drinks cost it about 67 centavos to serve, and it has received one peso. So the place comes out ahead in money, as long as they are served at tables that would have been empty. That condition is the whole risk.",
-              "p5": "What this needs is capital. Every forward sale is Mesita's own money, paid before any guest pays. Mesita has funded none yet.",
-              "p6": "One day the money could reach the owner on a card, issued by a licensed partner and not by Mesita. That is an idea, not a plan.",
-              "p7": "This is also why the fee on every other sale is a flat {{fee}}. A low fee keeps the network cheap to join. Mesita Capital is where Mesita would earn most, with its own money at work."
-            },
-            "others": {
-              "title": "Who has done part of this",
-              "p1": "A company in the United States already buys food and drink credit from restaurants at a deep discount and resells it to diners in its own app. It shows that restaurants will sell food ahead and that diners will buy it. What it sells is the credit; nothing in it aims the discount at the empty hour. Airlines and hotels are the precedent for the price: the empty seat sold in private for less.",
-              "p2": "Mesita is not a coupon site. A coupon is public, open to everyone and fixed in advance. Mesita's bonus is private and prepaid to the restaurant, a bid is accepted only by a place with room, and each place has a limit on how much food it can owe."
-            },
-            "earns": {
-              "title": "How Mesita earns",
-              "p1": "Mesita Capital is planned as the main line of revenue. Until it is available, Mesita has one fee and two prices. The fee is {{fee}} of what the guest pays on every sale: a voucher, a bill paid by card or an accepted bid. It is taken on the money and never on the bonus, and it is not charged yet. Beside it, anyone can pay once to add a place that is not on Mesita, and a place can pay once for a year of Premier, among Mesita's featured places."
-            },
-            "future": {
-              "title": "Where it goes",
-              "p1": "Restaurants are owned one by one, set their own prices and are still run by phone. Each could soon have an agent that answers by rule: take this bid, at this bonus, if the room is under half full. Guests could have agents too, which ask many places at once. Those agents need somewhere to meet, with money that binds and rules both sides trust, and the bid already is that. This is a direction, not a product."
-            }
-          },
-          "risks": {
-            "title": "How it could be wrong",
-            "lead": "Each of these would break part of the thesis. Some have a defence in the product today. Some do not.",
-            "regulars": {
-              "name": "The discount goes to regulars",
-              "say": "Vouchers can be spent at any hour, so they reach guests who would have come anyway. A restaurant that sees only that loses margin and leaves. Bids are the defence: at least two places are asked, and the restaurant chooses."
-            },
-            "menus": {
-              "name": "Menus rise to cover the bonus",
-              "say": "If prepaid sales become most of a restaurant's sales, its menu turns into a peak price, like a hotel's listed rate, and guests who do not prepay pay more."
-            },
-            "slow": {
-              "name": "Restaurants answer too slowly",
-              "say": "A bid lives {{minutes}} minutes, and one that waits on busy staff fails. Rules a place sets in advance, and later agents, are the answer. Neither is built."
-            },
-            "busy": {
-              "name": "A quiet-hour bonus is spent in a busy hour",
-              "say": "A guest can win a bonus on a Tuesday and spend it on a Saturday. That would defeat the purpose, and the product does not prevent it today."
-            },
-            "oversell": {
-              "name": "A place sells more than it can serve",
-              "say": "A restaurant short of cash may sell more food ahead than it can honour. The limit on what each place may owe its guests is the guard."
-            },
-            "closes": {
-              "name": "A place closes",
-              "say": "In Mesita Capital, Mesita's own money is at risk: if a place closes, what Mesita paid for is never served. Limits that start low and grow only with use are the defence, and they are untested."
-            },
-            "fixed": {
-              "name": "The fixed bonus is wrong",
-              "say": "With a fixed bonus Mesita sets the price instead of finding it, and may set it too high or too low."
-            },
-            "discovery": {
-              "name": "Discovery does not work",
-              "say": "Everything above needs guests on Mesita first. Without them there is nobody to sell the room to. Mesita is launching in one city, Monterrey."
-            }
-          },
-          "impact": {
-            "title": "Why it matters",
-            "lead": "A restaurant closes when it runs out of cash, and that can happen while its guests still like it: rent and wages come due in the weeks its tables are empty.",
-            "last": {
-              "name": "Restaurants that last",
-              "say": "Money that arrives before the meal pays the rent and the wages of a slow week. The restaurant owes meals for it, not money, so a slow month adds no interest and no fixed payment."
-            },
-            "waste": {
-              "name": "Less waste",
-              "say": "A kitchen open for an empty room has already paid for its staff, its energy and its fresh ingredients. A table sold in a quiet hour puts them to use."
-            },
-            "reach": {
-              "name": "Eating out for more people",
-              "say": "A meal bought ahead or by bid costs the guest less than the menu price, so a guest who would not pay the full price can still go."
-            },
-            "note": "These are what the model is built to do, not results. Mesita has not measured them yet."
-          },
-          "conduct": {
-            "title": "How Mesita behaves",
-            "lead": "Mesita stands between a restaurant and its guests. A company in that position can take more than it adds. Four rules keep Mesita from doing that, and each is how the product works today.",
-            "money": {
-              "name": "The money goes to the restaurant",
-              "say": "Every guest payment is charged on the restaurant's own Stripe account. The money lands with the restaurant, never with Mesita."
-            },
-            "fee": {
-              "name": "One fee, the same for everyone",
-              "say": "Mesita's fee is {{fee}} of a sale, the same at every restaurant and on every kind of sale, and nothing on the bonus. It is not charged yet."
-            },
-            "decides": {
-              "name": "The restaurant decides",
-              "say": "The restaurant is the seller. It accepts each bid by hand or turns it down, and Mesita does not set its menu prices."
-            },
-            "expire": {
-              "name": "Credit never expires",
-              "say": "Credit a guest buys never expires. Mesita earns nothing from credit a guest forgets."
+            "what": {
+              "title": "What",
+              "p1": {
+                "lead": "Mesita is an app where a guest decides where to go out: restaurants, cafés and bars.",
+                "text": "The guest can also pay for the visit ahead of time, for less than the menu price."
+              },
+              "p2": {
+                "lead": "For guests: discover more and pay less.",
+                "text": "Thousands of places on one map, each with a full profile. A voucher prepays one place, with a bonus of {{vSmall}} or {{vBig}}. A bid offers the same prepayment to several places at once, with a bonus of {{small}} or {{big}}, and the first place to accept takes it."
+              },
+              "p3": {
+                "lead": "For places: get discovered, get prepaid, and get capital.",
+                "text": "The place is on the map before it signs up, and the owner claims its profile for free. The place is the seller, and the money reaches its own account before the visit. Mesita Capital is liquidity that comes with customers: Mesita buys the place's food and drinks wholesale, ahead of time, and resells them to guests in its app."
+              },
+              "p4": {
+                "lead": "And more.",
+                "text": "Reservations, rewards, bills, gifts, a social feed, and so on. The thesis does not rest on them."
+              },
+              "p5": {
+                "lead": "Not delivery or takeaway.",
+                "text": "That market is crowded, and an order that goes out the door does not fill a table."
+              },
+              "p6": {
+                "lead": "Not proven yet.",
+                "text": "The bet holds if enough buyers are guests who would not have come otherwise, and that has not been measured. Mesita Capital is built and switched off."
+              }
             }
           },
           "fig": {
             "hoursTitle": "One price, three kinds of hours",
-            "bidsTitle": "Bid Credits sell the empty tables",
             "lostTitle": "What a fixed price loses",
             "filled": "Tables filled",
             "emptyKey": "Tables empty",
@@ -523,10 +446,7 @@
             "sold": "Tables sold",
             "empty": "Empty tables",
             "lost": "Value lost",
-            "lostSub": "every quiet hour",
-            "saves": "Guest saves",
-            "earns": "Restaurant earns",
-            "byBids": "Tables sold by bids"
+            "lostSub": "every quiet hour"
           }
         }
       }
