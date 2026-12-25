@@ -76,8 +76,11 @@ import { cancelQuietly, type CardBuyRefusal, type ExpressBuyOk, type ExpressStep
 
 /** `earlier` (MESITA-5848): the answer is about the guest's earlier
  *  purchase of the same vouchers, still open under another request_id, which
- *  this tap resumed instead of opening a second one. */
-type CardBuyOk = { ok: true; purchase_id: string; card: CardStep; earlier?: true; charged_card?: ChargedCard };
+ *  this tap resumed instead of opening a second one. `resumed`
+ *  (MESITA-7791): the answer is about a twin, with or without its
+ *  PaymentIntent, whose row keeps ANOTHER request_id: this tap's request_id
+ *  has no row, so sending it again can never finish that purchase. */
+type CardBuyOk = { ok: true; purchase_id: string; card: CardStep; earlier?: true; resumed?: true; charged_card?: ChargedCard };
 
 /** The card a resumed twin's PaymentIntent charges, best effort: a failed
  *  read names no card and changes nothing else. */
@@ -343,6 +346,7 @@ export async function openVoucherCard(
   if (!opened.ok) return opened;
   let purchaseId: string;
   let earlier = false;
+  let resumed = false;
   let leadVoucher: MoneyVoucherKey = args.voucher;
   let twinAccount: string | null = null;
   if (opened.duplicate && opened.twinId) {
@@ -364,6 +368,9 @@ export async function openVoucherCard(
     // `earlier` only when the twin already has its PaymentIntent: a twin
     // still opening without one is charged by this tap, so it is not earlier.
     earlier = !!twin.stripe_payment_intent_id;
+    // MESITA-7791: either way the purchase is the twin's row, under the
+    // twin's request_id, never this tap's.
+    resumed = true;
     twinAccount = twin.stripe_account_id ?? null;
   } else if (opened.duplicate) {
     const row = await readRequestRow(admin, args.consumerId, args.requestId);
@@ -393,12 +400,13 @@ export async function openVoucherCard(
     collectFee: args.collectFee,
     sellsOn: args.account.stripe_account_id,
   });
-  if (!res.ok || !earlier) return res;
+  if (!res.ok || !resumed) return res;
+  if (!earlier) return { ...res, resumed: true };
   // MESITA-5906: a card tap that resumed the twin names the card the twin
   // charges, which may not be the card this tap chose.
   if ("card" in res && twinAccount) {
     const card = await readChargedCard(stripe, twinAccount, res.card.payment_intent_id, purchaseId);
-    if (card) return { ...res, earlier: true, charged_card: card };
+    if (card) return { ...res, earlier: true, resumed: true, charged_card: card };
   }
-  return { ...res, earlier: true };
+  return { ...res, earlier: true, resumed: true };
 }

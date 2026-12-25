@@ -34,7 +34,7 @@ export type ExpressStep =
     decline_code?: string;
     error?: string;
   };
-export type ExpressBuyOk = { ok: true; purchase_id: string; express: ExpressStep; earlier?: true };
+export type ExpressBuyOk = { ok: true; purchase_id: string; express: ExpressStep; earlier?: true; resumed?: true };
 
 export function refuse(status: number, code: string, error: string, detail?: Record<string, unknown>): CardBuyRefusal {
   return { ok: false, status, code, error, ...(detail ? { detail } : {}) };

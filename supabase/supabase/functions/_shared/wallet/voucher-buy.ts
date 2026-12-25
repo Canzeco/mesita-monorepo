@@ -271,7 +271,10 @@ export async function buyVoucher(
     }
     // MESITA-5848: `earlier` when this tap resumed the guest's open purchase
     // of the same vouchers instead of opening a second one.
-    const earlier = card.earlier ? { earlier: true } : {};
+    // MESITA-7791: `resumed` on every such answer, also when the twin had no
+    // PaymentIntent yet (no `earlier`): its row keeps another request_id, so
+    // this tap's id cannot finish it. Additive; an older app ignores it.
+    const earlier = { ...(card.earlier ? { earlier: true } : {}), ...(card.resumed ? { resumed: true } : {}) };
     if ("express" in card) {
       console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.express.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, express: true, ...earlier }));
       return json({ ok: true, purchase_id: card.purchase_id, express: card.express, ...earlier });

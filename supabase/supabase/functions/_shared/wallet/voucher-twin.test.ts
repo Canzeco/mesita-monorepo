@@ -131,6 +131,7 @@ Deno.test("a new request_id while the same voucher is at the bank check resumes 
   assert(res.ok && "card" in res);
   assertEquals(res.purchase_id, TWIN);
   assertEquals(res.earlier, true);
+  assertEquals(res.resumed, true);
   assertEquals(res.card.status, "requires_action");
   // Only reads of the twin's PaymentIntent (its step, then its card,
   // MESITA-5906): never a POST.
@@ -169,6 +170,35 @@ Deno.test("a twin still opening with no PaymentIntent is charged by this tap: it
   assert(calls.includes("POST payment_intents"), `this tap creates the PaymentIntent: ${calls.join(", ")}`);
   assert(res.ok, JSON.stringify(res));
   assertEquals(res.purchase_id, TWIN);
+  assertEquals(res.earlier, undefined);
+  // MESITA-7791: still a twin's row under another request_id, so the answer
+  // says `resumed` and the phone never offers to finish it by this tap's id.
+  assertEquals(res.resumed, true);
+});
+
+Deno.test("MESITA-7791: a purchase this tap opened itself is not `resumed`, by card or by wallet", async () => {
+  for (const source of ["card", "express"] as const) {
+    const { admin } = fakeAdmin({ ok: true, purchase_id: TWIN });
+    const s = fakeStore(twinRow({ status: "opening", stripe_payment_intent_id: null, pay_source: source }));
+    s.store.openPi = () => Promise.resolve(true);
+    const { stripe } = fakeStripe((_m, path) =>
+      path === "payment_methods" ? { id: "pm_clone" } : { id: "pi_new", status: "requires_action", client_secret: "pi_new_secret", amount: 100000 }
+    );
+    const res = await tap(admin, stripe, s.store, source);
+    assert(res.ok, JSON.stringify(res));
+    assertEquals(res.resumed, undefined);
+    assertEquals(res.earlier, undefined);
+  }
+});
+
+Deno.test("MESITA-7791: a wallet twin still opening with no PaymentIntent answers `resumed` too", async () => {
+  const { admin } = fakeAdmin(TWIN_ANSWER);
+  const s = fakeStore(twinRow({ status: "opening", stripe_payment_intent_id: null, pay_source: "express" }));
+  s.store.openPi = () => Promise.resolve(true);
+  const { stripe } = fakeStripe(() => ({ id: "pi_new", status: "requires_payment_method", client_secret: "pi_new_secret", amount: 100000 }));
+  const res = await tap(admin, stripe, s.store, "express");
+  assert(res.ok && "express" in res, JSON.stringify(res));
+  assertEquals(res.resumed, true);
   assertEquals(res.earlier, undefined);
 });
 
