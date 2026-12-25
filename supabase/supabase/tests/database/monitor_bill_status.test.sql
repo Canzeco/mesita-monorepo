@@ -338,8 +338,8 @@ select ok(
 select ok(
   not has_function_privilege('anon', 'public.place_visit_rows(uuid,boolean)', 'execute')
   and not has_function_privilege('authenticated', 'public.place_visit_rows(uuid,boolean)', 'execute')
-  and not has_function_privilege('anon', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb,boolean,text)', 'execute')
-  and not has_function_privilege('authenticated', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb,boolean,text)', 'execute'),
+  and not has_function_privilege('anon', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)', 'execute'),
   'the visits are read only through the place''s Monitor door: neither function is callable by a client role');
 
 select * from finish();
