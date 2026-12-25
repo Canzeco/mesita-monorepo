@@ -86,11 +86,11 @@ Neither switch affects the other kind (`collectSwitchFor`). A Special purchase p
 
 ## What the place sees
 
-**Activity › Funding** (`business-place-advances-list`, MESITA-7762; owner and staff, while `special_vouchers` is on) lists every advance: when it was recorded, what Mesita paid, credit sold out of the face, and its state. It is apart from Payouts: Mesita pays the place's bank, never its Stripe account. A new owner reads "Former owner", not the amount, on one recorded before they signed. The bank reference and a closing reason stay with staff.
+**Activity › Funding** (`business-place-advances-list`, MESITA-7762; owner and staff, while `special_vouchers` is on) lists every advance: when it was recorded, what Mesita paid, credit sold out of the face, and its state. It is apart from Payouts: Mesita pays by bank, not into Stripe. Only an advance's [payee](special-payee.md) reads its amounts; another owner reads "Former owner" and no figure. The reference and a closing reason stay with staff.
 
 ## An advance's states
 
-`selling` → `sold_out` when not even one `special_small` fits → `selling` again on a give-back. Staff can make it `paused` (sells nothing, still takes give-backs) and resume it, or `closed`, which is final: it sells nothing, takes no give-back, and the face left is no longer sold. Ending the Commerce account closes its advances first. What was paid, the face, the currency and the reference never change.
+`selling` → `sold_out` when not even one `special_small` fits → `selling` again on a give-back. Staff can make it `paused` (sells nothing, still takes give-backs) and resume it, or `closed`, which is final: it sells nothing, takes no give-back, and the face left is no longer sold. Ending the Commerce account closes its advances first. What was paid and to whom, the face, the currency and the reference never change.
 
 ## What is shown, and to whom
 
@@ -115,7 +115,7 @@ Four Edge Functions, super-admins only. Each answers 409 `special_off` while the
 | Door | What it does |
 | --- | --- |
 | `admin-special-advances-list` | One place's advances, or every place's: each advance with its purchases, and each place's Mesita Capital, what uses it, and what is owed either way |
-| `admin-special-advance-record` | Stores an advance Mesita paid: `paid_cents`, `face_cents` (left out: twice what was paid), `paid_reference`. Refused without a live `special` line, when the face does not fit in the Mesita Capital left (`special_limit_exceeded`), and when the same reference was already recorded for the place (`duplicate_reference`) |
+| `admin-special-advance-record` | Stores an advance Mesita paid: `paid_cents`, `face_cents` (left out: twice what was paid), `paid_reference`, [`payee_stripe_account_id`](special-payee.md). Refused without a live `special` line, when the face does not fit in the Mesita Capital left (`special_limit_exceeded`), and when the same reference was already recorded for the place (`duplicate_reference`) |
 | `admin-special-advance-status` | Pauses, resumes or closes one advance. Closing needs a reason |
 | `admin-special-share-settle` | Stores that Mesita paid a place back the share it was owed on one purchase: `purchase_id`, `reference` and `expected_cents`, the amount the admin confirmed. Refused, with nothing written, when that is no longer what is owed (`amount_changed`) |
 

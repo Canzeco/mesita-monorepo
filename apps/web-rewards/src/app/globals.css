@@ -610,6 +610,25 @@ a {
   height: 200px;
 }
 
+/* The wallet's own badge, at its own shape. */
+.wallet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-sm);
+  text-decoration: none;
+}
+
+.wallet img {
+  display: block;
+  height: 48px;
+  width: auto;
+}
+
+.wallet[aria-busy="true"] img {
+  opacity: var(--ds-opacity-disabled);
+}
+
 .wide {
   width: 100%;
 }

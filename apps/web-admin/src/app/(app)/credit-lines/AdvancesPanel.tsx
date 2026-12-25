@@ -15,6 +15,7 @@ import {
   defaultFaceCents,
   limitRefusalText,
   owedPurchases,
+  payeeOf,
   REASON_MAX,
   recordRequest,
   REFERENCE_MAX,
@@ -106,6 +107,7 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
                 <Td>
                   <div className="whitespace-nowrap">{formatShortDate(a.created_at)}</div>
                   <div className="text-ds-muted [overflow-wrap:anywhere]">{a.paid_reference}</div>
+                  <div className="text-ds-muted [overflow-wrap:anywhere]">{`Paid to ${a.payee_stripe_account_id}`}</div>
                 </Td>
                 <Td numeric className="whitespace-nowrap">{money(a.paid_cents, cur)}</Td>
                 <Td numeric className="whitespace-nowrap">{money(a.face_cents, cur)}</Td>
@@ -129,9 +131,11 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
   );
 }
 
-/** Mesita paid the place by bank; this stores it and opens the face. What was
- *  typed stays until it is recorded, so a retry sends the same reference and
- *  the server can refuse it as a duplicate. */
+/** Mesita paid the place; this stores it and opens the face. The one payee
+ *  is the place's own Stripe account, shown here and sent as shown: without
+ *  one nothing is recorded (MESITA-7767). What was typed stays until it is
+ *  recorded, so a retry sends the same reference and the server can refuse it
+ *  as a duplicate. */
 function RecordAdvance({ placeId, placeName, currency, place, onChanged, reread }: { placeId: string; placeName: string; currency: string; place: AdvancePlace | null; onChanged: Changed; reread: () => void }) {
   const [asking, setAsking] = useState(false);
   const [paid, setPaid] = useState("");
@@ -140,13 +144,14 @@ function RecordAdvance({ placeId, placeName, currency, place, onChanged, reread 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const paidCents = toCents(paid);
+  const payee = payeeOf(place);
 
   const open = () => {
     setError(null);
     setAsking(true);
   };
   const confirm = async () => {
-    const built = recordRequest(placeId, paid, face, reference);
+    const built = recordRequest(placeId, paid, face, reference, payee.ok ? payee.account : null);
     if (!built.ok) return setError(built.error);
     setError(null);
     setBusy(true);
@@ -157,7 +162,11 @@ function RecordAdvance({ placeId, placeName, currency, place, onChanged, reread 
         reread();
         return setError("It is not known whether this was recorded. Check the list before you try again.");
       }
-      if (!r.ok) return setError(r.limit ? limitRefusalText(r.limit, currency) : r.error);
+      if (!r.ok) {
+        // The place's Stripe account changed under the dialog: read it again.
+        if (r.code === "payee_mismatch" || r.code === "payee_not_confirmed" || r.code === "no_payee_account") reread();
+        return setError(r.limit ? limitRefusalText(r.limit, currency) : r.error);
+      }
       setAsking(false);
       setPaid("");
       setFace("");
@@ -179,6 +188,11 @@ function RecordAdvance({ placeId, placeName, currency, place, onChanged, reread 
         body={
           <div className="flex flex-col gap-ds-md text-ds-subhead">
             <p>{`Only when Mesita already paid ${placeName} by bank. This stores the payment and opens the face for the place to sell. No money moves here, and the amounts and the reference can't be changed later.`}</p>
+            {payee.ok ? (
+              <p className="[overflow-wrap:anywhere]">{`Paid to: ${placeName}'s own Stripe account, ${payee.account}. An advance has this one payee, and it can't be changed later.`}</p>
+            ) : (
+              <Notice>{payee.error}</Notice>
+            )}
             {place ? <p className="text-ds-muted">{`The most a new face can be: ${money(place.max_face_cents, currency)}.`}</p> : null}
             <TextField label={`Amount paid (${currency})`} inputMode="decimal" autoComplete="off" value={paid} onChange={setPaid} />
             <TextField

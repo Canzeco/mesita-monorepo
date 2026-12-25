@@ -193,11 +193,13 @@ export type PlaceAdvance = {
   id: string;
   /** When Mesita recorded it, never the bank's own date. */
   recorded_at: string;
-  /** Null when it was paid to a former owner. */
+  /** Null when it was paid to another owner than the place's owner now
+   *  (MESITA-7767); then the two below are null too, so the amount can't be
+   *  worked out from them. */
   paid_cents: number | null;
   /** The credit the place sells out of it, and how much is sold. */
-  face_cents: number;
-  sold_cents: number;
+  face_cents: number | null;
+  sold_cents: number | null;
   currency: string;
   status: "selling" | "sold_out" | "paused" | "closed";
 };

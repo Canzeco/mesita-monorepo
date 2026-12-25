@@ -1,6 +1,6 @@
 # The Rewards model
 
-Four tables hold Rewards, and the `reward_*` database functions are the only writers. The tables have RLS on and no policy, so no app reads or writes them: every read and write goes through an Edge Function with the service role. The rules of [Rewards](README.md) live in the functions and in one index, so no door can skip them. The migrations are `supabase/supabase/migrations/20270211170000_rewards_model.sql` and `20270211200000_rewards_model_owed.sql`; the test is `supabase/supabase/tests/database/rewards_model.test.sql`.
+Four tables hold Rewards (a fifth, `reward_pass_devices`, holds which phones keep the card in Apple Wallet: [The card in a wallet](wallet-passes.md#keeping-the-pass-current)), and the `reward_*` database functions are the only writers. The tables have RLS on and no policy, so no app reads or writes them: every read and write goes through an Edge Function with the service role. The rules of [Rewards](README.md) live in the functions and in one index, so no door can skip them. The migrations are `supabase/supabase/migrations/20270211170000_rewards_model.sql` and `20270211200000_rewards_model_owed.sql`; the test is `supabase/supabase/tests/database/rewards_model.test.sql`.
 
 ## The tables
 
@@ -13,7 +13,7 @@ Deleting a place takes its rows with it. Closing a guest's account deletes their
 
 ## A visit and its two parts
 
-A visit's **reward part** is the `reward_events` rows that name it. Its **bill part** is the guest's `pay_bills` at that place on that calendar day. No screen joins the two: Activity lists rewards and bills apart (MESITA-7750). Nothing in the money tables points at `place_visits`, so the bill flow and its tables are unchanged. Today only a Rewards scan writes a `place_visits` row; a bill with no such row is still a visit, read from `pay_bills` alone. When the card's scan later opens the bill keypad too, the bill lands on the same day's visit with no change here.
+A visit's **reward part** is the `reward_events` rows that name it. Its **bill part** is the guest's `pay_bills` at that place on that calendar day. No screen joins the two: Activity lists rewards and bills apart (MESITA-7750). `place_monitor_list` still accepts the two arguments that joined them, `p_rewards` and `p_part`; no function sends either (pinned by `_shared/business/monitor-list.test.ts`), and a later migration drops them with the join (MESITA-7765). Nothing in the money tables points at `place_visits`, so the bill flow and its tables are unchanged. Today only a Rewards scan writes a `place_visits` row; a bill with no such row is still a visit, read from `pay_bills` alone. When the card's scan later opens the bill keypad too, the bill lands on the same day's visit with no change here.
 
 Given on the day the card filled joins that day's visit. Given on a later day is that day's visit, with a reward part and no new count. That day is then spent: a scan after it answers `already_today`, and visit 1 of the new card is another day.
 

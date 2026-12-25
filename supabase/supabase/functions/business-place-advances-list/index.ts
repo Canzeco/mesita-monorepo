@@ -7,8 +7,9 @@
 // only. 404 `not_available` while the flag `special_vouchers` is off.
 //
 // Body: { place_id }
-// Response: { ok, timezone, advances: [{ id, recorded_at, paid_cents (null:
-//   paid to a former owner), face_cents, sold_cents, currency, status }] }
+// Response: { ok, timezone, advances: [{ id, recorded_at, paid_cents,
+//   face_cents, sold_cents (all three null: paid to another owner than the
+//   place's owner now, MESITA-7767), currency, status }] }
 
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";

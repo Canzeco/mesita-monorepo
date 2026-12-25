@@ -8,6 +8,7 @@
 
 import { rewardsOffRefusal, type RewardsGate } from "./gate.ts";
 import { json } from "../core/http.ts";
+import { walletsConfigured } from "./pass-config.ts";
 import { type MembershipRow, memberView, poweredBy, type RewardPlace, type RewardSettings } from "./rewards.ts";
 
 /**
@@ -29,7 +30,8 @@ export function cardState(on: { rewards: boolean; place: boolean }, m: Pick<Memb
   return m ? "left" : "preview";
 }
 
-const WITH_QR: readonly CardState[] = ["active", "full", "left_full"];
+/** The states whose card shows its QR, on the page and in a wallet. */
+export const WITH_QR: readonly CardState[] = ["active", "full", "left_full"];
 
 /** consumer-reward-card-get's answer. `secret` is asked only when a QR is shown,
  *  so the preview and the kept cards work while the key is not set. `picture`
@@ -45,6 +47,7 @@ export async function guestCard(
   secret: () => string | Response,
   picture: (state: { filled: number; total: number }) => Promise<string | null>,
   stampsOnly = false,
+  wallets: () => { apple: boolean; google: boolean } = walletsConfigured,
 ): Promise<Response> {
   const state = place && cardState({ rewards: gate.on, place: settings.enabled && place.open }, m);
   if (!place || !state) {
@@ -64,5 +67,7 @@ export async function guestCard(
     card: { enabled: settings.enabled, visits_to_fill: settings.visits_to_fill, reward_line: settings.reward_line, powered_by: poweredBy(place, gate.premierOn) },
     picture: drawn,
     member,
+    // Which wallets a card can go in now: the page shows a button only for these.
+    wallets: wallets(),
   });
 }

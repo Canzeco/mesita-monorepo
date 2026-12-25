@@ -24,7 +24,9 @@ export type AdvancePurchase = {
 
 /** One advance: what Mesita paid (paid), the credit the place sells for it
  *  (face), the credit sold so far, and what is left. Amounts are in the
- *  place's currency's hundredths; `currency` is stored lower case. */
+ *  place's currency's hundredths; `currency` is stored lower case.
+ *  `payee_stripe_account_id` is who was paid: the place's own Stripe account
+ *  when it was recorded (MESITA-7767). */
 export type Advance = {
   id: string;
   place_id: string;
@@ -35,6 +37,7 @@ export type Advance = {
   remaining_face_cents: number;
   over_face_cents: number;
   paid_reference: string;
+  payee_stripe_account_id: string;
   status: AdvanceStatus;
   closed_reason: string | null;
   closed_at: string | null;
@@ -45,7 +48,9 @@ export type Advance = {
 };
 
 /** A place's Mesita Capital and what uses it. `max_face_cents`: the largest
- *  face a new advance may have. `stop`: why the place sells none now, or null. */
+ *  face a new advance may have. `stop`: why the place sells none now, or null.
+ *  `payee_stripe_account_id`: who a new advance is paid to, the place's own
+ *  Stripe account; null with `payee_stop` saying why none can be recorded. */
 export type AdvancePlace = {
   place_id: string;
   currency: string;
@@ -56,6 +61,8 @@ export type AdvancePlace = {
   max_face_cents: number;
   stop: string | null;
   selling: boolean;
+  payee_stripe_account_id: string | null;
+  payee_stop: string | null;
   share_owed_cents: number;
   share_return_owed_cents: number;
 };
@@ -77,7 +84,7 @@ export type LimitDetail = {
   max_face_cents?: number;
 };
 
-export type RecordBody = { place_id: string; paid_cents: number; face_cents: number; paid_reference: string };
+export type RecordBody = { place_id: string; paid_cents: number; face_cents: number; paid_reference: string; payee_stripe_account_id: string };
 export type StatusBody = { advance_id: string; action: "pause" | "resume" | "close"; reason: string | null };
 export type SettleBody = { purchase_id: string; reference: string; expected_cents: number };
 
@@ -90,14 +97,31 @@ export const REASON_MAX = 500;
 /** The face an advance gets when none is typed: twice what was paid. */
 export const defaultFaceCents = (paidCents: number) => paidCents * 2;
 
+const PAYEE_STOP_WORDS: Record<string, string> = {
+  no_payee_account: "This place has no Stripe account of its own, so there is nobody to pay.",
+  payee_not_confirmed: "The place's owner has not confirmed its Stripe account, so there is nobody to pay yet.",
+};
+
+const NO_PAYEE = "The place's Stripe account was not read, so there is nobody to pay.";
+
+/** Who a new advance of this place is paid to: its own Stripe account, or
+ *  the sentence that says why none can be recorded. A place that was not
+ *  read has no payee. */
+export function payeeOf(place: Pick<AdvancePlace, "payee_stripe_account_id" | "payee_stop"> | null): { ok: true; account: string } | { ok: false; error: string } {
+  if (place?.payee_stripe_account_id) return { ok: true, account: place.payee_stripe_account_id };
+  return { ok: false, error: PAYEE_STOP_WORDS[place?.payee_stop ?? ""] ?? NO_PAYEE };
+}
+
 /**
  * What recording an advance sends: exactly the amounts typed, in hundredths,
- * and the bank's reference. An empty face is twice what was paid, sent as a
- * number so the server stores the figure the confirm showed. Nothing is sent
- * with an amount that does not read as money, a face below what was paid, or
- * no reference.
+ * the bank's reference, and the one payee the confirm showed: the place's own
+ * Stripe account (the server refuses any other). An empty face is twice what
+ * was paid, sent as a number so the server stores the figure the confirm
+ * showed. Nothing is sent with no payee, an amount that does not read as
+ * money, a face below what was paid, or no reference.
  */
-export function recordRequest(placeId: string, paid: string, face: string, reference: string): Built<RecordBody> {
+export function recordRequest(placeId: string, paid: string, face: string, reference: string, payee: string | null | undefined): Built<RecordBody> {
+  if (!payee) return { ok: false, error: NO_PAYEE };
   const paidCents = toCents(paid);
   if (paidCents === null || paidCents <= 0) return { ok: false, error: "Write the amount Mesita paid." };
   const faceCents = face.trim() === "" ? defaultFaceCents(paidCents) : toCents(face);
@@ -106,7 +130,7 @@ export function recordRequest(placeId: string, paid: string, face: string, refer
   const ref = reference.trim();
   if (!ref) return { ok: false, error: "Write the bank reference of the payment." };
   if (ref.length > REFERENCE_MAX) return { ok: false, error: `The reference can have at most ${REFERENCE_MAX} characters.` };
-  return { ok: true, body: { place_id: placeId, paid_cents: paidCents, face_cents: faceCents, paid_reference: ref } };
+  return { ok: true, body: { place_id: placeId, paid_cents: paidCents, face_cents: faceCents, paid_reference: ref, payee_stripe_account_id: payee } };
 }
 
 /**
