@@ -284,6 +284,21 @@ jobs:
           done
           exit 1
 
+      # The schema the migrations build, one row per object, before pgTAP
+      # installs anything. `deno task schema-drift` compares this artifact
+      # with the same query run on the cloud: a difference is an object
+      # changed by hand, or a migration the cloud never ran (MESITA-7800).
+      - name: Print the schema fingerprint
+        working-directory: supabase
+        run: supabase db query --local -f scripts/schema-fingerprint.sql -o json > "$RUNNER_TEMP/schema-fingerprint.json"
+
+      - name: Keep the schema fingerprint
+        uses: actions/upload-artifact@v4
+        with:
+          name: schema-fingerprint
+          path: ${{ runner.temp }}/schema-fingerprint.json
+          retention-days: 14
+
       - name: Run pgTAP
         working-directory: supabase
         env:
