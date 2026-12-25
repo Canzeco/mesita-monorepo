@@ -30,7 +30,9 @@
 //   money.special = { offers: [{ voucher: special_small | special_big,
 //   price_cents, bonus_cents, credit_cents, available_after_sec,
 //   bonus_after_sec, left_count (whole vouchers the place can still sell;
-//   null when unknown), on_sale, reason (null | off | needs_account | paused |
+//   null when unknown, and null while an open advance was paid to anyone but
+//   the place's owner now, MESITA-7793: on_sale, reason and max_qty still
+//   answer from the true count), on_sale, reason (null | off | needs_account | paused |
 //   sold_out), max_qty (0 or 1) }] }. Without the marker, or with the gate
 //   off, there is no `special` key and every other field is what it was
 //   before Special existed, byte for byte.

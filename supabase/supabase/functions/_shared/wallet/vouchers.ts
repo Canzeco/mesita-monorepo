@@ -120,7 +120,8 @@ export type SpecialReason = VoucherReason | "sold_out";
 
 /** One Special voucher as the guest reads it (MESITA-7718): the catalog
  *  line, how many whole vouchers of this key the place can still sell
- *  (`left_count`, place_special_left_batch; null when that read failed) and
+ *  (`left_count`, place_special_left_batch; null when that read failed, and
+ *  while an open advance was paid to another owner, special-payee.ts) and
  *  whether it can be bought now. `max_qty` is 0 or 1: a Special voucher is
  *  bought one at a time, and the guest's own limit here can take the one
  *  away. */
@@ -135,9 +136,11 @@ export type SpecialOfferRow = VoucherCatalogLine & {
 /** The Special part of an offer: one row per Special key, Small then Big. */
 export type SpecialOffer = { offers: SpecialOfferRow[] };
 
-/** What the Special part of an offer is built from: special_config and the
- *  whole vouchers left per key (null when unknown). */
-export type SpecialOfferInput = { config: SpecialConfig; left: Record<SpecialVoucherKey, number> | null };
+/** What the Special part of an offer is built from: special_config, the
+ *  whole vouchers left per key (null when unknown) and whether the place has
+ *  an open advance paid to another owner (special-payee.ts; true when that
+ *  could not be read). */
+export type SpecialOfferInput = { config: SpecialConfig; left: Record<SpecialVoucherKey, number> | null; former_owner: boolean };
 
 /** The pure half of the offer: everything but the configured copy, which
  *  voucherOffer reads and adds (MESITA-5655). */
@@ -288,7 +291,13 @@ export function offerLines(offer: Pick<VoucherOfferCore, "catalog" | "special">)
  *  answer with the gate on; `paused` the admin pause, which stops Special as
  *  it stops every sale. A row is on sale when the switches allow it and at
  *  least one whole voucher is left (an unknown count sells: the buy door
- *  re-checks under its lock). */
+ *  re-checks under its lock).
+ *
+ *  MESITA-7793: while the place has an open advance paid to another owner
+ *  (`input.former_owner`), `left_count` is null in every row. On sale, sold
+ *  out and `max_qty` are still answered from the true count: only the number
+ *  stays here, because times the voucher's credit it is that advance's open
+ *  face. */
 export function specialOfferFrom(
   input: SpecialOfferInput,
   state: { sell: readonly SpecialVoucherKey[]; unavailable: Partial<Record<SpecialVoucherKey, VoucherReason>> },
@@ -303,7 +312,7 @@ export function specialOfferFrom(
         ? state.unavailable[k] ?? "off"
         : args.paused ? "paused" : left === 0 ? "sold_out" : null;
       const own = args.guest && line.credit_cents > 0 ? Math.floor((args.guest.limit_cents - args.guest.held_cents) / line.credit_cents) : 1;
-      return { voucher: k, ...line, left_count: left, on_sale: reason === null, reason, max_qty: reason === null ? Math.max(Math.min(1, own, left ?? 1), 0) : 0 };
+      return { voucher: k, ...line, left_count: input.former_owner ? null : left, on_sale: reason === null, reason, max_qty: reason === null ? Math.max(Math.min(1, own, left ?? 1), 0) : 0 };
     }),
   };
 }

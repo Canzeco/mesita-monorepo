@@ -28,6 +28,7 @@ import { flagOn } from "../core/flags.ts";
 import { type MoneyConfig, readMoneyConfig } from "./money-config.ts";
 import { SPECIAL_VOUCHER_KEYS, type SpecialVoucherKey, voucherKindOf } from "./money-state.ts";
 import { type SpecialConfig, specialConfigFrom } from "./money.ts";
+import { readFormerOwnerAdvance } from "./special-payee.ts";
 import type { SpecialOfferInput } from "./vouchers.ts";
 
 /** The gate from its two halves, as booleans already read. Pure. */
@@ -106,16 +107,19 @@ export async function readSpecialLeftMany(admin: SupabaseClient, placeIds: reado
 /** What one place's Special offer is built from: the configuration (a
  *  failed read throws, as every price read does) and the vouchers left,
  *  best-effort (a failed read is logged and reads null: the page still
- *  offers, and the buy door re-checks under its lock). */
+ *  offers, and the buy door re-checks under its lock), and whether an open
+ *  advance was paid to another owner (a failed read answers yes: the count
+ *  is then hidden, never leaked). */
 export async function readSpecialOfferInput(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<SpecialOfferInput> {
-  const [config, left] = await Promise.all([
+  const [config, left, former_owner] = await Promise.all([
     readSpecialConfig(admin),
     readSpecialLeftMany(admin, [placeId], livemode).then((m) => m.get(placeId) ?? null).catch((err) => {
       console.error("[special] left_read", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
       return null;
     }),
+    readFormerOwnerAdvance(admin, placeId, livemode),
   ]);
-  return { config, left };
+  return { config, left, former_owner };
 }
 
 // ── Types the next pieces build on (B admin, C Business, D guests) ─────────
