@@ -343,8 +343,9 @@ const placeAdvance = z.object({
   recorded_at: z.string(),
   /** Null when it was paid to a former owner. */
   paid_cents: z.number().nullable(),
-  face_cents: z.number(),
-  sold_cents: z.number(),
+  // Null with paid_cents: paid to another owner than the place's owner now (MESITA-7767).
+  face_cents: z.number().nullable(),
+  sold_cents: z.number().nullable(),
   currency: z.string(),
   status: z.string(),
 });

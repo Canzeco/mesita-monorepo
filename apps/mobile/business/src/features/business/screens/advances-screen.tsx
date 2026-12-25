@@ -59,7 +59,7 @@ export function AdvancesScreen({ placeId }: { placeId: string }) {
               sub: t("advances.recordedOn", { date: day(r.recorded_at, tz, lng) }),
               main: r.paid_cents === null ? t("advances.label.formerOwner") : money(r.paid_cents, r.currency),
               status: { label: STATUS[r.status] ? t(STATUS[r.status]) : r.status, tone: TONE[r.status] ?? "grey" },
-              lines: [{ label: t("advances.label.creditSold"), value: `${money(r.sold_cents, r.currency)} / ${money(r.face_cents, r.currency)}`, numeric: true }],
+              lines: [{ label: t("advances.label.creditSold"), value: r.sold_cents === null || r.face_cents === null ? "—" : `${money(r.sold_cents, r.currency)} / ${money(r.face_cents, r.currency)}`, numeric: true }],
             })}
           />
         </MonitorCard>

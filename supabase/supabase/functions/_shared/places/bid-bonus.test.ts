@@ -16,8 +16,8 @@ function world(flag: boolean, config: { data: { start_bps: unknown } | null; err
 }
 
 Deno.test("bidTopPct: the stored start bonus with bids on; null with the flag off, a failed read or no row", async () => {
-  assertEquals(await bidTopPct(world(true, { data: { start_bps: 5000 }, error: null })), 50);
-  assertEquals(await bidTopPct(world(false, { data: { start_bps: 5000 }, error: null })), null);
+  assertEquals(await bidTopPct(world(true, { data: { start_bps: 3000 }, error: null })), 30);
+  assertEquals(await bidTopPct(world(false, { data: { start_bps: 3000 }, error: null })), null);
   assertEquals(await bidTopPct(world(true, { data: null, error: { message: "boom" } })), null);
   assertEquals(await bidTopPct(world(true, { data: null, error: null })), null);
 });

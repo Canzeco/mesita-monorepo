@@ -8,7 +8,7 @@ A guest sends a bid and puts the phone down. Each ending is one Me › Notificat
 
 | Ending | Row | English push (`_shared/notifications/push-text.ts`) |
 | --- | --- | --- |
-| Accepted | the won bid's `credit_arrived` row, which names `bid_id` | "{Place} · Accepted your bid. MX$2,000 in credits now, MX$1,200 bonus in 3 hours." (`bid.accepted`; `bid.accepted.unnamed` "A place accepted your bid. …" under "Mesita") |
+| Accepted | the won bid's `credit_arrived` row, which names `bid_id` | "{Place} · Accepted your bid. MX$2,000 in credits now, MX$800 bonus in 3 hours." (`bid.accepted`; `bid.accepted.unnamed` "A place accepted your bid. …" under "Mesita") |
 | Failed: the card was declined at a place's Accept and no place was left | `bid_ended`, outcome `failed`, naming the place that tried last | "{Place} · Your card was declined, so your bid is closed. Nothing was charged." (`bid.failed`) |
 | Expired: nobody accepted in 10 minutes, or every place said Not now | `bid_ended`, outcome `expired` | "Mesita · No place accepted your bid. Nothing was charged." (`bid.expired`) |
 

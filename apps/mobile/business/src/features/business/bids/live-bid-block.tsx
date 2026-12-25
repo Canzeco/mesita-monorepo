@@ -9,7 +9,7 @@ import type { BusinessT } from "../access/words";
 import { bidMoney as money, clockLabel, guestName, pctLabel, sizeKey, type PlaceBid } from "./api";
 
 // ONE LIVE BID ON A PHONE (MESITA-6782, the web's LiveBids block; the fixed
-// bid, MESITA-7662): the guest and "Small Bid · +50% bonus" (blue), and under
+// bid, MESITA-7662): the guest and "Small Bid · +30% bonus" (blue), and under
 // them who they are to this place (MESITA-7776, the web's BidWho:
 // Instagram · Visits here · Spent here, always the three, only for those who can accept); the clock
 // and its wine bar; Guest pays · You receive now (green) · You owe (red) ·

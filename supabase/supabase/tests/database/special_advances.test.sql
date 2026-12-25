@@ -5,14 +5,15 @@
 -- What a failure here would cost: an advance recorded past the place's
 -- Special capacity, so Mesita sells more of a place's credit than it approved;
 -- the same payment recorded twice; a closed advance selling again; a special
--- line ended while credit under it is still for sale; or a client role
--- reading what Mesita paid a place.
+-- line ended while credit under it is still for sale; a client role reading
+-- what Mesita paid a place; or (MESITA-7767) an advance on file with no
+-- payee, or with a payee that is not the place's own Stripe account.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(43);
+select plan(58);
 
 -- ── The Special fixture ────────────────────────────────────────────────────
 -- The same block opens every special_*.test.sql (pgTAP files share nothing,
@@ -21,11 +22,14 @@ select plan(43);
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
 create function pg_temp.admin() returns uuid language sql immutable as $$ select pg_temp.id('ad7718'); $$;
+-- The owner of every fixture place: an advance is paid to the Stripe account
+-- its place's owner confirmed (MESITA-7767).
+create function pg_temp.owner() returns uuid language sql immutable as $$ select pg_temp.id('0b7718'); $$;
 create function pg_temp.guest(n int) returns uuid language sql immutable as $$ select pg_temp.id('a' || n || '7718'); $$;
 create function pg_temp.place(n int) returns uuid language sql immutable as $$ select pg_temp.id('f' || n || '7718'); $$;
 
-insert into auth.users (id) select pg_temp.admin() union all select pg_temp.guest(n) from generate_series(1, 8) n;
-insert into public.consumers (id) select pg_temp.admin() union all select pg_temp.guest(n) from generate_series(1, 8) n
+insert into auth.users (id) select pg_temp.admin() union all select pg_temp.owner() union all select pg_temp.guest(n) from generate_series(1, 8) n;
+insert into public.consumers (id) select pg_temp.admin() union all select pg_temp.owner() union all select pg_temp.guest(n) from generate_series(1, 8) n
   on conflict do nothing;
 
 -- The terms these tests count with, whatever the database holds: bonus
@@ -54,6 +58,7 @@ create function pg_temp.special_place(n int, p_standard_cents bigint, p_special_
 begin
   insert into public.places (id, slug, status, content_status, currency, name)
   values (pg_temp.place(n), 'mesita-7718-' || n, 'active', 'generating', 'MXN', 'Special Probe ' || n);
+  insert into public.place_members (place_id, consumer_id, role, method) values (pg_temp.place(n), pg_temp.owner(), 'owner', 'review');
   insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
   values (pg_temp.place(n), 'acct_test_7718_' || n, false, true);
   if p_special_cents > 0 then
@@ -64,9 +69,10 @@ begin
   end if;
   return pg_temp.place(n);
 end $$;
--- An advance at place n, as admin-special-advance-record records it.
+-- An advance at place n, as admin-special-advance-record records it: paid to
+-- the place's own Stripe account.
 create function pg_temp.advance(n int, p_paid bigint, p_face bigint, p_ref text) returns jsonb language sql as $$
-  select public.special_advance_record(pg_temp.place(n), false, p_paid, p_face, p_ref, pg_temp.admin()); $$;
+  select public.special_advance_record(pg_temp.place(n), false, p_paid, p_face, p_ref, pg_temp.admin(), 'acct_test_7718_' || n); $$;
 create function pg_temp.adv_id(p_ref text) returns uuid language sql as $$
   select id from public.special_advances where paid_reference = p_ref; $$;
 -- An advance as status:sold:left.
@@ -150,7 +156,7 @@ select ok(
   (select bool_and(not has_function_privilege('anon', f, 'EXECUTE') and not has_function_privilege('authenticated', f, 'EXECUTE')
                    and has_function_privilege('service_role', f, 'EXECUTE'))
      from unnest(array[
-       'public.special_advance_record(uuid, boolean, bigint, bigint, text, uuid)',
+       'public.special_advance_record(uuid, boolean, bigint, bigint, text, uuid, text)',
        'public.special_advance_set_status(uuid, text, text, uuid)',
        'public.special_advances_list(uuid, boolean)',
        'public.special_share_return_settle(uuid, text, uuid, bigint)',
@@ -183,6 +189,7 @@ select is(pg_temp.advance(2, 100000, null, 'REF-7718-N') ->> 'code', 'no_special
 select is(pg_temp.advance(1, 1000000, null, 'REF-7718-A') - 'advance_id',
   jsonb_build_object('ok', true, 'place_id', pg_temp.place(1), 'livemode', false, 'paid_cents', 1000000,
                      'face_cents', 2000000, 'currency', 'mxn', 'status', 'selling',
+                     'payee_stripe_account_id', 'acct_test_7718_1',
                      'limit_cents', 3000000, 'max_face_cents', 1000000),
   'MX$10,000 paid buys the right to sell MX$20,000 of credit: the face is twice the payment unless said');
 select is(
@@ -204,7 +211,7 @@ select is(pg_temp.advance(1, 500000, 1000000, 'REF-7718-B') ->> 'ok', 'true', 'e
 select is(
   array[pg_temp.advance(1, 0, null, 'REF-7718-X') ->> 'code', pg_temp.advance(1, 100, 99, 'REF-7718-X') ->> 'code',
         pg_temp.advance(1, 100, null, '   ') ->> 'code',
-        public.special_advance_record(pg_temp.id('ffff'), false, 100, null, 'REF-7718-X', pg_temp.admin()) ->> 'code'],
+        public.special_advance_record(pg_temp.id('ffff'), false, 100, null, 'REF-7718-X', pg_temp.admin(), 'acct_test_7718_1') ->> 'code'],
   array['bad_amount', 'bad_amount', 'reference_required', 'not_found'],
   'no payment, a face under the payment, no reference and no place are each refused');
 select is(pg_temp.usd_special_line(pg_temp.place(3)), 'ok', 'a special line in another currency is on file for a peso place');
@@ -292,6 +299,82 @@ select is(
       and detail ->> 'special_advance_id' = pg_temp.adv_id('REF-7718-T')::text),
   1::bigint, 'the automatic close wrote its audit row');
 select is(pg_temp.small(7, 4, 'd03'), 'special_unavailable', 'and the place sells no Special voucher any more');
+
+-- ━━━ One payee: the place's own Stripe account (MESITA-7767) ━━━━━━━━━━━━━━━━
+
+-- A row written straight into the table, as no door does. Answers ok, or the
+-- SQLSTATE that refused it.
+create function pg_temp.raw_advance(p_place uuid, p_payee text, p_ref text, p_livemode boolean default false) returns text language plpgsql as $$
+begin
+  insert into public.special_advances (place_id, livemode, paid_cents, face_cents, currency, paid_reference, payee_stripe_account_id)
+  values (p_place, p_livemode, 100, 200, 'mxn', p_ref, p_payee);
+  return 'ok';
+exception when others then
+  return sqlstate;
+end $$;
+create function pg_temp.record(n int, p_ref text, p_payee text) returns jsonb language sql as $$
+  select public.special_advance_record(pg_temp.place(n), false, 100000, 200000, p_ref, pg_temp.admin(), p_payee); $$;
+create function pg_temp.payee(p_ref text) returns text language sql as $$
+  select payee_stripe_account_id || ':' || payee_owner_id from public.special_advances where paid_reference = p_ref; $$;
+
+select pg_temp.special_place(5, 0, 1000000);  -- the place that changes hands
+select pg_temp.special_place(6, 0, 1000000);  -- another place, another account
+insert into public.places (id, slug, status, content_status, currency, name)
+values (pg_temp.place(7), 'mesita-7718-7', 'active', 'generating', 'MXN', 'Special Probe 7');  -- no Stripe account
+select pg_temp.line(pg_temp.place(7), 'special', 1000000, interval '3 days');
+
+select is(
+  (select array_agg(c.attname::text || ':' || c.attnotnull order by c.attname)
+     from pg_attribute c
+    where c.attrelid = 'public.special_advances'::regclass and c.attname in ('payee_stripe_account_id', 'payee_owner_id')),
+  array['payee_owner_id:true', 'payee_stripe_account_id:true'], 'the payee and its owner are required columns');
+select is(pg_temp.raw_advance(pg_temp.place(5), null, 'REF-7767-RAW0'), '23502',
+  'an advance with no payee is refused by the table itself');
+select is(
+  array[pg_temp.raw_advance(pg_temp.place(5), 'acct_test_7718_6', 'REF-7767-RAW1'),
+        pg_temp.raw_advance(pg_temp.place(5), 'acct_someone_else', 'REF-7767-RAW2'),
+        pg_temp.raw_advance(pg_temp.place(5), 'acct_test_7718_5', 'REF-7767-RAW3', true),
+        pg_temp.raw_advance(pg_temp.place(7), 'acct_test_7718_5', 'REF-7767-RAW4'),
+        pg_temp.raw_advance(pg_temp.place(5), 'bank transfer', 'REF-7767-RAW5')],
+  array['23514', '23514', '23514', '23514', '23514'],
+  'a direct write is refused for another place''s account, an unknown account, the place''s account in the other Stripe mode, a place with no account, and a payee that is no Stripe account');
+select is((select count(*) from public.special_advances where paid_reference like 'REF-7767-RAW%'), 0::bigint,
+  'none of those rows exists');
+
+select is(
+  array[public.special_advance_record(pg_temp.place(5), false, 100000, 200000, 'REF-7767-A', pg_temp.admin()) ->> 'code',
+        pg_temp.record(5, 'REF-7767-A', null) ->> 'code', pg_temp.record(5, 'REF-7767-A', '   ') ->> 'code'],
+  array['payee_required', 'payee_required', 'payee_required'],
+  'the six-argument call of the function deployed before this one, and any call with no payee, is refused: payee_required');
+select is(pg_temp.record(5, 'REF-7767-A', 'acct_test_7718_6'),
+  jsonb_build_object('ok', false, 'code', 'payee_mismatch', 'payee_stripe_account_id', 'acct_test_7718_5'),
+  'another place''s Stripe account is refused, and the answer names the place''s own');
+select is(pg_temp.record(7, 'REF-7767-A', 'acct_test_7718_5') ->> 'code', 'no_payee_account',
+  'a place with no Stripe account takes no advance');
+select is((select count(*) from public.special_advances where paid_reference = 'REF-7767-A'), 0::bigint,
+  'no refusal wrote a row');
+select is(array[pg_temp.record(5, 'REF-7767-A', 'acct_test_7718_5') ->> 'ok', pg_temp.payee('REF-7767-A')],
+  array['true', 'acct_test_7718_5:' || pg_temp.owner()], 'paid to the place''s own Stripe account, the advance stores it and the owner who holds it');
+select is(
+  (select detail ->> 'payee_stripe_account_id' from public.admin_operator_events
+    where source = 'admin-special-advance-record' and detail ->> 'special_advance_id' = pg_temp.adv_id('REF-7767-A')::text),
+  'acct_test_7718_5', 'the audit row names the payee');
+select throws_like($$update public.special_advances set payee_stripe_account_id = 'acct_test_7718_6' where paid_reference = 'REF-7767-A'$$,
+  '%never change%', 'the payee never changes');
+select throws_like($$update public.special_advances set payee_owner_id = pg_temp.guest(8) where paid_reference = 'REF-7767-A'$$,
+  '%never change%', 'nor the owner who was paid');
+
+-- The place changes hands: guest 8 takes the owner's seat.
+update public.place_members set revoked_at = now() where place_id = pg_temp.place(5) and role = 'owner';
+insert into public.place_members (place_id, consumer_id, role, method) values (pg_temp.place(5), pg_temp.guest(8), 'owner', 'review');
+select is(pg_temp.record(5, 'REF-7767-B', 'acct_test_7718_5') ->> 'code', 'payee_not_confirmed',
+  'after the place changes hands no advance is recorded until its new owner confirms the Stripe account');
+select is(pg_temp.raw_advance(pg_temp.place(5), 'acct_test_7718_5', 'REF-7767-RAW6'), '23514', 'not by a direct write either');
+select public.place_payment_account_confirm(pg_temp.place(5), pg_temp.guest(8), false);
+select is(
+  array[pg_temp.record(5, 'REF-7767-B', 'acct_test_7718_5') ->> 'ok', pg_temp.payee('REF-7767-B'), pg_temp.payee('REF-7767-A')],
+  array['true', 'acct_test_7718_5:' || pg_temp.guest(8), 'acct_test_7718_5:' || pg_temp.owner()],
+  'once confirmed, the next advance is the new owner''s, and the one paid before stays the former owner''s');
 
 select * from finish();
 rollback;

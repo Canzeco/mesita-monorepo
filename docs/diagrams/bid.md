@@ -1,6 +1,6 @@
 # Bid
 
-A guest offers a Small Bid (MX$200, +50%) or a Big Bid (MX$2,000, +60%) to 2 to 20 places for 10 minutes. The bonus is fixed. Each place answers Not now or Accept, and the first place to accept wins. Bids are live ([what is on, and how to close them](../bids/launching-bids.md)).
+A guest offers a Small Bid (MX$200, +30%) or a Big Bid (MX$2,000, +40%) to 2 to 20 places for 10 minutes. The bonus is fixed. Each place answers Not now or Accept, and the first place to accept wins. Bids are live ([what is on, and how to close them](../bids/launching-bids.md)).
 
 **Diagram:** [bid.mmd](bid.mmd). Cash offered to 2 to 20 places for 10 minutes at a fixed bonus: the first place to accept wins and the card is charged only then.
 
