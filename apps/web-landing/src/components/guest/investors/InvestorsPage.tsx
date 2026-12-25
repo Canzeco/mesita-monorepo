@@ -50,19 +50,19 @@ const BONUS = {
 const L = "guest.apps.listing";
 const I = "guest.apps.investors";
 const R = `${I}.raise`;
-// Four products a side: the name is the app listing's (Loyalty Cards is this
-// page's), the line is this page's.
+// Four products a side: the name is the app listing's `.title` (each listing key
+// is an object; Loyalty Cards is this page's own string), the line is this page's.
 const PLACE = [
-  { key: "discovery", name: `${L}.discovery` },
+  { key: "discovery", name: `${L}.discovery.title` },
   { key: "loyalty", name: `${I}.loyalty` },
-  { key: "prepaid", name: `${L}.prepaid` },
-  { key: "capital", name: `${L}.advance` },
+  { key: "prepaid", name: `${L}.prepaid.title` },
+  { key: "capital", name: `${L}.advance.title` },
 ] as const;
 const GUEST = [
-  { key: "discovery", name: `${L}.find` },
+  { key: "discovery", name: `${L}.find.title` },
   { key: "loyalty", name: `${I}.loyalty` },
-  { key: "prepaid", name: `${L}.save` },
-  { key: "agent", name: `${L}.book` },
+  { key: "prepaid", name: `${L}.save.title` },
+  { key: "agent", name: `${L}.book.title` },
 ] as const;
 const CHAPTERS = [
   { key: "c1", n: "I" },
