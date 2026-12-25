@@ -21,6 +21,11 @@
 // outside (a bank transfer); settling stores that Mesita already paid a place
 // back. `paid_reference` and `reference` are the bank's references: stored,
 // answered to the admin who asked, and NEVER written to a log.
+//
+// ONE PAYEE (MESITA-7767). An advance names who was paid: the place's own
+// Stripe account in the payments mode, confirmed by its owner. The admin
+// sends the one the list showed (`payee_stripe_account_id`); SQL refuses any
+// other, and stores the owner who holds it.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagOn } from "../core/flags.ts";
@@ -61,7 +66,9 @@ export type SpecialAdvancePurchase = {
  *  credit sold so far (a purchase waiting for its payment holds its credit
  *  here too); `over_face_cents` what a late payment took past the face.
  *  `selling` is true when it sells right now: its status, its place and both
- *  switches. `paid_reference` is the bank's: Admin only, never logged. */
+ *  switches. `paid_reference` is the bank's: Admin only, never logged.
+ *  `payee_stripe_account_id` is who was paid, the place's own Stripe account
+ *  when it was recorded, and `payee_owner_id` the owner who held it then. */
 export type SpecialAdvanceRow = {
   id: string;
   place_id: string;
@@ -75,6 +82,8 @@ export type SpecialAdvanceRow = {
   remaining_face_cents: number;
   over_face_cents: number;
   paid_reference: string;
+  payee_stripe_account_id: string;
+  payee_owner_id: string;
   status: SpecialAdvanceStatus;
   closed_reason: string | null;
   closed_at: string | null;
@@ -90,7 +99,10 @@ export type SpecialAdvanceRow = {
 /** A place's Mesita Capital and what uses it, as special_advances_list
  *  answers it. `max_face_cents` is the largest face a new advance may have;
  *  `stop` why the place sells no Special now (owner_not_current,
- *  guarantor_missing, place_closing, no_special_capacity) or null. */
+ *  guarantor_missing, place_closing, no_special_capacity) or null.
+ *  `payee_stripe_account_id` is who a new advance is paid to, the place's
+ *  own Stripe account; null with `payee_stop` saying why none can be recorded
+ *  (no_payee_account, payee_not_confirmed). */
 export type SpecialPlaceRow = {
   place_id: string;
   place_name: string | null;
@@ -102,6 +114,8 @@ export type SpecialPlaceRow = {
   max_face_cents: number;
   stop: string | null;
   selling: boolean;
+  payee_stripe_account_id: string | null;
+  payee_stop: string | null;
   share_owed_cents: number;
   share_return_owed_cents: number;
 };
@@ -127,7 +141,7 @@ export const REFERENCE_MAX = 200;
 
 /** HTTP status by refusal code. A code not listed is a 409: the request was
  *  well formed and the state refuses it. */
-const STATUS: Record<string, number> = { bad_request: 400, bad_amount: 400, reference_required: 400, reason_required: 400, not_found: 404, special_off: 409 };
+const STATUS: Record<string, number> = { bad_request: 400, bad_amount: 400, reference_required: 400, payee_required: 400, reason_required: 400, not_found: 404, special_off: 409 };
 
 /** Every code the four SQL functions answer, in a sentence an admin reads. */
 const MESSAGE: Record<string, string> = {
@@ -138,6 +152,10 @@ const MESSAGE: Record<string, string> = {
   not_found: "Nothing found with that id",
   special_off: "Special vouchers are switched off",
   no_account: "This place has no open Commerce account",
+  payee_required: "Say who was paid: the place's own Stripe account",
+  no_payee_account: "This place has no Stripe account of its own to be paid",
+  payee_not_confirmed: "The place's owner has not confirmed its Stripe account",
+  payee_mismatch: "That is not the place's Stripe account now. Close this and read it again",
   no_special_line: "This place has no live Mesita Capital",
   currency_mismatch: "The place's currency is not its Mesita Capital's",
   duplicate_reference: "An advance with this reference is already recorded for this place",
@@ -166,12 +184,16 @@ export function withoutReferences(o: Record<string, unknown>): Record<string, un
 const text = (v: unknown, max = TEXT_MAX): string | null => typeof v === "string" && v.trim().length > 0 && v.trim().length <= max ? v.trim() : null;
 const cents = (v: unknown): number | null => typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : null;
 
-export type RecordInput = { place_id: string; paid_cents: number; face_cents: number | null; paid_reference: string };
+export type RecordInput = { place_id: string; paid_cents: number; face_cents: number | null; paid_reference: string; payee_stripe_account_id: string };
+
+/** A Stripe account id as Stripe writes one. */
+const STRIPE_ACCOUNT = /^acct_[A-Za-z0-9_]{1,250}$/;
 export type StatusInput = { advance_id: string; action: AdvanceAction; reason: string | null };
 export type SettleInput = { purchase_id: string; reference: string; expected_cents: number };
 
 /** admin-special-advance-record's body, or the field that is wrong. The face
  *  is never below what was paid; left out, SQL makes it twice what was paid.
+ *  The payee is required: no advance is recorded without saying who was paid.
  *  Pure. */
 export function parseRecord(body: Record<string, unknown>): { ok: true; input: RecordInput } | { ok: false; field: string } {
   if (!isUuid(body.place_id)) return { ok: false, field: "place_id" };
@@ -182,7 +204,9 @@ export function parseRecord(body: Record<string, unknown>): { ok: true; input: R
   if (given && (face === null || face < paid)) return { ok: false, field: "face_cents" };
   const ref = text(body.paid_reference, REFERENCE_MAX);
   if (ref === null) return { ok: false, field: "paid_reference" };
-  return { ok: true, input: { place_id: body.place_id as string, paid_cents: paid, face_cents: face, paid_reference: ref } };
+  const payee = typeof body.payee_stripe_account_id === "string" ? body.payee_stripe_account_id.trim() : "";
+  if (!STRIPE_ACCOUNT.test(payee)) return { ok: false, field: "payee_stripe_account_id" };
+  return { ok: true, input: { place_id: body.place_id as string, paid_cents: paid, face_cents: face, paid_reference: ref, payee_stripe_account_id: payee } };
 }
 
 /** admin-special-advance-status's body. Closing needs a reason (it is
@@ -248,14 +272,16 @@ export async function listSpecialAdvances(admin: SupabaseClient, body: Record<st
   return await call(admin, "admin-special-advances-list", "special_advances_list", { p_place_id: placeId, p_livemode: paymentsLivemode() }, { place_id: placeId, by });
 }
 
-/** admin-special-advance-record: store an advance Mesita already paid. */
+/** admin-special-advance-record: store an advance Mesita already paid, and
+ *  the one account it was paid to. */
 export async function recordSpecialAdvance(admin: SupabaseClient, body: Record<string, unknown>, by: string): Promise<Response> {
   const parsed = parseRecord(body);
   if (!parsed.ok) return badField(parsed.field);
   const i = parsed.input;
   return await call(admin, "admin-special-advance-record", "special_advance_record", {
     p_place_id: i.place_id, p_livemode: paymentsLivemode(), p_paid_cents: i.paid_cents, p_face_cents: i.face_cents, p_paid_reference: i.paid_reference, p_admin: by,
-  }, { action: "record", place_id: i.place_id, paid_cents: i.paid_cents, face_cents: i.face_cents, by });
+    p_payee_stripe_account_id: i.payee_stripe_account_id,
+  }, { action: "record", place_id: i.place_id, paid_cents: i.paid_cents, face_cents: i.face_cents, payee_stripe_account_id: i.payee_stripe_account_id, by });
 }
 
 /** admin-special-advance-status: pause, resume or close one advance. */

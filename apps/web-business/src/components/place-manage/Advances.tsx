@@ -23,7 +23,7 @@ const STATUS: Record<string, () => string> = {
 
 const COLUMNS: Column<PlaceAdvance>[] = [
   { get label() { return word("advances.label.recorded"); }, phone: "sub", text: (r, tz, lng) => day(r.recorded_at, tz, lng) },
-  { get label() { return word("advances.label.creditSold"); }, text: (r) => `${money(r.sold_cents, r.currency)} / ${money(r.face_cents, r.currency)}` },
+  { get label() { return word("advances.label.creditSold"); }, text: (r) => (r.sold_cents === null || r.face_cents === null ? "—" : `${money(r.sold_cents, r.currency)} / ${money(r.face_cents, r.currency)}`) },
   { get label() { return word("advances.label.paid"); }, numeric: true, phone: "main", text: (r) => (r.paid_cents === null ? word("advances.label.formerOwner") : money(r.paid_cents, r.currency)) },
   { get label() { return word("common.label.status"); }, text: (r) => STATUS[r.status]?.() ?? r.status, tone: (r) => TONE[r.status] ?? "grey" },
 ];

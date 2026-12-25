@@ -18,11 +18,13 @@
 //     config: { bonus_bps, place_share_bps },
 //     places: [{ place_id, place_name, currency, limit_cents, linked_owed_cents,
 //       in_flight_cents, open_face_cents, max_face_cents, stop, selling,
-//       share_owed_cents, share_return_owed_cents }],
+//       payee_stripe_account_id (who a new advance is paid to: the place's
+//       own Stripe account; null with payee_stop no_payee_account or
+//       payee_not_confirmed), share_owed_cents, share_return_owed_cents }],
 //     advances: [{ id, place_id, place_name, status, selling, currency,
 //       paid_cents, face_cents, sold_cents, remaining_face_cents,
 //       over_face_cents, special_small_left, special_big_left, paid_reference,
-//       closed_reason, closed_at, created_by, created_at, updated_at,
+//       payee_stripe_account_id, payee_owner_id, closed_reason, closed_at, created_by, created_at, updated_at,
 //       purchases: [{ id, voucher, status, amount_cents, bonus_cents,
 //         credit_cents, given_back_cents, share_cents, share_owed,
 //         share_return_owed, share_return_settled_cents, ... }] }] }
