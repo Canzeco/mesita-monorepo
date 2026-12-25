@@ -2,8 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render } from "@testing-library/react-native";
 
 import { setSession } from "@/features/auth";
-import { buyAttemptKey, buyAttempts } from "@/features/pay/buy-attempt";
-import { checkPayment } from "@/features/pay/voucher-api";
+import { checkPayment, heldBuyOf } from "@/features/pay";
 
 import type { Credit } from "../credit";
 import { CreditScreen } from "./credit-screen";
@@ -16,7 +15,7 @@ jest.mock("expo-router", () => {
   const router = { replace: jest.fn(), push: jest.fn(), back: jest.fn() };
   return { useRouter: () => router, useIsFocused: () => false };
 });
-jest.mock("@/features/pay/voucher-api", () => ({ ...jest.requireActual("@/features/pay/voucher-api"), checkPayment: jest.fn() }));
+jest.mock("@/features/pay", () => ({ ...jest.requireActual("@/features/pay"), checkPayment: jest.fn(), heldBuyOf: jest.fn() }));
 jest.mock("@/features/wallet", () => ({
   ...jest.requireActual("@/features/wallet"),
   walletQuery: (select: (read: unknown) => unknown) => ({ queryKey: ["wallet-test"], queryFn: async () => ({}), select }),
@@ -36,10 +35,10 @@ async function open() {
   await settle();
   return view;
 }
+/** What this phone holds of the purchase (heldBuyOf's own answer is pinned in
+ *  pay/screens/buy-screen-finish.test.tsx). */
 function hold(cardId: string | null) {
-  const key = buyAttemptKey({ guestId: "g1", placeId: "pl", voucher: "voucher_200", qty: 2, cardId: "pm_1", priceCents: 20000 });
-  const attempt = buyAttempts.take(key, () => "r1");
-  buyAttempts.hold(key, attempt.id, { guestId: "g1", purchaseId: "twin", placeId: "pl", voucher: "voucher_200", qty: 2, name: "Small", cardId });
+  (heldBuyOf as jest.Mock).mockReturnValue({ placeId: "pl", voucher: "voucher_200", qty: 2, name: "Small", cardId });
 }
 
 beforeEach(() => {
@@ -49,7 +48,6 @@ beforeEach(() => {
 afterEach(() => {
   setSession({ guestId: null });
   clients.splice(0).forEach((c) => c.clear());
-  buyAttempts.clear();
 });
 
 test("the ticket of a held purchase with no card draws Check again and the not-charged words, never Finish payment", async () => {

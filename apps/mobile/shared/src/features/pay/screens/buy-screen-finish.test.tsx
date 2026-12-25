@@ -7,7 +7,7 @@ import { setSession } from "@/features/auth";
 import { buyVoucher, buyVoucherExpress, checkPayment, payCard, readPrepayStatus, replayVoucherBuy } from "../voucher-api";
 import { walletReady } from "../wallet-sheet";
 import { buyAttempts } from "../buy-attempt";
-import { midBuy } from "../mid-buy";
+import { heldBuyOf, midBuy } from "../mid-buy";
 import { BuyScreen } from "./buy-screen";
 
 // MESITA-7728: money. A Standard purchase left undecided, then opened again.
@@ -187,6 +187,8 @@ test("a twin resumed before it had its PaymentIntent (`resumed`, no `earlier`) d
   buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", payment_intent_id: "pi", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: false, resumed: true, chargedCard: null });
   await leaveCardPurchaseUndecided();
   expect(midBuy("g1")).toBe(true);
+  // The ticket reads the same: held with no card.
+  expect(heldBuyOf("twin", "g1")).toMatchObject({ placeId: "pl", cardId: null });
 
   const again = await open();
   expect(check).toHaveBeenCalledWith("twin");
