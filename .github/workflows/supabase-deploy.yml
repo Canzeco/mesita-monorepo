@@ -13,7 +13,10 @@ name: supabase deploy
 # the `deploy proof` job reads the cloud: every declared function
 # ACTIVE, and every function the push changed redeployed after it. It lists
 # their names in the run summary and turns the commit red when the cloud
-# still lacks one 25 minutes after the push.
+# still lacks one 25 minutes after the push. Migrations too (MESITA-7668): the
+# newest version at the push, and each one it added, must be in the cloud's
+# ledger. Both are judged against main as it is at judge time, so what a later
+# commit removed is not owed.
 #
 # REQUIRES repo secret SUPABASE_ACCESS_TOKEN (Settings → Secrets and variables
 # → Actions).
@@ -23,6 +26,7 @@ on:
     branches: [main]
     paths:
       - "supabase/supabase/functions/**"
+      - "supabase/supabase/migrations/**"
       - "supabase/supabase/config.toml"
       - "supabase/scripts/cleanup-retired-efs.sh"
       - "supabase/scripts/retired-efs-keep.txt"
@@ -73,7 +77,17 @@ jobs:
         with:
           deno-version: v2.9.1
 
-      - name: Every declared function is live, every changed one redeployed
+      # The ledger read is `supabase db query --linked`: it takes the project
+      # from project-ref and logs in through SUPABASE_ACCESS_TOKEN. printf,
+      # never echo, and the IPv4 pooler: see pipeline-audit.yml (MESITA-2781,
+      # MESITA-2782).
+      - name: Link the Supabase project
+        run: |
+          mkdir -p supabase/supabase/.temp
+          printf '%s' yjalywfzdelacdzccpgb > supabase/supabase/.temp/project-ref
+          printf '%s' postgresql://postgres.yjalywfzdelacdzccpgb@aws-1-us-west-2.pooler.supabase.com:5432/postgres > supabase/supabase/.temp/pooler-url
+
+      - name: Every declared function is live, every changed one redeployed, every migration in the ledger
         working-directory: supabase
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

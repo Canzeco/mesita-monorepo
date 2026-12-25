@@ -6,11 +6,17 @@ import {
   type CloudFunction,
   declaredFunctions,
   judge,
+  ledgerSql,
+  migrationVersions,
   moduleGraph,
+  owedMigrations,
   parseCloud,
+  parseLedger,
+  pendingMigrations,
   relativeImports,
   render,
   resolveRelative,
+  stillOnMain,
 } from "./deploy-proof.ts";
 
 Deno.test("config.toml's [functions.*] blocks are the declared functions", () => {
@@ -117,4 +123,37 @@ Deno.test("the summary names each redeployed function, and each one that is not"
   assertStringIncludes(bad, "NOT redeployed (1):\n- `two`");
   assertStringIncludes(bad, "missing or not ACTIVE (1):\n- `new-fn` · not in the cloud");
   assert(render({ ok: true, deployed: [], missing: [], stale: [] }, [], 0, "x").includes("changed no function's code"));
+});
+
+// ── Migrations and judge-time main (MESITA-7668) ────────────────────────────
+
+Deno.test("the ledger owes the newest version at the push and every version the push added", () => {
+  const M = "supabase/supabase/migrations";
+  const atSha = migrationVersions([`${M}/20270101000000_a.sql`, `${M}/20270103000000_c.sql`, `${M}/20270102000000_b.sql`, `${M}/README.md`, "20270104_short.sql"]);
+  assertEquals(atSha, ["20270101000000", "20270102000000", "20270103000000"]);
+  assertEquals(owedMigrations(atSha, []), ["20270103000000"]);
+  assertEquals(owedMigrations(atSha, ["20270102000000"]), ["20270102000000", "20270103000000"]);
+  assertEquals(owedMigrations([], []), []);
+});
+
+Deno.test("a migration that did not apply is pending, and a failed read is never an empty ledger", () => {
+  const owed = ["20270102000000", "20270103000000"];
+  assertEquals(pendingMigrations(owed, parseLedger(`[{"version":"20270102000000"}]`)), ["20270103000000"]);
+  assertEquals(pendingMigrations(owed, parseLedger(`{"rows":[{"version":"20270102000000"},{"version":"20270103000000"}]}`)), []);
+  assertThrows(() => parseLedger(`{"message":"Unauthorized"}`));
+  assertThrows(() => parseLedger(`[{"v":1}]`));
+  assertStringIncludes(ledgerSql(owed), "version in ('20270102000000', '20270103000000')");
+  assertThrows(() => ledgerSql(["1'; drop table x; --"]));
+});
+
+Deno.test("what main no longer holds at judge time is no longer owed (run 50770129442)", () => {
+  // The push changed two functions; a commit 19 s later deleted them from config.toml.
+  const declared = ["keep", "gone-a", "gone-b"];
+  const cloud: CloudFunction[] = [{ slug: "keep", status: "ACTIVE", updated_at: 10 }];
+  assertEquals(judge(declared, ["gone-a", "keep"], cloud, 5).ok, false);
+  const onMain = ["keep", "new-later"];
+  const v = judge(stillOnMain(declared, onMain), stillOnMain(["gone-a", "keep"], onMain), cloud, 5);
+  assertEquals([v.ok, v.missing, v.deployed], [true, [], ["keep"]]);
+  // Main unreadable: the push's own tree stays the judge.
+  assertEquals(stillOnMain(declared, null), declared);
 });

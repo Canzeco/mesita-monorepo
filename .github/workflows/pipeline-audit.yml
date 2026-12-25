@@ -8,11 +8,10 @@ name: pipeline audit
 # `gh workflow run pipeline-audit.yml` starts one now.
 #
 # REQUIRES repo secret SUPABASE_ACCESS_TOKEN (the edge-function and
-# catalog-membership checks). OPTIONAL VERCEL_TOKEN (the vercel-deploys check, a
-# token that reads team canzeco's deployments): Pato declined it (MESITA-5820),
-# so that check prints SKIPPED and does not fail the sweep (MESITA-6821); the
-# weekly Doctor reads Vercel deploys instead. OPTIONAL LINEAR_API_KEY: where the
-# private details of the offer-numbers check go.
+# catalog-membership checks). The vercel-deploys check needs no secret: it
+# reads the commit statuses the Vercel GitHub app writes on main (MESITA-7668).
+# OPTIONAL LINEAR_API_KEY: where the private details of the offer-numbers
+# check go.
 on:
   # Monday, after supabase-deploy's daily cleanup (07:23 UTC), off the top of
   # the hour, when GitHub's scheduler is busiest and drops or delays runs.
@@ -26,6 +25,7 @@ permissions:
   actions: read
   checks: read
   pull-requests: read
+  statuses: read
 
 concurrency:
   group: pipeline-audit
@@ -81,7 +81,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
         run: |
           set -o pipefail
