@@ -37,7 +37,7 @@ A revert PR; there is no stopgap. Supabase's GitHub integration redeploys every 
 
 - **Who.** Any agent.
 - **Does not undo.** Rows the bad function wrote, texts and calls it made, Stripe objects it created; secrets, which are not part of a deploy.
-- **Check.** The `supabase deploy` workflow's `deploy proof` job is green for the revert's push. Or, from the repo root, `deno task pipeline-audit --ef-deploy <the revert's merge sha>` lists each function that commit changed with its cloud version and whether it redeployed after the merge, and exits 0 when all did (it needs the Supabase CLI signed in). Or `get_edge_function` through the Supabase MCP.
+- **Check.** The `supabase deploy` workflow's `deploy proof` job is green for the revert's push (`deno task main-health` prints it with the other targets). Or, from the repo root, `deno task pipeline-audit --ef-deploy <the revert's merge sha>` lists each function that commit changed with its cloud version and whether it redeployed after the merge, and exits 0 when all did (it needs the Supabase CLI signed in). Or `get_edge_function` through the Supabase MCP.
 
 ## Migrations
 
