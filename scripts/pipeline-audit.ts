@@ -106,8 +106,7 @@ export type Io = {
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
 type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "search-path" | "vercel-deploys";
-/** skipped: why a check did not run by decision (never an outage); it neither passes nor fails the sweep. */
-type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown; skipped?: string };
+type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown };
 
 export type Accepted = Record<string, { reason: string; until: string }>;
 export type Row = { status: "fail" | "accepted" | "unknown"; code: string; detail: string };
@@ -816,7 +815,7 @@ function judge(checks: CheckResult[], accepted: Accepted, problems: Finding[], n
       else rows.push({ status: "fail", code: f.code, detail: f.detail });
     }
   }
-  const ran = new Set(checks.filter((c) => !c.unknown && !c.skipped).map((c) => c.check));
+  const ran = new Set(checks.filter((c) => !c.unknown).map((c) => c.check));
   const fired = new Set(checks.flatMap((c) => c.findings.map((f) => f.code)));
   for (const [code, a] of Object.entries(accepted)) {
     if (expired(a.until, now)) {
@@ -850,7 +849,7 @@ export async function audit(io: Io, rawAccepted: unknown): Promise<Report> {
   }
   const { entries, problems } = parseAccepted(rawAccepted);
   const rows = judge(checks, entries, problems, io.now);
-  const notes = checks.flatMap((c) => [...(c.skipped ? [c.skipped] : []), ...c.notes].map((n) => `${c.check}: ${n}`));
+  const notes = checks.flatMap((c) => c.notes.map((n) => `${c.check}: ${n}`));
   return { head, rows, notes, checks, failed: rows.filter((r) => r.status !== "accepted").length };
 }
 
@@ -902,7 +901,7 @@ export function render(report: Report, now: Date, extraNotes: string[] = []): st
     for (const r of report.rows) out.push(`| ${r.status} | \`${cell(r.code)}\` | ${cell(r.detail)} |`);
     out.push("");
   }
-  const verdict = (c: CheckResult) => c.unknown ? "unknown" : c.skipped ? "SKIPPED" : c.findings.length === 0 ? "ok" : `${c.findings.length} finding(s)`;
+  const verdict = (c: CheckResult) => c.unknown ? "unknown" : c.findings.length === 0 ? "ok" : `${c.findings.length} finding(s)`;
   out.push(`Checks: ${report.checks.map((c) => `${c.check} ${verdict(c)}`).join(" · ")}`);
   const notes = [...extraNotes, ...report.notes];
   if (notes.length > 0) out.push("", "Notes:", ...notes.map((n) => `- ${n}`));

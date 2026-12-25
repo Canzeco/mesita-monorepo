@@ -106,7 +106,10 @@ async function edgeFunctions(io: HealthIo): Promise<Omit<Line, "target">> {
     if (covers) return { state: "ok", detail: `deploy proof green at ${short(run.head_sha)}${running ? `; another is running for ${short(running.head_sha)}` : ""}` };
     if (running) return { state: "wait", detail: `the deploy proof for ${short(running.head_sha)} is running: ${running.html_url}` };
     if (young(io, owed!.time)) return { state: "wait", detail: `${short(owed!.sha)} merged under an hour ago; its proof has not started` };
-    return { state: "FAIL", detail: `${short(owed!.sha)} changed what the proof watches and has no proof run; the newest green one is ${short(run.head_sha)}. Start it: gh workflow run ${PROOF_WORKFLOW}` };
+    // The proof job runs only on a push to main, so `gh workflow run` cannot start it.
+    const own = runs.find((r) => r.head_sha === owed!.sha);
+    const next = own ? `Run its own push run again: \`gh run rerun ${own.id}\`` : `No push run of ${PROOF_WORKFLOW} names it; check it by hand: \`deno task pipeline-audit --ef-deploy ${short(owed!.sha)}\``;
+    return { state: "FAIL", detail: `${short(owed!.sha)} changed what the proof watches and has no proof run; the newest green one is ${short(run.head_sha)}. ${next}` };
   }
   if (running) return { state: "wait", detail: `the deploy proof for ${short(running.head_sha)} is running: ${running.html_url}` };
   return { state: "unknown", detail: `none of the ${Math.min(runs.length, 5)} newest push runs of ${PROOF_WORKFLOW} has a finished proof` };
@@ -186,11 +189,14 @@ async function elevenlabs(io: HealthIo): Promise<Omit<Line, "target">> {
   return { state: "ok", detail: `${what}, succeeded` };
 }
 
+/** One page of issues, GitHub's largest: a full page means there may be more. */
+const ALERTS_PAGE = 100;
+
 async function alerts(io: HealthIo): Promise<Omit<Line, "target">> {
-  const issues = await gh(io, `repos/${REPO}/issues?labels=deploy-watch&state=open&per_page=30`);
+  const issues = await gh(io, `repos/${REPO}/issues?labels=deploy-watch&state=open&per_page=${ALERTS_PAGE}`);
   if (!Array.isArray(issues)) throw new Error("the issues answer is not a list");
   if (issues.length === 0) return { state: "ok", detail: "no open deploy-watch issue" };
-  return { state: "FAIL", detail: `${issues.length} open deploy-watch issue(s): ${issues.slice(0, 5).map((i) => `#${i.number}`).join(", ")}. Fix one, or close it with why` };
+  return { state: "FAIL", detail: `${issues.length >= ALERTS_PAGE ? `${ALERTS_PAGE} or more` : issues.length} open deploy-watch issue(s): ${issues.slice(0, 5).map((i) => `#${i.number}`).join(", ")}. Fix one, or close it with why` };
 }
 
 const TARGETS: [string, (io: HealthIo) => Promise<Omit<Line, "target">>][] = [
