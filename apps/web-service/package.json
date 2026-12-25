@@ -16,21 +16,21 @@
   },
   "dependencies": {
     "@mesita/place-profile": "file:../../packages/place-profile",
-    "@supabase/supabase-js": "^2.120.0",
-    "i18next": "^27.2.11",
-    "next": "16.5.0",
+    "@supabase/supabase-js": "^2.120.1",
+    "i18next": "^27.2.15",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "^18.0.3"
+    "react-i18next": "^18.0.4"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
-    "@types/react": "^19.3.3",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9",
-    "eslint-config-next": "16.5.0",
+    "eslint-config-next": "16.5.3",
     "typescript": "^6",
-    "vite": "^8.4.1",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "dependenciesMeta": {
