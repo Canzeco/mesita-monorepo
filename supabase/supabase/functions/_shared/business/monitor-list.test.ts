@@ -116,9 +116,9 @@ Deno.test("a USD place's page says USD, a visit takes the place's currency and a
   assertEquals(body.rows[1].payload, gift.payload);
 });
 
-// MESITA-7765: place_monitor_list loses p_rewards and p_part in a later
-// migration. A call that still names either would then find no function, and
-// every Activity list would answer 500, which no build catches.
+// MESITA-7789: place_monitor_list takes six arguments. A call that names
+// p_rewards or p_part finds no function, and every Activity list answers 500,
+// which no build catches.
 Deno.test("the list read names six arguments, never p_rewards or p_part", async () => {
   const a = admin();
   await page(a);

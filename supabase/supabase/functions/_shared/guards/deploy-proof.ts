@@ -11,8 +11,18 @@
 // a bundle only when the bundle differs. Type-only imports are left out: they
 // are not in the bundle.
 //
+// Migrations are the other half (MESITA-7668): the same integration applies
+// them, and nothing read whether one reached the ledger
+// (supabase_migrations.schema_migrations). The proof owes the ledger the
+// newest version at the pushed commit and every version the push added.
+//
+// Both halves are judged against main as it is at judge time: run 50770129442
+// went red for two functions a commit 19 seconds later deleted. What main no
+// longer holds, the cloud no longer owes.
+//
 // Pure logic only; supabase/scripts/check-deploy-proof.ts reads git and the
-// cloud and prints.
+// cloud and prints. scripts/main-health.ts reads the ledger with the same
+// helpers.
 
 export const FUNCTIONS = "supabase/supabase/functions";
 
@@ -153,5 +163,68 @@ export function render(v: Verdict, cloud: CloudFunction[], declaredCount: number
     out.push("", `Declared in config.toml but missing or not ACTIVE (${v.missing.length}):`);
     for (const n of v.missing) out.push(line(n));
   }
+  return out.join("\n") + "\n";
+}
+
+// ── Migrations and judge-time main (MESITA-7668) ────────────────────────────
+
+export const MIGRATIONS = "supabase/supabase/migrations";
+
+/** The versions of the migration files among `paths` (`<14 digits>_<name>.sql`), ascending. */
+export function migrationVersions(paths: Iterable<string>): string[] {
+  const out = new Set<string>();
+  for (const p of paths) {
+    const m = /(?:^|\/)(\d{14})_[^/]+\.sql$/.exec(p.trim());
+    if (m) out.add(m[1]);
+  }
+  return [...out].sort();
+}
+
+/** `names` less what main no longer holds. `onMain` null (main could not be
+ *  read) keeps them all: the push's own tree is then the only judge. */
+export function stillOnMain(names: string[], onMain: string[] | null): string[] {
+  if (onMain === null) return names;
+  const kept = new Set(onMain);
+  return names.filter((n) => kept.has(n));
+}
+
+/** What the ledger owes a push: the newest version at the pushed commit and
+ *  every version the push added, ascending. */
+export function owedMigrations(atSha: string[], added: string[]): string[] {
+  const newest = [...atSha].sort().at(-1);
+  return [...new Set([...(newest ? [newest] : []), ...added])].sort();
+}
+
+/** The read-only query that asks the ledger for `versions`. Throws on anything
+ *  but 14-digit versions, so no file name ever reaches the SQL. */
+export function ledgerSql(versions: string[]): string {
+  for (const v of versions) if (!/^\d{14}$/.test(v)) throw new Error(`not a migration version: ${v}`);
+  return `select version from supabase_migrations.schema_migrations where version in (${versions.map((v) => `'${v}'`).join(", ")}) order by version`;
+}
+
+/** Parses the ledger rows `supabase db query -o json` prints; throws on
+ *  anything but a list of versions, so a failed read is never an empty ledger. */
+export function parseLedger(json: string): Set<string> {
+  const data: unknown = JSON.parse(json);
+  const rows = Array.isArray(data) ? data : (data as { rows?: unknown } | null)?.rows;
+  if (!Array.isArray(rows)) throw new Error("the ledger query did not print a JSON list");
+  return new Set(rows.map((r) => {
+    if (typeof r?.version !== "string") throw new Error(`the ledger query printed a row without a version: ${JSON.stringify(r)}`);
+    return r.version;
+  }));
+}
+
+/** The owed versions the ledger lacks, ascending. */
+export function pendingMigrations(owed: string[], ledger: Set<string>): string[] {
+  return owed.filter((v) => !ledger.has(v));
+}
+
+/** The migrations half of the summary. */
+export function renderMigrations(owed: string[], pending: string[]): string {
+  if (owed.length === 0) return "\nMigrations: main holds none of this push's; nothing is owed.\n";
+  const applied = owed.filter((v) => !pending.includes(v));
+  const out = ["", `Migrations: ${applied.length} of ${owed.length} owed version(s) are in the ledger.`];
+  for (const v of applied) out.push(`- \`${v}\` · applied`);
+  for (const v of pending) out.push(`- \`${v}\` · NOT in the ledger`);
   return out.join("\n") + "\n";
 }

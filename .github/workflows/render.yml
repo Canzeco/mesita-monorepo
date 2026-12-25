@@ -1,8 +1,9 @@
 name: render
 
 # The Render enrichment workflow deploys from main on every push, so its tests
-# gate the PR. Its own install root, on npm: Render's build command is
-# `npm ci` on Node 22 (render/package.json engines), as here.
+# gate the PR. Its own install root, on npm, on Node 22 (render/package.json
+# engines). Render's own build command is `npm install`, set in its dashboard:
+# the repo holds no render.yaml (MESITA-7668).
 on:
   push:
     branches: [main]
