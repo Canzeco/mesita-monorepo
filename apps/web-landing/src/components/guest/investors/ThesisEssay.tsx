@@ -13,8 +13,8 @@ import { HoursFigure, LostFigure } from "./ThesisFigures";
 // What (outer)", then "more concise, few stats, just the big picture fast").
 // It is the text of thesis/thesis.md, version 3.0: the line as the title, both
 // sides' lines under it, then Why, How and What. Each paragraph is a bold
-// lead and its text (essay.rings.<ring>.p<n>.{lead,text}); a lead may stand
-// alone. Why closes on the two diagrams of one menu price over every hour.
+// lead and its text (essay.rings.<ring>.p<n>.{lead,text}); Why ends on one
+// bold line of its own (close), then on the two diagrams of one menu price over every hour.
 // The four bonuses are the server's through its twin (lib/credit-terms.ts).
 
 const I = "guest.apps.investors";
@@ -32,10 +32,16 @@ const VARS = {
 
 // The rings, from the inside out: a ring's key, how many paragraphs it has,
 // and the diagrams that close it.
-const RINGS: { key: string; paras: number; figures?: ReactNode }[] = [
+const RINGS: {
+  key: string;
+  paras: number;
+  close?: boolean;
+  figures?: ReactNode;
+}[] = [
   {
     key: "why",
-    paras: 4,
+    paras: 3,
+    close: true,
     figures: (
       <>
         <HoursFigure />
@@ -73,20 +79,22 @@ export function ThesisEssay() {
           {t(`${E}.hook`)}
         </p>
 
-        {RINGS.map(({ key, paras, figures }) => (
+        {RINGS.map(({ key, paras, close, figures }) => (
           <section key={key} className="mt-12" data-thesis-ring={key}>
             <h2 className={H2}>{t(`${E}.rings.${key}.title`)}</h2>
-            {Array.from({ length: paras }, (_, i) => {
-              const text = t(`${E}.rings.${key}.p${i + 1}.text`, VARS);
-              return (
-                <p key={i} className={P}>
-                  <strong className="text-ds-ink font-bold">
-                    {t(`${E}.rings.${key}.p${i + 1}.lead`)}
-                  </strong>
-                  {text ? ` ${text}` : null}
-                </p>
-              );
-            })}
+            {Array.from({ length: paras }, (_, i) => (
+              <p key={i} className={P}>
+                <strong className="text-ds-ink font-bold">
+                  {t(`${E}.rings.${key}.p${i + 1}.lead`)}
+                </strong>{" "}
+                {t(`${E}.rings.${key}.p${i + 1}.text`, VARS)}
+              </p>
+            ))}
+            {close ? (
+              <p className={`${P} text-ds-ink font-bold`}>
+                {t(`${E}.rings.${key}.close`)}
+              </p>
+            ) : null}
             {figures}
           </section>
         ))}

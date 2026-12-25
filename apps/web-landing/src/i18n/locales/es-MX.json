@@ -362,10 +362,7 @@
                 "lead": "Una mesa se queda vacía por una de dos razones.",
                 "text": "La gente que la llenaría no conoce el lugar, o lo conoce y no va a pagar el precio del menú. Nada de lo que un restaurante tiene hoy resuelve ninguna de las dos. Para que lo encuentren depende de Google Maps, Facebook o Instagram, y ninguno está hecho para decidir a dónde salir. Para llegar a la gente que quiere un precio más bajo solo puede bajar sus precios para todos, incluidos los comensales que ya pagaban completo."
               },
-              "p4": {
-                "lead": "Mesita existe para convertir mesas vacías en efectivo y clientes para el restaurante.",
-                "text": ""
-              }
+              "close": "Mesita existe para convertir mesas vacías en efectivo y clientes para el restaurante."
             },
             "how": {
               "title": "Cómo",

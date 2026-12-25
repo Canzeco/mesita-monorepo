@@ -362,10 +362,7 @@
                 "lead": "A table stays empty for one of two reasons.",
                 "text": "The people who would fill it do not know the place, or they know it and will not pay the menu price. Nothing a restaurant has today solves either one. To be found, it depends on Google Maps, Facebook or Instagram, and none is built for deciding where to go out. To reach the people who want a lower price, it can only cut its prices for everybody, including the guests who were paying in full."
               },
-              "p4": {
-                "lead": "Mesita exists to turn empty tables into cash and customers for the restaurant.",
-                "text": ""
-              }
+              "close": "Mesita exists to turn empty tables into cash and customers for the restaurant."
             },
             "how": {
               "title": "How",
