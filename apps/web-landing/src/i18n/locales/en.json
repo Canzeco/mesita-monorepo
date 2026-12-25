@@ -367,15 +367,15 @@
               "title": "Why",
               "p1": {
                 "lead": "Restaurants are one of the largest industries in the world, and one of the most fragile.",
-                "text": "People spend about US$3.2 trillion a year eating and drinking out, and the industry employs well over a hundred million people. Almost all of it belongs to small independent owners, who keep about five cents of every dollar they sell."
+                "text": "People spend about US$3.2 trillion a year eating and drinking out. Almost all of it belongs to small independent owners, and a typical one keeps about five cents of every dollar it sells."
               },
               "p2": {
-                "lead": "The reason is the empty table.",
-                "text": "A restaurant's costs are mostly fixed: rent and wages are paid whether the room is full or empty. Serving one more guest costs little, only the ingredients plus gas and electricity. And a table cannot be stored. The one that sat empty tonight is gone."
+                "lead": "With margins that thin, the empty table is where the money is.",
+                "text": "Rent and wages are paid whether the room is full or empty. One more guest costs only the ingredients plus gas and electricity, about a third of the menu price. And a table cannot be stored. The one that sat empty tonight is gone."
               },
               "p3": {
                 "lead": "A table stays empty for one of two reasons.",
-                "text": "The people who would fill it do not know the place, or they know it and will not pay the menu price. Nothing a restaurant has today solves either one. To be found, it depends on Google Maps, Facebook or Instagram, and none is built for deciding where to go out. To reach the people who want a lower price, it can only cut its prices for everybody, including the guests who were paying in full."
+                "text": "The people who would fill it do not know the place, or they know it and will not pay the menu price. Nothing a restaurant has today solves either one. To be found, it depends on apps built for everything. To offer a lower price, it can only cut the menu for everybody."
               },
               "close": "Mesita exists to turn empty tables into cash and customers for the restaurant."
             },
@@ -386,28 +386,36 @@
                 "text": "Discovery for the people who do not know the place. Presales for the people who will not pay the menu price."
               },
               "p2": {
-                "lead": "Discovery works on quality, quantity and interface.",
-                "text": "A profile that says more than any single source, thousands of places on one map, and a design made for choosing. AI agents write and maintain the profiles, so a new city needs no team to write its pages. That is what makes Mesita global. Discovery needs no discount: a new guest at the menu price is the best recovered table there is."
+                "lead": "Discovery starts with each place's regulars.",
+                "text": "A place joins for free: its profile is already written, and it gets a free loyalty card to hand to its own guests. Those guests enter the app. One place's regulars are every other place's new guests. AI agents write and maintain the profiles, so listing a new city needs no team. Winning it takes places and their regulars, not ads."
               },
               "p3": {
-                "lead": "A presale is a lower price only for the guest who pays ahead.",
-                "text": "The guest pays today and receives more credit than they paid. The bonus is paid in food and drinks, so it costs the place less than it is worth to the guest, and the money arrives before the guest does. The menu does not change."
+                "lead": "Guests stay because the place they choose can cost less.",
+                "text": "A map shows where to go. Only Mesita also sells the visit."
               },
               "p4": {
-                "lead": "The danger is cannibalizing.",
-                "text": "Regulars buy presales too. When a guest who was going to pay in full pays less, the place has given away profit it already had. So Mesita's preference is the restaurant: each bonus is set to add to the restaurant's surplus first, and to give the guest as much as it takes to bring them, and no more. A place that loses stops selling, and then nobody gains."
+                "lead": "A presale is a lower price only for the guest who pays ahead.",
+                "text": "The guest pays today and receives more credit than they paid. The bonus is paid in food and drinks, so it costs the place less than it is worth to the guest. The money arrives before the guest does. The menu does not change."
               },
               "p5": {
-                "lead": "The menu price stays the top price.",
-                "text": "A place that fills up can raise its menu price and keep its margin. Hotels work this way: the listed rate is the highest price, and under it there are cheaper ways to buy the same room, Priceline for example."
+                "lead": "The bonus is small where the buyer is probably a regular, and large only where the buyer is probably new.",
+                "text": "A voucher is bought by someone who has already chosen the place, often a regular. It adds {{vSmall}} or {{vBig}}, and what the place buys with it is cash ahead. A bid comes from a guest who has not chosen. It goes to several places, adds {{small}} or {{big}}, and a place accepts it only when it wants that guest."
               },
               "p6": {
-                "lead": "One app, because each half needs the other.",
-                "text": "A presale that only the place's own customers see reaches the wrong people. Discovery puts it in front of new ones. Together, the place gets a new customer and cash in the same sale."
+                "lead": "The danger is cannibalizing, and it has a number.",
+                "text": "A guest who was coming anyway and pays less takes profit the place already had. A voucher still pays for itself when about one buyer in four is new. A bid needs nearly one in two."
               },
               "p7": {
+                "lead": "The place holds the controls, and the guest's credit has no strings.",
+                "text": "Credit never expires and works at any hour. The place protects itself another way: it switches vouchers off, lets a bid pass, and raises its menu price if it fills up. The menu price stays the top price, as a hotel's listed rate does."
+              },
+              "p8": {
                 "lead": "Then Mesita pays first.",
-                "text": "The last generation of marketplaces matched buyers and sellers and took a fee. A new generation buys the seller's unused capacity wholesale, pays ahead, and resells it at retail in its own consumer app. It fits a fragmented industry with high fixed costs and low marginal costs, which is restaurants. Discovery gathers the demand, presales prove that guests will pay ahead, and Mesita Capital is the model at full size."
+                "text": "Mesita Capital buys a place's food and drinks wholesale, two for one, pays today, and resells them to guests in its app. It is the largest offer and the least forgiving: it pays for the place only when about three buyers in four are new. So it opens last, place by place, where presales have already shown who buys."
+              },
+              "p9": {
+                "lead": "This is a new kind of marketplace.",
+                "text": "The last generation matched buyers and sellers and took a fee. This one buys a fragmented industry's unused capacity wholesale, pays ahead, and resells it at retail in its own consumer app."
               }
             },
             "what": {
@@ -422,20 +430,24 @@
               },
               "p3": {
                 "lead": "For places: get discovered, get prepaid, and get capital.",
-                "text": "The place is on the map before it signs up, and the owner claims its profile for free. The place is the seller, and the money reaches its own account before the visit. Mesita Capital is liquidity that comes with customers: Mesita buys the place's food and drinks wholesale, ahead of time, and resells them to guests in its app."
+                "text": "The place is on the map before it signs up, and the owner claims its profile for free. The place is the seller, and the money reaches its own account before the visit. Mesita Capital is liquidity that comes with customers."
               },
               "p4": {
                 "lead": "And more.",
-                "text": "Reservations, rewards, bills, gifts, a social feed, and so on. The thesis does not rest on them."
+                "text": "Reservations, loyalty cards, bills, gifts, a social feed, and so on. The thesis does not rest on them."
               },
               "p5": {
                 "lead": "Not delivery or takeaway.",
                 "text": "That market is crowded, and an order that goes out the door does not fill a table."
-              },
-              "p6": {
-                "lead": "Not proven yet.",
-                "text": "The bet holds if enough buyers are guests who would not have come otherwise, and that has not been measured. Mesita Capital is built and switched off."
               }
+            },
+            "wrong": {
+              "title": "What would prove it wrong",
+              "b1": "Buyers are mostly guests who were coming anyway: fewer than one in four new on vouchers, or one in two on bids.",
+              "b2": "Credit is spent mostly in hours when the place is already full.",
+              "b3": "Credit bought by Mesita Capital sells more slowly than Mesita pays for it.",
+              "b4": "The law reads the purchase as a loan.",
+              "note": "None of these is measured yet. Mesita Capital is built and switched off."
             }
           },
           "fig": {
