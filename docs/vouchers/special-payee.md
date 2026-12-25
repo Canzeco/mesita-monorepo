@@ -45,10 +45,26 @@ Activity › Funding ([What the place sees](special.md#what-the-place-sees)) sho
 
 Anyone else reads the row with no amount at all. `paid_cents`, `face_cents` and `sold_cents` are all answered `null`: "Former owner" for what was paid and "—" for the credit. The face is hidden because it is twice what was paid unless staff said otherwise, and the credit sold because it reaches the face when the advance sells out. Staff who open the page read what the owner reads. The payee's Stripe account is never sent to a place.
 
-The Mesita Capital figure on Payments (`business-payments-get`) is not per advance. It is how much of the place's limit is in use, which the owner now needs to run the place, so it is shown.
+## On Payments
+
+Payments' Mesita Capital card (`business-payments-get`, the `special` block) is not per advance, but it carried each open advance's face left to sell, in money ("in use") and in vouchers ("75 left"). With one unsold advance that is its face. So the same rule holds there (MESITA-7792), decided on the server in `specialUseFrom` (`_shared/business/payments-special.ts`):
+
+While the place has an advance that is **not closed** and was paid to anyone but its owner now:
+
+| Key | What is answered |
+| --- | --- |
+| `capacity` | `null`: no whole figure |
+| `capacity_partial` | The limit, and what is in use **without** what that advance can still sell: the credit guests hold, the credit being paid for, and the open face of the owner's own advances |
+| `offers[].left_count` | `null`: the row reads **Selling**, with no number |
+
+The page then reads "In use: MX$5,266.66 of MX$40,000, plus what a Mesita Capital purchase paid to a former owner can still sell. That amount is theirs, so it isn't shown." It draws no bar and no "free" amount.
+
+What does not change: the credit guests hold is always counted, whoever sold it, because the place owes that food. Selling is decided in SQL and is untouched, so the place keeps selling that advance, and a sale is refused or sold out exactly as before. A place with no owner, an owner that could not be read and an advance with no payee all read as another owner's. A closed advance sells nothing and hides nothing. A build from before this rule reads `capacity: null` as unread and draws no card.
+
+Still open: a guest's list (`consumer-vouchers-list`) carries `left_count` for everyone, a new owner included.
 
 ## While it deployed
 
 A merge's migration applies minutes before its functions deploy. The function deployed before this one sent no payee; that call is answered `payee_required` and writes nothing.
 
-Tested by `special_advances.test.sql` (pgTAP), and by `_shared/business/advances-list.test.ts` and `_shared/wallet/special.test.ts` (Deno).
+Tested by `special_advances.test.sql` (pgTAP), and by `_shared/business/advances-list.test.ts`, `_shared/business/payments-special.test.ts` and `_shared/wallet/special.test.ts` (Deno).
