@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
 
-// THE THESIS'S THREE DIAGRAMS (MESITA-7555, Pato 2026-12-20: "write economics
+// THE THESIS'S TWO DIAGRAMS (MESITA-7555, Pato 2026-12-20: "write economics
 // diagrams to illustrate inefficiency", "its not only the night, its the
 // time … divide restaurant in three sections"). Schematic: straight lines, no
 // numbers; the hours chart says it is illustrative. Every label is a locale
@@ -15,10 +15,6 @@ const PINK = "#ff5c97";
 const LPINK = "#fde4ee";
 const GREY = "#6b6068";
 const LINE = "#c9c2c6";
-const GREEN = "#1d9e75";
-const LGREEN = "#cdefe2";
-const BLUE = "#378add";
-const LBLUE = "#d6e8fa";
 
 /** The demand line's height at a table count: (120,70) to (640,350). */
 const dem = (x: number) => 70 + ((x - 120) * 280) / 520;
@@ -321,78 +317,6 @@ export function LostFigure() {
         </text>
         <text x="300" y="256" fontSize="13" fill={GREY}>
           {t(`${F}.lostSub`)}
-        </text>
-      </Axes>
-    </Frame>
-  );
-}
-
-/** Bids sell those tables one by one, each at its own private price. */
-export function BidsFigure() {
-  const t = useT();
-  const xs = [287, 345, 403, 461, 520];
-  return (
-    <Frame title={t(`${F}.bidsTitle`)}>
-      <Axes
-        capFrom={120}
-        under={
-          <text
-            x="403"
-            y="382"
-            fontSize="13"
-            fontWeight="700"
-            fill={GREEN}
-            textAnchor="middle"
-          >
-            {t(`${F}.byBids`)}
-          </text>
-        }
-      >
-        {xs.slice(0, -1).map((a, i) => {
-          const b = xs[i + 1];
-          return (
-            <g key={a}>
-              <polygon
-                points={`${a},${dem(a)} ${b},${dem(b)} ${a},${dem(b)}`}
-                fill={LBLUE}
-                stroke={BLUE}
-                strokeWidth="0.8"
-              />
-              <rect
-                x={a}
-                y={dem(b)}
-                width={b - a}
-                height={COST - dem(b)}
-                fill={LGREEN}
-                stroke={GREEN}
-                strokeWidth="0.8"
-              />
-            </g>
-          );
-        })}
-        <rect
-          x="132"
-          y="196"
-          width="12"
-          height="12"
-          rx="2"
-          fill={LBLUE}
-          stroke={BLUE}
-        />
-        <text x="150" y="207" fontSize="13" fill={PLUM}>
-          {t(`${F}.saves`)}
-        </text>
-        <rect
-          x="132"
-          y="220"
-          width="12"
-          height="12"
-          rx="2"
-          fill={LGREEN}
-          stroke={GREEN}
-        />
-        <text x="150" y="231" fontSize="13" fill={PLUM}>
-          {t(`${F}.earns`)}
         </text>
       </Axes>
     </Frame>
