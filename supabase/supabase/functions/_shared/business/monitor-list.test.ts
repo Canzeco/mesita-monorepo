@@ -116,6 +116,17 @@ Deno.test("a USD place's page says USD, a visit takes the place's currency and a
   assertEquals(body.rows[1].payload, gift.payload);
 });
 
+// MESITA-7765: place_monitor_list loses p_rewards and p_part in a later
+// migration. A call that still names either would then find no function, and
+// every Activity list would answer 500, which no build catches.
+Deno.test("the list read names six arguments, never p_rewards or p_part", async () => {
+  const a = admin();
+  await page(a);
+  const calls = a.rpcs.filter((c) => c.name === "place_monitor_list");
+  assertEquals(calls.length, 1);
+  assertEquals(Object.keys(calls[0].args).sort(), ["p_before", "p_customer", "p_id", "p_kind", "p_livemode", "p_place_id"]);
+});
+
 Deno.test("an MXN place's rows say MXN", async () => {
   const { body } = await page(admin());
   assertEquals((body as unknown as { currency: string }).currency, "MXN");
