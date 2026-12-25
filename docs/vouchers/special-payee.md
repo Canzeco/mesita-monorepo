@@ -55,7 +55,7 @@ While the place has an advance that is **not closed** and was paid to anyone but
 | --- | --- |
 | `capacity` | `null`: no whole figure |
 | `capacity_partial` | The limit, and what is in use **without** what that advance can still sell: the credit guests hold, the credit being paid for, and the open face of the owner's own advances |
-| `offers[].left_count` | `null`: the row reads **Selling**, with no number |
+| `offers[].left_count` | `null`: the row reads **Selling**, with no number, so a size may read Selling when it no longer fits |
 
 The page then reads "In use: MX$5,266.66 of MX$40,000, plus what a Mesita Capital purchase paid to a former owner can still sell. That amount is theirs, so it isn't shown." It draws no bar and no "free" amount.
 
