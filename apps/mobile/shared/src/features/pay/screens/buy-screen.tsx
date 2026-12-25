@@ -381,7 +381,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     setPhase("paying");
     const answered = buySends.start();
     try {
-      const { purchaseId, card: step, earlier: resumed, chargedCard } = await buyVoucher({
+      const { purchaseId, card: step, earlier: resumed, resumed: twin, chargedCard } = await buyVoucher({
         placeId,
         requestId: attempt.id,
         cardId,
@@ -399,7 +399,9 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       if (step.status === "requires_action") await runBankCheck(step).catch(() => undefined);
       // MESITA-7728: a twin the server resumed has its own request id, which
       // this phone never had: held with no card, it is only ever checked.
-      await waitFor(purchaseId, key, attempt.id, earlier, chargedCard, resumed ? null : cardId);
+      // MESITA-7791: also one that had no PaymentIntent yet (`twin` without
+      // `earlier`), which this tap charged: Finish payment is never drawn.
+      await waitFor(purchaseId, key, attempt.id, earlier, chargedCard, twin || resumed ? null : cardId);
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
       // MESITA-5848: only a closed purchase frees the request id; any other

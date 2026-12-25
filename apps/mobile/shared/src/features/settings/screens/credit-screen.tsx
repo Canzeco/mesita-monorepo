@@ -61,7 +61,8 @@ function Body({ credit, onBack }: { credit: Credit; onBack: () => void }) {
   // A read that failed is "Mesita is checking", never a guess.
   const answer = asked === null ? null : (check.data ?? (check.isError ? PAY_UNKNOWN : null));
   const heldBuy = asked ? heldBuyOf(asked, guestId) : null;
-  const said = answer ? payTruthView(answer, heldBuy !== null) : null;
+  // MESITA-7791: held with no card (a wallet, a resumed twin), it is only checked.
+  const said = answer ? payTruthView(answer, heldBuy !== null && heldBuy.cardId !== null) : null;
   // Confirmed while the ticket still reads Processing: the wallet is read again.
   const confirmed = answer?.truth === "confirmed" && kind === "processing";
   useEffect(() => {
