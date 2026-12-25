@@ -12,7 +12,10 @@ import {
 // consumer profile actually carries, the browser/OS location prompt discovery
 // asks for, what the reservation agent tells a place, what a place and other
 // guests see (social-level.ts, monitor.ts, service-bill-get), payments
-// through Stripe, and the in-app delete (delete-history-free.ts). The one thing this
+// through Stripe, and the in-app delete (delete-history-free.ts). The visits
+// card (Rewards, MESITA-7737) follows docs/rewards: the owner's members and
+// events lists (a first name and one initial), the staff's scan and its
+// scanner_id, leaving, and the optional Instagram of its sign-up. The one thing this
 // page deliberately does NOT state is how long anything is kept — no retention
 // period has been decided, and a drafted number would be a promise nobody can
 // keep. Do not add one here; decide it, then write it.
@@ -61,6 +64,12 @@ export default function PrivacyPage() {
           guests who see you in Social see your photo, first name and handle.
         </p>
         <p>
+          Getting a place&apos;s visits card offers the same optional Instagram
+          username. It is saved as you type it, nothing is read from Instagram
+          to save it, and other Mesita members can see it in Social when your
+          profile is Public.
+        </p>
+        <p>
           When you connect Instagram by sending Mesita&apos;s Instagram account a
           one-time code, Instagram tells us your username and, if you allow it,
           your follower count. We never take your follower list, and Mesita
@@ -101,6 +110,21 @@ export default function PrivacyPage() {
           When you pay at the table, the waiter&apos;s screen shows your first
           name and photo, so they can check you are their guest, and the bill
           you share.
+        </p>
+        <p>
+          If you hold a place&apos;s visits card, from Mesita Rewards, that
+          place sees your first name, the first letter of your last name, how
+          many visits your card has, and when you got the card, when each visit
+          was counted and when a reward was given. Whoever scans your card sees
+          your first name and its count. You can leave the card at any time;
+          your visits are kept in case you come back. Deleting your account
+          deletes your cards and their visits.
+        </p>
+        <p>
+          A phone that scans visits cards keeps a random number in its browser
+          and sends it with each scan. It lets the same phone ask again when
+          the connection drops, and it shows when one phone alone fills a card.
+          It is stored with the visit or the reward it recorded.
         </p>
       </LegalSection>
 
