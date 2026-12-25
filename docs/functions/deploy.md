@@ -10,7 +10,7 @@ Each function has a `[functions.<name>]` block in `config.toml`, which sets its 
 
 On every push to `main`, the Supabase GitHub integration applies new migrations and deploys every function declared in `config.toml`. Deploying only adds. A function's version number counts redeploys, not changes: a push redeploys every function that bundles supabase-js.
 
-The integration's own check stays green when Supabase's API fails under it, so `.github/workflows/supabase-deploy.yml` proves each push. Its `deploy proof` job reads the cloud and turns the commit red when, 25 minutes after the push, a declared function is not ACTIVE or a function the push changed was not redeployed after it. Verify a deploy by the cloud's state (`get_edge_function`), never by a green check.
+The integration's own check stays green when Supabase's API fails under it, so `.github/workflows/supabase-deploy.yml` proves each push. Its `deploy proof` job reads the cloud and turns the commit red when, 25 minutes after the push, a declared function is not ACTIVE, a function the push changed was not redeployed after it, or a migration it owes (the newest at the push, and each one the push added) is not in the cloud's ledger. It judges against `main` as it is at that moment: what a later commit removed is not owed. Verify a deploy by the cloud's state (`get_edge_function`), never by a green check.
 
 ## Leaving the cloud
 
