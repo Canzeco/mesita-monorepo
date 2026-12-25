@@ -14,7 +14,7 @@ import { deleteMyAccount, recordSignIn } from "./api";
 import { cachedCapabilities, rereadMyProfile } from "./queries";
 import { clearShareClaim, readShareClaim } from "./share";
 import { rememberSignWay, type SignWay } from "./sign-headline";
-import { getSession, setSession } from "./store";
+import { getSession, setSession, tellLeft } from "./store";
 import { forgetTarget, rememberTarget, settleTarget } from "./target";
 import i18n from "@/lib/i18n/config";
 
@@ -102,6 +102,8 @@ async function leave(notice: string | null): Promise<void> {
   unfinished = null;
   reread.clear();
   setSession({ guestId: null, onboarded: true, notice });
+  // MESITA-7728: what a feature kept in memory for this guest goes with them.
+  tellLeft();
   settleTarget(false);
   await forgetReads(guestId);
   await dropSession();

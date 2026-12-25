@@ -415,6 +415,22 @@
       "howItWorks": "How it works",
       "creditFromAFriend": "Credit from a friend",
       "thisPlace": "this place"
+    },
+    "truth": {
+      "confirmedTitle": "Pagado",
+      "confirmedLine": "Se hizo el cargo a tu tarjeta y tus Credits ya están en tu tarjeta de este lugar.",
+      "chargedTitle": "Cargo hecho. Tus Credits van en camino",
+      "chargedLine": "Se hizo el cargo a tu tarjeta. Mesita está agregando tus Credits. No necesitas hacer nada, y no debes pagar otra vez.",
+      "notChargedTitle": "No se te cobró",
+      "notChargedLine": "Este pago no pasó. No se tomó dinero.",
+      "unfinishedTitle": "Aún no se te cobra",
+      "unfinishedLine": "Tu banco todavía necesita que confirmes este pago. Aún no se cobró nada.",
+      "unfinishedGoneLine": "Este pago nunca se terminó, así que no se cobró nada. Se cierra solo en unos minutos.",
+      "unknownTitle": "Mesita está revisando",
+      "unknownLine": "Mesita está revisando este pago con el banco. No pagues otra vez: esta página dirá qué pasó.",
+      "checking": "Revisando tu pago…",
+      "checkAgain": "Revisar de nuevo",
+      "finish": "Terminar pago"
     }
   },
   "settings": {

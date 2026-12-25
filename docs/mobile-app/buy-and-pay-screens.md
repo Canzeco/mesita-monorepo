@@ -27,7 +27,7 @@ Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) 
 
 ## The checkout
 
-The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`), the native checkout for 1 to 5 of one voucher: what you pay and get in all, the saved card in use (Change opens Payment methods; no card, Add a card), and Pay {price}. Apple Pay or Google Pay sits above the card where on. It sends `consumer-voucher-buy` with `card_pm_id`, the quantity and one unit's `expected_cents`, so a changed price answers 409 `price_changed` and the pick stays. It runs the bank's check when asked, reads the purchase until paid (up to a minute), then opens the place's loyalty card. Several that no longer fit (`place_cap`) ask for fewer; past the guest's own limit (`guest_cap`), to spend first. One request id per voucher, quantity, card and price, kept across an unknown outcome.
+The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`), the native checkout for 1 to 5 of one voucher: what you pay and get in all, the saved card in use (Change opens Payment methods; no card, Add a card), and Pay {price}. Apple Pay or Google Pay sits above the card where on. It sends `consumer-voucher-buy` with `card_pm_id`, the quantity and one unit's `expected_cents`, so a changed price answers 409 `price_changed` and the pick stays. It runs the bank's check when asked, reads the purchase until paid (up to a minute), then opens the place's loyalty card. Several that no longer fit (`place_cap`) ask for fewer; past the guest's own limit (`guest_cap`), to spend first. One request id per guest, voucher, quantity, card, price, kept across an unknown outcome.
 
 ## A place's loyalty card and Send Gift
 

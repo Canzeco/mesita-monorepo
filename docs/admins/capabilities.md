@@ -21,7 +21,7 @@ No score, scheduled job, webhook, balance, debt, payout or clock reads a capabil
 | Capability | Doors that refuse |
 | --- | --- |
 | Reservations | `consumer-reservation-create` |
-| Payments | `consumer-voucher-buy`, `consumer-bid-send`, `consumer-gift-send`, `consumer-pay-code-get` (a new code only), `service-sign-in` (by a scanned code), `service-bill-open`, `business-payment-onboarding-start` |
+| Payments | `consumer-voucher-buy` (a new purchase only), `consumer-bid-send`, `consumer-gift-send`, `consumer-pay-code-get` (a new code only), `service-sign-in` (by a scanned code), `service-bill-open`, `business-payment-onboarding-start` |
 | Premier | `business-premier-start`, `consumer-premier-refill-start`, `consumer-premier-upgrade-start`, `consumer-premier-anonymous-start` |
 | Card | none: nothing is built |
 | Rewards | `consumer-reward-join`, `business-rewards-get`, `business-rewards-save`, `business-rewards-members-list`, `business-rewards-events-list`, `business-rewards-sheet-get`, asked for the place at hand. `consumer-reward-card-get` and `service-reward-scan` still answer a guest who holds a card, and count nothing; `service-reward-redeem` and `consumer-reward-leave` always work ([Rewards: the doors](../rewards/doors.md)) |
@@ -54,7 +54,8 @@ Clients never read the column. The reads they already call carry the answer:
 **Payments.** Hidden for guests: the Pay tab; Buy, Bid and Gift Credits; a new Pay Bill code; saved cards; the percent pills and bonus buttons; the "bids are open" notice. For places: the Payments page, and Bids and the money pages of Activity. The Service page opens no bill and says payments are off. **Stays:**
 
 - An open bill, to its end, with a card added for it if need be; a bid in flight, with Cancel; every ticket, receipt and refund a link or a notice opens; a friend's gift, which can still be taken, and a sent one, which can be shared or taken back.
-- Me shows Tickets only while a bill or a bid is in flight, and one line that opens nothing with the credits the guest holds. Nowhere else shows credits: a held table can be used while Reservations is off, held credits cannot be spent while Payments is. They never expire.
+- A purchase of credits already started: its bank check can be finished and its outcome read, on its buy screen and ticket ([what is true](../vouchers/buy-credits.md#a-purchase-still-undecided-what-is-true)).
+- Me shows Tickets only while a bill, a bid or a purchase is in flight, and one line that opens nothing with the credits the guest holds. Nowhere else shows credits: a held table can be used while Reservations is off, held credits cannot be spent while Payments is. They never expire.
 - A payment already taken lands, and a place is still paid.
 - Referrals earn from Payments, so they follow it when they reopen ([Referrals](../referrals/README.md)).
 

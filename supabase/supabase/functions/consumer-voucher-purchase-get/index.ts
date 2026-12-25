@@ -9,7 +9,7 @@
 // later), canceled releases it (_shared/wallet/voucher-purchase.ts). Paid re-prices
 // the guest's live bill at the place (MESITA-5422, requoteLiveBill).
 //
-// Body: { purchase_id: uuid, special?: true }
+// Body: { purchase_id: uuid, special?: true, check?: true }
 // Response: { ok: true, purchase_id, status: processing | requires_action |
 //   paid | failed | expired (MESITA-5611: a purchase under review that was
 //   never paid reads processing, as its ticket_status does), ticket_status (MESITA-5545, the ticket catalog's
@@ -27,6 +27,25 @@
 // Stripe (the settle cron and the Connect receiver still credit it). Every
 // other purchase answers exactly as before, with or without the marker.
 //
+// MESITA-7728, CHECK MY PAYMENT: with `check: true` the read WRITES NOTHING
+// (no credit, no release, no bill re-priced; purchase-check.ts) and the answer
+// also carries what is true about the money: payment: confirmed (charged,
+// credit written) | charged (Stripe took it, the credit lands by the receiver
+// or the cron) | not_charged | unknown (nobody can say yet, also a purchase
+// with no PaymentIntent yet); can_finish (the purchase waits on the guest's
+// bank or wallet: the same request_id sent to consumer-voucher-buy finishes
+// it; only ever with not_charged); can_buy_again (a new purchase may start:
+// Payments is on and this one ended unpaid). A SAVED CARD whose PaymentIntent
+// reads requires_payment_method was declined: not_charged, can_finish false,
+// status failed (the row itself is released by the buy's replay or the cron);
+// on an express purchase that status is the wallet sheet not confirmed yet:
+// can_finish true. It answers the same with Payments on or off. Without
+// `check` nothing changed. The handler is _shared/wallet/purchase-get.ts.
+//   Example request:  { "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "check": true }
+//   Example response: { "ok": true, "purchase_id": "0f2f4f1e-…", "status": "processing",
+//     "ticket_status": "processing", "voucher": "voucher_200", "origin": null,
+//     "bonus_available_at": null, "payment": "charged", "can_finish": false, "can_buy_again": false }
+//
 // Example request:
 //   { "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "special": true }
 // Example response:
@@ -35,16 +54,10 @@
 //     "bonus_available_at": "2027-02-11T21:04:11.000Z", "voucher_kind": "special" }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
-import { purchaseStore } from "../_shared/wallet/purchase-pi.ts";
-import { purchaseStatus, purchaseTicketStatus, type StoredPurchase } from "../_shared/wallet/voucher-purchase.ts";
+import { readPurchase } from "../_shared/wallet/purchase-get.ts";
 import { paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { errorMessage } from "../_shared/core/errors.ts";
-import { requoteLiveBill } from "../_shared/bills/pay-bill.ts";
-import { isSpecialVoucher } from "../_shared/wallet/money-state.ts";
-import { specialShown } from "../_shared/wallet/special.ts";
 
 serveJson("consumer-voucher-purchase-get", async (req) => {
   const ctx = await requireConsumerRequest(req);
@@ -53,50 +66,6 @@ serveJson("consumer-voucher-purchase-get", async (req) => {
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const purchaseId = bodyRes.body.purchase_id;
-  if (!isUuid(purchaseId)) return json({ ok: false, code: "bad_body", field: "purchase_id", error: "purchase_id must be a uuid" }, 400);
-
-  const store = purchaseStore(admin);
-  const row = await store.read(purchaseId);
-  if (!row || row.consumer_id !== user.id) return json({ ok: false, code: "not_found", error: "No such purchase" }, 404);
-  // MESITA-7718: a Special purchase only for a client that asks, gate on.
-  const special = isSpecialVoucher(row.voucher);
-  if (special && !(await specialShown(admin, bodyRes.body.special))) return json({ ok: false, code: "not_found", error: "No such purchase" }, 404);
-
   const key = paymentsStripeKey();
-  if (!key) return json({ ok: false, error: "Payments are not available right now" }, 503);
-  let status;
-  try {
-    status = await purchaseStatus(store, stripeClient(key), row, Date.now());
-  } catch (err) {
-    console.error("[consumer-voucher-purchase-get] status", JSON.stringify({ purchase_id: row.id, error: errorMessage(err) }));
-    return json({ ok: false, code: "stripe_unreachable", error: "We couldn't reach the bank. Try again." }, 502);
-  }
-
-  let bonusAt: string | null = null;
-  // Read after the poll settled the row: what the catalog status is read from.
-  const { data: extra, error: extraErr } = await admin.from("wallet_purchases").select("origin, status, dispute_status, paid_at")
-    .eq("id", row.id).maybeSingle();
-  // MESITA-5611: a failed read is logged; the poll's answer stands in below.
-  if (extraErr) console.error("[consumer-voucher-purchase-get] stored_read", JSON.stringify({ purchase_id: row.id, error: extraErr.message }));
-  const stored = extra as ({ origin: string | null } & StoredPurchase) | null;
-  if (status === "paid") {
-    // MESITA-5422: the credit re-prices a bill waiting on this guest here.
-    await requoteLiveBill(admin, user.id, row.place_id);
-    const { data, error: bonusErr } = await admin.from("wallet_entries").select("available_at").eq("purchase_id", row.id)
-      .eq("kind", "bonus").gt("amount_cents", 0).order("available_at", { ascending: false, nullsFirst: false }).limit(1);
-    // MESITA-6162: a failed read is logged; the answer then carries no bonus time.
-    if (bonusErr) console.error("[consumer-voucher-purchase-get] bonus_read", JSON.stringify({ purchase_id: row.id, error: bonusErr.message }));
-    bonusAt = (data as Array<{ available_at: string | null }> | null)?.[0]?.available_at ?? null;
-  }
-  return json({
-    ok: true,
-    purchase_id: row.id,
-    status,
-    ticket_status: purchaseTicketStatus(status, stored, bonusAt, Date.now()),
-    voucher: row.voucher,
-    origin: stored?.origin ?? null,
-    bonus_available_at: bonusAt,
-    ...(special ? { voucher_kind: "special" } : {}),
-  });
+  return await readPurchase(admin, user.id, bodyRes.body, key ? stripeClient(key) : null);
 });

@@ -258,6 +258,12 @@ export function heldByCurrency(answer: Pick<WalletRead, "balances">): { currency
   return [...totals].map(([currency, cents]) => ({ currency, cents }));
 }
 
+/** MESITA-7728: the guest's purchases the server has not decided (no credit
+ *  yet, and not failed). With Payments off, Me keeps Tickets while one is. */
+export function undecidedPurchases(answer: Pick<WalletRead, "purchases">): number {
+  return answer.purchases.filter((p) => p.ticket_status !== "failed").length;
+}
+
 /** The card holds locked credit and nothing else (MESITA-7124): it shows
  *  the locked amount. */
 export function onlyLocked(c: Pick<LoyaltyCard, "lockedCents" | "availableCents" | "pendingCents">): boolean {

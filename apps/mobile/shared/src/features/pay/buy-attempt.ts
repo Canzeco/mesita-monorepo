@@ -1,26 +1,41 @@
-import type { PrepayStatus } from "./voucher-api";
+import { onLeave } from "@/features/auth";
 import i18n from "@/lib/i18n/config";
+
+import type { PrepayStatus } from "./voucher-api";
 
 // THE BUY SCREEN'S OPEN ATTEMPTS (MESITA-5645). "Processing" is not bought: a
 // purchase the bank has not decided, or one under review that was never paid,
 // keeps its request id until the server says paid, failed or expired, or
 // that the purchase is closed (MESITA-5848: no other refusal frees it). The
 // id lives here, outside the screen: leaving the buy screen and coming back
-// sends the same one, and the same purchase answers. One entry per place,
-// voucher, quantity, card and price; gone with the app's memory, as the web's is with
-// its page. Then the server itself answers the next tap with the guest's
-// open purchase (one per guest, place and voucher).
+// sends the same one, and the same purchase answers. One entry per guest,
+// place, voucher, quantity, card and price; gone with the app's memory, as the
+// web's is with its page, and when the guest signs out (MESITA-7728: the next
+// guest on this phone never reads another's undecided purchase). Then the
+// server itself answers the next tap with the guest's open purchase (one per
+// guest, place and voucher).
 
 /** `held`: a try under this id ended undecided (its status reads ran out, or
  *  the screen was left while they ran), so a purchase may exist under it. */
-export type BuyAttempt = { id: string; tries: number; held: boolean };
+export type BuyAttempt = { id: string; tries: number; held: boolean; purchase?: HeldBuy };
+
+/** MESITA-7728: the purchase a held attempt is waiting on, whose it is, and
+ *  the buy screen that shows it, so the screen can ask the server about it
+ *  when it opens again and a ticket can lead back to it. `cardId`: the saved
+ *  card the purchase was sent with, null for Apple Pay or Google Pay; only a
+ *  card purchase can be finished from here, by its own request id. */
+export type HeldBuy = { guestId: string | null; purchaseId: string; placeId: string; voucher: string; qty: number; name: string; cardId: string | null };
 
 const open = new Map<string, BuyAttempt>();
 
+// The guest left: nothing of theirs stays for the next one on this phone.
+onLeave(() => open.clear());
+
 /** What one attempt is: a new price, card, voucher or quantity is another
- *  purchase (the server refuses another basket under the same request id). */
-export function buyAttemptKey(a: { placeId: string; voucher: string; qty: number; cardId: string; priceCents: number }): string {
-  return `${a.placeId}:${a.voucher}x${a.qty}:${a.cardId}:${a.priceCents}`;
+ *  purchase (the server refuses another basket under the same request id),
+ *  and so is another guest's. */
+export function buyAttemptKey(a: { guestId: string | null; placeId: string; voucher: string; qty: number; cardId: string; priceCents: number }): string {
+  return `${a.guestId ?? ""}:${a.placeId}:${a.voucher}x${a.qty}:${a.cardId}:${a.priceCents}`;
 }
 
 export const buyAttempts = {
@@ -39,11 +54,52 @@ export const buyAttempts = {
     if (id === undefined || open.get(key)?.id === id) open.delete(key);
   },
   /** A try ended undecided: the next tap's success is that earlier purchase. */
-  hold(key: string, id?: string) {
+  hold(key: string, id?: string, purchase?: HeldBuy) {
     const attempt = open.get(key);
-    if (attempt && (id === undefined || attempt.id === id)) attempt.held = true;
+    if (!attempt || (id !== undefined && attempt.id !== id)) return;
+    attempt.held = true;
+    if (purchase) attempt.purchase = purchase;
   },
   has: (key: string) => open.has(key),
+  /** MESITA-7728: this guest's held attempt of this voucher and quantity at
+   *  the place whose purchase the server named, with its key. */
+  heldAt(guestId: string | null, placeId: string, voucher: string, qty: number): { key: string; id: string; purchase: HeldBuy } | undefined {
+    for (const [key, a] of open) {
+      const p = a.purchase;
+      if (a.held && p && p.guestId === guestId && p.placeId === placeId && p.voucher === voucher && p.qty === qty) return { key, id: a.id, purchase: p };
+    }
+    return undefined;
+  },
+  /** This guest's held attempt waiting on this purchase, if this phone still has it. */
+  ofPurchase(purchaseId: string, guestId: string | null): HeldBuy | undefined {
+    for (const a of open.values()) if (a.held && a.purchase?.purchaseId === purchaseId && a.purchase.guestId === guestId) return a.purchase;
+    return undefined;
+  },
+  /** Whether this guest has an attempt still undecided. One held with no
+   *  purchase named is nobody's to show: it never counts. */
+  anyHeld(guestId: string | null): boolean {
+    for (const a of open.values()) if (a.held && a.purchase?.guestId === guestId) return true;
+    return false;
+  },
+  /** The guest left (sign-out): every attempt goes. */
+  clear() {
+    open.clear();
+  },
+};
+
+/** MESITA-7728: buys that left the phone and have not been answered yet. */
+let sending = 0;
+export const buySends = {
+  /** A buy leaves the phone; call the answer when it is answered or lost. */
+  start(): () => void {
+    sending += 1;
+    let over = false;
+    return () => {
+      if (!over) sending -= 1;
+      over = true;
+    };
+  },
+  any: () => sending > 0,
 };
 
 /** What the buy screen does with a purchase's status: only `paid` is bought;

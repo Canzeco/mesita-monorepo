@@ -16,7 +16,7 @@ import { useAvatarUpload } from "@/features/identity";
 import { useMeNews } from "@/features/notifications";
 import { BIDS_KEY, readBids } from "@/features/pay";
 import { isOver, reservationStatus, useNow, useReservationHalf } from "@/features/reservations";
-import { heldByCurrency, walletQuery } from "@/features/wallet";
+import { heldByCurrency, undecidedPurchases, walletQuery } from "@/features/wallet";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
@@ -90,8 +90,9 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const now = useNow();
   const news = useMeNews(true);
   // A PRODUCT THAT IS OFF KEEPS WHAT THE GUEST HOLDS (MESITA-7724):
-  // Reservations stays. With Payments off, Tickets is there only while a bill
-  // or a bid is in flight, and one line, which opens nothing, says the credits.
+  // Reservations stays. With Payments off, Tickets is there only while a bill,
+  // a bid or a purchase of credits (MESITA-7728) is in flight, and one line,
+  // which opens nothing, says the credits.
   const paymentsOn = useCapabilities().payments;
   const tables = useReservationHalf("upcoming");
   // The newest page of visits; only a visit Tickets shows counts (the web's
@@ -99,6 +100,7 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
   const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn });
   const held = useQuery({ ...walletQuery(heldByCurrency), enabled: !paymentsOn });
+  const buying = useQuery({ ...walletQuery(undecidedPurchases), enabled: !paymentsOn });
   const state = (): MeState => {
     if (profile.data) return { kind: "profile", profile: profile.data, lastUpdated: profile.isError ? profile.dataUpdatedAt : null };
     if (profile.fetchStatus === "paused") return { kind: "error", message: "", offline: true, requestId: null };
@@ -115,7 +117,7 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
     onReservations: { fresh: news.reservations, note: ahead > 0 ? t("me.signal.upcoming", { count: ahead }) : null },
     onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
-  const inFlight = open > 0 || (bids.data?.bids.some((b) => b.status === "live") ?? false);
+  const inFlight = open > 0 || (bids.data?.bids.some((b) => b.status === "live") ?? false) || (buying.data ?? 0) > 0;
   const hidden: (keyof MeNav)[] = paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners"];
   const credits = paymentsOn ? null : (held.data ?? []).filter((c) => c.cents > 0).map((c) => moneyLabel(c.cents, c.currency)).join(" · ") || null;
 

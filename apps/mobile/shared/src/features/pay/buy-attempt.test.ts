@@ -1,5 +1,7 @@
 import type { PrepayStatus } from "./voucher-api";
+import { setSession, signOut } from "@/features/auth";
 import { wakeableSleep } from "@/lib/realtime";
+import { supabase } from "@/lib/supabase";
 
 import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, buyStatusEnd, EARLIER_WENT_THROUGH, earlierWentThroughMessage, waitForPurchase } from "./buy-attempt";
 
@@ -7,7 +9,7 @@ import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, buyStat
 // keeps its request id, so a second tap, also after the buy screen was left,
 // replays the same purchase and never starts a second one.
 
-const KEY = buyAttemptKey({ placeId: "place-1", voucher: "voucher_1000", qty: 1, cardId: "pm_1", priceCents: 100_000 });
+const KEY = buyAttemptKey({ guestId: "g1", placeId: "place-1", voucher: "voucher_1000", qty: 1, cardId: "pm_1", priceCents: 100_000 });
 let n = 0;
 const newId = () => `id-${++n}`;
 
@@ -37,9 +39,9 @@ test("a second tap for the same voucher, card and price sends the same request i
   expect(buyAttempts.take(KEY, newId).id).not.toBe(first.id);
 });
 
-test("another price, card, voucher or place is another purchase", () => {
-  const base = { placeId: "place-1", voucher: "voucher_1000", qty: 1, cardId: "pm_1", priceCents: 100_000 };
-  const keys = [base, { ...base, priceCents: 120_000 }, { ...base, cardId: "pm_2" }, { ...base, voucher: "voucher_200" }, { ...base, placeId: "place-2" }].map(buyAttemptKey);
+test("another price, card, voucher, place or guest is another purchase", () => {
+  const base = { guestId: "g1", placeId: "place-1", voucher: "voucher_1000", qty: 1, cardId: "pm_1", priceCents: 100_000 };
+  const keys = [base, { ...base, priceCents: 120_000 }, { ...base, cardId: "pm_2" }, { ...base, voucher: "voucher_200" }, { ...base, placeId: "place-2" }, { ...base, guestId: "g2" }, { ...base, guestId: null }].map(buyAttemptKey);
   expect(new Set(keys).size).toBe(keys.length);
   expect(keys[0]).toBe(KEY);
 });
@@ -188,4 +190,33 @@ test("money: the last live wait is cut to the time left, so the wait ends at for
   expect(c.now()).toBe(60_000);
   expect(waits.at(-1)).toBe(4_000);
   expect(Math.max(...waits)).toBe(7_000);
+});
+
+// MESITA-7728 (money): a held attempt is its guest's. A second guest on the
+// same phone never reads it (no "Mesita is checking" over their own Pay), and
+// a sign-out drops every one.
+test("a held attempt is found only by the guest who started it", () => {
+  const kept = { guestId: "g1", purchaseId: "p1", placeId: "place-1", voucher: "voucher_1000", qty: 1, name: "Big", cardId: "pm_1" };
+  const mine = buyAttempts.take(KEY, newId);
+  buyAttempts.hold(KEY, mine.id, kept);
+  expect(buyAttempts.heldAt("g1", "place-1", "voucher_1000", 1)).toEqual({ key: KEY, id: mine.id, purchase: kept });
+  expect(buyAttempts.ofPurchase("p1", "g1")).toEqual(kept);
+  expect(buyAttempts.anyHeld("g1")).toBe(true);
+  for (const other of ["g2", null]) {
+    expect(buyAttempts.heldAt(other, "place-1", "voucher_1000", 1)).toBeUndefined();
+    expect(buyAttempts.ofPurchase("p1", other)).toBeUndefined();
+    expect(buyAttempts.anyHeld(other)).toBe(false);
+  }
+});
+
+test("signing out drops every attempt: the same key is a new request id afterwards", async () => {
+  jest.spyOn(supabase.auth, "signOut").mockResolvedValue({ error: null });
+  setSession({ guestId: "g1" });
+  const mine = buyAttempts.take(KEY, newId);
+  buyAttempts.hold(KEY, mine.id, { guestId: "g1", purchaseId: "p1", placeId: "place-1", voucher: "voucher_1000", qty: 1, name: "Big", cardId: null });
+  await signOut();
+  expect(buyAttempts.has(KEY)).toBe(false);
+  expect(buyAttempts.anyHeld("g1")).toBe(false);
+  expect(buyAttempts.take(KEY, newId).id).not.toBe(mine.id);
+  jest.restoreAllMocks();
 });

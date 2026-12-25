@@ -5,6 +5,7 @@ import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
 import { defaultCardId, readLastCard } from "./last-card";
+import { type PayCheck, payCheckFrom } from "./pay-truth";
 
 // ── Prepay inside Pay Bill (MESITA-5145) ─────────────────────────────────────
 
@@ -55,12 +56,13 @@ export function buyVoucher(
  *  that has a purchase from that purchase, before every gate; one that has
  *  none is refused (a line with no price is never sold: price_changed, or an
  *  earlier gate) before any row or charge. So this never opens a purchase. */
-export function replayVoucherBuy(args: Pick<VoucherBuy, "placeId" | "requestId" | "cardId" | "voucher">): Promise<VoucherBuyAnswer> {
+export function replayVoucherBuy(args: Pick<VoucherBuy, "placeId" | "requestId" | "cardId" | "voucher" | "qty">): Promise<VoucherBuyAnswer> {
   return sendVoucherBuy({
     place_id: args.placeId,
     request_id: args.requestId,
     card_pm_id: args.cardId,
-    items: [{ voucher: args.voucher, qty: 1 }],
+    // The purchase's own basket: the server refuses another under its id.
+    items: [{ voucher: args.voucher, qty: args.qty ?? 1 }],
   });
 }
 
@@ -241,6 +243,13 @@ export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Prom
     z.object({ status: z.enum(["processing", "requires_action", "paid", "failed", "expired"]).catch("unknown" as never) }),
     { signal },
   ).then((answer) => answer.status as PrepayStatus);
+}
+
+/** CHECK MY PAYMENT (MESITA-7728): what is true about one purchase's money,
+ *  the server's answer. `check: true` makes the read write nothing. Works
+ *  with Payments on or off. A failed read throws; the caller draws unknown. */
+export function checkPayment(purchaseId: string, signal?: AbortSignal): Promise<PayCheck> {
+  return callEdge("consumer-voucher-purchase-get", { purchase_id: purchaseId, special: true, check: true }, z.object({}).passthrough(), { signal }).then(payCheckFrom);
 }
 
 /** Cancels a Prepay still processing; "credited" when it had just gone through. */
