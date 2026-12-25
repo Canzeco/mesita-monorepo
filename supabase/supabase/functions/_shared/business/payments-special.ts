@@ -34,7 +34,8 @@
 // `capacity_partial` counts everything else in use, and every `left_count` is
 // null. The credit guests hold and the credit being paid for are always
 // counted: that is food the place owes, whoever sold it. Selling is decided
-// in SQL and is untouched.
+// in SQL and is untouched. Whose an advance is, is one rule
+// (wallet/special-payee.ts); a guest's list hides its count by it too.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { errorMessage } from "../core/errors.ts";
@@ -43,6 +44,7 @@ import { specialSplit } from "../wallet/fee.ts";
 import { type SpecialConfig } from "../wallet/money.ts";
 import { moneyState, SPECIAL_VOUCHER_KEYS, type SpecialVoucherKey } from "../wallet/money-state.ts";
 import { readSpecialConfig, readSpecialLeftMany, type SpecialLeft } from "../wallet/special.ts";
+import { paidToAnotherOwner, readPlaceOwnerId } from "../wallet/special-payee.ts";
 import { specialLines, specialOfferFrom, type VoucherCatalogLine } from "../wallet/vouchers.ts";
 import type { VoucherBonusBps } from "../wallet/money.ts";
 import { type CreditDecisionNotice, type CreditLineRow, readUnreadDecision, SPECIAL_TERMS_VERSION } from "./credit-lines.ts";
@@ -129,7 +131,7 @@ export function specialStoppedFrom(i: {
   if (i.stop) return PLACE_STOP[i.stop] ?? "other";
   const state = moneyState(i.settings, { charges_enabled: i.charging }, null, { special: true }).special;
   if (!state) return null;
-  const { offers } = specialOfferFrom({ config: i.config, left: null }, state, { currency: i.currency, paused: i.paused });
+  const { offers } = specialOfferFrom({ config: i.config, left: null, former_owner: false }, state, { currency: i.currency, paused: i.paused });
   if (offers.some((o) => o.on_sale)) return null;
   switch (offers[0].reason) {
     case "needs_account":
@@ -195,8 +197,9 @@ export function specialUseFrom(answer: unknown, placeId: string, currency: strin
   if (!place) return null;
   const advances = (Array.isArray(a.advances) ? a.advances : [])
     .filter((x) => (x as { place_id?: unknown })?.place_id === placeId) as Array<Record<string, unknown>>;
-  // An advance with no payee read, or a place with no owner, is nobody's here.
-  const others = advances.filter((x) => String(x.status) !== "closed" && (ownerId === null || x.payee_owner_id !== ownerId));
+  // An advance with no payee read, or a place with no owner, is nobody's here
+  // (the one rule, special-payee.ts; a guest's list reads it too).
+  const others = advances.filter((x) => paidToAnotherOwner(x, ownerId));
   const former_owner = others.length > 0;
   const othersOpen = others.reduce((sum, x) => sum + cents(x.remaining_face_cents), 0);
   const view = (openFace: number): SpecialCapacityView => ({
@@ -254,11 +257,7 @@ export async function readSpecialBlock(
       Promise.resolve(admin.rpc("special_advances_list", { p_place_id: i.placeId, p_livemode: i.livemode })),
       // The place's owner now. Unread, it is nobody: every open advance then
       // reads as another owner's.
-      Promise.resolve(admin.from("place_members").select("consumer_id").eq("place_id", i.placeId).eq("role", "owner").is("revoked_at", null).maybeSingle())
-        .then(({ data, error }) => {
-          if (error) throw new Error(error.message);
-          return (data as { consumer_id: string } | null)?.consumer_id ?? null;
-        }).catch(quiet("owner", null)),
+      readPlaceOwnerId(admin, i.placeId).catch(quiet("owner", null)),
     ]).then(([{ data, error }, ownerId]) => {
       if (error) throw new Error(error.message);
       return specialUseFrom(data, i.placeId, i.currency, ownerId);

@@ -61,7 +61,15 @@ The page then reads "In use: MX$5,266.66 of MX$40,000, plus what a Mesita Capita
 
 What does not change: the credit guests hold is always counted, whoever sold it, because the place owes that food. Selling is decided in SQL and is untouched, so the place keeps selling that advance, and a sale is refused or sold out exactly as before. A place with no owner, an owner that could not be read and an advance with no payee all read as another owner's. A closed advance sells nothing and hides nothing. A build from before this rule reads `capacity: null` as unread and draws no card.
 
-Still open: a guest's list (`consumer-vouchers-list`) carries `left_count` for everyone, a new owner included.
+## For guests
+
+A guest's list (`consumer-vouchers-list`, and the buy door's own read of it) carries "75 left" too, and a new owner can open their own place in the guest app. So the same rule holds there (MESITA-7793): while the place has an advance that is not closed and was paid to anyone but its owner now, **every Special row's `left_count` is `null`**, for every guest. The field stays, so an older phone build draws the card with no count line, which is what it already drew when the server could not count.
+
+Nothing else in the row changes. `on_sale`, `reason` (sold out included) and `max_qty` are answered from the true count, so a sold-out voucher is still not offered, and the buy door refuses it as before (`special_sold_out` carries `left_count: 0`, which is all it ever carried: one voucher is asked for at a time).
+
+The rule is one function, `paidToAnotherOwner` (`_shared/wallet/special-payee.ts`), read by Payments and by the guest's offer (`specialOfferFrom`). The guest's read (`readFormerOwnerAdvance`) takes the place's advances and its owner now; when either cannot be read the count is hidden. A place with no open advance hides nothing.
+
+What stays readable: that a voucher is on sale, and when it sells out. A size that no longer fits reads sold out while a smaller one sells, as for any place.
 
 ## While it deployed
 

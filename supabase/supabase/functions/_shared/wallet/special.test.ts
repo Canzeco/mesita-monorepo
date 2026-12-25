@@ -34,6 +34,7 @@ import { isSpecialVoucher, isStandardVoucher, MONEY_VOUCHER_KEYS, moneyState, SP
 import { SPECIAL_CONFIG_DEFAULT, specialConfigFrom, VOUCHER_CATALOG, voucherPriceCents } from "./money.ts";
 import { noGiveBack, overFace, shareOwed, shareReturnOwedByPlace } from "./special-reconcile.ts";
 import { specialGate, specialGateFrom, specialLeftFrom, specialShown, specialShownFrom, withoutSpecial } from "./special.ts";
+import { paidToAnotherOwner, readFormerOwnerAdvance } from "./special-payee.ts";
 import { parseBasket, specialAlone } from "./voucher-basket.ts";
 import { threeDSecureFor } from "./voucher-card-gates.ts";
 import { recheckLimitAtSettle } from "./voucher-limit.ts";
@@ -59,7 +60,7 @@ const ACCOUNT: AccountRow = {
 };
 const base = { settings: ALL_ON, account: ACCOUNT, livemode: false, currency: "mxn", paused: false, balance: null };
 const LEFT = { special_small: 75, special_big: 7 };
-const SPECIAL = { config: SPECIAL_CONFIG_DEFAULT, left: LEFT };
+const SPECIAL = { config: SPECIAL_CONFIG_DEFAULT, left: LEFT, former_owner: false };
 
 /** Runs `fn` and returns every console line it wrote, joined. */
 async function logged(fn: () => Promise<unknown>): Promise<string> {
@@ -359,6 +360,47 @@ Deno.test("a Special row: sold out at 0 left, paused by Mesita, unknown count st
   assertEquals(rows({ ...base, guest: { held_cents: 0, limit_cents: 300_00 }, special: SPECIAL }), { special_small: [true, null, 75, 1], special_big: [true, null, 7, 0] });
   assertEquals(specialLeftFrom({ special_small_left: 4.9, special_big_left: -2 }), { special_small: 4, special_big: 0 });
   assertEquals(specialLeftFrom(null), { special_small: 0, special_big: 0 });
+});
+
+// MESITA-7793. What a failure here would cost: a new owner opens their own
+// place in the guest app, reads "75 left", multiplies by the voucher's credit
+// and knows what Mesita advanced to the former owner, to within one voucher.
+Deno.test("a guest's Special rows carry no count while an open advance was paid to another owner, and still say on sale or sold out", async () => {
+  const OWNER = "00000000-0000-4000-8000-0000000e7793";
+  const FORMER = "00000000-0000-4000-8000-0000000f7793";
+  // The rule, the same one Business › Payments reads (payments-special.ts).
+  assertEquals(paidToAnotherOwner({ status: "selling", payee_owner_id: OWNER }, OWNER), false);
+  assertEquals(paidToAnotherOwner({ status: "selling", payee_owner_id: FORMER }, OWNER), true);
+  assertEquals(paidToAnotherOwner({ status: "paused", payee_owner_id: FORMER }, OWNER), true);
+  assertEquals(paidToAnotherOwner({ status: "closed", payee_owner_id: FORMER }, OWNER), false, "a closed advance sells nothing and hides nothing");
+  assertEquals(paidToAnotherOwner({ status: "selling", payee_owner_id: OWNER }, null), true, "no owner: nobody's");
+  assertEquals(paidToAnotherOwner({ status: "selling" }, OWNER), true, "no payee: nobody's");
+
+  // The rows: no number, and everything that decides a sale as before.
+  const rows = (o: Parameters<typeof offerFrom>[0]) => Object.fromEntries(offerFrom(o).special!.offers.map((r) => [r.voucher, [r.on_sale, r.reason, r.left_count, r.max_qty]]));
+  const hidden = { ...SPECIAL, former_owner: true };
+  assertEquals(rows({ ...base, special: hidden }), { special_small: [true, null, null, 1], special_big: [true, null, null, 1] });
+  assertEquals(rows({ ...base, special: { ...hidden, left: { special_small: 3, special_big: 0 } } }), { special_small: [true, null, null, 1], special_big: [false, "sold_out", null, 0] });
+  assertEquals(rows({ ...base, guest: { held_cents: 0, limit_cents: 300_00 }, special: hidden }), { special_small: [true, null, null, 1], special_big: [true, null, null, 0] });
+  // Sold out is still refused at the door, with no count but 0.
+  const offer = offerFrom({ ...base, special: { ...hidden, left: { special_small: 0, special_big: 5 } } });
+  assertEquals(specialBuyRefusal(offer, "special_small", ACCOUNT)?.detail, { voucher: "special_small", left_count: 0 });
+  assertEquals(specialBuyRefusal(offer, "special_big", ACCOUNT), null);
+  assertEquals(offer.special!.offers.map((r) => r.left_count), [null, null]);
+
+  // The read: the place's advances against its owner now. Anything unread hides.
+  const read = (advances: FakeResult, owner: FakeResult) =>
+    readFormerOwnerAdvance(fakeAdmin({ table: (op) => (op.table === "special_advances" ? advances : owner), rpc: () => ({ data: null }) }).client, PLACE, false);
+  const own = { data: [{ status: "selling", payee_owner_id: OWNER }, { status: "closed", payee_owner_id: FORMER }] };
+  assertEquals(await read(own, { data: { consumer_id: OWNER } }), false);
+  assertEquals(await read({ data: [] }, { data: null }), false, "no advance: nothing to hide, whoever owns the place");
+  assertEquals(await read({ data: [{ status: "sold_out", payee_owner_id: FORMER }] }, { data: { consumer_id: OWNER } }), true);
+  assertEquals(await read(own, { data: null }), true, "a place with no owner");
+  const logs = await logged(async () => {
+    assertEquals(await read({ error: { message: "down" } }, { data: { consumer_id: OWNER } }), true);
+    assertEquals(await read(own, { error: { message: "down" } }), true);
+  });
+  assert(logs.includes("former_owner_read"));
 });
 
 Deno.test("reads without the marker: Special rows leave lists, a held credit line keeps a key the client knows, a Business row says its kind only when Special", () => {
