@@ -18,12 +18,13 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { openGate, requireCardSecret } from "../_shared/rewards/gate.ts";
 import { readJoinProfile } from "../_shared/rewards/guests.ts";
+import { passChanged } from "../_shared/rewards/pass-notify.ts";
 import { callRewardRpc, memberView, profileMissing, readMembership } from "../_shared/rewards/rewards.ts";
 
 serveJson("consumer-reward-join", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to get your card" });
   if (ctx instanceof Response) return ctx;
-  const { admin, user, testGuest } = ctx;
+  const { env, admin, user, testGuest } = ctx;
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
@@ -46,6 +47,8 @@ serveJson("consumer-reward-join", async (req) => {
     if (outcome === "no_guest") return json({ ok: false, code: "profile_needed", error: "Tell us a little about you first", missing: ["first_name", "birth_year"] }, 409);
     const m = await readMembership(admin, { placeId, consumerId: user.id });
     if (!m) throw new Error("reward_join: no card after joining");
+    // A card that came back may still be in a wallet, as a left one.
+    if (outcome === "rejoined") passChanged({ fnName: "consumer-reward-join", env, admin }, { id: m.id });
     return json({ ok: true, outcome, member: await memberView(secret, m) });
   } catch (err) {
     return failWithRequestId("consumer-reward-join", "Couldn't get your card. Try again.", err);

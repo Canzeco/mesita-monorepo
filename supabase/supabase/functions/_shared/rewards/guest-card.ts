@@ -8,6 +8,7 @@
 
 import { rewardsOffRefusal, type RewardsGate } from "./gate.ts";
 import { json } from "../core/http.ts";
+import { walletsConfigured } from "./pass-config.ts";
 import { type MembershipRow, memberView, poweredBy, type RewardPlace, type RewardSettings } from "./rewards.ts";
 
 /**
@@ -29,11 +30,15 @@ export function cardState(on: { rewards: boolean; place: boolean }, m: Pick<Memb
   return m ? "left" : "preview";
 }
 
-const WITH_QR: readonly CardState[] = ["active", "full", "left_full"];
+/** The states whose card shows its QR, on the page and in a wallet. */
+export const WITH_QR: readonly CardState[] = ["active", "full", "left_full"];
 
 /** consumer-reward-card-get's answer. `secret` is asked only when a QR is shown,
  *  so the preview and the kept cards work while the key is not set. `picture`
- *  is the drawn card's address, or null until it is ready. */
+ *  is the drawn card's address, or null until it is ready. `stampsOnly`
+ *  (MESITA-7772, the phone's loyalty card) is the same answer with no QR and
+ *  no picture: neither the key nor the picture is asked, so it never answers
+ *  not_ready. */
 export async function guestCard(
   gate: RewardsGate,
   place: RewardPlace | null,
@@ -41,16 +46,18 @@ export async function guestCard(
   m: MembershipRow | null,
   secret: () => string | Response,
   picture: (state: { filled: number; total: number }) => Promise<string | null>,
+  stampsOnly = false,
+  wallets: () => { apple: boolean; google: boolean } = walletsConfigured,
 ): Promise<Response> {
   const state = place && cardState({ rewards: gate.on, place: settings.enabled && place.open }, m);
   if (!place || !state) {
     return gate.on ? json({ ok: false, code: "no_card", error: "This place has no card right now." }, 404) : rewardsOffRefusal();
   }
-  const key = WITH_QR.includes(state) ? secret() : null;
+  const key = !stampsOnly && WITH_QR.includes(state) ? secret() : null;
   if (key instanceof Response) return key;
   const [member, drawn] = await Promise.all([
     m ? memberView(key, m) : null,
-    picture({ filled: m?.visits ?? 0, total: m?.visits_to_fill ?? settings.visits_to_fill }),
+    stampsOnly ? null : picture({ filled: m?.visits ?? 0, total: m?.visits_to_fill ?? settings.visits_to_fill }),
   ]);
   return json({
     ok: true,
@@ -60,5 +67,7 @@ export async function guestCard(
     card: { enabled: settings.enabled, visits_to_fill: settings.visits_to_fill, reward_line: settings.reward_line, powered_by: poweredBy(place, gate.premierOn) },
     picture: drawn,
     member,
+    // Which wallets a card can go in now: the page shows a button only for these.
+    wallets: wallets(),
   });
 }

@@ -82,6 +82,18 @@ export async function cardPicture(deps: PictureDeps, ask: CardPictureAsk): Promi
   return null;
 }
 
+/** The picture's address, waiting a few seconds for a draw that is under way
+ *  (MESITA-7706). A wallet pass is fetched once and kept, so unlike the page
+ *  it is worth a short wait; null when the picture still is not there. */
+export async function cardPictureWhenReady(deps: PictureDeps, ask: CardPictureAsk, waitMs = 6_000, stepMs = 1_500): Promise<string | null> {
+  const until = Date.now() + waitMs;
+  for (;;) {
+    const url = await cardPicture(deps, ask);
+    if (url || Date.now() + stepMs > until) return url;
+    await new Promise((r) => setTimeout(r, stepMs));
+  }
+}
+
 export function pictureDeps(fnName: string, env: EFEnv, admin: SupabaseClient): PictureDeps {
   return {
     supabaseUrl: env.url,

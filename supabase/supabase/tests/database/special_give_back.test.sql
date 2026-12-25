@@ -21,11 +21,14 @@ select plan(68);
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
 create function pg_temp.admin() returns uuid language sql immutable as $$ select pg_temp.id('ad7718'); $$;
+-- The owner of every fixture place: an advance is paid to the Stripe account
+-- its place's owner confirmed (MESITA-7767).
+create function pg_temp.owner() returns uuid language sql immutable as $$ select pg_temp.id('0b7718'); $$;
 create function pg_temp.guest(n int) returns uuid language sql immutable as $$ select pg_temp.id('a' || n || '7718'); $$;
 create function pg_temp.place(n int) returns uuid language sql immutable as $$ select pg_temp.id('f' || n || '7718'); $$;
 
-insert into auth.users (id) select pg_temp.admin() union all select pg_temp.guest(n) from generate_series(1, 8) n;
-insert into public.consumers (id) select pg_temp.admin() union all select pg_temp.guest(n) from generate_series(1, 8) n
+insert into auth.users (id) select pg_temp.admin() union all select pg_temp.owner() union all select pg_temp.guest(n) from generate_series(1, 8) n;
+insert into public.consumers (id) select pg_temp.admin() union all select pg_temp.owner() union all select pg_temp.guest(n) from generate_series(1, 8) n
   on conflict do nothing;
 
 -- The terms these tests count with, whatever the database holds: bonus
@@ -54,6 +57,7 @@ create function pg_temp.special_place(n int, p_standard_cents bigint, p_special_
 begin
   insert into public.places (id, slug, status, content_status, currency, name)
   values (pg_temp.place(n), 'mesita-7718-' || n, 'active', 'generating', 'MXN', 'Special Probe ' || n);
+  insert into public.place_members (place_id, consumer_id, role, method) values (pg_temp.place(n), pg_temp.owner(), 'owner', 'review');
   insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
   values (pg_temp.place(n), 'acct_test_7718_' || n, false, true);
   if p_special_cents > 0 then
@@ -64,9 +68,10 @@ begin
   end if;
   return pg_temp.place(n);
 end $$;
--- An advance at place n, as admin-special-advance-record records it.
+-- An advance at place n, as admin-special-advance-record records it: paid to
+-- the place's own Stripe account.
 create function pg_temp.advance(n int, p_paid bigint, p_face bigint, p_ref text) returns jsonb language sql as $$
-  select public.special_advance_record(pg_temp.place(n), false, p_paid, p_face, p_ref, pg_temp.admin()); $$;
+  select public.special_advance_record(pg_temp.place(n), false, p_paid, p_face, p_ref, pg_temp.admin(), 'acct_test_7718_' || n); $$;
 create function pg_temp.adv_id(p_ref text) returns uuid language sql as $$
   select id from public.special_advances where paid_reference = p_ref; $$;
 -- An advance as status:sold:left.

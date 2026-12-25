@@ -141,6 +141,10 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-reward-card-get": "open",
   "consumer-reward-join": "uncounted",
   "consumer-reward-leave": "open",
+  // MESITA-7706: the test guest holds no card, so there is no pass to make;
+  // Apple Wallet's own calls carry no guest at all.
+  "consumer-reward-pass-get": "open",
+  "public-reward-pass-serve": "open",
 };
 
 const REFUSALS: Partial<Record<TestGuestRule, string>> = {

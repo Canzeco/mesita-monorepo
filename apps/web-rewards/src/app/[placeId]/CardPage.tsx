@@ -6,10 +6,12 @@ import { useT } from "@/i18n/I18nProvider";
 import { getCard, leaveCard, type Outcome, signOut } from "@/lib/api";
 import type { Card, CardAnswer } from "@/lib/card";
 import type { Missing } from "@/lib/enter";
+import type { Wallet } from "@/lib/wallet";
 import { type Note, NOTE_WORDS } from "@/lib/notes";
 import { Details } from "./Details";
 import { SignIn, useGoogle } from "./SignIn";
 import { useCard } from "./useCard";
+import { WalletButton } from "./WalletButton";
 
 // One place's visits card on rewards.mesita.ai. The server says which state
 // this is (docs/rewards/doors.md); each draws one thing to do, or none.
@@ -23,6 +25,8 @@ type Props = {
   googleName: string;
   phoneOnly: boolean;
   embedded: boolean;
+  /** The wallet this phone has, or null on a computer. */
+  wallet: Wallet | null;
 };
 
 export function CardPage(p: Props) {
@@ -157,6 +161,7 @@ export function CardPage(p: Props) {
             <p className="foot">{t("card.notPay")}</p>
             {fresh && <p className="foot">{t("card.again")}</p>}
           </div>
+          {p.wallet && card.wallets?.[p.wallet] && <WalletButton placeId={p.placeId} wallet={p.wallet} />}
         </>
       )}
       {lost && <p className="error" role="alert">{t("card.readFailed")}</p>}

@@ -4,7 +4,7 @@ Rewards is a free visits card a place gives its guests. The owner sets one numbe
 
 It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places.
 
-**State: being built, switched on in production since 2026-12-23.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Turning it on is Pato's, on Admin › Capabilities, and he did (read in production on 2026-12-24: `rewards` is true). Before that it can be opened at a few [test places](doors.md#test-places). Off, no one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. Built: the model, the doors, the card's pictures, the staff's scan, the guest's page, Business › Rewards and Activity › Rewards. Still to come (MESITA-7701): the test places on the admin page, and the wallet passes.
+**State: being built, switched on in production since 2026-12-23.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Turning it on is Pato's, on Admin › Capabilities, and he did (read in production on 2026-12-24: `rewards` is true). Before that it can be opened at a few [test places](doors.md#test-places). Off, no one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. Built: the model, the doors, the card's pictures, the staff's scan, the guest's page, Business › Rewards and Activity › Rewards. The [wallet passes](wallet-passes.md) are built and never opened on a device: they wait on Apple's and Google's accounts (MESITA-7734, MESITA-7735). Still to come (MESITA-7701): the test places on the admin page.
 
 ## The rules
 
@@ -20,7 +20,7 @@ Three things, on Business › Rewards:
 
 - **Visits to fill the card:** 5, 8 or 10.
 - **The reward, in one line.** Optional, at most 60 characters, empty by default. Empty, the card names no reward.
-- **Nearby notice,** on by default: the card shows on the guest's lock screen when they are near the place. It has no control until a wallet pass exists to show it.
+- **Nearby notice,** on by default: the card shows on the guest's lock screen when they are near the place. It acts once the card is in a [wallet](wallet-passes.md): the pass carries the place's position only while this is on.
 
 There is no "how often" to notify. A wallet tells the guest only when the card really changed (a visit counted, the card filled, the reward given), so there is nothing to set.
 
@@ -63,8 +63,9 @@ It walks every card under every switch, the order of the staff's checks, a forge
 - [The card's picture](pictures.md)
 - [The guest's page](guest-page.md)
 - [The staff's scan](staff-scan.md)
+- [The card in a wallet](wallet-passes.md), built and waiting on Apple's and Google's accounts
 - [The owner's side](business-page.md)
 - [Reading the trial](trial.md)
 - [The Story stamp](story-stamp.md), designed and not built
 
-What is still only a plan, credits on the card and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).
+The phone app shows a guest's stamps under their credits on the place's loyalty card, with no QR ([The guest's page](guest-page.md#on-the-phones-loyalty-card)). What is still only a plan, one scan for the visit and the bill and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).

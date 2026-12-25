@@ -47,6 +47,7 @@ const REQUEST = "00000000-0000-4000-8000-0000000c7718";
 const ROW = "00000000-0000-4000-8000-0000000d7718";
 const ADVANCE = "00000000-0000-4000-8000-0000000e7718";
 const ADMIN = "00000000-0000-4000-8000-0000000f7718";
+const PAYEE = "acct_1TestPayee7767";
 
 const ALL_ON: PaymentSettings = {
   stripe_payments: true, pay_cards: true, prepayments: true, loyalty_cards: true, cash_payments: true,
@@ -526,7 +527,7 @@ Deno.test("Admin's four doors answer 409 special_off while the flag is off, and 
   const admin = fakeAdmin({ table: () => ({ data: { feature_flags: { special_vouchers: false } } }), rpc: () => ({ data: { ok: true } }) });
   const doors = [
     () => listSpecialAdvances(admin.client, { place_id: PLACE }, ADMIN),
-    () => recordSpecialAdvance(admin.client, { place_id: PLACE, paid_cents: 10_000_00, face_cents: 20_000_00, paid_reference: "SPEI 0001" }, ADMIN),
+    () => recordSpecialAdvance(admin.client, { place_id: PLACE, paid_cents: 10_000_00, face_cents: 20_000_00, paid_reference: "SPEI 0001", payee_stripe_account_id: PAYEE }, ADMIN),
     () => setSpecialAdvanceStatus(admin.client, { advance_id: ADVANCE, action: "pause", reason: "asked" }, ADMIN),
     () => settleSpecialShareReturn(admin.client, { purchase_id: ROW, reference: "SPEI 0002", expected_cents: 90_00 }, ADMIN),
   ];
@@ -552,7 +553,7 @@ Deno.test("Admin's doors with the flag on: the contract's function and arguments
   const lines = await logged(async () => {
     for (
       const res of [
-        await recordSpecialAdvance(admin.client, { place_id: PLACE, paid_cents: 10_000_00, face_cents: 20_000_00, paid_reference: " SPEI-SECRET-0001 " }, ADMIN),
+        await recordSpecialAdvance(admin.client, { place_id: PLACE, paid_cents: 10_000_00, face_cents: 20_000_00, paid_reference: " SPEI-SECRET-0001 ", payee_stripe_account_id: PAYEE }, ADMIN),
         await listSpecialAdvances(admin.client, { place_id: PLACE }, ADMIN),
         await setSpecialAdvanceStatus(admin.client, { advance_id: ADVANCE, action: "pause", reason: "asked" }, ADMIN),
         await settleSpecialShareReturn(admin.client, { purchase_id: ROW, reference: "SPEI-SECRET-0002", expected_cents: 90_00 }, ADMIN),
@@ -560,7 +561,7 @@ Deno.test("Admin's doors with the flag on: the contract's function and arguments
     ) answers.push([res.status, await res.json()]);
   });
   assertEquals(admin.rpcs.map((r) => r.name), ["special_advance_record", "special_advances_list", "special_advance_set_status", "special_share_return_settle"]);
-  assertEquals(admin.rpcs[0].args, { p_place_id: PLACE, p_livemode: false, p_paid_cents: 10_000_00, p_face_cents: 20_000_00, p_paid_reference: "SPEI-SECRET-0001", p_admin: ADMIN });
+  assertEquals(admin.rpcs[0].args, { p_place_id: PLACE, p_livemode: false, p_paid_cents: 10_000_00, p_face_cents: 20_000_00, p_paid_reference: "SPEI-SECRET-0001", p_admin: ADMIN, p_payee_stripe_account_id: PAYEE });
   assertEquals(admin.rpcs[1].args, { p_place_id: PLACE, p_livemode: false });
   assertEquals(answers[3][0], 409);
   assertEquals(admin.rpcs[2].args, { p_advance_id: ADVANCE, p_action: "pause", p_reason: "asked", p_admin: ADMIN });
@@ -575,7 +576,7 @@ Deno.test("Admin's doors with the flag on: the contract's function and arguments
 });
 
 Deno.test("Admin's bodies: a bad field is named and nothing is called; the face is never below what was paid", () => {
-  const good = { place_id: PLACE, paid_cents: 10_000_00, face_cents: 20_000_00, paid_reference: "SPEI 0001" };
+  const good = { place_id: PLACE, paid_cents: 10_000_00, face_cents: 20_000_00, paid_reference: "SPEI 0001", payee_stripe_account_id: PAYEE };
   assertEquals(parseRecord(good), { ok: true, input: good });
   assertEquals(parseRecord({ ...good, face_cents: good.paid_cents }).ok, true);
   // No face: SQL makes it twice what was paid.
@@ -589,6 +590,8 @@ Deno.test("Admin's bodies: a bad field is named and nothing is called; the face 
   assertEquals(bad({ face_cents: good.paid_cents - 1 }), "face_cents");
   assertEquals(bad({ face_cents: 0 }), "face_cents");
   for (const v of ["", "   ", null, 7, "x".repeat(201)]) assertEquals(bad({ paid_reference: v }), "paid_reference", String(v));
+  // MESITA-7767: no advance without saying who was paid, and only a Stripe account is a payee.
+  for (const v of [undefined, null, "", "  ", 7, "mock_acct_1", "acct_", "acct_1 or 1", PLACE]) assertEquals(bad({ payee_stripe_account_id: v }), "payee_stripe_account_id", String(v));
 
   assertEquals(parseStatus({ advance_id: ADVANCE, action: "resume" }), { ok: true, input: { advance_id: ADVANCE, action: "resume", reason: null } });
   assertEquals(parseStatus({ advance_id: ADVANCE, action: "close", reason: " done " }), { ok: true, input: { advance_id: ADVANCE, action: "close", reason: "done" } });
