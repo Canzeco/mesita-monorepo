@@ -9,6 +9,8 @@
 // (`catalog`, `settings`, `stock`).
 //
 //   capacity  Mesita Capital and what is in use of it, in the place's money
+//   capacity_partial  the same, less what an advance paid to another owner
+//             may still sell; set instead of `capacity` while the place has one
 //   lines     the place's special lines, as `credit_lines` reads the standard
 //   catalog   the request box for Mesita Capital: sizes, its own terms
 //   decision  Mesita's newest unread decision on a Mesita Capital request
@@ -23,6 +25,16 @@
 // here writes, and nothing here moves money. The Mesita Capital' bank
 // references (special_advances_list carries them, for Admin) never leave this
 // file: only sums and statuses are read from that answer.
+//
+// AN ADVANCE PAID TO ANOTHER OWNER (MESITA-7792). What an open advance may
+// still sell is its face less what it sold, and the face is twice what was
+// paid by default. So while the place has an advance that is not closed and
+// was paid to anyone but its owner now (`payee_owner_id`, MESITA-7767), no
+// figure here carries that advance's open face: `capacity` is null,
+// `capacity_partial` counts everything else in use, and every `left_count` is
+// null. The credit guests hold and the credit being paid for are always
+// counted: that is food the place owes, whoever sold it. Selling is decided
+// in SQL and is untouched.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { errorMessage } from "../core/errors.ts";
@@ -71,7 +83,11 @@ export type SpecialOfferView = {
 export type SpecialCapacityView = { limit_cents: number; used_cents: number; currency: string };
 
 export type SpecialPaymentsBlock = {
+  /** Null when unread, and while an open advance was paid to another owner. */
   capacity: SpecialCapacityView | null;
+  /** Set only while an open advance was paid to another owner: the limit, and
+   *  what is in use without what that advance may still sell. */
+  capacity_partial: SpecialCapacityView | null;
   lines: CreditLineView[];
   catalog: (Omit<CreditLineCatalog, "options"> & { options: ReturnType<typeof markCatalogOptions>; can_request: boolean; blocked_by: string | null; signer: { name: string | null; email: string | null } }) | null;
   decision: CreditDecisionNotice | null;
@@ -156,25 +172,53 @@ const cents = (v: unknown): number => {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 };
 
-/** One place's row and its advances' statuses out of special_advances_list's
- *  answer. Only numbers, statuses and the stop's code are taken. Pure. */
-export function specialUseFrom(answer: unknown, placeId: string, currency: string): { capacity: SpecialCapacityView; advance: SpecialAdvanceState; stop: string | null } | null {
+/** What Business reads of one place's use of Mesita Capital. `former_owner`
+ *  is true while the place has an advance that is not closed and was paid to
+ *  anyone but its owner now; then `capacity` is null and `capacity_partial`
+ *  leaves that advance's open face out. */
+export type SpecialUse = {
+  capacity: SpecialCapacityView | null;
+  capacity_partial: SpecialCapacityView | null;
+  former_owner: boolean;
+  advance: SpecialAdvanceState;
+  stop: string | null;
+};
+
+/** One place's row and its advances out of special_advances_list's answer,
+ *  as the place's owner now (`ownerId`, null when it has none or it could not
+ *  be read) may read them. Only numbers, statuses and the stop's code are
+ *  taken. Pure. */
+export function specialUseFrom(answer: unknown, placeId: string, currency: string, ownerId: string | null): SpecialUse | null {
   if (!answer || typeof answer !== "object") return null;
   const a = answer as { places?: unknown; advances?: unknown };
   const place = (Array.isArray(a.places) ? a.places : []).find((p) => (p as { place_id?: unknown })?.place_id === placeId) as Record<string, unknown> | undefined;
   if (!place) return null;
-  const statuses = (Array.isArray(a.advances) ? a.advances : [])
-    .filter((x) => (x as { place_id?: unknown })?.place_id === placeId)
-    .map((x) => String((x as { status?: unknown }).status)) as SpecialAdvanceStatus[];
+  const advances = (Array.isArray(a.advances) ? a.advances : [])
+    .filter((x) => (x as { place_id?: unknown })?.place_id === placeId) as Array<Record<string, unknown>>;
+  // An advance with no payee read, or a place with no owner, is nobody's here.
+  const others = advances.filter((x) => String(x.status) !== "closed" && (ownerId === null || x.payee_owner_id !== ownerId));
+  const former_owner = others.length > 0;
+  const othersOpen = others.reduce((sum, x) => sum + cents(x.remaining_face_cents), 0);
+  const view = (openFace: number): SpecialCapacityView => ({
+    limit_cents: cents(place.limit_cents),
+    used_cents: cents(place.linked_owed_cents) + cents(place.in_flight_cents) + openFace,
+    currency: currency.toUpperCase(),
+  });
   return {
-    capacity: {
-      limit_cents: cents(place.limit_cents),
-      used_cents: cents(place.linked_owed_cents) + cents(place.in_flight_cents) + cents(place.open_face_cents),
-      currency: currency.toUpperCase(),
-    },
-    advance: advanceState(statuses),
+    capacity: former_owner ? null : view(cents(place.open_face_cents)),
+    capacity_partial: former_owner ? view(Math.max(0, cents(place.open_face_cents) - othersOpen)) : null,
+    former_owner,
+    advance: advanceState(advances.map((x) => String(x.status)) as SpecialAdvanceStatus[]),
     stop: typeof place.stop === "string" && place.stop ? place.stop : null,
   };
+}
+
+/** The count of vouchers left as Business may read it: null (unknown) unless
+ *  the place's use was read and no open advance was paid to another owner,
+ *  because the count times a voucher's credit is that advance's open face.
+ *  Pure. */
+export function specialLeftShown(use: Pick<SpecialUse, "former_owner"> | null, left: SpecialLeft | null): SpecialLeft | null {
+  return use && !use.former_owner ? left : null;
 }
 
 /** The block for one place. Each part reads apart: a failed part is logged
@@ -206,11 +250,19 @@ export async function readSpecialBlock(
     return fallback;
   };
   const [use, config, left, terms, decision] = await Promise.all([
-    Promise.resolve(admin.rpc("special_advances_list", { p_place_id: i.placeId, p_livemode: i.livemode }))
-      .then(({ data, error }) => {
-        if (error) throw new Error(error.message);
-        return specialUseFrom(data, i.placeId, i.currency);
-      }).catch(quiet("use", null)),
+    Promise.all([
+      Promise.resolve(admin.rpc("special_advances_list", { p_place_id: i.placeId, p_livemode: i.livemode })),
+      // The place's owner now. Unread, it is nobody: every open advance then
+      // reads as another owner's.
+      Promise.resolve(admin.from("place_members").select("consumer_id").eq("place_id", i.placeId).eq("role", "owner").is("revoked_at", null).maybeSingle())
+        .then(({ data, error }) => {
+          if (error) throw new Error(error.message);
+          return (data as { consumer_id: string } | null)?.consumer_id ?? null;
+        }).catch(quiet("owner", null)),
+    ]).then(([{ data, error }, ownerId]) => {
+      if (error) throw new Error(error.message);
+      return specialUseFrom(data, i.placeId, i.currency, ownerId);
+    }).catch(quiet("use", null)),
     readSpecialConfig(admin).catch(quiet("config", null)),
     readSpecialLeftMany(admin, [i.placeId], i.livemode).then((m) => m.get(i.placeId) ?? null).catch(quiet("left", null)),
     readCreditTerms(admin, SPECIAL_TERMS_VERSION).catch(quiet("terms", null)),
@@ -220,6 +272,7 @@ export async function readSpecialBlock(
   const blocked_by = i.block(views.some((l) => l.state === "pending"), views.some((l) => l.state === "approved"));
   return {
     capacity: use?.capacity ?? null,
+    capacity_partial: use?.capacity_partial ?? null,
     lines: views,
     catalog: i.catalogBase && terms
       ? {
@@ -237,6 +290,6 @@ export async function readSpecialBlock(
     stopped: config
       ? specialStoppedFrom({ stop: use?.stop ?? null, settings: i.settings, charging: i.charging, paused: i.paused, currency: i.currency.toLowerCase(), config })
       : null,
-    offers: config ? specialOfferViews(specialLines(i.currency.toLowerCase(), { ...i.bonus, special: config }), config, left) : [],
+    offers: config ? specialOfferViews(specialLines(i.currency.toLowerCase(), { ...i.bonus, special: config }), config, specialLeftShown(use, left)) : [],
   };
 }

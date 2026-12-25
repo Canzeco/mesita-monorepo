@@ -49,7 +49,7 @@ import { AgreementDialog, useAgreement } from "./AgreementRow";
 import { CreditLineRow, useCreditLines } from "./CreditLineRow";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { creditLineCase, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
-import type { SpecialPayments } from "@/lib/special";
+import { specialLimit, type SpecialPayments } from "@/lib/special";
 import { day } from "@/lib/format";
 import type { Guarantor } from "@/lib/guarantor";
 import { onboardSteps, type OnboardingState, type StepStatus } from "@/lib/onboarding";
@@ -179,7 +179,7 @@ export function OnboardingView({
   const capitalCase = special
     ? creditLineCase({
         ...row,
-        limit: special.capacity ? { limit_cents: special.capacity.limit_cents, outstanding_cents: special.capacity.used_cents, fee_bps: null } : null,
+        limit: specialLimit(special),
         lines: specialLines,
         catalog: special.catalog,
         special: true,
