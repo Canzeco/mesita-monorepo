@@ -1,6 +1,7 @@
 // THE TOP BID BONUS A CARD SHOWS (MESITA-7659, Pato 2026-12-22): the Bid
-// Bonus button on a place card and on the place screen reads "+50%", the
-// bonus a bid starts at (bid_config.start_bps), in whole percent. A leaf:
+// Bonus button on a place card and on the place screen reads "+30%", the
+// Small Bid's bonus (bid_config.start_bps, kept equal to small_bonus_bps;
+// MESITA-7787), in whole percent. A leaf:
 // the list rows and the place read both ask it, and it knows nothing of a
 // bid's flow.
 

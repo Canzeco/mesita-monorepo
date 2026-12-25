@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -35,16 +35,22 @@ import {
   type WalletGift,
 } from "../api";
 import { giftRows, visitRows, voucherRows, type PlaceTicketRow, type PlaceTicketTab } from "../place-tickets";
+import { stampsNotReady, stampsQuery, type Stamps } from "../stamps";
 import i18n from "@/lib/i18n/config";
 
-// THE GUEST'S CREDITS AT ONE PLACE (MESITA-5428; the canvas Pato approved,
-// MESITA-6779). Top to bottom: a round Back and the place's name; the black
-// box with the pink card (the amount, CREDITS, the next bonus and its clock)
-// and up to five round buttons (Buy Credits · Bid Credits · Pay Bill · Send
-// Gift · View Place); this place's tickets (Vouchers · Bids · Visits ·
-// Gifts); Remove from Wallet for a pinned empty card; How it works. The
-// Wallet paints it; the bids come from the route, since features/pay reads
-// them. No card here: back to Pay.
+// THE GUEST'S LOYALTY CARD AT ONE PLACE (MESITA-5428; the canvas Pato
+// approved, MESITA-6779; credits and rewards on one card, MESITA-7772). Top
+// to bottom: a round Back and the place's name; the black box with the pink
+// card (the amount, CREDITS, the next bonus and its clock), the guest's
+// stamps there under it (the count and the reward, never a QR; nothing where
+// the guest holds no Rewards card) and up to four round buttons (Buy Credits
+// · Pay Bill · Send Gift · View Place); this place's tickets (Vouchers · Bids · Visits · Gifts); Remove
+// from Wallet for a pinned empty card; How it works. Buy Credits is the one
+// door to buying here (Pato, 2026-12-23, MESITA-7775): the place's Offers
+// page, where Bid is the third choice after Small and Big, so it shows where
+// the place sells a voucher or takes a bid. The Wallet paints it; the bids
+// come from the route, since features/pay reads them. No card here: back to
+// Pay.
 
 /** The bonus clock's tick. */
 const TICK_MS = 1_000;
@@ -67,6 +73,8 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
     refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
   });
   const card = wallet.data?.cards.find((c) => c.placeId === placeId) ?? null;
+  // Its own read: the credits never wait for the stamps, nor fail with them.
+  const stamps = useQuery(stampsQuery(placeId));
   const settling = wallet.data?.settling === true;
   const [now, setNow] = useState(() => Date.now());
   const counting = card ? nextLanding(card.entries, now) !== null : false;
@@ -105,7 +113,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
           <View style={styles.dark}>
             <Skeleton style={styles.cardBone} />
             <View style={styles.actions}>
-              {[0, 1, 2, 3, 4].map((i) => (
+              {[0, 1, 2, 3].map((i) => (
                 <Skeleton key={i} style={styles.roundBone} />
               ))}
             </View>
@@ -140,7 +148,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
     <View style={styles.page}>
       <TaskHeader title={card.name} back={back} />
       <ScrollView style={styles.page} contentContainerStyle={frame}>
-        <Top card={card} now={now} canSend={wallet.data.canSend} takesBids={bids?.takesBids === true} go={(path) => router.push(path as Href)} />
+        <Top card={card} now={now} canSend={wallet.data.canSend} takesBids={bids?.takesBids === true} stamps={<StampsArea read={stamps} />} go={(path) => router.push(path as Href)} />
         {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
         <Tickets card={card} bids={bids?.rows ?? null} gifts={wallet.data.gifts.filter((g) => g.place_id === placeId)} now={now} go={(path) => router.push(path as Href)} />
         {canRemoveCard(card) ? (
@@ -192,7 +200,42 @@ function HowItWorks() {
   );
 }
 
-function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: number; canSend: boolean; takesBids: boolean; go: (path: string) => void }) {
+/** THE STAMPS UNDER THE CREDITS (MESITA-7772). Nothing where there is no card
+ *  of the guest's to show; a bone while they load; one line when they fail,
+ *  which asks again on a tap unless Mesita's key is the reason. */
+function StampsArea({ read }: { read: { data: Stamps | null | undefined; isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown } }) {
+  const t = useT();
+  if (read.data === undefined) {
+    if (read.isPending) return <Skeleton style={styles.stampsBone} />;
+    if (!read.isError) return null;
+    if (stampsNotReady(read.error)) return <Text role="small" tone="onInkSoft">{t("pay.stamps.notReady")}</Text>;
+    return (
+      <Pressable accessibilityRole="button" onPress={() => void read.refetch()} style={({ pressed }) => [styles.stampsRetry, pressed && pressedStyle]}>
+        <Text role="small" tone="onInkSoft">{t("pay.stamps.failed")}</Text>
+      </Pressable>
+    );
+  }
+  const stamps = read.data;
+  if (!stamps) return null;
+  const count = t("pay.stamps.count", { filled: stamps.filled, total: stamps.total });
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={[`${t("pay.stamps.title")}, ${count}`, stamps.full ? t("pay.stamps.full") : null, stamps.reward].filter(Boolean).join(", ")} style={styles.stamps}>
+      <View style={styles.stampsHead}>
+        <Text role="button" tone="creditCardSoft" style={styles.creditsWord}>{t("pay.stamps.title")}</Text>
+        <Text role="button" tone="onInk" style={styles.digits}>{stamps.full ? t("pay.stamps.full") : count}</Text>
+      </View>
+      <View style={styles.stampsRow}>
+        {Array.from({ length: stamps.total }, (_, i) => (
+          <View key={i} style={[styles.stamp, i < stamps.filled && styles.stampOn]} />
+        ))}
+      </View>
+      {stamps.reward ? <Text role="small" tone="onInk">{stamps.reward}</Text> : null}
+      {stamps.paused ? <Text role="small" tone="onInkSoft">{t("pay.stamps.paused")}</Text> : null}
+    </View>
+  );
+}
+
+function Top({ card, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard; now: number; canSend: boolean; takesBids: boolean; stamps: ReactNode; go: (path: string) => void }) {
   const t = useT();
   // MESITA-7124: the place's Commerce account ended and its credit locked.
   const locked = onlyLocked(card);
@@ -238,12 +281,12 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
           </View>
         </View>
       </View>
+      {stamps}
       {card.gone ? (
         <Text role="small" tone="onInkSoft">{t("pay.card.gone")}</Text>
       ) : (
         <View style={styles.actions}>
-          {card.sells ? <Round icon="percent" label={t("app.label.buyCredits")} onPress={() => go(`/place/${card.placeId}/offers`)} /> : null}
-          {takesBids ? <Round icon="gavel" label={t("pay.label.bidCredits")} onPress={() => go("/pay/bid")} /> : null}
+          {card.sells || takesBids ? <Round icon="percent" label={t("app.label.buyCredits")} onPress={() => go(`/place/${card.placeId}/offers`)} /> : null}
           {locked ? null : <Round icon="qr" label={t("pay.label.payBill")} onPress={() => go(`/pay/code?placeId=${encodeURIComponent(card.placeId)}`)} />}
           {gift === "open" ? (
             <Round icon="gift" label={t("pay.label.sendGift")} onPress={() => go(`/wallet/place/${card.placeId}/send`)} />
@@ -409,6 +452,14 @@ const styles = StyleSheet.create({
   cardFoot: { marginTop: space.xs, minHeight: 26, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   creditsWord: { letterSpacing: 1.5 },
   coming: { flexShrink: 1, minHeight: 26, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, borderRadius: radius.full, backgroundColor: colors.onInkWash },
+  // The stamps: a row of rounds that wraps, the filled ones in the card's pink.
+  stamps: { gap: space.sm },
+  stampsHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  stampsRow: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },
+  stamp: { width: 20, height: 20, borderRadius: radius.full, backgroundColor: colors.onInkWash },
+  stampOn: { backgroundColor: colors.creditCard },
+  stampsBone: { height: 64, borderRadius: radius.xl },
+  stampsRetry: { minHeight: 44, justifyContent: "center" },
   actions: { flexDirection: "row", gap: 2 },
   round: { flex: 1, alignItems: "center", gap: space.sm },
   roundFace: { width: 52, height: 52, borderRadius: radius.full, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },

@@ -65,8 +65,6 @@ type Nav = {
   onReserve: (placeId: string) => void;
   /** The card's green Prepay: the place's Offers page (MESITA-5165). */
   onOffers: (placeId: string) => void;
-  /** The card's Bid Bonus: the bid page (MESITA-7659). */
-  onBid?: () => void;
   onChooseLocation: () => void;
   onMenu: () => void;
   /** Add a place, leaning to the active location (the web's /search/add?lat&lng). */
@@ -465,7 +463,6 @@ function Body({
             }}
             onReserve={() => props.onReserve(item.id)}
             onPrepay={() => props.onOffers(item.id)}
-            onBid={props.onBid}
             onSave={() => props.onSave(item, index + 1)}
             onShare={() => props.onShare(item)}
             onGenerate={

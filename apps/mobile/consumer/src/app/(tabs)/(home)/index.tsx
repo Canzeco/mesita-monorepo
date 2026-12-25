@@ -35,7 +35,6 @@ export default function Route() {
       onOpenPlace={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId } })}
       onReserve={(placeId) => router.push(reserveHref(live, placeId))}
       onOffers={(placeId) => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } })}
-      onBid={() => router.push("/pay/bid")}
       onChooseLocation={() => router.push("/location")}
       onMenu={() => {
         setMenuOpen(true);

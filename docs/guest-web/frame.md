@@ -41,7 +41,7 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 | Kind | Opened by | What it shows |
 | --- | --- | --- |
 | `reserve` | Reserve on a card, a Search row or a place | A dark plum top with the place's name and a pink calendar tile; "Reserve at {place} in the app", its line, the app's **Reservations Agent** (its `/consumer-app` listing words), the store pills, the QR row |
-| `discounts` | Buy Bonus and Bid Bonus on a card or on a place; a place's Credits | The same with a percent tile, "Discounts at {place} are in the app" and **Discount Credits** |
+| `discounts` | Buy Bonus on a card; Buy Bonus and Credits on a place | The same with a percent tile, "Discounts at {place} are in the app" and **Discount Credits** |
 | `like` | A place's Like | The same with a heart, "Like {place} in the app", "Your likes live in the Mesita app, with the places you want to try next." and **Global Discovery** |
 
 Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).

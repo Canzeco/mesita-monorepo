@@ -18,7 +18,7 @@ The payee says **who** was paid: the business that holds that Stripe account. It
 - **Required.** An advance with no payee cannot be written, by any path: the column refuses it.
 - **Never invented.** Admin shows the place's Stripe account and sends it with the advance. `special_advance_record` refuses one that is not the place's own. A trigger, `internal.special_advances_payee`, checks every insert again and stamps the owner, so a direct write is held to the same rule; an owner written by hand is ignored.
 - **Only the place's own, current account.** Another place's account, an archived or pending one (`place_payment_accounts_other`), the place's account of the other Stripe mode and a mock account are all refused.
-- **No backfill.** The migration that added the columns (`20270211220100`) refuses to run while `special_advances` holds any row, test mode included. There were none.
+- **No backfill.** The migration that added the columns (`20270211230100`) refuses to run while `special_advances` holds any row, test mode included. There were none.
 
 One function answers who a new advance would be paid to, `internal.special_payee(place, mode)`: the account and its owner, or why there is none.
 

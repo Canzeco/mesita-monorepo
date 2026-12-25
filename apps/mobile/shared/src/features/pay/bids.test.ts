@@ -3,17 +3,17 @@
 // bonus is paid in whole pesos or whole dollars, rounded down. A place with
 // no bids left for the size is never sent a bid.
 
-import { bidAgain, bidBonus, bidCurrencyFor, bidPlaces, canPick, keepPickable, offerBonusCents, offerFor, sizesFor, type Bid, type BidPlace, type BidRules } from "./bids";
+import { bidAgain, bidBonus, bidCurrencyFor, bidPlaces, canPick, keepPickable, offerBonusCents, offerFor, seedPlaces, seedSize, sizesFor, takesBidNow, type Bid, type BidPlace, type BidRules } from "./bids";
 
 const rules: Pick<BidRules, "sizes_by_currency" | "max_places"> = {
   sizes_by_currency: {
     mxn: [
-      { key: "small", amount_cents: 20000, bonus_bps: 5000 },
-      { key: "big", amount_cents: 200000, bonus_bps: 6000 },
+      { key: "small", amount_cents: 20000, bonus_bps: 3000 },
+      { key: "big", amount_cents: 200000, bonus_bps: 4000 },
     ],
     usd: [
-      { key: "small", amount_cents: 1000, bonus_bps: 5000 },
-      { key: "big", amount_cents: 10000, bonus_bps: 6000 },
+      { key: "small", amount_cents: 1000, bonus_bps: 3000 },
+      { key: "big", amount_cents: 10000, bonus_bps: 4000 },
     ],
   },
   max_places: 20,
@@ -44,16 +44,16 @@ const bid = (over: Partial<Bid>): Bid => ({
   ...over,
 });
 
-test("the bonus of each size, in pesos: MX$200 at 50% is MX$100, MX$2,000 at 60% is MX$1,200", () => {
+test("the bonus of each size, in pesos: MX$200 at 30% is MX$60, MX$2,000 at 40% is MX$800", () => {
   const [small, big] = sizesFor(rules, "mxn");
-  expect([small.amountCents, offerBonusCents(small)]).toEqual([20000, 10000]);
-  expect([big.amountCents, offerBonusCents(big)]).toEqual([200000, 120000]);
+  expect([small.amountCents, offerBonusCents(small)]).toEqual([20000, 6000]);
+  expect([big.amountCents, offerBonusCents(big)]).toEqual([200000, 80000]);
 });
 
-test("the bonus of each size, in dollars: US$10 at 50% is US$5, US$100 at 60% is US$60", () => {
+test("the bonus of each size, in dollars: US$10 at 30% is US$3, US$100 at 40% is US$40", () => {
   const [small, big] = sizesFor(rules, "usd");
-  expect([small.amountCents, offerBonusCents(small)]).toEqual([1000, 500]);
-  expect([big.amountCents, offerBonusCents(big)]).toEqual([10000, 6000]);
+  expect([small.amountCents, offerBonusCents(small)]).toEqual([1000, 300]);
+  expect([big.amountCents, offerBonusCents(big)]).toEqual([10000, 4000]);
 });
 
 test("the bonus is whole units, rounded down, and the server's own amount wins on a bid", () => {
@@ -90,6 +90,29 @@ test("a place with no bids left for the size cannot be picked; one that says not
   expect(canPick(place("a", "mxn", { small: 0, big: 3 }), "big")).toBe(true);
   expect(canPick(place("a", "mxn"), "big")).toBe(true);
   expect(canPick(place("a", "mxn", { small: null, big: 0 }), "small")).toBe(true);
+});
+
+test("a bid opened from a place starts with that place, on a size it still takes", () => {
+  const places = [place("a", "mxn", { small: 0, big: 3 }), place("b", "usd")];
+  const mxn = sizesFor(rules, "mxn");
+  expect(seedPlaces("a", places)).toEqual(["a"]);
+  // A place that takes no bid now is not picked; neither is no place at all.
+  expect(seedPlaces("gone", places)).toEqual([]);
+  expect(seedPlaces(undefined, places)).toEqual([]);
+  expect(seedSize("a", places, mxn)).toBe("big");
+  expect(seedSize("b", places, sizesFor(rules, "usd"))).toBe("small");
+  expect(seedSize("gone", places, mxn)).toBeNull();
+  expect(seedSize("a", [place("a", "mxn", { small: 0, big: 0 })], mxn)).toBeNull();
+});
+
+test("a Bid button shows only where the read lists the place with a bid left", () => {
+  const places = [place("a", "mxn", { small: 0, big: 3 }), place("full", "mxn", { small: 0, big: 0 }), place("old", "mxn")];
+  expect(takesBidNow("a", places)).toBe(true);
+  // An older server says nothing of what is left: the place can be picked.
+  expect(takesBidNow("old", places)).toBe(true);
+  // No room for either size, or not in the read (no Stripe, no Commerce): no bid.
+  expect(takesBidNow("full", places)).toBe(false);
+  expect(takesBidNow("gone", places)).toBe(false);
 });
 
 test("changing the size drops the picked places that have none left for it", () => {

@@ -51,7 +51,7 @@ import { TAKEN_LINE } from "./bid-accept.ts";
 export const BID_BONUS_WAIT_LINE = "The bonus lands 3 hours after a place accepts.";
 
 /** bid_config's numbers when the row cannot be read. */
-const RULES_FALLBACK = { small_bonus_bps: 5000, big_bonus_bps: 6000, life_min: 10, min_places: 2, max_places: 20 };
+const RULES_FALLBACK = { small_bonus_bps: 3000, big_bonus_bps: 4000, life_min: 10, min_places: 2, max_places: 20 };
 
 /** The two sizes of a currency with their fixed bonus (MESITA-7662): the
  *  Small Bid first, the Big Bid second. Pure. */

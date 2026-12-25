@@ -6,7 +6,7 @@
 // accept gets it and only then is the card charged. The credits land at
 // once, the bonus `bonus_after_sec` later. Nobody accepts: nothing is
 // charged. Behind the `bids` flag: off, consumer-bids-list answers 404
-// not_available and the phone shows no Bid Credits tile and no Bids tab.
+// not_available and the phone shows no Bid choice in Buy Credits and no Bids tab.
 // Every number is the server's; the phone only formats it and counts the
 // seconds between two reads.
 
@@ -270,8 +270,8 @@ export function offerFor(sizes: readonly BidOffer[], picked: BidSize | null): Bi
 }
 
 /** The bonus of a size in whole pesos or whole dollars, rounded down: the
- *  server's own bidBonusCents (MX$200 at 50% is MX$100; MX$2,000 at 60% is
- *  MX$1,200). Null while the bonus is unknown. Pure. */
+ *  server's own bidBonusCents (MX$200 at 30% is MX$60; MX$2,000 at 40% is
+ *  MX$800). Null while the bonus is unknown. Pure. */
 export function offerBonusCents(offer: BidOffer): number | null {
   return offer.bonusBps === null ? null : bidBonusCents(offer.amountCents, offer.bonusBps);
 }
@@ -293,6 +293,32 @@ export function bidBonus(bid: Pick<Bid, "amount_cents" | "bonus_bps" | "bonus_ce
 export function canPick(place: Pick<BidPlace, "bids_left">, size: BidSize): boolean {
   const left = place.bids_left?.[size];
   return left === null || left === undefined || left > 0;
+}
+
+/** Whether a place takes a bid NOW (MESITA-7775): the bids read lists it
+ *  (the `bids` flag, the place's switch, Stripe charging, a signed Commerce
+ *  account, vouchers not off) and it has a bid of some size left. The place
+ *  read's own `bids` is only the flag and the switch, so it never decides a
+ *  Bid button: one drawn from it led to Send a bid without the place. Pure. */
+export function takesBidNow(placeId: string, places: readonly Pick<BidPlace, "place_id" | "bids_left">[]): boolean {
+  const place = places.find((p) => p.place_id === placeId);
+  return place !== undefined && SIZES.some((size) => canPick(place, size));
+}
+
+/** The places Send a bid starts with when a place's Buy Credits page opened
+ *  it (MESITA-7775): that place, where the read lists it as taking a bid
+ *  now; none otherwise. Pure. */
+export function seedPlaces(placeId: string | undefined, places: readonly Pick<BidPlace, "place_id">[]): string[] {
+  return placeId && places.some((p) => p.place_id === placeId) ? [placeId] : [];
+}
+
+/** The size Send a bid starts on for that place: the first of `sizes` it has
+ *  bids left for, so it is not dropped from the pick on arrival. null (the
+ *  screen's own first size) with no such place or no size left. Pure. */
+export function seedSize(placeId: string | undefined, places: readonly Pick<BidPlace, "place_id" | "bids_left">[], sizes: readonly Pick<BidOffer, "key">[]): BidSize | null {
+  const place = placeId ? places.find((p) => p.place_id === placeId) : undefined;
+  if (!place) return null;
+  return sizes.find((s) => canPick(place, s.key))?.key ?? null;
 }
 
 /** The picked places that can still be picked once the size is `size`, and
@@ -347,7 +373,7 @@ export function pctLabel(bps: number): string {
   return `${(bps / 100).toFixed(2)}%`;
 }
 
-/** "50%" or "60%": a whole percent without decimals. */
+/** "30%" or "40%": a whole percent without decimals. */
 export function wholePct(bps: number): string {
   return `${Math.round(bps / 100)}%`;
 }

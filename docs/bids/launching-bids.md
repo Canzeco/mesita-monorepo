@@ -4,7 +4,7 @@ Bids are in the MVP (Pato, 2026-12-21: "return bids system", "yes, both for the 
 
 ## What a guest sees
 
-- **Pay** shows the blue Bid Credits tile; it opens Send a bid (`/pay/bid`). Place profiles draw Bid Credits for a place whose own Bids switch is on.
+- **Buy Credits** offers Bid as its third choice, after Small and Big, on the Offers page of a place the bids read lists with a bid left; it opens Send a bid (`/pay/bid`) with that place picked. Pay has no Bid Credits tile and no card has a Bid Bonus (MESITA-7775).
 - **Tell me when it's ready** is gone with the Coming soon page (MESITA-7599), and its list with it (MESITA-7602, [The promo's list](#the-promos-list)).
 - **Places** see Bids in Business, on the web and in the Mesita Business phone app, and get the team's push on that app.
 
@@ -25,7 +25,7 @@ What stays: the notification kind `bids_open` (one per guest at most), its push 
 | Part | What it does | Where |
 | --- | --- | --- |
 | The offer | a Small Bid of MX$200 or a Big Bid of MX$2,000 (US$10, US$100) to 2 to 20 places for 10 minutes | [How a bid works](overview.md) |
-| The bonus | fixed by the size: +50% Small, +60% Big; it lands 3 hours after the win | [The fixed bonus](overview.md#the-fixed-bonus) |
+| The bonus | fixed by the size: +30% Small, +40% Big; it lands 3 hours after the win | [The fixed bonus](overview.md#the-fixed-bonus) |
 | Bids left | a place takes bids while its balance limit has room for the full credit | [Bids left](overview.md#bids-left) |
 | The guest's screens | Send a bid, Pick places, Bid sent, the ticket | [Bid Credits on the phone](mobile-app.md), [The bid ticket](ticket.md) |
 | The place's pages | live bids to answer, Not now or Accept, and every past bid | [Bids on the Business side](business-app.md) |

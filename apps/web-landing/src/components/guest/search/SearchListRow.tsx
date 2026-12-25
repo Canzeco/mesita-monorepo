@@ -33,7 +33,7 @@ import { SearchRowButtons } from "./SearchRowButtons";
 //   in short (NetworkCounts, MESITA-7687). No counter, no line;
 // - Reserve, black, 40px, the details' full width, and directly under it the
 //   bonus buttons with its width, height and corner: "+20% Buy Bonus" green,
-//   "+50% Bid Bonus" blue, halves when both, only what the place really
+//   "+30% Bid Bonus" blue, halves when both, only what the place really
 //   offers (SearchRowButtons `big`; MESITA-7673, Pato 2026-12-22);
 // - a Premier place wears a pink pill beside its name, never on the photo.
 // About 190px tall, and from lg, where the column is 520px, 216px (Pato,
