@@ -1,6 +1,6 @@
 # Two apps: Mesita and Mesita Business
 
-`apps/mobile` is two store apps: **Mesita**, the guest's, and **Mesita Business**, a place's (Pato, 2026-12-13, MESITA-6832: "we are going to have two apps"). **Both are in the MVP** (Pato, 2026-12-21, MESITA-7577: "return business app"): Mesita Business is the website's twin, [catching up with it](business-app-later.md) before it opens to places. They share one account, one backend and every line of shared code; they share no screen. What Mesita Business shows, page by page, is [The Business side](business-side.md).
+`apps/mobile` is two store apps: **Mesita**, the guest's, and **Mesita Business**, a place's (Pato, 2026-12-13, MESITA-6832: "we are going to have two apps"). **Both are in the MVP** (Pato, 2026-12-21, MESITA-7577: "return business app"): Mesita Business is the website's twin, [catching up with it](business-app-later.md) before it opens to places. They share one account, one backend and every line of shared code; they share no screen. For guests a second app is decided and not built: [Mesita Mini](../future/mesita-mini.md), Mesita for one place, which comes first as the go-to-market (Pato, 2026-12-26, MESITA-8031). What Mesita Business shows, page by page, is [The Business side](business-side.md).
 
 ## Three packages, one install
 
