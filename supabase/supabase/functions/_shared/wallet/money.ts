@@ -161,16 +161,16 @@ type VoucherEntry = {
 
 /** ONE PACKAGE FOR EVERY PLACE (Pato, 2026-11-28, MESITA-5134: "only one
  *  package fits all"; "Small: 100 · Medium: 1,000 · Big: 10,000", "10% 15%
- *  50%"): cashback 5 %, Small +10 %, Big +20 % (Pato, 2026-12-11, MESITA-6667: two vouchers sell;
- *  Medium +20 % is off sale and keeps its number). The live numbers are the
+ *  50%"): cashback 5 %, Small +5 %, Big +10 % (Pato, 2026-12-26, MESITA-8046; two vouchers sell
+ *  since MESITA-6667; Medium +10 % is off sale and keeps a number for the ladder). The live numbers are the
  *  cashback_defaults row, edited in Admin › Offers for every place at once
  *  (range and ladder CHECKs in SQL); these are its seed and the fallback when
  *  the row is missing. pgTAP pins the seed to the same four. */
 export const OFFER_PACKAGE = {
   returning_bps: 500,
-  small_bonus_bps: 1000,
-  medium_bonus_bps: 2000,
-  big_bonus_bps: 2000,
+  small_bonus_bps: 500,
+  medium_bonus_bps: 1000,
+  big_bonus_bps: 1000,
 } as const;
 
 /** What the guest paid is spendable at once, so a voucher bought at the

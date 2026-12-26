@@ -10,7 +10,7 @@
 //   - the smallest voucher on sale whose price covers the remainder, but only
 //     when that price is at most 2x the remainder;
 //   - Small or Big, the two vouchers on sale (MESITA-6667: Big, MX$2,000
-//     +20%, does the job Medium did); never Medium, off sale for
+//     +10%, does the job Medium did); never Medium, off sale for
 //     the MVP (MESITA-6667).
 // Why the cap: the guest was going to pay this bill anyway, so every bonus
 // here is a discount on a sale the place already had (independent CEO

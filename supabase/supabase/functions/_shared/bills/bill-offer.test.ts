@@ -15,13 +15,13 @@ const at = (remainderCents: number, more: Partial<BillOfferInput> = {}): BillOff
   ...more,
 });
 
-Deno.test("bill 1,000: Big, $1,000 to the bill, $1,000 stays, +$400 in 3 hours", () => {
+Deno.test("bill 1,000: Big, $1,000 to the bill, $1,000 stays, +$200 in 3 hours", () => {
   assertEquals(pickBillOffer(at(1_000_00)), {
     voucher: "voucher_5000",
     price_cents: 2_000_00,
     to_bill_cents: 1_000_00,
     left_cents: 1_000_00,
-    bonus_cents: 400_00,
+    bonus_cents: 200_00,
     bonus_after_sec: 10800,
   });
 });

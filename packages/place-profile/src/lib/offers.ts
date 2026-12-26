@@ -89,7 +89,7 @@ export function bestVoucherPct(o: OfferInput | null | undefined): number {
   return o.sell.filter((k) => !RETIRED_VOUCHERS.includes(k)).reduce((best, k) => Math.max(best, voucherPct(o, k)), 0);
 }
 
-/** "+20%", the big half of a bonus button. */
+/** "+10%", the big half of a bonus button. */
 export function bonusPctWords(pct: number): string {
   return `+${pct}%`;
 }

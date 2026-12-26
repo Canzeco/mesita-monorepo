@@ -32,7 +32,7 @@ import { SearchRowButtons } from "./SearchRowButtons";
 // - the network counters, one small grey line: each mark and its followers
 //   in short (NetworkCounts, MESITA-7687). No counter, no line;
 // - Reserve, black, 40px, the details' full width, and directly under it the
-//   bonus buttons with its width, height and corner: "+20% Buy Bonus" green,
+//   bonus buttons with its width, height and corner: "+10% Buy Bonus" green,
 //   "+30% Bid Bonus" blue, halves when both, only what the place really
 //   offers (SearchRowButtons `big`; MESITA-7673, Pato 2026-12-22);
 // - a Premier place wears a pink pill beside its name, never on the photo.

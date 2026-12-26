@@ -17,7 +17,7 @@ export type Refund = {
   placeId: string;
   place: string;
   photo: string | null;
-  /** "MX$220". */
+  /** "MX$210". */
   amount: string;
   state: CatalogTicketStatus<"refund">;
   testMode: boolean;

@@ -17,8 +17,8 @@ export const VOUCHERS: Record<
   VoucherSize,
   { price_cents: number; bonus_bps: number }
 > = {
-  small: { price_cents: 200_00, bonus_bps: 1000 },
-  big: { price_cents: 2_000_00, bonus_bps: 2000 },
+  small: { price_cents: 200_00, bonus_bps: 500 },
+  big: { price_cents: 2_000_00, bonus_bps: 1000 },
 };
 
 /** The two amounts a guest can bid: the Small Bid and the Big Bid. */

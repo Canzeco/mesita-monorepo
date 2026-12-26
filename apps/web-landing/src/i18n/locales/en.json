@@ -241,8 +241,8 @@
         },
         "save": {
           "title": "Discounts",
-          "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend.",
-          "say": "Buy ahead and get up to 20% extra to spend."
+          "line": "Buy ahead at a place and get up to 10% more to spend there, or gift it to a friend.",
+          "say": "Buy ahead and get up to 10% extra to spend."
         },
         "gift": {
           "title": "Gift Credits",

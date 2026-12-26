@@ -18,24 +18,24 @@ Deno.test("Mesita's fee: 5% on vouchers, card bills and bids, one rate (MESITA-6
 });
 
 Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one package)", () => {
-  // MESITA-6667: Small MX$200 +10% and Big MX$2,000 +20% sell.
-  // Medium (MX$1,000 +20%) keeps its line, off sale. Multipliers ×1, ×5, ×10.
+  // MESITA-8046: Small MX$200 +5% and Big MX$2,000 +10% sell.
+  // Medium (MX$1,000 +10%) keeps its line, off sale (MESITA-6667). Multipliers ×1, ×5, ×10.
   assertEquals(voucherPriceCents("voucher_200"), 200_00);
-  assertEquals(voucherBonusCents("voucher_200"), 20_00);
+  assertEquals(voucherBonusCents("voucher_200"), 10_00);
   assertEquals(voucherPriceCents("voucher_1000"), 1_000_00);
-  assertEquals(voucherBonusCents("voucher_1000"), 200_00);
+  assertEquals(voucherBonusCents("voucher_1000"), 100_00);
   assertEquals(voucherPriceCents("voucher_5000"), 2_000_00);
-  assertEquals(voucherBonusCents("voucher_5000"), 400_00);
+  assertEquals(voucherBonusCents("voucher_5000"), 200_00);
   // The package row's numbers win over the fallback.
   assertEquals(voucherBonusCents("voucher_5000", "mxn", { voucher_5000: 3000 }), 600_00);
-  assertEquals(voucherBonusCents("voucher_200", "mxn", { voucher_5000: 3000 }), 20_00);
+  assertEquals(voucherBonusCents("voucher_200", "mxn", { voucher_5000: 3000 }), 10_00);
   // US and Canadian dollars: base 10 (MX$20 ≈ US$1): $10, $50, $100.
   for (const cur of ["usd", "cad"]) {
     assertEquals(voucherPriceCents("voucher_200", cur), 10_00);
     assertEquals(voucherPriceCents("voucher_1000", cur), 50_00);
     assertEquals(voucherPriceCents("voucher_5000", cur), 100_00);
   }
-  assertEquals(voucherBonusCents("voucher_200", "usd"), 1_00);
+  assertEquals(voucherBonusCents("voucher_200", "usd"), 50);
   assertEquals(voucherPriceCents("voucher_200", "eur"), null);
   assertEquals(voucherPriceCents("voucher_200", "jpy"), null);
   assertEquals(Object.keys(VOUCHER_PRICE_CENTS).sort(), ["cad", "mxn", "usd"]);
@@ -56,17 +56,19 @@ Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one
   for (const [k, v] of Object.entries(VOUCHER_CATALOG)) assertEquals(v.price_cents, voucherPriceCents(k as keyof typeof VOUCHER_CATALOG), k);
 });
 
-Deno.test("the fallback catalog is the package's seed: 5% cashback, 10 · 20 · 20 (MESITA-5134, MESITA-6667)", () => {
-  assertEquals(OFFER_PACKAGE, { returning_bps: 500, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000 });
+Deno.test("the fallback catalog is the package's seed: 5% cashback, 5 · 10 · 10 (MESITA-5134, MESITA-8046)", () => {
+  assertEquals(OFFER_PACKAGE, { returning_bps: 500, small_bonus_bps: 500, medium_bonus_bps: 1000, big_bonus_bps: 1000 });
   assertEquals(
     [VOUCHER_CATALOG.voucher_200.bonus_bps, VOUCHER_CATALOG.voucher_1000.bonus_bps, VOUCHER_CATALOG.voucher_5000.bonus_bps],
-    [1000, 2000, 2000],
+    [500, 1000, 1000],
   );
-  // Prepay beats Pay; one Big beats ten Smalls (10 × MX$20 < MX$400).
-  assertEquals(OFFER_PACKAGE.returning_bps < OFFER_PACKAGE.small_bonus_bps, true);
+  // Prepay never pays less than Pay (cashback is off in the MVP, MESITA-5145,
+  // and no longer has to sit below Small, MESITA-6354); one Big beats ten
+  // Smalls (10 × MX$10 < MX$200).
+  assertEquals(OFFER_PACKAGE.returning_bps <= OFFER_PACKAGE.small_bonus_bps, true);
   assertEquals(voucherBonusCents("voucher_5000") > 10 * voucherBonusCents("voucher_200"), true);
-  // No fixed voucher pays more than a bid's floor (20%, bid_config.floor_bps).
-  assertEquals(Math.max(OFFER_PACKAGE.small_bonus_bps, OFFER_PACKAGE.big_bonus_bps) <= 2000, true);
+  // No fixed voucher pays more than the smaller bid (+30%, bid_config.small_bonus_bps).
+  assertEquals(Math.max(OFFER_PACKAGE.small_bonus_bps, OFFER_PACKAGE.big_bonus_bps) <= 3000, true);
 });
 
 Deno.test("every Stripe zero-decimal currency converts at the boundary; ISK and UGX stay as Stripe writes them (MESITA-5889)", () => {
@@ -105,9 +107,9 @@ Deno.test("Stripe gets yen and Chilean pesos in whole units; the ledger keeps hu
 
 Deno.test("the list pill's line is the best bonus among what the place sells (MESITA-3312, MESITA-5134)", () => {
   assertEquals(vouchersUpToPct([]), null);
-  assertEquals(vouchersUpToPct(["voucher_200"]), 10);
-  assertEquals(vouchersUpToPct(["voucher_200", "voucher_1000"]), 20);
-  assertEquals(vouchersUpToPct(["voucher_200", "voucher_5000"]), 20);
+  assertEquals(vouchersUpToPct(["voucher_200"]), 5);
+  assertEquals(vouchersUpToPct(["voucher_200", "voucher_1000"]), 10);
+  assertEquals(vouchersUpToPct(["voucher_200", "voucher_5000"]), 10);
   assertEquals(vouchersUpToPct(["voucher_200", "voucher_5000"], { voucher_5000: 3000 }), 30);
 });
 

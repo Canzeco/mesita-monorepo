@@ -12,9 +12,9 @@
 // the seed's twins, read by offer-package.test.ts and pipeline-audit, never
 // printed.
 export const OFFER_NUMBERS = {
-  smallBonusBps: 1000,
-  mediumBonusBps: 2000,
-  bigBonusBps: 2000,
+  smallBonusBps: 500,
+  mediumBonusBps: 1000,
+  bigBonusBps: 1000,
   baseMxn: 200,
   smallMult: 1,
   mediumMult: 5,

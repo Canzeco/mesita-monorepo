@@ -12,9 +12,9 @@ Deno.test("cashback: one line — every bill is Returning (MESITA-5124)", () => 
   assertEquals(cashbackCents(rates, "returning", 10000), 500);
 });
 
-const PKG = { returning_bps: 500, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000 };
+const PKG = { returning_bps: 500, small_bonus_bps: 500, medium_bonus_bps: 1000, big_bonus_bps: 1000 };
 
-Deno.test("the package's fallback is the seed: cashback 5%, Small 10, Medium 20, Big 20 (MESITA-5134, MESITA-6667)", () => {
+Deno.test("the package's fallback is the seed: cashback 5%, Small 5, Medium 10, Big 10 (MESITA-5134, MESITA-8046)", () => {
   const { returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps } = CASHBACK_DEFAULTS;
   assertEquals({ returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps }, PKG);
   assertEquals(packageRuleBroken(PKG), null);
@@ -25,8 +25,8 @@ Deno.test("the package's ceilings and ladder name the broken rule (MESITA-5134)"
     [{ returning_bps: 0 }, "Cashback must be between 1% and 10%."],
     [{ returning_bps: 1100 }, "Cashback must be between 1% and 10%."],
     [{ big_bonus_bps: 5100 }, "Big's bonus must be between 0% and 50%."],
-    [{ medium_bonus_bps: 900 }, "Medium's bonus must be at least Small's (10%)."],
-    [{ big_bonus_bps: 1400 }, "Big's bonus must be at least Medium's (20%)."],
+    [{ medium_bonus_bps: 400 }, "Medium's bonus must be at least Small's (5%)."],
+    [{ big_bonus_bps: 900 }, "Big's bonus must be at least Medium's (10%)."],
     [{ small_bonus_bps: 1250 }, "Small's bonus must be a whole number of basis points."],
   ];
   for (const [patch, error] of cases) {

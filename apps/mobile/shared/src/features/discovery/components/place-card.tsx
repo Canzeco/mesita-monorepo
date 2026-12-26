@@ -60,7 +60,7 @@ const STEP = space.sm;
  *
  * THE BONUS BUTTON SITS UNDER RESERVE, IN ITS COLUMN (Pato, 2026-12-22,
  * MESITA-7673; never a strip under the photo, as MESITA-7659 drew it),
- * with Reserve's width, height, corner and gap: "+20% Buy Bonus", green with
+ * with Reserve's width, height, corner and gap: "+10% Buy Bonus", green with
  * dark words, the best voucher bonus the place really offers now. No
  * vouchers, no button and no row. The blue Bid Bonus that shared the row
  * went (Pato, 2026-12-23, MESITA-7775): Bid is the third choice on the page
@@ -254,7 +254,7 @@ function reserveButton(name: string, onPress: () => void, table: CardTable | nul
 
 /** THE BONUS BUTTON (MESITA-7673): Reserve's capsule, the percent the big
  *  part, the label smaller on the same baseline, centred. Green with dark
- *  words: "+20% Buy Bonus". */
+ *  words: "+10% Buy Bonus". */
 function bonusButton(name: string, bonus: CardBonus, onPress: () => void) {
   return (
     <Pressable
