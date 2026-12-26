@@ -25,14 +25,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
-import { PURCHASE_COLUMNS, type RefillPurchase, settleRefillPurchase } from "../_shared/premier/refill-purchase-rows.ts";
+import { sweepRefillPurchases } from "../_shared/premier/refill-sweep.ts";
 import { sweepClosedPayerCustomers } from "../_shared/consumers/delete-history-free.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;
-/** A Checkout younger than this is still the guest's to finish. */
-const CHECKOUT_GRACE_MS = 2 * 60_000;
 
 serveJson("cron-premier-sync", async (req) => {
   const ctx = requireInternalRequest(req);
@@ -45,28 +43,10 @@ serveJson("cron-premier-sync", async (req) => {
   if (!key) return json({ ok: true, skipped: "no_stripe_key" });
   const stripe = stripeClient(key);
   const livemode = boostLivemode();
-  const counts = { refills: 0, failed: 0 };
 
   // 1. Refill packs left behind.
-  const older = new Date(Date.now() - CHECKOUT_GRACE_MS).toISOString();
-  const { data: packs, error: packErr } = await admin
-    .from("premier_refill_purchases")
-    .select(PURCHASE_COLUMNS)
-    .in("status", ["open", "paid"])
-    .eq("livemode", livemode)
-    .lt("created_at", older)
-    .order("created_at", { ascending: true })
-    .limit(limit);
-  if (packErr) return json({ ok: false, error: `refills_read: ${packErr.message}` }, 500);
-  const sweptAt = Date.now();
-  for (const purchase of (packs ?? []) as RefillPurchase[]) {
-    try {
-      if ((await settleRefillPurchase(admin, stripe, purchase, sweptAt)) !== purchase.status) counts.refills++;
-    } catch (err) {
-      counts.failed++;
-      console.error("[cron-premier-sync] refill", purchase.id, err);
-    }
-  }
+  const counts = await sweepRefillPurchases(admin, stripe, { livemode, limit });
+  if ("error" in counts) return json({ ok: false, error: `refills_read: ${counts.error}` }, 500);
 
   // 2. Closed guests' Stripe customers that their close could not delete.
   const customers = await sweepClosedPayerCustomers(admin, stripe, livemode, limit);
