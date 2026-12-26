@@ -28,10 +28,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { callerLimitSubject } from "../_shared/core/limits.ts";
 import { flagOn } from "../_shared/core/flags.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { answerPartnerCodeCheck } from "../_shared/partners/code.ts";
+import { answerAnonymousPartnerCodeCheck } from "../_shared/partners/code.ts";
 import { readRefill } from "../_shared/premier/refill-read.ts";
 
 serveJson("consumer-premier-anonymous-get", async (req) => {
@@ -46,9 +45,7 @@ serveJson("consumer-premier-anonymous-get", async (req) => {
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
 
   if (body.partner_code !== undefined && body.partner_code !== null) {
-    const address = await callerLimitSubject(req, ctx.env, null);
-    if (!address) return json({ ok: false, code: "address_unknown", error: "The code could not be checked" }, 400);
-    return await answerPartnerCodeCheck(admin, { address }, { code: body.partner_code, list_cents: body.list_cents, place_id: placeId }, "consumer-premier-anonymous-get");
+    return await answerAnonymousPartnerCodeCheck(req, ctx, { code: body.partner_code, list_cents: body.list_cents, place_id: placeId }, "consumer-premier-anonymous-get");
   }
 
   const sessionId = typeof body.session_id === "string" && body.session_id ? body.session_id : null;

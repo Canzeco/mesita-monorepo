@@ -39,8 +39,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { boostStripeKey } from "../_shared/integrations/stripe/stripe.ts";
 import { approxPesosPerUsd, placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
-import { callerLimitSubject } from "../_shared/core/limits.ts";
-import { answerPartnerCodeCheck } from "../_shared/partners/code.ts";
+import { answerAnonymousPartnerCodeCheck } from "../_shared/partners/code.ts";
 import { NOT_FOUND, pollPlaceCreateRow } from "../_shared/places/place-create-poll.ts";
 import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-store.ts";
 import { openedAnonymously } from "../_shared/places/place-create-session.ts";
@@ -52,9 +51,7 @@ serveJson("consumer-place-create-anonymous-get", async (req) => {
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
   if (body.partner_code !== undefined && body.partner_code !== null) {
-    const address = await callerLimitSubject(req, ctx.env, null);
-    if (!address) return json({ ok: false, code: "address_unknown", error: "The code could not be checked" }, 400);
-    return await answerPartnerCodeCheck(admin, { address }, { code: body.partner_code, list_cents: body.list_cents }, "consumer-place-create-anonymous-get");
+    return await answerAnonymousPartnerCodeCheck(req, ctx, { code: body.partner_code, list_cents: body.list_cents }, "consumer-place-create-anonymous-get");
   }
   if (body.row_id === undefined || body.row_id === null) {
     const [pricing, pesos] = await Promise.all([placeCreatePricing(admin), approxPesosPerUsd(admin)]);
