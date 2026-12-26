@@ -18,8 +18,8 @@
 //                     only place pgTAP always runs, with no finished run on main for a day (MESITA-5656)
 //   edge functions    cloud slugs vs folders on main; the last functions merge redeployed
 //   bot PRs           bot PRs (Dependabot) open over 7 days (re-land the month's set under one issue)
-//   membership        cloud catalog_membership: not empty, enabled, one row per allowed Google type and no other (MESITA-4576),
-//                     each type's switch equal to the category gate's answer (MESITA-2974)
+//   membership        cloud catalog_membership: not empty, one row per allowed Google type and no other (MESITA-4576),
+//                     as the category gate answers (MESITA-2974)
 //   offer numbers     cloud cashback_defaults (the package) vs the landing's OFFER_NUMBERS
 //                     (MESITA-5134): an Admin save the landing did not follow
 //   search path       every SECURITY DEFINER function of ours pins search_path with pg_catalog
@@ -501,16 +501,16 @@ function describeUnknown(u: Unknown): string {
 // ── catalog_membership (MESITA-2766, MESITA-2933) ───────────────────────────
 
 /** The read the membership check runs against the cloud. */
-const MEMBERSHIP_SQL = "select slug, enabled from public.catalog_membership order by slug";
+const MEMBERSHIP_SQL = "select slug from public.catalog_membership order by slug";
 
-function parseMembership(data: unknown): Map<string, boolean> {
+function parseMembership(data: unknown): Set<string> {
   if (!Array.isArray(data)) throw new Error("the catalog_membership query did not return a JSON list");
-  const rows = new Map<string, boolean>();
+  const rows = new Set<string>();
   for (const r of data) {
-    if (typeof r?.slug !== "string" || typeof r?.enabled !== "boolean") {
+    if (typeof r?.slug !== "string") {
       throw new Error(`unreadable catalog_membership row: ${JSON.stringify(r).slice(0, 120)}`);
     }
-    rows.set(r.slug, r.enabled);
+    rows.add(r.slug);
   }
   return rows;
 }
@@ -521,8 +521,7 @@ function parseMembership(data: unknown): Map<string, boolean> {
 // table and the cloud refused most restaurant Creates while CI, rebuilt from migrations,
 // stayed green (MESITA-2759). Create reads the table while Search reads the category gate
 // (map-engine.ts), so the two must give every type the same answer (MESITA-2974): the check
-// flags an empty table, a table with nothing enabled, an allowed type with no row, a row
-// switched off, and a row for a type the gate refuses.
+// flags an empty table, an allowed type with no row, and a row for a type the gate refuses.
 async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
   const got = await io.sql(MEMBERSHIP_SQL);
   if (!got.ok) {
@@ -539,23 +538,13 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
   }
   const findings: Finding[] = [];
   const few = (xs: string[]) => `${xs.slice(0, 5).join(", ")}${xs.length > 5 ? ` and ${xs.length - 5} more` : ""}`;
-  const enabled = [...cloud.values()].filter(Boolean).length;
-  if (enabled === 0) {
-    findings.push({ code: "PA-MEMBERSHIP-DRIFT:none-enabled", detail: `none of the ${cloud.size} cloud rows is enabled, so every new place is refused: the allow-list holds only enabled rows` });
-  }
   const missing = allowed.filter((t) => !cloud.has(t));
   if (missing.length > 0) {
     findings.push({ code: "PA-MEMBERSHIP-DRIFT:count", detail: `the cloud has ${cloud.size} rows, the code map allows ${allowed.length} Google types; missing ${few(missing)}: a catalog change merged without its seed, or the seed never reached the cloud` });
   }
-  if (enabled > 0) {
-    const offAdmitted = allowed.filter((t) => cloud.get(t) === false);
-    const notAllowed = [...cloud.keys()].filter((t) => !admits(t)).sort();
-    if (offAdmitted.length > 0 || notAllowed.length > 0) {
-      const parts: string[] = [];
-      if (offAdmitted.length > 0) parts.push(`switched off but the gate admits ${few(offAdmitted)}`);
-      if (notAllowed.length > 0) parts.push(`in the table but the gate refuses ${few(notAllowed)}`);
-      findings.push({ code: "PA-MEMBERSHIP-DRIFT:gate", detail: `${parts.join("; ")}: Search shows a place Create refuses, or Create mints one Search hides — move the type in _shared/places/catalog-families-dictionary.ts (or catalog-families-excluded.ts) and insert or delete its catalog_membership row in the same migration PR` });
-    }
+  const notAllowed = [...cloud].filter((t) => !admits(t)).sort();
+  if (notAllowed.length > 0) {
+    findings.push({ code: "PA-MEMBERSHIP-DRIFT:gate", detail: `in the table but the gate refuses ${few(notAllowed)}: Search shows a place Create refuses, or Create mints one Search hides — move the type in _shared/places/catalog-families-dictionary.ts (or catalog-families-excluded.ts) and insert or delete its catalog_membership row in the same migration PR` });
   }
   return { findings, notes: [] };
 }

@@ -209,7 +209,7 @@ function snapshot(raw: Record<string, unknown>): PlaceSnapshot {
 }
 
 async function enabledCategories(admin: SupabaseClient): Promise<Set<string>> {
-  const { data, error } = await admin.from("catalog_membership").select("slug").eq("enabled", true);
+  const { data, error } = await admin.from("catalog_membership").select("slug");
   if (error) throw new Error(`catalog_membership: ${error.message}`);
   return new Set((data ?? []).map((r) => String((r as { slug: unknown }).slug)));
 }
