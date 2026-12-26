@@ -23,7 +23,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readPlaces } from "../_shared/places/place-read.ts";
 import { isPlaceDeleted } from "../_shared/places/place-state.ts";
-import { INVITE_DAYS } from "../_shared/business/place-invites.ts";
+import { isInviteOpen } from "../_shared/business/place-invites.ts";
 
 serveJson("business-invite-get", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -54,8 +54,7 @@ serveJson("business-invite-get", async (req) => {
   if (seat.error) return json({ ok: false, error: seat.error.message }, 500);
   if (!place.data || isPlaceDeleted(place.data.state)) return json({ ok: false, code: "not_found", error: "Invite not found" }, 404);
 
-  const open = !invite.accepted_at && !invite.revoked_at &&
-    Date.parse(invite.created_at) > Date.now() - INVITE_DAYS * 86_400_000;
+  const open = isInviteOpen(invite);
   const state = seat.data ? "joined" : open && invite.email !== user.emailLower ? "other_account" : "ended";
   return json({
     ok: true,

@@ -22,7 +22,7 @@ import { billCardGate, billCardStore, leaveBillCard, pollBillCard, runBillCard }
 import { ownCard } from "./tab-card.ts";
 import { readAccount } from "../business/payments.ts";
 import { readSettings } from "../business/payments-settings.ts";
-import { readCustomer } from "../premier/boost.ts";
+import { readCustomer } from "../consumers/stripe-customer.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 
 /** The guest's `action` on `billId`; `version` is the one on screen.

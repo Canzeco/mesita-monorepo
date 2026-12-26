@@ -7,7 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
 import { ownCard } from "../bills/tab-card.ts";
-import { readCustomer } from "../premier/boost.ts";
+import { readCustomer } from "../consumers/stripe-customer.ts";
 import { readAccount } from "../business/payments.ts";
 import { stripeStateOf } from "../business/payments-stripe-state.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient, type StripeCall } from "../integrations/stripe/stripe.ts";
