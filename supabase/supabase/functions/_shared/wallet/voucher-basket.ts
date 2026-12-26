@@ -44,11 +44,6 @@ export function parseOrigin(v: unknown): { ok: true; origin: PurchaseOrigin | nu
   return { ok: false, error: "origin must be pay_bill or absent" };
 }
 
-/** The request's basket: `items: [{voucher, qty, expected_cents}]`, or the
- *  old one-voucher `voucher` (+ `expected_cents`) as a basket of one. Known
- *  keys, whole qty 1..5, no key twice. A
- *  malformed expected_cents reads as absent (priceChanged refuses it). Pure. */
-
 /** MESITA-7718: what the guest reads when a Special voucher shares a basket
  *  or asks for more than one. */
 export const SPECIAL_ALONE_ERROR = "A Special voucher is bought one at a time, on its own.";
@@ -60,6 +55,10 @@ export function specialAlone(items: readonly BasketItem[]): boolean {
   return items.length === 1 && items[0].qty === 1;
 }
 
+/** The request's basket: `items: [{voucher, qty, expected_cents}]`, or the
+ *  old one-voucher `voucher` (+ `expected_cents`) as a basket of one. Known
+ *  keys, whole qty 1..5, no key twice. A
+ *  malformed expected_cents reads as absent (priceChanged refuses it). Pure. */
 export function parseBasket(body: { items?: unknown; voucher?: unknown; expected_cents?: unknown }): { ok: true; items: BasketItem[] } | { ok: false; error: string; code?: "voucher_retired" | "special_alone" } {
   const asked = body.items === undefined || body.items === null
     ? [body.voucher]

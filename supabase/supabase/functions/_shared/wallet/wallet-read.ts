@@ -152,13 +152,6 @@ export async function readShownPurchases(
   return rest.error ? rest : { data: [...newest, ...rest.data], error: null };
 }
 
-/** The Wallet's one answer for `userId`.
- *
- *  THREE WAVES (MESITA-5503: the reads ran one after another, ~11 round
- *  trips, p50 0.8 s): every read that needs only the guest goes in wave 1;
- *  wave 2 needs wave 1's place ids; then the answer is put together. Only
- *  a guest with an open purchase waits on Stripe (settling), then reads
- *  the ledger again. */
 /** MESITA-7718: the voucher key a ledger line carries. Credit a guest holds
  *  is never hidden, so a Special purchase's line is always there and always
  *  counts in the balance. To a client that asked for Special (gate on) it
@@ -170,6 +163,13 @@ export function lineVoucher(voucher: string | null | undefined, showSpecial: boo
   return showSpecial ? { voucher, voucher_kind: "special" } : { voucher: SPECIAL_PRICE_OF[voucher] };
 }
 
+/** The Wallet's one answer for `userId`.
+ *
+ *  THREE WAVES (MESITA-5503: the reads ran one after another, ~11 round
+ *  trips, p50 0.8 s): every read that needs only the guest goes in wave 1;
+ *  wave 2 needs wave 1's place ids; then the answer is put together. Only
+ *  a guest with an open purchase waits on Stripe (settling), then reads
+ *  the ledger again. */
 export async function readWallet(
   admin: SupabaseClient,
   userId: string,
