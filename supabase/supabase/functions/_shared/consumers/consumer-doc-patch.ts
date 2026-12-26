@@ -125,7 +125,9 @@ export const REMOVED_FIELD_APPEAR_ANONYMOUS = {
   code: "field_removed",
 } as const;
 
-const SEX_VALUES = new Set(["male", "female", "other"]);
+/** The sexes a guest can choose, the DB CHECK's (consumers_sex_check). "other"
+ *  is back (MESITA-4854); MESITA-727 had dropped it. */
+export const SEX_VALUES = new Set(["male", "female", "other"]);
 
 /** The two languages a guest can choose (MESITA-5707, Genesis L2): the
  *  catalogs' own codes. Spanish is `es-MX`, the catalog that exists; any
