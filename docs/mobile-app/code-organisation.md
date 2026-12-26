@@ -9,7 +9,7 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
   package.json             the shared tooling; its scripts are the only commands (pnpm check is CI for both apps)
   pnpm-workspace.yaml      the two app packages, the hoisted linker
   eslint.config.mjs        expo's rules plus the layer rule
-  lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-fixture, check-top-band, device, sim, shot, pair
+  lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-fixture, check-top-band, device, sim, shot
   scripts/                 typecheck.mjs, with-env.mjs, sync-icons.mjs, preflight.mjs (the credential check step-end runs), the release and step-end scripts
   test/                    jest setup and the tests that span the app
   CLAUDE.md                package law

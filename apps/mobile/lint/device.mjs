@@ -1,6 +1,6 @@
-// The Expo Simulators session that `pnpm sim` starts, as `shot` and `pair`
-// drive it. Nothing here prints what a command wrote: a session token, the
-// test number and its code pass through these calls.
+// The Expo Simulators session that `pnpm sim` starts, as `shot`
+// drives it. Nothing here prints what a command wrote: a session token passes
+// through these calls.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -13,19 +13,16 @@ const SESSION_ENV = `${ROOT}.env.eas-simulator`;
 /** What `pnpm sim` started: platform, device, width, build. */
 export const SESSION_FILE = `${ROOT}.expo/pair-session.json`;
 
-/** One phone per width. `top` and `bottom` are the safe-area insets in points:
- *  a pair is compared between them. */
+/** One phone per width. */
 export const DEVICES = {
   390: {
     platform: "ios",
     device: "iPhone 17e",
     profile: "simulator",
-    top: 47,
-    bottom: 34,
   },
   // Expo has no 430 iPhone (its large one is 440) and no 360 Android phone (its
   // smallest is 412): Android is not captured yet (MESITA-5106 names the follow-up).
-  440: { platform: "ios", device: "iPhone 17 Pro Max", profile: "simulator", top: 62, bottom: 34 },
+  440: { platform: "ios", device: "iPhone 17 Pro Max", profile: "simulator" },
 };
 
 export class PairError extends Error {
@@ -52,12 +49,12 @@ function sessionEnv() {
 }
 
 /** Runs one driver command. Its output is returned, never printed. */
-export function device(args, { env = {}, seconds = 60 } = {}) {
+export function device(args) {
   const run = spawnSync("pnpm", [...DRIVER, ...args], {
     cwd: ROOT,
     encoding: "utf8",
-    timeout: seconds * 1000,
-    env: { ...process.env, ...sessionEnv(), ...env },
+    timeout: 60 * 1000,
+    env: { ...process.env, ...sessionEnv() },
   });
   const out = `${run.stdout ?? ""}${run.stderr ?? ""}`;
   const gone =

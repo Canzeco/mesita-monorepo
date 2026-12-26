@@ -31,7 +31,7 @@ const OFF_LINES: Record<CapabilityName, string> = {
   rewards: "app.error.rewardsOff",
 };
 
-// The real fetch, except in a build that can force a state for `pnpm pair`.
+// The real fetch, except in a build that can force a state from a link (pair-state.ts).
 const post = forcedFetch(fetch);
 
 type EdgeErrorKind = "refusal" | "network" | "unreadable" | "server";
