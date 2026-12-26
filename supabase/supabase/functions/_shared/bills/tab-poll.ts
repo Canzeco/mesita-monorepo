@@ -1,5 +1,5 @@
 // The guest's poll of one accepted or paid bill, read as a tab: moves the
-// ticket on, reissues its QR on ask, and reads its parts, credit and
+// ticket on, and reads its parts, credit and
 // prepay tip (consumer-bill-get, MESITA-5448). MESITA-5452: `tabId` is the
 // bill's id (the app's attempt and tab ids are one row now).
 
@@ -10,7 +10,7 @@ import { moneyState } from "../wallet/money-state.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readPlaceBalance, voucherOffer } from "../wallet/vouchers.ts";
 import { prepayTip } from "./prepay-tip.ts";
-import { billAsTab, callTabRpc, guestTabView, hashTabToken, mintTabToken, readBillParts, tabUrl } from "./tab.ts";
+import { billAsTab, guestTabView, readBillParts } from "./tab.ts";
 import { billState, billTicket, readBill } from "./pay-bill.ts";
 import { endTicket } from "./pay-bill-end.ts";
 
@@ -28,7 +28,7 @@ export function openBillCashOk(settings: PaymentSettings): boolean {
 export async function pollGuestTab(
   admin: SupabaseClient,
   user: { id: string },
-  input: { tabId: string; remint: boolean },
+  input: { tabId: string },
 ): Promise<Response> {
   const nowMs = Date.now();
   let bill = await readBill(admin, input.tabId);
@@ -40,14 +40,6 @@ export async function pollGuestTab(
   if (bill.status === "accepted" && !bill.charging_at && Date.parse(bill.deadline_at) <= nowMs) {
     await endTicket(admin, bill, "timer");
     bill = (await readBill(admin, bill.id)) ?? bill;
-  }
-
-  let reminted: { token: string; qr_url: string } | null = null;
-  if (input.remint) {
-    const token = mintTabToken();
-    const r = await callTabRpc(admin, "pay_bill_reissue_token", { p_bill_id: bill.id, p_consumer_id: user.id, p_token_hash: await hashTabToken(token) });
-    if (r.ok === true) reminted = { token, qr_url: tabUrl(token) };
-    console.log("[consumer-bill-get]", JSON.stringify({ outcome: r.ok === true ? "reissued" : r.code, bill_id: bill.id }));
   }
 
   const tab = billAsTab(bill);
@@ -104,7 +96,6 @@ export async function pollGuestTab(
       state: billState(bill, nowMs),
     }),
     prepay_tip: tip,
-    ...(reminted ?? {}),
     server_now: new Date(nowMs).toISOString(),
   });
 }

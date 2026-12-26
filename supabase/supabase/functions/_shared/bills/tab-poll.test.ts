@@ -53,16 +53,16 @@ Deno.test("new bills stay refused: the place read says no way to pay, and the op
   assertEquals(billRefusal({ code: "pay_off" }).status, 409);
 });
 
-// MESITA-6165: whose tab a poll may read and reissue the QR of.
+// MESITA-6165: whose tab a poll may read.
 const BILL = "00000000-0000-4000-8000-000000006166";
 
-Deno.test("pollGuestTab: another guest's bill, or one never accepted, answers 404 not_found and reissues no token", async () => {
+Deno.test("pollGuestTab: another guest's bill, or one never accepted, answers 404 not_found and writes nothing", async () => {
   for (const row of [{ consumer_id: "other", tender: "cash" }, { consumer_id: "me", tender: null }, null]) {
     const fake = fakeAdmin({
       rpc: () => ({ data: { ok: true } }),
       table: (op) => op.table === "pay_bills" ? { data: row && { id: BILL, status: "accepted", deadline_at: "2099-01-01T00:00:00Z", ...row } } : { data: [] },
     });
-    const res = await pollGuestTab(fake.client, { id: "me" }, { tabId: BILL, remint: true });
+    const res = await pollGuestTab(fake.client, { id: "me" }, { tabId: BILL });
     const body = await res.json() as Record<string, unknown>;
     assertEquals([res.status, body.code], [404, "not_found"]);
     assertEquals(fake.rpcs.length, 0);
