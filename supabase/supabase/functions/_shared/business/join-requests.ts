@@ -51,7 +51,7 @@ export async function decideJoinRequest(
     await recordTeamChange(admin, {
       source: FN, action: accept ? "join_accept" : "join_decline", placeId, actorId: user.id, actorRole: access.role,
       target: { request_id: requestId, consumer_id: consumerId, role: accept ? role : null },
-    }).catch((err) => console.error(`[${FN}] audit: ${err instanceof Error ? err.message : String(err)}`));
+    });
     if (accept) await sendJoinAcceptedEmail(admin, { requestId, consumerId, placeId });
     return json({ ok: true });
   } catch (err) {
