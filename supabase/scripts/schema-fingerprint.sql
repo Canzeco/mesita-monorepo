@@ -5,7 +5,8 @@
 -- `deno task schema-drift <ci.json> <cloud.json>` prints what differs: an
 -- object changed by hand in the cloud, or a migration the cloud never ran
 -- (MESITA-7800). Rows cover schema `public`, every policy on `public` and
--- `storage`, pg_cron's jobs, publications and storage buckets.
+-- `storage`, our triggers on other schemas' tables, pg_cron's jobs, the
+-- public tables in a publication and storage buckets.
 --
 -- Objects an extension owns are left out: they come with the image, not with
 -- a migration.
@@ -75,6 +76,17 @@ select kind, name, def from (
   from rels r join pg_trigger t on t.tgrelid = r.oid and not t.tgisinternal
 
   union all
+  -- Our triggers on tables outside `public` (auth.users, storage.objects):
+  -- any trigger there that calls a function of ours.
+  select 'trigger', tn.nspname || '.' || c.relname || '.' || t.tgname, pg_get_triggerdef(t.oid) || ' enabled=' || t.tgenabled::text
+  from pg_trigger t
+  join pg_class c on c.oid = t.tgrelid
+  join pg_namespace tn on tn.oid = c.relnamespace
+  join pg_proc p on p.oid = t.tgfoid
+  join pg_namespace pn on pn.oid = p.pronamespace
+  where not t.tgisinternal and tn.nspname <> 'public' and pn.nspname = 'public'
+
+  union all
   -- Functions and procedures, by their identity arguments: an overload is its own row.
   select 'function', p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', pg_get_functiondef(p.oid)
   from pg_proc p
@@ -140,7 +152,7 @@ select kind, name, def from (
 
   union all
   select 'publication', pt.pubname || '.' || pt.schemaname || '.' || pt.tablename, 'published'
-  from pg_publication_tables pt
+  from pg_publication_tables pt where pt.schemaname = 'public'
 
   union all
   -- cron.job and storage.buckets are read through a string, so a database
