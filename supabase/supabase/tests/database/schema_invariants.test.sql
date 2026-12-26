@@ -1115,7 +1115,7 @@ select has_column(
 );
 
 update public.places
-   set category = 'mesita_1857_probe'
+   set category = 'mexican_restaurant'
  where id = '00000000-0000-4000-8000-0000000fa111';
 
 select is(
