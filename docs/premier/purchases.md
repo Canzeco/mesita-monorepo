@@ -4,7 +4,7 @@ A one-time year is what every Premier door sells today: one Stripe Checkout paym
 
 ## The days
 
-`place_manual_premier` holds one row per grant: tier, `starts_at`, `ends_at`, source (`purchase`, or `admin` for old rows no code writes any more), `granted_by`, `request_id`, `ended_by`, `upgraded_at`, `upgrade_request_id`. Rows never overlap and are **never deleted**: an ended row gets `ends_at` = now() if it was running, or `ends_at` = `starts_at` if it was queued, and a zero-length row counts only for replay, never for the level.
+`place_manual_premier` holds one row per grant: tier, `starts_at`, `ends_at`, source (`purchase`, or `admin` for old rows no code writes any more), `granted_by`, `request_id`, `upgraded_at`, `upgrade_request_id`. Rows never overlap and are **never deleted**: an ended row gets `ends_at` = now() if it was running, or `ends_at` = `starts_at` if it was queued, and a zero-length row counts only for replay, never for the level.
 
 - **`premier_add_days(place, tier, days 1..366, source, by, request_id)`** answers `{result: "ok", replayed, ends_at_2x, ends_at_5x}` or `{result: "refused", code}`, under the place's advisory lock. `request_id` is unique per place, so a resent press answers `replayed` and adds nothing.
 - **Stacking.** Max rows run before Pro rows; within a tier, rows run in grant order; the queue runs back to back from now. Max added over a running Pro never splits the Pro row: the Pro row moves to after the new Max block and keeps its remaining time.
