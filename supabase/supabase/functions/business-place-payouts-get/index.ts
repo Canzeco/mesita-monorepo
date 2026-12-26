@@ -29,8 +29,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { readPayoutsAnalytics } from "../_shared/business/monitor.ts";
 import { isPayoutCursor, type PayoutAccount, readAllPayouts } from "../_shared/business/payouts-all.ts";
-import { isMonitorPeriod, periodSince } from "../_shared/business/monitor-period.ts";
-import { readBoostPlace } from "../_shared/premier/boost.ts";
+import { isMonitorPeriod, placePeriodSince } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-place-payouts-get", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -60,12 +59,8 @@ serveJson("business-place-payouts-get", async (req) => {
   const { count, stripe: accounts } = data as { count: number; stripe: PayoutAccount[] };
   const stripe = stripeClient(key);
   const first = before == null;
-  let since: Date | null = null;
-  if (isMonitorPeriod(period) && period !== "all") {
-    const place = await readBoostPlace(admin, placeId);
-    if (!place.ok) return json({ ok: false, error: place.error }, 500);
-    since = periodSince(period, place.place?.timezone, new Date());
-  }
+  const since = await placePeriodSince(admin, placeId, isMonitorPeriod(period) ? period : null);
+  if (since instanceof Response) return since;
   const [answer, analytics] = await Promise.all([
     readAllPayouts(stripe, accounts, first ? null : before, since),
     first && accounts.length ? readPayoutsAnalytics(stripe, accounts.map((a) => a.stripe_account_id), since) : null,
