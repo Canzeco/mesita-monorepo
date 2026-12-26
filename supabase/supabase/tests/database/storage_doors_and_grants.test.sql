@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(14);
 
 -- ━━━ consumer-avatars ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -63,6 +63,21 @@ select is(
 select is(
   pg_temp.upload('00000000-0000-4000-8000-0000000a6196/nested/1760000000003-6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f.jpg'),
   '42501', 'not in a sub-folder');
+
+-- MESITA-7899: a new photo is a new object; a guest's token never overwrites
+-- or deletes one (the service role does every delete).
+select is_empty(
+  $$select polname from pg_policy
+     where polrelid = 'storage.objects'::regclass
+       and pg_get_expr(polqual, polrelid) like '%consumer-avatars%'
+       and polcmd <> 'a'
+    union all
+    select polname from pg_policy
+     where polrelid = 'storage.objects'::regclass
+       and pg_get_expr(polwithcheck, polrelid) like '%consumer-avatars%'
+       and polcmd <> 'a'$$,
+  'the only guest policy on the avatars bucket is the insert'
+);
 
 -- ━━━ Grants ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

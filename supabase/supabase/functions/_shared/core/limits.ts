@@ -238,7 +238,14 @@ export async function callerLimitSubject(
 /** The address the platform's edge saw (cf-connecting-ip, then x-real-ip;
  *  never x-forwarded-for, which the client writes), or null. */
 export function callerAddress(req: Request): string | null {
-  return req.headers.get("cf-connecting-ip")?.trim() || req.headers.get("x-real-ip")?.trim() || null;
+  return edgeAddress(req.headers);
+}
+
+/** callerAddress for a door that holds only the headers: the one place the
+ *  two edge headers are read for a limit. A blank header counts as absent,
+ *  so the answer is a non-empty trimmed string or null. */
+export function edgeAddress(headers: Headers): string | null {
+  return headers.get("cf-connecting-ip")?.trim() || headers.get("x-real-ip")?.trim() || null;
 }
 
 /** Takes one slot of `key` for the caller at an open door, before the paid

@@ -5,6 +5,7 @@
 // close it.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { EMAIL_RE } from "../core/input.ts";
 
 export const REPORT_CATEGORIES = [
   "place_closed",
@@ -30,7 +31,7 @@ export const CONTACT_NAME_MAX = 120;
 
 /** An address Mesita can answer: one @, a dot after it, no spaces, 254 at most. */
 export function isContactEmail(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  return typeof value === "string" && value.length <= 254 && EMAIL_RE.test(value);
 }
 
 /** Who sent it. A guest is `consumer_id`; someone who works the place,
