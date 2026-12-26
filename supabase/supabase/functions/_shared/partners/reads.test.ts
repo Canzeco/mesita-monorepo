@@ -1,5 +1,5 @@
 // A partner's code and money (MESITA-5743, MESITA-6280): a guest who taps
-// Generate joins the program and gets a drawn code (8 symbols, no vowels,
+// Generate joins the program and gets a drawn code (6 symbols, no vowels,
 // no look-alikes) expiring 12 months out; a drawn code someone holds is
 // drawn again, and CREATE_TRIES taken draws answer busy; a second create
 // while a code is live answers has_active_code and two creates at the same
