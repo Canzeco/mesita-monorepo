@@ -3,8 +3,8 @@ import * as Updates from "expo-updates";
 
 /** The contract number this JavaScript was written for (docs/mobile-app/surviving-backend-changes.md).
  *  Raise it when a backend answer it needs changes shape. 2: the functions'
- *  names lost -web- (MESITA-5492); builds sending 1 call the old names, and
- *  MOBILE_MIN_CONTRACT=2 sends them to the update screen (MESITA-5878). */
+ *  names lost -web- (MESITA-5492); builds sending 1 call the old names, deleted on
+ *  2026-12-26, and get errors, not the update screen. */
 export const CONTRACT = 2;
 
 /** Store release 1 has not shipped: every tester's build, production variant

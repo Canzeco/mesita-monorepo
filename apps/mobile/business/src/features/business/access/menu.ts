@@ -75,16 +75,17 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   // numbers and the past ones (MESITA-7738).
   "past-bids": { label: "Bids", icon: "hand-coins", line: "past-bids" },
   // Behind the `special_vouchers` flag (MESITA-7762).
-  advances: { label: "Funding", icon: "banknote", line: "advances" },
+  advances: { label: "Advances", icon: "banknote", line: "advances" },
   gifts: { label: "Gifts", icon: "gift", line: "gifts" },
   "card-payments": { label: "Card payments", icon: "card", line: "money" },
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
   profile: { label: "Profile", icon: "store", line: "profile" },
-  rewards: { label: "Rewards", icon: "badge-check", line: "rewards" },
+  // Reads Loyalty (Pato, 2026-12-26, MESITA-8034); the page key stays.
+  rewards: { label: "Loyalty", icon: "badge-check", line: "rewards" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   // Payments (Pato, 2026-12-22, MESITA-7711; it read Commerce since MESITA-7111).
-  payments: { label: "Payments", icon: "dollar-sign", line: "payments" },
-  card: { label: "Card", icon: "card", line: "card" },
+  payments: { label: "Business", icon: "dollar-sign", line: "payments" },
+  card: { label: "Cards", icon: "card", line: "card" },
   // The place's team (MESITA-7554) and, for its owner, Transfer and Remove (MESITA-7660).
   settings: { label: "Settings", icon: "settings", line: "settings" },
   team: { label: "Settings", icon: "settings", line: "settings" },
@@ -194,7 +195,7 @@ type Menu = { account: MenuRow; switcher: Switcher; rows: MenuRow[] };
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
  *  (MESITA-7147); the bar in its header moves between them (MESITA-7676), and
  *  they share the period picker. */
-const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "card-payments", "payouts"];
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "past-bids", "bills", "reward-events", "gifts", "advances", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids

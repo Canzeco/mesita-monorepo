@@ -11,7 +11,7 @@ import { rewardsError } from "@/lib/rewards";
 import { REWARDS_VIEWS, rewardsHref } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
-export const metadata = { get title() { return word("tabs.label.rewards"); } };
+export const metadata = { get title() { return word("tabs.label.loyalty"); } };
 
 // Rewards (MESITA-7708): the guests' visits card. Two sub-pages:
 //   card   the switch, the numbers, the settings and the members; before the

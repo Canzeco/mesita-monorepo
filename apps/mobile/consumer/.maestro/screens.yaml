@@ -1,15 +1,15 @@
-# Every screen a guest sees signed out. The app has no guest mode
-# (MESITA-6842): that is sign-in, and the gates a link can force. It touches
-# no real place and types nothing.
+# The sign-in, update and onboarding screens. The app has no guest mode
+# (MESITA-6842), so a link forces the last two. It touches no real place and
+# types nothing.
 appId: com.mesita.consumer
 ---
 - runFlow: shared/launch-deny.yaml
-- extendedWaitUntil: { visible: "Text me the code", timeout: 30000 }
+- extendedWaitUntil: { visible: { id: "continue-phone" }, timeout: 30000 }
 # Before anything is typed: typed values stay out of every artifact.
 - takeScreenshot: sign-in
 - runFlow: { file: shared/link.yaml, env: { LINK: "mesita://gate/update" } }
 - extendedWaitUntil: { visible: "Update Mesita", timeout: 15000 }
 - takeScreenshot: update
 - runFlow: { file: shared/link.yaml, env: { LINK: "mesita://gate/onboarding" } }
-- extendedWaitUntil: { visible: "Almost there.", timeout: 15000 }
+- extendedWaitUntil: { visible: { id: "first-name" }, timeout: 15000 }
 - takeScreenshot: onboarding

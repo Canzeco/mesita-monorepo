@@ -28,7 +28,9 @@ import { useT } from "@/i18n/useT";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import type { SubPage } from "./SubPageBar";
 
-const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "payouts"];
+// THE ORDER (Pato, 2026-12-26, MESITA-8034): Customers · Views · Reservations ·
+// Vouchers · Bids · Bills · Rewards · Gifts · Advances · Payouts.
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "past-bids", "bills", "reward-events", "gifts", "advances", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
 /** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */
@@ -78,7 +80,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   }
   if (tab === "rewards") {
     const word = { card: { label: t("tabs.label.rewardsCard"), line: t("tabs.line.rewardsCard") }, qr: { label: t("tabs.label.rewardsQr"), line: t("tabs.line.rewardsQr") } };
-    return { label: t("tabs.label.rewards"), current: REWARDS_VIEWS.find((v) => v === view) ?? "card", items: REWARDS_VIEWS.map((k) => ({ key: k, ...word[k], href: rewardsHref(placeId, k) })) };
+    return { label: t("tabs.label.loyalty"), current: REWARDS_VIEWS.find((v) => v === view) ?? "card", items: REWARDS_VIEWS.map((k) => ({ key: k, ...word[k], href: rewardsHref(placeId, k) })) };
   }
   if (tab === "settings") {
     if (!who.owner) return null;

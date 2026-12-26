@@ -72,14 +72,15 @@
     "team": "Team",
     "settingsPage": "Página de Settings",
     "rewards": "Rewards",
+    "loyalty": "Loyalty",
     "rewardsCard": "Card",
     "rewardsQr": "QR",
-    "card": "Card"
+    "card": "Cards"
   },
   "settings": "Quién opera este lugar, y cómo transferirlo o quitarlo.",
   "settingsTeam": "Quién opera este lugar, y cómo salir de él.",
-  "rewards": "Una tarjeta que tus comensales llenan con visitas, y la recompensa al final.",
-  "card": "Una tarjeta Mesita para tu lugar.",
-  "cardSoonTitle": "Card todavía no está disponible",
+  "rewards": "La tarjeta digital de tus comensales: la llenan con visitas y reciben la recompensa al final.",
+  "card": "Tarjetas Mesita Business: tarjetas físicas para el dinero de tu lugar. No son la tarjeta de lealtad de tus comensales.",
+  "cardSoonTitle": "Cards todavía no están disponibles",
   "cardSoonBody": "Cuando tu lugar pueda tener una, la vas a configurar aquí. Por ahora no tienes que hacer nada."
 }

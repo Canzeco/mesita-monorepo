@@ -1,0 +1,17 @@
+{
+  "pay": {
+    "title": "Pay",
+    "retry": "Retry",
+    "limitToday": "Again at {{time}}",
+    "dead": "Nobody reads this",
+    "failed": "Failed"
+  },
+  "size": { "small": "Small", "big": "Big", "deep": { "er": "Two steps down" } },
+  "dead": "Nobody reads this",
+  "people_one": "{{count}} person",
+  "people_other": "{{count}} people",
+  "too_many": "No plural",
+  "why": { "minor": { "title": "Not yet" } },
+  "tested": "Only a test reads this",
+  "headless": { "title": "Only a template with no fixed head builds this" }
+}

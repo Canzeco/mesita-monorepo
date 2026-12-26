@@ -46,7 +46,6 @@ export function HomeScreen(nav: Nav) {
 
   const state = (): HomeState => {
     if (location === undefined) return { kind: "loading" };
-    if (location === null) return { kind: "no-location" };
     if (onSocial) return { kind: "social" };
     // A Google card the guest added since is its Mesita card, where it stood.
     const places = withCreated(catalog.places, made);

@@ -1,35 +1,24 @@
-# Launch, sign in with the test number, finish onboarding if it is shown, see
-# the tabs, sign out. No screenshot while a number or a code is on screen.
+# Launch, sign in with the test number, see the tabs, sign out. No screenshot
+# while a number or a code is on screen.
 appId: com.mesita.consumer
 ---
 - runFlow: shared/launch-deny.yaml
 # Signed out, the app is the sign-in page (MESITA-6842).
-- extendedWaitUntil: { visible: "Text me the code", timeout: 30000 }
+- extendedWaitUntil: { visible: { id: "continue-phone" }, timeout: 30000 }
+- tapOn: { id: "continue-phone" }
+- extendedWaitUntil: { visible: { id: "phone" }, timeout: 10000 }
 - tapOn: { id: "phone" }
 - inputText: ${MAESTRO_TEST_PHONE}
-- tapOn: "Text me the code"
+- tapOn: { id: "send-code" }
 - extendedWaitUntil: { visible: { id: "code" }, timeout: 20000 }
 # Six digits sign in by themselves.
 - inputText: ${MAESTRO_TEST_CODE}
-- runFlow:
-    when: { visible: "Almost there." }
-    commands:
-      - tapOn: { id: "first-name" }
-      - inputText: "Test"
-      - tapOn: { id: "last-name" }
-      - inputText: "Guest"
-      # iOS shows no dismiss key, and the year sits under the keyboard.
-      - tapOn: "Almost there."
-      - scrollUntilVisible: { element: { id: "birth-year" }, direction: DOWN }
-      - tapOn: "Other"
-      - tapOn: { id: "birth-year" }
-      - scrollUntilVisible: { element: "1990" }
-      - tapOn: "1990"
-      - tapOn: { id: "save-details" }
 - extendedWaitUntil: { visible: "Home", timeout: 30000 }
-- tapOn: "Me"
-- extendedWaitUntil: { visible: "Sign out", timeout: 30000 }
-- assertVisible: "Class"
+# The label is "Me, 3 unseen" when the bubble shows.
+- tapOn: "Me(, .*)?"
+- scrollUntilVisible: { element: { id: "me-tile-Settings" } }
+- tapOn: { id: "me-tile-Settings" }
+- scrollUntilVisible: { element: { id: "sign-out" } }
 - assertVisible: "Home"
 - assertVisible: "Search"
 - tapOn: { id: "sign-out" }
@@ -45,4 +34,4 @@ appId: com.mesita.consumer
     when: { platform: Android }
     commands:
       - tapOn: "Sign out"
-- extendedWaitUntil: { visible: "Text me the code", timeout: 15000 }
+- extendedWaitUntil: { visible: { id: "continue-phone" }, timeout: 15000 }

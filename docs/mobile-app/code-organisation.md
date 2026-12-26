@@ -9,7 +9,7 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
   package.json             the shared tooling; its scripts are the only commands (pnpm check is CI for both apps)
   pnpm-workspace.yaml      the two app packages, the hoisted linker
   eslint.config.mjs        expo's rules plus the layer rule
-  lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-fixture, check-top-band, device, sim, shot, pair
+  lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-fixture, check-top-band, check-keys, check-exports, device, sim, shot
   scripts/                 typecheck.mjs, with-env.mjs, sync-icons.mjs, preflight.mjs (the credential check step-end runs), the release and step-end scripts
   test/                    jest setup and the tests that span the app
   CLAUDE.md                package law
@@ -56,7 +56,7 @@ app  →  features  →  components · theme · lib · generated
 - `theme.ts` imports only `generated/design-system.ts` and `generated/brand.ts`.
 - `lib` and `generated` import nothing from `app`, `features` or `components`. `lib` reaches upward only by being listened to: `lib/edge.ts` exposes `onRefusal(listener)`, and `auth` subscribes to move the gate.
 
-ESLint enforces it with rules it ships: `import/no-restricted-paths` for the layers (generated from `FEATURES`), `no-restricted-imports` for "only through `index.ts`", `import/no-cycle`, and `no-restricted-syntax` for a colour literal or raw font size outside `theme.ts` and `generated/`. Each message names the rule and the fix. A whole `business-*` function name in a string is refused outside `features/business`, and a `consumer-*` one inside it. Inline `eslint-disable` is off in every `src`. `pnpm lint` also lints `lint/fixture/`, deliberately wrong files that each name what must fire, so a rule that matches nothing or too much fails CI. Three more checks run in `pnpm lint`: every route and layout exports `RouteError` as its `ErrorBoundary`, `lint/check-top-band.mjs` makes sure any route that hides the shared header pads the status bar itself, and `scripts/sync-icons.mjs --check` fails when `icon-nodes.ts` is behind `shared/assets/icons/`.
+ESLint enforces it with rules it ships: `import/no-restricted-paths` for the layers (generated from `FEATURES`), `no-restricted-imports` for "only through `index.ts`", `import/no-cycle`, `no-restricted-syntax` for a colour literal or raw font size outside `theme.ts` and `generated/`, and `no-restricted-properties` for a direct `Linking.openURL`, whose door is `openExternal` ([Screen states](screen-states.md)). Each message names the rule and the fix. A whole `business-*` function name in a string is refused outside `features/business`, and a `consumer-*` one inside it. Inline `eslint-disable` is off in every `src`. `pnpm lint` also lints `lint/fixture/`, deliberately wrong files that each name what must fire, so a rule that matches nothing or too much fails CI. These checks also run in `pnpm lint`: every route and layout exports `RouteError` as its `ErrorBoundary`, `lint/check-top-band.mjs` makes sure any route that hides the shared header pads the status bar itself, `scripts/sync-icons.mjs --check` fails when `icon-nodes.ts` is behind `shared/assets/icons/`, `lint/check-exports.mjs` refuses an export no other file imports (or only a test does, when its own file does not use it), a file nobody imports and a mock of a path that is gone, and `lint/check-keys.mjs` refuses a catalog key no source reads. Each finding ends with its repair. An export the check cannot see used stays through `KEEP`, the script's map from `path name` to a reason. An unread key is deleted from both languages, then `deno task sync-shared` runs; only a key that code builds from parts goes in the script's `FAMILIES` list instead, with the file that builds it.
 
 ## A feature
 
@@ -78,7 +78,7 @@ A file exists only when it has content; a small feature has `api.ts` and `screen
 | --- | --- |
 | `auth` | Sign-in, the session, my profile read, the gate and `member`, sign-out, the return target, incoming links, share codes; the `update` screen |
 | `identity` | Onboarding and editing my profile |
-| `discovery` | Home's catalog, families, Search, the active location and cities, Liked places, Find your place |
+| `discovery` | Home's catalog, families, Search, the active location and cities, Liked places |
 | `place` | The place screen and its Menu, Contact, Offers, Upgrade and Report pages; Add a place |
 | `reservations` | Reserve, a reservation, Reschedule, the reads behind Me › Reservations, calendar links |
 | `ask` | Memo, the chat at `ask`, closed today (`MEMO_OPEN`) ([Chat agent](../chat-agent/README.md)) |
@@ -96,7 +96,7 @@ Where a route's feature is not obvious:
 | `(tabs)/pay`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/bid`, `tickets/receipt` | `pay` |
 | `wallet/place/[id]`, `wallet/place/[id]/send` | `wallet` |
 | `wallet/send` | `pay`, reading `wallet` through its index |
-| `place/upgrade` (Find your place), `me/saved` | `discovery` |
+| `me/saved` | `discovery` |
 | `tickets` but bid and receipt | `settings`, reading `wallet` and `pay` through their index |
 | `(tabs)/me/reservations` | `settings`, reading `reservations` through its index |
 | `(tabs)/me` | `settings`' Me screen |

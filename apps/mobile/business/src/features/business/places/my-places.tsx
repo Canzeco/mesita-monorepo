@@ -31,7 +31,7 @@ import { answerPlaceOpen, decideJoinRequest, getMyPlaces, transferPlace, type Jo
 export const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The query key of business-my-places-get. */
-export const myPlacesKey = (guestId: string | null) => ["business", "my-places", guestId] as const;
+const myPlacesKey = (guestId: string | null) => ["business", "my-places", guestId] as const;
 
 export function useMyPlaces() {
   const { guestId } = useSession();

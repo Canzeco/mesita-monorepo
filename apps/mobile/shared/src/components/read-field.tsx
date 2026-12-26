@@ -1,6 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useState, type ReactNode } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n/useT";
 
 /** A read-only field (web-business ui/manage ReadField): the label, an
  *  "auto" lock when Mesita fills it, and the value, boxed or plain, with a
- *  trailing slot (Open, Copy). */
+ *  trailing slot (Copy). */
 export function ReadField({
   label,
   auto = false,
@@ -46,21 +46,6 @@ export function ReadField({
         {trailing}
       </View>
     </View>
-  );
-}
-
-/** "Open ↗": a web address, a phone, a mail; a bare host gets https://. */
-export function OpenLink({ href }: { href: string }) {
-  const t = useT();
-  const label = t("app.label.open");
-  const url = /^(https?:|tel:|mailto:|sms:)/i.test(href) ? href : `https://${href}`;
-  return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`${label} ${href}`} hitSlop={8} onPress={() => void Linking.openURL(url).catch(() => undefined)} style={styles.inline}>
-      <Text role="tag" tone="muted">
-        {label}
-      </Text>
-      <Icon name="external-link" size={12} color={colors.muted} />
-    </Pressable>
   );
 }
 

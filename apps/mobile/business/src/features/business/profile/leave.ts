@@ -41,7 +41,7 @@ export function guardLeave(t: BusinessT, go: () => void, ids: string[] = unsaved
     ...new Set(
       held.flatMap((id) => {
         const d = getDraft(id);
-        return [...(d ? dirtyNames(d.form, d.saved) : []), ...(rewards.includes(id) ? [t("tabs.label.rewards")] : [])];
+        return [...(d ? dirtyNames(d.form, d.saved) : []), ...(rewards.includes(id) ? [t("tabs.label.loyalty")] : [])];
       }),
     ),
   ];

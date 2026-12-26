@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
+import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
@@ -74,7 +75,7 @@ export function SpecialBox({
     special: true,
   });
   // business.mesita.ai's own page, where the request is sent.
-  const request = () => void Linking.openURL(`https://business.mesita.ai/places/${placeId}/payments/setup#special-capacity`);
+  const request = () => void openExternal(`https://business.mesita.ai/places/${placeId}/payments/setup#special-capacity`);
 
   function askWithdraw() {
     if (!pending) return;
@@ -126,7 +127,7 @@ export function SpecialBox({
           </Text>
         ) : null}
         {rowCase.link && !(setup && rowCase.link.to === "agreement") ? (
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => (rowCase.link?.to === "agreement" ? onSign() : void Linking.openURL(SUPPORT))}>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => (rowCase.link?.to === "agreement" ? onSign() : void openExternal(SUPPORT))}>
             <Text role="small" style={styles.link}>
               {rowCase.link.label}
             </Text>
