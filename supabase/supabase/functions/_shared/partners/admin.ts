@@ -261,7 +261,7 @@ export async function listPartnersForAdmin(
 
 /** The one insert of partner_codes (this module stays the table's one
  *  writer): a partner's new code, made by consumer-partner-code-create
- *  (code.ts createPartnerCode, MESITA-5743). The database is the last word
+ *  (code-create.ts createPartnerCode, MESITA-5743). The database is the last word
  *  under a race: a code string already held answers `taken` (23505, the
  *  unique code), a second live code of the same partner answers
  *  `has_active_code` (23P01, partner_codes_one_live_per_partner). */

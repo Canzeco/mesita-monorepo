@@ -8,8 +8,6 @@ import {
   cleanHandle,
   isActivityKind,
   isMesitaPlaceId,
-  maskHandle,
-  seesHandles,
   toPerson,
 } from "./place-activity.ts";
 
@@ -49,44 +47,13 @@ Deno.test("a named person carries the full handle; the name is never it; the vie
   assertEquals(toPerson(row({}), "z").handle, "perdon");
   assertEquals(toPerson(row({ instagram_handle: null }), "z").handle, null);
   assertEquals(toPerson(row({}), "a").isYou, true);
+  // No handle is masked (MESITA-4858); the flag stays for the phone's schema.
+  assertEquals(toPerson(row({}), "z").handleLocked, false);
+  // Never someone else's count (MESITA-4246, q2a); your own shows.
+  assertEquals(toPerson(row({}), "z").followers, 0);
+  assertEquals(toPerson(row({}), "a").followers, 1200);
   // An anonymous member never carries one, even if the row leaked it.
   assertEquals(toPerson(row({ anonymous: true }), "z").handle, null);
-});
-
-// MESITA-2594: you see others' Instagram only if you show yours.
-Deno.test("a viewer who does not show their Instagram gets masked handles", () => {
-  assertEquals(maskHandle("perdon"), "per***");
-  assertEquals(maskHandle("al"), "al***");
-  const locked = toPerson(row({}), "z", false);
-  assertEquals(locked.handle, "per***");
-  assertEquals(locked.handleLocked, true);
-  // Never someone else's count (MESITA-4246, q2a); your own shows.
-  assertEquals(locked.followers, 0);
-  assertEquals(toPerson(row({}), "a", false).followers, 1200);
-  const open = toPerson(row({}), "z", true);
-  assertEquals(open.handle, "perdon");
-  assertEquals(open.handleLocked, false);
-  // Your own handle is never masked to you.
-  assertEquals(toPerson(row({}), "a", false).handle, "perdon");
-  assertEquals(toPerson(row({}), "a", false).handleLocked, false);
-  // No handle, nothing to lock; anonymous stays anonymous.
-  assertEquals(toPerson(row({ instagram_handle: null }), "z", false).handleLocked, false);
-  assertEquals(toPerson(row({ anonymous: true }), "z", false).handle, null);
-  // The feed passes the viewer's standing to every person.
-  assertEquals(feedEvents([row({})], "z", false)[0].person.handle, "per***");
-});
-
-Deno.test("seesHandles: any member who sees Social (MESITA-4858)", () => {
-  const at = "2026-10-20T00:00:00Z";
-  const adult = { birth_year: 1990, social_private: false, instagram_verified_at: at, instagram_handle_shown: true };
-  assertEquals(seesHandles(adult), true);
-  assertEquals(seesHandles({ ...adult, instagram_handle_shown: null }), true);
-  assertEquals(seesHandles({ ...adult, instagram_verified_at: null }), true);
-  // Private, a minor, or no year: masks (MESITA-4850).
-  assertEquals(seesHandles({ ...adult, social_private: true }), false);
-  assertEquals(seesHandles({ ...adult, birth_year: new Date().getUTCFullYear() - 16 }), false);
-  assertEquals(seesHandles({ ...adult, birth_year: null }), false);
-  assertEquals(seesHandles(null), false);
 });
 
 Deno.test("cleanHandle: lowercase, no @, null when blank", () => {

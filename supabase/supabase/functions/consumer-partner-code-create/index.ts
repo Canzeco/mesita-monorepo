@@ -6,7 +6,7 @@
 // 12 months. With check: true it only answers whether the code is free, as
 // the guest types. An app that sends no code gets one drawn (6 consonants).
 // No Stripe is needed first. One live code per partner; a code is Mesita's
-// only once, for ever. The rules are _shared/partners/code.ts
+// only once, for ever. The rules are _shared/partners/code-create.ts
 // createPartnerCode. Behind genesis_partners: off, 404 not_available. The
 // test guest is refused at the door (it earns nothing).
 //
@@ -20,7 +20,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { createPartnerCode } from "../_shared/partners/code.ts";
+import { createPartnerCode } from "../_shared/partners/code-create.ts";
 
 serveJson("consumer-partner-code-create", async (req) => {
   const ctx = await requireConsumerRequest(req);

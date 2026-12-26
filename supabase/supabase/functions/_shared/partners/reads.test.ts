@@ -18,17 +18,16 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { AuthedUser } from "../core/auth.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
+import { chosenPartnerCode, normalizePartnerCode } from "./code.ts";
 import {
   CREATE_TRIES,
-  chosenPartnerCode,
   createPartnerCode,
   generatePartnerCode,
-  normalizePartnerCode,
   PARTNER_CODE_ALPHABET,
   PARTNER_CODE_BYTE_BOUND,
   PARTNER_CODE_LENGTH,
   partnerCodeExpiry,
-} from "./code.ts";
+} from "./code-create.ts";
 import { answerPartnerGet, boughtOf, earnsToday, listPartnerPayouts, listPartnerPurchases, partnerCodeView } from "./reads.ts";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");

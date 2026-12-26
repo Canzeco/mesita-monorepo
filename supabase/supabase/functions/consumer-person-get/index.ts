@@ -26,8 +26,8 @@
 // The event names the member because no member id reaches the client
 // (MESITA-2460). A deleted or private member returns person null and no
 // items; a Public one is their first name, age and sex
-// (MESITA-4854); a private viewer gets null too. Handles leave masked unless the
-// viewer shows their own (MESITA-2594, seesHandles).
+// (MESITA-4854); a private viewer gets null too. A shared handle leaves whole
+// (MESITA-4858): the viewer needs no Instagram of their own.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

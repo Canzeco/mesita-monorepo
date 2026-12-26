@@ -6,7 +6,7 @@ Each referrer has one live code at a time, and chooses it: 3 to 6 letters. A cod
 
 - **Chosen, 3 to 6 letters.** The referrer types their own code in Me › Referrals: 3 to 6 ASCII letters, no digits, spaces or dashes. It is stored and shown in capitals, so `pato` and `PATO` are one code (`chosenPartnerCode` in `_shared/partners/code.ts`; anything else answers `400 bad_code`).
 - **Checked while typing.** `consumer-partner-code-create` with `{ code, check: true }` answers `{ available }` and writes nothing. The field shows "PATO is free" or "That code is taken". Create sends `{ code }`; a code someone holds or ever held answers `409 code_taken`.
-- **Drawn only for old apps.** An app that sends no code gets one drawn: 6 consonants from `BCDFGHJKMNPQRSTVWXYZ` (no vowels, no L), by `generatePartnerCode` from crypto random bytes.
+- **Drawn only for old apps.** An app that sends no code gets one drawn: 6 consonants from `BCDFGHJKMNPQRSTVWXYZ` (no vowels, no L), by `generatePartnerCode` from crypto random bytes. Creation is `createPartnerCode` in `_shared/partners/code-create.ts`.
 - **Shown plain.** Screens show a code as stored. Copy and Share send it as is.
 - **Unique for ever.** A code string is never reused, by another referrer or by the same one.
 - **Older shapes.** Drawn codes of 8 letters and digits (shown XXXX-XXXX) and typed codes of 4 to 15 letters and digits keep working and renewing. The stored shape is 3 to 15 capitals and digits.

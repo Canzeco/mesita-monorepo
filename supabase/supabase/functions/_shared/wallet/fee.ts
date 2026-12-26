@@ -173,9 +173,8 @@ export function collectSwitchFor(voucher: string | null | undefined, config: Col
 /** The place's voucher fee in basis points: 5%, every place, always
  *  (MESITA-6725, Pato, 2026-12-11; one rate for every country). Whatever
  *  a credit line recorded on the day it was signed (its fee range stays on
- *  the line, as signed) is no longer read. The argument is kept so callers
- *  that pass place_credit_limit_info.fee_bps need not change. */
-export function placeFeeBps(_raw?: unknown): number {
+ *  the line, as signed) is no longer read, so this takes no argument. */
+export function placeFeeBps(): number {
   return MESITA_FEE_BPS_VOUCHER;
 }
 
