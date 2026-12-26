@@ -40,7 +40,6 @@ All are `security definer`, callable only by the service role, and gate on `cons
 
 - **`place_activity_feed`** — the feed and a place's Social tab: views from `place_events`, non-quiet likes from `place_activity`, ordered by (`created_at`, `consumer_id`, `place_id`, `kind`) descending, paged strictly after a given row. It returns the first name, birth year and sex for everyone shown, and the photo, handle (through `place_shown_handle`) and follower count only at the `instagram` level.
 - **`place_activity_history_by`** — the person card: the member behind one event, then their every view and like.
-- `place_activity_people` still exists in the database but no Edge Function calls it.
 
 ## What a person looks like on the wire
 
