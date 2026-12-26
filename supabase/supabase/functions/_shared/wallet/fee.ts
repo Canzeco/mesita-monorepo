@@ -71,8 +71,8 @@
 //                (collectSwitchFor picks by the voucher's kind; a Special
 //                voucher is bought alone, so one purchase has one switch).
 //                Both switches off is today's charge. A Special purchase
-//                paid without the mark owes its share (specialShareOwedCents;
-//                SQL keeps it in share_owed_cents). A refund or a lost
+//                paid without the mark owes its share (wallet_credit_purchase
+//                writes it to share_owed_cents). A refund or a lost
 //                dispute returns none of the share by code: what the place
 //                is owed back is share_return_owed_cents, cleared when
 //                application_fee.refunded reports it (applySpecialFeeRefunded)
@@ -168,15 +168,6 @@ export type CollectSwitches = { collect_fee: boolean; collect_special_share: boo
  *  a replay pass the STORED row's key, never the request's. Pure. */
 export function collectSwitchFor(voucher: string | null | undefined, config: CollectSwitches): boolean {
   return voucherKindOf(voucher) === "special" ? config.collect_special_share === true : config.collect_fee === true;
-}
-
-/** Mesita's share a paid Special purchase still owes because its charge
- *  carried none (the switch went off between the open and the charge): the
- *  stored share; 0 for a marked row and for any other kind. SQL writes the
- *  same number to share_owed_cents when the purchase is credited. Pure. */
-export function specialShareOwedCents(row: FeeRow & { voucher?: string | null }): number {
-  if (voucherKindOf(row.voucher) !== "special" || feeAtCharge(row)) return 0;
-  return Math.max(0, row.application_fee_cents ?? 0);
 }
 
 /** The place's voucher fee in basis points: 5%, every place, always

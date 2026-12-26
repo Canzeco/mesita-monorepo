@@ -27,13 +27,13 @@ import { applicationFeeRefunded } from "../premier/platform-fee-events.ts";
 import type { PlatformDeps, PlatformEvent } from "../premier/platform-event-deps.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
-import { applySpecialFeeRefunded, collectSwitchFor, FEE_AT_CHARGE, NO_FEE_AT_CHARGE, purchaseFeeCents, specialShareCents, specialShareOwedCents, specialSplit, voucherFeeCents } from "./fee.ts";
+import { applySpecialFeeRefunded, collectSwitchFor, FEE_AT_CHARGE, purchaseFeeCents, specialShareCents, specialSplit, voucherFeeCents } from "./fee.ts";
 import { MONEY_CODES } from "./money-codes.ts";
 import { moneyConfigFrom } from "./money-config.ts";
 import { isSpecialVoucher, isStandardVoucher, MONEY_VOUCHER_KEYS, moneyState, SPECIAL_PRICE_OF, SPECIAL_VOUCHER_KEYS, STANDARD_VOUCHER_KEYS, voucherKindOf } from "./money-state.ts";
 import { SPECIAL_CONFIG_DEFAULT, specialConfigFrom, VOUCHER_CATALOG, voucherPriceCents } from "./money.ts";
 import { noGiveBack, overFace, shareOwed, shareReturnOwedByPlace } from "./special-reconcile.ts";
-import { specialGate, specialGateFrom, specialLeftFrom, specialShown, specialShownFrom, withoutSpecial } from "./special.ts";
+import { specialGate, specialGateFrom, specialLeftFrom, specialShown, withoutSpecial } from "./special.ts";
 import { paidToAnotherOwner, readFormerOwnerAdvance } from "./special-payee.ts";
 import { parseBasket, specialAlone } from "./voucher-basket.ts";
 import { threeDSecureFor } from "./voucher-card-gates.ts";
@@ -165,16 +165,6 @@ Deno.test("collect_fee x collect_special_share: a Special charge follows the sha
   assertEquals(moneyConfigFrom({ collect_special_share: true }).collect_fee, false);
 });
 
-// ── Paid without the share ─────────────────────────────────────────────────
-
-Deno.test("settle without the share: a Special purchase whose charge carried none owes its stored share; a marked one and any other kind owe nothing", () => {
-  assertEquals(specialShareOwedCents({ voucher: "special_small", application_fee_cents: 180_00, fee_collected: NO_FEE_AT_CHARGE }), 180_00);
-  assertEquals(specialShareOwedCents({ voucher: "special_small", application_fee_cents: 180_00, fee_collected: null }), 180_00);
-  assertEquals(specialShareOwedCents({ voucher: "special_small", application_fee_cents: 180_00, fee_collected: FEE_AT_CHARGE }), 0);
-  assertEquals(specialShareOwedCents({ voucher: "voucher_200", application_fee_cents: 10_00, fee_collected: NO_FEE_AT_CHARGE }), 0);
-  assertEquals(specialShareOwedCents({ voucher: "bid", application_fee_cents: 10_00, fee_collected: null }), 0);
-});
-
 Deno.test("a Special purchase is never measured against the balance limit when it settles: one read, no limit read", async () => {
   const admin = fakeAdmin({
     table: (op: FakeOp): FakeResult => {
@@ -295,8 +285,6 @@ Deno.test("fee refunded: an unknown purchase is a 200 and a log line; a failed w
 Deno.test("the gate is the flag AND the share switch; a read shows Special only to a client that sends special: true", async () => {
   assertEquals([specialGateFrom(false, { collect_special_share: false }), specialGateFrom(true, { collect_special_share: false })], [false, false]);
   assertEquals([specialGateFrom(false, { collect_special_share: true }), specialGateFrom(true, { collect_special_share: true })], [false, true]);
-  for (const marker of [undefined, null, false, "true", 1, {}]) assertEquals(specialShownFrom(marker, true), false, String(marker));
-  assertEquals([specialShownFrom(true, true), specialShownFrom(true, false)], [true, false]);
 
   const world = (flag: unknown, share: unknown) =>
     fakeAdmin({
@@ -308,8 +296,9 @@ Deno.test("the gate is the flag AND the share switch; a read shows Special only 
   }
   // No marker: nothing is read at all. Switch off: the flag is never read.
   const quiet = world(true, true);
-  assertEquals(await specialShown(quiet.client, undefined), false);
+  for (const marker of [undefined, null, false, "true", 1, {}]) assertEquals(await specialShown(quiet.client, marker), false, String(marker));
   assertEquals(quiet.ops, []);
+  assertEquals([await specialShown(world(true, true).client, true), await specialShown(world(true, false).client, true)], [true, false]);
   const off = world(true, false);
   assertEquals(await specialGate(off.client, { collect_special_share: false }), false);
   assertEquals(off.ops, []);
