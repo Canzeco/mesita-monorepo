@@ -18,7 +18,7 @@ import { capabilityOn } from "@/generated/shared/capabilities";
 // THE MESITA ROW (the web's MesitaActions in ProfileActions.tsx, MESITA-6357):
 // Credits as its own long row with credit here (lib/credits-row.ts words), then
 // Reserve, black, with Pay Bill beside it where the place takes bills, and
-// directly under them the one bonus button, "+20% Buy Bonus" green with dark
+// directly under them the one bonus button, "+10% Buy Bonus" green with dark
 // words, the row's full width (MESITA-7673, Pato 2026-12-22). The blue Bid
 // Bonus button beside it went (Pato, 2026-12-23, MESITA-7775): Bid is the
 // third choice on the page Buy Bonus opens. Where the place sells no voucher

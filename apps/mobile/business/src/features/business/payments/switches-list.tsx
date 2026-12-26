@@ -25,7 +25,7 @@ export type SwitchRow = {
   kind: PaymentKind;
   /** The product name, English everywhere. */
   name: string;
-  /** A voucher's bonus, e.g. "+10%". */
+  /** A voucher's bonus, e.g. "+5%". */
   bonus?: string | null;
   explanation: string;
   /** A second, quieter line under the explanation. */

@@ -35,7 +35,7 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 //   [ Like ] [ Maps ] [ Contact ] [ Share ] [ Claim ]    dark grey, glyph over label
 //   [            Credits            MX$120 ]              pinned, only with credit here
 //   [ Reserve ]                                          pinned, solid buttons
-//   [ +20% Buy Bonus ]                                  or [ +30% Bid Bonus ], blue
+//   [ +10% Buy Bonus ]                                  or [ +30% Bid Bonus ], blue
 //
 // Claim is the fifth tile, always drawn and always that word, claimed or not
 // (Pato, 2026-12-17, MESITA-7221; it said Upgrade since MESITA-7101). It opens
@@ -281,7 +281,7 @@ export function ProfileActions({
  *  the row's full width, shown where the place takes bookings (or the guest
  *  holds a table here: then it says Booking or Booked and the time). Directly
  *  under it, with its width, height, corner and gap, the bonus button: a big
- *  percent and a smaller label on one baseline, "+20% Buy Bonus" green with
+ *  percent and a smaller label on one baseline, "+10% Buy Bonus" green with
  *  dark words. It shows the highest bonus among the vouchers on sale here and
  *  opens the buy page; where the place sells none and takes a bid now (the
  *  host's `actions.takesBids`, never the place read's looser `bids`), it
