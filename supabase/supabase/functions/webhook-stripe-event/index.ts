@@ -23,7 +23,7 @@
 // answers 503 and the cron and the wallet read settle everything.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/core/http.ts";
+import { json, readTextCapped, serveJson } from "../_shared/core/http.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { handleConnectEvent } from "../_shared/wallet/connect-events.ts";
 import { isConnectEvent } from "../_shared/wallet/connect-event-shape.ts";
@@ -41,12 +41,8 @@ serveJson("webhook-stripe-event", async (req) => {
     return json({ ok: false, code: "not_configured", error: "STRIPE_CONNECT_WEBHOOK_SECRET is not set" }, 503);
   }
 
-  const declared = Number(req.headers.get("content-length") ?? "0");
-  if (declared > MAX_BODY_BYTES) return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-    return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
-  }
+  const raw = await readTextCapped(req, MAX_BODY_BYTES);
+  if (raw === null) return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
 
   const verdict = await verifyStripeSignature(raw, req.headers.get("stripe-signature"), secret, Math.floor(Date.now() / 1000));
   if (!verdict.ok) {

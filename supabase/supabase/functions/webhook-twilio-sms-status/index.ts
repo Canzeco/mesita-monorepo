@@ -17,7 +17,7 @@
 // A row it does not know (a text that was not a sign-in code) is ignored.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/core/http.ts";
+import { json, readTextCapped, serveJson } from "../_shared/core/http.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { smsStatusCallbackUrl } from "../_shared/consumers/sign-in-code.ts";
 import {
@@ -37,13 +37,8 @@ serveJson("webhook-twilio-sms-status", async (req) => {
   const base = smsStatusCallbackUrl(envRes.env.url);
   if (!token || !base) return json({ ok: false, code: "not_configured", error: "Twilio isn't set up on this server" }, 503);
 
-  if (Number(req.headers.get("content-length") ?? "0") > MAX_BODY_BYTES) {
-    return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
-  }
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-    return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
-  }
+  const raw = await readTextCapped(req, MAX_BODY_BYTES);
+  if (raw === null) return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
 
   const isForm = (req.headers.get("content-type") ?? "").includes("application/x-www-form-urlencoded");
   const url = base + new URL(req.url).search;
