@@ -8,21 +8,36 @@
 //   premier_max_cents  → Product "Mesita Premier Max"  yearly
 //
 // Admin › Pricing stays the one place a price is set. admin-pricing-save
-// calls ensureCatalogPrice for every key it saves: the Product is ensured by
-// its fixed id (created when missing, reactivated when archived), and the
-// Price by its lookup_key: an active Price at the saved amount is reused,
-// otherwise a new one is created and takes the lookup_key over
-// (transfer_lookup_key). The save then stores the Price id per key and mode
-// in public.platform_stripe_prices, so a saved price is the price the next
-// Checkout charges. Nothing here is created by hand in the dashboard.
+// calls ensureCatalogPrice for every key it saves (a save naming the retired
+// premier_max_cents is refused, so its Price is never made anew): the Product
+// is ensured by its fixed id (created when missing, reactivated when
+// archived), and the Price by its lookup_key: an active Price at the saved
+// amount is reused, otherwise a new one is created and takes the lookup_key
+// over (transfer_lookup_key). The save then stores the Price id per key and
+// mode in public.platform_stripe_prices. Nothing here is created by hand in
+// the dashboard.
 //
-// A Checkout reads the stored id with readCatalogPrice. No secret key answers
-// 503 `not_configured`, naming the env var (never a value). No stored row for
-// the mode, or a stored row whose amount is not the saved price, is a miss:
-// the read says so (with the stale row, when there is one) and the add
-// checkout still opens at the saved amount, on the stored Product or an inline
-// one, logging `catalog_price_missing` with the price_key (MESITA-6460: the
-// paid add path was live before the catalog existed).
+// Only ONE key's stored Price is charged by a Checkout: place_create_cents.
+// The add Checkout (places/place-create-checkout.ts) reads it with
+// readCatalogPrice and its plain form charges it as the place line: one
+// payment, in US$. Dressed with the place's own words (withCheckoutLook,
+// places/place-create-session.ts) the same line is an inline price_data at
+// the same amount; the stored Price is charged when there is no look or
+// Stripe refuses the dressed body.
+// The two yearly Premier Prices are charged by nothing. Premier is one
+// payment for one year, never a subscription: its Checkout
+// (premier/premier-purchase.ts refillCheckoutParams) and the plan line of the
+// add Checkout (places/place-create-session.ts) are `payment` mode with an
+// inline price_data at the saved amount and name no Price id. Those two
+// stored rows are only shown, by admin-pricing-get (`stripe_prices`).
+//
+// No secret key answers 503 `not_configured`, naming the env var (never a
+// value). No stored row for the mode, or a stored row whose amount is not the
+// saved price, is a miss: the read says so (with the stale row, when there is
+// one) and the add checkout still opens at the saved amount, on the stored
+// Product or an inline one, logging `catalog_price_missing` with the
+// price_key (MESITA-6460: the paid add path was live before the catalog
+// existed).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type ReadEnv, StripeError, type StripeCall } from "../integrations/stripe/stripe.ts";
@@ -46,7 +61,8 @@ export const STRIPE_CATALOG: Record<PlatformPriceKey, CatalogEntry> = {
 
 const STRIPE_PRICES_TABLE = "platform_stripe_prices";
 
-/** One stored catalog price: what a Checkout charges for a key in a mode. */
+/** One stored catalog price for a key in a mode. Only the one for
+ *  place_create_cents can be charged by a Checkout (see the header). */
 export type CatalogPrice = {
   priceKey: PlatformPriceKey;
   livemode: boolean;
@@ -74,8 +90,9 @@ export function keyNotConfigured(envVar: string): { ok: false; code: "not_config
   };
 }
 
-/** The 503 body a Checkout answers when the stored Price is missing or is
- *  not the saved amount. */
+/** The 503 body of a miss: the stored Price is missing or is not the saved
+ *  amount. The add Checkout, the one reader, does not answer it: it falls
+ *  back (see CatalogRead). */
 function priceNotConfigured(key: PlatformPriceKey, livemode: boolean): { ok: false; code: "not_configured"; price_key: string; error: string } {
   const mode = livemode ? "live" : "test";
   return {
@@ -201,7 +218,8 @@ export type CatalogRead =
   | { ok: true; price: CatalogPrice }
   | { ok: false; status: 503; body: ReturnType<typeof priceNotConfigured>; stale?: CatalogPrice };
 
-/** The stored Price a Checkout charges for `key` at the saved `cents`. No
+/** The stored Price for `key` at the saved `cents`; the add Checkout, its
+ *  one caller, reads place_create_cents. No
  *  row, or a row for another amount, is a miss (see CatalogRead). A failed
  *  read throws. */
 export async function readCatalogPrice(
