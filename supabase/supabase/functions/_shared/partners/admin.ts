@@ -35,7 +35,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { personName, readAllPages } from "../admin/people.ts";
+import { personName } from "../admin/people.ts";
+import { readAllPages } from "../admin/read-capped.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 import { isUuid } from "../places/place-id.ts";
 import { type CommissionState, type CommissionTotals, readReferralBook, type ReferralBook } from "./commission-ledger.ts";

@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { afterNewest, readAllPages } from "./people.ts";
-import { readKeyset } from "./read-capped.ts";
+import { afterNewest } from "./people.ts";
+import { readAllPages, readKeyset } from "./read-capped.ts";
 
 Deno.test("readAllPages: reads past one page, and a failed page is never a short list (MESITA-4912)", async () => {
   const all = [1, 2, 3, 4, 5];

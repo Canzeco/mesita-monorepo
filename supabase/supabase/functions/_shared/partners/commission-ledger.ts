@@ -18,7 +18,7 @@
 // the bank account's are the same one.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { readAllPages } from "../admin/people.ts";
+import { readAllPages } from "../admin/read-capped.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import type { PayeeRow } from "../payouts/payee.ts";
 import { type PayoutRow, payoutState } from "../payouts/payout.ts";
