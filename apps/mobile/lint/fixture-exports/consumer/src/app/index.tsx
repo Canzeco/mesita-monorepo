@@ -1,5 +1,6 @@
 import "@/lib/lost";
 import "@/lib/torn";
+import main, { renamed } from "@/lib/aliased";
 import { member, read, starred } from "@/lib";
 import type { Kind } from "@/lib/names";
 import { pulled } from "@/lib/names";
@@ -14,5 +15,5 @@ const lazy = async () => (await import("@/lib/lazy")).wanted;
 const home = () => require("@/lib/actual").home;
 
 export default function Index(kind: Kind, shape: import("@/lib/shape").Shape) {
-  return [read, member, starred, pulled, space.member, whole.one, whole, Mark, words, lazy, home, kind, shape];
+  return [main, renamed, read, member, starred, pulled, space.member, whole.one, whole, Mark, words, lazy, home, kind, shape];
 }

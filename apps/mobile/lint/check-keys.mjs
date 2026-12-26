@@ -14,7 +14,7 @@
 // Not caught: a dead key inside a family neither too wide nor listed
 // (bookings.note.*, upgrade.refused.*); a listed key nothing builds any more
 // while its template is still in the file; a dead phone key whose name a
-// Business word shares.
+// Business word shares. A key joined with + is not seen: write a template.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -75,7 +75,7 @@ const FAMILIES = [
 /** Each finding, and how to repair it. */
 const REPAIR = {
   "UNUSED KEY":
-    "Delete it from both files, then run deno task sync-shared from the repo root.\nOnly if code builds it from parts: add it to FAMILIES in lint/check-keys.mjs with the file that builds it.",
+    "Delete it from both files, then run deno task sync-shared from the repo root.\nOnly if code builds it from parts: build it with a template (`a.${b}`, not +), then add it to FAMILIES in lint/check-keys.mjs with the file that builds it.",
   "KEY TOO WIDE": "Write the key whole, or list the exact keys it builds in FAMILIES in lint/check-keys.mjs.",
   "STALE FAMILY": "Take it out of FAMILIES in lint/check-keys.mjs.",
 };

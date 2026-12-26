@@ -7,8 +7,11 @@
 // src/generated are read by something else: their own exports are never
 // reported, and what they re-export counts as used. KEEP is the one way to
 // keep an export this check cannot see used.
-// Not caught: unused exports of a module loaded with `import().then()`, and
-// files that only import each other through type-only imports.
+// Not caught: unused exports of a module read whole (`import().then()`,
+// `const m = await import()`, `const m = require()`); an export only its own
+// file uses, once a test reads that file whole; an export only a test imports,
+// when a local of the same name stands in its file; and files that only import
+// each other through type-only imports.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -189,10 +192,10 @@ function readModule(root, files, file) {
   return module;
 }
 
-/** How to repair an export: it is passed on, used by a test, in its own file, or nowhere. */
-function repairOf(entry, own, users) {
+/** How to repair an export: it is passed on, named by a test, used in its own file, or nowhere. */
+function repairOf(entry, own, testNames) {
   if (entry.passed) return "Delete the re-export.";
-  if (users.length > 0) return "Delete it and its test.";
+  if (testNames) return "Delete it and its test.";
   if (own.count === 0) return "Delete it.";
   return own.typeofs === own.count ? "Write the type out and delete the constant." : "Remove the word export.";
 }
@@ -242,9 +245,13 @@ function exportProblems(root, keep) {
       const by = [...(users.get(key) ?? [])];
       if (by.some((user) => !isTest(user))) continue;
       const own = reads(module.source, entry.local ?? name, entry.declarations);
+      // `export default x` and `export { x as y }` use x in its own file.
+      if ([...module.exports].some(([other, { local, passed }]) => other !== name && local === name && !passed)) own.count += 1;
       if (by.length > 0 && own.count > 0 && !entry.passed) continue;
+      // A test that reads the module whole does not test this name.
+      const testNames = by.some((user) => modules.get(user).source.text.includes(name));
       if (key in keep) kept.add(key);
-      else problems.push(`UNUSED EXPORT: ${file}:${entry.line} ${name}\n${repairOf(entry, own, by)}`);
+      else problems.push(`UNUSED EXPORT: ${file}:${entry.line} ${name}\n${repairOf(entry, own, testNames)}`);
     }
   }
   const stale = Object.keys(keep).filter((key) => !kept.has(key));
@@ -252,16 +259,23 @@ function exportProblems(root, keep) {
   return { broken, problems, count: found.length };
 }
 
-const checkBroken = (what) => `CHECK BROKEN: ${what}\nFix lint/check-exports.mjs, not the app.`;
+/** A file it cannot follow may be the app's mistake; the rest is this check's own. */
+const checkBroken = (what) =>
+  !what.startsWith("fixture:") && /(which is no file|does not parse)$/.test(what)
+    ? `CHECK BROKEN: ${what}\nCorrect the path or the file. If both are right, fix lint/check-exports.mjs.`
+    : `CHECK BROKEN: ${what}\nFix lint/check-exports.mjs, not the app.`;
 
 const app = dirname(dirname(fileURLToPath(import.meta.url)));
 
 // The fixture breaks the rule in every way; each must be refused, and nothing else.
 const WRONG = [
-  "read 20 source files under shared, consumer, business, test, lint, scripts, expected at least 500",
+  "read 21 source files under shared, consumer, business, test, lint, scripts, expected at least 500",
   "shared/src/lib/screen.ios.ts is a platform file, which this check cannot resolve yet",
   "shared/src/lib/lost.ts:2 imports ./nowhere, which is no file",
   "shared/src/lib/torn.ts does not parse",
+  "UNUSED EXPORT: shared/src/lib/actual.ts:6 idle → Delete it.",
+  "UNUSED EXPORT: shared/src/lib/aliased.ts:3 main → Remove the word export.",
+  "UNUSED EXPORT: shared/src/lib/aliased.ts:4 named → Remove the word export.",
   "UNUSED EXPORT: shared/src/lib/index.ts:4 passed → Delete the re-export.",
   "UNUSED EXPORT: shared/src/lib/index.ts:5 stray → Delete the re-export.",
   "UNUSED EXPORT: shared/src/lib/lazy.ts:3 unwanted → Delete it.",
