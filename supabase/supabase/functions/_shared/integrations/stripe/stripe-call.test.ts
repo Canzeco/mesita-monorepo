@@ -3,7 +3,7 @@
 // a charge on the wrong merchant, so the header is pinned both ways.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { paymentsPublishableKey, stripeClient } from "./stripe.ts";
+import { paymentsPublishableKey, stripeClient, stripeObjectId } from "./stripe.ts";
 
 function capture() {
   const seen: Array<{ url: string; init: RequestInit }> = [];
@@ -36,4 +36,19 @@ Deno.test("the publishable key must match the mode", () => {
   assertEquals(paymentsPublishableKey(false, env({ STRIPE_PUBLISHABLE_KEY_TEST: "pk_live_1" })), null);
   assertEquals(paymentsPublishableKey(true, env({ STRIPE_PUBLISHABLE_KEY_LIVE: "pk_live_1" })), "pk_live_1");
   assertEquals(paymentsPublishableKey(false, env({})), null);
+});
+
+// MESITA-7965 — the one reader of an expandable Stripe field. The webhooks
+// find the ledger row to settle or refund by this id, so every shape is pinned.
+Deno.test("stripeObjectId reads a string id or an expanded object, else null", () => {
+  assertEquals(stripeObjectId("pi_1"), "pi_1");
+  assertEquals(stripeObjectId({ id: "pi_2", object: "payment_intent" }), "pi_2");
+  assertEquals(stripeObjectId(""), null);
+  assertEquals(stripeObjectId(null), null);
+  assertEquals(stripeObjectId(undefined), null);
+  assertEquals(stripeObjectId({}), null);
+  assertEquals(stripeObjectId({ id: null }), null);
+  assertEquals(stripeObjectId({ id: "" }), null);
+  assertEquals(stripeObjectId({ id: 42 }), "42");
+  assertEquals(stripeObjectId(42), null);
 });

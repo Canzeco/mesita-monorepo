@@ -84,7 +84,7 @@
 // (cron-bid-fee-charge) is gone; nothing collects a fee after the charge.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import { bps, fromStripeAmount, MESITA_FEE_BPS_VOUCHER, MONEY_CURRENCY, SPECIAL_CONFIG_DEFAULT, type SpecialConfig, toStripeAmount, voucherPriceCents, type VoucherPriceTable } from "./money.ts";
 import { type MoneyVoucherKey, voucherKindOf } from "./money-state.ts";
 
@@ -301,12 +301,6 @@ export function spreadFeeReturned(rows: readonly FeeLedgerRow[], returnedCents: 
   });
 }
 
-function feeIdOf(ref: unknown): string | null {
-  if (typeof ref === "string") return ref || null;
-  if (ref && typeof ref === "object") return String((ref as { id?: unknown }).id ?? "") || null;
-  return null;
-}
-
 // ── A fee row that disagrees with Stripe (MESITA-5839) ─────────────────────
 
 /** How a marked row's fee_refunded_cents can stay behind Stripe's number: the
@@ -354,7 +348,7 @@ export async function recordFeeReturned(
   feeRef: unknown,
   rows: readonly FeeLedgerRow[],
 ): Promise<number | null> {
-  const feeId = feeIdOf(feeRef);
+  const feeId = stripeObjectId(feeRef);
   const marked = rows.filter(feeAtCharge);
   if (!feeId || marked.length === 0) return null;
   const fee = await stripe("GET", `application_fees/${encodeURIComponent(feeId)}`);
