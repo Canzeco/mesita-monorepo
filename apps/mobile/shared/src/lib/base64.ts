@@ -1,9 +1,9 @@
-// Base64 to bytes, moved out of features/identity/avatar.ts (MESITA-6370).
+// Base64 to bytes.
 
 const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-/** React Native has no `atob`; this is the one place that needs it (the
- *  resized photo's bytes, read back out of expo-image-manipulator's base64). */
+/** React Native has no `atob`: base64 to bytes, for a resized photo or a PDF
+ *  read back as base64. */
 export function base64ToBytes(base64: string): Uint8Array {
   const clean = base64.replace(/[^A-Za-z0-9+/]/g, "");
   const bytes = new Uint8Array(Math.floor((clean.length * 3) / 4));

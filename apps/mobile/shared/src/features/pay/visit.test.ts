@@ -8,7 +8,6 @@ function bill(patch: Partial<GuestBill>): GuestBill {
     currency: "usd",
     billCents: 1000,
     tipCents: 0,
-    expiresAt: "2099-01-01T00:00:00Z",
     attemptId: null,
     leftBy: null,
     deadlineAt: "2099-01-01T00:00:00Z",
@@ -26,8 +25,6 @@ function bill(patch: Partial<GuestBill>): GuestBill {
     quote: {
       outsideCents: 1000,
       creditCents: 0,
-      cashbackBps: 0,
-      cashbackCents: 0,
     },
     ...patch,
   };

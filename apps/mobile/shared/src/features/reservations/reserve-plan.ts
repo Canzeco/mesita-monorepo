@@ -1,5 +1,4 @@
-// The reserve flow's plan rules (MESITA-5383, porting the deleted web guest app's
-// lib/reserve-plan.ts + lib/plan-perks.ts + lib/reset-day.ts, MESITA-4393):
+// The reserve flow's plan rules (MESITA-5383, MESITA-4393):
 // how many reservations are left this month and when the cap blocks. Pure,
 // so the gate is tested without the screen (reserve-plan.test.ts). Mesita
 // One is sold in the app (MESITA-6289): offerPro, the way back from
@@ -61,20 +60,20 @@ export function blocked(view: GuestPlanView | null): boolean {
   return capShown(view) && left(view!) === 0;
 }
 
-/** Mesita One would unblock this guest: offer it. The web also asks that
- *  `used` is under Mesita One's cap; consumer-plan-get sends only the guest's
- *  own cap, so that check is the server's (create refuses past the cap). */
 /** MESITA ONE IS OFF AT LAUNCH (MESITA-6959, Pato 2026-12-14: "remove it").
  *  Every guest gets the one number on Admin › System › Limits, nothing offers
  *  the upgrade, and Me has no Plan tile. The code stays: to sell it again,
  *  turn this on and give it a number of its own there. */
 export const MESITA_ONE_ON = false;
 
+/** Mesita One would unblock this guest: offer it. consumer-plan-get sends only
+ *  the guest's own cap, so the check that `used` is under Mesita One's cap is
+ *  the server's (create refuses past the cap). */
 export function offerPro(view: GuestPlanView | null, on: boolean = MESITA_ONE_ON): boolean {
   return on && blocked(view) && view!.plan === "free" && view!.cap_override === false;
 }
 
-export type ReturnOutcome =
+type ReturnOutcome =
   /** Not a Checkout return: the form as usual. */
   | { kind: "none" }
   /** Paid: back on the step the guest left, with the new count. */
@@ -90,7 +89,7 @@ export type ReturnOutcome =
   /** Back with the marker but Mesita One no longer helps: the form. */
   | { kind: "form" };
 
-/** The reserve flow's way back from Checkout (the deleted web guest app's returnOutcome). */
+/** The reserve flow's way back from Checkout. */
 export function returnOutcome(args: {
   hasProMarker: boolean;
   sessionId: string | null;
@@ -109,22 +108,19 @@ export function returnOutcome(args: {
   return offerPro(args.view) ? { kind: "offer" } : { kind: "form" };
 }
 
-/** Me › Plan after a read (the deleted web guest app's PlanModal): the notice or error to
- *  show, as catalog keys, and whether Checkout's id is done with (paid or
- *  failed) so the address drops it. Pending keeps it, to ask again. */
+/** Me › Plan after a read: the notice or error to show, as catalog keys. */
 export function planReturn(view: GuestPlanView, sessionId: string | null): {
   notice: string | null;
   error: string | null;
-  clearSession: boolean;
 } {
-  if (view.confirmed === "paid") return { notice: "bookings.reserve.onMesitaOne", error: null, clearSession: true };
-  if (view.confirmed === "pending") return { notice: "bookings.reserve.paymentProcessing", error: null, clearSession: false };
+  if (view.confirmed === "paid") return { notice: "bookings.reserve.onMesitaOne", error: null };
+  if (view.confirmed === "pending") return { notice: "bookings.reserve.paymentProcessing", error: null };
   if (view.confirmed === "failed") {
     // An old return link on a guest who pays for Mesita One says nothing.
-    return { notice: null, error: view.plan === "free" ? "bookings.reserve.paymentFailed" : null, clearSession: true };
+    return { notice: null, error: view.plan === "free" ? "bookings.reserve.paymentFailed" : null };
   }
-  if (sessionId && view.plan === "free") return { notice: null, error: "me.plan.checkFailed", clearSession: false };
-  return { notice: null, error: null, clearSession: false };
+  if (sessionId && view.plan === "free") return { notice: null, error: "me.plan.checkFailed" };
+  return { notice: null, error: null };
 }
 
 /** A pending payment is read again this often, this many times (about a
@@ -133,14 +129,14 @@ export const PENDING_RECHECK_MS = 4_000;
 export const PENDING_RECHECKS = 15;
 
 /** "More on {resetDay()}." — the next calendar month's start, in Mesita's
- *  timezone (as the deleted web guest app's reset-day.ts). `locale` writes it in
+ *  timezone. `locale` writes it in
  *  the guest's language ("1 dic", MESITA-5833); English by default. */
-export function resetDay(now = new Date(), locale = "en"): string {
+export function resetDay(locale = "en"): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Mexico_City",
     year: "numeric",
     month: "numeric",
-  }).formatToParts(now);
+  }).formatToParts(new Date());
   const y = Number(parts.find((p) => p.type === "year")?.value);
   const m = Number(parts.find((p) => p.type === "month")?.value);
   return new Date(Date.UTC(y, m, 1, 12)).toLocaleDateString(locale === "en" ? "en-US" : locale, {

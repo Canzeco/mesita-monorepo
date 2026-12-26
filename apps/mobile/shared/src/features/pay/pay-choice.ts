@@ -80,7 +80,7 @@ export function payMemory(was: PayMemory, event: PayEvent): PayMemory {
 /** A lost card answer still unknown after this long: the guest asks the waiter. */
 export const LOST_ASK_MS = 30_000;
 
-export type CardOption =
+type CardOption =
   | { state: "loading" }
   | { state: "failed" }
   | { state: "add" }

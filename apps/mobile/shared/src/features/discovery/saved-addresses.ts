@@ -4,7 +4,6 @@ import { z } from "zod";
 
 import { callEdge } from "@/lib/edge";
 
-import { resolveLocation } from "./api";
 import { type Point } from "./model";
 
 /** SAVED ADDRESSES (MESITA-6914): the signed-in guest's Home · Work · Hotel ·
@@ -36,7 +35,7 @@ async function listSavedAddresses(signal?: AbortSignal): Promise<SavedAddress[]>
   return (await callEdge("consumer-saved-addresses-list", {}, listSchema, { signal })).addresses;
 }
 
-export type AddressWrite =
+type AddressWrite =
   | { op: "add"; kind: AddressKind; line: string; lat: number; lng: number }
   | { op: "rename"; id: string; kind: AddressKind }
   | { op: "remove"; id: string };
@@ -100,10 +99,4 @@ export function useAddressSearch(input: string, sessionToken: string, origin: Po
     placeholderData: keepPreviousData,
   });
   return { ...query, waiting: term.length >= 3 && term !== settled };
-}
-
-/** The picked address's point: one Details call that closes the search's
- *  billing session. */
-export function useResolveAddress(sessionToken: string) {
-  return useMutation({ mutationFn: (placeId: string) => resolveLocation(placeId, sessionToken) });
 }

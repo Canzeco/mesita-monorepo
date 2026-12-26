@@ -3,19 +3,18 @@ import { z } from "zod";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { callEdge } from "@/lib/edge";
 
-// PREMIER'S UPGRADE PAGE (MESITA-6289, the deleted web guest app's lib/api/boost.ts and
-// use-place-boost.ts; docs/premier/upgrade-page.md). A signed-in guest buys a
+// PREMIER'S UPGRADE PAGE (MESITA-6289;
+// docs/premier/upgrade-page.md). A signed-in guest buys a
 // year of Premier (Max is retired) for a place nobody owns yet, or for their own
 // claimed place. Every amount, date, refusal and outcome line is the
 // server's (consumer-premier-refill-get · -start); nothing here computes
 // money. Tier on the wire is 1 = Pro, 2 = Max.
 
 export type TierRank = 1 | 2;
-export type RefillKind = "new" | "upgrade" | "renew";
+type RefillKind = "new" | "upgrade" | "renew";
 
-export type RefillPack = {
+type RefillPack = {
   tier: TierRank;
-  days: number;
   price_cents: number;
   currency: string;
   available: boolean;
@@ -25,9 +24,9 @@ export type RefillPack = {
   ends_at?: string;
 };
 
-export type RefillDays = { tier: number; starts_at: string; ends_at: string; source: string };
+type RefillDays = { tier: number; starts_at: string; ends_at: string; source: string };
 
-export type RefillPurchase = { status: string; line: string; tier: number; ends_at: string | null };
+type RefillPurchase = { status: string; line: string };
 
 export type PlaceBoost = {
   level: 0 | 1 | 2;
@@ -48,7 +47,6 @@ const opt = <T extends z.ZodType>(schema: T) => schema.nullish().transform((v) =
 
 const packSchema = z.object({
   tier: z.union([z.literal(1), z.literal(2)]),
-  days: z.number().catch(0),
   price_cents: z.number(),
   currency: z.string().catch("usd"),
   available: z.boolean().catch(false),
@@ -69,7 +67,7 @@ const boostSchema = z.object({
     .catch([]),
   packs: z.array(packSchema).catch([]),
   purchase: z
-    .object({ status: z.string(), line: z.string().catch(""), tier: z.number().catch(0), ends_at: z.string().nullable().catch(null) })
+    .object({ status: z.string(), line: z.string().catch("") })
     .nullish()
     .catch(null),
   saved_code: z.object({ code: z.string(), status: z.string().catch("") }).nullish().catch(null),
@@ -219,11 +217,11 @@ export function isAlreadyUpgraded(boost: Pick<PlaceBoost, "level" | "owner">): b
   return boost.level > 0 && boost.owner !== "none";
 }
 
-export type PlanRow = { tier: TierRank; kind: RefillKind; pack: RefillPack; buyable: boolean };
+type PlanRow = { tier: TierRank; kind: RefillKind; pack: RefillPack; buyable: boolean };
 
 /** What the page offers after the current plan, from the server's packs
  *  alone: never a tier below the plan running, a refused pack a row with no
- *  button. Free: Pro then Max. A plan: the upgrade, then the renewal. */
+ *  button. Free: Premier. A plan: its renewal. */
 export function planRows(boost: Pick<PlaceBoost, "level" | "refill" | "packs">): PlanRow[] {
   const level = currentPlan(boost)?.tier ?? boost.level;
   const rows: PlanRow[] = [];
@@ -260,10 +258,10 @@ export function samePack(a: RefillPack | undefined, b: RefillPack | undefined): 
 export const REFILL_POLL_MS = 2_500;
 export const REFILL_POLL_FOR_MS = 20_000;
 
-/** What a read with Checkout's session says (the deleted web guest app's sayCheckoutOutcome):
+/** What a read with Checkout's session says:
  *  `wait` reads again; `granted` the server's line as good news; `confirming`
  *  still open once the wait is over; `said` the server's line as it is. */
-export type RefillOutcome =
+type RefillOutcome =
   | { kind: "none" }
   | { kind: "wait" }
   | { kind: "granted"; line: string }

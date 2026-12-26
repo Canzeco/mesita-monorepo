@@ -22,20 +22,17 @@ export function HeaderButton({
   icon,
   label,
   onPress,
-  disabled = false,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
-  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.action, pressed && pressedStyle, disabled && styles.off]}
+      style={({ pressed }) => [styles.action, pressed && pressedStyle]}
     >
       <Icon name={icon} size={22} strokeWidth={2.25} color={colors.navTint} />
     </Pressable>
@@ -157,7 +154,6 @@ const styles = StyleSheet.create({
   rule: { borderBottomWidth: 1, borderBottomColor: colors.hairline },
   side: { flex: 1, minHeight: BAR, flexDirection: "row", alignItems: "center" },
   end: { justifyContent: "flex-end" },
-  off: { opacity: 0.5 },
   // .back: chevron + the name of where it returns, 17pt tint-text
   back: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: BAR, paddingRight: space.sm, flexShrink: 1 },
   backWord: { ...text.lg, color: colors.navTint, flexShrink: 1 },

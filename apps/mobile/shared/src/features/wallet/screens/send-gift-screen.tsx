@@ -18,25 +18,14 @@ import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
-import {
-  entryDate,
-  getGiftLink,
-  toWallet,
-  walletQuery,
-  giftLink,
-  GIFT_PENDING,
-  giftRefusal,
-  isRefusal,
-  sendCredit,
-  takeBackCredit,
-  WALLET_KEY,
-  type LoyaltyCard,
-} from "../api";
-import { Mark } from "./loyalty-card-screen";
+import { toWallet, walletQuery, WALLET_KEY, type LoyaltyCard } from "../api";
+import { Mark } from "../components/mark";
+import { entryDate } from "../entries";
+import { getGiftLink, giftLink, GIFT_PENDING, giftRefusal, isRefusal, sendCredit, takeBackCredit } from "../gifts";
 import { useT } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
 
-// SEND GIFT (the web's /wallet/place/<id>/send, SendCreditPage, MESITA-5428).
+// SEND GIFT (/wallet/place/<id>/send, MESITA-5428).
 // Open gifts first (MESITA-4390), then the amount on the twelve-key pad
 // (MESITA-4333), Pack, then the gift card with one tap per channel
 // (MESITA-4352): WhatsApp · Instagram · Messages · Copy link. Until a friend
@@ -56,8 +45,8 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The server's "insufficient" refusal also offers Buy Credits (MESITA-6292,
-  // the deleted web guest app's SendCredit `short`): the balance moved since the read.
+  // The server's "insufficient" refusal also offers Buy Credits (MESITA-6292):
+  // the balance moved since the read.
   const [short, setShort] = useState(false);
   const [packed, setPacked] = useState<Packed | null>(null);
   const card = live ?? packed?.card ?? null;
@@ -65,7 +54,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
   const [opening, setOpening] = useState<string | null>(null);
   // One request id per amount: a retry after a lost answer replays, never sends twice.
   const attempt = useRef<{ id: string; cents: number } | null>(null);
-  // Pay's Credits list reads the same wallet under its own key.
+  // Every wallet screen shares the one ["wallet"] read (wallet/api.ts): Pay's credits re-read with it.
   const reread = () => {
     void client.invalidateQueries({ queryKey: WALLET_KEY });
   };

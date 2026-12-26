@@ -11,7 +11,7 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
-import { getPlaceDetail } from "../api";
+import { placeDetailQuery } from "../queries";
 import { usePlaceLink } from "./place-link";
 import i18n from "@/lib/i18n/config";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
@@ -88,7 +88,7 @@ export function PlaceContact({ id }: { id: string }) {
   const t = useT();
   const pt = usePlaceT();
   const openLink = usePlaceLink();
-  const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
+  const query = useQuery(placeDetailQuery(id));
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;

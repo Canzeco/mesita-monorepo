@@ -11,7 +11,7 @@ import { openExternal } from "@/lib/open-external";
 
 const URL = "https://mesita.ai/";
 
-/** The web Share page: WhatsApp, Instagram, Messages, Copy link, More. */
+/** The Share page: WhatsApp, Instagram, Messages, Copy link, More. */
 export function ShareScreen() {
   const t = useT();
   // A catalog key (MESITA-5833); the message goes out in the guest's language.
@@ -20,15 +20,14 @@ export function ShareScreen() {
   const whatsapp = () => void openExternal(`https://wa.me/?text=${encodeURIComponent(BODY)}`);
   const messages = () => void openExternal(`sms:?&body=${encodeURIComponent(BODY)}`);
   // Instagram cannot be prefilled from a link: the row copies the message
-  // to the clipboard, then opens Instagram's inbox to paste into (the
-  // deleted web guest app's copyForInstagram, share-frame.tsx/SharePage.tsx).
+  // to the clipboard, then opens Instagram's inbox to paste into.
   const instagram = () => {
     void Clipboard.setStringAsync(BODY)
       .then(() => setSaid("pay.send.copiedInstagram"))
       .catch(() => setSaid("me.share.copyMessageFailed"));
     void openExternal("https://www.instagram.com/direct/inbox/");
   };
-  // Copy link: the clipboard, not the share sheet (the web's copyLink).
+  // Copy link: the clipboard, not the share sheet.
   const copy = () => {
     void Clipboard.setStringAsync(URL)
       .then(() => setSaid("pay.send.copied"))

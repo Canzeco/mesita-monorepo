@@ -1,9 +1,11 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
+
+import { useT } from "@/lib/i18n/useT";
 
 /** The few sentences shared components say on their own (MESITA-5833).
- *  components/ reads no catalog (it imports only components and theme), so
- *  the root layout passes them in, read from the catalogs in the guest's
- *  language; English until it does. */
+ *  WordsProvider reads them from the catalogs in the guest's language. A
+ *  component drawn outside the provider, such as the root error page when the
+ *  root layout itself throws, says them in English. */
 export type ComponentWords = {
   somethingWrong: string;
   noConnection: string;
@@ -30,7 +32,22 @@ const ENGLISH_WORDS: ComponentWords = {
 
 const Words = createContext<ComponentWords>(ENGLISH_WORDS);
 
-export function WordsProvider({ words, children }: { words: ComponentWords; children: ReactNode }) {
+export function WordsProvider({ children }: { children: ReactNode }) {
+  const t = useT();
+  const words = useMemo<ComponentWords>(
+    () => ({
+      somethingWrong: t("search.return.wrong"),
+      noConnection: t("app.error.noConnection"),
+      verifiedOnMesita: t("me.instagram.markVerified"),
+      notVerifiedOnMesita: t("me.instagram.markNotVerified"),
+      verifiedLine: t("me.instagram.markVerifiedLine"),
+      notVerifiedLine: t("me.instagram.markNotVerifiedLine"),
+      removeSavedTitle: t("me.saved.removeTitle"),
+      removeSavedNamed: (name) => t("me.saved.removeNamed", { name }),
+      removeSavedPlace: t("me.saved.removePlace"),
+    }),
+    [t],
+  );
   return <Words.Provider value={words}>{children}</Words.Provider>;
 }
 

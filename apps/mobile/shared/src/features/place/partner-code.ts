@@ -3,8 +3,8 @@ import { z } from "zod";
 
 import { EdgeError, callEdge } from "@/lib/edge";
 
-// A PARTNER CODE AT THE CHECKOUTS (MESITA-6289, the web's lib/api/
-// partner-code.ts and PartnerCodeField; docs/referrals/README.md). Add a place and
+// A PARTNER CODE AT THE CHECKOUTS (MESITA-6289, the web's
+// PartnerCodeField; docs/referrals/README.md). Add a place and
 // the Upgrade page take an optional code. consumer-partner-code-check:
 //   { probe: true }              whether codes are on (404 not_available off)
 //   { code, list_cents, place_id? }
@@ -28,7 +28,7 @@ const CHECK = "consumer-partner-code-check";
 export type PartnerCodeRefusal = "not_found" | "expired" | "own_code" | "limit" | "partner_codes_off" | "code_first_only";
 export type PartnerSentence = { en: string; es: string };
 
-export type PartnerCodeAnswer =
+type PartnerCodeAnswer =
   | { status: "ok"; code: string; discountPercent: number; prices: ReadonlyMap<number, number> }
   | { status: PartnerCodeRefusal; message: PartnerSentence | null }
   | { status: "error" };
@@ -58,7 +58,7 @@ function sentenceOf(body: Record<string, unknown> | null | undefined): PartnerSe
 
 /** A start's refusal of the code itself (code_not_found reads not_found),
  *  else null: a start's own not_found carries no sentence. */
-export function partnerStartRefusal(code: string | null | undefined, message: PartnerSentence | null): { status: PartnerCodeRefusal; message: PartnerSentence } | null {
+function partnerStartRefusal(code: string | null | undefined, message: PartnerSentence | null): { status: PartnerCodeRefusal; message: PartnerSentence } | null {
   const word = code === "code_not_found" ? "not_found" : code;
   if (!word || !REFUSALS.has(word) || !message) return null;
   return { status: word as PartnerCodeRefusal, message };

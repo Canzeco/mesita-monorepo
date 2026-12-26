@@ -55,6 +55,16 @@ export function BidOfferCard({
   );
 }
 
+/** Bids are not offered here: the one line both bid screens answer with. */
+export function BidsOff() {
+  const t = useT();
+  return (
+    <View style={styles.off}>
+      <Text role="body" tone="muted">{t("bids.notAvailable")}</Text>
+    </View>
+  );
+}
+
 const ANSWER_KEY: Record<BidAnswer, string> = {
   waiting: "bids.answer.waiting",
   not_now: "bids.answer.notNow",
@@ -94,6 +104,7 @@ export function BidPlaceRows({ bid, read }: { bid: Bid; read: BidsRead }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
+  off: { flex: 1, backgroundColor: colors.page, alignItems: "center", justifyContent: "center" },
   blue: { gap: space.lg, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.bid },
   offer: { flexDirection: "row", alignItems: "center", gap: space.md },
   kicker: { marginBottom: space.xs },

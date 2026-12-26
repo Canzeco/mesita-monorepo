@@ -2,9 +2,11 @@ import { z } from "zod";
 import { catalogMap } from "@/lib/i18n/catalog-map";
 import type { MoneyCode } from "@/generated/shared/money-codes";
 import { cardExpired } from "@/lib/card";
-import { callEdge } from "@/lib/edge";
+import { callEdge, anyAnswer } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
+import { trackEvent } from "@/lib/track";
 import { defaultCardId, readLastCard } from "./last-card";
+import type { MethodCard } from "./method";
 import { type PayCheck, payCheckFrom } from "./pay-truth";
 
 // ── Prepay inside Pay Bill (MESITA-5145) ─────────────────────────────────────
@@ -13,7 +15,6 @@ export type PrepayStatus = "processing" | "requires_action" | "paid" | "failed" 
 
 export const cardStepSchema = z.object({
   status: z.string().catch("processing"),
-  payment_intent_id: z.string().catch(""),
   client_secret: z.string().nullish().catch(null),
   stripe_account: z.string().nullish().catch(null),
   publishable_key: z.string().nullish().catch(null),
@@ -32,12 +33,12 @@ type VoucherBuy = {
   creditCents: number;
 };
 
-/** Buys 1 to 5 of a voucher with a saved card. The same request id never charges
- *  twice (consumer-voucher-buy). `origin` "pay_bill" marks the bill's
- *  offer; the Offers page sends none (MESITA-5430). */
 /** MESITA-5906: the card a resumed purchase is charged on. */
 export type ChargedCard = { brand: string; last4: string };
 
+/** Buys 1 to 5 of a voucher with a saved card. The same request id never charges
+ *  twice (consumer-voucher-buy). `origin` "pay_bill" marks the bill's
+ *  offer; the Offers page sends none (MESITA-5430). */
 export function buyVoucher(
   args: VoucherBuy & { origin?: "pay_bill" },
 ): Promise<VoucherBuyAnswer> {
@@ -137,7 +138,6 @@ export function expressSetup(args: { placeId: string; voucher: string; qty: numb
 
 const expressStepSchema = z.object({
   status: z.string().catch("processing"),
-  payment_intent_id: z.string().catch(""),
   client_secret: z.string().nullish().catch(null),
   stripe_account: z.string().nullish().catch(null),
   publishable_key: z.string().nullish().catch(null),
@@ -170,11 +170,9 @@ export function buyVoucherExpress(args: {
   ).then((r) => ({ purchaseId: r.purchase_id, step: r.express, earlier: r.earlier }));
 }
 
-export type PayCard = { id: string; brand: string; last4: string };
-
 /** The card a purchase uses: the default card Payment methods shows (the
  *  phone's last pick), else the one in use, else the first unexpired. */
-export async function payCard(signal?: AbortSignal): Promise<PayCard | null> {
+export async function payCard(signal?: AbortSignal): Promise<MethodCard | null> {
   const remembered = await readLastCard();
   return readSavedCards(signal).then((answer) => {
     const live = answer.cards.filter((card) => !cardExpired(card));
@@ -197,7 +195,7 @@ type CardStepCode =
   | "wallet_declined"
   | "failed";
 
-/** The deleted web guest app's BUY_REFUSAL: what a refused buy says. Its codes are the
+/** What a refused buy says. Its codes are the
  *  generated MONEY_CODES' (or a card step's), so a code the server stopped
  *  sending fails to compile here. */
 const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {
@@ -254,7 +252,7 @@ export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Prom
  *  the server's answer. `check: true` makes the read write nothing. Works
  *  with Payments on or off. A failed read throws; the caller draws unknown. */
 export function checkPayment(purchaseId: string, signal?: AbortSignal): Promise<PayCheck> {
-  return callEdge("consumer-voucher-purchase-get", { purchase_id: purchaseId, special: true, check: true }, z.object({}).passthrough(), { signal }).then(payCheckFrom);
+  return callEdge("consumer-voucher-purchase-get", { purchase_id: purchaseId, special: true, check: true }, anyAnswer, { signal }).then(payCheckFrom);
 }
 
 /** Cancels a Prepay still processing; "credited" when it had just gone through. */
@@ -270,5 +268,5 @@ export function cancelPrepay(purchaseId: string): Promise<"cancelled" | "credite
 /** The bill offer's two events (consumer-event-track's allowlist). Never
  *  blocks the screen. */
 export function trackBillOffer(event: "pay_bill_offer_shown" | "pay_bill_offer_dismissed", payload: { place_id: string; voucher: string; bill_id: string }): void {
-  void callEdge("consumer-event-track", { event, payload }, z.object({}).passthrough(), {}).catch(() => undefined);
+  trackEvent(event, payload);
 }

@@ -11,7 +11,7 @@ import { colors, radius, space } from "@/theme";
 import { rememberCreatedPlace } from "../created";
 import { BUILD_POLL_MS, getPlaceCreate, placeCreateReadFailureView, placeCreateReturnView, RETURN_POLL_MS, type ReturnView } from "../place-create";
 
-// BACK FROM PAYING TO ADD A PLACE (MESITA-6289, the deleted web guest app's PlaceCreateReturn,
+// BACK FROM PAYING TO ADD A PLACE (MESITA-6289,
 // MESITA-5180). Asks consumer-place-create-get every 2 s for up to 30 s
 // (each ask also moves the payment along) and says only what the status
 // says: created opens the place; refunded says the money is on its way back;

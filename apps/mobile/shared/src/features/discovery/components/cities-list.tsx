@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
+import { km } from "@/lib/geo";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
@@ -8,13 +9,6 @@ import { COUNTRIES, type City, type Country, type CountryId } from "../cities";
 import { type Point } from "../model";
 import { Flag } from "./flag";
 import { LocationCard } from "./location-card";
-
-/** Kilometres between two points, near enough to pick the nearest city. */
-function km(a: Point, b: Point): number {
-  const rad = Math.PI / 180;
-  const x = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(x));
-}
 
 /** The countries with the guest's own first (MESITA-6940: "your country
  *  first"): the country holding the city nearest where Home looks from

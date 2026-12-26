@@ -9,7 +9,7 @@ import { TaskFoot } from "@/components/task-foot";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { TicketPage } from "@/components/ticket-page";
-import { getPlaceDetail } from "@/features/place";
+import { placeDetailQuery } from "@/features/place";
 import { placeDateTime, placeInstantIso } from "@/generated/shared/lib/place-time";
 import { EdgeError } from "@/lib/edge";
 import { slotClock } from "@/lib/clock";
@@ -18,7 +18,7 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
 import { space } from "@/theme";
 
-import { RESERVATION_LIMIT_CODE, RESERVATION_LIMIT_MESSAGE, rescheduleChanges, type ReserveWindow, updateReservation } from "../api";
+import { type Reservation, RESERVATION_LIMIT_CODE, RESERVATION_LIMIT_MESSAGE, rescheduleChanges, type ReserveWindow, updateReservation } from "../api";
 import { Box } from "../components/box";
 import { PeoplePicker } from "../components/people-picker";
 import { WhenPicker } from "../components/when-picker";
@@ -28,6 +28,8 @@ import { PLAN_KEY, reservationKeys, useGuestPlan, useReservation } from "../quer
 import { blocked, resetDay } from "../reserve-plan";
 import { buildDateOptions, parseHoursTable, resolveSlot } from "../slots";
 import { whenLine } from "../when";
+
+const bookedOf = (row: Reservation) => ({ reservedAt: row.when, party: row.party, notes: row.notes, windowMinutes: row.windowMinutes, held: row.state === "confirmed" });
 
 /** Move a table, asking all that Reserve asks (Pato, MESITA-7256): day, time,
  *  how flexible, people and the note. It stays until the place says yes. */
@@ -48,8 +50,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   const copy = useErrorCopy(query.error);
   const row = query.data ?? null;
   const detail = useQuery({
-    queryKey: ["place-detail", row?.placeId ?? ""],
-    queryFn: ({ signal }) => getPlaceDetail(row?.placeId ?? "", signal),
+    ...placeDetailQuery(row?.placeId ?? ""),
     enabled: Boolean(row?.placeId),
   });
   const hours = useMemo(() => parseHoursTable(detail.data?.hours_table), [detail.data]);
@@ -63,7 +64,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   const date = picked?.date ?? seededDate;
   const time = picked?.time ?? seededTime;
   const party = picked?.party ?? (row?.party ? String(row.party) : "2");
-  // The note moves with the table (the deleted web guest app's chooseReschedule, MESITA-6292):
+  // The note moves with the table (MESITA-6292):
   // seeded from the booking, sent only when it changed.
   const notes = picked?.notes ?? row?.notes ?? "";
   const window = picked?.window ?? row?.windowMinutes ?? 30;
@@ -77,9 +78,9 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       setError("bookings.reschedule.needWhen");
       return;
     }
-    // ONLY WHAT CHANGED (the deleted web guest app's rescheduleChanges): an untouched table
+    // ONLY WHAT CHANGED: an untouched table
     // sends nothing, and the button waits.
-    const changes = row ? rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes, windowMinutes: row.windowMinutes, held: row.state === "confirmed" }, { reservedAt: placeInstantIso(date, time, tz), party: size, notes, windowMinutes: window }) : null;
+    const changes = row ? rescheduleChanges(bookedOf(row), { reservedAt: placeInstantIso(date, time, tz), party: size, notes, windowMinutes: window }) : null;
     if (!changes) return;
     setBusy(true);
     try {
@@ -117,13 +118,13 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       ? t("bookings.reserve.noTimesLeft")
       : t("bookings.reschedule.askFor", { party: t("bookings.reserve.party", { count: size }), time: slotClock(time) });
   const place = row.placeName || t("bookings.reserve.thePlace");
-  const unchanged = !time || rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes, windowMinutes: row.windowMinutes, held: row.state === "confirmed" }, { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party: size, notes, windowMinutes: window }) === null;
+  const unchanged = !time || rescheduleChanges(bookedOf(row), { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party: size, notes, windowMinutes: window }) === null;
   return (
     <Screen
       header={<TaskHeader title={title} line={place} back={onDone} />}
       foot={
         <TaskFoot
-          wrong={noneLeft ? t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) }) : error ? t(error) : null}
+          wrong={noneLeft ? t("bookings.reserve.moreOn", { date: resetDay(locale) }) : error ? t(error) : null}
           buttons={[{ label, kind: "reserve", busy, disabled: noneLeft || !date || !time || unchanged, onPress: () => void send() }]}
         />
       }

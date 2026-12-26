@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, space } from "@/theme";
 
 import type { Reservation } from "../api";
-import { reservationNote } from "../notes";
+import { referenceLabel, reservationNote } from "../notes";
 import { reservationStatus } from "../status";
 import { dayLine, timeLine, whenLine } from "../when";
 import { Box } from "./box";
@@ -30,7 +30,7 @@ export function YourTable({ row, now }: { row: Reservation; now: number }) {
           { label: t("bookings.look.day"), value: dayLine(row.when, row.timezone) },
           ...(row.party == null ? [] : [{ label: t("bookings.look.people"), value: String(row.party) }]),
           ...(row.guestName ? [{ label: t("bookings.reserve.under"), value: row.guestName }] : []),
-          ...(row.reference ? [{ label: t("bookings.look.code"), value: row.reference.replace(/^(\d{4})(\d{4})$/, "$1 $2") }] : []),
+          ...(row.reference ? [{ label: t("bookings.look.code"), value: referenceLabel(row.reference) }] : []),
           ...(row.notes?.trim() ? [{ label: t("bookings.reserve.note"), value: row.notes.trim() }] : []),
         ]}
       />

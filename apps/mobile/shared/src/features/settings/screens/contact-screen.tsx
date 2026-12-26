@@ -8,7 +8,7 @@ import { openExternal } from "@/lib/open-external";
 const EMAIL = "support@mesita.ai";
 const INSTAGRAM = "https://instagram.com/mesita.ai";
 
-/** The web Contact page: email, help, and Instagram. */
+/** The Contact page: email, help, and Instagram. */
 export function ContactScreen() {
   const t = useT();
   const mail = (subject?: string) => {

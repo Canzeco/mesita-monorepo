@@ -19,8 +19,8 @@ export function historyEntries(items: HistoryEvent[], tab: "viewed" | "saved"): 
   return entries;
 }
 
-/** The tab's places, and the next page's ids (MESITA-5389, matching web's
- *  HistoryList): a row needs its place's card, which the first page may not
+/** The tab's places, and the next page's ids (MESITA-5389):
+ *  a row needs its place's card, which the first page may not
  *  have sent (`place: null`) or the guest may have asked for since
  *  (`filled`). Rows run in order up to the first place whose card has not
  *  been asked for, so a page never lands above a gap; a place `filled`

@@ -22,7 +22,7 @@ import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 import { disconnectInstagram, instagramChannel, instagramDmStatus, setInstagramHandle, startInstagramDm, type InstagramClaim } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
-/** The web's Me › Instagram (MESITA-5296): the handle, Verified or Not
+/** Me › Instagram (MESITA-5296): the handle, Verified or Not
  *  verified, and Verify (one DM). No VIP, no follower question. Verify shows
  *  only while the server answers channel "dm"; off (Genesis, MESITA-5750)
  *  there is no way to verify, only a line. */
@@ -287,8 +287,8 @@ function Hero({ title, children }: { title: string; children?: ReactNode }) {
   );
 }
 
-/** The photo yes as one row (MESITA-5301, MESITA-6959), the web's
- *  PhotoButton: each tap says yes again; the server copies it at the next DM
+/** The photo yes as one row (MESITA-5301, MESITA-6959):
+ *  each tap says yes again; the server copies it at the next DM
  *  check. A tap asks first, and the server takes one yes an hour
  *  (MESITA-5342). Under its words, the catalogs' me.instagram.photoLine, one
  *  per state the server sends (MESITA-5941); "off" has none. */

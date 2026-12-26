@@ -8,7 +8,7 @@ import { moment } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
 import { catalogStatus, statusFrom } from "@/lib/ticket-status";
 
-import { creditEntryStatus } from "./hub";
+import { BOUGHT, creditEntryStatus, GIFT_KINDS } from "./hub";
 import { landsWhen } from "./wallet-lines";
 
 // ONE PURCHASE, ONE TICKET (MESITA-6794): what was paid, its bonus and its
@@ -17,12 +17,9 @@ import { landsWhen } from "./wallet-lines";
 // is the same ticket, named by its purchase id. Every amount and time is the
 // wallet read's; what the read does not say is not on the ticket.
 
-const BOUGHT = new Set(["prepay", "voucher"]);
-const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
-
 // The names that stay English (product and status words, Genesis L2) and the
 // ones that explain, read from the catalog in the guest's language
-// (MESITA-5954): the deleted web guest app's entryLabel.
+// (MESITA-5954).
 const WORD: Record<string, string> = { spend: "Paid", gift_back: "Taken back" };
 
 const LABEL_KEY: Record<string, string> = {
@@ -35,7 +32,7 @@ const LABEL_KEY: Record<string, string> = {
   gift_in: "tickets.entry.giftIn",
 };
 
-export type CreditFact = { label: string; value: string; strong?: boolean };
+type CreditFact = { label: string; value: string; strong?: boolean };
 
 export type Credit = {
   title: string;
@@ -74,7 +71,7 @@ function findEntry(entries: WalletEntry[], key: string): WalletEntry | undefined
   if (ofPurchase.length > 0) return ofPurchase.find((row) => BOUGHT.has(row.kind)) ?? ofPurchase[0];
   const [kind, ms] = key.split(".");
   if (!ms) return undefined;
-  // The web's key is `<kind>.<id>` when the entry has an id (a web link).
+  // A link's key is `<kind>.<id>` when the entry has an id (a web link).
   const byKindId = entries.find((row) => row.kind === kind && row.id === ms);
   if (byKindId) return byKindId;
   return entries

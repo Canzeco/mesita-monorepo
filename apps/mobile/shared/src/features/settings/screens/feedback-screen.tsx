@@ -27,7 +27,7 @@ export function FeedbackScreen({ ticket = null, onDone }: { ticket?: CreditsTick
       <View style={[styles.page, styles.sent]} accessibilityLiveRegion="polite">
         <Icon name="check" size={40} strokeWidth={2.5} color={colors.placeGreen} />
         <Text role="title" style={styles.center}>{t("me.feedback.sent")}</Text>
-        <Button label={t("pay.bill.done")} pill onPress={onDone} />
+        <Button label={t("pay.bill.done")} onPress={onDone} />
       </View>
     );
   }
@@ -50,7 +50,7 @@ export function FeedbackScreen({ ticket = null, onDone }: { ticket?: CreditsTick
           {failure.offline ? t("pay.checkConnection") : failure.message}
         </Text>
       ) : null}
-      <Button label={t("me.feedback.send")} pill busy={send.isPending} disabled={!ticket && !note.trim()} onPress={() => send.mutate()} testID="send-feedback" />
+      <Button label={t("me.feedback.send")} busy={send.isPending} disabled={!ticket && !note.trim()} onPress={() => send.mutate()} testID="send-feedback" />
     </FormScroll>
   );
 }

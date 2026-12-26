@@ -28,5 +28,5 @@ test("a 402 payment_required is a paid refusal, sent once, never a created place
 
 test("an existing place still opens", async () => {
   call.mockResolvedValue({ ok: true, place: { id: "p1", name: "Pinto" } });
-  await expect(createPlace("g1")).resolves.toEqual({ kind: "opened", id: "p1", name: "Pinto" });
+  await expect(createPlace("g1")).resolves.toEqual({ kind: "opened", id: "p1" });
 });

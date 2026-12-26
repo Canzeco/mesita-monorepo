@@ -22,11 +22,10 @@ import { trackEvent } from "@/lib/track";
 import { DS } from "@/generated/design-system";
 import { colors, pressedStyle, radius, soldOutOpacity, space, text, toneFill, voucherRadius } from "@/theme";
 
-import { getPlaceDetail } from "../api";
 import { paidPurchases, paidSinceCheckout } from "../paid-purchases";
 import { payPick, specialPick } from "../pay-pick";
 import { useHeldSpecials, withHeldRows } from "../held-special";
-import { usePlaceSpecial } from "../queries";
+import { placeDetailQuery, usePlaceSpecial } from "../queries";
 import { HowItWorks } from "./offers-how";
 
 /** A row's key: a Standard voucher, or a Special one (MESITA-7727). */
@@ -40,7 +39,7 @@ const NAME: Record<RowKey, string> = {
   get special_big() { return placeWord("wordSpecialBig"); },
 };
 
-/** The row's name: the size alone (the web's Product.short). */
+/** The row's name: the size alone. */
 const SHORT: Record<RowKey, string> = {
   get voucher_200() { return placeWord("wordSmall"); },
   get voucher_1000() { return i18n.t("place.label.medium"); },
@@ -65,7 +64,7 @@ function isVoucherKey(value: string): value is VoucherKey {
   return value in NAME && !isSpecialVoucher(value);
 }
 
-/** The header's credits line (the deleted web guest app's creditHere, MESITA-5113): ready now,
+/** The header's credits line (MESITA-5113): ready now,
  *  and the pending part after a dot, never a clock the server did not send. */
 function creditParts(box: PlaceMoney | undefined): { ready: string; pending: string | null } | null {
   const balance = box?.balance;
@@ -87,11 +86,11 @@ function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: Place
   return <TaskHeader title={place?.name ?? t("app.label.buyCredits")} line={line} back={onBack} />;
 }
 
-/** What this place sells: ONE COLUMN OF FOUR ROWS, ONE WAY TO BUY (Pato,
- *  2026-12-04, Genesis B3, MESITA-5584, the web's PrepaySection). A tap
- *  picks a row, one at a time; the button at the bottom reads the row's own
- *  words, "Pay MX$1,000 · Get MX$1,150", and opens the native checkout with
- *  the guest's saved card (MESITA-5430). An asked offer (`key`) opens picked
+/** What this place sells: ONE COLUMN OF CARDS, ONE WAY TO BUY (Pato,
+ *  2026-12-04, Genesis B3, MESITA-5584). A tap picks a card, one at a time;
+ *  the button at the bottom reads the pick's own amount, "Pay MX$1,000", and
+ *  opens the native checkout with the guest's saved card (MESITA-5430). An
+ *  asked offer (`key`) opens picked
  *  when it can be bought; its own page between the list and the checkout
  *  went. BID IS THE THIRD CHOICE (Pato, 2026-12-23, MESITA-7775: "que solo
  *  diga como Buy Credits y salgan los dos vouchers y salga la tercera que
@@ -136,7 +135,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
     [id],
   );
   const back = () => router.back();
-  const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
+  const query = useQuery(placeDetailQuery(id));
   const copy = useErrorCopy(query.error);
   // THE SPECIAL VOUCHERS (MESITA-7727): the fresh money read's rows on sale
   // now. None while the server's gate is off: then this screen is the one it
@@ -167,9 +166,9 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
       </View>
     );
   }
-  // A FAILED READ KEEPS THE FOUR ROWS (MESITA-5439, MESITA-6154, the web's
-  // vouchers.tsx; MESITA-6292): one line with Retry above them, never a
-  // whole-screen error. The rows wait unread and can't be picked.
+  // A FAILED READ KEEPS THE CARDS (MESITA-5439, MESITA-6154, MESITA-6292):
+  // one line with Retry above them, never a whole-screen error. The cards
+  // wait unread and can't be picked.
   const failed = query.isError;
   const place = query.data;
   const moneyBox = place?.money;
@@ -314,7 +313,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
                 {later ? <Text role="voucherLineBold" style={{ color: ink }}>{later}</Text> : null}
                 {/* "75 left" (MESITA-7727): a Special voucher's own count, the server's. */}
                 {left ? <Text role="voucherNote" style={[styles.note, { color: ink }]} testID={`voucher-left-${key}`}>{left}</Text> : null}
-                {note ? <Text role="voucherNote" style={[styles.note, { color: ink }, !shut && styles.noteSoft]}>{note}</Text> : null}
+                {note ? <Text role="voucherNote" style={[styles.note, { color: ink }]}>{note}</Text> : null}
               </View>
               <View
                 style={[
@@ -366,9 +365,9 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
       {moneyBox && !bidsOnly ? <HowItWorks offers={keys.map((key) => ({ key, short: SHORT[key] }))} catalog={moneyBox.catalog} currency={currency} /> : null}
       {failed ? fine : null}
       </ScrollView>
-      {/* THE PAY BAR, ONE BUTTON (MESITA-5584, the web's): green with the
-          pick's two amounts; solid grey "Select an offer" when nothing can
-          be bought. No bar on a failed read: the fine print stays under the
+      {/* THE PAY BAR, ONE BUTTON (MESITA-5584): green with the pick's
+          amount; solid grey "Select an offer" when nothing can be bought.
+          No bar on a failed read: the fine print stays under the
           list. None where Bid is the only choice (MESITA-7775): there is no
           voucher to select, and Send a bid has its own button and terms. */}
       {failed || bidsOnly ? null : (
@@ -434,7 +433,6 @@ const styles = StyleSheet.create({
   // The size: 13pt bold capitals, a hair of tracking (the system's .sz).
   sizeWord: { ...DS.type.footnote, fontWeight: "700", letterSpacing: 0.26, marginBottom: space.xs },
   note: { marginTop: space.xs },
-  noteSoft: { opacity: 0.7 },
   square: { width: 88, height: 88, borderRadius: voucherRadius.square, alignItems: "center", justifyContent: "center", gap: 2, flexShrink: 0 },
   squareNarrow: { width: 80, height: 80 },
   tabular: { fontVariant: ["tabular-nums"] },

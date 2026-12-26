@@ -21,10 +21,9 @@ const TERMS = "signIn.terms";
 
 type Props = { onSent: (phone: string) => void };
 
-// APPLE · GOOGLE · PHONE (MESITA-5405, Pato 2026-12-01: "add apple and
-// google to the iphone app too"; the deleted web guest app's SignOptions, MESITA-5404). The
-// first step is the ways in, stacked: Apple (iOS only) and Google as
-// outlined pills, phone in green. Phone swaps them in place for the number
+// APPLE · GOOGLE · PHONE (MESITA-5405, MESITA-5404). The first step is the
+// ways in, stacked: Apple (iOS only) and Google as outlined pills, phone as
+// the pink action button. Phone swaps them in place for the number
 // field, with "Other ways" to come back; Apple and Google open the system's
 // sheet and sign in from there. Signing in closes this task: the root
 // layout's guard drops the route.

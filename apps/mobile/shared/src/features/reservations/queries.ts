@@ -7,9 +7,9 @@ import { useLiveConnected } from "@/lib/realtime";
 import { getPlan, getReservation, listReservations, type Reservation, type ReservationScope } from "./api";
 import { awaitingPlace } from "./notes";
 import { isOver, reservationStatus } from "./status";
+import { whenLine } from "./when";
 
-// THE READS (the deleted web guest app's MeLists useReservations, useLiveReservations and
-// useReservationById). Every key starts with "reservations", so the live
+// THE READS. Every key starts with "reservations", so the live
 // listener (live.ts) and a write's invalidate reach all of them at once.
 
 /** What one half's read brings at most; the EF has no next page. */
@@ -36,13 +36,14 @@ export function useGuestPlan(session: string | null = null) {
   });
 }
 
+const halfRead = (scope: ReservationScope) => ({
+  queryKey: reservationKeys.half(scope),
+  queryFn: ({ signal }: { signal: AbortSignal }) => listReservations({ scope, limit: RESERVATIONS_PAGE }, signal),
+});
+
 /** One half of Tickets' reservations: RESERVATIONS_PAGE rows of the scope. */
-export function useReservationHalf(scope: "upcoming" | "past", enabled = true) {
-  return useQuery({
-    queryKey: reservationKeys.half(scope),
-    enabled,
-    queryFn: ({ signal }) => listReservations({ scope, limit: RESERVATIONS_PAGE }, signal),
-  });
+export function useReservationHalf(scope: "upcoming" | "past") {
+  return useQuery(halfRead(scope));
 }
 
 /** The guest's upcoming tables at one place (the reserve screen's "your
@@ -52,21 +53,20 @@ export function usePlaceTables(placeId: string) {
   const member = useGate().member;
   const live = useLiveConnected();
   const query = useQuery({
-    queryKey: reservationKeys.half("upcoming"),
+    ...halfRead("upcoming"),
     enabled: member && placeId.length > 0,
-    queryFn: ({ signal }) => listReservations({ scope: "upcoming", limit: RESERVATIONS_PAGE }, signal),
     refetchInterval: (q) =>
       !live && (q.state.data ?? []).some((r) => r.placeId === placeId && awaitingPlace(r, Date.now())) ? BOOKING_POLL_MS : false,
   });
   const rows = useMemo(() => (query.data ?? []).filter((r) => r.placeId === placeId), [query.data, placeId]);
-  // The first read is still out (the web's `checking`, MESITA-6292): Reserve
+  // The first read is still out (MESITA-6292): Reserve
   // waits, so a live table here is never missed. A disabled read (signed
   // out) is not loading.
   return { rows, query, loading: query.isLoading };
 }
 
 /** A live table as a card or the place screen shows it. */
-export type LiveTable = { id: string; when: string; timezone: string | null; confirmed: boolean; label: string };
+type LiveTable = { id: string; when: string; timezone: string | null; confirmed: boolean; label: string };
 
 /** The guest's live table at each place (one per place, MESITA-3640; the
  *  soonest, were there ever two), never one that is over, by place id: Home's cards wear it, the place screen draws its row. Signed
@@ -75,10 +75,9 @@ export type LiveTable = { id: string; when: string; timezone: string | null; con
 export function useLiveTables(): ReadonlyMap<string, LiveTable> {
   const member = useGate().member;
   const query = useQuery({
-    queryKey: reservationKeys.half("upcoming"),
+    ...halfRead("upcoming"),
     enabled: member,
     staleTime: 60_000,
-    queryFn: ({ signal }) => listReservations({ scope: "upcoming", limit: RESERVATIONS_PAGE }, signal),
   });
   // Each status is read at the moment the list landed; the next read moves it.
   const { data, dataUpdatedAt } = query;
@@ -94,6 +93,16 @@ export function useLiveTables(): ReadonlyMap<string, LiveTable> {
     }
     return byPlace;
   }, [data, dataUpdatedAt]);
+}
+
+/** The guest's live tables as a card's lines: a card's Reserve says its status (MESITA-4453). */
+export function useLiveTableLines() {
+  const live = useLiveTables();
+  const tables = useMemo(
+    () => new Map([...live].map(([placeId, t]) => [placeId, { label: t.label, when: whenLine(t.when, t.timezone) }])),
+    [live],
+  );
+  return { live, tables };
 }
 
 /** WHERE A RESERVE BUTTON GOES (Pato, MESITA-7157): with a live table at the

@@ -22,14 +22,14 @@
 // Framework-free on purpose: use-live-bill.ts wires it to React; the test
 // drives it with a fake client.
 
-import { RETRY_FIRST_MS, RETRY_MAX_MS, removalOf, removeNow, type ChannelStatus, type Clock } from "./live-channel";
+import { RETRY_FIRST_MS, RETRY_MAX_MS, realClock, removalOf, removeNow, type ChannelStatus, type Clock } from "./live-channel";
 
 /** The database's event on a bill topic (server: internal.realtime_bill_send). */
 export const BILL_EVENT = "change";
 /** The waiter page's preview of the digits being typed. */
 export const BILL_TYPING_EVENT = "typing";
 
-export type BillSide = "guest" | "waiter";
+type BillSide = "guest" | "waiter";
 
 /** The digits the waiter is typing, as the waiter's page broadcasts them. */
 export type BillTypingPreview = { billCents: number; tipCents: number; step: "bill" | "tip" };
@@ -100,11 +100,6 @@ export type BillChannelHandlers = {
   joined(joined: boolean): void;
 };
 
-const realClock: Clock = {
-  setTimeout: (fn, ms) => setTimeout(fn, ms),
-  clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
-};
-
 /** One bill topic, joined as the guest. Call start() once and stop() for good. */
 export class BillChannel {
   private channel: BillChannelLike | null = null;
@@ -134,10 +129,6 @@ export class BillChannel {
     this.channel = null;
     this.setSubscribed(false);
     if (channel) removeNow(this.client, channel);
-  }
-
-  get isSubscribed(): boolean {
-    return this.subscribed;
   }
 
   private open() {

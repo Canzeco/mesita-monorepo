@@ -17,7 +17,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { TicketList, TicketListWait } from "../components/ticket-list";
+import { SomeFailed, TicketList, TicketListWait } from "../components/ticket-list";
 import { type GiftLine, giftTickets, voucherTickets, type WalletLine } from "../wallet-lines";
 import { listTicketsPage, paymentTickets, type Ticket, visitsWithPayments } from "../hub";
 import { refundTickets, type Refund } from "../refund";
@@ -38,8 +38,7 @@ const TABS = [
   { id: "refunds", get label() { return i18n.t("tickets.label.refunds"); }, icon: "rotate-ccw", empty: "tickets.empty.refunds", line: "tickets.empty.refundsLine", action: null },
 ] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string; line: string; action: string | null }[];
 
-export type TicketsTab = (typeof TABS)[number]["id"];
-type Tab = TicketsTab;
+type Tab = (typeof TABS)[number]["id"];
 
 /** The tab a link names, else Vouchers. */
 export function ticketsTab(value: unknown): Tab {
@@ -164,10 +163,7 @@ export function TicketsScreen({
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           {failed.length > 0 ? (
-            <Pressable accessibilityRole="button" onPress={retry} style={styles.missing}>
-              <Text role="small" tone="muted">{t("tickets.someFailed")}</Text>
-              <Text role="label">{t("pay.checkoutRetry")}</Text>
-            </Pressable>
+            <SomeFailed onRetry={retry} />
           ) : null}
           {rows.length > 0 ? <TicketList rows={rows} groups={{ open: t("tickets.now"), over: t("tickets.earlier") }} onOpen={open} /> : null}
           {more ? (
@@ -192,6 +188,5 @@ const styles = StyleSheet.create({
   // It fills the page, and scrolls on a small phone or with large type.
   empty: { flexGrow: 1 },
   body: { paddingBottom: space.xl, gap: space.md },
-  missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
   more: { height: 44, alignItems: "center", justifyContent: "center", marginHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.fill },
 });

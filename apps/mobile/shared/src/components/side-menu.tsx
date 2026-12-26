@@ -1,11 +1,12 @@
 import { Image } from "expo-image";
-import { type ReactNode, useEffect, useState } from "react";
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { type ReactNode } from "react";
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
+import { useSlide } from "@/components/use-slide";
 import { businessColors as colors, radius, space, weight } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
@@ -42,7 +43,7 @@ export type MenuItem = {
   onPress: (() => void) | null;
 };
 
-export type MenuPlace = { name: string; role: string | null; photo: string | null; hasPlace: boolean; active: boolean; onPress: () => void };
+type MenuPlace = { name: string; role: string | null; photo: string | null; hasPlace: boolean; active: boolean; onPress: () => void };
 
 type Props = {
   open: boolean;
@@ -56,15 +57,7 @@ type Props = {
 export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Props) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const [slide] = useState(() => new Animated.Value(0));
-  // Mounted while open or sliding out.
-  const [shown, setShown] = useState(open);
-  if (open && !shown) setShown(true);
-  useEffect(() => {
-    Animated.timing(slide, { toValue: open ? 1 : 0, duration: SLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
-      if (finished && !open) setShown(false);
-    });
-  }, [open, slide]);
+  const { slide, shown } = useSlide(open, SLIDE_MS);
   const close = (go: (() => void) | null) => () => {
     if (!go) return;
     onClose();

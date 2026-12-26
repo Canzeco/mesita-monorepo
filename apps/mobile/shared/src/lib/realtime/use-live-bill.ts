@@ -25,7 +25,7 @@ import { BillChannel, billTopicOrNull, type BillClientLike, type BillTypingPrevi
 /** A presence gap shorter than this draws nothing (a rejoin, a blip). */
 const AWAY_AFTER_MS = 1000;
 
-export type LiveBill = { joined: boolean; typing: BillTypingPreview | null; waiterAway: boolean };
+type LiveBill = { joined: boolean; typing: BillTypingPreview | null; waiterAway: boolean };
 
 const NONE: LiveBill = { joined: false, typing: null, waiterAway: false };
 

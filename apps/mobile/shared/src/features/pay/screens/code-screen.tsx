@@ -36,7 +36,7 @@ import { PrepayLine } from "./prepay-line";
 import { awayCountdown, canCancel, clockSkew, codePhase, connectionLine, endedSentence, hidePayable, isEnded, isLive, maybePaidAtTable, quoteWith, ranOut, ticketClock } from "../visit";
 import i18n from "@/lib/i18n/config";
 
-// TEN MINUTES (MESITA-5236), the deleted web guest app's PayCodeScreen: every ticket step (open,
+// TEN MINUTES (MESITA-5236): every ticket step (open,
 // sent, declined, accepted) shows "9:41 left" from the server's deadline and
 // its clock, never the phone's alone; the header's Cancel ends the ticket for both
 // sides after a confirm. Back only navigates.
@@ -80,7 +80,7 @@ export function CodeScreen({
   const [kept, setKept] = useState<PayCode | null>(null);
   const [misses, setMisses] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState<"accept" | "decline" | "cancel" | "card" | "other_way" | null>(null);
+  const [busy, setBusy] = useState<"accept" | "decline" | "card" | "other_way" | null>(null);
   // HOW THIS BILL IS PAID (MESITA-6785): the pick, the last refusal and a
   // payment with no answer yet, for the bill on screen (pay-choice.ts).
   const [memory, remember] = useReducer(payMemory, "", emptyPay);
@@ -118,7 +118,7 @@ export function CodeScreen({
   const paying = useRef(false);
   // YOUR CREDITS UNDER THE QR (MESITA-5194): Pay Bill opens with no place.
   // Opened from a place, the same read names its credits over the QR
-  // (MESITA-6292, the deleted web guest app's PayCodeScreen `here`).
+  // (MESITA-6292).
   const places = useQuery({ queryKey: ["pay-places", null, null], queryFn: ({ signal }) => listPayPlaces(null, signal) });
   const here = placeId ? (places.data?.find((p) => p.place_id === placeId) ?? null) : null;
   const seen = useRef("");
@@ -492,7 +492,7 @@ export function CodeScreen({
     await mint();
   };
 
-  const answer = async (action: "accept" | "decline" | "not_mine" | "cancel") => {
+  const answer = async (action: "accept" | "decline" | "not_mine") => {
     if (!bill || busy) return;
     setBusy(action === "not_mine" ? "decline" : action);
     setNote(null);
@@ -595,7 +595,7 @@ export function CodeScreen({
       ];
     }
     if (phase === "sent" && quote && choice && !stale && !unanswered) {
-      const closed = now < armedAt || busy === "decline" || busy === "cancel";
+      const closed = now < armedAt || busy === "decline";
       if (atTable) {
         return [
           { label: t("pay.bill.iPaid"), busy: busy === "accept", disabled: closed, onPress: () => void answer("accept") },

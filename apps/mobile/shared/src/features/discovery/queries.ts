@@ -24,11 +24,10 @@ import { dropAll, entryFor, isStale, noteShown } from "./reload";
 import { factsOf, pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
 
 const discoveryKeys = {
-  all: ["discovery"] as const,
   /** One list per question: lens and family (MESITA-5176). */
   catalog: (point: Point | null, question: Question) =>
     ["discovery", "catalog", point?.lat ?? null, point?.lng ?? null, questionKey(question)] as const,
-  map: (point: Point | null, chip: ChipKey, n = 0) =>
+  map: (point: Point | null, chip: ChipKey, n: number) =>
     ["discovery", "map", point?.lat ?? null, point?.lng ?? null, chip, n] as const,
   saved: (guestId: string | null) => ["discovery", "saved", guestId] as const,
 };
@@ -40,7 +39,7 @@ const FIRST: PageParam = { page: 0, rank: null };
 /** The pull spinner shows at least this long, so a fast answer still reads. */
 const PULL_MIN_MS = 400;
 
-/** `on` is false on Saved and Social, which ask no rank. */
+/** `on` is false on Social, which asks no rank. */
 export function useCatalog(location: ActiveLocation | null, question: Question, on: boolean) {
   const chip = questionKey(question);
   const client = useQueryClient();
@@ -190,6 +189,32 @@ export function withSaved(saved: SavedPlaces | undefined, place: CatalogPlace, o
   return on ? { ids: [place.id, ...ids], places: [place, ...places], truncated } : { ids, places, truncated };
 }
 
+/** What a tap on a place's like writes: the saved row, or a bare place
+ *  carrying the id when the list does not hold it; `on` is the new state. */
+export function savedToggleOf(
+  saved: { ids: string[]; places: CatalogPlace[] } | undefined,
+  placeId: string,
+): { place: CatalogPlace; on: boolean } {
+  const stub: CatalogPlace = {
+    id: placeId, slug: null, name: "", category: null, photo: null, priceLevel: null,
+    hours: null, timezone: null, distanceKm: null, isPremier: false, isAd: false, lat: null, lng: null,
+  };
+  return {
+    place: saved?.places.find((row) => row.id === placeId) ?? stub,
+    on: !(saved?.ids.includes(placeId) ?? false),
+  };
+}
+
+/** One place's like, for the place page. */
+export function useSavedPlace(placeId: string): { saved: boolean; toggle: () => void } {
+  const saved = useSaved();
+  const { mutate } = useToggleSaved();
+  return {
+    saved: saved.data?.ids.includes(placeId) ?? false,
+    toggle: () => mutate(savedToggleOf(saved.data, placeId)),
+  };
+}
+
 export function useRecordShare() {
   return useMutation({ mutationFn: recordShare });
 }
@@ -213,8 +238,8 @@ export function usePlaceSearch(input: string, sessionToken: string, member: bool
   // is never searched again, as on the web.
   const [rested, setRested] = useState({ term, token: sessionToken });
   const rest = useEffectEvent(() => setRested({ term, token: sessionToken }));
-  // A pick, a clear or a term under 2 ends the search at once (the web's
-  // setPredictions([])): adjusted during render, React's documented pattern.
+  // A pick, a clear or a term under 2 ends the search at once:
+  // adjusted during render, React's documented pattern.
   if (term.length < 2 && rested.term !== "") setRested({ term: "", token: sessionToken });
   useEffect(() => {
     const id = setTimeout(rest, idleMs);

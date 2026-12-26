@@ -84,7 +84,7 @@ async function leaveCardPurchaseUndecided() {
 beforeEach(() => {
   jest.clearAllMocks();
   card.mockResolvedValue({ id: "pm_1", brand: "visa", last4: "4242" });
-  buy.mockResolvedValue({ purchaseId: "p1", card: { status: "requires_action", payment_intent_id: "pi", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: false, chargedCard: null });
+  buy.mockResolvedValue({ purchaseId: "p1", card: { status: "requires_action", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: false, chargedCard: null });
   status.mockImplementation(() => new Promise((resolve) => (answerStatus = resolve)));
   check.mockResolvedValue(UNFINISHED);
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
@@ -107,7 +107,7 @@ test("Finish payment sends the held request id and the card it started with, not
   const again = await open();
   expect(again.getByText("Not charged yet")).toBeTruthy();
   expect(again.queryByText(/^Pay MX/)).toBeNull();
-  replay.mockResolvedValue({ purchaseId: "p1", card: { status: "succeeded", payment_intent_id: "pi" }, earlier: false, chargedCard: null });
+  replay.mockResolvedValue({ purchaseId: "p1", card: { status: "succeeded" }, earlier: false, chargedCard: null });
   await fireEvent.press(again.getByText("Finish payment"));
   await settle();
 
@@ -136,7 +136,7 @@ test("a purchase started with Apple Pay or Google Pay draws Check again, never F
   const os = jest.replaceProperty(Platform, "OS", "android");
   (walletReady as jest.Mock).mockResolvedValue(true);
   try {
-    express.mockResolvedValue({ purchaseId: "w1", earlier: false, step: { status: "processing", payment_intent_id: "pi" } });
+    express.mockResolvedValue({ purchaseId: "w1", earlier: false, step: { status: "processing" } });
     const view = await open();
     await fireEvent.press(view.getByText("Wallet"));
     await settle();
@@ -164,7 +164,7 @@ test("a purchase started with Apple Pay or Google Pay draws Check again, never F
 });
 
 test("a twin purchase the server resumed draws Check again, never Finish payment: this tap's request id has no row", async () => {
-  buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", payment_intent_id: "pi", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: true, resumed: true, chargedCard: null });
+  buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: true, resumed: true, chargedCard: null });
   await leaveCardPurchaseUndecided();
   expect(midBuy("g1")).toBe(true);
 
@@ -184,7 +184,7 @@ test("a twin purchase the server resumed draws Check again, never Finish payment
 // MESITA-7791 (money): the twin had no PaymentIntent yet, so this tap charged
 // it and the answer has no `earlier`. Its row still keeps another request id.
 test("a twin resumed before it had its PaymentIntent (`resumed`, no `earlier`) draws Check again and the not-charged words, never Finish payment", async () => {
-  buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", payment_intent_id: "pi", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: false, resumed: true, chargedCard: null });
+  buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: false, resumed: true, chargedCard: null });
   await leaveCardPurchaseUndecided();
   expect(midBuy("g1")).toBe(true);
   // The ticket reads the same: held with no card.

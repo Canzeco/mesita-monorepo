@@ -13,8 +13,8 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { getPlaceDetail } from "../api";
 import { openBusinessClaim } from "../business-url";
+import { placeDetailKey, placeDetailQuery } from "../queries";
 import { partnerRefusalOf, usePartnerCode, type PartnerCode } from "../partner-code";
 import {
   currentPlan,
@@ -38,8 +38,8 @@ import {
 } from "../premier";
 import { PartnerCodeField } from "../components/partner-code-field";
 
-// THE UPGRADE PAGE (MESITA-6289, the deleted web guest app's BoostPane, BoostSheet and
-// use-place-boost; docs/premier/upgrade-page.md). A year of Premier (Max is
+// THE UPGRADE PAGE (MESITA-6289;
+// docs/premier/upgrade-page.md). A year of Premier (Max is
 // retired) for the place, one Stripe Checkout payment, nothing renews. Every amount,
 // date and refusal is the server's. On a press the plans are read again and
 // Checkout opens only when the pack still has the amount on its button.
@@ -66,7 +66,7 @@ export function UpgradeScreen({
   const t = useT();
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const place = useQuery({ queryKey: ["place-detail", placeId], queryFn: ({ signal }) => getPlaceDetail(placeId, signal) });
+  const place = useQuery(placeDetailQuery(placeId));
   const boost = useQuery({ queryKey: boostKey(placeId), queryFn: ({ signal }) => getBoost(placeId, null, signal) });
   const [session, setSession] = useState<string | null>(refill);
   const [shownRefill, setShownRefill] = useState(refill);
@@ -110,7 +110,7 @@ export function UpgradeScreen({
             return;
           }
           queryClient.setQueryData(boostKey(placeId), data);
-          void queryClient.invalidateQueries({ queryKey: ["place-detail", placeId] });
+          void queryClient.invalidateQueries({ queryKey: placeDetailKey(placeId) });
           setSession(null);
           settledRef.current();
           if (outcome.kind === "granted" || outcome.kind === "said") toast(outcome.line);
@@ -273,7 +273,7 @@ function statusLines(boost: PlaceBoost, t: T, locale: string): string[] {
   return lines;
 }
 
-/** A plan's face: a grey rocket for Free, the Premier gold for Pro and Max. */
+/** A plan's face: a grey rocket for Free, the Premier gold for a plan. */
 function Face({ rank }: { rank: number }) {
   return (
     <View style={[styles.face, rank > 0 && styles.facePremier]}>

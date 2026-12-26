@@ -2,15 +2,15 @@ import type { Reservation } from "./api";
 import { isOver, reservationStatus } from "./status";
 import { momentLine, whenLine } from "./when";
 
-// THE NOTE UNDER A BOOKING, AND WHAT THE GUEST MAY STILL DO (the deleted
-// web guest app's lib/reservations-adapter.ts toReservationItem): the one sentence the status
+// THE NOTE UNDER A BOOKING, AND WHAT THE GUEST MAY STILL DO:
+// the one sentence the status
 // does not say (when Mesita calls next, a table being moved, the place's
 // terms, who cancelled, why it ended), and whether Reschedule and Cancel are
 // offered. Both are read from the reservation the server sent; this decides
 // no status (status.ts reads the catalog).
 
 /** A `bookings.note.*` catalog key and its values: the screen reads it with t(). */
-export type ReservationNote = { key: string; values?: Record<string, string> };
+type ReservationNote = { key: string; values?: Record<string, string> };
 
 const note = (key: string, values?: Record<string, string>): ReservationNote => ({
   key: `bookings.note.${key}`,
@@ -43,7 +43,7 @@ export function changeWaits(r: Reservation, nowMs: number): boolean {
 
 /** The one sentence under the status, or null. */
 export function reservationNote(r: Reservation, nowMs: number): ReservationNote | null {
-  if (offerWaits(r) && r.alternatives.length > 0) return note("offered");
+  if (offerWaits(r)) return note("offered");
   const tz = r.timezone;
   switch (reservationStatus(r, nowMs).key) {
     case "pending": {
@@ -82,7 +82,7 @@ export function reservationNote(r: Reservation, nowMs: number): ReservationNote 
   }
 }
 
-export type ReservationEvent = { key: string; values?: Record<string, string | number>; when?: string | null; /** Still to come, with no time to name: the key of what it says. */ waiting?: string; state?: "done" | "next" | "bad" };
+type ReservationEvent = { key: string; values?: Record<string, string | number>; when?: string | null; /** Still to come, with no time to name: the key of what it says. */ waiting?: string; state?: "done" | "next" | "bad" };
 
 /** WHAT HAPPENED, oldest first, from what the server sent: when it was asked,
  *  confirmed and cancelled, and the next call. A past call has no time here,
@@ -137,3 +137,6 @@ export function awaitingPlace(r: Reservation, nowMs: number): boolean {
   const key = reservationStatus(r, nowMs).key;
   return key === "pending" || key === "calling";
 }
+
+/** A booking's reference as it is shown: "1234 5678". */
+export const referenceLabel = (code: string): string => code.replace(/^(\d{4})(\d{4})$/, "$1 $2");

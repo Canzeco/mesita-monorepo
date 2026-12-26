@@ -22,7 +22,7 @@ import { cardDots } from "../method";
 import { useBids, useNow, useSavedCards } from "../use-bids";
 import { bidPlaceLabel } from "./bid-pieces";
 
-export type BidTicketDoors = {
+type BidTicketDoors = {
   onBack: () => void;
   onReserve: (placeId: string) => void;
   onPayBill: (placeId: string) => void;

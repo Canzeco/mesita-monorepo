@@ -26,13 +26,13 @@ import { savePhone } from "@/features/identity";
 import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
-// ME › PHONE, ITS OWN PAGE (MESITA-5349), the deleted web guest app's PhonePage + PhoneCard +
-// PhoneVerify (MESITA-5295/5307/5346). MESITA-6959: a centred hero (the
+// ME › PHONE, ITS OWN PAGE (MESITA-5349,
+// MESITA-5295/5307/5346). MESITA-6959: a centred hero (the
 // phone in a grey circle, the number or "No phone yet", the optional line),
 // then Add phone, or one card of rows: Verify (until verified), Change,
 // Remove. Optional, and never shown to other guests.
 
-/** A catalog key (MESITA-5833), the web's. */
+/** A catalog key (MESITA-5833). */
 const LINE = "me.phone.line";
 const OTP_LENGTH = 6;
 
@@ -163,8 +163,8 @@ function PhoneCard({ profile }: { profile: Profile }) {
                 style={styles.input}
               />
             </View>
-            <Button label={t("settings.label.save")} pill busy={busy} disabled={!typed.trim()} onPress={() => void saveNew()} />
-            <Button label={t("app.label.cancel")} kind="grey" pill disabled={busy} onPress={close} />
+            <Button label={t("settings.label.save")} busy={busy} disabled={!typed.trim()} onPress={() => void saveNew()} />
+            <Button label={t("app.label.cancel")} kind="grey" disabled={busy} onPress={close} />
           </View>
         </SettingsGroup>
       ) : null}
@@ -180,7 +180,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
   );
 }
 
-/** The web's pill: green Verified, amber Not verified. */
+/** The pill: green Verified, amber Not verified. */
 function PhonePill({ verified }: { verified: boolean }) {
   const t = useT();
   return <StatusBox status={verified ? { label: t("settings.label.verified"), tone: "green" } : { label: t("settings.label.notVerified"), tone: "amber" }} />;
@@ -266,11 +266,10 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
       ) : null}
       {error ? <Text role="small" tone="danger">{error}</Text> : null}
       {confirmed ? (
-        <Button label={t("app.label.tryAgain")} pill busy={loading} onPress={() => void reread()} />
+        <Button label={t("app.label.tryAgain")} busy={loading} onPress={() => void reread()} />
       ) : (
         <Button
           label={sent ? t("settings.label.verify") : t("settings.label.textMeTheCode")}
-          pill
           busy={loading}
           disabled={sent && code.length !== OTP_LENGTH}
           onPress={() => void (sent ? verify() : send())}

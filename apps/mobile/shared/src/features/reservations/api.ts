@@ -7,8 +7,7 @@ import type { GuestPlanView } from "./reserve-plan";
 const text = z.string().nullish().catch(null);
 const number = z.coerce.number().nullish().catch(null);
 
-/** A place's offered time, pending the guest's pick (the web's
- *  PlaceAlternative / normalizeClientAlternatives). */
+/** A place's offered time, pending the guest's pick. */
 export type ReservationAlternative = { time: string; date?: string; note?: string };
 
 export type Reservation = {
@@ -34,25 +33,23 @@ export type Reservation = {
   /** MESITA-5282: what the one status reads (status.ts). */
   attemptsState: string | null;
   /** When a parked call rings next, and how many calls ran: the note under
-   *  a pending table says it (notes.ts, the web's reservations-adapter). */
+   *  a pending table says it (notes.ts). */
   nextAttemptAt: string | null;
   callAttempts: number;
   /** The terms the place set on a confirmed table (MESITA-4076). */
   confirmedTerms: string | null;
   /** The name the table is under (MESITA-3607). */
   guestName: string;
-  offers: number;
   changeState: string | null;
   changeExpiresAt: string | null;
   cancelledBy: string | null;
   /** Why it ended with no table (MESITA-7176); null when the server did not say. */
   endReason: string | null;
   modificationOf: string | null;
-  /** MESITA-5385: the place's offered times, to pick one in-app (the web's
-   *  ReservationDetailBody showOffers). */
+  /** MESITA-5385: the place's offered times, to pick one in-app. */
   alternatives: ReservationAlternative[];
-  /** MESITA-5385: the change the place asked for, raw (the web's
-   *  pendingChangeOf) — undated/unsized fields stay null when that part
+  /** MESITA-5385: the change the place asked for, raw —
+   *  undated/unsized fields stay null when that part
    *  of the booking isn't moving. */
   changeReservedAt: string | null;
   changePartySize: number | null;
@@ -65,7 +62,7 @@ export type Reservation = {
   cancelledAt: string | null;
 };
 
-/** A raw alternative, string or object (the deleted web guest app's normalizeClientAlternatives):
+/** A raw alternative, string or object:
  *  a bare string like "7:30 PM or later" still yields a pickable time. */
 function normalizeAlternatives(raw: unknown): ReservationAlternative[] {
   if (!Array.isArray(raw)) return [];
@@ -147,7 +144,6 @@ const rowSchema = z
       callAttempts: row.call_attempts ?? 0,
       confirmedTerms: row.confirmed_terms ?? null,
       guestName: [row.guest_first_name, row.guest_last_name].map((part) => (part ?? "").trim()).filter(Boolean).join(" "),
-      offers: row.alternatives?.length ?? 0,
       changeState: row.change_state ?? null,
       changeExpiresAt: row.change_expires_at ?? null,
       cancelledBy: row.cancelled_by ?? null,
@@ -165,12 +161,12 @@ const rowSchema = z
   );
 
 /** Which of the guest's bookings to read: "upcoming" is pending or
- *  confirmed, "past" the finished ones, "all" both (the deleted web guest app's apiListReservations). */
+ *  confirmed, "past" the finished ones, "all" both. */
 export type ReservationScope = "upcoming" | "past" | "all";
 
-export type ListArgs = { scope?: ReservationScope; limit?: number; id?: string };
+type ListArgs = { scope?: ReservationScope; limit?: number; id?: string };
 
-export function listReservations(args: ListArgs = {}, signal?: AbortSignal): Promise<Reservation[]> {
+export function listReservations(args: ListArgs, signal?: AbortSignal): Promise<Reservation[]> {
   const body = {
     scope: args.scope ?? "all",
     ...(typeof args.limit === "number" ? { limit: args.limit } : {}),
@@ -181,7 +177,7 @@ export function listReservations(args: ListArgs = {}, signal?: AbortSignal): Pro
   }).then((answer) => answer.reservations);
 }
 
-/** One reservation by id (the deleted web guest app's useReservationById): the id filter
+/** One reservation by id: the id filter
  *  first, then, from a function that has not learned it yet (it answers with
  *  the oldest row), the wide read, so the page never reads missing. Null when
  *  it is not on the guest's account. */
@@ -195,7 +191,7 @@ export async function getReservation(id: string, signal?: AbortSignal): Promise<
 
 export type ReserveWindow = 0 | 30 | 60;
 
-export type ReserveInput = {
+type ReserveInput = {
   placeId: string;
   reservedAt: string;
   partySize: number;
@@ -228,9 +224,9 @@ export async function createReservation(input: ReserveInput): Promise<string> {
   return answer.reservation.id;
 }
 
-/** What a reschedule moves: only what the guest changed (the web's
- *  rescheduleChanges; the note since MESITA-6292). */
-export type RescheduleChanges = { reservedAt?: string; partySize?: number; notes?: string; windowMinutes?: ReserveWindow };
+/** What a reschedule moves: only what the guest changed (the
+ *  note since MESITA-6292). */
+type RescheduleChanges = { reservedAt?: string; partySize?: number; notes?: string; windowMinutes?: ReserveWindow };
 
 /** The fields that differ from the booked table, or null when nothing does
  *  (the button waits, nothing is sent). A note counts once trimmed. How
@@ -271,7 +267,7 @@ export async function cancelReservation(id: string): Promise<void> {
 }
 
 /** Accept confirmation, a place-offered time, or the in-app "confirm in
- *  app" ack — no a2 call needed (MESITA-787, the deleted web guest app's apiConfirmReservation).
+ *  app" ack — no a2 call needed (MESITA-787).
  *  newDate/newTime pick one of `alternatives`; omitted, this is the ack. */
 export async function confirmReservation(id: string, args: { newDate?: string; newTime?: string } = {}): Promise<void> {
   try {
@@ -298,8 +294,8 @@ export async function confirmReservation(id: string, args: { newDate?: string; n
  *  ALREADY_CONFIRMED_CODE; change them together). */
 const ALREADY_CONFIRMED_CODE = "already_confirmed";
 
-/** Accept or decline the change the place asked for (MESITA-4073, the
- *  web's apiAnswerReservationChange). A decline keeps the original table
+/** Accept or decline the change the place asked for (MESITA-4073).
+ *  A decline keeps the original table
  *  and Mesita tells the place. */
 export async function answerReservationChange(id: string, accept: boolean): Promise<void> {
   await callEdge(
@@ -338,7 +334,7 @@ const planSchema = z.object({
 /** The plan read (MESITA-4393/5383, consumer-plan-get), `light` so it skips
  *  Stripe unless a sync is already due. `sessionId` is Checkout's return
  *  (`?plan=cs_…`, MESITA-6289): the answer then carries `confirmed`. */
-export function getPlan(opts: { light?: boolean; sessionId?: string | null; signal?: AbortSignal } = {}): Promise<GuestPlanView> {
+export function getPlan(opts: { light?: boolean; sessionId?: string | null; signal?: AbortSignal }): Promise<GuestPlanView> {
   const body: Record<string, unknown> = {};
   if (opts.light) body.light = true;
   if (opts.sessionId) body.session_id = opts.sessionId;

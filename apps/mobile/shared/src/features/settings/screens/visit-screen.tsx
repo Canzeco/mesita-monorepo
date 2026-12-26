@@ -22,8 +22,8 @@ import { getVisit, partState, timeLeft, VISIT_READ_MS, visitEvents, visitPhase, 
 /** Past this long in Confirming the guest may leave (the web's MESITA-4524). */
 const CONFIRM_SLOW_MS = 20_000;
 
-/** One visit, the bill read by its id (the web's /wallet/bill/<id>,
- *  GuestTabView): a visit with no bill yet opens Pay Bill's QR screen;
+/** One visit, the bill read by its id:
+ *  a visit with no bill yet opens Pay Bill's QR screen;
  *  an open bill says what is left to pay and opens there; while the waiter's Confirm runs it reads every 2 s and says
  *  "Confirming…"; a paid one is its receipt, "Confirmed by staff"; one that
  *  ended unpaid offers a new ticket. */

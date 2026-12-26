@@ -18,7 +18,7 @@ const KEY = "mesita.notifications-seen-at";
 /** Whose news a notice is: Me's Reservations and Tickets cells wear their own
  *  count (MESITA-7256), which opening that page clears; opening Notifications
  *  clears every one. */
-export type NewsArea = "reservations" | "tickets";
+type NewsArea = "reservations" | "tickets";
 const AREA: Record<string, NewsArea> = {
   reservation: "reservations",
   booking: "reservations",
@@ -67,7 +67,7 @@ function isUnseen(at: string, seenAt: string | null): boolean {
 // as before. With the flag off, signed out or the socket away nothing is
 // heard and the read stays what it was.
 
-const noticesKey = ["notices"] as const;
+export const noticesKey = ["notices"] as const;
 /** Events this close together are one re-read (a booking and its notice). */
 const FOLD_MS = 300;
 /** The fold running per query client (MESITA-5936): every reader of one
@@ -76,14 +76,14 @@ const FOLD_MS = 300;
 const folds = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
 
 /** Re-read the notices once for a burst of events on this client. */
-function foldNoticeRead(client: QueryClient, foldMs: number = FOLD_MS): void {
+function foldNoticeRead(client: QueryClient): void {
   if (folds.has(client)) return;
   folds.set(
     client,
     setTimeout(() => {
       folds.delete(client);
       void client.invalidateQueries({ queryKey: noticesKey });
-    }, foldMs),
+    }, FOLD_MS),
   );
 }
 
@@ -119,7 +119,7 @@ export function useMarkSeen(rows: readonly Notice[] | undefined, area?: NewsArea
   const newest = rows?.reduce<string | null>((max, row) => (max === null || row.when > max ? row.when : max), null) ?? null;
   useEffect(() => {
     if (!newest || !guestId) return;
-    // Never move the mark backwards (the deleted web guest app's notifications-seen.ts).
+    // Never move the mark backwards.
     const seen = client.getQueryData<string | null>(seenKey(guestId, area));
     if (seen && !isUnseen(newest, seen)) return;
     void plain.set(keyOf(guestId, area), newest).then(() => client.setQueryData(seenKey(guestId, area), newest));

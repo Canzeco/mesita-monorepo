@@ -10,26 +10,23 @@ import { radius, space } from "@/theme";
  *  22pt-corner white card on the grey page, no border; a 40pt `tint-soft`
  *  icon chip (12pt corner, 20pt icon), a 17pt semibold title, a 13pt muted
  *  subtitle, a right slot (one small button or one switch), then the body.
- *  20pt padding, 16pt between head and body. On a white page, pass
- *  `onWhite` for the hairline. */
+ *  20pt padding, 16pt between head and body. */
 export function SectionCard({
   icon,
   title,
   subtitle,
   right,
-  onWhite = false,
   children,
 }: {
   icon?: IconName;
   title: string;
   subtitle?: string;
   right?: ReactNode;
-  onWhite?: boolean;
   children?: ReactNode;
 }) {
   const palette = usePalette();
   return (
-    <View style={[styles.card, { backgroundColor: palette.paper }, onWhite && { borderWidth: 1, borderColor: palette.hairline }]}>
+    <View style={[styles.card, { backgroundColor: palette.paper }]}>
       <View style={styles.head}>
         {icon ? (
           <View style={[styles.chip, { backgroundColor: palette.cardChip }]}>

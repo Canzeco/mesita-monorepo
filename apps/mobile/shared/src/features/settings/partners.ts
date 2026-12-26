@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { callEdge, EdgeError } from "@/lib/edge";
+import { callEdge, EdgeError, refusalCode } from "@/lib/edge";
 
 // ME › REFERRALS (Genesis I4, MESITA-5790; the whole program in the app since
 // MESITA-6280, native since MESITA-6289): the guest's standing and their
@@ -110,10 +110,8 @@ function isNotPartner(err: unknown): boolean {
   return err instanceof EdgeError && err.status === 403 && err.code === "not_partner";
 }
 
-const refusalCode = (err: unknown): string | null => (err instanceof EdgeError ? err.code : null);
-
 /** What a Generate tap came to. */
-export type GenerateEnd =
+type GenerateEnd =
   | { kind: "made"; code: PartnerCode }
   /** The guest left the program. */
   | { kind: "left" }
@@ -283,7 +281,7 @@ export function listPartnerPayouts(signal?: AbortSignal): Promise<PartnerList<Pa
 }
 
 /** One line of the money summary: a catalog key and its amount. */
-export type MoneyLine = { key: string; cents: number; currency: string };
+type MoneyLine = { key: string; cents: number; currency: string };
 
 /** A currency's summary lines, in reading order, the empty ones left out.
  *  While bank payouts are closed, what could be paid reads as kept. Pure:

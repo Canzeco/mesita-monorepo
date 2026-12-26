@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 
 import { Button } from "@/components/button";
+import { FACE_COLOR } from "@/components/face-color";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { type ActivityCursor, FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
@@ -18,7 +19,7 @@ import { colors, disabledOpacity, pressedSoft, radius, space, weight } from "@/t
 import { listPlaceActivity, type PlaceActivity, type PlaceActivityPage } from "../api";
 import { EmptyScreen } from "./menu-panel";
 
-/** The web's home.social.blocked lines, title then description, as one
+/** The home.social.blocked lines, title then description, as one
  *  sentence pair (MESITA-5833). */
 const BLOCKED = {
   private: "home.social.blocked.private",
@@ -31,7 +32,7 @@ const DID = { saved: "place.label.likedThisPlace", viewed: "place.label.viewedTh
 
 /** Who viewed and liked this place. The links live on Contact.
  *
- *  NEW POSTS COUNT LIVE (MESITA-6363, the deleted web guest app's PlaceSocialList, MESITA-5798):
+ *  NEW POSTS COUNT LIVE (MESITA-6363, MESITA-5798):
  *  while the tab is on screen, each like of this place on the shared feed:all
  *  channel raises "N new posts" as the card's first row; a tap reads the list
  *  again from the newest page, so they land on top. The list never moves by
@@ -109,7 +110,7 @@ export function Social({ placeId }: { placeId: string }) {
       empty
     );
   }
-  // The deleted web guest app's PlaceSocialList: the face, the name bold, "liked this place",
+  // Each row: the face, the name bold, "liked this place",
   // a clock and how long ago under it; a hairline between rows.
   return (
     <View style={styles.card}>
@@ -150,15 +151,13 @@ export function Social({ placeId }: { placeId: string }) {
   );
 }
 
-const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
-
 /** The 44pt face (the web's Face): the photo, else the age on the sex's
  *  colour, else a grey disc. */
 function Face({ item }: { item: PlaceActivity }) {
   if (item.avatarUrl) return <Image source={item.avatarUrl} style={styles.face} contentFit="cover" />;
   if (item.age != null) {
     return (
-      <View style={[styles.face, { backgroundColor: SEX[item.sex ?? "other"] }]}>
+      <View style={[styles.face, { backgroundColor: FACE_COLOR[item.sex ?? "other"] }]}>
         <Text role="strong" tone="onInk">{item.age}</Text>
       </View>
     );
@@ -179,8 +178,6 @@ function ActivitySkeleton() {
   );
 }
 
-export type { PlaceActivity };
-
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
   center: { textAlign: "center", padding: space.xl },
@@ -197,7 +194,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0 },
   name: { fontWeight: weight.semibold },
   when: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 2 },
-  // "N new posts": the card's first row, 36pt on the grey fill (the web's h-9 bg-muted).
+  // "N new posts": the card's first row, 36pt on the grey fill.
   newPosts: { height: 36, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   stack: { gap: space.lg },
   more: { height: 44, alignItems: "center", justifyContent: "center" },

@@ -5,9 +5,9 @@ import { colors, radius, space } from "@/theme";
 
 import { listPadding } from "./list-gap";
 
-// Home's loading silhouettes (screens/home-screen.tsx).
+// Home's loading silhouettes (screens/home-view.tsx).
 
-/** The web's strip silhouette: seven 56-wide columns, a 44 circle over a 10 × 32 bar. */
+/** The strip's silhouette: seven 56-wide columns, a 44 circle over a 10 × 32 bar. */
 export function StripSkeleton() {
   return (
     <View style={styles.strip} testID="strip-skeleton">
@@ -21,7 +21,7 @@ export function StripSkeleton() {
   );
 }
 
-/** The web's RowFallback: four rows, block for block, so nothing moves when the places land. */
+/** Four rows, block for block, so nothing moves when the places land. */
 export function RowsSkeleton() {
   return (
     <View style={styles.list} testID="home-skeleton">
@@ -52,7 +52,7 @@ export function RowsSkeleton() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  // The card list's own 16 edge and gap (MESITA-7638), so nothing moves when the places land.
+  // The card list's own 8 edge and gap (MESITA-7638), so nothing moves when the places land.
   list: listPadding,
   strip: {
     flexDirection: "row",

@@ -1,7 +1,7 @@
 import type { CatalogRank } from "./api";
 import { PAGE, roundAt, type CatalogPlace } from "./model";
 
-// Where Home's banner closes a batch (screens/home-screen.tsx).
+// Where Home's banner closes a batch (screens/home-view.tsx).
 
 /** Each ranked id's batch round, once per rank (MESITA-5429). */
 export function roundsOf(rank: CatalogRank | null): Map<string, number> {
@@ -30,11 +30,11 @@ export function promosOf(
   return promos;
 }
 
-/** Whether row `i` closes a batch round (MESITA-5429, the web's
- *  closesBatch): the next row sits in a later round, or it is the last row
+/** Whether row `i` closes a batch round (MESITA-5429):
+ *  the next row sits in a later round, or it is the last row
  *  loaded. An older EF with no rounds: every PAGE rows, and the last row
  *  once nothing is left. */
-export function closesBatch(
+function closesBatch(
   rank: CatalogRank,
   rounds: ReadonlyMap<string, number>,
   places: readonly CatalogPlace[],

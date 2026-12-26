@@ -74,7 +74,7 @@ const CODE_STATUS: Record<PartnerCode["status"], { key: string; tone: StatusTone
  *  letters, unique, no spaces, only letters"): the field keeps letters only,
  *  in capitals, and says whether the code is free while they type; Create
  *  makes it. An ended code says so above the field. */
-export function CodeCard({ code, onChanged, onOff, step }: { code: PartnerCode | null; onChanged: () => void; onOff: () => void; step?: number }) {
+export function CodeCard({ code, onChanged, onOff }: { code: PartnerCode | null; onChanged: () => void; onOff: () => void }) {
   const t = useT();
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
@@ -143,7 +143,6 @@ export function CodeCard({ code, onChanged, onOff, step }: { code: PartnerCode |
   return (
     <Panel
       title={t("mePartners.yourCode")}
-      step={step}
       action={<StatusBox status={{ label: t(status.key), tone: status.tone }} />}
       testID="partners-your-code"
     >

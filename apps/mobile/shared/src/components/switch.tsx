@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Animated, Pressable, StyleSheet } from "react-native";
+import { Animated, Pressable, StyleSheet } from "react-native";
 
 import { usePalette } from "@/components/palette";
+import { useReduceMotion } from "@/components/use-reduce-motion";
 import { colors, disabledOpacity, motion, shadow } from "@/theme";
 
 /** The system's Switch (assets/design-system/build.py, MESITA-7510): a 51×31
@@ -13,16 +14,7 @@ import { colors, disabledOpacity, motion, shadow } from "@/theme";
 export function Switch({ on, pending = false, onPress, label, onColor, offColor }: { on: boolean; pending?: boolean; onPress: () => void; label: string; onColor?: string; offColor?: string }) {
   const palette = usePalette();
   const [x] = useState(() => new Animated.Value(on ? 1 : 0));
-  const [still, setStill] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((v) => live && setStill(v));
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setStill);
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
+  const still = useReduceMotion();
   useEffect(() => {
     if (still) x.setValue(on ? 1 : 0);
     else Animated.timing(x, { toValue: on ? 1 : 0, duration: motion.fast, useNativeDriver: true }).start();

@@ -55,9 +55,9 @@ export function payCheckFrom(answer: unknown): PayCheck {
 }
 
 /** What the screen may offer next. `check_again` only reads. */
-export type PayNext = "finish" | "buy_again" | "check_again" | "none";
+type PayNext = "finish" | "buy_again" | "check_again" | "none";
 
-export type PayTruthView = {
+type PayTruthView = {
   /** Catalog keys (pay.truth.*), English and Spanish. */
   title: string;
   line: string;

@@ -17,15 +17,10 @@ const orNull = <T,>(v: T | null | undefined): T | null => v ?? null;
 /** The web's isGoogleOnlyPlace. */
 const googleOnly = (p: { googleOnly?: boolean; from_google?: boolean }) => p.googleOnly === true || p.from_google === true;
 
-const percent = z.coerce.number().nullish().catch(null);
-
 /** A list row's offers (_shared/business/payments.ts ListRowOffers). */
 const offersSchema = z
   .object({
     sell: z.array(z.string()).catch([]),
-    cashback_pct: percent,
-    cashback_flat: z.boolean().optional().catch(undefined),
-    returning_pct: percent,
     voucher_pct: z.record(z.string(), z.number()).nullish().catch(null),
     // MESITA-5158: Admin › Offers' preview order (previewVoucherOf reads it).
     preview_order: z.array(z.string()).nullish().catch(null),
@@ -39,12 +34,12 @@ const offersSchema = z
 /** The server's score parts, for the temporary score label (MESITA-4449). */
 const areaSchema = z
   .object({
-    final: percent,
-    google: percent,
-    foursquare: z.object({ boost: percent }).nullish().catch(null),
-    signals: z.object({ proximity: percent }).catch({ proximity: null }),
-    premierBoost: percent,
-    selectedFactor: percent,
+    final: number,
+    google: number,
+    foursquare: z.object({ boost: number }).nullish().catch(null),
+    signals: z.object({ proximity: number }).catch({ proximity: null }),
+    premierBoost: number,
+    selectedFactor: number,
     timing: z.number().optional().catch(undefined),
   })
   .nullish()
@@ -75,11 +70,6 @@ export const placeSchema = z
     category_label: text,
     photos: z.array(z.string()).catch([]),
     price_level: number,
-    price_range: text,
-    google_stars_overall: number,
-    google_review_count: number,
-    google_rating: number,
-    google_count: number,
     instagram_followers_count: number,
     facebook_followers: number,
     hours: z.unknown().optional(),
@@ -87,7 +77,6 @@ export const placeSchema = z
     opens_at: text,
     closes_at: text,
     timezone: text,
-    zone: text,
     distance_km: number,
     boost_tier: number,
     ad: z.boolean().optional().catch(false),
@@ -112,8 +101,6 @@ export const placeSchema = z
         faces: z.array(
           z.object({
             avatarUrl: z.string().nullable().catch(null),
-            sex: z.enum(["female", "male", "other"]).nullable().catch(null),
-            age: z.number().nullable().catch(null),
             initials: z.string().nullish().transform((v) => v ?? null).catch(null),
           }),
         ),
@@ -137,9 +124,6 @@ export const placeSchema = z
       // The web keeps https photos only (stripInsecurePhotos).
       photo: googleOnly(p) ? null : (p.photos.find((u) => u.startsWith("https://")) ?? null),
       priceLevel: orNull(p.price_level),
-      priceRange: orNull(p.price_range),
-      rating: p.google_rating ?? orNull(p.google_stars_overall),
-      reviews: p.google_count ?? orNull(p.google_review_count),
       instagramFollowers: orNull(p.instagram_followers_count),
       facebookFollowers: orNull(p.facebook_followers),
       hours: p.hours,
@@ -147,7 +131,6 @@ export const placeSchema = z
       opensAt: orNull(p.opens_at),
       closesAt: orNull(p.closes_at),
       timezone: orNull(p.timezone),
-      zone: orNull(p.zone),
       distanceKm: orNull(p.distance_km),
       // The web's isPremierPlace: tier 1 or 2 only.
       isPremier: isPremierPlace({ boost_tier: p.boost_tier }),
@@ -156,7 +139,7 @@ export const placeSchema = z
       lat: orNull(p.lat),
       lng: orNull(p.lng),
       googleOnly: googleOnly(p),
-      // The deleted web guest app's googlePlaceIdOf: the Google id, else the slug.
+      // The Google id, else the slug.
       googleId: (p.google_place_id ?? p.slug)?.trim() || null,
       offers: p.offers && typeof p.vouchers_on_sale === "boolean" ? { ...p.offers, vouchers_on_sale: p.vouchers_on_sale } : p.offers,
       area: p.area,
@@ -192,7 +175,7 @@ const ask = (point: Point, question: Question) => ({
 });
 
 /** What a rank holds for one reload (MESITA-5170, `reload.ts`). */
-export type RankEntry = { seed: number; seen: readonly string[]; point: Point };
+type RankEntry = { seed: number; seen: readonly string[]; point: Point };
 
 /** A read: ranks every place from a point; the first page comes with cards.
  *  The reload's seed, its point and its seen list ride along, so every rank
@@ -239,7 +222,7 @@ const mapSchema = z.object({
   reloadMinViewportPct: number,
 });
 
-export type MapDot = { id: string; lat: number; lng: number; premier: boolean };
+type MapDot = { id: string; lat: number; lng: number; premier: boolean };
 /** The web's MapBounds: the visible map's corners. */
 export type MapBounds = { low: Point; high: Point };
 export type MapAnswer = {
@@ -341,7 +324,7 @@ export type Suggestion = {
   kind: string | null;
   /** The Mesita place it is, when it is one. */
   mesitaId: string | null;
-  /** The deleted web guest app's predictionOnMesita: a Mesita id or slug, or any state but not-in-Mesita. */
+  /** A Mesita id or slug, or any state but not-in-Mesita. */
   onMesita: boolean;
   premier: boolean;
   point: Point | null;
@@ -357,7 +340,7 @@ function cardOf(raw: unknown): { place: CatalogPlace; tier: number | null } | nu
   return { place: parsed.data, tier: typeof tier === "number" ? tier : null };
 }
 
-export type SuggestAnswer = { rows: Suggestion[]; idleSec: number | null };
+type SuggestAnswer = { rows: Suggestion[]; idleSec: number | null };
 
 /** Every suggestion the bar can show, a place or a location, biased to the
  *  map's sight (the web's deep search). */
@@ -366,7 +349,7 @@ export async function suggestPlaces(
   sessionToken: string,
   origin: Point | null,
   signal?: AbortSignal,
-  /** "fast" for Pay's search, as the deleted web guest app's PayPick asked (MESITA-6293). */
+  /** "fast" for Pay's search (MESITA-6293). */
   mode: "deep" | "fast" = "deep",
 ): Promise<SuggestAnswer> {
   const answer = await callEdge(
@@ -416,7 +399,7 @@ export async function resolveLocation(placeId: string, sessionToken?: string): P
 }
 
 /** The neighbourhood the guest stands in, for "Current location · Distrito
- *  Tec" (the deleted web guest app's apiReverseGeocode/useHere). Null when Google has no name
+ *  Tec". Null when Google has no name
  *  there (the server's `no_area_name`), a final answer. */
 export async function reverseGeocodeHere(point: Point, signal?: AbortSignal): Promise<string | null> {
   try {

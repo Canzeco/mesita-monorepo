@@ -12,10 +12,10 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import { type Point } from "../model";
+import { useResolveLocation } from "../queries";
 import {
   ADDRESS_KINDS,
   useAddressSearch,
-  useResolveAddress,
   useWriteSavedAddress,
   type AddressHit,
   type AddressKind,
@@ -38,7 +38,7 @@ export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (addr
   const [kind, setKind] = useState<AddressKind>("home");
   const [error, setError] = useState<string | null>(null);
   const search = useAddressSearch(input, token, origin);
-  const resolve = useResolveAddress(token);
+  const resolve = useResolveLocation(token);
   const write = useWriteSavedAddress();
   const busy = resolve.isPending || write.isPending;
   const rows = input.trim().length >= 3 ? (search.data ?? []) : [];
@@ -111,7 +111,7 @@ export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (addr
               {error}
             </Text>
           ) : null}
-          <Button label={t("home.location.saveAndUse")} pill busy={busy} onPress={() => void save()} testID="save-address" />
+          <Button label={t("home.location.saveAndUse")} busy={busy} onPress={() => void save()} testID="save-address" />
         </FormScroll>
       ) : (
         <FormScroll style={styles.results}>

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import i18n from "@/lib/i18n/config";
 import { cardExpired } from "@/lib/card";
-import { callEdge } from "@/lib/edge";
+import { callEdge, anyAnswer } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
 import { shownBalances, type WalletEntry, type WalletRead } from "@/features/wallet";
 import type { MethodCard } from "./method";
@@ -12,8 +12,6 @@ import { cardStepSchema, type PrepayCardStep } from "./voucher-api";
 const offers = z
   .object({
     sell: z.array(z.string()).catch([]),
-    returning_pct: z.number().nullish().catch(null),
-    returning_vip_pct: z.number().nullish().catch(null),
     voucher_pct: z.record(z.string(), z.number()).optional().catch(undefined),
     // MESITA-6779: each voucher's price here; absent from an older server.
     voucher_cents: z.record(z.string(), z.number()).optional().catch(undefined),
@@ -32,13 +30,10 @@ const placeSchema = z
     currency: z.string().nullish().catch(null),
     available_cents: z.number().catch(0),
     vouchers_on_sale: z.boolean().optional().catch(undefined),
-    credits_ok: z.boolean().optional().catch(undefined),
-    offers_ok: z.boolean().optional().catch(undefined),
     outside_ok: z.boolean().optional().catch(undefined),
     // MESITA-5732/5782: Pay Bill is on here; absent from an older server.
     checkout_ok: z.boolean().optional().catch(undefined),
     offers: offers.nullish().catch(null),
-    visit_line: z.enum(["returning", "returning_vip"]).optional().catch(undefined),
   })
   .transform(
     (row): PayPlace => ({
@@ -50,16 +45,13 @@ const placeSchema = z
       currency: row.currency ?? null,
       available_cents: row.available_cents,
       vouchers_on_sale: row.vouchers_on_sale,
-      credits_ok: row.credits_ok,
       outside_ok: row.outside_ok,
       checkout_ok: row.checkout_ok,
-      offers_ok: row.offers_ok,
       offers: row.offers ?? null,
-      visit_line: row.visit_line,
     }),
   );
 
-/** One Loyalty Card row on Pay (the deleted web guest app's WalletSection row): the balance
+/** One Loyalty Card row on Pay: the balance
  *  is the server's Available; `pendingCents` still landing; `gone` the place
  *  left Mesita (the row says ask support and opens nothing). */
 export type Credit = {
@@ -122,9 +114,18 @@ export function listPayPlacesPage(
   }));
 }
 
-/** THE GIFT BUTTON ON PAY (MESITA-4520/5112, the deleted web guest app's PlaceActionRow
- *  giftHref): a black box beside a credit row, Send Gift's door, live only
- *  while the wallet can send and that card has something to send. */
+/** A door's list, page by page: the one key and read Buy Credits and Gift
+ *  Credits share. */
+export const payPlacesPageQuery = (o: { door: PayDoor; at: { lat: number; lng: number } | null; q: string }) => ({
+  queryKey: ["pay-places-page", o.door, o.at?.lat ?? null, o.at?.lng ?? null, o.q] as const,
+  queryFn: ({ pageParam, signal }: { pageParam: number; signal: AbortSignal }) => listPayPlacesPage({ at: o.at, door: o.door, offset: pageParam, q: o.q }, signal),
+  initialPageParam: 0,
+  getNextPageParam: (last: { nextOffset: number | null }) => last.nextOffset ?? undefined,
+});
+
+/** Pay's credit rows from the wallet read. `canGift` (MESITA-4520/5112) is
+ *  the row's Send Gift door: live only while the wallet can send and that
+ *  card has something to send. */
 function creditsFrom(answer: WalletRead): Credit[] {
   return answer.balances.map((row) => {
     const gone = row.place === null;
@@ -145,15 +146,15 @@ function creditsFrom(answer: WalletRead): Credit[] {
 }
 
 /** Pay's credit rows and whether a purchase is still being confirmed
- *  (`settling`, the deleted web guest app's WalletSection line). Only the cards that show, in
- *  the web's order (shownBalances, MESITA-6292). */
+ *  (`settling`). Only the cards that show, in
+ *  shownBalances' order (MESITA-6292). */
 export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean; canSend: boolean } {
   return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true, canSend: answer.can_send };
 }
 
-// ── Pay's Payment Method card (MESITA-6212, the deleted web guest app's PayMethodCard) ────────
+// ── Pay's Payment Method card (MESITA-6212) ────────
 
-export type PayMethodRead = { stored: unknown; cards: MethodCard[]; testMode: boolean };
+type PayMethodRead = { stored: unknown; cards: MethodCard[]; testMode: boolean };
 
 /** The saved cards (unexpired) and the guest's stored way to pay. */
 export function readPayMethod(signal?: AbortSignal): Promise<PayMethodRead> {
@@ -168,9 +169,6 @@ const quoteSchema = z
   .object({
     outside_cents: z.number(),
     credit_cents: z.number().catch(0),
-    cashback_bps: z.number().catch(0),
-    cashback_cents: z.number().catch(0),
-    cashback_capped: z.boolean().optional().catch(undefined),
   })
   .nullish()
   .catch(null);
@@ -216,7 +214,6 @@ const billSchema = z
       currency: bill.currency,
       billCents: bill.bill_cents ?? null,
       tipCents: bill.tip_cents,
-      expiresAt: bill.expires_at,
       attemptId: bill.attempt_id ?? null,
       checking: bill.checking === true,
       notReceived: bill.not_received === true,
@@ -236,9 +233,6 @@ const billSchema = z
         ? {
             outsideCents: bill.quote.outside_cents,
             creditCents: bill.quote.credit_cents,
-            cashbackBps: bill.quote.cashback_bps,
-            cashbackCents: bill.quote.cashback_cents,
-            cashbackCapped: bill.quote.cashback_capped,
           }
         : null,
     }),
@@ -256,8 +250,8 @@ const typingSchema = z
   .catch(null);
 
 export type PayCode = { url: string; expiresAt: string };
-/** `serverTime` and `readAt` (this phone's clock mid-read) give the ticket clock's skew. */
-/** `checkoutLimit` (MESITA-5762): a waiter's scan was refused in the last two
+/** `serverTime` and `readAt` (this phone's clock mid-read) give the ticket clock's skew.
+ *  `checkoutLimit` (MESITA-5762): a waiter's scan was refused in the last two
  *  minutes for the guest's hourly checkout limit, and no bill runs. */
 export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; serverTime: string | null; readAt: number; checkoutLimit: boolean };
 
@@ -297,7 +291,7 @@ export function readPayCode(
  *  and forget. `atTable` (MESITA-7096): the guest is paying their waiter, so
  *  they are excused for the rest of the ticket. */
 export function awayPayBill(billId: string, atTable = false): void {
-  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId, ...(atTable ? { at_table: true } : {}) }, z.object({ away_until: z.string().nullish() }).passthrough(), {}).catch(() => undefined);
+  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId, ...(atTable ? { at_table: true } : {}) }, anyAnswer, {}).catch(() => undefined);
 }
 
 export function answerBill(
@@ -331,9 +325,9 @@ export function payBillByCard(billId: string, version: number, cardPmId: string,
   ).then((r) => ({ status: r.status ?? null, card: r.card ?? null }));
 }
 
-/** A payment's proof (consumer-payment-get, the deleted web guest app's PayProof). Every
+/** A payment's proof (consumer-payment-get). Every
  *  amount is the server's cents; the screen only formats them. */
-export type Receipt = {
+type Receipt = {
   id: string;
   place: string;
   /** Premier tier (a number) and Mesita Payments, beside the name. */

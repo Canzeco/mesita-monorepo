@@ -1,14 +1,14 @@
 export { getPlaceDetail } from "./api";
 export { openAddPlace } from "./add-door";
-export { heldSpecials, useHeldSpecials, withHeldRows } from "./held-special";
+export { heldSpecials, useHeldSpecials } from "./held-special";
 export type { HeldSpecial } from "./held-special";
 export { paidPurchases } from "./paid-purchases";
-export { linesTotal, qtyParam, specialPick } from "./pay-pick";
+export { linesTotal, qtyParam } from "./pay-pick";
 export { useCreatedPlaceIds } from "./created";
 export type { CreatedPlaceIds } from "./created";
 export { openPlaceUpgrade } from "./upgrade-door";
 export { refusedKey } from "./premier";
-export { usePlaceMoney, usePlaceSpecial } from "./queries";
+export { placeDetailKey, placeDetailQuery, usePlaceMoney, usePlaceSpecial } from "./queries";
 export { mergeMoney } from "./money-merge";
 export { PartnerCodeField } from "./components/partner-code-field";
 export { partnerRefusalOf, usePartnerCode } from "./partner-code";

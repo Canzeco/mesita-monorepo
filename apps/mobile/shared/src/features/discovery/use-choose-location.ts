@@ -6,8 +6,8 @@ import { useActiveLocation } from "./location-context";
 import { type Point } from "./model";
 import { type SavedAddress } from "./saved-addresses";
 
-/** How the guest chose, for location_gate_chosen (the deleted web guest app's lastChoiceSource). */
-export type ChoiceSource = "device" | "city" | "saved";
+/** How the guest chose, for location_gate_chosen. */
+type ChoiceSource = "device" | "city" | "saved";
 
 /** Makes a choice the place Home looks from: the Location page and its Save
  *  an address page (MESITA-6940) choose the same way. */

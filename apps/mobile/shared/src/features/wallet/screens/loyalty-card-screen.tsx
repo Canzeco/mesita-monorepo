@@ -1,5 +1,4 @@
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Image } from "expo-image";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -15,28 +14,15 @@ import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useLocale, useT } from "@/lib/i18n/useT";
-import { segmented } from "@/components/page-tabs";
 import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
-import {
-  canRemoveCard,
-  landsIn,
-  listVisits,
-  nextLanding,
-  onlyLocked,
-  refundPath,
-  toWallet,
-  walletQuery,
-  giftAction,
-  removeLoyaltyCard,
-  SETTLING_READ_MS,
-  WALLET_KEY,
-  type LoyaltyCard,
-  type WalletGift,
-} from "../api";
-import { giftRows, visitRows, voucherRows, type PlaceTicketRow, type PlaceTicketTab } from "../place-tickets";
+import { canRemoveCard, onlyLocked, refundPath, removeLoyaltyCard, SETTLING_READ_MS, toWallet, WALLET_KEY, walletQuery, type LoyaltyCard } from "../api";
+import { Mark } from "../components/mark";
+import { Tickets } from "../components/place-tickets-panel";
+import { landsIn, nextLanding } from "../entries";
+import { giftAction } from "../gifts";
+import type { PlaceTicketRow } from "../place-tickets";
 import { stampsNotReady, stampsQuery, type Stamps } from "../stamps";
-import i18n from "@/lib/i18n/config";
 
 // THE GUEST'S LOYALTY CARD AT ONE PLACE (MESITA-5428; the canvas Pato
 // approved, MESITA-6779; credits and rewards on one card, MESITA-7772). Top
@@ -57,7 +43,7 @@ const TICK_MS = 1_000;
 
 /** This place's bids (features/pay), null while the `bids` flag is off or
  *  they are not read yet. `takesBids`: the place can take one now. */
-export type PlaceBids = { rows: PlaceTicketRow[]; takesBids: boolean } | null;
+type PlaceBids = { rows: PlaceTicketRow[]; takesBids: boolean } | null;
 
 export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: PlaceBids }) {
   const t = useT();
@@ -66,7 +52,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   const insets = useSafeAreaInsets();
   const back = () => (router.canGoBack() ? router.back() : router.replace("/pay"));
   const frame = [styles.content, { paddingTop: space.md, paddingBottom: insets.bottom + space.sm }];
-  // A purchase still confirming (the deleted web guest app's useWallet `confirming`): said on
+  // A purchase still confirming: said on
   // the page and read again until the server settles it.
   const wallet = useQuery({
     ...walletQuery(toWallet),
@@ -258,7 +244,7 @@ function Top({ card, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard;
       >
         <View style={styles.cardTop}>
           <View style={styles.cardPlace}>
-            <Mark card={card} size={32} square />
+            <Mark card={card} square />
             <Text role="strong" tone="onInk" numberOfLines={2} style={styles.flex}>{card.name}</Text>
           </View>
           <Text role="label" tone="creditCardSoft">Mesita</Text>
@@ -317,105 +303,6 @@ function Top({ card, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard;
   );
 }
 
-const TABS: { kind: PlaceTicketTab; label: string }[] = [
-  { kind: "vouchers", get label() { return i18n.t("pay.label.vouchers"); } },
-  { kind: "bids", get label() { return i18n.t("pay.label.bids"); } },
-  { kind: "visits", get label() { return i18n.t("pay.label.visits"); } },
-  { kind: "gifts", get label() { return i18n.t("pay.label.gifts"); } },
-];
-
-/** THIS PLACE'S TICKETS (MESITA-6292, the deleted web guest app's TicketsBoard with a place,
- *  MESITA-4279): Me › Tickets' three lists filtered to this place, Vouchers
- *  first; Bids only while the flag is on. Visits reads consumer-visits-list
- *  (newest 50, Load more for the next 50, MESITA-4595) and keeps this
- *  place's; Bids come from the route; the rest is the wallet. */
-function Tickets({ card, bids, gifts, now, go }: { card: LoyaltyCard; bids: PlaceTicketRow[] | null; gifts: WalletGift[]; now: number; go: (path: string) => void }) {
-  const t = useT();
-  const [kind, setKind] = useState<PlaceTicketTab>("vouchers");
-  const visits = useInfiniteQuery({
-    queryKey: ["visits-list"],
-    queryFn: ({ pageParam, signal }) => listVisits(pageParam, signal),
-    initialPageParam: null as string | null,
-    // The next page: the visits before the oldest one held.
-    getNextPageParam: (last) => {
-      if (!last.truncated || last.visits.length === 0) return undefined;
-      return last.visits.reduce((min, v) => (v.created_at < min ? v.created_at : min), last.visits[0].created_at);
-    },
-  });
-  const all = visits.data?.pages.flatMap((p) => p.visits) ?? [];
-  const more = visits.hasNextPage;
-  // While older visits are unread, no payment older than the oldest held shows.
-  const cutoff = more && all.length > 0 ? Math.min(...all.map((v) => Date.parse(v.created_at))) : null;
-  const mine = all.filter((v) => v.place?.id === card.placeId);
-
-  let rows: PlaceTicketRow[] | null;
-  if (kind === "vouchers") rows = voucherRows(card, now);
-  else if (kind === "gifts") rows = giftRows(gifts);
-  else if (kind === "bids") rows = bids ?? [];
-  else rows = visits.data ? visitRows(card, mine, cutoff) : null;
-
-  return (
-    <View style={styles.panel}>
-      <Text role="payTitle" accessibilityRole="header">{t("app.label.tickets")}</Text>
-      <View style={segmented.track} accessibilityRole="tablist">
-        {TABS.filter((tab) => tab.kind !== "bids" || bids !== null).map((tab) => (
-          <Pressable
-            key={tab.kind}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: kind === tab.kind }}
-            onPress={() => setKind(tab.kind)}
-            style={({ pressed }) => [segmented.segment, styles.tab, kind === tab.kind && segmented.lit, pressed && segmented.pressed]}
-          >
-            <Text role="chip" numberOfLines={1} adjustsFontSizeToFit>{tab.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {kind === "visits" && visits.isError && !visits.data ? (
-        <View style={styles.failed}>
-          <Text role="small" tone="muted">{t("pay.checkConnection")}</Text>
-          <Pressable accessibilityRole="button" onPress={() => void visits.refetch()} style={styles.more}>
-            <Text role="label">{t("pay.checkoutRetry")}</Text>
-          </Pressable>
-        </View>
-      ) : rows === null ? (
-        <Skeleton style={styles.rowsBone} />
-      ) : rows.length === 0 ? (
-        <Text role="small" tone="muted">{t(`tickets.empty.${kind}`)}</Text>
-      ) : (
-        rows.map((row) => <TicketRow key={row.key} row={row} go={go} />)
-      )}
-      {kind === "visits" && more ? (
-        <Pressable accessibilityRole="button" disabled={visits.isFetchingNextPage} onPress={() => void visits.fetchNextPage()} style={styles.more}>
-          <Text role="label">{t(visits.isFetchingNextPage ? "tickets.loadingMore" : "tickets.loadMore")}</Text>
-        </Pressable>
-      ) : null}
-      {kind === "visits" && visits.isFetchNextPageError ? <Text role="small" tone="danger">{t("tickets.loadMoreFailed")}</Text> : null}
-    </View>
-  );
-}
-
-function TicketRow({ row, go }: { row: PlaceTicketRow; go: (path: string) => void }) {
-  const to = row.path;
-  // The row's line says its state unless all went well or it is under way
-  // (a bonus on its clock, a visit still open: the line or amount says it).
-  const state = row.status.tone === "green" || row.status.tone === "blue" ? null : row.status.label;
-  return (
-    <Pressable
-      accessibilityRole={to ? "link" : undefined}
-      accessibilityLabel={`${row.title}, ${row.sign ?? ""}${row.big}, ${row.status.label}`}
-      disabled={!to}
-      onPress={() => to && go(to)}
-      style={({ pressed }) => [styles.row, pressed && pressedStyle]}
-    >
-      <View style={styles.flex}>
-        <Text role="strong" tone={row.muted ? "muted" : "ink"} numberOfLines={1}>{row.title}</Text>
-        <Text role="small" tone="muted" style={styles.digits}>{[row.line, state].filter(Boolean).join(" · ")}</Text>
-      </View>
-      <Text role="payLine" tone={row.muted ? "muted" : "ink"}>{`${row.sign ?? ""}${row.big}`}</Text>
-    </Pressable>
-  );
-}
-
 function Round({ icon, label, onPress, dim = false }: { icon: IconName; label: string; onPress: () => void; dim?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.round, dim && styles.dim, pressed && pressedStyle]}>
@@ -425,16 +312,6 @@ function Round({ icon, label, onPress, dim = false }: { icon: IconName; label: s
       {/* Two words, two lines, on every phone. */}
       <Text role="caption" tone="onInk" style={styles.roundLabel}>{label.replace(" ", "\n")}</Text>
     </Pressable>
-  );
-}
-
-export function Mark({ card, size = 32, square = false }: { card: Pick<LoyaltyCard, "photo" | "name">; size?: number; square?: boolean }) {
-  const box = { width: size, height: size, borderRadius: square ? radius.sm : radius.full };
-  if (card.photo) return <Image source={{ uri: card.photo }} style={[styles.mark, box]} contentFit="cover" />;
-  return (
-    <View style={[styles.mark, box]}>
-      <Text role="label">{card.name.trim().charAt(0).toUpperCase() || "?"}</Text>
-    </View>
   );
 }
 
@@ -465,15 +342,8 @@ const styles = StyleSheet.create({
   roundFace: { width: 52, height: 52, borderRadius: radius.full, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   roundLabel: { textAlign: "center" },
   dim: { opacity: disabledOpacity },
-  mark: { backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   // The system's SectionCard on the grey page: 22 corner, 20 in, no border.
   panel: { backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.card, gap: space.sm },
-  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.hairline },
-  // The system's SegmentedControl (page-tabs.tsx's parts): the segments share the track.
-  tab: { flex: 1, flexBasis: 0, paddingHorizontal: space.xs },
-  more: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
-  failed: { gap: space.xs },
-  rowsBone: { height: 112, borderRadius: radius.xl },
   remove: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
   howHead: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44 },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.fill, borderRadius: radius.xl },

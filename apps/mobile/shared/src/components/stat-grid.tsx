@@ -7,7 +7,7 @@ import { colors, radius, space } from "@/theme";
  *  received, red (`danger`) for what it owes. `note`: the one line that says
  *  what the number means, on every Activity page (MESITA-7470). A money
  *  `value` always carries its currency (`moneyLabel`). */
-export type Stat = { label: string; value: string; wide?: boolean; note?: string | null; ink?: "green" | "red" };
+type Stat = { label: string; value: string; wide?: boolean; note?: string | null; ink?: "green" | "red" };
 
 /** The design system's StatGrid (assets/design-system/build.py, MESITA-7518),
  *  the twin of web-business AnalyticsCard: four numbers at most, two by two

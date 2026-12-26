@@ -8,7 +8,7 @@ import { resetDay, type GuestPlanView } from "../reserve-plan";
 import { Box } from "./box";
 import { MesitaOneCard } from "./mesita-one-card";
 
-/** NONE LEFT (the deleted web guest app's ReserveProStep): what is used and when more come, the
+/** NONE LEFT: what is used and when more come, the
  *  Mesita One card, and the half-made table still waiting. `checking` says a
  *  payment is being read; the foot's only button then reads it again, so a
  *  second Checkout is never offered. No `view`: that read failed. */
@@ -20,7 +20,7 @@ export function ReserveOne({ view, saved, checking }: { view: GuestPlanView | nu
     <>
       {view ? <View style={styles.top}>
         <Text role="heading" accessibilityRole="header" style={styles.center}>{t("bookings.reserve.usedCap", { cap: view.cap })}</Text>
-        <Text role="body" tone="muted" style={styles.center}>{t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) })}</Text>
+        <Text role="body" tone="muted" style={styles.center}>{t("bookings.reserve.moreOn", { date: resetDay(locale) })}</Text>
       </View> : null}
       {view ? <MesitaOneCard view={view}>{said}</MesitaOneCard> : <Box>{said}</Box>}
       <Box title={t("bookings.reserve.savedHere")} line={saved} />

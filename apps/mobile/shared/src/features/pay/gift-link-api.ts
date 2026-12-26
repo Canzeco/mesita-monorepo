@@ -2,13 +2,13 @@ import { z } from "zod";
 import { catalogMap } from "@/lib/i18n/catalog-map";
 import { callEdge } from "@/lib/edge";
 
-// ── A friend's gift link (MESITA-5387, the deleted web guest app's GiftClaimSheet) ────────────
+// ── A friend's gift link (MESITA-5387) ────────────
 // /wallet/gift/<token> and its short /g/<token> open this native screen
 // instead of bouncing to the in-app browser. Both reading and taking a link
 // are the one Edge Function, consumer-gift-claim: `look: true` only
 // reads it, its absence takes it.
 
-export type GiftLink = {
+type GiftLink = {
   /** "unknown": a status this build does not know. It offers no Take. */
   status: "open" | "claimed" | "taken_back" | "unknown";
   amountCents: number;
@@ -68,8 +68,8 @@ export function claimGiftLink(token: string): Promise<{ outcome: "claimed" | "al
   ).then((r) => ({ outcome: r.outcome, placeId: r.place_id, amountCents: r.amount_cents, currency: r.currency }));
 }
 
-/** What the guest reads when a gift link is refused (the deleted web guest app's GIFT_REFUSAL,
- *  the claim side only; `sign_in` never reaches here — useRequireAccount
+/** What the guest reads when a gift link is refused (the claim side
+ *  only; `sign_in` never reaches here — useRequireAccount
  *  gates it first). */
 export const GIFT_LINK_REFUSAL: Record<string, string> = catalogMap({
   gone: "pay.giftRefusal.gone",

@@ -18,7 +18,8 @@ import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
-import { getPlaceDetail, type HeldSpecial, heldSpecials, linesTotal, paidPurchases, useHeldSpecials, usePlaceSpecial } from "@/features/place";
+import { getPlaceDetail, type HeldSpecial, heldSpecials, linesTotal, paidPurchases, placeDetailKey, useHeldSpecials, usePlaceSpecial } from "@/features/place";
+import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { env } from "@/lib/env";
 import { useLocale, useT } from "@/lib/i18n/useT";
@@ -118,7 +119,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   const refusalLine = (code: string | null, err: unknown): string =>
     code === "daily_limit" ? dailyLimitLine(err) : code === "place_cap" && qty > 1 ? t("pay.buy.tryFewer") : (code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed;
   const client = useQueryClient();
-  const detail = useQuery({ queryKey: ["place-detail", placeId], queryFn: ({ signal }) => getPlaceDetail(placeId, signal) });
+  const detail = useQuery({ queryKey: placeDetailKey(placeId), queryFn: ({ signal }) => getPlaceDetail(placeId, signal) });
   const card = useQuery({ queryKey: ["pay-card"], queryFn: ({ signal }) => payCard(signal) });
   const rereadCard = card.refetch;
   // Back from Add a card: read the card again.
@@ -135,10 +136,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   // MESITA-7728: what the server said is true about an undecided purchase.
   // `cardId`: the saved card the purchase was sent with, null for a wallet.
   const [truth, setTruth] = useState<{ purchaseId: string; key: string; requestId: string; charged: ChargedCard | null; cardId: string | null; check: PayCheck } | null>(null);
-  // One request id per place, voucher, quantity, card and price (buy-attempt.ts): a
-  // retry after an unknown outcome, or while the purchase is undecided,
-  // carries the same one, so it never charges twice. It is not the screen's:
-  // leaving and coming back sends the same id.
   const paying = useRef(false);
   // MESITA-5848: the status reads stop when the screen goes away; nothing
   // navigates or sets state from a screen the guest already left.
@@ -181,8 +178,8 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   const done = useCallback(
     (purchaseId: string, earlier: boolean, charged: ChargedCard | null = null) => {
       paidPurchases.note(placeId, purchaseId);
-      void client.invalidateQueries({ queryKey: ["wallet"] });
-      void client.invalidateQueries({ queryKey: ["place-detail", placeId] });
+      void client.invalidateQueries({ queryKey: WALLET_KEY });
+      void client.invalidateQueries({ queryKey: placeDetailKey(placeId) });
       if (!alive.current) return;
       if (earlier) Alert.alert(EARLIER_WENT_THROUGH.title, earlierWentThroughMessage(charged));
       router.replace({ pathname: "/wallet/place/[id]", params: { id: placeId } });
@@ -369,6 +366,10 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     const buy = isSpecial ? next?.row : line;
     if (!buy || !cardId) return;
     paying.current = true;
+    // One request id per place, voucher, quantity, card and price (buy-attempt.ts): a
+    // retry after an unknown outcome, or while the purchase is undecided,
+    // carries the same one, so it never charges twice. It is not the screen's:
+    // leaving and coming back sends the same id.
     const key = isSpecial ? specialAttemptKey({ guestId, placeId, voucher }) : buyAttemptKey({ guestId, placeId, voucher, qty, cardId, priceCents: buy.price_cents });
     const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
     const firstTry = attempt.tries === 1;

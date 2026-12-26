@@ -3,7 +3,7 @@ import { useT } from "@/lib/i18n/useT";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLiveOpenState } from "@/lib/ten-minute-clock";
-import { barSidePad, buttonHeight, colors, pressedStyle, radius, space, tileHeight } from "@/theme";
+import { barSidePad, colors, radius, space, tileHeight } from "@/theme";
 import { buildDirectionsUrl } from "@/generated/shared/lib/maps-link";
 import { formatPlacePriceChip } from "@/generated/shared/lib/place-price";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
@@ -25,12 +25,12 @@ import { isPremierPlace } from "@/generated/shared/premier";
 import { useCapabilities } from "@/features/auth";
 import { toast } from "@/lib/toast";
 
-import { getPlaceDetail, isMesitaPlaceId } from "../api";
-import { Black, Fact, Stat } from "../components/place-band";
+import { isMesitaPlaceId } from "../api";
+import { Black, Fact, Stat, factStyle } from "../components/place-band";
+import { MoreSheet } from "../components/more-sheet";
 import { BONE_FACTS, BONE_TAGS, BoneCard, BoneLines } from "../components/place-bones";
-import { openBusinessClaim } from "../business-url";
 import { mergeMoney } from "../money-merge";
-import { usePlaceMoney, useRecordView } from "../queries";
+import { placeDetailQuery, usePlaceMoney, useRecordView } from "../queries";
 import { MenuTab } from "./menu-panel";
 import { OfferRow } from "./offer-row";
 import { Overview } from "./overview";
@@ -52,8 +52,8 @@ type Nav = {
   onPayBill?: (() => void) | null;
   onBack: () => void;
   saved: boolean;
-  /** Like or unlike; false when it asked for sign-in instead and nothing changed. */
-  onSave: () => boolean;
+  /** Like or unlike. */
+  onSave: () => void;
   /** Share: the system sheet with the place's link and the guest's share
    *  code, recorded once shared (the route hands in discovery's). */
   onShare: (place: { id: string; slug: string | null; name: string }) => void;
@@ -77,7 +77,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   useRecordView(id);
   // The offer and the guest's credit, read fresh and again when it changes.
   const moneyRead = usePlaceMoney(id);
-  const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
+  const query = useQuery(placeDetailQuery(id));
   const copy = useErrorCopy(query.error);
   const merged = mergeMoney(query.data?.money, moneyRead);
   const money = merged.money;
@@ -147,18 +147,19 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
   // generated): the point, else the name and address (MESITA-6373). It
   // asks first (MESITA-4448, place-link.tsx).
   const maps = () => openLink(buildDirectionsUrl(place));
-  // A like says so (the web's toast); a signed-out tap opened Sign, nothing liked.
+  // A like says so.
   const like = () => {
-    if (onSave()) toast(t("place.saved.added", { place: place.name }));
+    onSave();
+    toast(t("place.saved.added", { place: place.name }));
   };
 
   return (
     <View style={styles.screen}>
       {/* THE TOP BAR, drawn, never the system's (MESITA-5102): 56pt, the
           name left-aligned next to the chevron (MESITA-5111). The dots
-          open a small menu: Claim this business, Upgrade (MESITA-6568), Cancel (the web's PlaceMoreMenu,
-          MESITA-4621; Report left, MESITA-6254; back, MESITA-6292). A
-          Google-only place has nothing to claim or upgrade: no dots. */}
+          open a small menu: Claim this business, Upgrade (MESITA-6568),
+          Report (MESITA-7392), Cancel (MESITA-4621). A Google-only place
+          has nothing to claim or upgrade: no dots. */}
       <TopBar title={place.name} onBack={onBack}>
         {claimable ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t("place.claim.more", { place: place.name })} onPress={() => setMoreOpen(true)} style={styles.iconBtn} testID="place-more">
@@ -198,7 +199,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
                 dark words, a dark seal with a white tick; it was gold
                 (MESITA-5095). */}
             {isPremierPlace(place) ? (
-              <View style={[styles.fact, styles.premierFact]}>
+              <View style={[factStyle, styles.premierFact]}>
                 <PremierSeal size={16} color={colors.ink} check={colors.onInk} />
                 <Text role="chip" style={styles.premierWord} numberOfLines={1}>{pt("wordPremier")}</Text>
               </View>
@@ -261,7 +262,8 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
         onCancel={() => setDrop(false)}
         onConfirm={() => {
           setDrop(false);
-          if (onSave()) toast(t("place.saved.removed", { place: place.name }));
+          onSave();
+          toast(t("place.saved.removed", { place: place.name }));
         }}
       />
       <MoreSheet
@@ -302,7 +304,7 @@ function TopBar({ title, onBack, loading = false, children }: { title: string; o
 /** While the place loads, block for block the web's skeleton.tsx: the bar
  *  (a working Back, a bone for the name), the white band (the photo; per
  *  count a 24pt mark over a 16×48 number; five facts 144/80/128/96/64 wide;
- *  the four 52pt tiles), the pinned row (two tiles) over the real tab strip,
+ *  the five 52pt tiles), the pinned row (two tiles) over the real tab strip,
  *  inert with Overview selected, then Overview's cards: Photos,
  *  Presentation, Location, Hours, Links, Tags (MESITA-6373). */
 function PlaceSkeleton({ onBack }: { onBack: () => void }) {
@@ -399,83 +401,6 @@ function PlaceSkeleton({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** The dots' and the Claim tile's menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-6292):
- *  Upgrade opens Premier's Upgrade page (MESITA-6568), Claim this business opens Mesita Business's claim page,
- *  Report opens its own page (MESITA-7392), Cancel closes. */
-function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: boolean; placeId: string; onClose: () => void; onUpgrade: (() => void) | null; onReport: () => void }) {
-  const t = useT();
-  const pt = usePlaceT();
-  return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      {/* THE SCRIM BEHIND THE CARD (MESITA-5994): a tap outside closes. */}
-      <View style={styles.sheetScrim}>
-        <Pressable accessibilityRole="button" accessibilityLabel={pt("wordCancel")} style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.sheetCard}>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => {
-              onClose();
-              openBusinessClaim(placeId);
-            }}
-            style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
-            testID="place-claim"
-          >
-            <View style={styles.sheetIcon}>
-              <Icon name="store" size={20} strokeWidth={2} />
-            </View>
-            <View style={styles.sheetWords}>
-              <Text role="strong">{t("place.claim.title")}</Text>
-              <Text role="small" tone="muted">{t("place.claim.sub")}</Text>
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.muted} />
-          </Pressable>
-          {onUpgrade ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              onClose();
-              onUpgrade();
-            }}
-            style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
-            testID="place-upgrade"
-          >
-            <View style={styles.sheetIcon}>
-              <Icon name="rocket" size={20} strokeWidth={2} />
-            </View>
-            <View style={styles.sheetWords}>
-              <Text role="strong">{t("place.claim.upgrade")}</Text>
-              <Text role="small" tone="muted">{t("place.claim.upgradeSub")}</Text>
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.muted} />
-          </Pressable>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              onClose();
-              onReport();
-            }}
-            style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
-            testID="place-report"
-          >
-            <View style={styles.sheetIcon}>
-              <Icon name="alert-circle" size={20} strokeWidth={2} />
-            </View>
-            <View style={styles.sheetWords}>
-              <Text role="strong">{t("place.report.title")}</Text>
-              <Text role="small" tone="muted">{t("place.report.sub")}</Text>
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.muted} />
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
-            <Text role="strong" tone="onInk">{pt("wordCancel")}</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 function kmBetween(center: { lat: number; lng: number } | null, place: PlaceDetail): number | null {
   if (!center || place.lat == null || place.lng == null) return null;
   const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -514,7 +439,6 @@ const styles = StyleSheet.create({
   stat: { flex: 1, minWidth: 0, alignItems: "center", gap: space.sm },
   statLine: { height: 24, flexDirection: "row", alignItems: "center", gap: 2 },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  fact: { flexDirection: "row", alignItems: "center", gap: space.sm, height: buttonHeight.small, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm, maxWidth: "100%" },
   premierFact: { backgroundColor: colors.reserve, borderColor: colors.reserve },
   premierWord: { color: colors.ink },
   actions: { flexDirection: "row", gap: space.sm },
@@ -546,13 +470,4 @@ const styles = StyleSheet.create({
   // The tab's boxes: 16pt sides, 16pt under the strip, 12pt apart
   // (PlaceDetailBody's px-4 gap-3 + the block's mb-1).
   tabBody: { backgroundColor: colors.page, paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.md },
-  hero: { height: 240, backgroundColor: colors.fill },
-  count: { position: "absolute", right: space.md, top: space.md, backgroundColor: colors.scrim, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
-  block: { paddingHorizontal: space.lg, gap: space.xs },
-  sheetScrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end", padding: space.lg },
-  sheetCard: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
-  sheetRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm },
-  sheetIcon: { width: 36, height: 36, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  sheetWords: { flex: 1, minWidth: 0 },
-  sheetClose: { minHeight: buttonHeight.main, borderRadius: radius.full, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: space.sm },
 });

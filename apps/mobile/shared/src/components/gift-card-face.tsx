@@ -7,10 +7,10 @@ import { colors, radius, space } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 /** THE PACKED GIFT CARD (the web's GiftCardFace, MESITA-4333/4352/4371): a
- *  wine-red face wrapped in one gold ribbon down its right third and one
- *  across its middle, a gold bow where they cross — not the brand pink box
- *  this once flattened to. The place's photo and name sit above the ribbon,
- *  the amount and "Gift Card" under it. */
+ *  face running from Gift Credits purple to ink, wrapped in one pale ribbon
+ *  down its right third and one across its middle, a pale bow where they
+ *  cross. The place's photo and name sit above the ribbon, the amount and
+ *  "Gift Card" under it. */
 export function GiftCardFace({
   name,
   photo,

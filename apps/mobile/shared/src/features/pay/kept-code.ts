@@ -2,7 +2,7 @@ import { secret } from "@/lib/storage";
 
 import type { PayCode } from "./api";
 
-// THE QR KEPT FOR NO SIGNAL (the deleted web guest app's keptCode, MESITA-6057): the last QR
+// THE QR KEPT FOR NO SIGNAL (MESITA-6057): the last QR
 // the server minted stays on this phone, sealed, so Pay Bill still shows it
 // after a restart with no signal, until it expires. It is the signed-in
 // guest's only: another guest signing in on this phone never sees it.

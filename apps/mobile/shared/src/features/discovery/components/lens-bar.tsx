@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     // MENU'S ROUNDED BOX, NOT A PILL (Pato, 2026-11-29, MESITA-5177: "menu
-    // must also be a rounded box here"): the web's rounded-xl.
+    // must also be a rounded box here").
     borderRadius: radius.xl,
   },
   // Picked is ink, like the bottom bar's picked tab (Pato, MESITA-6970:

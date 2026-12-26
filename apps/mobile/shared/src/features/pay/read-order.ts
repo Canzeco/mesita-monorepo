@@ -5,7 +5,7 @@
 
 import type { GuestBill } from "./visit";
 
-export type ReadTicket = { series: number; n: number; startedAt: number };
+type ReadTicket = { series: number; n: number; startedAt: number };
 
 export function readOrder() {
   let series = 0;

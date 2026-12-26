@@ -15,10 +15,9 @@ import { colors, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/th
 import { useActiveLocation } from "../location-context";
 import { usePlaceSearch } from "../queries";
 
-/** UPGRADE YOUR PLACE (MESITA-6469, pricing plan step 7): Home's black card
- *  opens this. The guest finds their place on Mesita and the press goes
- *  through its claim (openPlaceUpgrade): claim first, then the tier, on one
- *  flow. A place not on Mesita yet is added first. */
+/** UPGRADE YOUR PLACE (MESITA-6469, pricing plan step 7). The guest finds
+ *  their place on Mesita and the press goes through its claim
+ *  (openPlaceUpgrade): claim first, then the tier, on one flow. A place not on Mesita yet is added first. */
 export function UpgradeFindScreen({ onAdd }: { onAdd: (term: string) => void }) {
   const t = useT();
   const member = useGate().member;

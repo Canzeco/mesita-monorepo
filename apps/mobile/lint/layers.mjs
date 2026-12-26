@@ -12,7 +12,7 @@
 // `layers(layout)` takes the folders (APP_LAYOUT), so lint/check-fixture.mjs
 // holds the deliberately wrong fixture to the very same rules.
 
-export const FEATURES = [
+const FEATURES = [
   "auth",
   "identity",
   "place",
@@ -37,7 +37,7 @@ export const FEATURES = [
  *  route tree (consumer/src/app, business/src/app) and Business's feature,
  *  business/src/features/business. lint/check-fixture.mjs points every one
  *  into its fixture. */
-export const APP_LAYOUT = {
+const APP_LAYOUT = {
   shared: "./shared/src",
   routes: { consumer: "./consumer/src/app", business: "./business/src/app" },
   business: "./business/src/features/business",

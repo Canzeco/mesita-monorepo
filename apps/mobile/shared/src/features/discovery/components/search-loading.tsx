@@ -8,7 +8,7 @@ import { PAGE_INSET, RAIL_BOTTOM } from "../search-map";
 import { SearchCardSkeleton } from "./search-card";
 import { useT } from "@/lib/i18n/useT";
 
-/** The deleted web guest app's search/loading.tsx: the green veil, the bar, the chip placeholders, two skeleton cards. */
+/** Search while it loads: the green veil, the bar, the chip placeholders, two skeleton cards. */
 export function SearchLoading({ width, insetTop }: { width: number; insetTop: number }) {
   const t = useT();
   const page = width - PAGE_INSET;

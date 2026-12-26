@@ -16,7 +16,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { toast } from "@/lib/toast";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { CARD_REFUSAL, listCards, MAX_SAVED_CARDS, type PayMethod, removeCard, setPayMethod } from "../cards";
+import { CARD_REFUSAL, cardTitle, listCards, MAX_SAVED_CARDS, type PayMethod, removeCard, setPayMethod } from "../cards";
 import { useT } from "@/lib/i18n/useT";
 
 // PAYMENT METHODS (MESITA-5399; redesigned white, MESITA-7139): two boxes of
@@ -48,11 +48,11 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
   const query = useQuery({ queryKey: ["cards"], queryFn: ({ signal }) => listCards(signal) });
   const copy = useErrorCopy(query.error);
   const walletReady = useWalletSupport(query.data?.testMode ?? false);
-  // Which saved card is the default: this phone's last pick (the web's
-  // lastCard), else the one in use, else the first usable (MESITA-5989).
+  // Which saved card is the default: this phone's last pick,
+  // else the one in use, else the first usable (MESITA-5989).
   const lastCard = useQuery({ queryKey: LAST_CARD_KEY, queryFn: readLastCard, staleTime: Infinity });
   // The guest's last pick here, shown before the server answers and kept
-  // after (the deleted web guest app's `picked`, PaymentMethodsPage.tsx).
+  // after.
   const [picked, setPicked] = useState<PayMethod | null>(null);
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -95,7 +95,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
       .finally(() => setSaving(false));
   };
 
-  // REMOVE ON THE ROW (the deleted web guest app's PaymentMethodsPage, MESITA-6289): a trash
+  // REMOVE ON THE ROW (MESITA-6289): a trash
   // button beside each saved card, asked once, the list read again after.
   const askRemove = (id: string, title: string) => {
     if (removing) return;
@@ -138,8 +138,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
       {testMode ? <Text role="small" tone="muted">{t("me.methods.testMode")}</Text> : null}
       <View style={styles.box}>
         {cards.map((card, at) => {
-          const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : t("app.label.card");
-          const title = `${brand} ···· ${card.last4}`;
+          const title = cardTitle(card, t("app.label.card"));
           const exp = card.expired ? t("me.methods.expired") : card.exp ? t("me.methods.expires", { date: card.exp }) : "";
           return (
             <Row

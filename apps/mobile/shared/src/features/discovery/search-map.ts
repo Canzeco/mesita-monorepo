@@ -76,13 +76,6 @@ export function clearBox(b: Box, top: number, bottom: number): Box {
   return { ...b, north: latOfMercatorY(north - span * top), south: latOfMercatorY(north - span * bottom) };
 }
 
-/** Great-circle kilometres. */
-export function km(a: Point, b: Point): number {
-  const r = Math.PI / 180;
-  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-
 /** A bar pick stays card one until a load lands this far from it (ANCHOR_DROP_KM). */
 export const ANCHOR_DROP_KM = 0.4;
 /** Locate reloads only past this from the last load (CATALOG_STALE_MIN_KM). */

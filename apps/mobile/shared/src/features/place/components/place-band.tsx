@@ -46,17 +46,15 @@ export function Fact({ icon, iconColor, label, narrow = false }: { icon: IconNam
   );
 }
 
-/** A grey tile. Without `onPress` it is off: faded, and a tap does nothing. */
-export function Black({ label, spoken, icon, liked = false, whatsapp = false, onPress }: { label: string; spoken?: string; icon: "heart" | "map" | "phone" | "share-2" | "store"; liked?: boolean; whatsapp?: boolean; onPress?: () => void }) {
-  const off = !onPress;
+/** A grey tile. */
+export function Black({ label, spoken, icon, liked = false, whatsapp = false, onPress }: { label: string; spoken?: string; icon: "heart" | "map" | "phone" | "share-2" | "store"; liked?: boolean; whatsapp?: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={spoken ?? label}
-      accessibilityState={icon === "heart" ? { selected: liked } : off ? { disabled: true } : undefined}
-      disabled={off}
+      accessibilityState={icon === "heart" ? { selected: liked } : undefined}
       onPress={onPress}
-      style={({ pressed }) => [styles.black, off && styles.blackOff, pressed && pressedSoft]}
+      style={({ pressed }) => [styles.black, pressed && pressedSoft]}
     >
       {whatsapp ? (
         <WhatsAppChannelMark size={18} />
@@ -83,5 +81,7 @@ const styles = StyleSheet.create({
   factNarrow: { maxWidth: 180 },
   // The web's 52pt dark-grey tile (ProfileActions.tsx h-13 rounded-lg).
   black: { flex: 1, minWidth: 0, backgroundColor: colors.tile, borderRadius: radius.lg, height: tileHeight, alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },
-  blackOff: { opacity: 0.5 },
 });
+
+/** The outlined fact chip's box, for a chip that is not a Fact (the Premier chip). */
+export const factStyle = styles.fact;

@@ -15,7 +15,7 @@ const width = Number(flag("--width") ?? 390);
 try {
   const phone = DEVICES[width];
   if (!phone) throw new PairError("WRONG WIDTH", `No phone is ${width} wide.`, "pnpm sim --width 390");
-  const buildCommand = `pnpm dlx eas-cli@27.11.0 build --platform ${phone.platform} --profile ${phone.profile} --non-interactive --json`;
+  const buildCommand = `pnpm ${EAS.join(" ")} build --platform ${phone.platform} --profile ${phone.profile} --non-interactive --json`;
 
   let build = { id: flag("--build"), gitCommitHash: null };
   if (!build.id) {

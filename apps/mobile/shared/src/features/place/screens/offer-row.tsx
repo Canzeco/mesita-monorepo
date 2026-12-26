@@ -10,7 +10,7 @@ import { colors, pressedSoft, radius, space, text, tileHeight, weight } from "@/
 import { mesitaRowState } from "@/generated/shared/lib/mesita-row";
 import { creditsRow } from "@/generated/shared/lib/credits-row";
 import { DEFAULT_CURRENCY } from "@/generated/shared/lib/money";
-import { bestVoucherPct, bonusPctWords, type OfferSlide } from "@/generated/shared/lib/offers";
+import { bestVoucherPct, bonusPctWords } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { capabilityOn } from "@/generated/shared/capabilities";
@@ -28,7 +28,6 @@ import { capabilityOn } from "@/generated/shared/capabilities";
 // moves (MESITA-6568); the row reads the ten-minute clock for the next
 // Reserve times and the Credits bonus time, so the screen around it never
 // redraws on the tick.
-
 
 export function OfferRow({
   place,
@@ -65,22 +64,7 @@ export function OfferRow({
   const paymentsOn = capabilityOn(place, "payments");
   const onPayBill = paymentsOn ? payBillDoor : null;
   const row = mesitaRowState(place, loading, locale);
-  const times = useMemo<OfferSlide[]>(
-    () =>
-      row.reserve.works
-        ? reserveTimes(place, clock * TEN_MIN).map((r) => ({
-            key: `${r.day}-${r.time}`,
-            lead: r.day,
-            pill: r.time,
-            pillShort: r.time,
-            short: "",
-            spoken: `${r.day} ${r.time}`,
-            section: null,
-            tone: "",
-          }))
-        : [],
-    [place, clock, row.reserve.works],
-  );
+  const times = useMemo(() => (row.reserve.works ? reserveTimes(place, clock * TEN_MIN) : []), [place, clock, row.reserve.works]);
   const reserveLive = table !== null || row.reserve.works;
   // BUY BONUS: the highest bonus among the vouchers on sale here. Where the
   // place sells none and takes a bid now (`takesBids`),
@@ -131,7 +115,7 @@ export function OfferRow({
               table
                 ? t("place.spoken.yourTable", { state: table.label, when: table.when })
                 : times.length > 0
-                  ? t("place.spoken.reserveFrom", { count: times.length, day: times[0].lead, time: times[0].pill })
+                  ? t("place.spoken.reserveFrom", { count: times.length, day: times[0].day, time: times[0].time })
                   : pt("wordReserveATable")
             }
             onPress={onReserve}

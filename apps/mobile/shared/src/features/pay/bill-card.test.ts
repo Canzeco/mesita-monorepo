@@ -1,7 +1,7 @@
 // MESITA-6656: what the guest's card is charged on a bill (money).
 import { billCardCharge, billCardNext } from "./bill-card";
 
-const quote = (outsideCents: number) => ({ outsideCents, creditCents: 0, cashbackBps: 0, cashbackCents: 0 });
+const quote = (outsideCents: number) => ({ outsideCents, creditCents: 0 });
 
 describe("billCardCharge", () => {
   test("the card pays what credit leaves: the bill's rest and the tip", () => {

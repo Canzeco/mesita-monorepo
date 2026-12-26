@@ -2,7 +2,7 @@
 // MESITA-5731; spec L1, rule 10).
 //
 // One private Broadcast topic per signed-in guest, `user:<auth user id>`. The
-// server side is MESITA-5700 (supabase/functions/_shared/core/realtime.ts
+// server side is MESITA-5700 (supabase/supabase/functions/_shared/core/realtime.ts
 // publishes; a policy on realtime.messages admits only that guest). This
 // folder is the ONLY place in the phone app that opens a channel: a screen
 // listens through useLiveEvent(kind, handler), so a guest holds one socket
@@ -21,6 +21,8 @@
 //
 // Framework-free on purpose: the provider wires it to React, the test drives
 // it with a fake client.
+
+import { UUID } from "@/lib/uuid";
 
 /** The Broadcast event name every guest topic carries (server: USER_EVENT). */
 export const USER_EVENT = "change";
@@ -58,7 +60,7 @@ export type Clock = {
   clearTimeout(handle: unknown): void;
 };
 
-const realClock: Clock = {
+export const realClock: Clock = {
   setTimeout: (fn, ms) => setTimeout(fn, ms),
   clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 };
@@ -67,7 +69,6 @@ const realClock: Clock = {
 export const RETRY_FIRST_MS = 1_000;
 export const RETRY_MAX_MS = 30_000;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KIND = /^[a-z][a-z0-9_]{0,39}$/;
 
 /** The one private topic of a signed-in guest (server: userTopic). */
@@ -232,10 +233,6 @@ export class LiveChannel {
     this.channel = null;
     this.setSubscribed(false);
     if (channel) removeNow(this.client, channel);
-  }
-
-  get isSubscribed(): boolean {
-    return this.subscribed;
   }
 
   private open() {

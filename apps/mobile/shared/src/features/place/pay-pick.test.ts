@@ -13,8 +13,8 @@ const all = () => true;
 
 // MESITA-6373: money. The Pay button names the very offer the buy screen opens.
 test("the pick names its own offer and that offer's amounts", () => {
-  expect(payPick("voucher_1000", catalog, "mxn", all)).toMatchObject({ key: "voucher_1000", qty: 1, pay: "MX$1,000", get: "MX$1,150" });
-  expect(payPick("voucher_200", catalog, "mxn", all)).toMatchObject({ key: "voucher_200", qty: 1, pay: "MX$200", get: "MX$220" });
+  expect(payPick("voucher_1000", catalog, "mxn", all)).toMatchObject({ key: "voucher_1000", qty: 1, pay: "MX$1,000" });
+  expect(payPick("voucher_200", catalog, "mxn", all)).toMatchObject({ key: "voucher_200", qty: 1, pay: "MX$200" });
 });
 
 test("nothing picked, a locked offer, or one with no catalog line: no button amounts", () => {
@@ -25,7 +25,7 @@ test("nothing picked, a locked offer, or one with no catalog line: no button amo
 
 // MESITA-7238: money. The button, the checkout and the charge are one quantity.
 test("the quantity multiplies the amounts and never passes five or the place's room", () => {
-  expect(payPick("voucher_200", catalog, "mxn", all, 5)).toMatchObject({ qty: 5, max: 5, pay: "MX$1,000", get: "MX$1,100" });
+  expect(payPick("voucher_200", catalog, "mxn", all, 5)).toMatchObject({ qty: 5, max: 5, pay: "MX$1,000" });
   expect(payPick("voucher_200", catalog, "mxn", all, 9)).toMatchObject({ qty: 5 });
   expect(payPick("voucher_200", catalog, "mxn", all, 5, 3)).toMatchObject({ qty: 3, max: 3, pay: "MX$600" });
   expect(linesTotal(line(200000, 40000), 5)).toMatchObject({ price_cents: 1000000, bonus_cents: 200000, credit_cents: 1200000 });

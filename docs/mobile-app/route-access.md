@@ -69,7 +69,7 @@ Under `business/src/app/business/`, behind the door (`business/_layout.tsx`, [Th
 | `places` · `account` · `add` | Any account past the door | `/places` · `/account` · `/add` |
 | `claim/[placeId]` | Any account past the door | `/claim/<id>` |
 | `join/[id]` | Any account; the invite's email decides | `/join/<id>` |
-| `place/[placeId]` (index) | The team: opens Bids, or Customers with the `bids` flag off | `/places/<id>` |
+| `place/[placeId]` (index) | The team: opens Activity › Customers (MESITA-7738) | `/places/<id>` |
 | `place/[placeId]/bids` | An old address: opens `past-bids`, keeping `?open=` | `/bids`, the same redirect |
 | `customers` · `views` · `likes` · `bookings` | The team | `/activity/<tab>` |
 | `reward-events` | The team, while Rewards is on or at a test place; anywhere else opens Customers | `/activity/rewards` |
@@ -80,9 +80,9 @@ Under `business/src/app/business/`, behind the door (`business/_layout.tsx`, [Th
 | `premier` | The team; nothing is sold on the phone | `/premier` |
 | `payments` · `payments/[view]` (`setup`, `manage`; `terminate` opens Settings › Place) | The team; the steps are the owner's | `/payments`, `/payments/<view>` |
 | `card` | The team, while Card is on; anywhere else opens Customers. It says Card isn't available yet | `/card` |
-| `team` | The team; inviting and roles are the owner's and staff's | `/team` |
+| `settings` · `settings/[view]` (`team`, `place`) | The team; Place is the owner's; inviting and roles are the owner's and staff's | `/settings`, `/settings/<view>` |
 | `admin` · `admin/[view]` | Mesita staff; anyone else lands on Profile | `/admin`, `/admin/<view>` |
-| `general` · `onboard` | Old links: open Team, Payments | redirects |
+| `team` · `general` · `onboard` | Old links: open Settings › Team, Settings › Team, Payments | redirects |
 
 A place the account does not run answers 404 and the frame says "Not your place"; a page the server keeps for the owner answers `owner_only` and shows the owner-only card. An unknown Payments or Admin view opens the page itself.
 

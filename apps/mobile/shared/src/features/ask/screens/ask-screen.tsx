@@ -11,7 +11,7 @@ import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
 import { useActiveLocation, useOpenAround } from "@/features/discovery";
-import { PLAN_KEY } from "@/features/reservations";
+import { PLAN_KEY, reservationKeys } from "@/features/reservations";
 import { errorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { MEMO_OPEN } from "@/lib/memo-open";
@@ -50,9 +50,6 @@ const turnsOf = (lines: readonly Line[]): AskTurn[] =>
     ...(l.state.kind === "sent" ? [{ role: "user" as const, content: "(I tapped the button on that card. It was sent.)" }] : []),
   ]);
 
-/** MEMO (MESITA-7163): the guest writes, Memo finds a place, checks a time
- *  and puts a table on a card; only the card's button sends it. Its look is
- *  the web's MemoPanel (MESITA-7184). */
 type AskNav = {
   onPlace: (id: string) => void;
   onReserve: (id: string) => void;
@@ -64,6 +61,8 @@ export function AskScreen(nav: AskNav) {
   return MEMO_OPEN ? <AskOpen {...nav} /> : <Redirect href="/search" />;
 }
 
+/** MEMO (MESITA-7163, MESITA-7184): the guest writes, Memo finds a place,
+ *  checks a time and puts a table on a card; only the card's button sends it. */
 function AskOpen({ onPlace, onReserve, onReservation }: AskNav) {
   const t = useT();
   const { location } = useActiveLocation();
@@ -119,7 +118,7 @@ function AskOpen({ onPlace, onReserve, onReservation }: AskNav) {
     try {
       const reservationId = await sendProposal(l.proposal, l.id);
       patch(l.id, { kind: "sent", reservationId });
-      void queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      void queryClient.invalidateQueries({ queryKey: reservationKeys.all });
       void queryClient.invalidateQueries({ queryKey: PLAN_KEY });
     } catch (err) {
       patch(l.id, { kind: "failed", message: errorCopy(err, false).message });
@@ -143,7 +142,7 @@ function AskOpen({ onPlace, onReserve, onReservation }: AskNav) {
   };
 
   const lastAsked = lines.findLast((l) => l.role === "user")?.id;
-  const last = [...lines].reverse().find((l) => l.proposal)?.id;
+  const last = lines.findLast((l) => l.proposal)?.id;
   const under = keyboard > 0 ? keyboard + (Platform.OS === "android" ? insets.bottom : 0) : insets.bottom;
   const ready = draft.trim().length >= 2 && !busy;
 

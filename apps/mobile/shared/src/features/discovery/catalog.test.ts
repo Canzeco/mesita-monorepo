@@ -1,11 +1,11 @@
 import { rankSchema, savedSchema } from "./api";
-import { chipsFor, homeChips, questionKey, questionOf } from "./families";
-import { DISTRITO_TEC, factsOf, PAGE, pageIds, readActiveLocation, uniquePlaces, withDefaultLocation, type CatalogPlace } from "./model";
-import { withSaved } from "./queries";
+import { questionKey, questionOf } from "./families";
+import { PAGE, pageIds, readActiveLocation, uniquePlaces, type CatalogPlace } from "./model";
+import { savedToggleOf, withSaved } from "./queries";
 
 const PLACE: CatalogPlace = {
-  id: "a", slug: null, name: "Pinto", category: "Bar", photo: "p1", priceLevel: 2, rating: 4.4, reviews: 2150,
-  hours: null, timezone: null, zone: "Centro", distanceKm: 0.31, isPremier: false, isAd: false, lat: null, lng: null,
+  id: "a", slug: null, name: "Pinto", category: "Bar", photo: "p1", priceLevel: 2,
+  hours: null, timezone: null, distanceKm: 0.31, isPremier: false, isAd: false, lat: null, lng: null,
 };
 
 test("a place keeps only what it can read", () => {
@@ -24,36 +24,11 @@ test("a place keeps only what it can read", () => {
   expect(rankSchema.safeParse({ order: ["a"], places: [{ name: "no id" }] }).success).toBe(false);
 });
 
-test("a card prints what it knows and guesses nothing", () => {
-  expect(factsOf(PLACE)).toEqual({
-    kind: "Bar", price: "$$", open: null, distance: "0.3 km",
-  });
-  const bare = { ...PLACE, category: "undefined", priceLevel: null, rating: null, reviews: 0, zone: " ", distanceKm: 0 };
-  expect(Object.values(factsOf(bare)).every((v) => v === null)).toBe(true);
-  const all = [{ open: "00:00", close: "24:00" }];
-  const hours = Object.fromEntries(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].map((d) => [d, all]));
-  expect(factsOf({ ...PLACE, hours, timezone: "America/Monterrey" }).open).toEqual({ now: true, when: null });
-  const keys = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-  const today = new Intl.DateTimeFormat("en-US", { timeZone: "America/Monterrey", weekday: "long" })
-    .format(new Date())
-    .toLowerCase();
-  const tomorrow = keys[(keys.indexOf(today) + 1) % 7];
-  const shut = Object.fromEntries(
-    keys.map((d) => [d, d === tomorrow ? [{ open: "08:30", close: "22:00" }] : []]),
-  );
-  expect(factsOf({ ...PLACE, hours: shut, timezone: "America/Monterrey" }).open).toEqual({
-    now: false,
-    when: "Open tomorrow",
-  });
-});
-
 test("Home asks the lens times the family, never rankMode family (MESITA-5176)", () => {
   expect(questionOf("nearby", "all")).toEqual({ rankMode: "nearby", familyKeys: [] });
   expect(questionOf("popular", "drinks")).toEqual({ rankMode: "popular", familyKeys: ["drinks"] });
   expect(questionKey(questionOf("nearby", "tacos"))).not.toBe(questionKey(questionOf("popular", "tacos")));
   expect(questionKey(questionOf("nearby", "tacos"))).not.toBe(questionKey(questionOf("nearby", "all")));
-  expect(chipsFor().map((c) => c.key).slice(0, 2)).toEqual(["all", "restaurants"]);
-  expect(homeChips().map((c) => c.key).slice(0, 2)).toEqual(["all", "restaurants"]);
 });
 
 test("saving shows at once and unsaving takes it back", () => {
@@ -61,6 +36,14 @@ test("saving shows at once and unsaving takes it back", () => {
   expect(one.ids).toEqual(["a"]);
   expect(withSaved(one, PLACE, true).ids).toEqual(["a"]);
   expect(withSaved(one, PLACE, false)).toEqual({ ids: [], places: [], truncated: false });
+});
+
+test("a like writes the saved row off, and a bare place on", () => {
+  expect(savedToggleOf({ ids: ["a"], places: [PLACE] }, "a")).toEqual({ place: PLACE, on: false });
+  const bare = { ...PLACE, id: "b", name: "", category: null, photo: null, priceLevel: null, distanceKm: null };
+  expect(savedToggleOf({ ids: ["a"], places: [PLACE] }, "b")).toEqual({ place: bare, on: true });
+  // The saved read has not answered.
+  expect(savedToggleOf(undefined, "b")).toEqual({ place: bare, on: true });
 });
 
 test("pages walk the whole order once", () => {
@@ -78,11 +61,6 @@ test("pages walk the whole order once", () => {
 test("a saved location that cannot be read is none", () => {
   expect(readActiveLocation('{"lat":1,"lng":2,"name":"Roma"}')).toEqual({ lat: 1, lng: 2, name: "Roma" });
   for (const bad of [null, "", "{", '{"lat":"1","lng":2}', "null"]) expect(readActiveLocation(bad)).toBeNull();
-});
-
-test("no stored location is Distrito Tec", () => {
-  expect(withDefaultLocation(null)).toEqual(DISTRITO_TEC);
-  expect(withDefaultLocation({ lat: 1, lng: 2, name: "Roma" }).name).toBe("Roma");
 });
 
 test("the saved list keeps the server's truncated flag, and only true counts", () => {

@@ -8,13 +8,13 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
-import { getPlaceDetail } from "../api";
+import { placeDetailQuery } from "../queries";
 import { MenuViewer } from "./menu-viewer";
 
 /** The place's menus. An index opens that file. A missing index says so. */
 export function MenuScreen({ id, index, onOpen }: { id: string; index: number | null; onOpen: (index: number) => void }) {
   const t = useT();
-  const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
+  const query = useQuery(placeDetailQuery(id));
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;

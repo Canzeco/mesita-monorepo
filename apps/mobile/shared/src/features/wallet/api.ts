@@ -1,16 +1,14 @@
-import { catalogMap } from "@/lib/i18n/catalog-map";
 import { z } from "zod";
 
-import { moneyLabel } from "@/generated/shared/lib/money";
-import { callEdge, EdgeError } from "@/lib/edge";
+import { callEdge, anyAnswer } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
 
-// THE WALLET (MESITA-5428): the deleted web guest app's lib/api/wallet.ts for the three native
+// THE WALLET (MESITA-5428): the reads and writes for the three native
 // pages it serves — a place's Loyalty Card (/wallet/place/<id>), Send Gift
-// (/wallet/place/<id>/send) and the card picker (/wallet/send, the web's
-// /tickets/gift too). Every amount is the server's (consumer-wallet-get);
+// (/wallet/place/<id>/send) and the card picker (/wallet/send).
+// Every amount is the server's (consumer-wallet-get);
 // these screens format, never add.
+// Sending a gift is gifts.ts; a card's history lines are entries.ts.
 
 // ONE WALLET READ (MESITA-5989): every screen that shows the wallet — the
 // Loyalty Card, Send Gift, Pay's credit rows, Tickets › Vouchers, Gifts and
@@ -40,7 +38,6 @@ const entrySchema = z.object({
   gift_id: z.string().nullish().catch(null),
   ticket_status: z.string().nullish().catch(null),
   refunded_cents: z.number().nullish().catch(null),
-  reason: z.string().nullish().catch(null),
   paid_with: paidWithSchema.nullish().catch(null),
 });
 export type WalletEntry = z.infer<typeof entrySchema>;
@@ -50,10 +47,8 @@ const balanceSchema = z.object({
   place: z
     .object({
       id: z.string().catch(""),
-      slug: z.string().nullish().catch(null),
       name: z.string().nullish().catch(null),
       photo: z.string().nullish().catch(null),
-      timezone: z.string().nullish().catch(null),
       /** The green Mesita Pay mark (MESITA-3514): a $0 card still shows. */
       mesita_pay: z.boolean().nullish().catch(null),
     })
@@ -79,11 +74,10 @@ const sentLinkSchema = z.object({
   gift_id: z.string(),
   place_id: z.string().catch(""),
   amount_cents: z.number().catch(0),
-  currency: z.string().catch("mxn"),
   created_at: z.string().catch(""),
   can_share: z.boolean().optional().catch(undefined),
 });
-export type SentLink = z.infer<typeof sentLinkSchema>;
+type SentLink = z.infer<typeof sentLinkSchema>;
 
 const person = z.object({ name: z.string().catch(""), you: z.boolean().catch(false) }).nullish().catch(null);
 
@@ -94,7 +88,6 @@ const giftSchema = z.object({
   currency: z.string().catch("mxn"),
   status: z.string().catch(""),
   ticket_status: z.string().nullish().catch(null),
-  role: z.string().catch(""),
   created_at: z.string().catch(""),
   claimed_at: z.string().nullish().catch(null),
   taken_back_at: z.string().nullish().catch(null),
@@ -142,8 +135,8 @@ const refundSchema = z.object({
 const walletSchema = z.object({
   test_mode: z.boolean().catch(false),
   can_send: z.boolean().catch(false),
-  // A purchase the server is still confirming (the deleted web guest app's useWallet
-  // `confirming`): the screens say so and read again.
+  // A purchase the server is still confirming:
+  // the screens say so and read again.
   settling: z.boolean().optional().catch(undefined),
   // MESITA-5655: the two legal lines, checked by checkoutCopyFrom.
   checkout_copy: z.unknown(),
@@ -167,8 +160,8 @@ function readWallet(signal?: AbortSignal): Promise<WalletRead> {
   return callEdge("consumer-wallet-get", { special: true }, walletSchema, { signal });
 }
 
-// WHICH CARDS SHOW, IN WHAT ORDER (MESITA-6292, the deleted web guest app's use-wallet.ts
-// `credits`): money held always shows; a $0 balance only when the guest
+// WHICH CARDS SHOW, IN WHAT ORDER (MESITA-6292):
+// money held always shows; a $0 balance only when the guest
 // pinned it or the place takes Mesita Pay. Money first, then the $0 cards,
 // each part newest movement first. Pay's Loyalty Cards and Send Gift's picker.
 function hasMoney(b: WalletBalance): boolean {
@@ -213,10 +206,10 @@ export type LoyaltyCard = {
   entries: WalletEntry[];
 };
 
-export type Wallet = { canSend: boolean; settling: boolean; cards: LoyaltyCard[]; sentLinks: SentLink[]; gifts: WalletGift[] };
+type Wallet = { canSend: boolean; settling: boolean; cards: LoyaltyCard[]; sentLinks: SentLink[]; gifts: WalletGift[] };
 
-/** How often a wallet with a purchase still confirming is read again (the
- *  web's SETTLING_RETRY_MS); the guest's live channel usually beats it. */
+/** How often a wallet with a purchase still confirming is read again;
+ *  the guest's live channel usually beats it. */
 export const SETTLING_READ_MS = 4_000;
 
 /** The Loyalty Card screens' view of the wallet read. */
@@ -276,7 +269,7 @@ export function refundPath(refundIds: readonly string[]): string {
   return refundIds.length === 1 ? `/tickets/refund?id=${encodeURIComponent(refundIds[0])}` : "/tickets?tab=refunds";
 }
 
-/** The deleted web guest app's canRemoveLoyaltyCard (MESITA-3605): a card the guest pinned
+/** Whether a card can be removed (MESITA-3605): a card the guest pinned
  *  that holds nothing and has no history. The server checks again. */
 export function canRemoveCard(card: LoyaltyCard): boolean {
   return (
@@ -291,168 +284,17 @@ export function canRemoveCard(card: LoyaltyCard): boolean {
 }
 
 export function removeLoyaltyCard(placeId: string): Promise<void> {
-  return callEdge("consumer-loyalty-card-remove", { place_id: placeId }, z.object({}).passthrough(), {
+  return callEdge("consumer-loyalty-card-remove", { place_id: placeId }, anyAnswer, {
     mutation: true,
   }).then(() => undefined);
 }
 
-/** Catalog keys (MESITA-5833); the screen reads them. */
-export const GIFT_PENDING = "pay.gift.pending";
-const GIFT_EMPTY = "pay.gift.emptyHere";
-
-/** The deleted web guest app's giftAction: hidden when sending is closed, open with something
- *  spendable, else a dimmed button that says why. */
-export function giftAction(canSend: boolean, card: LoyaltyCard): null | "open" | { blocked: string } {
-  if (!canSend || card.gone) return null;
-  if (card.spendableCents > 0) return "open";
-  // MESITA-7124: nothing to send while all of it is locked.
-  if (onlyLocked(card)) return null;
-  return { blocked: card.availableCents + card.pendingCents > 0 ? GIFT_PENDING : GIFT_EMPTY };
-}
-
-// ── Sending credit to a friend (MESITA-3292) ─────────────────────────────────
-
-/** The short link a friend opens (MESITA-4390): mesita.ai/g/<key>. */
-export function giftLink(token: string): string {
-  return `mesita.ai/g/${encodeURIComponent(token)}`;
-}
-
-export function sendCredit(args: { placeId: string; amountCents: number; requestId: string }): Promise<{
-  giftId: string;
-  amountCents: number;
-  currency: string;
-  token: string | null;
-}> {
-  return callEdge(
-    "consumer-gift-send",
-    { place_id: args.placeId, amount_cents: args.amountCents, request_id: args.requestId },
-    z.object({
-      gift_id: z.string().catch(""),
-      amount_cents: z.number().catch(0),
-      currency: z.string().catch("mxn"),
-      token: z.string().nullish().catch(null),
-    }),
-    { mutation: true },
-  ).then((r) => ({ giftId: r.gift_id, amountCents: r.amount_cents, currency: r.currency, token: r.token ?? null }));
-}
-
-/** An open gift's link again (MESITA-4390); null for one sent before links
- *  could be shown again: it can only be taken back. */
-export function getGiftLink(giftId: string): Promise<string | null> {
-  return callEdge(
-    "consumer-gift-link-get",
-    { gift_id: giftId },
-    z.object({ token: z.string().nullish().catch(null) }),
-    {},
-  ).then((r) => r.token ?? null);
-}
-
-export function takeBackCredit(giftId: string): Promise<{ amountCents: number; currency: string }> {
-  return callEdge(
-    "consumer-gift-take-back",
-    { gift_id: giftId },
-    z.object({ amount_cents: z.number().catch(0), currency: z.string().catch("mxn") }),
-    { mutation: true },
-  ).then((r) => ({ amountCents: r.amount_cents, currency: r.currency }));
-}
-
-/** The deleted web guest app's GIFT_REFUSAL, the sending side. */
-const GIFT_REFUSAL: Record<string, string> = catalogMap({
-  not_live: "pay.giftRefusal.not_live",
-  amount_required: "pay.giftRefusal.amount_required",
-  above_cap: "pay.giftRefusal.above_cap",
-  insufficient: "pay.giftRefusal.insufficient",
-  too_many_open: "pay.giftRefusal.too_many_open",
-  gone: "pay.giftRefusal.giftGone",
-  place_gone: "pay.giftRefusal.place_gone",
-  claimed: "pay.giftRefusal.claimed",
-  taken_back: "pay.giftRefusal.alreadyBack",
-});
-
-export function giftRefusal(err: unknown, fallback: string, currency = "mxn"): string {
-  if (err instanceof EdgeError) {
-    const max = err.body.spendable_cents;
-    if (err.code === "insufficient" && typeof max === "number") return i18n.t("pay.send.upTo", { amount: moneyLabel(max, currency) });
-    // The limit is the server's (max_open, MESITA-6060); an answer without it
-    // reads the line that names no number.
-    if (err.code === "too_many_open") {
-      const open = err.body.max_open;
-      return typeof open === "number"
-        ? i18n.t("pay.giftRefusal.too_many_open", { max: open })
-        : i18n.t("pay.giftRefusal.too_many_open_any");
-    }
-    if (GIFT_REFUSAL[err.code]) return GIFT_REFUSAL[err.code];
-  }
-  return fallback;
-}
-
-/** A refusal the server gave on purpose: a new request id, not a replay. */
-export function isRefusal(err: unknown): boolean {
-  return err instanceof EdgeError && err.kind === "refusal";
-}
-
-// ── A card's history ─────────────────────────────────────────────────────────
-
-/** A credit line's key in a /tickets/credit link: its ledger id, else (an older
- *  server) its kind and millisecond. */
-export function entryKeyOf(e: Pick<WalletEntry, "id" | "kind" | "at">): string {
-  return e.id ? e.id : `${e.kind}.${Date.parse(e.at)}`;
-}
-
-/** The rows with a page of their own: a bill's receipt, a credit movement's
- *  ticket (the deleted web guest app's entryHref). */
-export function entryPath(placeId: string, e: WalletEntry): string | null {
-  if (e.kind === "spend") return e.payment_id ? `/tickets/receipt?id=${encodeURIComponent(e.payment_id)}` : null;
-  if (e.gift_id && (e.kind === "gift_out" || e.kind === "gift_in" || e.kind === "gift_back")) return `/tickets/gift?id=${encodeURIComponent(e.gift_id)}`;
-  if (["prepay", "voucher", "bonus"].includes(e.kind) || (e.kind === "reversal" && e.purchase_id)) {
-    return `/tickets/credit?placeId=${encodeURIComponent(placeId)}&entry=${encodeURIComponent(entryKeyOf(e))}`;
-  }
-  return null;
-}
-
-/** "available in 25 min" for a pending entry, or "available soon", in the
- *  guest's language (MESITA-5954): "disponible en 25 min". */
-export function availableIn(iso: string | null | undefined, now: number): string {
-  if (!iso) return i18n.t("tickets.credit.availableSoon");
-  const ms = Date.parse(iso) - now;
-  if (!(ms > 0)) return i18n.t("tickets.credit.availableSoon");
-  const min = Math.ceil(ms / 60_000);
-  if (min < 60) return i18n.t("tickets.credit.availableIn", { time: `${min} min` });
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return i18n.t("tickets.credit.availableIn", { time: m ? `${h} h ${m} min` : `${h} h` });
-}
-
-/** The next credit to land (MESITA-6779): the pending entry that lands
- *  soonest, its amount and its time; null when none has a time still ahead. */
-export function nextLanding(entries: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[], now: number): { cents: number; at: string } | null {
-  let next: { cents: number; at: string } | null = null;
-  for (const e of entries) {
-    if (!e.pending || !e.available_at || e.amount_cents <= 0 || !(Date.parse(e.available_at) > now)) continue;
-    if (!next || Date.parse(e.available_at) < Date.parse(next.at)) next = { cents: e.amount_cents, at: e.available_at };
-  }
-  return next;
-}
-
-/** "2:41" under an hour, "2 h 41 min" from one: what a bonus pill counts. */
-export function landsIn(iso: string, now: number): string {
-  const sec = Math.max(0, Math.ceil((Date.parse(iso) - now) / 1000));
-  if (sec < 3600) return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
-  const min = Math.ceil(sec / 60);
-  return min % 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min / 60} h`;
-}
-
-export function entryDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(guestTag(), { month: "short", day: "numeric", year: "numeric" });
-}
-
-// ── A place's visits (MESITA-6292, the deleted web guest app's TicketsBoard on the card) ───────
+// ── A place's visits (MESITA-6292) ───────
 
 const visitSchema = z.object({
   tab_id: z.string(),
   place: z
-    .object({ id: z.string().nullish().catch(null), name: z.string().nullish().catch(null), photo_url: z.string().nullish().catch(null) })
+    .object({ id: z.string().nullish().catch(null) })
     .nullish()
     .catch(null),
   ticket_status: z.string().nullish().catch(null),

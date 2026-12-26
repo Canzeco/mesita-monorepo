@@ -69,7 +69,7 @@ export function checkoutTakesLink(address: string): boolean {
 /** How a checkout sheet ended. `returned`: Stripe sent the guest back to the
  *  app with these parameters (a success, or Checkout's own cancel link);
  *  `closed`: the guest closed the sheet; `failed`: it could not open. */
-export type CheckoutEnd =
+type CheckoutEnd =
   | { kind: "returned"; params: Record<string, string> }
   | { kind: "closed" }
   | { kind: "failed" };

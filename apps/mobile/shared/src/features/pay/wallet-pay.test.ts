@@ -45,7 +45,6 @@ test("a wallet purchase never shares a saved card's request id", () => {
 
 const open = (amount: number): ExpressStep => ({
   status: "requires_payment_method",
-  payment_intent_id: "pi_1",
   client_secret: "pi_1_secret",
   stripe_account: "acct_1",
   publishable_key: "pk_test",

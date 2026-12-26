@@ -76,6 +76,12 @@ export function usePlaceBids(placeId: string): { rows: PlaceTicketRow[]; takesBi
   };
 }
 
+/** Whether this place takes a bid now, the bids read's answer (MESITA-7775),
+ *  as the card of credits reads it. Asked only with Payments on. */
+export function useTakesBids(placeId: string): boolean {
+  return usePlaceBids(useCapabilities().payments ? placeId : "")?.takesBids === true;
+}
+
 /** A live bid in one line of a ticket row: its fixed bonus and the whole
  *  minutes it has left, counted from the read (MESITA-7662). */
 export function bidLeftLine(b: Pick<Bid, "status" | "bonus_bps" | "seconds_left">, readAt: number, now = Date.now()): string {

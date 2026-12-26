@@ -6,7 +6,6 @@ import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
-import { RemoveSaved } from "@/components/remove-saved";
 import { Pulse } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { openAddPlace } from "@/features/place";
@@ -23,11 +22,11 @@ import { ResultsPanel, SmallButton } from "../components/results-panel";
 import { AddCard, EmptyAddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
 import { SearchHeader, type Locate } from "../components/search-header";
 import { SearchLoading } from "../components/search-loading";
-import { chipsFor, type ChipKey } from "../families";
+import { homeChips } from "../families";
 import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
 import type { CatalogPlace, Point } from "../model";
-import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useToggleSaved } from "../queries";
+import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useShareCode } from "../queries";
 import {
   ANCHOR_DROP_KM,
   boundsOf,
@@ -36,7 +35,6 @@ import {
   clearBox,
   isUnderSight,
   isVisible,
-  km,
   movedShare,
   PAGE_INSET,
   PIN_NAME_MIN_ZOOM,
@@ -54,7 +52,7 @@ import {
   type Box,
   type Region,
 } from "../search-map";
-import { useSharePlace } from "../share-place";
+import { km } from "@/lib/geo";
 import { useT } from "@/lib/i18n/useT";
 
 type Nav = {
@@ -63,11 +61,11 @@ type Nav = {
   /** Memo, the chat that finds a place and asks for a table (MESITA-7163). */
   onAsk: () => void;
   onOpen: (placeId: string) => void;
-  onReserve?: (placeId: string) => void;
+  onReserve: (placeId: string) => void;
   /** A card's Prepay: the place's Offers page (MESITA-5171). */
-  onOffers?: (placeId: string) => void;
+  onOffers: (placeId: string) => void;
   /** Add a place, leaning to the map's point. */
-  onAdd?: (at: Point | null, q?: string) => void;
+  onAdd: (at: Point | null, q?: string) => void;
 };
 
 // Catalog keys (MESITA-5833).
@@ -78,15 +76,12 @@ const SEARCH_UNAVAILABLE = "search.unavailable";
 export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserve, onOffers, onAdd }: Nav) {
   const t = useT();
   const { location, mapChip, selectMapChip } = useActiveLocation();
-  // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
-  const saved = useSaved();
-  const toggle = useToggleSaved();
-  const share = useSharePlace();
+  // Keeps the read of the guest's saved places that Search has always mounted.
+  useSaved();
+  // Keeps the read of the member's share code that Search has always mounted.
+  useShareCode();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  // No Saved (MESITA-4786), Nearby or Popular (MESITA-5199) on the map: All.
-  const shown: ChipKey = mapChip === "near" ? "all" : mapChip;
-  const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [term, setTerm] = useState("");
   const [focused, setFocused] = useState(false);
   // One search session per query, for Google's billing: renewed after a pick or a clear.
@@ -114,8 +109,9 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   // The pin the camera last flew to: its next tap opens.
   const arrived = useRef<string | null>(null);
 
-  const map = useMapPlaces(loadAt, shown);
+  const map = useMapPlaces(loadAt, mapChip);
   const querying = term.trim().length >= 2;
+  const railShown = !querying && !focused;
   const suggestions = usePlaceSearch(term, token, true, loadAt?.point ?? null);
   const resolve = useResolveLocation(token);
   const resolveCopy = useErrorCopy(resolve.error);
@@ -126,7 +122,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
 
   const answer = map.data ?? (map.isError ? kept : undefined);
   const raw = answer?.places ?? [];
-  // A bar pick is card one (the deleted web guest app's prependAnchorPlace); outside the set, its own card.
+  // A bar pick is card one; outside the set, its own card.
   const anchored = anchor ? (raw.find((p) => p.id === anchor.id) ?? anchor.card ?? undefined) : undefined;
   const places = anchored ? [anchored, ...raw.filter((p) => p.id !== anchored.id)] : raw;
   // While typing, the results' pins replace the catalog's; a row with no
@@ -152,7 +148,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
     if (railAd) notePremierAd(railAd, "impression");
   }, [railAd]);
   // The card the rail rests on is a view of its place (MESITA-7470).
-  useSeenPlace(!querying && !focused ? (railPicked?.id ?? null) : null, "search");
+  useSeenPlace(railShown ? (railPicked?.id ?? null) : null, "search");
 
   // What timers and awaits read: this render's values, not their closure's.
   const live = useRef({ region, loadAt, sightY, size, sight, isError: map.isError, pins });
@@ -285,14 +281,13 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
 
   // The rail rests on the chosen card's page for each new set, and when it comes back.
   const railKey = places.map((p) => p.id).join("|");
-  const railBack = !querying && !focused;
   const rest = useEffectEvent(() => {
     const i = Math.max(0, places.findIndex((p) => p.id === railPicked?.id));
     railRef.current?.scrollTo({ x: (i + 1) * (size.width - PAGE_INSET), animated: false });
   });
   useLayoutEffect(() => {
-    if (railBack) rest();
-  }, [railKey, railBack]);
+    if (railShown) rest();
+  }, [railKey, railShown]);
 
   // A guest move reloads when the map rests, at most once every reloadIdleSec
   // from the last reload, and only past reloadMinViewportPct of that screen.
@@ -338,9 +333,8 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
       : new Set<string>();
   const page = size.width - PAGE_INSET;
   const card = page - 6;
-  const railShown = !querying && !focused;
   const failed = map.isError;
-  const filterLabel = shown === "all" ? null : (chipsFor().find((row) => row.key === shown)?.label ?? null);
+  const filterLabel = mapChip === "all" ? null : (homeChips().find((row) => row.key === mapChip)?.label ?? null);
 
   // The card the rail came to rest on is the selected pin.
   const settle = (x: number) => {
@@ -467,13 +461,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
 
   const add = () => {
     const at = loadAt?.point ?? null;
-    onAdd?.(at);
-  };
-
-  const savedIds = saved.data?.ids ?? [];
-  const onSave = (place: CatalogPlace) => {
-    if (savedIds.includes(place.id)) setDrop(place);
-    else toggle.mutate({ place, on: true });
+    onAdd(at);
   };
 
   return (
@@ -528,7 +516,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
         onLayout={(e) => {
           const bottom = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
           // A hidden chip row keeps the last measure: the ring never jumps under a focus.
-          if (!querying && !focused) setSight((s) => (s.top === bottom ? s : { ...s, top: bottom }));
+          if (railShown) setSight((s) => (s.top === bottom ? s : { ...s, top: bottom }));
         }}
       >
         <SearchHeader
@@ -542,8 +530,8 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
           onFocus={setFocused}
           locate={locate}
           onLocate={() => void findMe(true)}
-          chips={chipsFor()}
-          chosen={shown}
+          chips={homeChips()}
+          chosen={mapChip}
           onChip={selectMapChip}
           onMenu={onMenu}
           onAsk={onAsk}
@@ -565,10 +553,10 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
                 setTerm("");
                 renew();
               }}
-              // The black Add row, always last (MESITA-5258), with the typed text.
+              // The Add a place row, always last (MESITA-5258), with the typed text.
               onAddPlace={() => {
                 const at = loadAt?.point ?? null;
-                if (onAdd) onAdd(at, term.trim());
+                onAdd(at, term.trim());
               }}
             />
           ) : null}
@@ -584,14 +572,6 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
           ) : null}
         </SearchHeader>
       </View>
-      <RemoveSaved
-        name={drop?.name ?? null}
-        onCancel={() => setDrop(null)}
-        onConfirm={() => {
-          if (drop) toggle.mutate({ place: drop, on: false });
-          setDrop(null);
-        }}
-      />
       {railShown ? (
         <View
           style={styles.rail}
@@ -648,14 +628,11 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
                   <SearchCard
                     place={place}
                     width={card}
-                    saved={savedIds.includes(place.id)}
                     onOpen={() =>
                       place.googleOnly && place.googleId ? openAddPlace({ gid: place.googleId, name: place.name, address: null }) : onOpen(place.id)
                     }
-                    onReserve={() => (onReserve ? onReserve(place.id) : onOpen(place.id))}
-                    onPrepay={() => (onOffers ? onOffers(place.id) : onOpen(place.id))}
-                    onSave={() => onSave(place)}
-                    onShare={() => void share(place)}
+                    onReserve={() => onReserve(place.id)}
+                    onPrepay={() => onOffers(place.id)}
                   />
                 </View>
               ))}
@@ -668,7 +645,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   );
 }
 
-/** A pick the server sent no card for: the deleted web guest app's anchorPlaceFromPrediction stub. */
+/** A stub card for a pick the server sent no card for. */
 function stubOf(row: Suggestion, point: Point): CatalogPlace {
   return {
     id: row.mesitaId ?? row.placeId,
@@ -677,11 +654,8 @@ function stubOf(row: Suggestion, point: Point): CatalogPlace {
     category: null,
     photo: null,
     priceLevel: null,
-    rating: null,
-    reviews: null,
     hours: null,
     timezone: null,
-    zone: null,
     distanceKm: null,
     isPremier: row.premier,
     isAd: false,

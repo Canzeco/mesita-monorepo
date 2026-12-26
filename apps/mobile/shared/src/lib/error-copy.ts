@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { EdgeError } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
 
-export type ErrorCopy = { offline: boolean; message: string; requestId: string | null };
+type ErrorCopy = { offline: boolean; message: string; requestId: string | null };
 
 export function errorCopy(err: unknown, updateAvailable: boolean): ErrorCopy {
   // The app's own words read from the catalog (MESITA-5833); a server's

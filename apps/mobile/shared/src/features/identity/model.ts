@@ -1,12 +1,12 @@
 import type { Profile } from "@/features/auth";
 import i18n from "@/lib/i18n/config";
 
-export const MIN_AGE = 14;
+const MIN_AGE = 14;
 
 export const SEXES = [
-  { value: "female", get label() { return i18n.t("me.label.female"); } },
-  { value: "male", get label() { return i18n.t("me.label.male"); } },
-  { value: "other", get label() { return i18n.t("me.label.other"); } },
+  { value: "female" },
+  { value: "male" },
+  { value: "other" },
 ] as const;
 export type Sex = (typeof SEXES)[number]["value"];
 
@@ -14,12 +14,14 @@ export type Sex = (typeof SEXES)[number]["value"];
  *  (MESITA-7256) and the year of birth only (MESITA-6333), no day, no month. */
 export type Details = { firstName: string; lastName: string; sex: Sex; birthYear: number };
 export type Draft = { firstName: string; lastName: string; sex: string; birthYear: string };
-export type DraftErrors = Partial<Record<keyof Draft, string>>;
+type DraftErrors = Partial<Record<keyof Draft, string>>;
 
-export function draftOf(p: Profile | undefined): Draft {
+/** A stored profile as the answers a form starts with; sign-up fills an
+ *  empty name from the Google account's. */
+export function draftOf(p: Profile | undefined, google: GoogleName = { first: "", last: "" }): Draft {
   return {
-    firstName: p?.firstName ?? "",
-    lastName: p?.lastName ?? "",
+    firstName: p?.firstName || google.first,
+    lastName: p?.lastName || google.last,
     sex: p?.sex ?? "",
     birthYear: p?.birthYear ? String(p.birthYear) : "",
   };
@@ -56,27 +58,17 @@ export function wasSaved(profile: Profile, d: Details): boolean {
   );
 }
 
-// ─── Sign-up (MESITA-6256, MESITA-6333): name · sex · year of birth ──
-// The year alone (Pato 2026-12-07: "not exact birthday, just year of birth /
-// don't ask month nor day"; MESITA-6277's full date is gone), picked from
-// birthYears(), so the floor is the server's: current year − year >= MIN_AGE.
-// First and last name (Pato, 2026-12-17, MESITA-7256), so Reserve asks neither.
+// ─── Sign-up (MESITA-6256, MESITA-6333, MESITA-7256): both names · sex · year of birth ──
+// The year alone, picked from birthYears(), so the floor is the server's:
+// current year − year >= MIN_AGE. First and last name, so Reserve asks neither.
 
-export type SignUpDraft = { firstName: string; lastName: string; sex: string; birthYear: string };
-export type SignUpErrors = Partial<Record<keyof SignUpDraft, string>>;
-
-/** A stored profile as the answers each step starts with. */
-export function signUpDraftOf(p: Profile | undefined, google: GoogleName = { first: "", last: "" }): SignUpDraft {
-  return { firstName: p?.firstName || google.first, lastName: p?.lastName || google.last, sex: p?.sex ?? "", birthYear: p?.birthYear ? String(p.birthYear) : "" };
-}
-
-export type GoogleName = { first: string; last: string };
+type GoogleName = { first: string; last: string };
 
 /** The Google account's name: given_name and family_name when Google sends
  *  them, else the full name split before its last word. Apple and the phone
  *  send none. Pure. */
 export function googleNameOf(meta: Record<string, unknown> | null | undefined): GoogleName {
-  const text = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
+  const text = (v: unknown) => (typeof v === "string" ? tidy(v) : "");
   const given = text(meta?.given_name);
   if (given) return { first: given, last: text(meta?.family_name) };
   const full = text(meta?.full_name) || text(meta?.name);
@@ -96,10 +88,10 @@ function checkBirthYear(typed: string, now: Date = new Date()): { year: number }
 
 /** Each step's first gap, in the guest's language, or the details to save. */
 export function checkSignUp(
-  draft: SignUpDraft,
+  draft: Draft,
   now: Date = new Date(),
-): { details: Details; errors: null } | { details: null; errors: SignUpErrors } {
-  const errors: SignUpErrors = {};
+): { details: Details; errors: null } | { details: null; errors: DraftErrors } {
+  const errors: DraftErrors = {};
   const firstName = tidy(draft.firstName);
   const lastName = tidy(draft.lastName);
   const sex = SEXES.find((s) => s.value === draft.sex)?.value;

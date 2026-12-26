@@ -18,7 +18,7 @@ export function billLeftCents(bill: { billCents: number | null; quote: { creditC
   return Math.max(0, (bill.billCents ?? 0) - (bill.quote?.creditCents ?? 0));
 }
 
-/** The bonus wait as the web's pay.offer.bonus* lines, the shared rule's
+/** The bonus wait as the pay.offer.bonus* lines, the shared rule's
  *  bonusWaitWords cut (now, whole hours, else minutes). */
 function bonusWhen(sec: number | null | undefined): string {
   const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
@@ -133,11 +133,6 @@ export function endPrepay(placeId: string, purchaseId: string, status: string): 
   return open;
 }
 
-/** The device clock, read only in handlers and timers. */
-export function clockNow(): number {
-  return Date.now();
-}
-
 /** "Pay by card instead" wakes 60 seconds into a purchase. */
 export const CARD_INSTEAD_AFTER_MS = 60_000;
 /** The purchase's status is read this often while it processes. */
@@ -158,7 +153,7 @@ export function firstShow(billId: string): boolean {
 /** A bill Prepay sent with no answer (MESITA-6785), by bill and outside the
  *  screen: the next Buy on that bill sends this one again, same request id and
  *  card, before any other is offered. */
-export type LostPrepay = { requestId: string; card: MethodCard; offer: BillOffer };
+type LostPrepay = { requestId: string; card: MethodCard; offer: BillOffer };
 const lostByBill = new Map<string, LostPrepay>();
 export const lostPrepays = {
   get: (billId: string): LostPrepay | null => lostByBill.get(billId) ?? null,

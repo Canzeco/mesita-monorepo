@@ -10,7 +10,7 @@ import { billCardNext } from "./bill-card";
 
 export type CardPay = { billId: string; version: number; cardId: string; useCredits: boolean };
 
-export type CardPayEnd =
+type CardPayEnd =
   /** Paid, or the bank is still working: the bill's read says which. */
   | { end: "sent" }
   /** The bank's check is still open: "Continue the bank check". */

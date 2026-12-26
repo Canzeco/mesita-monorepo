@@ -27,7 +27,7 @@ const monthFull = (i: number) => i18n.t(`bookings.date.monthFull.${MONTH_KEYS[i]
 type DayKey = (typeof WEEK_KEYS)[number];
 type HourRange = { open: string; close: string };
 export type WeeklyHours = Partial<Record<DayKey, HourRange[]>>;
-export type ReservationSlot = { time: string };
+type ReservationSlot = { time: string };
 
 export type DateOption = {
   iso: string;
@@ -60,12 +60,12 @@ function parseHhmm(value: string | undefined): number | null {
   return total >= 0 && total <= 1440 ? total : null;
 }
 
-function toHhmm(minutes: number): string {
+export function toHhmm(minutes: number): string {
   const wrapped = ((minutes % 1440) + 1440) % 1440;
   return `${pad(Math.floor(wrapped / 60))}:${pad(wrapped % 60)}`;
 }
 
-function horizonIso(tz?: string | null, at: number = Date.now()): string {
+function horizonIso(tz: string | null | undefined, at: number): string {
   const [year, month, day] = placeDateIso(0, tz, at).split("-").map(Number);
   const total = month - 1 + HORIZON_MONTHS;
   const nextYear = year + Math.floor(total / 12);
@@ -74,7 +74,8 @@ function horizonIso(tz?: string | null, at: number = Date.now()): string {
   return `${nextYear}-${pad(nextMonth)}-${pad(Math.min(day, lastDay))}`;
 }
 
-function bookingWindowDays(tz?: string | null, at: number = Date.now()): number {
+function bookingWindowDays(tz?: string | null): number {
+  const at = Date.now();
   const start = Date.parse(`${placeDateIso(0, tz, at)}T00:00:00Z`);
   const end = Date.parse(`${horizonIso(tz, at)}T00:00:00Z`);
   return Math.round((end - start) / DAY_MS) + 1;
@@ -133,12 +134,12 @@ function buildSlots(dateIso: string, hours: WeeklyHours | null | undefined): Res
     .map((minute) => ({ time: toHhmm(minute) }));
 }
 
-function futureSlots(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): ReservationSlot[] {
+export function openSlots(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): ReservationSlot[] {
   return buildSlots(dateIso, hours).filter((slot) => !isSlotPast(dateIso, slot.time, tz));
 }
 
 function isDateSpent(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): boolean {
-  return futureSlots(dateIso, hours, tz).length === 0;
+  return openSlots(dateIso, hours, tz).length === 0;
 }
 
 export function buildDateOptions(hours: WeeklyHours | null | undefined, tz?: string | null): DateOption[] {
@@ -163,14 +164,10 @@ export function resolveSlot(
   hours?: WeeklyHours | null,
   tz?: string | null,
 ): string | null {
-  const slots = futureSlots(dateIso, hours, tz);
+  const slots = openSlots(dateIso, hours, tz);
   if (!dateIso || slots.length === 0) return null;
   if (preferred && slots.some((slot) => slot.time === preferred)) return preferred;
   return slots.reduce((best, slot) =>
     Math.abs(slotMinutes(slot.time) - ANCHOR_MINUTES) < Math.abs(slotMinutes(best.time) - ANCHOR_MINUTES) ? slot : best,
   ).time;
-}
-
-export function openSlots(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): ReservationSlot[] {
-  return futureSlots(dateIso, hours, tz);
 }

@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { FACE_COLOR } from "@/components/face-color";
 import { HeaderButton } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
@@ -23,8 +24,6 @@ import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 import { getPerson, getPersonCards, HISTORY_BATCH } from "../api";
 import { historyEntries, historyPage, type FilledCards } from "../history";
 import { useT } from "@/lib/i18n/useT";
-
-const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
 
 export function PersonScreen({
   event,
@@ -84,7 +83,7 @@ export function PersonScreen({
         {person.avatarUrl ? (
           <Image source={person.avatarUrl} style={styles.face} contentFit="cover" accessible={false} />
         ) : (
-          <View style={[styles.face, { backgroundColor: person.age != null ? SEX[person.sex ?? "other"] : colors.fill }]}>
+          <View style={[styles.face, { backgroundColor: person.age != null ? FACE_COLOR[person.sex ?? "other"] : colors.fill }]}>
             {person.age != null ? <Text role="hero" tone="onInk">{person.age}</Text> : <Icon name="user" size={32} strokeWidth={1.75} color={colors.muted} />}
           </View>
         )}
@@ -163,7 +162,7 @@ export function PersonScreen({
               </View>
             )}
             {more ? (
-              <Button label={fill.failed ? t("home.social.moreFailed") : t("social.label.showMore")} kind="grey" pill busy={fill.filling} onPress={loadMore} />
+              <Button label={fill.failed ? t("home.social.moreFailed") : t("social.label.showMore")} kind="grey" busy={fill.filling} onPress={loadMore} />
             ) : null}
           </>
         );

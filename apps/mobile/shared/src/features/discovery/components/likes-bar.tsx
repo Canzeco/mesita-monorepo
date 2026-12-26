@@ -5,6 +5,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G } from "react-native-svg";
 
 import { Text } from "@/components/text";
 import { likesSentence } from "@/generated/shared/lib/likes";
+import { dateLocale } from "@/generated/shared/lib/money";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, space, text, weight } from "@/theme";
 
@@ -13,7 +14,7 @@ import type { PlaceLikes } from "../model";
 const FACE = 24;
 
 /**
- * The deleted web guest app's HomeLikesBar (MESITA-5687; the phone's MESITA-5717):
+ * The likes bar on a Home card (MESITA-5687; the phone's MESITA-5717):
  *
  *   (●)(●)(AM)  Ana and 7,012 others like this
  *
@@ -31,7 +32,7 @@ export function LikesBar({ likes }: { likes: PlaceLikes }) {
   const locale = useLocale();
   const faces = likes.faces.slice(0, 3);
   if (faces.length === 0) return null;
-  const sentence = likesSentence(likes, (key, vars) => t(key, vars), locale === "en" ? "en-US" : locale);
+  const sentence = likesSentence(likes, (key, vars) => t(key, vars), dateLocale(locale));
   return (
     <View
       style={styles.bar}

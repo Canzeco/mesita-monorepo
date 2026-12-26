@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from "react";
 
-// The app's one passing line (the web's lib/toast.ts): "Reservation
+// The app's one passing line: "Reservation
 // cancelled.", "Liked". One at a time; a new one replaces the last. The root
 // layout draws it (components/toast.tsx).
 
-export type Toast = { id: number; message: string };
+type Toast = { id: number; message: string };
 
 /** How long a line stays up. */
 const SHOWN_MS = 2600;

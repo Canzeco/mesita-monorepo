@@ -6,6 +6,9 @@ import { noticeView, type NoticeView } from "./copy";
 
 const SHOWN = new Set(["reservation", "booking", "credit_ready", "credit_arrived", "ticket_ended", "bill_paid", "bid_ended", "credit_locked", "commerce_ended", "guarantor_debt", "refund_funded", "refund_not_recovered", "refund_paid", "refund_returned", "bank_changed", "bids_open", "place_reported"]);
 
+/** How many notices one read asks for; a full page means older ones exist. */
+export const NOTICES_PAGE = 40;
+
 /** A notice as read: its words are not here but drawn from kind + payload
  *  (noticeSentence), so they follow the app's language (MESITA-5941). */
 export type Notice = { id: string; kind: string; when: string; payload: Record<string, unknown> | null; photo: string | null; view: NoticeView | null };
@@ -13,7 +16,7 @@ export type Notice = { id: string; kind: string; when: string; payload: Record<s
 export function listNotices(signal?: AbortSignal): Promise<Notice[]> {
   return callEdge(
     "consumer-notifications-list",
-    { limit: 40 },
+    { limit: NOTICES_PAGE },
     z.object({
       notifications: z
         .array(

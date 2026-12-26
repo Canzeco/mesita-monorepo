@@ -22,7 +22,7 @@ type Props = {
   onOpen: () => void;
   onSave: () => void;
   onShare: () => void;
-  /** A Google-only place: one Generate Profile button instead of Save and Share. */
+  /** A Google-only place: one Add button instead of Like and Share. */
   onGenerate?: () => void;
   onReserve?: () => void;
   /** Buy Bonus's tap: the place's buy page; the place opens when absent. */
@@ -88,7 +88,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   const placeholder = placeholderOf(place);
   // SOCIAL PROOF ON TOP, ALWAYS (MESITA-5348, the web's): over Reserve.
   const likes = likesBar && !map && !google ? (place.likes ?? null) : null;
-  // An ad slot opened is a tap (MESITA-4460, the deleted web guest app's openCard); once per launch.
+  // An ad slot opened is a tap (MESITA-4460); once per launch.
   const open = () => {
     if (ad) notePremierAd(place.id, "tap");
     (google ? onGenerate : onOpen)?.();
@@ -104,7 +104,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         style={[styles.photoBox, map && styles.five]}
       >
         {map ? null : <View style={styles.square} />}
-        {/* Drawn first: the web's Premier pill and offer box are z-10 above it. */}
+        {/* Drawn first: the Premier pill and offer box sit above it. */}
         {place.photo ? (
           <Image
             source={place.photo}
@@ -204,10 +204,10 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             the bonus buttons under it (MESITA-7673), then Like · Share on
             one 8 pt grid. No Reserve, no row. */}
         <View style={styles.buttons}>
-          {likes && !map ? <LikesBar likes={likes} /> : null}
+          {likes ? <LikesBar likes={likes} /> : null}
           {reservable ? (
             <View style={styles.actions} testID={map ? "map-offer-row" : "offer-row"}>
-              {reserveButton(place.name, onReserve ?? onOpen, holding, true)}
+              {reserveButton(place.name, onReserve ?? onOpen, holding)}
             </View>
           ) : null}
           {bonuses.length > 0 ? (
@@ -238,14 +238,14 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
 }
 
 /** The calendar check and the word, or a live table's status (MESITA-6749). */
-function reserveButton(name: string, onPress: () => void, table: CardTable | null = null, black = false) {
+function reserveButton(name: string, onPress: () => void, table: CardTable | null) {
   const spoken = table
     ? i18n.t("place.spoken.tableAt", { label: table.label, place: name, when: table.when })
     : i18n.t("place.spoken.reserveAt", { place: name });
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={[styles.reserve, black && styles.black, styles.flex, styles.snug]}>
-      <Icon strokeWidth={2} name="calendar-check" size={14} color={black ? colors.onInk : colors.ink} />
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, black && styles.onBlack, styles.shrink]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={[styles.reserve, styles.flex, styles.snug]}>
+      <Icon strokeWidth={2} name="calendar-check" size={14} color={colors.onInk} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, styles.shrink]}>
         {table ? table.label : i18n.t("app.label.reserve")}
       </Text>
     </Pressable>
@@ -273,8 +273,7 @@ function bonusButton(name: string, bonus: CardBonus, onPress: () => void) {
 
 type ButtonProps = { icon: IconName; label: string; spoken: string; onPress: () => void; on?: boolean };
 
-/** The deleted web guest app's CardActions button on Home: white with a hairline (MESITA-4432).
- *  `on`: Saved, black with white words (the web's, MESITA-5310). */
+/** A card's Like or Share: the small grey capsule (MESITA-4432). `on`: liked, ink with white words (MESITA-5310). */
 function CardButton({ icon, label, spoken, onPress, on = false }: ButtonProps) {
   return (
     <Pressable
@@ -333,12 +332,9 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   premier: { flexShrink: 0, height: 20, marginTop: 2, justifyContent: "center", paddingHorizontal: space.sm, borderRadius: radius.full, backgroundColor: colors.reserve },
   premierWord: { ...text.xs, fontWeight: weight.semibold, color: colors.ink },
-  // BLACK ON THE MAP (MESITA-7136): white words.
-  black: { backgroundColor: colors.ink },
-  onBlack: { color: colors.onInk },
-  // 3 in, so the mark and "Descuentos" share the half.
+  // 3 in on each side.
   snug: { paddingHorizontal: 3 },
-  // The system's info box: 16 in, 12 between its parts.
+  // The system's info box: 8 in, 8 between its parts.
   info: { flex: 1, gap: space.sm, padding: space.sm },
   infoMap: { gap: STEP, padding: STEP + 1 },
   words: { gap: space.xs },
@@ -350,7 +346,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: space.xs },
   pair: { flexDirection: "row", alignItems: "center", gap: 2 },
   buttons: { marginTop: "auto", gap: space.sm },
-  // The system's small capsule; Reserve wears it black (styles.black).
+  // Reserve: the system's small capsule, black with white words (MESITA-7136).
   reserve: {
     height: BUTTON,
     flexDirection: "row",
@@ -359,9 +355,9 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: space.sm,
     borderRadius: radius.full,
-    backgroundColor: colors.reserve,
+    backgroundColor: colors.ink,
   },
-  reserveWord: { ...text.sm, fontWeight: weight.bold, color: colors.ink },
+  reserveWord: { ...text.sm, fontWeight: weight.bold, color: colors.onInk },
   actions: { flexDirection: "row", gap: space.sm },
   // Like and Share: grey small capsules; a liked place's Like is ink.
   button: {

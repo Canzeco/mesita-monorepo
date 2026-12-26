@@ -34,11 +34,11 @@ const OFF_LINES: Record<CapabilityName, string> = {
 // The real fetch, except in a build that can force a state for `pnpm pair`.
 const post = forcedFetch(fetch);
 
-export type EdgeErrorKind = "refusal" | "network" | "unreadable" | "server";
+type EdgeErrorKind = "refusal" | "network" | "unreadable" | "server";
 /** safe: ask again. after-fix: the guest changes something first.
  *  reconcile-first: it may have happened, re-read before asking again.
  *  never: the app cannot get past it. */
-export type EdgeRetry = "safe" | "after-fix" | "reconcile-first" | "never";
+type EdgeRetry = "safe" | "after-fix" | "reconcile-first" | "never";
 
 export class EdgeError extends Error {
   readonly fn: string;
@@ -66,11 +66,14 @@ export class EdgeError extends Error {
   }
 }
 
+/** An Edge refusal's code, or null for any other error. */
+export const refusalCode = (err: unknown): string | null => (err instanceof EdgeError ? err.code : null);
+
 /** What the auth feature hears: the refusals that move the gate. */
 export type Refusal =
   | { code: "update_app" }
   | { code: "session" }
-  // A business-* door takes only an account with a Google identity
+  // A business-* door takes only an account with a Google or an email-code identity
   // (MESITA-3105); the Business side's door hears it (docs/mobile-app/business-side.md).
   | { code: "google_only" }
   // A product Mesita switched off (MESITA-7724): what is on is read again.
@@ -82,13 +85,16 @@ export function onRefusal(listener: (refusal: Refusal) => void): () => void {
   return () => void listeners.delete(listener);
 }
 
+/** An answer nothing reads: any object will do. */
+export const anyAnswer = z.object({}).passthrough();
+
 /** A list the server may extend: a value this build does not know reads as
  *  "unknown", never as a failure. */
 export function oneOf<const T extends readonly [string, ...string[]]>(...values: T) {
   return z.enum([...values, "unknown"] as [...T, "unknown"]).catch("unknown" as never);
 }
 
-export type CallOptions = {
+type CallOptions = {
   /** A mutation may have happened when its answer is lost. */
   mutation?: boolean;
   signal?: AbortSignal;
@@ -192,7 +198,7 @@ export async function callBusiness<S extends z.ZodType>(
 /** The one `admin-*` door the Business side's Admin page calls (MESITA-6393;
  *  the web-business card calls it too, MESITA-5981). It opens only for
  *  Mesita staff; the phone's law names it, and no other admin door. */
-export type AdminDoor = "admin-place-reviews-reload";
+type AdminDoor = "admin-place-reviews-reload";
 
 /** callBusiness's path for the one named admin door. */
 export async function callAdmin<S extends z.ZodType>(

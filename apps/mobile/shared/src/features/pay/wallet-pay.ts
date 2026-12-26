@@ -38,7 +38,7 @@ export function walletAmountText(stripeAmount: number, currency: string): string
 export type SheetEnd = { end: "confirmed" } | { end: "cancelled" } | { end: "failed"; decline: boolean; code: string | null };
 
 /** The Stripe SDK error fields that tell a bank's refusal apart (MESITA-5929). */
-export type SheetError = { code?: string | null; declineCode?: string | null; stripeErrorCode?: string | null; type?: string | null };
+type SheetError = { code?: string | null; declineCode?: string | null; stripeErrorCode?: string | null; type?: string | null };
 
 const DECLINE_CODES = new Set(["card_declined", "expired_card", "incorrect_cvc", "insufficient_funds", "incorrect_number", "invalid_expiry_month", "invalid_expiry_year"]);
 
@@ -57,7 +57,7 @@ export function sheetFailure(error: SheetError): SheetEnd {
  *  (the bank refused the wallet's card) and `failed` (the sheet itself broke)
  *  charged nothing; `released` says the server cancelled the PaymentIntent
  *  and freed its place_cap hold, so the purchase is closed. */
-export type WalletPayEnd =
+type WalletPayEnd =
   | { end: "paid"; purchaseId: string; earlier: boolean }
   | { end: "waiting"; purchaseId: string; earlier: boolean }
   | { end: "cancelled" | "declined" | "failed"; purchaseId: string; released: boolean };

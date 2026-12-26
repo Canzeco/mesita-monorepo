@@ -16,10 +16,9 @@ import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { supabase } from "@/lib/supabase";
+import { UUID } from "@/lib/uuid";
 
 import { LiveChannel, LiveListeners, type LiveEvent, type LiveHandler, type RealtimeClientLike } from "./live-channel";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The topic a place's channel joins, as the server names it; null for
  *  anything that is not a place id. */

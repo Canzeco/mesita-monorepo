@@ -1,4 +1,4 @@
-// A PLACE'S LINKS COME FROM PLACE DATA (the web's member-place-actions
+// A PLACE'S LINKS COME FROM PLACE DATA (the web's
 // onOpenLink and MapsLeaveModal), so only safe kinds open: tel: and mailto:
 // hand off to the phone, http(s) opens, a Google Maps address asks first
 // (MESITA-4448), and every other scheme (javascript:, data:, intent:, …)
@@ -27,7 +27,7 @@ function isGoogleMapsUrl(url: string): boolean {
 }
 
 /** What a tap on a place's link does: hand off, ask before Maps, open, or nothing. */
-export type LinkKind = "handoff" | "maps" | "web" | null;
+type LinkKind = "handoff" | "maps" | "web" | null;
 
 export function linkKind(url: string): LinkKind {
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1]?.toLowerCase();

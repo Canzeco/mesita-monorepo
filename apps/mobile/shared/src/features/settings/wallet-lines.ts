@@ -4,7 +4,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
 import { statusFrom } from "@/lib/ticket-status";
 import { entryKeyOf, type WalletRead } from "@/features/wallet";
-import { giftStatus, money, voucherStatus } from "./hub";
+import { BOUGHT, giftStatus, money, voucherStatus } from "./hub";
 
 /** One voucher or gift as a ticket row: its place and photo, one quiet line,
  *  the signed amount, its status and when it happened (MESITA-6779). */
@@ -20,12 +20,10 @@ export type WalletLine = {
   at: string;
 };
 
-const BOUGHT = new Set(["prepay", "voucher"]);
-
 type LineEntry = { id?: string | null; kind: string; amount_cents: number; at: string; pending: boolean; available_at?: string | null; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null; voucher?: string | null };
 
-/** When a held bonus turns spendable, in the guest's own clock (the web's
- *  landsWhen, MESITA-5229): "at 6:40 PM" today, "on Dec 2" later, "soon"
+/** When a held bonus turns spendable, in the guest's own clock
+ *  (MESITA-5229): "at 6:40 PM" today, "on Dec 2" later, "soon"
  *  when the read has no time or it has passed. */
 export function landsWhen(at: string | null | undefined, now: Date = new Date()): string {
   const d = at ? new Date(at) : null;
@@ -36,7 +34,7 @@ export function landsWhen(at: string | null | undefined, now: Date = new Date())
 
 type LineBalance = { place_id: string; place?: { id?: string | null; name?: string | null; photo?: string | null } | null; currency: string; entries: LineEntry[] };
 
-/** One line per voucher bought, as the web's Tickets › Vouchers: its bonus
+/** One line per voucher bought: its bonus
  *  folds into it (same purchase, else the same instant), a refund turns it
  *  Refunded, and a bonus with no purchase beside it is its own line. The
  *  amount is the whole credit the voucher gives; the line says what was paid
@@ -122,12 +120,12 @@ export function voucherTickets(answer: Pick<WalletRead, "balances" | "purchases"
 
 /** One row of Tickets › Gifts: the place, who it is with, the signed
  *  amount, and whether a Take back pill sits on it (a waiting gift the
- *  guest sent, the deleted web guest app's GiftTicketRow, MESITA-4324). */
+ *  guest sent, MESITA-4324). */
 export type GiftLine = WalletLine & { takeBack: boolean };
 
 type GiftRow = WalletRead["gifts"][number];
 
-/** Who the gift is with, from where the guest stands (the deleted web guest app's whoLine):
+/** Who the gift is with, from where the guest stands:
  *  "From Ana", "Waiting for a friend", "To Ana", or "Sent" with nobody. */
 function giftWho(g: Pick<GiftRow, "status" | "sender" | "recipient">): string {
   const sender = g.sender ?? { name: i18n.t("tickets.gift.someone"), you: false };
@@ -136,8 +134,8 @@ function giftWho(g: Pick<GiftRow, "status" | "sender" | "recipient">): string {
   return g.recipient && g.status === "claimed" ? i18n.t("tickets.gift.toName", { name: g.recipient.name }) : i18n.t("tickets.gift.sent");
 }
 
-/** Tickets › Gifts, from the one wallet read (the deleted web guest app's GiftTickets,
- *  MESITA-6292): waiting gifts first, each part in the read's order; the
+/** Tickets › Gifts, from the one wallet read (MESITA-6292):
+ *  waiting gifts first, each part in the read's order; the
  *  line says who, and a received credit still on hold "Ready in 1 hr". */
 export function giftTickets(answer: Pick<WalletRead, "gifts" | "balances">, now: number = Date.now()): GiftLine[] {
   const photos = new Map(answer.balances.map((b) => [b.place_id, b.place?.photo ?? null]));
@@ -162,7 +160,7 @@ export function giftTickets(answer: Pick<WalletRead, "gifts" | "balances">, now:
   });
 }
 
-/** How long until `iso`: "5 min", "1 hr", "3 days", in the phone's language (MESITA-5951, the deleted web guest app's gift-ticket.ts readyIn). */
+/** How long until `iso`: "5 min", "1 hr", "3 days", in the phone's language (MESITA-5951). */
 export function readyIn(iso: string, now: number = Date.now()): string {
   const left = Math.max(Date.parse(iso) - now, 0);
   const hour = 3_600_000;

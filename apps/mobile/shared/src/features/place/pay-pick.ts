@@ -5,7 +5,7 @@ import type { SpecialOfferRow, VoucherCatalogLine, VoucherKey } from "@/generate
 
 /** The most of one voucher in one purchase (MESITA-7238), the server's own
  *  cap (BASKET_MAX_QTY); it refuses past it whatever this says. */
-export const MAX_QTY = 5;
+const MAX_QTY = 5;
 
 /** `qty` units of one catalog line, added up for the screen. The server
  *  checks one unit's price and multiplies by itself. */
@@ -19,14 +19,14 @@ export function qtyParam(value: unknown): number {
   return n <= MAX_QTY ? n : 1;
 }
 
-/** THE PAY BUTTON'S ONE PICK (MESITA-6373, the web's vouchers.tsx
- *  payGetAmounts): the offer the guest wants, only when it can be bought
- *  and has a catalog line, with the two amounts the button shows. The key
- *  and the quantity here are the ones the buy screen receives, so the button
- *  never names one offer while the checkout opens another. Amounts are the
- *  server's catalog line times the quantity (MESITA-7238), which never goes
- *  past what fits in the place's credit (`stockMax`; null when unknown). */
-export type PayPick<K extends string = VoucherKey> = { key: K; qty: number; max: number; total: VoucherCatalogLine; pay: string; get: string };
+/** THE PAY BUTTON'S ONE PICK (MESITA-6373): the offer the guest wants, only
+ *  when it can be bought and has a catalog line, with the amount the button
+ *  shows. The key and the quantity here are the ones the buy screen
+ *  receives, so the button never names one offer while the checkout opens
+ *  another. Amounts are the server's catalog line times the quantity
+ *  (MESITA-7238), which never goes past what fits in the place's credit
+ *  (`stockMax`; null when unknown). */
+type PayPick<K extends string = VoucherKey> = { key: K; qty: number; max: number; total: VoucherCatalogLine; pay: string };
 
 /** A SPECIAL VOUCHER AS THE PICK (MESITA-7727): the server's row for the
  *  key, only when this guest can buy it now. ALWAYS ONE UNIT, whatever was
@@ -48,7 +48,6 @@ export function specialPick(want: string | null | undefined, rows: readonly Spec
     max: 1,
     total,
     pay: moneyLabel(total.price_cents, currency),
-    get: moneyLabel(total.price_cents + Math.max(0, total.bonus_cents), currency),
   };
 }
 
@@ -72,6 +71,5 @@ export function payPick(
     max,
     total,
     pay: moneyLabel(total.price_cents, currency),
-    get: moneyLabel(total.price_cents + Math.max(0, total.bonus_cents), currency),
   };
 }

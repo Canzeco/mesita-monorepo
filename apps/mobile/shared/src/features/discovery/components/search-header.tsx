@@ -25,7 +25,7 @@ type Props = {
   onChip: (key: ChipKey) => void;
   onMenu: () => void;
   onAsk: () => void;
-  /** Hidden once a query runs (the deleted web guest app's chipsHidden). */
+  /** Hidden once a query runs. */
   chipsHidden: boolean;
   /** Over the chips: the results list or a sign-in box. */
   children?: ReactNode;

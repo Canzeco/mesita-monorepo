@@ -1,16 +1,16 @@
 import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticket-status";
 import { canMove, reservationTicketStatus, ticketStatus, type TicketStatusKey } from "@/generated/shared/lib/ticket-catalog";
 
-// A RESERVATION'S ONE STATUS, FROM THE CATALOG (MESITA-5580), the deleted web
-// guest app's lib/reservation-status.ts: the server's `ticket_status`, one of the shared
+// A RESERVATION'S ONE STATUS, FROM THE CATALOG (MESITA-5580): the server's
+// `ticket_status`, one of the shared
 // ticket catalog's seven: Pending (amber) · Calling (blue) · Confirmed
 // (green) · Declined (red) · Cancelled · Expired (grey) · Completed (green).
 // This file defines no status word and no colour. An answer from before the
 // server sent `ticket_status` is read by the catalog's own mapper.
 
-export type ReservationStatusKey = TicketStatusKey<"reservation">;
+type ReservationStatusKey = TicketStatusKey<"reservation">;
 
-export type StatusFacts = {
+type StatusFacts = {
   state: string;
   when: string;
   ticketStatus: string | null;
@@ -26,14 +26,14 @@ export function isLive(r: Pick<StatusFacts, "state" | "when">, nowMs: number): b
   return (r.state === "pending" || r.state === "confirmed") && Number.isFinite(at) && at >= nowMs;
 }
 
-/** Nothing more happens to it: the catalog's final flag (the deleted web guest app's isOver).
+/** Nothing more happens to it: the catalog's final flag.
  *  Tickets files a table under Earlier by this, never by its colour: Completed is green and Declined red, and both are over. */
 export function isOver(key: ReservationStatusKey): boolean {
   return ticketStatus("reservation", key)?.final === true;
 }
 
-/** The reservation's one status at this instant (the web's
- *  reservationStatus). The server's answer is kept while the catalog still
+/** The reservation's one status at this instant.
+ *  The server's answer is kept while the catalog still
  *  lets it stand; the two moves only the clock makes (a pending table whose
  *  time came is Expired, a confirmed one Completed four hours after its
  *  time) are read again by the catalog's mapper, forward only and only into

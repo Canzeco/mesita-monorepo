@@ -1,7 +1,6 @@
 import { getLocales } from "expo-localization";
-import { z } from "zod";
 
-import { callEdge } from "@/lib/edge";
+import { anyAnswer, callEdge } from "@/lib/edge";
 import { plain } from "@/lib/storage";
 
 import { deviceLanguage } from "./i18n/language";
@@ -9,7 +8,6 @@ import { installId } from "./install";
 import { thisApp } from "./other-app";
 
 const PENDING = "mesita.push.drop";
-const none = z.object({}).passthrough();
 
 // Register and unregister take turns (MESITA-5928): an unregister waits for
 // the registration already on the wire, so that registration can never land
@@ -42,7 +40,7 @@ export function dropPushInstall(): Promise<void> {
   return inTurn(async () => {
     const id = await installId();
     try {
-      await callEdge("consumer-push-unregister", { install_id: id }, none, { mutation: true });
+      await callEdge("consumer-push-unregister", { install_id: id }, anyAnswer, { mutation: true });
       await plain.remove(PENDING);
     } catch {
       await plain.set(PENDING, id);
@@ -68,7 +66,7 @@ export function retryDropPush(): Promise<void> {
     const pending = await plain.get(PENDING);
     if (!pending || held) return;
     try {
-      await callEdge("consumer-push-unregister", { install_id: pending }, none, { mutation: true });
+      await callEdge("consumer-push-unregister", { install_id: pending }, anyAnswer, { mutation: true });
       await plain.remove(PENDING);
     } catch {
       // The local session is already gone or the call failed again. Try this install only, later.
@@ -95,7 +93,7 @@ export function registerPush(token: string, since: number = epoch): Promise<bool
         // place team's reach Mesita Business.
         app: thisApp,
       },
-      none,
+      anyAnswer,
       { mutation: true },
     );
     return true;

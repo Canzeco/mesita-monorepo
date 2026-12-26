@@ -1,7 +1,7 @@
 import { setMyProfile, setSession, rereadMyProfile, type Profile } from "@/features/auth";
 import { callEdge, EdgeError } from "@/lib/edge";
 
-import { birthYears, checkDraft, checkSignUp, signUpDraftOf, type Details } from "./model";
+import { birthYears, checkDraft, checkSignUp, draftOf, type Details } from "./model";
 import { createAccount, InstagramNotSaved, saveDetails } from "./queries";
 
 jest.mock("@/lib/edge", () => ({ ...jest.requireActual("@/lib/edge"), callEdge: jest.fn() }));
@@ -15,7 +15,7 @@ const call = callEdge as jest.Mock;
 const reread = rereadMyProfile as jest.Mock;
 
 const ANA = { firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990 } satisfies Details;
-const saved: Profile = { id: "g1", birthday: null, phone: null,
+const saved: Profile = { id: "g1", phone: null,
   phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null, ...ANA };
 const noWait = async () => undefined;
 const failure = (retry: EdgeError["retry"]) =>
@@ -73,7 +73,7 @@ test("sign-up saves both names and the year of birth alone", () => {
   for (const bad of ["1999-03-14", "99", "1899", "2030", "abcd"]) {
     expect(checkSignUp({ ...draft, birthYear: bad }, now).details).toBeNull();
   }
-  expect(signUpDraftOf({ firstName: "Ana", sex: "female", birthYear: 1999 } as never).birthYear).toBe("1999");
+  expect(draftOf({ firstName: "Ana", sex: "female", birthYear: 1999 } as never).birthYear).toBe("1999");
   expect(birthYears(now)[0]).toBe("2012");
 });
 
@@ -88,6 +88,12 @@ describe("create account", () => {
     byFn(() => Promise.resolve({ handle: "ana", photo_saved: null }));
     reread.mockResolvedValue(saved);
     await createAccount("g1", ANA, IG, noWait);
+    expect(call).toHaveBeenCalledWith(
+      "consumer-instagram-claim",
+      { action: "set", handle: "ana", show: true },
+      expect.anything(),
+      expect.anything(),
+    );
     expect(setMyProfile).toHaveBeenCalledWith(saved);
     expect(setSession).toHaveBeenCalledWith({ onboarded: true });
   });

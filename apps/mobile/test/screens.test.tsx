@@ -1,6 +1,8 @@
 // A render smoke test of the screens listed here (Home, Me, Update, sign-in,
-// Search and the shared states): each state renders. Never its layout or copy;
-// money logic is tested at the function level.
+// Search, Referrals and the shared states): each state renders. Never its
+// layout or copy; the Referrals cases also pin which money buttons show (bank
+// payouts closed offers nothing to tap). Money logic is tested at the function
+// level.
 
 import { render } from "@testing-library/react-native";
 import * as Updates from "expo-updates";
@@ -16,7 +18,7 @@ import { PhoneScreen } from "@/features/auth/screens/phone-screen";
 import { applyUpdate, UpdateView } from "@/features/auth/screens/update-screen";
 import { LocationProvider } from "@/features/discovery/location-context";
 import { SearchScreen } from "@/features/discovery/screens/search-screen";
-import { HomeView, type HomeState } from "@/features/discovery/screens/home-screen";
+import { HomeView, type HomeState } from "@/features/discovery/screens/home-view";
 import { homeChips, POINT_BAR } from "@/features/discovery/families";
 import { MeView, type MeState } from "@/features/settings/screens/me-screen";
 import { PartnersView } from "@/features/settings/screens/partners-screen";
@@ -39,8 +41,8 @@ const nothing = () => undefined;
 const error = { kind: "error" as const, message: "No.", offline: false, requestId: "r1" };
 const homeError = { kind: "error" as const, offline: false };
 const place = {
-  id: "a", slug: null, name: "Pinto", category: "Bar", photo: null, priceLevel: 2, rating: 4.4, reviews: 583,
-  hours: null, timezone: null, zone: null, distanceKm: 0.1, isPremier: true, isAd: true, lat: 25.6, lng: -100.3,
+  id: "a", slug: null, name: "Pinto", category: "Bar", photo: null, priceLevel: 2,
+  hours: null, timezone: null, distanceKm: 0.1, isPremier: true, isAd: true, lat: 25.6, lng: -100.3,
 };
 
 const home: HomeState[] = [
@@ -58,7 +60,7 @@ test.each(home)("Home: $kind", async (state) => {
   expect(view.toJSON()).not.toBeNull();
 });
 
-const profile = { id: "g", firstName: "Ana", lastName: null, sex: null, birthYear: null, birthday: null, phone: null, phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null };
+const profile = { id: "g", firstName: "Ana", lastName: null, sex: null, birthYear: null, phone: null, phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null };
 const me: MeState[] = [
   { kind: "loading" }, error, { ...error, offline: true },
   { kind: "profile", profile, lastUpdated: null }, { kind: "profile", profile, lastUpdated: 1 },
@@ -112,7 +114,7 @@ test("sign-in and the shared states", async () => {
     <ErrorState key="5" message="No." />,
     <QueryClientProvider key="7" client={queryClient}>
       <LocationProvider>
-        <SearchScreen onChooseLocation={nothing} onAsk={() => undefined} onMenu={nothing} onOpen={nothing} />
+        <SearchScreen onChooseLocation={nothing} onAsk={() => undefined} onMenu={nothing} onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
       </LocationProvider>
     </QueryClientProvider>,
   ]) {

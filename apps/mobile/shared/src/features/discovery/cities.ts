@@ -1,10 +1,9 @@
-// THE 24 CITIES, the phone's and mesita.ai's (21 since Pato, 2026-12-16, MESITA-7137:
-// "there are a ton of cities … fewer"; the phone had 31 and the web 56).
-// Austin, Seattle and Boston joined on 2026-12-19 (Pato, MESITA-7467: "Add all
-// three"). apps/web-landing/src/lib/cities.ts holds the same list: change both.
+// THE 24 CITIES, the phone's and mesita.ai's (MESITA-7137, MESITA-7467).
+// apps/web-landing/src/lib/cities.ts holds the same list: change both.
 
 import { HERE } from "./device";
 import { DISTRITO_TEC, type ActiveLocation } from "./model";
+import { RING_INSET, type Box } from "./search-map";
 
 // THE CITIES SHORTCUT (MESITA-6504, Pato 2026-12-09: "its not a list of
 // places, but a shortcut to the city on the map, almost as saved locations").
@@ -33,18 +32,9 @@ export function cityRadiusKm(city: Pick<City, "radiusKm">): number {
   return city.radiusKm ?? CITY_RADIUS_KM;
 }
 
-/** The Map's server draws its ring at 0.9 of the distance to the nearest
- *  edge (`SCREEN_RING_INSET`). */
-const RING_INSET = 0.9;
-
 /** The box around a city's circle, as the Map's `bounds`: its nearest edge
  *  sits radius ÷ 0.9 from the centre, so the server's ring is the circle. */
-export function cityCircleBox(city: Pick<City, "lat" | "lng" | "radiusKm">): {
-  north: number;
-  south: number;
-  east: number;
-  west: number;
-} {
+export function cityCircleBox(city: Pick<City, "lat" | "lng" | "radiusKm">): Box {
   const km = cityRadiusKm(city) / RING_INSET;
   const dLat = km / 111.32;
   const dLng = km / (111.32 * Math.max(0.01, Math.cos((city.lat * Math.PI) / 180)));
@@ -182,7 +172,7 @@ const MONTERREY_CHOICE: ActiveLocation = { lat: MONTERREY.lat, lng: MONTERREY.ln
  *  - Current location, a city or a saved address (MESITA-6914): kept.
  *  - A renamed city (MESITA-6940): its new name, the same point.
  *  - Distrito Tec (the default): its point is kept and it reads "Monterrey",
- *    the web's LocationPicker rule, so ranking does not move.
+ *    so ranking does not move.
  *  - Anything else (a saved pin, an old autocomplete pick): Monterrey at once,
  *    and `upgrade` asks the caller to try Current location when Location is
  *    already allowed (never asked on launch).

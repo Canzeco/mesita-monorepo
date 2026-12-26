@@ -26,7 +26,7 @@ export function MonthBar({ view }: { view: GuestPlanView | null }) {
       <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityLabel={line} accessibilityValue={{ min: 0, max: view.cap, now: used }}>
         <View style={[styles.fill, { width: `${view.cap > 0 ? (used / view.cap) * 100 : 100}%` }]} />
       </View>
-      {remaining === 0 ? <Text role="small" tone="muted">{t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) })}</Text> : null}
+      {remaining === 0 ? <Text role="small" tone="muted">{t("bookings.reserve.moreOn", { date: resetDay(locale) })}</Text> : null}
     </Box>
   );
 }

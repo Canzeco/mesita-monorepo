@@ -9,7 +9,7 @@ The app reads and writes only through Edge Functions, by one function in `shared
 ```ts
 callEdge(name, body, schema, { signal }?)      // `consumer-${string}`: the guest side
 callBusiness(name, body, schema, opts?)        // `business-${string}`: the Business side
-callAdmin(name, body, schema, opts?)           // the two admin doors the Business Admin page calls
+callAdmin(name, body, schema, opts?)           // the one admin door the Business Admin page calls (admin-place-reviews-reload)
 callBusinessForm(name, formData, schema, opts?) // a business-* multipart upload
 ```
 

@@ -11,7 +11,7 @@ const source = readFileSync(new URL("../shared/src/lib/build.ts", import.meta.ur
 const decision = planRelease({
   storeReleased: process.env.MOBILE_STORE_RELEASE === "1",
   contract: readContract(source),
-  updateId: process.env.MOBILE_STORE_RELEASE === "1" ? process.env.RELEASE_UPDATE_ID ?? null : null,
+  updateId: process.env.RELEASE_UPDATE_ID ?? null,
   reachable: null,
   total: null,
 });

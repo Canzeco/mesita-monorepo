@@ -190,7 +190,7 @@ function Location({ place, distance }: { place: PlaceDetail; distance: number | 
   );
 }
 
-function weekdayThere(tz: string): string {
+function weekdayThere(tz: string | undefined): string {
   try {
     return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long" }).format(new Date());
   } catch {
@@ -253,12 +253,7 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
   const t = useT();
   const pt = usePlaceT();
   const days = place.popular_times.filter((day) => day.day && day.range);
-  let today = "";
-  try {
-    today = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: place.timezone || undefined }).format(new Date());
-  } catch {
-    today = new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(new Date());
-  }
+  const today = weekdayThere(place.timezone || undefined);
   const initial = days.find((day) => day.day.trim().slice(0, 3).toLowerCase() === today.slice(0, 3).toLowerCase())?.day ?? days[0]?.day ?? "";
   const [selected, setSelected] = useState(initial);
   if (days.length === 0) return null;
@@ -364,7 +359,7 @@ function Tags({ place }: { place: PlaceDetail }) {
         {place.families.map((row) => {
           const picture = familyPicture(row.key);
           return (
-            <View key={row.key} style={[styles.tag, styles.familyTag]}>
+            <View key={row.key} style={styles.tag}>
               {picture ? <Image source={picture} style={styles.familyPicture} contentFit="contain" accessible={false} /> : null}
               <Text role="chip">{row.label}</Text>
             </View>
@@ -495,7 +490,6 @@ const styles = StyleSheet.create({
   // Tags: outlined chips (PLACE_OUTLINE_CHIP_CLASS), 8pt apart.
   tags: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   tag: { flexDirection: "row", alignItems: "center", gap: space.sm, height: buttonHeight.small, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm },
-  familyTag: {},
   familyPicture: { width: 16, height: 16 },
   // Two equal columns (ChannelChips' grid-cols-2 gap-2).
   links: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },

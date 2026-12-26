@@ -20,15 +20,15 @@ import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink } from "../gift-link-api
 import { useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 
+/** The refusals that end the link: taking it again cannot work. */
+const FINAL_REFUSALS = new Set(["gone", "claimed", "taken_back", "own_gift"]);
+
 /** A friend's link, opened at /pay/gift/<token> — the native door to the
  *  web's /wallet/gift/<token> and its short /g/<token> (MESITA-5387): the
  *  gift card, then Take. Only a member reaches it: the phone has no
  *  signed-out view (MESITA-6842), so a signed-out friend signs in first and
  *  returns here with the link remembered. The look is consumer-gift-claim's
  *  `look` (docs/links/README.md). */
-/** The refusals that end the link: taking it again cannot work. */
-const FINAL_REFUSALS = new Set(["gone", "claimed", "taken_back", "own_gift"]);
-
 export function GiftClaimScreen({ token }: { token: string }) {
   if (!token) {
     return (

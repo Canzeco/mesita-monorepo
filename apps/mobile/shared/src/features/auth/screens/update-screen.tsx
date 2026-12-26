@@ -11,7 +11,7 @@ import { plain } from "@/lib/storage";
 import { openExternal } from "@/lib/open-external";
 import { thisApp } from "@/lib/other-app";
 
-export type UpdateState = "downloading" | "failed" | "store";
+type UpdateState = "downloading" | "failed" | "store";
 
 const TRIED = "mesita.update.tried";
 

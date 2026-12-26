@@ -11,8 +11,8 @@ import { space } from "@/theme";
 
 import { CALENDARS_KEY, type Kind, loadCalendars, ROWS, subscribeUrl, synced } from "../calendar";
 
-/** A confirmed booking's "Keep in your calendar" (MESITA-5308), the web's
- *  KeepInCalendar on the phone. It replaces a one-off Google "new event" copy
+/** A confirmed booking's "Keep in your calendar" (MESITA-5308).
+ *  It replaces a one-off Google "new event" copy
  *  that never updated, so a table moved from Monday to Friday stayed on
  *  Monday. A tap subscribes that calendar to the guest's feed, which only
  *  carries confirmed tables and follows every move and cancel on its own. */
@@ -86,8 +86,8 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
             </View>
           ))}
           <Text role="caption" tone="muted">{t("bookings.calendar.updatesThere")}</Text>
-          {/* Once one is connected, the way to manage them (the web's
-              "Calendars" link, MESITA-6292): Integrations. */}
+          {/* Once one is connected, the way to manage them (MESITA-6292):
+              Integrations. */}
           <Pressable accessibilityRole="link" onPress={onCalendars} style={styles.link}>
             <Text role="caption" tone="muted" style={styles.linkText}>{t("bookings.calendar.calendarsLink")}</Text>
           </Pressable>
@@ -110,7 +110,7 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
                   icon="calendar"
                   mark={<CalendarMark of={row.kind} />}
                   bare
-                  label={row.label}
+                  label={row.app}
                   onPress={!url || pending === row.kind ? undefined : () => (off ? turnOn(row.kind) : void subscribe(row.kind, row.app, url))}
                 />
               );

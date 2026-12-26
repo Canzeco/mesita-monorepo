@@ -38,6 +38,7 @@ import { AppState } from "react-native";
 import { businessWebUrl, openOtherApp, thisApp } from "@/lib/other-app";
 import { pushEpoch, registerPush } from "@/lib/push";
 import { report } from "@/lib/report";
+import { UUID } from "@/lib/uuid";
 
 type Notifications = typeof import("expo-notifications");
 type Load = () => Promise<Notifications>;
@@ -94,9 +95,9 @@ function permissionOf(p: { granted: boolean; canAskAgain?: boolean }): PushPermi
 }
 
 /** Read without asking. A failure reads "ask": the button stays. */
-export async function pushPermission(notifications: Load = load): Promise<PushPermission> {
+export async function pushPermission(): Promise<PushPermission> {
   try {
-    return permissionOf(await (await notifications()).getPermissionsAsync());
+    return permissionOf(await (await load()).getPermissionsAsync());
   } catch {
     return "ask";
   }
@@ -185,8 +186,6 @@ export function useRegisterPush(member: boolean): void {
 
 /** A push tapped before this run handled it; opened once the app is ready. */
 let handledTap: string | null = null;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Where a tapped push opens, from its data: a team's bid push (MESITA-6545,
  *  kind bid_team with a place id and a bid id) opens Business › Activity › Bids

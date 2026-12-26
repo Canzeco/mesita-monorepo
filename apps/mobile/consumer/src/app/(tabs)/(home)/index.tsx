@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { useActiveLocation } from "@/features/discovery";
 import { HomeScreen } from "@/features/discovery/screens/home-screen";
-import { reserveHref, useLiveTables, whenLine } from "@/features/reservations";
+import { reserveHref, useLiveTableLines } from "@/features/reservations";
 import { FeedScreen } from "@/features/social/screens/feed-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** The lenses a link can ask (the web's /home/nearby, /home/popular, /home/social). */
+/** The lenses a link can ask (/home/nearby, /home/popular, /home/social). */
 const LENSES = new Set(["nearby", "popular", "social"] as const);
 type LinkLens = typeof LENSES extends Set<infer L> ? L : never;
 const isLens = (v: unknown): v is LinkLens => typeof v === "string" && LENSES.has(v as LinkLens);
@@ -25,11 +25,7 @@ export default function Route() {
     if (isLens(lens)) selectLens(lens);
   }, [lens, selectLens]);
   // The guest's live tables: a card's Reserve says its status (MESITA-4453).
-  const live = useLiveTables();
-  const tables = useMemo(
-    () => new Map([...live].map(([placeId, t]) => [placeId, { label: t.label, when: whenLine(t.when, t.timezone) }])),
-    [live],
-  );
+  const { live, tables } = useLiveTableLines();
   return (
     <HomeScreen
       onOpenPlace={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId } })}

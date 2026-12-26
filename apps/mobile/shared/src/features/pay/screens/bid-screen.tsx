@@ -26,7 +26,7 @@ import { defaultCardId, LAST_CARD_KEY, readLastCard } from "../last-card";
 import { cardDots } from "../method";
 import { useBids, useSavedCards } from "../use-bids";
 import { LiveBid } from "./bid-live";
-import { BidOfferCard, bidPlaceLabel, BidPlaceRows } from "./bid-pieces";
+import { BidOfferCard, bidPlaceLabel, BidPlaceRows, BidsOff } from "./bid-pieces";
 import { PickCardSheet } from "./change-card-sheet";
 import { PickPlacesSheet } from "./pick-places-sheet";
 
@@ -87,13 +87,7 @@ export function BidScreen({ againId, placeId, onAddCard, onHow, onTicket, onPayB
 
   if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
-  if (!data) {
-    return (
-      <View style={[styles.fill, styles.center]}>
-        <Text role="body" tone="muted">{t("bids.notAvailable")}</Text>
-      </View>
-    );
-  }
+  if (!data) return <BidsOff />;
   if (followed) {
     const onAgain = () => {
       setAgain(bidAgain(followed, data));

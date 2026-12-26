@@ -7,7 +7,7 @@ import { secret } from "@/lib/storage";
 import { supabase } from "@/lib/supabase";
 
 import { SIGNED_OUT } from "./model";
-import { deleteAccount, expire, hear, signOut, start, verifyCode } from "./session";
+import { expire, hear, signOut, start, verifyCode } from "./session";
 import { getSession, setSession } from "./store";
 import { rememberTarget, settleTarget, takeTarget } from "./target";
 
@@ -94,17 +94,6 @@ test("sign-out leaves nothing of the guest on the device", async () => {
   expect(await secret.get("mesita.session")).toBeNull();
   expect(getSession()).toMatchObject({ guestId: null, notice: null });
   expect(takeTarget("open", true)).toBeNull();
-});
-
-test("deleting the account does too; a refused deletion keeps everything", async () => {
-  await memberWithReads();
-  call.mockRejectedValueOnce(new Error("no"));
-  await expect(deleteAccount()).rejects.toThrow("no");
-  expect(getSession().guestId).toBe("g1");
-  expect(raw.has(KEPT)).toBe(true);
-  call.mockResolvedValueOnce({});
-  await deleteAccount();
-  nothingLeft();
 });
 
 test("an expired session drops the session and the reads, says why, and keeps the target", async () => {

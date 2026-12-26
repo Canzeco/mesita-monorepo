@@ -8,6 +8,7 @@ import {
   SEEN_SHOWN,
   type SeenCounts,
 } from "@/generated/shared/lib/home-seen";
+import { km } from "@/lib/geo";
 import { plain } from "@/lib/storage";
 
 import type { Point } from "./model";
@@ -15,7 +16,7 @@ import type { Point } from "./model";
 /** `questionKey` of the question: lens and family (MESITA-5176). */
 type ChipKey = string;
 
-// A NEW FEED ON EVERY RELOAD (MESITA-5170), the web's rule on the phone.
+// A NEW FEED ON EVERY RELOAD (MESITA-5170).
 //
 // Each question (lens × family) holds one entry per reload: a seed, the seen
 // list read when the seed was made, the point it was made at. Every rank of it sends the
@@ -24,7 +25,7 @@ type ChipKey = string;
 // memory only), a pull-to-refresh (`dropAll`), a move past 300 m, or coming
 // back to the app after 30 minutes. The server keeps nothing.
 
-export type Entry = { seed: number; seen: string[]; point: Point; madeAt: number; counted: boolean };
+type Entry = { seed: number; seen: string[]; point: Point; madeAt: number; counted: boolean };
 
 /** A move past this makes a new seed, as on the web (`RESEED_KM`). */
 const RESEED_KM = 0.3;
@@ -37,14 +38,6 @@ let writes: Promise<void> = Promise.resolve();
 
 function drawSeed(): number {
   return Crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
-}
-
-function km(a: Point, b: Point): number {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLng = (b.lng - a.lng) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 async function readCounts(): Promise<SeenCounts> {

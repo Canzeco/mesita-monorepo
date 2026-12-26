@@ -1,11 +1,11 @@
 import { FAMILY_PICTURES } from "@/components/family-pictures";
 import i18n from "@/lib/i18n/config";
 
-// The chips, in the web's order. The keys are the backend's and are never
-// renamed; the pictures are Fluent Emoji Flat. Nearby and Popular stay
-// Search's chips; Home asks them from its top bar (Pato, MESITA-5176).
+// The chips. The keys are the backend's and are never renamed; the pictures
+// are Fluent Emoji Flat. Nearby and Popular are asked from Home's top bar
+// (Pato, MESITA-5176); no chip row shows them (MESITA-5199).
 
-export const CHIPS = [
+const CHIPS = [
   { key: "near", get label() { return i18n.t("home.label.nearby"); }, picture: FAMILY_PICTURES.near },
   { key: "all", get label() { return i18n.t("home.label.popular"); }, picture: FAMILY_PICTURES.all },
   { key: "restaurants", get label() { return i18n.t("home.label.restaurants"); }, picture: FAMILY_PICTURES.restaurants },
@@ -45,16 +45,9 @@ export type Chip = {
 const SPECIAL: readonly ChipKey[] = ["near", "all"];
 export const isSpecial = (key: ChipKey) => SPECIAL.includes(key);
 
-/** Search's chips: All, then every family, as Home's row. No Nearby or
- *  Popular on the map (Pato, 2026-11-29, MESITA-5199: "its just all and
- *  then the places"). */
-export function chipsFor(): readonly Chip[] {
-  return homeChips();
-}
-
 /** Home's top bar, three equal segments (Pato, MESITA-5176): the lens the
  *  family row is read through, or the Social feed. */
-export const LENSES = [
+const LENSES = [
   // AN ICON BEFORE EACH WORD (Pato, 2026-11-29, MESITA-5177): the pin, the
   // star and the face the chips wore.
   { key: "nearby", get label() { return i18n.t("home.label.nearby"); }, picture: FAMILY_PICTURES.near },
@@ -89,7 +82,9 @@ export type RankLens = Exclude<Lens, "social">;
 
 /** Home's family row and Menu: All (every family, in the star Popular
  *  wore), then the families. Nearby and Popular left for the top bar
- *  (MESITA-5176); Saved is Me › Saved (MESITA-5161, MESITA-5463). */
+ *  (MESITA-5176); Saved is Me › Saved (MESITA-5161, MESITA-5463).
+ *  Search's map shows the same row: no Nearby or Popular there
+ *  (Pato, 2026-11-29, MESITA-5199: "its just all and then the places"). */
 export function homeChips(): readonly Chip[] {
   return CHIPS.flatMap((c): Chip[] => {
     if (c.key === "near") return [];
@@ -121,7 +116,7 @@ export function cityQuestionOf(radiusKm: number, key: ChipKey): Question {
   return { rankMode: "city", familyKeys: familiesOf(key), radiusKm };
 }
 
-/** One list per question, the deleted web guest app's modeKey: the family is in it for both
+/** One list per question: the family is in it for both
  *  lenses, so Nearby·Tacos and Popular·Tacos never share a seed (MESITA-5176). */
 export function questionKey(q: Question): string {
   return `${q.rankMode}:${q.familyKeys.join(",")}`;

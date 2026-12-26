@@ -36,7 +36,7 @@ const proposal = z.discriminatedUnion("kind", [
 export type AskProposal = z.infer<typeof proposal>;
 
 export type AskTurn = { role: "user" | "assistant"; content: string };
-export type AskAnswer = { answer: string; places: AskPlace[]; proposal: AskProposal | null };
+type AskAnswer = { answer: string; places: AskPlace[]; proposal: AskProposal | null };
 
 /** The turns the model rereads: the whole evening, not the whole year. */
 const HISTORY_MAX = 24;

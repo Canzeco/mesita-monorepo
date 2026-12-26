@@ -10,7 +10,7 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
-import { listCards, removeCard } from "../cards";
+import { cardTitle, listCards, removeCard } from "../cards";
 import { useT } from "@/lib/i18n/useT";
 
 /** One saved card. Removing it detaches it. A card a pledge uses stays. */
@@ -28,9 +28,9 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
   if (!card) {
     return <EmptyState icon="card" title={t("me.methods.refusal.not_found")} action={{ label: t("me.methods.backToCards"), onPress: onRemoved }} />;
   }
-  const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : t("app.label.card");
+  const title = cardTitle(card, t("app.label.card"));
   const remove = () => {
-    Alert.alert(t("me.methods.removeTitle", { card: `${brand} ···· ${card.last4}` }), t("me.methods.addAgain"), [
+    Alert.alert(t("me.methods.removeTitle", { card: title }), t("me.methods.addAgain"), [
       { text: t("app.label.cancel"), style: "cancel" },
       {
         text: t("app.label.remove"),
@@ -53,7 +53,7 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
   };
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      <Text role="title">{`${brand} ···· ${card.last4}`}</Text>
+      <Text role="title">{title}</Text>
       {card.exp ? <Text role="body">{t("me.methods.expires", { date: card.exp })}</Text> : null}
       <Text role="small" tone="muted">{t("me.methods.savedOn")}</Text>
       {said ? <Text role="small">{said}</Text> : null}

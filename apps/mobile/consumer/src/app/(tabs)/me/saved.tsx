@@ -1,19 +1,14 @@
 import { useRouter } from "expo-router";
-import { useMemo } from "react";
 
 import { SavedScreen } from "@/features/discovery/screens/saved-screen";
-import { reserveHref, useLiveTables, whenLine } from "@/features/reservations";
+import { reserveHref, useLiveTableLines } from "@/features/reservations";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const router = useRouter();
-  // The guest's live tables on Liked's cards, as on Home (MESITA-6292, the deleted web guest app's SavedPage).
-  const live = useLiveTables();
-  const tables = useMemo(
-    () => new Map([...live].map(([placeId, t]) => [placeId, { label: t.label, when: whenLine(t.when, t.timezone) }])),
-    [live],
-  );
+  // The guest's live tables on Liked's cards, as on Home (MESITA-6292).
+  const { live, tables } = useLiveTableLines();
   return (
     <SavedScreen
       tables={tables}

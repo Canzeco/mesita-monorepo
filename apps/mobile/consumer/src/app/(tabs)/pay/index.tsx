@@ -9,7 +9,7 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 export default function Route() {
   const router = useRouter();
   const { tab, gift, place, payment } = useLocalSearchParams<{ tab?: string; gift?: string; place?: string; payment?: string }>();
-  // The old addresses (MESITA-6292, the web's legacy redirects): ?gift,
+  // The old addresses (MESITA-6292): ?gift,
   // ?place, ?payment and ?tab open their screen over Pay, once.
   const handled = useRef<string | null>(null);
   useEffect(() => {

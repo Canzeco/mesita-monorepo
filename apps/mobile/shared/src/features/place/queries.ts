@@ -8,7 +8,7 @@ import type { SpecialOfferRow } from "@/generated/shared/place-detail";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
 
 import { previewGooglePlace } from "./preview";
-import { getPlaceMoney, isMesitaPlaceId, recordView } from "./api";
+import { getPlaceDetail, getPlaceMoney, isMesitaPlaceId, recordView } from "./api";
 import type { MoneyRead } from "./money-merge";
 import { getPlaceCreatePricing, type PlaceCreatePricing } from "./place-create";
 
@@ -25,6 +25,15 @@ async function knownFix(): Promise<{ lat: number; lng: number } | null> {
   }
 }
 
+/** The place read's cache key: every screen that reads a place shares it. */
+export const placeDetailKey = (id: string) => ["place-detail", id] as const;
+
+/** The place read, as useQuery takes it. A screen adds its own `enabled`. */
+export const placeDetailQuery = (id: string) => ({
+  queryKey: placeDetailKey(id),
+  queryFn: ({ signal }: { signal: AbortSignal }) => getPlaceDetail(id, signal),
+});
+
 /** Counts this open of the place, once per mount, and again as a member after sign-in (MESITA-5525). It waits for
  *  the gate to settle so a member's view is never sent as a visitor's. A
  *  failure is silent: a lost view never breaks the screen. A Rebuild the
@@ -35,7 +44,7 @@ export function useRecordView(placeId: string): void {
   useEffect(() => {
     if (!settled || !placeId) return;
     void knownFix()
-      .then((at) => recordView(placeId, null, at))
+      .then((at) => recordView(placeId, at))
       .catch(() => undefined);
   }, [placeId, settled, member]);
 }
@@ -84,11 +93,9 @@ export function usePlaceSpecial(placeId: string, on = true): { rows: SpecialOffe
   return { rows, pending: enabled && query.isPending, failed: enabled && query.isError && query.data === undefined, reread };
 }
 
-/** What adding a new place costs now (MESITA-5180), or null while it is
- *  unknown (loading, or a failed read: a member's free Add, and a 402 from
- *  the create turns the add paid). */
 /** Google's facts for a place not on Mesita yet, read once per place: the
- *  guest's previews of a day are counted (create-quota.ts). */
+ *  guest's previews of a day are counted (by the server,
+ *  _shared/places/create-quota.ts). */
 export function useAddPreview(gid: string) {
   return useQuery({
     queryKey: ["place-preview", gid],
@@ -99,6 +106,9 @@ export function useAddPreview(gid: string) {
   });
 }
 
+/** What adding a new place costs now (MESITA-5180), or null while it is
+ *  unknown (loading, or a failed read: a member's free Add, and a 402 from
+ *  the create turns the add paid). */
 export function useAddPricing(): PlaceCreatePricing | null {
   // MESITA-6405: one price in every country, so one read serves every place.
   const pricing = useQuery({

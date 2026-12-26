@@ -15,8 +15,8 @@ import { CALENDARS_KEY, CalendarMark, type Feed, type Kind, loadCalendars, ROWS,
 import { openExternal } from "@/lib/open-external";
 
 /** Google, Apple and Outlook, on Reservations › Calendar and Integrations (MESITA-6795). A
- *  calendar that has read its link switches on and off. */
-/** `onPaper`: shown on a white page, so the group wears its hairline. */
+ *  calendar that has read its link switches on and off. `onPaper`: shown on a white page, so
+ *  the group wears its hairline. */
 export function Calendars({ onPaper = false }: { onPaper?: boolean } = {}) {
   const t = useT();
   const query = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal) });
@@ -121,11 +121,11 @@ function CalendarRow({
       <View style={styles.row}>
         <View style={styles.mark}><CalendarMark of={row.kind} /></View>
         <View style={styles.words}>
-          <Text role="label">{row.label}</Text>
+          <Text role="label">{row.app}</Text>
           <Text role="caption" tone="muted">{sub}</Text>
         </View>
         <Switch
-          accessibilityLabel={row.label}
+          accessibilityLabel={row.app}
           value={feed.on}
           disabled={pending}
           onValueChange={onSwitch}
@@ -139,7 +139,7 @@ function CalendarRow({
       icon="calendar"
       mark={<CalendarMark of={row.kind} />}
       bare
-      label={row.label}
+      label={row.app}
       sub={added ? t("bookings.calendar.finish", { app: row.app }) : t("bookings.calendar.notConnected")}
       onPress={onAdd}
     />

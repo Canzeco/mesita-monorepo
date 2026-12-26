@@ -29,10 +29,11 @@ export function pinsOf(places: readonly CatalogPlace[], dots: readonly { id: str
   return [...fromCards, ...extra];
 }
 
-/** A pin: the web's 7-radius disc with a 1.25 white stroke centred on its
- *  edge, in a 44 tap pad, or a 3-radius dot nobody taps. The selected pin is
- *  the same colour, larger (MESITA-7136: it was purple, a fourth colour). The
- *  key carries the size and colour, so either change redraws the marker. */
+/** A pin: one 15.25 disc (a 7 radius and half of its 1.25 white stroke) for
+ *  every pin, centred in a 44 tap pad, or in a 20 pad for a dot nobody taps.
+ *  The selected pin is the same size, in the selected colour and on top
+ *  (MESITA-7136). The key carries the selection and the colour, so either
+ *  change redraws the marker. */
 export function PlaceMarker({ pin, selected, onPress }: { pin: Pin; selected: boolean; onPress: () => void }) {
   const fill = selected ? colors.mapSelected : pin.red ? colors.mapOffer : colors.mapPin;
   // The web's stacking: dot 1, red dot 2, pin 10, red pin 11, you 100, selected 200.
@@ -79,7 +80,7 @@ export function PinName({ pin, selected }: { pin: Pin; selected: boolean }) {
       // they take none and float above, as the web's do.
       zIndex={Platform.OS === "ios" ? (selected ? 201 : 12) : 9}
     >
-      <View style={[pinStyles.nameBox, { width, height: 16 }]} pointerEvents="none">
+      <View style={{ width, height: 16 }} pointerEvents="none">
         {HALO.map(([x, y]) => (
           <Text key={`${x}${y}`} numberOfLines={1} style={[pinStyles.pinName, ink, pinStyles.halo, { left: LABEL_LEFT + x, top: y, width: labelWidth(title) }]}>
             {title}
@@ -95,11 +96,8 @@ export function PinName({ pin, selected }: { pin: Pin; selected: boolean }) {
 
 export const pinStyles = StyleSheet.create({
   pad: { alignItems: "center", justifyContent: "center" },
-  // The web strokes on the edge, half out: r 7 + 0.625 and r 3 + 0.5.
+  // The web strokes on the edge, half out: r 7 + 0.625.
   disc: { width: 15.25, height: 15.25, borderRadius: radius.full, borderWidth: 1.25, borderColor: colors.paper },
-  discOn: { width: 22, height: 22, borderRadius: radius.full, borderWidth: 2 },
-  dot: { width: 7, height: 7, borderRadius: radius.full, borderWidth: 1, borderColor: colors.paper },
-  nameBox: {},
   halo: { color: colors.paper },
   // type-label, ink with a white halo (the web strokes 2 px white and shadows 1 px each way).
   pinName: {

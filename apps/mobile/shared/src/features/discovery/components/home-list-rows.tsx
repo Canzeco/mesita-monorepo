@@ -5,7 +5,7 @@ import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, text } from "@/theme";
 
-// The lines above and under Home's list (screens/home-screen.tsx).
+// The lines above and under Home's list (screens/home-view.tsx).
 
 /** A failed pull keeps the old list; this line says so (MESITA-5170). */
 export function RefreshFailed() {
@@ -17,7 +17,7 @@ export function RefreshFailed() {
   );
 }
 
-/** The next batch's room (MESITA-5289) with the web's ring in it (MESITA-5351). */
+/** The next batch's room (MESITA-5289) with the ring in it (MESITA-5351). */
 export function Sentinel() {
   const t = useT();
   return (
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingBottom: 8,
   },
-  // Room for the next batch (MESITA-5289, the web's aspect-[4/1] sentinel):
+  // Room for the next batch (MESITA-5289):
   // half a place card under the last row while places are left.
   sentinel: { aspectRatio: 4, alignItems: "center", justifyContent: "center" },
 });

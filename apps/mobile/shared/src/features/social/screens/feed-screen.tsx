@@ -9,6 +9,7 @@ import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { FACE_COLOR } from "@/components/face-color";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { cityOf, cityRadiusKm, useActiveLocation } from "@/features/discovery";
@@ -24,7 +25,7 @@ import { listFeed, type FeedItem, type FeedPage } from "../api";
 import { countsAsNew } from "../new-posts";
 import i18n from "@/lib/i18n/config";
 
-// The title and body are catalog keys (MESITA-5833), the web's
+// The title and body are catalog keys (MESITA-5833),
 // home.social.blocked.<reason>; the button stays English.
 const BLOCKED: Record<string, { title: string; body: string; fix: string | null }> = {
   private: {
@@ -44,8 +45,8 @@ const BLOCKED: Record<string, { title: string; body: string; fix: string | null 
 const WHO = "\ue000";
 const PLACE = "\ue001";
 
-/** "Ana liked Cosmo" in the guest's language (MESITA-5833, the web's
- *  SocialRowSentence): one catalog sentence, `home.social.row.<kind>`, whose
+/** "Ana liked Cosmo" in the guest's language (MESITA-5833):
+ *  one catalog sentence, `home.social.row.<kind>`, whose
  *  two marked words are the name and the place, in the language's order ("A
  *  Ana le gustó Cosmo"). The names go in after the sentence is split, so a
  *  name is only ever text. */
@@ -57,9 +58,6 @@ function rowParts(sentence: string): { kind: "who" | "place" | "text"; text: str
     .map((part) => ({ kind: part === WHO ? "who" : part === PLACE ? "place" : "text", text: part }));
 }
 
-const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
-
-
 function km(value: number): string {
   return `${value < 10 ? value.toFixed(1) : Math.round(value).toString()} km`;
 }
@@ -70,7 +68,7 @@ function Face({ item }: { item: FeedItem }) {
       {item.avatarUrl ? (
         <Image source={item.avatarUrl} style={styles.faceFill} contentFit="cover" />
       ) : item.age != null ? (
-        <View style={[styles.faceFill, { backgroundColor: SEX[item.sex ?? "other"] }]}>
+        <View style={[styles.faceFill, { backgroundColor: FACE_COLOR[item.sex ?? "other"] }]}>
           <Text role="label" tone="onInk">{item.age}</Text>
         </View>
       ) : (
@@ -80,12 +78,12 @@ function Face({ item }: { item: FeedItem }) {
   );
 }
 
-/** The web's live re-read (SocialFeed's LIVE_MS): only while the feed's
+/** The live re-read: only while the feed's
  *  Realtime channel is not joined (MESITA-5814). Joined, a new post is
  *  counted from its event and nothing asks on a timer. */
 const LIVE_MS = 30_000;
 
-/** The deleted web guest app's SocialStrip (MESITA-5204): one thin grey line between Home's top
+/** The strip (MESITA-5204): one thin grey line between Home's top
  *  bar and the first event, "Checking for new events" with a spinner while a
  *  read runs, else "Up to date". "N new posts" (MESITA-5814, the web's
  *  MESITA-5798) while the feed's channel has counted posts not loaded yet. A
@@ -153,13 +151,10 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
 }
 
 export function FeedScreen({
-  onPlaces,
   onOpen,
   onOpenPlace,
   onFix,
 }: {
-  /** The old Places | Social row; Home's Social chip passes none (MESITA-4758). */
-  onPlaces?: () => void;
   onOpen: (item: FeedItem) => void;
   onOpenPlace: (placeId: string) => void;
   onFix: () => void;
@@ -233,7 +228,6 @@ export function FeedScreen({
   const notice = blocked ? (BLOCKED[blocked] ?? { title: "home.social.unavailable", body: "", fix: null }) : null;
   return (
     <View style={styles.page}>
-      {onPlaces ? <Switch onPlaces={onPlaces} social /> : null}
       {location === undefined || query.isPending ? <PageLoading /> : null}
       {/* Over a list already on screen, a failed re-read keeps the list. */}
       {query.isError && !query.data ? <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} /> : null}
@@ -292,18 +286,6 @@ export function FeedScreen({
   );
 }
 
-function Switch({ onPlaces, social }: { onPlaces: () => void; social: boolean }) {
-  const t = useT();
-  return (
-    <View style={styles.switch}>
-      <Pressable onPress={onPlaces} accessibilityRole="button" accessibilityLabel={t("app.label.places")}>
-        <Text role="label" tone={social ? "muted" : "ink"}>{t("app.label.places")}</Text>
-      </Pressable>
-      <Text role="label">{t("social.label.social")}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   handle: { flexShrink: 1 },
   page: { flex: 1, backgroundColor: colors.paper },
@@ -344,14 +326,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-  },
-  switch: {
-    flexDirection: "row",
-    gap: space.lg,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    backgroundColor: colors.paper,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
 });

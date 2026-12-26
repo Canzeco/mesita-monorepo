@@ -1,12 +1,13 @@
 import { z } from "zod";
 
 import { type ActivityCursor, FIRST_ACTIVITY_PAGE, nextCursor, pagingBody } from "@/lib/activity-paging";
-import { EdgeError, callEdge } from "@/lib/edge";
+import { EdgeError, callEdge, anyAnswer } from "@/lib/edge";
 import { placeMoneyFrom, placeRowToDetail, type ResolvedTag } from "@/generated/shared/place-to-detail";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 
 import { rememberCreatedPlace } from "./created";
 import i18n from "@/lib/i18n/config";
+import { UUID } from "@/lib/uuid";
 
 /** The web's place profile, from the same row, and its slug for a shared
  *  link. Null when the server says it is gone. */
@@ -50,7 +51,7 @@ export async function suggestPlaces(
 ): Promise<{ placeId: string; mainText: string; secondaryText?: string | null }[]> {
   const answer = await callEdge(
     "consumer-places-suggest",
-    // Biased to the map's point Search opened Add from (the web's /search/add?lat&lng).
+    // Biased to the map's point Search opened Add from.
     { input, sessionToken, mode: "fast", ...(near ? { lat: near.lat, lng: near.lng } : {}) },
     z.object({ predictions: z.array(suggestionSchema) }),
     { noAccount: true },
@@ -61,9 +62,9 @@ export async function suggestPlaces(
 /** opened: the place is on Mesita (it already was, or charging is off).
  *  paid: adding it costs money: the paid add takes over (place-create.ts,
  *  MESITA-6289). Never a free create. */
-export type CreatePlaceResult =
+type CreatePlaceResult =
   /** `building`: its first build runs, about two minutes (MESITA-6926). */
-  | { kind: "opened"; id: string; name: string; building?: true }
+  | { kind: "opened"; id: string; building?: true }
   | { kind: "paid"; priceCents: number | null };
 
 export async function createPlace(googlePlaceId: string): Promise<CreatePlaceResult> {
@@ -71,13 +72,13 @@ export async function createPlace(googlePlaceId: string): Promise<CreatePlaceRes
     const answer = await callEdge(
       "consumer-place-create",
       { googlePlaceId },
-      z.object({ place: z.object({ id: z.string(), name: z.string().catch(""), state: z.string().nullish().catch(null) }) }),
+      z.object({ place: z.object({ id: z.string(), state: z.string().nullish().catch(null) }) }),
       { mutation: true },
     );
     // The lists that drew its Google card draw the Mesita card from now on.
     rememberCreatedPlace(googlePlaceId, answer.place.id);
     const building = answer.place.state === "building";
-    return { kind: "opened", id: answer.place.id, name: answer.place.name, ...(building ? { building: true as const } : {}) };
+    return { kind: "opened", id: answer.place.id, ...(building ? { building: true as const } : {}) };
   } catch (err) {
     if (err instanceof EdgeError && (err.status === 402 || err.code === "payment_required")) {
       const cents = err.body.price_cents;
@@ -102,33 +103,28 @@ export async function waitPlaceBuilt(googlePlaceId: string, alive: () => boolean
   }
 }
 
-const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** THE PLACE WAS OPENED (MESITA-5525, the deleted web guest app's usePlaceActivity): one view
+/** THE PLACE WAS OPENED (MESITA-5525): one view
  *  for Business Views, the Stats box and Social. Mesita places only: a
- *  Google-only card ("g:…") is not a row yet. Signed out, the view carries
- *  the launch's session id and no person; the server counts a reopen inside
- *  30 minutes as the same view, so sending it again is safe. */
+ *  Google-only card ("g:…") is not a row yet. The server counts a reopen
+ *  inside 30 minutes as the same view, so sending it again is safe. */
 export async function recordView(
   placeId: string,
-  anonymousId: string | null,
   at: { lat: number; lng: number } | null = null,
 ): Promise<void> {
-  if (!MESITA_PLACE_ID.test(placeId)) return;
+  if (!UUID.test(placeId)) return;
   const body = {
     kind: "viewed",
     place_id: placeId,
     // Where the view happened (MESITA-2853): the phone's fix, if it has one.
     ...(at ? { lat: at.lat, lng: at.lng } : {}),
-    ...(anonymousId ? { anonymous_id: anonymousId } : {}),
   };
   // The answer's `enriching` (a Rebuild running) is not read: guests never
   // see a build (MESITA-6926).
-  await callEdge("consumer-activity-track", body, z.object({}).passthrough(), { mutation: true });
+  await callEdge("consumer-activity-track", body, anyAnswer, { mutation: true });
 }
 
-/** The place's offer and the guest's credit there, read fresh (the web's
- *  usePlaceVouchers, consumer-vouchers-list): the place read may be old and
+/** The place's offer and the guest's credit there, read fresh
+ *  (consumer-vouchers-list): the place read may be old and
  *  the guest's credit changes. Undefined when the place sells nothing.
  *  `special: true` (MESITA-7727) says this app knows Special vouchers: the
  *  server adds `money.special` only while its gate is on, and changes
@@ -140,7 +136,7 @@ export async function getPlaceMoney(placeId: string, signal?: AbortSignal): Prom
 
 /** A Mesita place's id (a Google-only card's is "g:…"). */
 export function isMesitaPlaceId(id: string): boolean {
-  return MESITA_PLACE_ID.test(id);
+  return UUID.test(id);
 }
 
 export type PlaceActivity = {
@@ -156,7 +152,6 @@ export type PlaceActivity = {
 
 export type PlaceActivityPage = {
   items: PlaceActivity[];
-  next: string | null;
   /** The page after this one (MESITA-5994), or null at the end. */
   cursor: ActivityCursor | null;
   blocked: "private" | "minor" | "no_birth_year" | null;
@@ -211,7 +206,6 @@ export function listPlaceActivity(placeId: string, cursor: ActivityCursor = FIRS
     { signal },
   ).then((answer) => ({
     items: answer.items,
-    next: answer.next ?? null,
     cursor: nextCursor(cursor, answer.next ?? null, answer.items.length),
     blocked: answer.blocked ?? null,
   }));

@@ -6,7 +6,7 @@ import { colors } from "@/theme";
 
 import { Icon } from "./icon";
 
-/** The deleted web guest app's InstagramStatusMark. A circle the Instagram badge's size
+/** The Instagram status mark: a circle the Instagram badge's size
  *  (MESITA-5306): a black ✓ verified on Mesita, a grey ? not (MESITA-5341:
  *  "use different sign for X when not verified … unverified gray?"). Tapping it explains it, verified or not. Social's
  *  feed rows show no mark; it lives where the handle is the subject. */
@@ -31,7 +31,7 @@ export function InstagramMark({ verified, size = "sm" }: { verified: boolean; si
       {verified ? (
         <Icon name="check" size={size === "md" ? 12 : 10} strokeWidth={3.5} color={colors.onInk} />
       ) : (
-        // The web's question mark, at the ✓'s stroke.
+        // The question mark, at the ✓'s stroke.
         <Svg width={size === "md" ? 12 : 10} height={size === "md" ? 12 : 10} viewBox="0 0 24 24" fill="none" stroke={colors.onInk} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M8.5 8.5a3.5 3.5 0 0 1 6.8 1.2c0 2.3-3.3 3.3-3.3 4.8" />
           <Path d="M12 19.5h.01" />

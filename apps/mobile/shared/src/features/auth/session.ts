@@ -10,7 +10,7 @@ import { followDevice, forgetReads, keepReads } from "@/lib/query";
 import { report } from "@/lib/report";
 import { dropSession, followAppState, storedGuestId, supabase } from "@/lib/supabase";
 
-import { deleteMyAccount, recordSignIn } from "./api";
+import { recordSignIn } from "./api";
 import { cachedCapabilities, rereadMyProfile } from "./queries";
 import { clearShareClaim, readShareClaim } from "./share";
 import { rememberSignWay, type SignWay } from "./sign-headline";
@@ -143,16 +143,11 @@ export async function signOut(): Promise<void> {
   await leaveWithPush(null);
 }
 
-export async function deleteAccount(confirmed = false): Promise<void> {
-  await deleteMyAccount(confirmed);
-  await signOut();
-}
-
 export async function sendCode(phone: string) {
   return (await supabase.auth.signInWithOtp({ phone })).error;
 }
 
-/** Me › Phone (MESITA-5349, the deleted web guest app's PhoneVerify): Auth texts a code to the
+/** Me › Phone (MESITA-5349): Auth texts a code to the
  *  number already saved on the profile, a "phone_change". */
 export async function sendPhoneChange(phone: string) {
   return (await supabase.auth.updateUser({ phone })).error;

@@ -15,10 +15,10 @@ import { ago } from "@/lib/when";
 import { buttonHeight, colors, radius, space } from "@/theme";
 
 import { businessWebUrl, openOtherApp } from "@/lib/other-app";
-import { listNotices, type Notice } from "../api";
+import { listNotices, NOTICES_PAGE, type Notice } from "../api";
 import { AllowPush, usePushPermission } from "../components/allow-push";
 import { noticeSentence } from "../copy";
-import { useMarkSeen, useShownNotices } from "../seen";
+import { noticesKey, useMarkSeen, useShownNotices } from "../seen";
 
 /** The shared button, with this list's padding. */
 function Allow({ boxed = false }: { boxed?: boolean }) {
@@ -67,7 +67,7 @@ export function NoticesScreen() {
   const t = useT();
   const router = useRouter();
   const [now] = useState(() => Date.now());
-  const query = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal) });
+  const query = useQuery({ queryKey: noticesKey, queryFn: ({ signal }) => listNotices(signal) });
   useMarkSeen(query.data);
   const paymentsOn = useCapabilities().payments;
   const shown = useShownNotices();
@@ -84,7 +84,7 @@ export function NoticesScreen() {
       />
     );
   }
-  // THE WEB'S LAST ME › NOTIFICATIONS (MESITA-6345, its NotificationsList on
+  // ME › NOTIFICATIONS (MESITA-6345,
   // a white page): empty is Liked's page (MESITA-6344), Allow above it; rows run edge
   // to edge, a hairline under each, every row one size with a grey View.
   const rows = shown(query.data);
@@ -120,7 +120,7 @@ export function NoticesScreen() {
           ) : null}
         </Pressable>
       ))}
-      {query.data.length >= 40 ? <Text role="caption" tone="muted" style={styles.older}>{t("me.notifications.older")}</Text> : null}
+      {query.data.length >= NOTICES_PAGE ? <Text role="caption" tone="muted" style={styles.older}>{t("me.notifications.older")}</Text> : null}
     </ScrollView>
   );
 }

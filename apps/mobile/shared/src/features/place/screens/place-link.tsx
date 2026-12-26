@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
@@ -34,9 +34,8 @@ export function PlaceLinkProvider({ placeName, children }: { placeName: string |
     if (kind === "maps") setAsk(url);
     else if (kind) void openExternal(url);
   }, []);
-  const value = useMemo(() => open, [open]);
   return (
-    <OpenLinkContext.Provider value={value}>
+    <OpenLinkContext.Provider value={open}>
       {children}
       <MapsAsk url={ask} placeName={placeName} onClose={() => setAsk(null)} />
     </OpenLinkContext.Provider>

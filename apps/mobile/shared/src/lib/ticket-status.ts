@@ -1,7 +1,7 @@
 import { ticketStatus, type StatusColor, type TicketStatusKey, type TicketType } from "@/generated/shared/lib/ticket-catalog";
 
-// ONE STATUS, ONE COLOUR, ON EVERY TICKET, FROM THE CATALOG (MESITA-5580),
-// the web's lib/ticket-status.ts. A status box's label and colour name are
+// ONE STATUS, ONE COLOUR, ON EVERY TICKET, FROM THE CATALOG (MESITA-5580).
+// A status box's label and colour name are
 // the shared ticket catalog's (generated/shared/lib/ticket-catalog.ts); this
 // file defines no word and no colour. components/status-box.tsx paints the
 // five colour names.
