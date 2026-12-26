@@ -49,7 +49,7 @@ A select with a calendar sits in the header, before Export (MESITA-7763): **Last
 - **Every Activity sub-page** has it (MESITA-6753, then MESITA-6754 for the rest and the phone):
   - Bills, Vouchers, Gifts and Card payments: `business-place-monitor-list`. Rewards: `business-rewards-events-list`, by the event's time.
   - **Customers** (decision, reversible): the guests seen in the period (`last_seen` in it); what the place owes each stays as of now.
-  - **Views:** the totals (Views from `place_impressions_count`), the analytics (`place_views_summary(p_place_id, p_since)`, `place_impressions_sources`), the chart's days (`place_views_days`, `place_impressions_days`) and the log follow it.
+  - **Views:** the totals (Views is the sum of the rows `place_impressions_sources` returns, one per screen, added up in `_shared/business/place-views.ts`), the analytics (`place_views_summary(p_place_id, p_since)`, the same `place_impressions_sources` rows), the chart's days (`place_views_days`, `place_impressions_days`) and the log follow it.
   - **Reservations:** by the day of the ask, not the booked day.
   - **Bids:** History and the four numbers count bids sent in the period; Live stays live.
   - **Payouts:** payouts Stripe created in the period (`created[gte]`); the balance is always now.

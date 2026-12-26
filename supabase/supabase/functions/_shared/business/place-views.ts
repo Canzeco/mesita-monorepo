@@ -30,25 +30,27 @@ export async function readPlaceViews(admin: SupabaseClient, placeId: string, per
   const likesQ = admin.from("place_activity").select("*", { count: "exact", head: true }).eq("place_id", placeId).eq("kind", "saved");
   const sharesQ = admin.from("place_shares").select("*", { count: "exact", head: true }).eq("place_id", placeId);
 
-  const [views, likes, shares, days, summary, impressions, seenDays, seenFrom] = await Promise.all([
+  const [views, likes, shares, days, summary, seenDays, seenFrom] = await Promise.all([
     // place_views_events drops closed accounts, as the chart does.
     since ? viewsQ.gte("created_at", since) : viewsQ,
     since ? likesQ.gte("created_at", since) : likesQ,
     since ? sharesQ.gte("shared_at", since) : sharesQ,
     admin.rpc("place_views_days", { p_place_id: placeId, p_timezone: timezone, p_days: chart }),
     admin.rpc("place_views_summary", { p_place_id: placeId, ...(since ? { p_since: since } : {}) }).maybeSingle(),
-    admin.rpc("place_impressions_count", { p_place_id: placeId, ...(since ? { p_since: since } : {}) }),
     admin.rpc("place_impressions_days", { p_place_id: placeId, p_timezone: timezone, p_days: chart }),
     admin.rpc("place_impressions_sources", { p_place_id: placeId, ...(since ? { p_since: since } : {}) }),
   ]);
-  const failed = views.error ?? likes.error ?? shares.error ?? days.error ?? summary.error ?? impressions.error ?? seenDays.error ?? seenFrom.error;
+  const failed = views.error ?? likes.error ?? shares.error ?? days.error ?? summary.error ?? seenDays.error ?? seenFrom.error;
   if (failed) return json({ ok: false, error: failed.message }, 500);
 
   const seen = new Map(((seenDays.data ?? []) as { day: string; impressions: number }[]).map((d) => [d.day, Number(d.impressions)]));
-  const from = new Map(((seenFrom.data ?? []) as { source: string; impressions: number }[]).map((r) => [r.source, Number(r.impressions)]));
+  const fromRows = (seenFrom.data ?? []) as { source: string; impressions: number }[];
+  const from = new Map(fromRows.map((r) => [r.source, Number(r.impressions)]));
   return json({
     ok: true,
-    impressions: Number(impressions.data ?? 0),
+    // The total is every source's rows added up (MESITA-7914): the same rows
+    // place_impressions_count summed, in one read instead of two.
+    impressions: fromRows.reduce((sum, r) => sum + Number(r.impressions), 0),
     views: views.count ?? 0,
     likes: likes.count ?? 0,
     shares: shares.count ?? 0,
