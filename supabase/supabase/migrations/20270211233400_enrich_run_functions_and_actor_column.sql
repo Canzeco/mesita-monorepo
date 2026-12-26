@@ -15,7 +15,7 @@
 -- as their defaults, so entry_stage stays 'first', meta '{}', and a close
 -- keeps cost_usd, cost_charges and meta as they are on the row.
 --
--- Proved before the merge (read-only, 2026-12-25):
+-- Proved before the merge (read-only, 2026-12-26):
 --   * deployed code: the source of every deployed Edge Function was
 --     downloaded; the callers are listed on MESITA-7994 and carry #7685.
 --   * production catalog: no other function body, view, policy, trigger,

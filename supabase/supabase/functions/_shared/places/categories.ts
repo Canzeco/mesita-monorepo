@@ -33,7 +33,8 @@ export async function fetchPlaceFamilies(
   return data as PlaceFamily[];
 }
 
-/** One Google category and whether Mesita serves it (MESITA-2891). */
+/** One Google category Mesita allows. `enabled` is always true: having a
+ * row is the permission (MESITA-4576), so no column is read (MESITA-7996). */
 export type GoogleCategory = { slug: string; label: string; enabled: boolean };
 
 // The Google categories Mesita allows (catalog_membership, the allow-list,
@@ -43,20 +44,20 @@ export async function fetchGoogleCategories(
 ): Promise<GoogleCategory[]> {
   const { data, error } = await admin
     .from("catalog_membership")
-    .select("slug, enabled")
+    .select("slug")
     .order("slug", { ascending: true });
   if (error || !data) return [];
-  return (data as { slug: string; enabled: boolean }[]).map((row) => ({
+  return (data as { slug: string }[]).map((row) => ({
     slug: row.slug,
     label: humanizeCategorySlug(row.slug) ?? row.slug,
-    enabled: row.enabled === true,
+    enabled: true,
   }));
 }
 
 /**
  * A place's main Google category — the first of Google's types (primary
  * first) that is in the catalog, as the taxonomy trigger picks it — and
- * whether it is enabled on Mesita (MESITA-2962). Create refuses a place
+ * whether Mesita allows it, which is having a row (MESITA-2962). Create refuses a place
  * whose main category is not. A failed read, or no catalog type at all,
  * answers not enabled: Create fails closed.
  */
@@ -67,12 +68,10 @@ export async function mainGoogleCategoryOnMesita(
   if (typesPrimaryFirst.length === 0) return { slug: null, enabled: false };
   const { data, error } = await admin
     .from("catalog_membership")
-    .select("slug, enabled")
+    .select("slug")
     .in("slug", [...typesPrimaryFirst]);
   if (error || !data) return { slug: null, enabled: false };
-  const enabled = new Map(
-    (data as { slug: string; enabled: boolean }[]).map((row) => [row.slug, row.enabled === true]),
-  );
-  const slug = typesPrimaryFirst.find((t) => enabled.has(t)) ?? null;
-  return { slug, enabled: slug !== null && enabled.get(slug) === true };
+  const allowed = new Set((data as { slug: string }[]).map((row) => row.slug));
+  const slug = typesPrimaryFirst.find((t) => allowed.has(t)) ?? null;
+  return { slug, enabled: slug !== null };
 }

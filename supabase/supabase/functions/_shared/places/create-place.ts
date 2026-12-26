@@ -288,9 +288,9 @@ export async function createMinimalPlace(opts: {
   // the catalog) and the shown category from them (MESITA-2836).
   const googleTypes = googleTypesPrimaryFirst(basicsRes.primaryType, basicsRes.googleTypes);
 
-  // ── category gate (MESITA-2962): the main Google category must be enabled on
-  // Mesita (catalog_membership.enabled). The Map gate reads the code map;
-  // this reads the switch Categories lists, so a category switched off there can
+  // ── category gate (MESITA-2962): the main Google category must be allowed on
+  // Mesita (a catalog_membership row). The Map gate reads the code map;
+  // this reads the allow-list Categories shows, so a category with no row can
   // never be minted. Before persist, like the Map gate.
   const main = anyType
     ? { slug: null, enabled: true }

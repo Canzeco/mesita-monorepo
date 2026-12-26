@@ -25,7 +25,7 @@ The live tunables (`buying_paused`, `sending_live`, `express_wallets`, the pay w
 
 ## The rules underneath
 
-- **Locks.** A guest's money moves under `wallet_lock` (one guest, one place). A place's capacity moves under the advisory lock `wallet_purchase_cap`, so two buys on the last room give exactly one success.
+- **Locks.** A guest's money moves under `wallet_lock` (one guest, one place). A place's capacity moves under `internal.place_capacity_lock` (one place, the advisory key `wallet_purchase_cap`), so two buys on the last room give exactly one success.
 - **Idempotent.** Every money RPC is service role only and idempotent on its request id: a retried tap finds its own row and never writes twice.
 - **Append-only.** `wallet_entries` refuses UPDATE (except the SET NULL left when an account is deleted), DELETE and TRUNCATE. A correction is a reversal entry. Only `admin_reset_database` empties it, by turning the setting `mesita.reset` on around its truncate and off after; a one-off cleanup turns `mesita.reset` on inside its own transaction.
 - **Settling never waits on switches.** Credit lands whenever Stripe says a payment succeeded, whatever the place's switches read by then. Switches gate selling, never settling.

@@ -29,7 +29,7 @@ create function pg_temp.request(p_usd bigint, p_from bigint, p_local bigint, p_s
           '00000000-0000-4000-8000-0000000a7407', 'owner-7407@mesita.test', p_signed_at, '203.0.113.7', 'probe/1.0')
   returning id $$;
 create function pg_temp.decide(p_line uuid, p_action text, p_note text default null) returns jsonb language sql as $$
-  select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a7407') $$;
+  select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a7407', 'standard') $$;
 create function pg_temp.live(p_line uuid, p_rate numeric, p_local bigint) returns jsonb language sql as $$
   select public.place_credit_line_accept(p_line, '00000000-0000-4000-8000-000000017407', false, p_rate, current_date, 'ecb', p_local,
     'balance-2026-12', '00000000-0000-4000-8000-0000000a7407', 'owner-7407@mesita.test', '203.0.113.7', 'probe/1.0') $$;

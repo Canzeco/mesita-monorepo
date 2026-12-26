@@ -38,7 +38,7 @@ begin
           'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
           'pending', now() - interval '1 day')
   returning id into v_line;
-  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6773');
+  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6773', 'standard');
   return public.place_credit_line_accept(v_line, p_place, false, 1, current_date, 'identity', 100000,
                                          'credit-2026-12-2', '00000000-0000-4000-8000-0000000a6773', null, null, null);
 end
@@ -91,8 +91,8 @@ select is(pg_temp.send('00000000-0000-4000-8000-00000000a001', 20000,
   jsonb_build_object('ok', false, 'code', 'currency_mismatch', 'currency', 'usd'),
   'MX$200 to two dollar places is refused, naming their currency');
 select is(public.wallet_bid_open('00000000-0000-4000-8000-0000000a6773'::uuid, '00000000-0000-4000-8000-00000000a001'::uuid, 20000,
-  array['00000000-0000-4000-8000-000000016773'::uuid, '00000000-0000-4000-8000-000000026773'::uuid], 'pm_test6773card', false, false) ->> 'code',
-  'currency_mismatch', 'an older caller naming no currency bids in pesos, so its MX$200 never becomes dollars');
+  array['00000000-0000-4000-8000-000000016773'::uuid, '00000000-0000-4000-8000-000000026773'::uuid], 'pm_test6773card', false, false, null) ->> 'code',
+  'currency_mismatch', 'a call with a null currency bids in pesos, so its MX$200 never becomes dollars');
 select is((select count(*)::int from public.wallet_bids where consumer_id = '00000000-0000-4000-8000-0000000a6773'), 0,
   'no bid was written');
 

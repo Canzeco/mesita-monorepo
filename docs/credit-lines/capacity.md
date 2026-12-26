@@ -33,7 +33,7 @@ A sale draws its face value (price plus bonus) on the place's lines. A spend, a 
 
 A purchase still being paid counts in the outstanding for its own pay window plus 20 minutes. The pay window is `money_config.guest_pay_window_minutes`, read when the purchase opens and stored on it, so no hold ends while its payment can still succeed.
 
-Two guests racing for the last room get exactly one success: `wallet_open_purchase` reads the limit itself inside the place's advisory lock (`wallet_purchase_cap`).
+Two guests racing for the last room get exactly one success: `wallet_open_purchase` reads the limit itself inside the place's lock (`internal.place_capacity_lock`, the advisory key `wallet_purchase_cap`).
 
 ## Oldest line first, both ways
 
