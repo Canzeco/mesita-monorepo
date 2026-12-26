@@ -14,10 +14,11 @@
 //   writes it back.
 //   200 { role, consumer, onboarded }
 //
-// `onboarded` is the browse gate: first name, birth_year (MESITA-4302) and
-// sex — no last name since MESITA-6256 (the booking asks it) — the same
-// predicate as the phone's `isComplete` (apps/mobile features/auth/model.ts)
-// (MESITA-1829). Keep them in lock-step or the guest ping-pongs.
+// `onboarded` is the browse gate: first name, last name (since MESITA-7256:
+// sign-up asks it, so a booking never does), birth_year (MESITA-4302) and
+// sex — the same predicate as the phone's `isComplete`
+// (apps/mobile features/auth/model.ts) (MESITA-1829). Keep them in lock-step
+// or the guest ping-pongs.
 
 /** The one 410 body, the words accountDeletedResponse and ensureConsumer say. */
 const ACCOUNT_CLOSED = { ok: false, error: "This account is closed.", code: "account_deleted" };
