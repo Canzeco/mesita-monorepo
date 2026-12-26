@@ -9,7 +9,8 @@ import {
   applyGeneralGateQuery,
   type GeneralGateQuery,
 } from "./discovery-general-gate.ts";
-import { fetchTextSearch, LISTED_COLUMNS, type ListedRow } from "./name-pipeline-google.ts";
+import { fetchTextSearch } from "./name-pipeline-google.ts";
+import { LISTED_COLUMNS, type ListedRow } from "./name-stamp.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { readByGoogleIds } from "../places/google-ids.ts";
 
