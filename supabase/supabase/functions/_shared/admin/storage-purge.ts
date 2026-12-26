@@ -49,9 +49,9 @@ type PurgeOptions = {
 };
 
 // Buckets a reset keeps. Empty on purpose: every live bucket (place-images,
-// story-media, story-emulator, atlas, atlas-snapshots) holds media or
-// snapshots whose owning rows the reset wipes, so keeping any of it would
-// just re-create the orphan problem (consumer-avatars goes with the guests).
+// consumer-avatars, business-avatars, reward-cards) holds media whose owning
+// rows the reset wipes, so keeping any of it would just re-create the orphan
+// problem.
 // Add a bucket here only if its contents outlive the
 // places that produced them.
 export const PRESERVED_BUCKETS: string[] = [];
