@@ -94,8 +94,9 @@ export type PayPlaceInput = {
   /** Spendable now: Available minus held (wallet_balances.spendable_cents). */
   available_cents: number;
   pending_cents: number;
-  /** Cash Payments is on and the place is active: the guest can pay the bill
-   *  outside (MESITA-3545; pay-places-read.ts). */
+  /** Cash Payments is on, Mesita has not paused Pay Bill and the place is
+   *  active: the guest can pay the bill outside (MESITA-3545;
+   *  pay-places-read.ts). */
   outside_ok: boolean;
   /** MESITA-5732: Pay Bill is on here (checkoutOk): the list shows Pay. */
   checkout_ok: boolean;
