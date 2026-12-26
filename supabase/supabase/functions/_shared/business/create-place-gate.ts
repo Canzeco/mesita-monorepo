@@ -9,7 +9,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
-import { ensureConsumer } from "./business-request.ts";
+import { ensureConsumer } from "../consumers/ensure-consumer.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import type { CreatedOk, OpenLog } from "../places/create-place-handler.ts";
 import { paymentRequired } from "../places/place-create-start.ts";

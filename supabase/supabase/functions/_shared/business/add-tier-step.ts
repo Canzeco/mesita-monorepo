@@ -8,7 +8,7 @@
 
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
-import { ensureConsumer } from "./business-request.ts";
+import { ensureConsumer } from "../consumers/ensure-consumer.ts";
 import { isUuid, parseGooglePlaceId } from "../places/place-id.ts";
 import { isAllowedReturnUrl } from "../integrations/stripe/stripe.ts";
 import { placeCreatePricing, startPlaceCreateCheckout } from "../places/place-create-checkout.ts";

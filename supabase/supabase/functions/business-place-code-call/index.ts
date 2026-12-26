@@ -21,7 +21,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { ensureConsumer } from "../_shared/business/business-request.ts";
+import { ensureConsumer } from "../_shared/consumers/ensure-consumer.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callPlaceCode } from "../_shared/business/place-code-call-start.ts";
 import { afterClaimStart, upgradeFunnel } from "../_shared/premier/upgrade-funnel.ts";
