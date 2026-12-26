@@ -54,7 +54,7 @@ serveJson("service-bill-get", async (req) => {
     if (body.away === true) return json({ ok: true, away_until: await awayBill(admin, bill.id, "waiter") });
     // MESITA-5230: this poll is the waiter being here; a guest gone a minute ends it.
     // MESITA-5236: and a ticket past its clock ends here too.
-    // MESITA-5715: the grace is the one saved on Admin › Offers, read once for this poll.
+    // MESITA-5715: the grace is the one saved on Admin › Pricing, read once for this poll.
     const grace = await readPayBillGrace(admin);
     if (!bill.ended_by && !bill.left_by && ["open", "sent", "declined", "accepted"].includes(bill.status)) bill = await seeBill(admin, bill, "waiter", grace);
     const [placeRes, guest, topic] = await Promise.all([

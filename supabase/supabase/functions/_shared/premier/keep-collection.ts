@@ -1,17 +1,21 @@
 // Cancelling one subscription never stops the collection of another
 // (MESITA-6495). Stripe's cancel endpoint (DELETE /v1/subscriptions/{id})
 // stops automatic collection of ALL finalized invoices of the customer, not
-// just that subscription's, and has no parameter to scope it. One Mesita user
-// is one Stripe customer across places, so cancelling a take-over on place A
-// would stop the retries of place B's failing renewal, and B would drop to
-// Standard although the card might have paid.
+// just that subscription's, and has no parameter to scope it.
 //
-// So every Premier DELETE is followed by resumeOtherCollection: each open
-// invoice of the same customer that belongs to ANOTHER subscription still
-// being collected (active, past_due or trialing) and whose automatic
-// collection is off gets it back (auto_advance=true). Invoices of the
-// cancelled subscription, of an ended or `unpaid` subscription, and invoices
-// with no subscription are left as they are.
+// The one caller is the guest plan (MESITA-6498): every Mesita One cancel in
+// `_shared/consumers/guest-plan.ts` (endSubscription) is followed by
+// resumeOtherCollection. Each open invoice of the same customer that belongs
+// to ANOTHER subscription still being collected (active, past_due or
+// trialing) and whose automatic collection is off gets it back
+// (auto_advance=true). Invoices of the cancelled subscription, of an ended or
+// `unpaid` subscription, and invoices with no subscription are left as they
+// are.
+//
+// Premier is not among them: a place has no subscription and no invoice from
+// Mesita (MESITA-5423, boost.ts), each purchase is one Checkout payment. The
+// file lives in premier/ and its idempotency key starts `premier-` because
+// Premier's yearly subscriptions were what it first protected.
 //
 // decision: resume, never skip the cancel. Nothing in Mesita turns
 // auto_advance off on purpose, so an open invoice of a live subscription with

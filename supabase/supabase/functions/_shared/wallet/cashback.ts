@@ -118,7 +118,7 @@ export function packageRuleBroken(p: PackageRates): string | null {
   for (const f of ["small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const) {
     if (p[f] < 0 || p[f] > PACKAGE_BONUS_MAX_BPS) return `${names[f]} must be between 0% and ${pctText(PACKAGE_BONUS_MAX_BPS)}.`;
   }
-  // MESITA-6354: cashback is gone, so Small's bonus no longer has to exceed it.
+  // MESITA-6354: Small's bonus no longer has to exceed cashback.
   if (p.medium_bonus_bps < p.small_bonus_bps) return `Medium's bonus must be at least Small's (${pctText(p.small_bonus_bps)}).`;
   if (p.big_bonus_bps < p.medium_bonus_bps) return `Big's bonus must be at least Medium's (${pctText(p.medium_bonus_bps)}).`;
   return null;

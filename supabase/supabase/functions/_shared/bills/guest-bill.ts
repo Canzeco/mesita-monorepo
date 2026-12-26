@@ -166,7 +166,7 @@ export async function readGuestPayCode(
   }
   // MESITA-5230: this poll is the guest being here; a waiter gone a minute
   // ends it, and so does the clock (MESITA-5236).
-  // MESITA-5715: the grace both obey is the one saved on Admin › Offers,
+  // MESITA-5715: the grace both obey is the one saved on Admin › Pricing,
   // read once for this poll (only when there is a bill to judge or show).
   const grace = found ? await readPayBillGrace(admin) : null;
   if (found && grace && !found.ended_by && !found.left_by && ["open", "sent", "declined", "accepted"].includes(found.status)) {

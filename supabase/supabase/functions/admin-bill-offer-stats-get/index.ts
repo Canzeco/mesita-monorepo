@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-bill-offer-stats-get
 //
-// MESITA-5145: Admin › Offers' Pay Bill offer numbers, the last 30 days.
+// MESITA-5145: Admin › Trends' Pay Bill offer numbers, the last 30 days.
 //   - shown: distinct bill_id of pay_bill_offer_shown events (sent once per
 //     bill id); not_now: distinct bill_id of pay_bill_offer_dismissed;
 //   - bought: paid wallet_purchases with origin = 'pay_bill' (counted on

@@ -37,7 +37,7 @@
 // nothing is written. Two saves that race cannot drop each other's key; the
 // loser reloads. A sent stamp that is not a timestamp is 400 (MESITA-5631).
 //
-// MESITA-5595, for the card on Admin › Offers: every answer carries `limits`,
+// MESITA-5595, for the Money card on Admin › Pricing: every answer carries `limits`,
 // the ranges the validator below refuses by, so the screen prints the
 // server's numbers and never a copy; the READ also carries `fx`, the USD →
 // local rate of each voucher currency with its ECB date. A rate that cannot

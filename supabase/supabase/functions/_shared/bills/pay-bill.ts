@@ -224,7 +224,7 @@ export async function readGuestActiveBill(
 // ── A dropped handshake (MESITA-5230) ───────────────────────────────────────
 // Each poll stamps its side; a bill whose other side has been silent on its
 // turn for its grace ends. THE GRACE IS CONFIGURATION (MESITA-5715): the two
-// numbers saved on Admin › Offers, read once per request by readPayBillGrace
+// numbers saved on Admin › Pricing, read once per request by readPayBillGrace
 // (money-config.ts) and handed down to the functions that judge a silence
 // (pay-bill-quiet.ts, pay-bill-end.ts, pay-bill-sweep.ts, pay-bill-view.ts).
 // The constants are the defaults that reader falls back to, re-exported from

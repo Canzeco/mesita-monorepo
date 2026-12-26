@@ -45,7 +45,7 @@ export const PURCHASE_PAY_WINDOW_MIN_MS = 5 * 60_000;
 /** THE TIME A GUEST HAS TO PAY (MESITA-5659), from the purchase's own row:
  *  wallet_purchases.pay_window_minutes is money_config's
  *  guest_pay_window_minutes as it read when the purchase opened
- *  (wallet_open_purchase writes it once), so a save in Admin › Offers moves
+ *  (wallet_open_purchase writes it once), so a save in Admin › Pricing moves
  *  only the purchases opened after it. Absent or out of range reads the ten
  *  minutes a row had before the key was read. Counted from created_at.
  *  wallet_place_outstanding holds the place's room for this window plus 20
