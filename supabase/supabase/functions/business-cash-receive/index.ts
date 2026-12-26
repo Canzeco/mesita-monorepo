@@ -13,6 +13,7 @@ import { callTabRpc, receivedBillId, rpcRefusal } from "../_shared/bills/tab.ts"
 import { tellPlace } from "../_shared/business/place-live.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "../_shared/bills/bill-paid-push.ts";
+import { countBillVisit } from "../_shared/rewards/bill-visit.ts";
 
 serveJson("business-cash-receive", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -53,5 +54,7 @@ serveJson("business-cash-receive", async (req) => {
   if (billId) await tellPlace(admin, "bill", billId, placeId);
   // MESITA-5809: SQL wrote the guest's bill_paid row; its push goes after the answer.
   if (billId && billPaidBy(r)) runInBackground(sendBillPaidPush(admin, billId));
+  // MESITA-8039, One QR: the paid bill is also today's visit on the guest's card.
+  if (billId && billPaidBy(r)) runInBackground(countBillVisit(admin, billId));
   return json({ ok: true, outcome: r.outcome, tab_id: r.tab_id ?? null });
 });
