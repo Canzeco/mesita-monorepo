@@ -9,11 +9,11 @@ import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, radius, space } from "@/theme";
 
+import { useBusinessBar } from "../access/business-bar";
 import { commerceHref, TAB_META } from "../access/menu";
 import { useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessLng, useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
-import type { SubPage } from "../components/sub-page-bar";
 import { CommerceEnded } from "../payments/commerce-end";
 import { CreditDecisionNotice } from "../payments/credit-box";
 import { placeOnboarded } from "../payments/onboarding";
@@ -57,20 +57,17 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   // `to`: the Account row a step link on Sell opens at.
   const openView = (v: CommercePane, at?: CommerceAim) => router.replace(`${commerceHref(placeId, v)}${at ? `?to=${at}` : ""}` as Href);
   const aim: CommerceAim | null = view === "setup" && (to === "stripe" || to === "credit") ? to : null;
-  // Account · Sell, in the header's bar; Sell wears a padlock until the
-  // place is activated (the web's, MESITA-7676).
-  const panes: readonly SubPage<CommercePane>[] = [
-    { key: "setup", label: t("common.label.account"), line: t("tabs.line.account") },
-    { key: "manage", label: t("commerce.label.payments"), locked: inSteps, line: t("tabs.line.sell") },
-  ];
   const ended = read.data?.commerce && read.data.commerce.status !== "open" ? read.data.commerce : null;
+  // Business's one bar (MESITA-8037); Payments wears a padlock until the
+  // place is activated (the web's, MESITA-7676).
+  const bar = useBusinessBar(placeId, view, t, { locked: inSteps, ended: ended !== null });
   // The paused line's step links (web `#credit-lines` / `#stripe-account`)
   // scroll this page to a box; Panel measures where each box sits.
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollTo = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.lg), animated: true });
   return (
     <ScrollView ref={scroller} style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} subPages={ended ? null : { label: t("commerce.label.commercePage"), value: view, items: panes, onPick: (v) => openView(v) }} />
+      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} subPages={bar} />
       {decision ? <CreditDecisionNotice key={decision.lineId} placeId={placeId} decision={decision} t={t} /> : null}
       {/* MESITA-7726: Mesita's decision on a Mesita Capital request, read with its own kind. */}
       {specialDecision ? <CreditDecisionNotice key={specialDecision.lineId} placeId={placeId} decision={specialDecision} t={t} special /> : null}

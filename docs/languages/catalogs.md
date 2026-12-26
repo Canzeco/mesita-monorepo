@@ -12,7 +12,7 @@ The apps use i18next with react-i18next. Each app starts its instance in English
 
 - Code outside a component reads `i18n.t` when it runs. A code-to-sentence map, such as the refusal maps in `features/pay/voucher-api.ts` and `features/wallet/gifts.ts`, is built with `catalogMap` (`catalog-map.ts`): each read returns the sentence in the language on screen at that moment.
 - Every word is in the catalog, buttons and titles included (MESITA-7425): the short ones sit in each namespace's `label` group (`pay.label.howItWorks`), and the ones three or more screens share in `app.label`. They read the same English word in both files ([The glossary](glossary.md)). Only names stay in code: cities, countries, card brands and social networks. Ticket statuses come from `ticket-catalog.ts`. A module-level list reads its word through a getter (`get label() { return i18n.t(…); }`), so it follows the language and the served texts.
-- `components/` sits below the features. Its short words come from `useT()`, and its few sentences from the root layout's `WordsProvider`.
+- `components/` sits below the features and reads the catalog through `useT()`, its only door to `lib/`.
 - The place screen reads place-profile's catalog through its synced copy (`src/generated/shared/i18n/catalog.ts`) with `usePlaceT`, or `placeWord` outside a component (`place-catalog.ts`), so the phone and the web say one sentence in each language.
 - The Business side reads the web console's catalogs, synced to `src/generated/business/i18n` (see below).
 - Dates and numbers use `dateTag` / `guestTag` (`date-tag.ts`): the active language when the runtime accepts it, else `en-US`, so a bad tag never throws.

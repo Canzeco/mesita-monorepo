@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Alert, Linking, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 
 import { Field } from "@/components/field";
 import { CopyButton, ReadField } from "@/components/read-field";
 import { SectionCard } from "@/components/section-card";
 import { Text } from "@/components/text";
+import { openExternal } from "@/lib/open-external";
 import { fontMono, space } from "@/theme";
 
 import { Pill } from "../components/pill";
@@ -107,7 +108,7 @@ export function GoogleIdCard({ place, refetch }: { place: AdminPlace; refetch: (
       {asking ? <Field label="New ID" value={typed ?? next} onChangeText={setTyped} placeholder="ChIJ…" autoCapitalize="none" autoCorrect={false} /> : null}
       <View style={styles.wrap}>
         {asking ? <Pill primary label={busy ? "Saving…" : "Use this ID"} onPress={() => !busy && next !== "" && next !== current && void save()} /> : null}
-        {next || current ? <Pill label="Open on Google" onPress={() => void Linking.openURL(mapsHref(next || current))} /> : null}
+        {next || current ? <Pill label="Open on Google" onPress={() => void openExternal(mapsHref(next || current))} /> : null}
         {asking ? null : <Pill label="Change ID" onPress={() => setChanging(true)} />}
       </View>
       {note ? (

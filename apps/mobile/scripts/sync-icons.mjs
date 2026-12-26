@@ -59,7 +59,7 @@ const files = readdirSync(from)
 const lines = files.map((file) => `  ${JSON.stringify(file.slice(0, -4))}: ${JSON.stringify(read(file))},`);
 const text = `// Written by scripts/sync-icons.mjs from assets/icons/*.svg. Never edited by hand.
 
-export type IconNode = [tag: string, attrs: Record<string, string> & { tone?: string }];
+type IconNode = [tag: string, attrs: Record<string, string> & { tone?: string }];
 export type IconShape = { box: string; filled: boolean; stroked: boolean; nodes: IconNode[] };
 
 export const ICONS = {

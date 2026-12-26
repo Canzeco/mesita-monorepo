@@ -13,8 +13,7 @@ export type { StatusColor };
 type CurrencyTotal = { currency: string; cents: number };
 export type Face = { avatar_url: string | null; instagram: boolean } | null;
 
-export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments"] as const;
-export type MonitorKind = (typeof MONITOR_KINDS)[number];
+export type MonitorKind = "visits" | "vouchers" | "gifts" | "payments";
 type LinkKind = "visit" | "payment" | "voucher" | "credit";
 export type MonitorLink = { kind: LinkKind; id: string };
 

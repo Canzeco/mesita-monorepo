@@ -1,6 +1,6 @@
 # Upgrade through the claim
 
-An Upgrade press mints one tracked **flow** that the claim and the payment carry, and each step of it is counted in the `upgrade` funnel, which Admin › Trends reads. The one-time year is sold to any signed-in guest, for any place, claimed or not (MESITA-6931), so the press always leads to the plans; only Home's Upgrade your place goes through the claim. The claim gate that sent an unclaimed place to the claim and refused someone else's (403 `place_managed_by_owner`) left with the subscription path (MESITA-7313). The claim itself is [Verifications](../verifications/README.md).
+An Upgrade press mints one tracked **flow** that the claim and the payment carry, and each step of it is counted in the `upgrade` funnel, which Admin › Trends reads. The one-time year is sold to any signed-in guest, for any place, claimed or not (MESITA-6931), so the press always leads to the plans. The claim gate that sent an unclaimed place to the claim and refused someone else's (403 `place_managed_by_owner`) left with the subscription path (MESITA-7313). The claim itself is [Verifications](../verifications/README.md).
 
 ## The press
 
@@ -8,9 +8,7 @@ An Upgrade press mints one tracked **flow** that the claim and the payment carry
 
 ## The way through
 
-On the phone: the Upgrade page calls the start on a tier press with no flow; `claim` opens the Business side's claim (`/business/claim/<id>?flow=<flow_id>`); the call (`business-place-code-call`) and the hand check (`business-verification-request`) carry `flow_id`; the verified panel's **Choose a plan** opens `/place/<id>/upgrade?flow=<flow_id>`, whose press starts the Checkout with that `flow_id`. In the Business Console, `/claim/<id>?flow=` does the same and continues to the place's Premier page (`/places/<id>/premier?flow=`, `business-premier-start` with `flow_id`); an owner who opens a claim link with a flow lands there directly.
-
-From Home: the Add a place card's **Upgrade your place** opens Find your place (`/place/upgrade`); a tap on a place calls the start at once (`openPlaceUpgrade`, `features/place/upgrade-door.ts`), so the flow is minted at the banner press. `claim` opens `/business/claim/<id>?flow=<flow_id>`; `tier` reads the plans (`consumer-premier-refill-get`): owner `you` opens `/place/<id>/upgrade?flow=<flow_id>`, anyone else opens the claim with the flow, so Home's door is claim first; a failed plans read opens the Upgrade page, which decides again. `place_managed_by_owner` and the other refusals read their `upgrade.refused.*` line under the row. Banner flows reach `funnel_events` like any other: `upgrade_started` here, `claim_started` and on from the claim.
+The server no longer answers `claim`, so no press starts a claim with a flow; the Upgrade screen and installed apps keep the branch. On the phone, the Upgrade page calls the start on a tier press with no flow, and Checkout starts with the `flow_id` it answers. The kept branch works like this: `claim` opens the Business side's claim (`/business/claim/<id>?flow=<flow_id>`); the call (`business-place-code-call`) and the hand check (`business-verification-request`) carry `flow_id`; the verified panel's **Choose a plan** opens `/place/<id>/upgrade?flow=<flow_id>`, whose press starts the Checkout with that `flow_id`. In the Business Console, `/claim/<id>?flow=` does the same and continues to the place's Premier page (`/places/<id>/premier?flow=`, `business-premier-start` with `flow_id`); an owner who opens a claim link with a flow lands there directly.
 
 ## The funnel
 

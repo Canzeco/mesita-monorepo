@@ -8,7 +8,7 @@ import { checkoutTakesLink } from "@/lib/web-return";
 /** Every incoming link passes here: rewritten to a live route, and handed to
  *  auth, which keeps it only for a guest who is not signed in yet. */
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string | null {
-  // `pnpm pair` forces a state, and the Maestro flows a gate, with a link.
+  // A link can force a state, and the Maestro flows a gate.
   // Only the development and simulator builds honour either: TestFlight and
   // the store build have no such link (EXPO_PUBLIC_PAIR_STATES, eas.json).
   // A Stripe return while its checkout sheet is still open is the sheet's:

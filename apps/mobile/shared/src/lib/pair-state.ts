@@ -1,9 +1,9 @@
-// State forcing for `pnpm pair` (docs/mobile-app/dev-loop.md): a link that ends in
+// State forcing for the development and simulator builds
+// (docs/mobile-app/dev-loop.md): a link that ends in
 // ?pairState=loading|empty|error|long puts every screen into that state by
 // changing the backend's answer, so each screen's own parser and states run.
-// This file imports nothing: lint/pair.mjs applies the same rule to the web.
 
-export const PAIR_STATES = ["main", "loading", "empty", "error", "long"] as const;
+const PAIR_STATES = ["main", "loading", "empty", "error", "long"] as const;
 type PairState = (typeof PAIR_STATES)[number];
 
 /** The build-profile constant. Expo inlines the literal, and only the
@@ -34,7 +34,7 @@ export function forcePairState(state: PairState, on: boolean = PAIR_STATES_ON): 
 }
 
 /** An answer as a screen with nothing, or with long text, would receive it. */
-export function stubAnswer(state: PairState, json: unknown): unknown {
+function stubAnswer(state: PairState, json: unknown): unknown {
   if (state !== "empty" && state !== "long") return json;
   const walk = (value: unknown, key: string): unknown => {
     if (Array.isArray(value)) return state === "empty" ? [] : value.map((item) => walk(item, key));

@@ -12,18 +12,16 @@ Expo Simulators and Expo Workflows' Maestro jobs need a paid Expo plan.
 
 ## Commands
 
-The `package.json` scripts are the only commands: `check`, `lint`, `typecheck`, `test`, `export`, `install-check`, `icons`, `start` (Mesita's Metro, development variant), `start:business` (Mesita Business's), `sim`, `shot`, `pair`, `step-end`, `screens`. Packages are added with `pnpm exec expo install`, never by hand. The app runs on Node 22 like the web apps (`engines`, and pnpm's runtime in `devEngines`). `eas` runs through `pnpm dlx eas-cli` at a pinned version, as Expo advises, and every `eas` command carries `--non-interactive --json`.
+The `package.json` scripts are the only commands: `check`, `lint`, `typecheck`, `test`, `export`, `install-check`, `icons`, `start` (Mesita's Metro, development variant), `start:business` (Mesita Business's), `sim`, `shot`, `step-end`, `screens`. Packages are added with `pnpm exec expo install`, never by hand. The app runs on Node 22 like the web apps (`engines`, and pnpm's runtime in `devEngines`). `eas` runs through `pnpm dlx eas-cli` at a pinned version, as Expo advises, and every `eas` command carries `--non-interactive --json`.
 
-## Pairs: phone beside web
+## Screenshots of the phone
 
 Optional, never a gate: the phone's design is read from code, not screenshots. When a picture is wanted:
 
 - `pnpm sim [--width 390|440]` starts an Expo Simulators phone holding the newest `simulator` build (it stops after 15 idle minutes).
-- `pnpm pair <route> [--state main|loading|empty|error|long] [--out dir] [--web url]` writes the phone on the left and the web on the right (mesita.ai unless `--web` names another origin), with a sidecar JSON. Both sides are the test guest at the same pinned location and scale, compared inside the phone's safe areas. The test number and code are read from Expo's preview environment with `eas env:exec` and never printed. The routes a pair knows are the table at the top of `lint/pair.mjs`.
-- `pnpm pair --judge <pair.png>` prints a judge's prompt (answer `PASS`, or rows of region, property, web value, phone value) to hand to a fresh agent.
 - `pnpm shot` screenshots one route.
 
-Errors are typed on stderr with the fixing command after them: `NO SIM SESSION`, `NO REUSABLE BUILD`, `WRONG WIDTH`, `SIGN-IN FAILED`, `WEB COOKIE MINT FAILED`, `WEB DID NOT ANSWER`, `NO BROWSER`, `ROUTE NOT FOUND`. Limits: Expo has no 430pt iPhone (the large one is 440) and no 360pt Android phone, so Android is not captured; the sidecar names the build, not the update running on it.
+Errors are typed on stderr with the fixing command after them: `NO SIM SESSION`, `NO REUSABLE BUILD`, `WRONG WIDTH`, `SHOT FAILED`. Limits: Expo has no 430pt iPhone (the large one is 440) and no 360pt Android phone, so Android is not captured.
 
 ## Forced states
 

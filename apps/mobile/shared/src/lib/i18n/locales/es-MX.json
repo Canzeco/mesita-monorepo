@@ -34,9 +34,7 @@
       "rowBill": "Cuenta",
       "rowTip": "Propina",
       "showWaiter": "Muéstrale esto a tu mesero",
-      "waiting": "Esperando",
       "waitingWaiter": "Esperando a tu mesero",
-      "you": "Tú",
       "yourCredits": "Tus créditos",
       "inCredits": "{{amount}} en créditos"
     },
@@ -165,8 +163,6 @@
     "claim": {
       "openFailed": "No pudimos abrir este link",
       "taken": "Ya está en tu Wallet en {{place}}. Úsalo ahí con Pay.",
-      "open": "{{amount}} de crédito en {{place}}. Entra para tomarlo.",
-      "claimed": "Reclamado: {{amount}} de crédito en {{place}}. Alguien ya lo tomó.",
       "openCard": "Abrir Credits"
     },
     "pick": {
@@ -203,7 +199,6 @@
       "seeBill": "Ver tu cuenta"
     },
     "wallet": {
-      "title": "Credits",
       "creditsFailed": "No pudimos cargar tus créditos",
       "creditFailed": "No pudimos cargar tu crédito",
       "hasCredit": "Esta tarjeta tiene crédito, así que se queda en tu Wallet.",
@@ -302,7 +297,6 @@
     },
     "myCredits": "Credits",
     "emptyLine": "Lo que compres o recibas aparece aquí",
-    "anotherPlace": "En otro lugar",
     "addPlace": "Agrega un lugar",
     "addPlaceLine": "Consigue créditos en un lugar nuevo",
     "addPlaceSay": "Para agregar un lugar aquí, compra créditos ahí o recíbelos de regalo de un amigo.",
@@ -712,21 +706,11 @@
       "notYet": "¿Aún no está agregado a Mesita?",
       "cta": "Agregar un lugar"
     },
-    "upgradeFind": {
-      "title": "Encuentra tu lugar",
-      "line": "Búscalo en Mesita. Primero haces Claim y luego eliges qué tan arriba aparece.",
-      "placeholder": "El nombre de tu lugar",
-      "none": "¿Aún no está en Mesita? Agrégalo primero.",
-      "failed": "La búsqueda no cargó. Intenta de nuevo.",
-      "openFailed": "No pudimos abrir la mejora de este lugar. Intenta de nuevo."
-    },
     "label": {
       "addAPlaceToMesita": "Add a place to Mesita",
       "menuAFamilyIsChosen": "Menu, a family is chosen",
       "mesitaBeta": "Mesita Beta",
-      "noLocationChooseLocation": "No location. Choose location",
       "locationChangeLocation": "Location: {{name}}. Change location",
-      "noLocation": "No location",
       "createOnMesita": "Create {{name}} on Mesita",
       "closed": "Closed",
       "add": "Add",
@@ -779,7 +763,6 @@
       "openTomorrow": "Open tomorrow",
       "yourLocation": "Your location",
       "categories": "Categories",
-      "chooseLocation": "Choose location",
       "locating2": "Locating…",
       "saveAnAddress": "Save an address"
     }
@@ -822,7 +805,6 @@
       "openProfile": "Open Profile",
       "checkForNewEvents": "Check for new events",
       "more": "More",
-      "social": "Social",
       "report": "Report",
       "showMore": "Show more",
       "send": "Send"
@@ -1031,7 +1013,6 @@
       "callAgain": "Volvemos a llamar",
       "calling": "Llamando al restaurante",
       "theyAnswer": "Responden",
-      "offered": "Ofrecieron otros horarios",
       "saidYes": "Dijeron que sí",
       "saidNo": "Dijeron que no",
       "table": "Tu mesa",
@@ -1066,36 +1047,6 @@
       "changeIt": "Change it",
       "cancelIt": "Cancel it",
       "seeYourPlan": "See your plan",
-      "sun": "Sun",
-      "mon": "Mon",
-      "tue": "Tue",
-      "wed": "Wed",
-      "thu": "Thu",
-      "fri": "Fri",
-      "sat": "Sat",
-      "jan": "Jan",
-      "feb": "Feb",
-      "mar": "Mar",
-      "apr": "Apr",
-      "may": "May",
-      "jun": "Jun",
-      "jul": "Jul",
-      "aug": "Aug",
-      "sep": "Sep",
-      "oct": "Oct",
-      "nov": "Nov",
-      "dec": "Dec",
-      "january": "January",
-      "february": "February",
-      "march": "March",
-      "april": "April",
-      "june": "June",
-      "july": "July",
-      "august": "August",
-      "september": "September",
-      "october": "October",
-      "november": "November",
-      "december": "December",
       "reschedule": "Reschedule"
     },
     "date": {
@@ -1330,13 +1281,8 @@
     "plan": {
       "reachedLabel": "Llegaste al límite",
       "thisMonthLabel": "Este mes",
-      "yourPlan": "{{title}}, tu plan",
-      "current": "{{title}} · Actual",
       "currentMark": "Actual",
-      "soonLine": "{{perk}} · Pronto",
       "soon": {
-        "prepay": "Mejores tarifas de voucher",
-        "mcp": "Conector MCP",
         "prepayBig": "Mejores",
         "prepayRest": "tarifas de voucher",
         "mcpBig": "MCP",
@@ -1354,8 +1300,6 @@
       "reservationsPerMonthRest_many": "reservaciones al mes",
       "aMonth": "al mes",
       "billed": "Se cobra cada mes en USD · Cancela cuando quieras",
-      "thisMonth": "Reservaciones de este mes",
-      "limitReachedSpoken": "llegaste al límite",
       "resets": "Se reinicia el {{date}}",
       "renewsEndOfMonth": "Se renueva a fin de mes",
       "endsEndOfMonth": "Termina a fin de mes; luego pasas a Free.",
@@ -1480,9 +1424,6 @@
     "label": {
       "takePhoto": "Take Photo",
       "choosePhoto": "Choose Photo",
-      "female": "Female",
-      "male": "Male",
-      "other": "Other",
       "save": "Save",
       "createAccount": "Create account",
       "next": "Next",
@@ -1523,7 +1464,8 @@
     },
     "openFailed": {
       "title": "No se pudo abrir el enlace",
-      "line": "Nada en este teléfono pudo abrirlo. Inténtalo más tarde."
+      "line": "Nada en este teléfono pudo abrirlo. Inténtalo más tarde.",
+      "mail": "Escribe a {{address}}."
     },
     "label": {
       "delete": "Delete",
@@ -1558,7 +1500,6 @@
       "switchPlace": "{{name}}, switch place",
       "places": "Places",
       "chooseAPlaceFirst": "{{label}}: choose a place first",
-      "locked": "{{label}}: locked",
       "live": "{{label}}: {{live}} live",
       "loading2": "Loading",
       "stepOf": "Step {{step}} of {{total}}: {{name}}",
@@ -1587,7 +1528,6 @@
       "home": "Home",
       "search": "Search",
       "me": "Me",
-      "home2": "(home)",
       "profile": "Profile",
       "referrals": "Referrals",
       "reservations": "Reservations",
@@ -1760,10 +1700,7 @@
       "refundsLine": "A veces un restaurante cierra cuando todavía tienes créditos ahí. Es poco común.\n\nNormalmente el restaurante devuelve ese dinero y te lo enviamos a tu banco. Si no lo hace, Mesita le da seguimiento y hace todo lo legalmente posible para recuperar tu dinero. Aquí puedes seguirlo.",
       "bids": "Aún no hay ofertas",
       "bidsLine": "Envía una oferta por créditos y deja que los lugares compitan por aceptar.",
-      "bidsAction": "Enviar una oferta",
-      "all": "Aún no tienes tickets",
-      "allLine": "Lo que pagas, compras, ofertas y regalas llega aquí.",
-      "allAction": "Abrir Pay"
+      "bidsAction": "Enviar una oferta"
     },
     "moved": "Puede que haya cambiado desde que se cargó la lista.",
     "days": "{{n}} días",
@@ -1993,12 +1930,10 @@
       "checked": "Revisamos cada reporte antes de cambiar algo."
     },
     "spoken": {
-      "offersLoading": "Offers, cargando",
       "open": "Abrir {{place}}",
       "favorite": "Agregar {{place}} a favoritos",
       "unfavorite": "Quitar {{place}} de favoritos",
       "reserveAt": "Reservar en {{place}}",
-      "wordsAt": "{{words}} en {{place}}",
       "yourTable": "Tu mesa aquí: {{state}}, {{when}}. Abre su ticket.",
       "tableAt": "{{label}} en {{place}}, {{when}}. Abre su ticket.",
       "reserveFrom_one": "Reservar una mesa: {{count}} horario, desde {{day}} {{time}}",
@@ -2050,7 +1985,6 @@
       "report": "Report",
       "addAPlace": "Add a place",
       "checkout": "Checkout",
-      "upgradeYourPlace": "Upgrade your place",
       "likedThisPlace": "liked this place",
       "viewedThisPlace": "viewed this place"
     }
@@ -2128,9 +2062,6 @@
       "continueWithPhone": "Continue with phone",
       "textMeTheCode": "Text me the code",
       "otherWays": "Other ways",
-      "delete": "Delete",
-      "writeToUs": "Write to us",
-      "signOut": "Sign out",
       "updateMesita": "Update Mesita",
       "openTheStore": "Open the store"
     }
@@ -2216,7 +2147,6 @@
     "stillConfirming": "Seguimos confirmando tu pago. Vuelve a revisar en un minuto."
   },
   "bids": {
-    "tile": "Bid Credits",
     "tileLine": "Los lugares compiten por ti",
     "sendToLeast_one": "Enviar a · mínimo {{count}} lugar",
     "sendToLeast_other": "Enviar a · mínimo {{count}} lugares",

@@ -4,7 +4,6 @@ import { useEffect, type ComponentProps } from "react";
 
 import { headerOptions } from "@/components/header";
 import { ToastLine } from "@/components/toast";
-import { WordsProvider } from "@/components/words";
 import { BUSINESS_ROUTE_GROUPS, listen, noteMember, RouteError, start, takeTarget, useGate, type BusinessRootRoute } from "@/features/auth";
 import { useOpenTappedPush, useRegisterPush } from "@/features/notifications";
 import { useFollowLanguage } from "@/features/settings";
@@ -45,9 +44,7 @@ export default function RootLayout() {
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
-      <WordsProvider>
-        <Root />
-      </WordsProvider>
+      <Root />
     </QueryClientProvider>
   );
 }

@@ -8,7 +8,7 @@ import { DataTable, type Column } from "@/components/data-table";
 import { DetailSheet } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
 import { OlderButton } from "@/components/older-button";
-import { CopyButton, OpenLink, ReadField } from "@/components/read-field";
+import { CopyButton, ReadField } from "@/components/read-field";
 import { SaveBar } from "@/components/save-bar";
 import { SectionCard } from "@/components/section-card";
 import { SplitBar } from "@/components/split-bar";
@@ -94,7 +94,7 @@ function Kit() {
           caption="Card, 21 Nov"
         />
       </SectionCard>
-      <ReadField label="Google name" auto trailing={<OpenLink href="maps.google.com" />}>
+      <ReadField label="Google name" auto>
         Tacos El Güero
       </ReadField>
       <ReadField label="Place ID" boxed={false} trailing={<CopyButton value="ChIJ123" />}>

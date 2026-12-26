@@ -1,6 +1,6 @@
 import { Alert, Pressable, StyleSheet } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { useWords } from "@/components/words";
+import { useT } from "@/lib/i18n/useT";
 
 import { colors } from "@/theme";
 
@@ -13,15 +13,15 @@ import { Icon } from "./icon";
 export function InstagramMark({ verified, size = "sm" }: { verified: boolean; size?: "sm" | "md" }) {
   const fill = verified ? colors.instagramVerified : colors.instagramNotVerified;
   const box = size === "md" ? 20 : 14;
-  const words = useWords();
-  const label = verified ? words.verifiedOnMesita : words.notVerifiedOnMesita;
+  const t = useT();
+  const label = t(verified ? "me.instagram.markVerified" : "me.instagram.markNotVerified");
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={verified ? "instagram-verified" : "instagram-not-verified"}
       hitSlop={8}
-      onPress={() => Alert.alert(label, verified ? words.verifiedLine : words.notVerifiedLine)}
+      onPress={() => Alert.alert(label, t(verified ? "me.instagram.markVerifiedLine" : "me.instagram.markNotVerifiedLine"))}
       style={[
         styles.box,
         { width: box, height: box, borderRadius: box / 2 },
