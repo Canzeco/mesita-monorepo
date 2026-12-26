@@ -8,7 +8,7 @@
 //                               in-code auth
 //   requireConsumerRequest      consumer-*                  a signed-in guest
 //   consumerOrAnonymousRequest  consumer-* a visitor calls  a guest, or nobody
-//   requireBusinessRequest      business-*                  a Google sign-in
+//   requireBusinessRequest      business-*                  Google or an email code
 //   requireBusinessSuperAdmin   business-* (ops only)       ...who is a super-admin
 //   requireAdminRequest         admin-*                     a super-admin
 //   requireAgentRequest         agent-*                     x-agent-secret
@@ -32,7 +32,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { corsPreflight, json, rejectUnlessMethods, servingFunction } from "./http.ts";
 import { adminClient, type AuthedUser, bearerToken, classifyCaller, type EFEnv, getAuthedUser, readEFEnv } from "./auth.ts";
-import { checkSuperAdmin, isBusinessAccount, isGoogleAccount, requireSuperAdmin } from "./auth-super-admin.ts";
+import { checkSuperAdmin, isBusinessAccount, requireSuperAdmin } from "./auth-super-admin.ts";
 import { requireInternalCaller } from "./internal.ts";
 import { checkTestGuest, testGuestRule } from "./test-guest.ts";
 import { timingSafeEqual } from "./timing-safe-equal.ts";
@@ -120,10 +120,6 @@ export async function consumerOrAnonymousRequest(
 // Read from the Auth server (`fresh`), since the token carries no
 // identities: a confirmed email and a Google or email identity under it
 // (MESITA-6592's linking attack is closed by Auth confirming every email).
-
-/** The Business door's test is `isBusinessAccount` (Google or an email
- *  code, read fresh, auth-super-admin.ts). Pure. */
-export { isBusinessAccount, isGoogleAccount };
 
 export async function requireBusinessRequest(req: Request): Promise<UserRequest | Response> {
   const ctx = openRequest(req);

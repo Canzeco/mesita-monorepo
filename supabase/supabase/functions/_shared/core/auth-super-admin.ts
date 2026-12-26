@@ -11,17 +11,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "./auth.ts";
 import { json } from "./http.ts";
 
-/** A Google sign-in with an email, read from the session's app_metadata:
- *  an email-code or password account that never linked Google is refused.
- *  The admin door uses `isGoogleOnlyAccount`, stricter; the Business door
- *  `isBusinessAccount`, which takes an email code too. Pure. */
-export function isGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
-  if (!user.emailLower) return false;
-  const meta = (user.raw?.app_metadata ?? {}) as { provider?: unknown; providers?: unknown };
-  const providers = Array.isArray(meta.providers) ? meta.providers : [];
-  return meta.provider === "google" || providers.includes("google");
-}
-
 /** The Business door's test (MESITA-6592, widened by MESITA-7565): an
  *  account whose email is confirmed and that holds a Google identity or an
  *  email-code identity under that same email. Reads `identities`, which only
