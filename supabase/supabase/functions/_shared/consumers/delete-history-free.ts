@@ -14,6 +14,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readAvatarKey, writeConsumer } from "./consumer-doc.ts";
 import { followerRead } from "./consumer-instagram.ts";
 import { json } from "../core/http.ts";
+import { AVATAR_BUCKET } from "../social/instagram-photo.ts";
 import { TOMBSTONE_EMAIL_DOMAIN } from "./tombstone-email.ts";
 import type { EndPlanResult, StripeFor } from "./guest-plan.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
@@ -141,8 +142,6 @@ export const KEPT: Record<string, string> = {
   "app_config.updated_by": "an operator's audit log",
   "place_enrichment_runs.actor_user_id": "an operator's audit log",
 };
-
-export const AVATAR_BUCKET = "consumer-avatars";
 
 /** Every stored photo of theirs. Best effort: the account is closed either way. */
 async function removeAvatars(admin: SupabaseClient, userId: string, avatarKey: string | null): Promise<void> {
