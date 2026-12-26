@@ -1,4 +1,4 @@
-import { isReservedAvatarName } from "../social/instagram-photo.ts";
+import { AVATAR_BUCKET, isReservedAvatarName } from "../social/instagram-photo.ts";
 import { json } from "../core/http.ts";
 import { signInPhone } from "./sign-in-code.ts";
 import { isSocialLevel, levelPatch, type SocialFacts, socialLevel, socialLock } from "../social/social-level.ts";
@@ -74,8 +74,6 @@ export type UpdateProfileBody = {
   // device's language; pt-BR is stored as en; anything else is refused.
   locale?: unknown;
 };
-
-export const AVATAR_BUCKET = "consumer-avatars";
 
 type ParseAvatarResult =
   | { ok: true; avatarUrl: string | null | undefined }

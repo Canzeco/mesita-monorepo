@@ -17,6 +17,7 @@ import { claimInstagramPhotoAsk, readAvatarKey, releaseInstagramPhotoAsk, writeC
 import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { runInBackground } from "../core/background.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
+import { AVATAR_BUCKET } from "../social/instagram-photo.ts";
 import { instagramPictureUrl, storeInstagramPhoto } from "../social/instagram-photo-store.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { type CheckDeps, checkPhoto, checkText, type CheckVerdict, refusalResponse } from "../edition/check.ts";
@@ -25,7 +26,6 @@ import { sniffImageType } from "../places/photo-upload.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "./delete-history-free.ts";
 import {
   buildProfilePatch,
-  AVATAR_BUCKET,
   parseAvatarUrl,
   parseBirthday,
   parseBirthYear,
