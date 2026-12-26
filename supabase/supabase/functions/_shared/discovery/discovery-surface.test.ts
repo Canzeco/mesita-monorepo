@@ -1,5 +1,5 @@
 // The Discovery model (MESITA-2327) against itself and against the call
-// sites: four sources, three pipelines, four signals, two gates, and no
+// sites: four sources, four pipelines, three signals, two gates, and no
 // relationship the engines do not have.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {

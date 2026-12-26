@@ -33,7 +33,7 @@ Which source can feed which signal is **derived** from the fields each source de
 - **Name** is [Search](../search/README.md).
 - **Map** ranks every ready place inside the ring on screen; distance only screens, it never scores. See [Map](../map/README.md).
 - **Catalog** ranks the whole Mesita catalog in one of two modes, Nearby or Popular, with no radius. See [The Home feed](home-feed.md).
-- **Deep** is marked not live (`live: false`): that only keeps its controls off Admin › Discovery. Its one caller is the Chat Agent, which the Memo button opens, on the phone and on mesita.ai. See [Chat agent](../chat-agent/README.md).
+- **Deep** is marked not live (`live: false`) because no guest reaches it today: its one caller is the Chat Agent, and Memo chat is hidden on the phone and on mesita.ai (`MEMO_OPEN` is false, MESITA-7217). The mark itself switches nothing off. Deep's controls are on Admin's Memo page (`/memo-config`). See [Chat agent](../chat-agent/README.md).
 
 **Not pipelines.** Saved places are a saved collection, not a ranking. The **Chat Agent** sits above the pipelines: its model asks for a search, and the search calls Name, the Catalog score and Deep. It reaches a source itself only to turn a named area into a point (Google).
 

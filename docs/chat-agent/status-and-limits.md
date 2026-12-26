@@ -1,6 +1,8 @@
 # Status and limits
 
-What is live in Memo, where a guest finds it, and what it cannot answer, so nobody mistakes a missing feature for a bug.
+What Memo can do, where a guest finds it when it is open, and what it cannot answer, so nobody mistakes a missing feature for a bug.
+
+**Hidden today** (MESITA-7217): `MEMO_OPEN` is false in both guest apps, so neither Memo button below is drawn and `/ask` goes to Search ([Chat agent](README.md)). This page describes Memo when it is open.
 
 ## Where it is
 
@@ -8,7 +10,7 @@ What is live in Memo, where a guest finds it, and what it cannot answer, so nobo
 - The thread lives on that screen only: leaving it ends the conversation. The app resends the last 24 turns.
 - **mesita.ai**: a black **Memo** button beside Discover's search field, at every width ([Memo on the web](../guest-web/memo.md)). Every web visitor is signed out, so it finds places and checks hours, and never books.
 - **By phone call**: not built. The voice agents only handle a reservation already made ([Voice agent](../voice-agent/README.md)).
-- Discovery's model still marks the Deep pipeline `live: false` (`discovery-surface.ts`), which switches nothing off: no code outside its test reads the mark. Deep's controls are on Admin › Settings › Memo.
+- Discovery's model marks the Deep pipeline `live: false` (`discovery-surface.ts`), rightly: Memo is its only caller and Memo is hidden. The mark switches nothing off, as no code outside its test reads it; set it to true, with its test, when `MEMO_OPEN` is. Deep's controls are on Admin's Memo page (`/memo-config`).
 
 ## What it cannot do
 
