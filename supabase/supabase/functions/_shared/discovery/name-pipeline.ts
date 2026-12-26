@@ -10,9 +10,9 @@
 // TWO NAME PIPELINES SHARE THIS MODULE (MESITA-2922), one entry each:
 // `runConsumerNamePipeline` (consumer Search, consumer-places-suggest)
 // and `businessNameItems` (Business > Places and Claim your place,
-// business-place-find, mode deep, Admin's caps). The Google fetchers, gate
-// and stamp (name-pipeline-google.ts) and the merge below are one code path
-// for both.
+// business-place-find, mode deep, Admin's caps). The Google fetchers and
+// gate (name-pipeline-google.ts), the stamp (name-stamp.ts) and the merge
+// below are one code path for both.
 //
 // Fast: Google Autocomplete only. Cap min(googleCount, count) — the two
 // Fast numbers are the same list; they stay locked.
@@ -52,7 +52,7 @@ import { adminClient, type EFEnv } from "../core/auth.ts";
 import { readGooglePlacesKey } from "../integrations/google/google-places.ts";
 import { type DiscoveryConfig, loadDiscoveryConfig } from "./discovery-config.ts";
 import type { NameConfig } from "./discovery-name-config.ts";
-import { MesitaLookupError, premierTier } from "./name-pipeline-google.ts";
+import { MesitaLookupError, premierTier } from "./name-stamp.ts";
 import type { LaneItem } from "./name-lane.ts";
 import {
   MAX_INPUT_CHARS,

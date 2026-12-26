@@ -10,14 +10,13 @@ import {
 import { resolveMode, unknownModeResponse } from "./name-request.ts";
 import { deepModuleFlags, deepOutage, weaveStampedAutocomplete } from "./name-search.ts";
 import {
-  applyResolvedMesitaName,
   classifyPredictionKind,
-  detailsTargets,
   fetchAutocomplete,
   fetchTextSearch,
   gatedGoogleKind,
   locationTypeOf,
 } from "./name-pipeline-google.ts";
+import { applyResolvedMesitaName, detailsTargets } from "./name-stamp.ts";
 import { stripPlacesPrefix } from "../integrations/google/google-places.ts";
 import type { GoogleHit } from "../places/google-listing.ts";
 
@@ -199,6 +198,7 @@ Deno.test("Deep source never calls searchNearbyPlaces", async () => {
   const src = await Deno.readTextFile(
     new URL("./name-pipeline.ts", import.meta.url),
   ) + await Deno.readTextFile(new URL("./name-pipeline-google.ts", import.meta.url)) +
+    await Deno.readTextFile(new URL("./name-stamp.ts", import.meta.url)) +
     await Deno.readTextFile(new URL("./name-lane.ts", import.meta.url)) +
     await Deno.readTextFile(new URL("./name-request.ts", import.meta.url)) +
     await Deno.readTextFile(new URL("./name-search.ts", import.meta.url)) +
