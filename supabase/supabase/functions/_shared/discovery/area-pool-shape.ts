@@ -5,7 +5,8 @@ import { type AreaCandidate, type AreaDiagnostics, type AreaLocation } from "./a
 import { haversineKm } from "../core/geo.ts";
 import { familiesForPlace } from "../places/place-taxonomy.ts";
 import { finiteOrNull } from "../core/input.ts";
-import { availability, placeZone } from "../core/local-time.ts";
+import { placeZone } from "../core/local-time.ts";
+import { availability } from "./rush.ts";
 import type { FeedLane } from "./discovery-feed-params.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),

@@ -134,7 +134,7 @@ export function commerceMultiplier(points: number | null | undefined, commerceFa
 }
 
 /** Timing (MESITA-5250, MESITA-5364, MESITA-5421): R^exp, R = Rush now
- *  (local-time.ts availability): 1 for a place that reads like an average
+ *  (rush.ts availability): 1 for a place that reads like an average
  *  hour, more when it is open now and its busy hours are near, less when they
  *  are far. The exponent is applied here, once, never per hour. Exponent 0 is
  *  1 for every place. No hours (null R) reads TIMING_FLOOR. */
@@ -171,7 +171,7 @@ export function recipeScore(
     foursquarePopularity?: number | null;
     /** Commerce points, 0-4: Pay Bill, Small, Big, Bids (commercePoints; SQL place_commerce_points). Absent counts as 0. */
     offerPoints?: number | null;
-    /** Rush now (MESITA-5421; local-time.ts availability); null or
+    /** Rush now (MESITA-5421; rush.ts availability); null or
      *  absent = no hours, read as closed. */
     timingX?: number | null;
   },

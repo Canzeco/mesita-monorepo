@@ -14,7 +14,7 @@ const MIX: readonly [string, string, string][] = [
 
 // Rush now on a Wednesday at 13:00, no Visiting hours table: the place's
 // 1,680 units split evenly over its open hours, read through the five periods
-// (MESITA-5421, local-time.ts availability), and the Timing it gives at the
+// (MESITA-5421, rush.ts availability), and the Timing it gives at the
 // Map's starting exponent (0.5) and Proximity's (2).
 const TIMING_X: readonly [string, string, string, string][] = [
   ["Lunch place, open 12:00–17:00", "2.46", "× 1.57", "× 6.05"],

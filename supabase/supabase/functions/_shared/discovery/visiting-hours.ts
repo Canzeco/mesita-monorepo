@@ -13,7 +13,7 @@
 // table until the next build). Friday 01:00 is friday[1]. 2 decimals, summing
 // to 100 (±0.5 from rounding).
 // Stored as the source gave it, never masked by opening hours: Timing reads
-// it against the hours at read time (local-time.ts availability).
+// it against the hours at read time (rush.ts availability).
 //
 // Sources, best first: google (Popular Times, from the Apify Google Maps run
 // Deep Update already makes) > model (an estimate by the Enricher model).
@@ -21,7 +21,8 @@
 // foursquare here"). The model never replaces a Google table; the same source
 // refreshes its own table.
 
-import { DAY_KEYS, VISITS_BLOCK_HOURS } from "../core/local-time.ts";
+import { DAY_KEYS } from "../core/local-time.ts";
+import { VISITS_BLOCK_HOURS } from "./rush.ts";
 
 /** Hours per block and blocks per day. */
 const BLOCK_HOURS = VISITS_BLOCK_HOURS;
