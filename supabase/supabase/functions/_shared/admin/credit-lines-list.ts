@@ -9,8 +9,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
-import { chunked } from "../core/postgrest.ts";
-import { readKeyset } from "./read-capped.ts";
+import { inChunks, readKeyset } from "./read-capped.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { rate4 } from "../business/fx.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -120,18 +119,13 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
   // by admin-place-offers-set), so the tab shows them as stored.
   // MESITA-5735: and the closed stamp (places.closed_*, MESITA-5579).
   // The `in` lists ride in the URL: read them 100 ids at a time.
-  const inChunks = async <T>(read: (chunk: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) => {
-    const parts = await Promise.all(chunked(ids, 100).map(read));
-    const failed = parts.find((p) => p.error);
-    return { data: parts.flatMap((p) => p.data ?? []), error: failed?.error ?? null };
-  };
   const [profilesRes, roomRes, offersRes, closedRes, commerceRes] = ids.length
     ? await Promise.all([
-      inChunks((c) => readPlaces(admin, "id, name, google_name", { raw: true }).in("id", c)),
+      inChunks(ids, (c) => readPlaces(admin, "id, name, google_name", { raw: true }).in("id", c)),
       admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
-      inChunks((c) => admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", c)),
-      inChunks((c) => readPlaces(admin, "id, closed_at, closed_by, closed_note", { raw: true }).in("id", c).not("closed_at", "is", null)),
-      inChunks((c) => admin.from("commerce_accounts").select("id, place_id, number, status, owed_cents, owed_currency, terminated_at, not_recovered_at").in("place_id", c)),
+      inChunks(ids, (c) => admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", c)),
+      inChunks(ids, (c) => readPlaces(admin, "id, closed_at, closed_by, closed_note", { raw: true }).in("id", c).not("closed_at", "is", null)),
+      inChunks(ids, (c) => admin.from("commerce_accounts").select("id, place_id, number, status, owed_cents, owed_currency, terminated_at, not_recovered_at").in("place_id", c)),
     ])
     : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   if (profilesRes.error) return json({ ok: false, error: `places: ${profilesRes.error.message}` }, 500);
