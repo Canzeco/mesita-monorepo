@@ -1,12 +1,12 @@
 // The three reads every Social Edge Function shares (MESITA-3042 split the
 // first two out of consumer-activity-list): the place cards behind a list of
-// activity rows, whether the viewer sees other members' full handles, and
+// activity rows, whether the viewer sees other members at all, and
 // which members proved their Instagram (MESITA-5296).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
 import { type PlaceCategoryRow, withFamilyKeysList } from "../places/place-family-keys.ts";
-import { type ActivityRow, cleanHandle, seesHandles } from "./place-activity.ts";
+import { type ActivityRow, cleanHandle } from "./place-activity.ts";
 import { readSocialStanding } from "../consumers/consumer-doc.ts";
 import { socialBlocked } from "./social-level.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -33,13 +33,13 @@ export async function readCards(
 export async function readViewer(
   admin: SupabaseClient,
   viewerId: string,
-): Promise<{ ok: true; blocked: ReturnType<typeof socialBlocked>; canSee: boolean } | { ok: false; error: string }> {
+): Promise<{ ok: true; blocked: ReturnType<typeof socialBlocked> } | { ok: false; error: string }> {
   const res = await readSocialStanding(admin, viewerId);
   if (!res.ok) {
     console.error("viewer_standing_failed", res.error);
     return { ok: false, error: "Couldn't load Social" };
   }
-  return { ok: true, blocked: socialBlocked(res.row), canSee: seesHandles(res.row) };
+  return { ok: true, blocked: socialBlocked(res.row) };
 }
 
 /** MESITA-5296: marks each row whose member proved their Instagram by DM

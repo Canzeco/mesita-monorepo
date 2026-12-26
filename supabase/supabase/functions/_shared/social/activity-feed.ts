@@ -86,11 +86,10 @@ export async function listActivityFeed(
   const lat = finiteOrNull(body.lat);
   const lng = finiteOrNull(body.lng);
   const hasPoint = lat != null && lng != null;
-  const seen = user ? await readViewer(admin, user.id) : { ok: true as const, blocked: null, canSee: false };
+  const seen = user ? await readViewer(admin, user.id) : { ok: true as const, blocked: null };
   if (!seen.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", seen.error);
   // A private member sees nobody (MESITA-4854); the app says why.
   if (seen.blocked) return json({ ok: true, viewer, items: [], next: null, blocked: seen.blocked });
-  const canSee = seen.canSee;
   const who = { viewer: user?.id ?? "anonymous", scope: placeId ?? "" };
   const opened = before == null ? null : await openCursor(serviceKey, before, who);
   // A member's cursor is always one this server sealed. A signed-out visitor
@@ -110,7 +109,7 @@ export async function listActivityFeed(
 
   if (social) {
     return await rankedFeed(
-      { admin, user, serviceKey, canSee, hidden, viewer, who },
+      { admin, user, serviceKey, hidden, viewer, who },
       { body, lat, lng, hasPoint, opened, delivered, social },
     );
   }
@@ -140,7 +139,7 @@ export async function listActivityFeed(
     const rows = user ? rawRows.filter((row) => !hidden.has(row.consumer_id)) : rawRows;
     // One event per row, in the SQL's order.
     const events = rows.flatMap((row) => {
-      const [e] = user ? feedEvents([row], user.id, canSee) : anonymousFeedEvents([row]);
+      const [e] = user ? feedEvents([row], user.id) : anonymousFeedEvents([row]);
       return e ? [{ row, e }] : [];
     });
     const cardsRes = await readCards(admin, [...new Set(events.map(({ e }) => e.placeId))]);
@@ -196,7 +195,6 @@ async function rankedFeed(
     admin: SupabaseClient;
     user: AuthedUser | null;
     serviceKey: string;
-    canSee: boolean;
     hidden: Set<string>;
     viewer: "member" | "anonymous";
     who: { viewer: string; scope: string };
@@ -211,7 +209,7 @@ async function rankedFeed(
     social: SocialConfig;
   },
 ): Promise<Response> {
-  const { admin, user, serviceKey, canSee, hidden, viewer, who } = ctx;
+  const { admin, user, serviceKey, hidden, viewer, who } = ctx;
   const { body, lat, lng, hasPoint, opened, delivered, social } = input;
   const radius = finiteOrNull(body.radiusKm);
   const city = hasPoint && radius != null && radius > 0 ? Math.min(radius, CITY_RADIUS_MAX_KM) : null;
@@ -219,7 +217,7 @@ async function rankedFeed(
   const asOfMs = Date.parse(asOf);
 
   const toEvent = (row: ActivityRow): FeedEvent | undefined =>
-    (user ? feedEvents([row], user.id, canSee) : anonymousFeedEvents([row]))[0];
+    (user ? feedEvents([row], user.id) : anonymousFeedEvents([row]))[0];
   const pool: Array<{ row: ActivityRow; event: FeedEvent; distanceKm: number | null; place: Card; score: number }> = [];
   let cursor: { at: string; consumerId: string; placeId: string; kind: string } | null = null;
   for (let scan = 0; scan < POOL_MAX_SCANS && pool.length < POOL_MAX; scan++) {
