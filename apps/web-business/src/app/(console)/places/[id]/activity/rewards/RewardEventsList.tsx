@@ -47,7 +47,7 @@ export function RewardEventsList({ placeId, period, initial }: { placeId: string
 
   return (
     <MonitorCard>
-      <TableHead title={t("tabs.label.rewards")} total={total} />
+      <TableHead title={t("tabs.label.stamps")} total={total} />
       {rows.length === 0 ? (
         <MonitorEmpty text={t(period === "all" ? "rewards.eventsEmpty" : "rewards.eventsEmptyPeriod")} link={{ href: rewardsHref(placeId, "card"), label: t("rewards.label.openRewards") }} />
       ) : (

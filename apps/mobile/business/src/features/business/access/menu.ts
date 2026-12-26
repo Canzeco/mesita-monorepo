@@ -68,8 +68,11 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   likes: { label: "Likes", icon: "heart", line: "likes" },
   // Activity's Reservations: the tables guests booked through Mesita (MESITA-7413).
   bookings: { label: "Reservations", icon: "calendar-check", line: "bookings" },
-  "reward-events": { label: "Rewards", icon: "badge-check", line: "reward-events" },
-  bills: { label: "Bills", icon: "receipt", line: "bills" },
+  // MESITA-8036: Visits is the bills page with the card's stamps and rewards on
+  // it. A place with the card and no payments has the stamps alone, under the
+  // same name; the two are never choices together (activityChoices).
+  "reward-events": { label: "Visits", icon: "badge-check", line: "reward-events" },
+  bills: { label: "Visits", icon: "receipt", line: "bills" },
   vouchers: { label: "Vouchers", icon: "ticket", line: "vouchers" },
   // Activity's Bids, behind the `bids` flag (MESITA-6544): the live ones, the
   // numbers and the past ones (MESITA-7738).
@@ -217,7 +220,14 @@ export function isPerformance(tab: PlaceTab | null): boolean {
 export function activityChoices(on: { bids: boolean; advances: boolean }, open: PlaceTab, capabilities: Capabilities = CAPABILITY_DEFAULTS): PlaceTab[] {
   // Bids after Vouchers, the web's tab row (Pato, 2026-12-21, MESITA-7644).
   // MESITA-7700: a sub-page whose capability is off is no choice, open or not.
-  return PERFORMANCE_TABS.filter((k) => tabOn(k, capabilities) && (k === open || (k !== "card-payments" && k !== "likes" && (k !== "past-bids" || on.bids) && (k !== "advances" || on.advances))));
+  return PERFORMANCE_TABS.filter((k) => {
+    if (!tabOn(k, capabilities)) return false;
+    // MESITA-8036: Bids live inside Vouchers, and the card's stamps inside
+    // Visits; the stamps keep a choice only where there are no bills.
+    if (k === "past-bids") return false;
+    if (k === "reward-events") return !tabOn("bills", capabilities);
+    return k === open || (k !== "card-payments" && k !== "likes" && (k !== "advances" || on.advances));
+  });
 }
 
 /** A seat's name in the menu (MESITA-6944): product words, English everywhere. */
@@ -288,7 +298,7 @@ export function menuOf(input: {
       // while a bid is live, on Bids, since a bid lives minutes (MESITA-7738).
       // The row wears their count, never a padlock (Pato, 2026-12-21,
       // MESITA-7635).
-      { ...lit(input.liveBids ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, live: input.liveBids ?? 0 },
+      { ...lit(input.liveBids ? "vouchers" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, live: input.liveBids ?? 0 },
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.

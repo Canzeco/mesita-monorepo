@@ -2,6 +2,7 @@ import { VisitBadge } from "@/components/badges";
 import { DetailSheet, type DetailLine } from "@/components/detail-sheet";
 import { StatGrid } from "@/components/stat-grid";
 
+import { useCapabilities } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { visitsAnalytics } from "../monitor/api";
 import { cancelNote, cancelReason, cents, collectedCents, count, isSplit, money, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";
@@ -9,6 +10,7 @@ import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 import { accountLines, accountRowLine } from "../monitor/row-account";
+import { RewardEventsCard } from "./reward-events-screen";
 
 /** The closed row's total: the bill plus the tip, or the shares' sum on a
  *  split bill; nothing yet while the bill is not in. */
@@ -23,11 +25,13 @@ function status(row: MonitorRow) {
   return { label: isSplit(row) ? `Split · ${cents(row, "shares")}` : rowStatus("visits", row), tone: color };
 }
 
-/** MONITOR › BILLS (web bills/page.tsx + VisitRows): every bill, its
- *  status, its total and how it was paid; ?id= and ?customer= filter. */
+/** ACTIVITY › VISITS (web bills/page.tsx + VisitRows; Bills until
+ *  MESITA-8036): every bill, its status, its total and how it was paid, then
+ *  the card's stamps and rewards; ?id= and ?customer= filter the bills. */
 export function BillsScreen({ placeId, id, customer }: { placeId: string; id?: string; customer?: string }) {
   const m = useMonitorList(placeId, "visits", { id, customer });
   const { t, lng, first, rows, open, timezone } = m;
+  const stampsOn = useCapabilities(placeId).rewards;
   const a = !m.filtered && first ? visitsAnalytics.safeParse(first.analytics) : null;
   return (
     <MonitorPage tab="bills" {...m.pageProps}>
@@ -53,6 +57,8 @@ export function BillsScreen({ placeId, id, customer }: { placeId: string; id?: s
             )}
             {m.foot}
           </MonitorCard>
+          {/* MESITA-8036: the card's stamps and rewards, where Rewards is on; a link to one bill or one guest shows the bills alone. */}
+          {stampsOn && !m.filtered ? <RewardEventsCard placeId={placeId} /> : null}
         </>
       ) : null}
       {open ? (
