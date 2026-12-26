@@ -1,0 +1,56 @@
+-- MESITA-7922: drop pay_bill_reissue_token, the reissue of a bill's own QR.
+--
+-- It gave an accepted bill a new token hash when the web guest app asked for a
+-- fresh QR (`remint`). That app was deleted in MESITA-6289, no phone build ever
+-- sent `remint`, and #7682 (MESITA-7966) removed the branch of
+-- consumer-bill-get that called this function. No bill is found by its own
+-- token: the waiter's scan reads pay_codes, which this file does not touch.
+--
+-- One catalog drop: no table or row touched, no table locked. Idempotent.
+--
+-- Proved read-only on production, 2026-12-26 UTC:
+--   - no other function body (prosrc or SQL-standard body), view, materialized
+--     view, policy, trigger, rule, column default, constraint, index, cron.job
+--     command or pg_depend row names it;
+--   - the deployed source of all 338 Edge Functions, downloaded that day, never
+--     names it. The retired consumer-web-get-tab still calls an older name,
+--     pay_guest_reissue_token, which no longer exists.
+--
+-- Rollback: a follow-up migration runs the live definition (pg_get_functiondef),
+-- owner and ACL read that day; it had no comment:
+--
+--   CREATE OR REPLACE FUNCTION public.pay_bill_reissue_token(p_bill_id uuid, p_consumer_id uuid, p_token_hash text, p_now timestamp with time zone DEFAULT now())
+--    RETURNS jsonb
+--    LANGUAGE plpgsql
+--    SECURITY DEFINER
+--    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+--   AS $function$
+--   declare
+--     b public.pay_bills;
+--   begin
+--     if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
+--       return jsonb_build_object('ok', false, 'code', 'bad_request');
+--     end if;
+--     select * into b from public.pay_bills where id = p_bill_id for update;
+--     if not found or b.consumer_id is distinct from p_consumer_id then
+--       return jsonb_build_object('ok', false, 'code', 'gone');
+--     end if;
+--     if b.status = 'paid' then return jsonb_build_object('ok', false, 'code', 'verified'); end if;
+--     if b.status <> 'accepted' or b.deadline_at <= p_now then
+--       return jsonb_build_object('ok', false, 'code', 'closed');
+--     end if;
+--     if b.prev_token_until is not null and b.prev_token_until > p_now + interval '30 seconds' then
+--       return jsonb_build_object('ok', false, 'code', 'too_soon');
+--     end if;
+--     update public.pay_bills
+--        set prev_token_hash = token_hash, prev_token_until = p_now + interval '60 seconds', token_hash = p_token_hash
+--      where id = b.id;
+--     return jsonb_build_object('ok', true, 'outcome', 'reissued');
+--   end $function$
+--   ;
+--   alter function public.pay_bill_reissue_token(uuid, uuid, text, timestamptz) owner to postgres;
+--   -- proacl: {postgres=X/postgres,service_role=X/postgres}
+--   revoke all on function public.pay_bill_reissue_token(uuid, uuid, text, timestamptz) from public, anon, authenticated;
+--   grant execute on function public.pay_bill_reissue_token(uuid, uuid, text, timestamptz) to service_role;
+
+drop function if exists public.pay_bill_reissue_token(uuid, uuid, text, timestamptz);
