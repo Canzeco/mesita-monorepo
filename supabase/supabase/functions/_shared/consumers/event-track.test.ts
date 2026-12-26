@@ -1,7 +1,7 @@
 // MESITA-5145: the Pay Bill offer's two events are allowed, and each names
 // the place, the voucher and the bill (Admin counts distinct bill_id).
 import { assertEquals } from "jsr:@std/assert@1";
-import { ALLOWED_EVENTS, missingBillOfferField, storedPayload } from "./events.ts";
+import { ALLOWED_EVENTS, missingBillOfferField, storedPayload } from "./event-track.ts";
 
 Deno.test("the Pay Bill offer's events are allowed and need place_id, voucher and bill_id", () => {
   assertEquals(ALLOWED_EVENTS.has("pay_bill_offer_shown"), true);

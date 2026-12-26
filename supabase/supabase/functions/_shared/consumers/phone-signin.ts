@@ -1,4 +1,4 @@
-// consumer-phone-signin's decisions, kept out of index.ts so every exit
+// consumer-phone-signin's decisions, kept out of its index.ts so every exit
 // is tested with no network: the database calls come in as functions.
 //
 // Every consumer sign-in lands here after Auth: a phone code, Continue with

@@ -5,7 +5,7 @@
 // Continue with Google, email code (MESITA-3777). Auth already landed a
 // session; this stamps app_metadata.role (never downgrading staff, business
 // or admin) and makes the consumers row on first sign-in. The decisions live
-// in signin.ts; this file wires them to the database.
+// in _shared/consumers/phone-signin.ts; this file wires them to the database.
 //
 // Self-contained: the consumer door verifies the JWT; own DB writes via the service role.
 
@@ -14,7 +14,7 @@ import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { ensureConsumer } from "../_shared/consumers/ensure-consumer.ts";
 import { creditShareSignup, readShareClaim } from "../_shared/social/share-codes.ts";
-import { handleSignin, type SigninRow } from "./signin.ts";
+import { handleSignin, type SigninRow } from "../_shared/consumers/phone-signin.ts";
 
 const SIGNIN_SELECT =
   "id, code, full_name, first_name, last_name, phone, birth_year, sex, deleted_at";

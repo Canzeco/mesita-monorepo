@@ -30,7 +30,7 @@ After Auth takes the code or the provider, `finish` in `session.ts` calls `consu
 
 **If the second step fails** the app shows the error and reports it (`sign_in_record`); it never opens a signed-in app with no guest row behind it. Because a phone code is spent once it is right, tapping Verify again re-runs only the second step for the same number.
 
-**Onboarded** (`isOnboarded` in `consumer-phone-signin/signin.ts`, mirrored by `isComplete` in the app) means a first name, a `birth_year` and a sex of `male`, `female` or `other`. A last name is not needed; the reservation asks for it. Not onboarded, the app opens [Onboarding](onboarding.md).
+**Onboarded** (`isOnboarded` in `_shared/consumers/phone-signin.ts`, mirrored by `isComplete` in the app) means a first name, a `birth_year` and a sex of `male`, `female` or `other`. A last name is not needed; the reservation asks for it. Not onboarded, the app opens [Onboarding](onboarding.md).
 
 ## The Business and Admin doors
 
