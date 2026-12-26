@@ -6,6 +6,8 @@
 // open, so the next ranked page starts from the server's own number
 // (`n`), never on what the client says it holds.
 
+import { base64Url } from "../core/link-token.ts";
+
 export type FeedCursor = {
   /** The last row's created_at, as the database wrote it. */
   at: string;
@@ -27,10 +29,6 @@ async function keyOf(serviceKey: string): Promise<CryptoKey> {
   return await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
-function b64url(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
 function fromB64url(s: string): Uint8Array {
   const pad = s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=");
   return Uint8Array.from(atob(pad), (c) => c.charCodeAt(0));
@@ -44,7 +42,7 @@ export async function sealCursor(serviceKey: string, cursor: FeedCursor): Promis
   const out = new Uint8Array(iv.length + body.length);
   out.set(iv);
   out.set(body, iv.length);
-  return b64url(out);
+  return base64Url(out);
 }
 
 /** The cursor, or null when the string is not one this server sealed, or is
