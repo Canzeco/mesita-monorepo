@@ -292,7 +292,7 @@ const ONE_WRITER: Record<string, string> = {
   consumer_calendar_feeds: "_shared/reservations/calendar-feeds.ts",
   consumer_push_sends: "_shared/notifications/push.ts",
   reservations: "_shared/reservations/reservation-doc.ts",
-  consumer_notifications: "_shared/reservations/reservation-notification.ts",
+  consumer_notifications: "_shared/notifications/consumer-notification.ts",
   share_codes: "_shared/social/share-codes.ts",
   share_signups: "_shared/social/share-codes.ts",
   stripe_connect_events: "_shared/wallet/connect-events.ts",

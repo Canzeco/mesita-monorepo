@@ -6,7 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { AWAY_SECONDS, type PayBillGrace } from "../wallet/money-config.ts";
 import { callTabRpc } from "./tab.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
-import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
+import { insertConsumerNotification } from "../notifications/consumer-notification.ts";
 import type { VisitCancelReason } from "../tickets/catalog.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { type BillRow, type EndBy, type EndedBy, readBill, TICKET_MIN } from "./pay-bill.ts";

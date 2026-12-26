@@ -7,9 +7,9 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { RESERVATION_NOTIFICATION_KINDS } from "../notifications/consumer-notification.ts";
 import {
   notifyReservationOutcome,
-  RESERVATION_NOTIFICATION_KINDS,
   type ReservationNotice,
   reservationNotificationRow,
 } from "./reservation-notification.ts";
