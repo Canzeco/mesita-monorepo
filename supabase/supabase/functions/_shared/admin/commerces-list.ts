@@ -9,10 +9,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { chunked } from "../core/postgrest.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
-import { readPlaces } from "../places/place-read.ts";
-import { readKeyset } from "./read-capped.ts";
+import { inChunks, readKeyset, readPlaceDisplayNames } from "./read-capped.ts";
 
 type AccountRaw = {
   id: string;
@@ -100,31 +98,17 @@ export async function listCommerces(admin: SupabaseClient): Promise<Response> {
 
   const ids = [...new Set(accounts.map((a) => a.place_id))];
   // The `in` lists ride in the URL: read them 100 ids at a time.
-  const inChunks = async <T>(read: (chunk: string[]) => Read<T>) => {
-    const parts = await Promise.all(chunked(ids, 100).map(read));
-    const failed = parts.find((p) => p.error);
-    return { data: parts.flatMap((p) => p.data ?? []), error: failed?.error ?? null };
-  };
-  type PlaceName = { id: string; name: string | null; google_name: string | null };
   const [placesRes, stripeRes] = await Promise.all([
-    inChunks<PlaceName>((c) =>
-      readPlaces(admin, "id, name, google_name", { raw: true }).in("id", c) as unknown as Read<PlaceName>
-    ),
-    inChunks<StripeRaw>((c) =>
+    readPlaceDisplayNames(admin, ids),
+    inChunks<StripeRaw>(ids, (c) =>
       admin.from("place_payment_accounts")
         .select("place_id, stripe_account_id, charges_enabled, payouts_enabled, details_submitted")
         .eq("livemode", livemode)
-        .in("place_id", c) as unknown as Read<StripeRaw>
-    ),
+        .in("place_id", c) as unknown as Read<StripeRaw>),
   ]);
   if (placesRes.error) return json({ ok: false, error: `places: ${placesRes.error.message}` }, 500);
   if (stripeRes.error) return json({ ok: false, error: `place_payment_accounts: ${stripeRes.error.message}` }, 500);
 
-  const names = new Map<string, string>();
-  for (const p of placesRes.data) {
-    const name = (p.name ?? "").trim() || (p.google_name ?? "").trim();
-    if (name) names.set(p.id, name);
-  }
   const stripe = new Map(stripeRes.data.map((s) => [s.place_id, s]));
-  return json({ ok: true, test_mode: !livemode, commerces: commerceRows(accounts, names, stripe) });
+  return json({ ok: true, test_mode: !livemode, commerces: commerceRows(accounts, placesRes.data, stripe) });
 }

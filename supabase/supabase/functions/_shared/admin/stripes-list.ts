@@ -8,11 +8,9 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { chunked } from "../core/postgrest.ts";
 import { type StripeStage, stripeStage } from "../business/payments.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
-import { readPlaces } from "../places/place-read.ts";
-import { readKeyset } from "./read-capped.ts";
+import { inChunks, readKeyset, readPlaceDisplayNames } from "./read-capped.ts";
 
 type AccountRaw = {
   place_id: string;
@@ -93,31 +91,17 @@ export async function listStripes(admin: SupabaseClient): Promise<Response> {
 
   const ids = accounts.map((a) => a.place_id);
   // The `in` lists ride in the URL: read them 100 ids at a time.
-  const inChunks = async <T>(read: (chunk: string[]) => Read<T>) => {
-    const parts = await Promise.all(chunked(ids, 100).map(read));
-    const failed = parts.find((p) => p.error);
-    return { data: parts.flatMap((p) => p.data ?? []), error: failed?.error ?? null };
-  };
-  type PlaceName = { id: string; name: string | null; google_name: string | null };
   const [placesRes, commerceRes] = await Promise.all([
-    inChunks<PlaceName>((c) =>
-      readPlaces(admin, "id, name, google_name", { raw: true }).in("id", c) as unknown as Read<PlaceName>
-    ),
-    inChunks<CommerceRaw>((c) =>
-      admin.from("commerce_accounts").select("place_id, number, status").in("place_id", c) as unknown as Read<CommerceRaw>
-    ),
+    readPlaceDisplayNames(admin, ids),
+    inChunks<CommerceRaw>(ids, (c) =>
+      admin.from("commerce_accounts").select("place_id, number, status").in("place_id", c) as unknown as Read<CommerceRaw>),
   ]);
   if (placesRes.error) return json({ ok: false, error: `places: ${placesRes.error.message}` }, 500);
   if (commerceRes.error) return json({ ok: false, error: `commerce_accounts: ${commerceRes.error.message}` }, 500);
 
-  const names = new Map<string, string>();
-  for (const p of placesRes.data) {
-    const name = (p.name ?? "").trim() || (p.google_name ?? "").trim();
-    if (name) names.set(p.id, name);
-  }
   // Oldest first, so the newest account of each place is the one that stays.
   const commerce = new Map(
     [...commerceRes.data].sort((a, b) => a.number - b.number).map((c) => [c.place_id, c.status]),
   );
-  return json({ ok: true, test_mode: !livemode, stripes: stripeRows(accounts, names, commerce) });
+  return json({ ok: true, test_mode: !livemode, stripes: stripeRows(accounts, placesRes.data, commerce) });
 }
