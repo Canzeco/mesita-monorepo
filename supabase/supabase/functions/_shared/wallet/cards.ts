@@ -16,9 +16,18 @@
 // caller's.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { readCustomer } from "../consumers/stripe-customer.ts";
+import { ensureCustomer, readCustomer } from "../consumers/stripe-customer.ts";
 import { errorMessage } from "../core/errors.ts";
-import { paymentsStripeKey, type StripeCall, StripeError, stripeClient } from "../integrations/stripe/stripe.ts";
+import { json } from "../core/http.ts";
+import type { UserRequest } from "../core/request.ts";
+import {
+  paymentsLivemode,
+  paymentsPublishableKey,
+  paymentsStripeKey,
+  type StripeCall,
+  StripeError,
+  stripeClient,
+} from "../integrations/stripe/stripe.ts";
 
 export type SavedCard = {
   id: string;
@@ -141,4 +150,95 @@ export function removeCheck(
     return { ok: false, status: 404, code: "not_found", error: "That card is not saved on your account" };
   }
   return { ok: true };
+}
+
+// ─── The three card functions (consumer-card-add, -remove, consumer-cards-list) ───
+
+/** The signed-in guest a card function acts for: the door's context. */
+type CardGuest = Pick<UserRequest, "admin" | "user">;
+
+/** 503: Stripe keys are missing for the payments mode. */
+function paymentsUnavailable(): Response {
+  return json({ ok: false, code: "payments_unavailable", error: "Cards are not available right now" }, 503);
+}
+
+/** consumer-card-add: a SetupIntent on the guest's platform customer (made
+ *  once), refused at MAX_CARDS. The client secret is never logged. */
+export async function addCard(ctx: CardGuest): Promise<Response> {
+  const { admin, user } = ctx;
+  const livemode = paymentsLivemode();
+  const key = paymentsStripeKey();
+  const publishableKey = paymentsPublishableKey(livemode);
+  if (!key || !publishableKey) {
+    return paymentsUnavailable();
+  }
+  const userId = user.id;
+  const stripe = stripeClient(key);
+  try {
+    const customer = await ensureCustomer(admin, stripe, userId, user.email ?? null, livemode);
+    const check = addCardCheck((await listCards(stripe, customer)).length);
+    if (!check.ok) return json(check, check.status);
+    const si = await stripe("POST", "setup_intents", cardSetupIntentParams({ customer, consumerId: userId }));
+    const secret = typeof si.client_secret === "string" ? si.client_secret : null;
+    const id = typeof si.id === "string" ? si.id : null;
+    if (!secret || !id) throw new Error("setup_intent: no client_secret");
+    console.log("[consumer-card-add]", JSON.stringify({ outcome: "setup_intent", setup_intent_id: id, livemode }));
+    return json({ ok: true, client_secret: secret, publishable_key: publishableKey, setup_intent_id: id, test_mode: !livemode });
+  } catch (err) {
+    const ref = crypto.randomUUID();
+    console.error("[consumer-card-add]", JSON.stringify({ outcome: "setup_failed", ref, error: errorMessage(err) }));
+    return json({ ok: false, code: "setup_failed", ref, error: "Couldn't open the card form. Try again." }, 502);
+  }
+}
+
+/** consumer-card-remove: detaches `pmId` if it is on the caller's own
+ *  customer. A card already gone answers ok. */
+export async function removeCard(ctx: CardGuest, pmId: string): Promise<Response> {
+  const { admin, user } = ctx;
+  const key = paymentsStripeKey();
+  if (!key) return paymentsUnavailable();
+  const userId = user.id;
+  const livemode = paymentsLivemode();
+  const stripe = stripeClient(key);
+  try {
+    const customer = await readCustomer(admin, userId, livemode);
+    let pm: Record<string, unknown> | null = null;
+    try {
+      pm = await stripe("GET", `payment_methods/${encodeURIComponent(pmId)}`);
+    } catch (err) {
+      if (!(err instanceof StripeError && err.code === "resource_missing")) throw err;
+    }
+    // Already detached (no customer) and once ours: nothing left to do.
+    if (pm && pm.customer === null) return json({ ok: true });
+    const check = removeCheck(pm, customer);
+    if (!check.ok) return json({ ok: false, code: check.code, error: check.error }, check.status);
+    await stripe("POST", `payment_methods/${encodeURIComponent(pmId)}/detach`);
+    console.log("[consumer-card-remove]", JSON.stringify({ outcome: "removed", livemode }));
+    return json({ ok: true });
+  } catch (err) {
+    console.error("[consumer-card-remove]", JSON.stringify({ error: errorMessage(err) }));
+    return json({ ok: false, code: "remove_failed", error: "Couldn't remove the card. Try again." }, 502);
+  }
+}
+
+/** consumer-cards-list: the guest's saved cards and default way to pay. No
+ *  customer yet answers an empty list before the Stripe key is looked at. */
+export async function listGuestCards(ctx: CardGuest): Promise<Response> {
+  const { admin, user } = ctx;
+  const userId = user.id;
+  const livemode = paymentsLivemode();
+  const publishable_key = paymentsPublishableKey(livemode);
+
+  const payMethodRead = readPayMethod(admin, userId);
+  const customer = await readCustomer(admin, userId, livemode);
+  if (!customer) return json({ ok: true, test_mode: !livemode, cards: [], publishable_key, pay_method: await payMethodRead });
+  const key = paymentsStripeKey();
+  if (!key) return paymentsUnavailable();
+  try {
+    const cards = await listCards(stripeClient(key), customer);
+    return json({ ok: true, test_mode: !livemode, cards, publishable_key, pay_method: await payMethodRead });
+  } catch (err) {
+    console.error("[consumer-cards-list]", JSON.stringify({ error: errorMessage(err) }));
+    return json({ ok: false, code: "cards_failed", error: "Couldn't load your cards" }, 502);
+  }
 }
