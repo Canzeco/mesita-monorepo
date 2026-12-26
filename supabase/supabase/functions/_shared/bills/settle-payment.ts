@@ -15,6 +15,7 @@ import { markHoldCancelled } from "./pay.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { sendBillPaidPush } from "./bill-paid-push.ts";
+import { countBillVisit } from "../rewards/bill-visit.ts";
 
 export type OpenPayment = {
   id: string;
@@ -59,6 +60,8 @@ export async function settlePaidPayment(admin: SupabaseClient, paymentId: string
   if (typeof res.bill_id === "string") {
     await tellPlace(admin, "bill", res.bill_id);
     runInBackground(sendBillPaidPush(admin, res.bill_id));
+    // MESITA-8039, One QR: the paid bill is also today's visit on the guest's card.
+    runInBackground(countBillVisit(admin, res.bill_id));
   }
   return "paid";
 }

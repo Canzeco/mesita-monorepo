@@ -11,6 +11,7 @@ import { billRefusal } from "./pay-bill-refusals.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
+import { countBillVisit } from "../rewards/bill-visit.ts";
 import { WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS, type WaiterCancelReason } from "../tickets/catalog.ts";
 
 /** The reasons a waiter picks when they cancel a checkout (MESITA-5777): the
@@ -72,6 +73,8 @@ export async function closeBillAction(
     await tellPlace(admin, "bill", bill.id, staff.placeId);
     // MESITA-5809: a receive that paid it tells the guest, after the answer.
     if (billPaidBy(r)) runInBackground(sendBillPaidPush(admin, bill.id));
+    // MESITA-8039, One QR: the paid bill is also today's visit on the guest's card.
+    if (billPaidBy(r)) runInBackground(countBillVisit(admin, bill.id));
     return json({ ok: true, outcome: r.outcome });
   }
 

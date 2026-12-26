@@ -19,6 +19,7 @@ import { COMMERCE_ENDED_GUEST, commerceEnded } from "../business/commerce-accoun
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
+import { countBillVisit } from "../rewards/bill-visit.ts";
 import { billCardGate, billCardStore, leaveBillCard, pollBillCard, runBillCard } from "./bill-card.ts";
 import { ownCard } from "./tab-card.ts";
 import { readAccount } from "../business/payments.ts";
@@ -83,6 +84,8 @@ export async function answerBill(
   // MESITA-5809: an accept the credit covers paid the bill; SQL wrote the
   // guest's bill_paid row, and its push goes after the answer.
   if (action === "accept" && billPaidBy(r)) runInBackground(sendBillPaidPush(admin, billId));
+  // MESITA-8039, One QR: the paid bill is also today's visit on the guest's card.
+  if (action === "accept" && billPaidBy(r)) runInBackground(countBillVisit(admin, billId));
   return json({ ok: true, outcome: r.outcome, attempt_id: r.attempt_id ?? null, tab_id: r.tab_id ?? null, status: r.status ?? null });
 }
 

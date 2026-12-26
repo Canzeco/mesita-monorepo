@@ -38,7 +38,7 @@ Four numbers on Business › Rewards, all time: **Members** (guests holding the 
 
 The place's photo, N of M circles filled, the place's name, one QR and "Powered by Mesita" under it. Premier removes that line. The card's code names one guest at one place and never expires by itself, because a wallet pass cannot change its code.
 
-**Two QR codes, two scans** (Pato, 2026-12-22). The card's QR and the Pay Bill QR ([Pay bill](../pay-bill/README.md)) are independent. A paid bill never counts a visit on the card, and a reward scan never starts a payment. A guest who wants both does both.
+**One QR** (Pato, 2026-12-26, MESITA-8039; it was two codes and two scans since 2026-12-22). A paid bill is also today's visit on the card: the guest shows the Pay Bill QR ([Pay bill](../pay-bill/README.md)) and the card follows by itself, whether the bill was paid with credits, by card or in cash. It runs after the payment's answer, from every path that turns a bill paid (`_shared/rewards/bill-visit.ts`), and never fails or changes a payment. The card's rules do not move: one visit a day, so a bill and a card scan on the same day are one visit, and nothing on a full card. A guest with no card gets it by paying, when the profile holds what [joining](doors.md) needs; a guest who left stays left; the test guest holds no card; where Rewards is off nothing is written. The card's own QR still works, for a visit with no bill and for Given. A card scan never starts a payment.
 
 ## Words
 

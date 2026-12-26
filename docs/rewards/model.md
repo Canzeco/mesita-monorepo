@@ -33,6 +33,7 @@ All are `security definer`, granted to the service role only, and answer a JSON 
 
 ## How each rule is held
 
+- **A paid bill is a visit** (One QR, MESITA-8039). No rule of its own: `countBillVisit` calls `reward_visit` with no scanner, after `reward_join` for a guest with no card, so everything below holds it too.
 - **One visit a day.** `reward_visit` compares the card's `last_visit_day` with the place's day. A unique index on `reward_events (membership_id, local_day)` for `visit` rows refuses two scans that race. The day the card filled stays counted after Given, so the new cycle's first visit is another day.
 - **A full card counts no more.** `reward_visit` answers `full` before it counts, and a check constraint keeps `full_at` set exactly while `visits` equals `visits_to_fill`.
 - **The next cycle.** Only `reward_join` and `reward_redeem` write a card's `visits_to_fill`.
