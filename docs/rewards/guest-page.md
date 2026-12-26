@@ -2,7 +2,7 @@
 
 > Part of [Rewards](README.md).
 
-The place's printed QR opens `rewards.mesita.ai/<place id>`: that place's card, and nothing else of Mesita. There is no app to install and no other place on the page. It is `apps/web-rewards`, a small app of its own, because mesita.ai never signs anyone in. It is the one web page where a guest signs in. What it may ask is [The doors](doors.md).
+The place's printed QR opens `rewards.mesita.ai/<place id>`: that place's card, and nothing of any other place. Behind a flag, off today, it also shows the guest's credits there and pays a bill ([Credits and Pay Bill on the web](pay-page.md)). There is no app to install and no other place on the page. It is `apps/web-rewards`, a small app of its own, because mesita.ai never signs anyone in. It is the one web page where a guest signs in. What it may ask is [The doors](doors.md).
 
 ## Getting the card
 
