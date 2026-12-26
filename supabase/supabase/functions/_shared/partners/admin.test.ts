@@ -18,13 +18,15 @@ import { checkPartnerCode } from "./code.ts";
 import {
   deactivatePartnerCode,
   foldPartners,
-  inRenewalGrace,
   listPartnersForAdmin,
+  totalsByCurrency,
+} from "./admin.ts";
+import {
+  inRenewalGrace,
   PARTNER_CODE_RENEWAL_GRACE_MS,
   partnerCodeStatus,
   renewedExpiry,
-  totalsByCurrency,
-} from "./admin.ts";
+} from "./code-life.ts";
 import type { ReferralBook } from "./commission-ledger.ts";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");

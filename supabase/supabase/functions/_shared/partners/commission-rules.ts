@@ -5,7 +5,7 @@
 // what a person is owed commission-ledger.ts's.
 
 import { PARTNER_COMMISSION_PERCENT } from "./code.ts";
-import type { PartnerPurchaseKind } from "./admin.ts";
+import type { PartnerPurchaseKind } from "./code-life.ts";
 
 // ── The numbers ────────────────────────────────────────────────────────────
 

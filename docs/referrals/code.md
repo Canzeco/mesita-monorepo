@@ -32,7 +32,7 @@ A code that earned in its 12 months renews itself for 12 more on the same row. O
 
 ## The grace
 
-Between a code's date and the next roll, a code that will renew must not read as dead. For less than 25 hours after `expires_at` (`PARTNER_CODE_RENEWAL_GRACE_MS` in `_shared/partners/admin.ts`: the longest wait for the next 00:15 UTC run, plus an hour for a late run), every reader asks `partner_code_renews`. It takes the code as renewing only when the answer is exactly true; if the read fails, the reader fails, and the code is never assumed live.
+Between a code's date and the next roll, a code that will renew must not read as dead. For less than 25 hours after `expires_at` (`PARTNER_CODE_RENEWAL_GRACE_MS` in `_shared/partners/code-life.ts`: the longest wait for the next 00:15 UTC run, plus an hour for a late run), every reader asks `partner_code_renews`. It takes the code as renewing only when the answer is exactly true; if the read fails, the reader fails, and the code is never assumed live.
 
 A code that renews reads as it will after the roll. The check and the three starts accept it. `consumer-partner-get` (Me › Referrals) and `admin-partners-list` (Admin) show it `active` with the date the roll will write. `consumer-partner-code-create` answers `has_active_code` with it, so a second code cannot cost the renewal. A code in its grace that does not renew reads expired.
 

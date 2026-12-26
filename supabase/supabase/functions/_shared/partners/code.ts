@@ -48,7 +48,8 @@ import { callerLimitSubject, type LimitSubject, limitSubjectId, limitTake } from
 import { isUuid } from "../places/place-id.ts";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
-import { inRenewalGrace, insertPartnerCode, PARTNER_CODE_MONTHS, partnerCodeRenews } from "./admin.ts";
+import { insertPartnerCode } from "./admin.ts";
+import { inRenewalGrace, PARTNER_CODE_MONTHS, partnerCodeRenews } from "./code-life.ts";
 import { ensurePartner, partnerNoProfile } from "./join.ts";
 import { partnerCodeView, partnersNotAvailable, readPartnerCodeView } from "./reads.ts";
 
@@ -186,7 +187,7 @@ export async function checkPartnerCode(
 // Renewal (MESITA-5784; Genesis I2, point 20, open question 12): a code that
 // earned in its 12 months renews for 12 more at the daily roll. Between its
 // date and that run the check asks the roll's own rule for a code past its
-// date by less than the grace (admin.ts inRenewalGrace, partnerCodeRenews)
+// date by less than the grace (code-life.ts inRenewalGrace, partnerCodeRenews)
 // and, if it renews, treats the code as live.
 
 /** How many list amounts one check prices. */

@@ -35,7 +35,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import type { PartnerPurchaseKind } from "./admin.ts";
+import type { PartnerPurchaseKind } from "./code-life.ts";
 import {
   COMMISSION_COLUMNS,
   commissionCents,
