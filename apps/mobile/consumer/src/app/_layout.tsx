@@ -1,10 +1,10 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SplashScreen, Stack, useRouter, useSegments, type Href } from "expo-router";
-import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { headerOptions } from "@/components/header";
 import { ToastLine } from "@/components/toast";
-import { WordsProvider, type ComponentWords } from "@/components/words";
+import { WordsProvider } from "@/components/words";
 import {
   listen,
   noteMember,
@@ -22,7 +22,6 @@ import { useReservationsLive } from "@/features/reservations";
 import { useFollowLanguage } from "@/features/settings";
 import { useWalletLive } from "@/features/wallet";
 import { followTexts } from "@/lib/i18n/served-texts";
-import { useT } from "@/lib/i18n/useT";
 import { queryClient } from "@/lib/query";
 import { RealtimeProvider } from "@/lib/realtime";
 import { startReporting } from "@/lib/report";
@@ -80,25 +79,9 @@ export default function RootLayout() {
   }, []);
   // What an admin changed in Admin › Translation (MESITA-7423).
   useEffect(() => followTexts(), []);
-  const t = useT();
-  // The shared components' own sentences, in the guest's language (MESITA-5833).
-  const words = useMemo<ComponentWords>(
-    () => ({
-      somethingWrong: t("search.return.wrong"),
-      noConnection: t("app.error.noConnection"),
-      verifiedOnMesita: t("me.instagram.markVerified"),
-      notVerifiedOnMesita: t("me.instagram.markNotVerified"),
-      verifiedLine: t("me.instagram.markVerifiedLine"),
-      notVerifiedLine: t("me.instagram.markNotVerifiedLine"),
-      removeSavedTitle: t("me.saved.removeTitle"),
-      removeSavedNamed: (name) => t("me.saved.removeNamed", { name }),
-      removeSavedPlace: t("me.saved.removePlace"),
-    }),
-    [t],
-  );
   return (
     <QueryClientProvider client={queryClient}>
-      <WordsProvider words={words}>
+      <WordsProvider>
         <LocationProvider>
           <Live>
             <Root />

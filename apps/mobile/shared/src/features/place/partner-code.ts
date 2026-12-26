@@ -58,7 +58,7 @@ function sentenceOf(body: Record<string, unknown> | null | undefined): PartnerSe
 
 /** A start's refusal of the code itself (code_not_found reads not_found),
  *  else null: a start's own not_found carries no sentence. */
-export function partnerStartRefusal(code: string | null | undefined, message: PartnerSentence | null): { status: PartnerCodeRefusal; message: PartnerSentence } | null {
+function partnerStartRefusal(code: string | null | undefined, message: PartnerSentence | null): { status: PartnerCodeRefusal; message: PartnerSentence } | null {
   const word = code === "code_not_found" ? "not_found" : code;
   if (!word || !REFUSALS.has(word) || !message) return null;
   return { status: word as PartnerCodeRefusal, message };

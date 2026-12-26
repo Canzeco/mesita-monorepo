@@ -66,6 +66,9 @@ export class EdgeError extends Error {
   }
 }
 
+/** An Edge refusal's code, or null for any other error. */
+export const refusalCode = (err: unknown): string | null => (err instanceof EdgeError ? err.code : null);
+
 /** What the auth feature hears: the refusals that move the gate. */
 export type Refusal =
   | { code: "update_app" }
@@ -81,6 +84,9 @@ export function onRefusal(listener: (refusal: Refusal) => void): () => void {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
+
+/** An answer nothing reads: any object will do. */
+export const anyAnswer = z.object({}).passthrough();
 
 /** A list the server may extend: a value this build does not know reads as
  *  "unknown", never as a failure. */

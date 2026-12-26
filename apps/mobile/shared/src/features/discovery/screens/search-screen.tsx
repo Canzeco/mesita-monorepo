@@ -35,7 +35,6 @@ import {
   clearBox,
   isUnderSight,
   isVisible,
-  km,
   movedShare,
   PAGE_INSET,
   PIN_NAME_MIN_ZOOM,
@@ -53,6 +52,7 @@ import {
   type Box,
   type Region,
 } from "../search-map";
+import { km } from "@/lib/geo";
 import { useT } from "@/lib/i18n/useT";
 
 type Nav = {

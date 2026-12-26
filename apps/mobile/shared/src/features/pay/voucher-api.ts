@@ -2,9 +2,11 @@ import { z } from "zod";
 import { catalogMap } from "@/lib/i18n/catalog-map";
 import type { MoneyCode } from "@/generated/shared/money-codes";
 import { cardExpired } from "@/lib/card";
-import { callEdge } from "@/lib/edge";
+import { callEdge, anyAnswer } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
+import { trackEvent } from "@/lib/track";
 import { defaultCardId, readLastCard } from "./last-card";
+import type { MethodCard } from "./method";
 import { type PayCheck, payCheckFrom } from "./pay-truth";
 
 // ── Prepay inside Pay Bill (MESITA-5145) ─────────────────────────────────────
@@ -168,11 +170,9 @@ export function buyVoucherExpress(args: {
   ).then((r) => ({ purchaseId: r.purchase_id, step: r.express, earlier: r.earlier }));
 }
 
-type PayCard = { id: string; brand: string; last4: string };
-
 /** The card a purchase uses: the default card Payment methods shows (the
  *  phone's last pick), else the one in use, else the first unexpired. */
-export async function payCard(signal?: AbortSignal): Promise<PayCard | null> {
+export async function payCard(signal?: AbortSignal): Promise<MethodCard | null> {
   const remembered = await readLastCard();
   return readSavedCards(signal).then((answer) => {
     const live = answer.cards.filter((card) => !cardExpired(card));
@@ -252,7 +252,7 @@ export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Prom
  *  the server's answer. `check: true` makes the read write nothing. Works
  *  with Payments on or off. A failed read throws; the caller draws unknown. */
 export function checkPayment(purchaseId: string, signal?: AbortSignal): Promise<PayCheck> {
-  return callEdge("consumer-voucher-purchase-get", { purchase_id: purchaseId, special: true, check: true }, z.object({}).passthrough(), { signal }).then(payCheckFrom);
+  return callEdge("consumer-voucher-purchase-get", { purchase_id: purchaseId, special: true, check: true }, anyAnswer, { signal }).then(payCheckFrom);
 }
 
 /** Cancels a Prepay still processing; "credited" when it had just gone through. */
@@ -268,5 +268,5 @@ export function cancelPrepay(purchaseId: string): Promise<"cancelled" | "credite
 /** The bill offer's two events (consumer-event-track's allowlist). Never
  *  blocks the screen. */
 export function trackBillOffer(event: "pay_bill_offer_shown" | "pay_bill_offer_dismissed", payload: { place_id: string; voucher: string; bill_id: string }): void {
-  void callEdge("consumer-event-track", { event, payload }, z.object({}).passthrough(), {}).catch(() => undefined);
+  trackEvent(event, payload);
 }

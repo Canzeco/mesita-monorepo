@@ -1,9 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-
-import { useCapabilities } from "@/features/auth";
 import { useActiveLocation, useSaved, useSharePlace, useToggleSaved, type CatalogPlace } from "@/features/discovery";
-import { usePayBillOn, usePlaceBids } from "@/features/pay";
+import { usePayBillOn, useTakesBids } from "@/features/pay";
 import { PlaceScreen } from "@/features/place/screens/place-screen";
 import { reserveHref, useLiveTables, whenLine } from "@/features/reservations";
 
@@ -26,9 +24,7 @@ export default function Route() {
   const tables = useLiveTables();
   const live = tables.get(placeId) ?? null;
   const payBill = usePayBillOn(placeId);
-  // Whether this place takes a bid now, the bids read's answer (MESITA-7775),
-  // as the card of credits reads it. Asked only with Payments on.
-  const takesBids = usePlaceBids(useCapabilities().payments ? placeId : "")?.takesBids === true;
+  const takesBids = useTakesBids(placeId);
   const on = saved.data?.ids.includes(placeId) ?? false;
   const go = (page: "contact" | "offers") => router.push({ pathname: `/place/[id]/${page}`, params: { id: placeId } });
   return (

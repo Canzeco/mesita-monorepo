@@ -89,6 +89,17 @@ export function GoogleTile({ tiny = false, faded = false }: { tiny?: boolean; fa
 const INSTAGRAM_GLYPH = { rect: { x: 2, y: 2, width: 20, height: 20, rx: 5 }, lens: "M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z", dot: "M17.5 6.5h.01" };
 const FACEBOOK_GLYPH = "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z";
 
+/** Instagram's white glyph, scaled to sit inside a 24-unit tile. */
+function InstagramGlyph() {
+  return (
+    <G transform="translate(5 5) scale(0.5833)" stroke={colors.onInk} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <Rect {...INSTAGRAM_GLYPH.rect} />
+      <Path d={INSTAGRAM_GLYPH.lens} />
+      <Path d={INSTAGRAM_GLYPH.dot} />
+    </G>
+  );
+}
+
 /** The web's InstagramLogo compact: the 24px gradient tile, a white glyph. */
 export function InstagramTile({ faded = false }: { faded?: boolean }) {
   return (
@@ -102,11 +113,7 @@ export function InstagramTile({ faded = false }: { faded?: boolean }) {
           </LinearGradient>
         </Defs>
         <Rect width={24} height={24} rx={8} fill="url(#place-instagram-tile)" />
-        <G transform="translate(5 5) scale(0.5833)" stroke={colors.onInk} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <Rect {...INSTAGRAM_GLYPH.rect} />
-          <Path d={INSTAGRAM_GLYPH.lens} />
-          <Path d={INSTAGRAM_GLYPH.dot} />
-        </G>
+        <InstagramGlyph />
       </Svg>
     </View>
   );
@@ -221,11 +228,7 @@ export const contactTiles = {
           </LinearGradient>
         </Defs>
         <Rect width={24} height={24} fill="url(#contact-instagram-tile)" />
-        <G transform="translate(5 5) scale(0.5833)" stroke={colors.onInk} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <Rect {...INSTAGRAM_GLYPH.rect} />
-          <Path d={INSTAGRAM_GLYPH.lens} />
-          <Path d={INSTAGRAM_GLYPH.dot} />
-        </G>
+        <InstagramGlyph />
       </Svg>
     </Tile>
   ),

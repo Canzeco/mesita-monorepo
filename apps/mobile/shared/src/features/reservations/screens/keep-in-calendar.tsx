@@ -110,7 +110,7 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
                   icon="calendar"
                   mark={<CalendarMark of={row.kind} />}
                   bare
-                  label={row.label}
+                  label={row.app}
                   onPress={!url || pending === row.kind ? undefined : () => (off ? turnOn(row.kind) : void subscribe(row.kind, row.app, url))}
                 />
               );

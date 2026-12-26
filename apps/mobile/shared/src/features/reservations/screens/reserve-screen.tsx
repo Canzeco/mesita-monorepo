@@ -10,7 +10,7 @@ import { TaskFoot, type FootButton } from "@/components/task-foot";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { useMyProfile } from "@/features/auth";
-import { getPlaceDetail, mergeMoney, usePlaceMoney } from "@/features/place";
+import { mergeMoney, placeDetailQuery, usePlaceMoney } from "@/features/place";
 import { placeInstantIso } from "@/generated/shared/lib/place-time";
 import { slotClock } from "@/lib/clock";
 import { EdgeError } from "@/lib/edge";
@@ -38,7 +38,7 @@ import { WhenPicker } from "../components/when-picker";
 import { WindowPicker } from "../components/window-picker";
 import { MAX_PARTY } from "../party";
 import { startPlan } from "../plan";
-import { PLAN_KEY, useGuestPlan, usePlaceTables } from "../queries";
+import { PLAN_KEY, reservationKeys, useGuestPlan, usePlaceTables } from "../queries";
 import { blocked, capApplies, left, MESITA_ONE_ON, offerPro, returnOutcome } from "../reserve-plan";
 import { buildDateOptions, parseHoursTable, resolveSlot } from "../slots";
 import { isLive } from "../status";
@@ -114,8 +114,7 @@ export function ReserveScreen({
   const [windowMinutes, setWindowMinutes] = useState<ReserveWindow>(30);
   const [now] = useState(() => Date.now());
   const place = useQuery({
-    queryKey: ["place-detail", draft.placeId],
-    queryFn: ({ signal }) => getPlaceDetail(draft.placeId, signal),
+    ...placeDetailQuery(draft.placeId),
     enabled: draft.placeId.length > 0,
   });
   // The same money read as the place screen's Offers tile (MESITA-6379).
@@ -247,14 +246,14 @@ export function ReserveScreen({
       });
       setBusy(false);
       void queryClient.invalidateQueries({ queryKey: PLAN_KEY });
-      await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      await queryClient.invalidateQueries({ queryKey: reservationKeys.all });
     } catch (err) {
       setBusy(false);
       // The server's own last word (MESITA-3640/4393): the guest's tables and
       // plan can both move between a stale read and the submit.
       if (err instanceof EdgeError && err.code === ALREADY_RESERVED_CODE) {
         setError(ALREADY_RESERVED_MESSAGE);
-        await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+        await queryClient.invalidateQueries({ queryKey: reservationKeys.all });
         return;
       }
       if (err instanceof EdgeError && err.code === RESERVATION_LIMIT_CODE) {

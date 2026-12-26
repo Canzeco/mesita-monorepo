@@ -7,6 +7,7 @@ import { useLiveConnected } from "@/lib/realtime";
 import { getPlan, getReservation, listReservations, type Reservation, type ReservationScope } from "./api";
 import { awaitingPlace } from "./notes";
 import { isOver, reservationStatus } from "./status";
+import { whenLine } from "./when";
 
 // THE READS. Every key starts with "reservations", so the live
 // listener (live.ts) and a write's invalidate reach all of them at once.
@@ -35,12 +36,14 @@ export function useGuestPlan(session: string | null = null) {
   });
 }
 
+const halfRead = (scope: ReservationScope) => ({
+  queryKey: reservationKeys.half(scope),
+  queryFn: ({ signal }: { signal: AbortSignal }) => listReservations({ scope, limit: RESERVATIONS_PAGE }, signal),
+});
+
 /** One half of Tickets' reservations: RESERVATIONS_PAGE rows of the scope. */
 export function useReservationHalf(scope: "upcoming" | "past") {
-  return useQuery({
-    queryKey: reservationKeys.half(scope),
-    queryFn: ({ signal }) => listReservations({ scope, limit: RESERVATIONS_PAGE }, signal),
-  });
+  return useQuery(halfRead(scope));
 }
 
 /** The guest's upcoming tables at one place (the reserve screen's "your
@@ -50,9 +53,8 @@ export function usePlaceTables(placeId: string) {
   const member = useGate().member;
   const live = useLiveConnected();
   const query = useQuery({
-    queryKey: reservationKeys.half("upcoming"),
+    ...halfRead("upcoming"),
     enabled: member && placeId.length > 0,
-    queryFn: ({ signal }) => listReservations({ scope: "upcoming", limit: RESERVATIONS_PAGE }, signal),
     refetchInterval: (q) =>
       !live && (q.state.data ?? []).some((r) => r.placeId === placeId && awaitingPlace(r, Date.now())) ? BOOKING_POLL_MS : false,
   });
@@ -73,10 +75,9 @@ type LiveTable = { id: string; when: string; timezone: string | null; confirmed:
 export function useLiveTables(): ReadonlyMap<string, LiveTable> {
   const member = useGate().member;
   const query = useQuery({
-    queryKey: reservationKeys.half("upcoming"),
+    ...halfRead("upcoming"),
     enabled: member,
     staleTime: 60_000,
-    queryFn: ({ signal }) => listReservations({ scope: "upcoming", limit: RESERVATIONS_PAGE }, signal),
   });
   // Each status is read at the moment the list landed; the next read moves it.
   const { data, dataUpdatedAt } = query;
@@ -92,6 +93,16 @@ export function useLiveTables(): ReadonlyMap<string, LiveTable> {
     }
     return byPlace;
   }, [data, dataUpdatedAt]);
+}
+
+/** The guest's live tables as a card's lines: a card's Reserve says its status (MESITA-4453). */
+export function useLiveTableLines() {
+  const live = useLiveTables();
+  const tables = useMemo(
+    () => new Map([...live].map(([placeId, t]) => [placeId, { label: t.label, when: whenLine(t.when, t.timezone) }])),
+    [live],
+  );
+  return { live, tables };
 }
 
 /** WHERE A RESERVE BUTTON GOES (Pato, MESITA-7157): with a live table at the

@@ -13,7 +13,7 @@ import { errorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
 import { buttonHeight, colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
-import { birthYears, checkSignUp, googleNameOf, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
+import { birthYears, checkSignUp, draftOf, googleNameOf, SEXES, type Draft, type Sex } from "../model";
 import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
@@ -66,7 +66,7 @@ export function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   // Typing wins over a profile that arrives late; a failed save keeps it all.
-  const [typed, setTyped] = useState<Partial<SignUpDraft>>({});
+  const [typed, setTyped] = useState<Partial<Draft>>({});
   const [instagram, setInstagram] = useState("");
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
@@ -76,14 +76,14 @@ export function OnboardingScreen() {
   const busy = create.isPending || finish.isPending;
 
   // A Google account's name prefills the first page.
-  const stored = signUpDraftOf(profile, googleNameOf(useAuthMetadata()));
-  const draft: SignUpDraft = { ...stored, ...typed };
+  const stored = draftOf(profile, googleNameOf(useAuthMetadata()));
+  const draft: Draft = { ...stored, ...typed };
   const lastNameField = useRef<ComponentRef<typeof TextInput>>(null);
   // Only a name is missing: the first page is the whole of it (MESITA-7256).
   const was = checkSignUp(stored).errors;
   const nameOnly = profile !== undefined && !was?.sex && !was?.birthYear;
   const count = nameOnly ? 1 : COUNT;
-  const set = (key: keyof SignUpDraft) => (value: string) => {
+  const set = (key: keyof Draft) => (value: string) => {
     setTyped((t) => ({ ...t, [key]: value }));
     setError(null);
   };

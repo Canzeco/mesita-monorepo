@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Animated, Easing, Modal, StyleSheet, useWindowDimensions, View } from "react-native";
+import { type ReactNode } from "react";
+import { Animated, Modal, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
+import { useSlide } from "@/components/use-slide";
 import { colors, space } from "@/theme";
 
 /** The stack's own push takes about this long. */
@@ -32,15 +33,7 @@ export function Sheet({ open, onClose, children, flush = false }: Props) {
   // A field in the sheet: its list, its error and its buttons stay above the
   // keyboard (MESITA-7143), so what is inside needs no keyboard code.
   const keyboard = useKeyboardHeight();
-  const [slide] = useState(() => new Animated.Value(0));
-  // Mounted while open or sliding out.
-  const [shown, setShown] = useState(open);
-  if (open && !shown) setShown(true);
-  useEffect(() => {
-    Animated.timing(slide, { toValue: open ? 1 : 0, duration: SLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
-      if (finished && !open) setShown(false);
-    });
-  }, [open, slide]);
+  const { slide, shown } = useSlide(open, SLIDE_MS);
   return (
     <Modal visible={shown} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <Animated.View

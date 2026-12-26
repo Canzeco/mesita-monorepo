@@ -26,6 +26,11 @@ export function day(at: Date | string | null | undefined, o: { timeZone?: string
   return d ? plain(d.toLocaleDateString(guestTag(), { month: "short", day: "numeric", ...(o.weekday ? { weekday: "short" } : {}), ...(o.timeZone ? { timeZone: o.timeZone } : {}) })) : "";
 }
 
+/** "Dec 2, 2026": a day with its year. No validity check: the caller answers a bad date. */
+export function dayYear(d: Date, month: "short" | "long" = "short"): string {
+  return d.toLocaleDateString(guestTag(), { day: "numeric", month, year: "numeric" });
+}
+
 /** When something happened: "3:40 PM" today, "Dec 2, 3:40 PM" on any other
  *  day. Null when the server did not say. */
 export function moment(at: string | null | undefined, now: number = Date.now(), timeZone?: string): string | null {

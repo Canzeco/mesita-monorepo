@@ -1,12 +1,13 @@
 import { z } from "zod";
 
 import { type ActivityCursor, FIRST_ACTIVITY_PAGE, nextCursor, pagingBody } from "@/lib/activity-paging";
-import { EdgeError, callEdge } from "@/lib/edge";
+import { EdgeError, callEdge, anyAnswer } from "@/lib/edge";
 import { placeMoneyFrom, placeRowToDetail, type ResolvedTag } from "@/generated/shared/place-to-detail";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 
 import { rememberCreatedPlace } from "./created";
 import i18n from "@/lib/i18n/config";
+import { UUID } from "@/lib/uuid";
 
 /** The web's place profile, from the same row, and its slug for a shared
  *  link. Null when the server says it is gone. */
@@ -102,8 +103,6 @@ export async function waitPlaceBuilt(googlePlaceId: string, alive: () => boolean
   }
 }
 
-const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** THE PLACE WAS OPENED (MESITA-5525): one view
  *  for Business Views, the Stats box and Social. Mesita places only: a
  *  Google-only card ("g:…") is not a row yet. The server counts a reopen
@@ -112,7 +111,7 @@ export async function recordView(
   placeId: string,
   at: { lat: number; lng: number } | null = null,
 ): Promise<void> {
-  if (!MESITA_PLACE_ID.test(placeId)) return;
+  if (!UUID.test(placeId)) return;
   const body = {
     kind: "viewed",
     place_id: placeId,
@@ -121,7 +120,7 @@ export async function recordView(
   };
   // The answer's `enriching` (a Rebuild running) is not read: guests never
   // see a build (MESITA-6926).
-  await callEdge("consumer-activity-track", body, z.object({}).passthrough(), { mutation: true });
+  await callEdge("consumer-activity-track", body, anyAnswer, { mutation: true });
 }
 
 /** The place's offer and the guest's credit there, read fresh
@@ -137,7 +136,7 @@ export async function getPlaceMoney(placeId: string, signal?: AbortSignal): Prom
 
 /** A Mesita place's id (a Google-only card's is "g:…"). */
 export function isMesitaPlaceId(id: string): boolean {
-  return MESITA_PLACE_ID.test(id);
+  return UUID.test(id);
 }
 
 export type PlaceActivity = {

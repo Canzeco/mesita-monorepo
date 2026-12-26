@@ -11,7 +11,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
-import { listPayPlacesPage } from "../api";
+import { payPlacesPageQuery } from "../api";
 import { checkoutOn, prepayBonuses, prepayTileName, VOUCHERS, type PayDoor, type PayPlace } from "../places";
 import { takesBidNow } from "../bids";
 import { useBids } from "../use-bids";
@@ -70,12 +70,7 @@ export function PlacesScreen({
   // bill first). The door's lane sets the Batch
   // size; the next page is read at the foot. A new
   // place or search starts over.
-  const pages = useInfiniteQuery({
-    queryKey: ["pay-places-page", door, at?.lat ?? null, at?.lng ?? null, q],
-    queryFn: ({ pageParam, signal }) => listPayPlacesPage({ at, door, offset: pageParam, q }, signal),
-    initialPageParam: 0,
-    getNextPageParam: (last) => last.nextOffset ?? undefined,
-  });
+  const pages = useInfiniteQuery(payPlacesPageQuery({ door, at, q }));
   // Both doors list every place (Pato, MESITA-7257); a card says what is off.
   const shown: PayPlace[] = pages.data?.pages.flatMap((p) => p.places) ?? [];
   // EVERY PLACE, NOT ONLY MESITA'S (MESITA-6293,

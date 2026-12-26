@@ -1,14 +1,12 @@
 import { z } from "zod";
 
-import { callEdge, EdgeError } from "@/lib/edge";
+import { callEdge, refusalCode, anyAnswer } from "@/lib/edge";
 
 // THE BANK ACCOUNT MESITA PAYS A GUEST IN (MESITA-7132): one per guest, for
 // their commissions (Me › Referrals) and their Refunds (MESITA-7131). Stripe's
 // form holds it; the phone only opens the form and reads whether Stripe can
 // pay it. Both calls answer 404 `not_available` while bank payouts are closed
 // (`global_payouts`). The card is components/bank-account-card.tsx.
-
-const refusalCode = (err: unknown): string | null => (err instanceof EdgeError ? err.code : null);
 
 export type BankAccount = {
   /** Bank payouts are open: the guest can add a bank account. */
@@ -79,7 +77,7 @@ export function startBankForm(returnUrl: string, email?: string): Promise<BankFo
  *  again, so the next standing read is true. A failure is silent: the pull
  *  reads it again. */
 export function bankFormReturned(): Promise<void> {
-  return callEdge("consumer-payout-account-get", { returned: true }, z.object({}).passthrough()).then(
+  return callEdge("consumer-payout-account-get", { returned: true }, anyAnswer).then(
     () => undefined,
     () => undefined,
   );

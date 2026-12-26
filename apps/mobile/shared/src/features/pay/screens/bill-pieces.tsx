@@ -7,6 +7,7 @@ import { Spinner } from "@/components/spinner";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { dayYear } from "@/lib/clock";
 import { guestTag } from "@/lib/i18n/date-tag";
 import { useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
@@ -227,7 +228,7 @@ function receiptOf(bill: GuestBill, card: string | null, t: ReturnType<typeof us
   const at = new Date(bill.paidAt ?? "");
   const when = Number.isNaN(at.getTime())
     ? null
-    : `${at.toLocaleDateString(guestTag(), { day: "numeric", month: "short", year: "numeric" })} · ${at.toLocaleTimeString(guestTag(), { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+    : `${dayYear(at)} · ${at.toLocaleTimeString(guestTag(), { hour: "2-digit", minute: "2-digit", hour12: false })}`;
   return {
     total: money((bill.billCents ?? 0) + bill.tipCents),
     when,

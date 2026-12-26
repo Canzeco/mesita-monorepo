@@ -8,7 +8,7 @@ import { moment } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
 import { catalogStatus, statusFrom } from "@/lib/ticket-status";
 
-import { creditEntryStatus } from "./hub";
+import { BOUGHT, creditEntryStatus, GIFT_KINDS } from "./hub";
 import { landsWhen } from "./wallet-lines";
 
 // ONE PURCHASE, ONE TICKET (MESITA-6794): what was paid, its bonus and its
@@ -16,9 +16,6 @@ import { landsWhen } from "./wallet-lines";
 // them the guest tapped. A purchase with no credit yet (Processing, Failed)
 // is the same ticket, named by its purchase id. Every amount and time is the
 // wallet read's; what the read does not say is not on the ticket.
-
-const BOUGHT = new Set(["prepay", "voucher"]);
-const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
 
 // The names that stay English (product and status words, Genesis L2) and the
 // ones that explain, read from the catalog in the guest's language

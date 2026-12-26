@@ -1,5 +1,7 @@
 import type { Href } from "expo-router";
 
+import { UUID } from "@/lib/uuid";
+
 // THE OLD PAY ADDRESSES (MESITA-6292; the old links to
 // /pay and /wallet, MESITA-5443): a link that still carries one of these
 // query words opens the screen it meant, over Pay.
@@ -10,7 +12,6 @@ import type { Href } from "expo-router";
 //   ?tab=prepay|pay  that tile's list          → /pay/places?door=<tab>
 //   ?tab=<id>        a bill                    → /pay/code?billId=<id>
 
-const ROW_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GIFT_TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 
 type LegacyPayParams = { gift?: string; place?: string; payment?: string; tab?: string };
@@ -19,9 +20,9 @@ type LegacyPayParams = { gift?: string; place?: string; payment?: string; tab?: 
  *  malformed id: only a row id or a token matches). */
 export function legacyPayTarget(p: LegacyPayParams): Href | null {
   if (p.gift && GIFT_TOKEN.test(p.gift)) return { pathname: "/pay/gift/[token]", params: { token: p.gift } };
-  if (p.place && ROW_ID.test(p.place)) return { pathname: "/wallet/place/[id]", params: { id: p.place } };
-  if (p.payment && ROW_ID.test(p.payment)) return { pathname: "/tickets/receipt", params: { id: p.payment } };
+  if (p.place && UUID.test(p.place)) return { pathname: "/wallet/place/[id]", params: { id: p.place } };
+  if (p.payment && UUID.test(p.payment)) return { pathname: "/tickets/receipt", params: { id: p.payment } };
   if (p.tab === "prepay" || p.tab === "pay") return { pathname: "/pay/places", params: { door: p.tab } };
-  if (p.tab && ROW_ID.test(p.tab)) return { pathname: "/pay/code", params: { billId: p.tab } };
+  if (p.tab && UUID.test(p.tab)) return { pathname: "/pay/code", params: { billId: p.tab } };
   return null;
 }

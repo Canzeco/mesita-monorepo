@@ -2,9 +2,9 @@ import { catalogMap } from "@/lib/i18n/catalog-map";
 import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { callEdge, EdgeError } from "@/lib/edge";
+import { callEdge, EdgeError, anyAnswer } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
+import { dayYear } from "@/lib/clock";
 
 // THE WALLET (MESITA-5428): the reads and writes for the three native
 // pages it serves — a place's Loyalty Card (/wallet/place/<id>), Send Gift
@@ -286,7 +286,7 @@ export function canRemoveCard(card: LoyaltyCard): boolean {
 }
 
 export function removeLoyaltyCard(placeId: string): Promise<void> {
-  return callEdge("consumer-loyalty-card-remove", { place_id: placeId }, z.object({}).passthrough(), {
+  return callEdge("consumer-loyalty-card-remove", { place_id: placeId }, anyAnswer, {
     mutation: true,
   }).then(() => undefined);
 }
@@ -439,7 +439,7 @@ export function landsIn(iso: string, now: number): string {
 
 export function entryDate(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(guestTag(), { month: "short", day: "numeric", year: "numeric" });
+  return Number.isNaN(d.getTime()) ? "" : dayYear(d);
 }
 
 // ── A place's visits (MESITA-6292) ───────

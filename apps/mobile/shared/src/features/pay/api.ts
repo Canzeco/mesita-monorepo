@@ -1,7 +1,7 @@
 import { z } from "zod";
 import i18n from "@/lib/i18n/config";
 import { cardExpired } from "@/lib/card";
-import { callEdge } from "@/lib/edge";
+import { callEdge, anyAnswer } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
 import { shownBalances, type WalletEntry, type WalletRead } from "@/features/wallet";
 import type { MethodCard } from "./method";
@@ -113,6 +113,15 @@ export function listPayPlacesPage(
     nextOffset: typeof r.next_offset === "number" && r.next_offset > args.offset ? r.next_offset : null,
   }));
 }
+
+/** A door's list, page by page: the one key and read Buy Credits and Gift
+ *  Credits share. */
+export const payPlacesPageQuery = (o: { door: PayDoor; at: { lat: number; lng: number } | null; q: string }) => ({
+  queryKey: ["pay-places-page", o.door, o.at?.lat ?? null, o.at?.lng ?? null, o.q] as const,
+  queryFn: ({ pageParam, signal }: { pageParam: number; signal: AbortSignal }) => listPayPlacesPage({ at: o.at, door: o.door, offset: pageParam, q: o.q }, signal),
+  initialPageParam: 0,
+  getNextPageParam: (last: { nextOffset: number | null }) => last.nextOffset ?? undefined,
+});
 
 /** Pay's credit rows from the wallet read. `canGift` (MESITA-4520/5112) is
  *  the row's Send Gift door: live only while the wallet can send and that
@@ -282,7 +291,7 @@ export function readPayCode(
  *  and forget. `atTable` (MESITA-7096): the guest is paying their waiter, so
  *  they are excused for the rest of the ticket. */
 export function awayPayBill(billId: string, atTable = false): void {
-  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId, ...(atTable ? { at_table: true } : {}) }, z.object({}).passthrough(), {}).catch(() => undefined);
+  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId, ...(atTable ? { at_table: true } : {}) }, anyAnswer, {}).catch(() => undefined);
 }
 
 export function answerBill(

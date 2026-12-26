@@ -1,4 +1,5 @@
 import { thisApp } from "@/lib/other-app";
+import { UUID } from "@/lib/uuid";
 
 import { isAppPath } from "./routes";
 
@@ -94,9 +95,6 @@ function referralCodeOf(raw: string): string | null {
   return /^[A-Za-z0-9]{3,15}$/.test(typed) ? typed.toUpperCase() : null;
 }
 
-/** A Mesita row id: the only thing a bare /pay/<x> or /wallet/<x> takes for
- *  a place. */
-const ROW_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Old web addresses that land on one fixed screen (MESITA-6292), each
  *  where the web's old redirect led. */
@@ -161,9 +159,10 @@ const LEGACY_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/(rewards\/ticket|ticket|visit|gift)\/[^/]+$/, () => "/pay"],
   [/^\/inbox(\/.*)?$/, () => "/me/notifications"],
   [/^\/subscribe\/[^/]+$/, () => "/me"],
-  [/^\/me\/tickets\/visit\/([^/]+)$/, (m) => `/tickets/visit?id=${segment(m[1])}`],
-  [/^\/me\/tickets\/gift\/([^/]+)$/, (m) => `/tickets/gift?id=${segment(m[1])}`],
-  [/^\/me\/tickets\/credit\/([^/]+)\/([^/]+)$/, (m) => `/tickets/credit?placeId=${segment(m[1])}&entry=${segment(m[2])}`],
+  // One ticket by its id (MESITA-5438): a visit, a credit movement, a gift, each its native ticket.
+  [/^\/me\/tickets\/visits?\/([^/]+)$/, (m) => `/tickets/visit?id=${segment(m[1])}`],
+  [/^\/me\/tickets\/gifts?\/([^/]+)$/, (m) => `/tickets/gift?id=${segment(m[1])}`],
+  [/^\/me\/tickets\/credits?\/([^/]+)\/([^/]+)$/, (m) => `/tickets/credit?placeId=${segment(m[1])}&entry=${segment(m[2])}`],
   [/^\/me\/tickets\/stories\/[^/]+$/, () => "/tickets"],
   [/^\/saved\/reservation\/([^/]+)$/, (m) => `/reservations/${segment(m[1])}`],
   [/^\/saved\/place\/([^/]+)$/, (m) => `/place/${segment(m[1])}`],
@@ -277,24 +276,24 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   }
   // A paid bill's proof (MESITA-5400): the screen reads its id as a query
   // param, not a path segment.
-  const payReceipt = bare.match(/^\/pay\/receipt\/([^/]+)$/);
+  const payReceipt = bare.match(/^\/(?:pay|wallet)\/receipt\/([^/]+)$/);
   if (payReceipt) return { kind: "path", path: `/tickets/receipt?id=${segment(payReceipt[1])}${url.search ? `&${url.search.slice(1)}` : ""}` };
   // Two old doors still printed on physical table QR codes (MESITA-5400):
   // a place's door opens the QR code screen for it; a bill's door follows
   // that bill directly, the same screen picking it up mid-ticket.
   const payPlace = bare.match(/^\/pay\/place\/([^/]+)$/);
   if (payPlace) return { kind: "path", path: `/pay/code?placeId=${segment(payPlace[1])}` };
-  const payBill = bare.match(/^\/pay\/bill\/([^/]+)$/);
+  const payBill = bare.match(/^\/(?:pay|wallet)\/bill\/([^/]+)$/);
   if (payBill) return { kind: "path", path: `/pay/code?billId=${segment(payBill[1])}` };
   // The old query shapes of /pay and /wallet
   // (MESITA-6292): a payment, a bill, a place's QR, a gift link, a card.
   if (bare === "/pay" || bare === "/wallet") {
     const q = (key: string) => url.searchParams.get(key) ?? "";
-    if (bare === "/pay" && ROW_ID.test(q("payment"))) return { kind: "path", path: `/tickets/receipt?id=${segment(q("payment"))}` };
-    if (bare === "/pay" && ROW_ID.test(q("tab"))) return { kind: "path", path: `/pay/code?billId=${segment(q("tab"))}` };
-    if (bare === "/pay" && ROW_ID.test(q("place"))) return { kind: "path", path: `/pay/code?placeId=${segment(q("place"))}` };
+    if (bare === "/pay" && UUID.test(q("payment"))) return { kind: "path", path: `/tickets/receipt?id=${segment(q("payment"))}` };
+    if (bare === "/pay" && UUID.test(q("tab"))) return { kind: "path", path: `/pay/code?billId=${segment(q("tab"))}` };
+    if (bare === "/pay" && UUID.test(q("place"))) return { kind: "path", path: `/pay/code?placeId=${segment(q("place"))}` };
     if (bare === "/wallet" && /^[A-Za-z0-9_-]{1,64}$/.test(q("gift"))) return { kind: "path", path: `/pay/gift/${q("gift")}` };
-    if (bare === "/wallet" && ROW_ID.test(q("place"))) return { kind: "path", path: `/wallet/place/${segment(q("place"))}` };
+    if (bare === "/wallet" && UUID.test(q("place"))) return { kind: "path", path: `/wallet/place/${segment(q("place"))}` };
   }
   // The web's new addresses (MESITA-5438): Pay at /wallet, reservations at
   // /reservations/<chip>, Integrations and ticket chips under Me. Each opens
@@ -303,25 +302,13 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   if (bare === "/wallet") return { kind: "path", path: `/pay${url.search}` };
   // A place's bare id beside /pay or /wallet (MESITA-4013): its QR, its card.
   const payRow = bare.match(/^\/pay\/([^/]+)$/);
-  if (payRow && ROW_ID.test(payRow[1])) return { kind: "path", path: `/pay/code?placeId=${segment(payRow[1])}` };
+  if (payRow && UUID.test(payRow[1])) return { kind: "path", path: `/pay/code?placeId=${segment(payRow[1])}` };
   const walletRow = bare.match(/^\/wallet\/([^/]+)$/);
-  if (walletRow && ROW_ID.test(walletRow[1])) return { kind: "path", path: `/wallet/place/${segment(walletRow[1])}` };
+  if (walletRow && UUID.test(walletRow[1])) return { kind: "path", path: `/wallet/place/${segment(walletRow[1])}` };
   if (bare === "/wallet/pay") {
     const from = url.searchParams.get("from");
     return { kind: "path", path: from ? `/pay/code?placeId=${encodeURIComponent(from)}` : "/pay/code" };
   }
-  const walletBill = bare.match(/^\/wallet\/bill\/([^/]+)$/);
-  if (walletBill) return { kind: "path", path: `/pay/code?billId=${segment(walletBill[1])}` };
-  const walletReceipt = bare.match(/^\/wallet\/receipt\/([^/]+)$/);
-  if (walletReceipt) return { kind: "path", path: `/tickets/receipt?id=${segment(walletReceipt[1])}${url.search ? `&${url.search.slice(1)}` : ""}` };
-  // One ticket by its id (the web's /me/tickets/<kind>/<id>, MESITA-5438):
-  // a visit, a credit movement, a gift, each its native ticket.
-  const ticketVisit = bare.match(/^\/me\/tickets\/visits\/([^/]+)$/);
-  if (ticketVisit) return { kind: "path", path: `/tickets/visit?id=${segment(ticketVisit[1])}` };
-  const ticketCredit = bare.match(/^\/me\/tickets\/credits\/([^/]+)\/([^/]+)$/);
-  if (ticketCredit) return { kind: "path", path: `/tickets/credit?placeId=${segment(ticketCredit[1])}&entry=${segment(ticketCredit[2])}` };
-  const ticketGift = bare.match(/^\/me\/tickets\/gifts\/([^/]+)$/);
-  if (ticketGift) return { kind: "path", path: `/tickets/gift?id=${segment(ticketGift[1])}` };
   // The old reservation chips (LEGACY): "past" is never a reservation's id.
   if (LEGACY[bare]) return { kind: "path", path: LEGACY[bare] };
   if (bare === "/me/settings/integrations") return { kind: "path", path: "/me/integrations" };

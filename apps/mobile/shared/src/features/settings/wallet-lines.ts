@@ -4,7 +4,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
 import { statusFrom } from "@/lib/ticket-status";
 import { entryKeyOf, type WalletRead } from "@/features/wallet";
-import { giftStatus, money, voucherStatus } from "./hub";
+import { BOUGHT, giftStatus, money, voucherStatus } from "./hub";
 
 /** One voucher or gift as a ticket row: its place and photo, one quiet line,
  *  the signed amount, its status and when it happened (MESITA-6779). */
@@ -19,8 +19,6 @@ export type WalletLine = {
   state: TicketStatus;
   at: string;
 };
-
-const BOUGHT = new Set(["prepay", "voucher"]);
 
 type LineEntry = { id?: string | null; kind: string; amount_cents: number; at: string; pending: boolean; available_at?: string | null; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null; voucher?: string | null };
 

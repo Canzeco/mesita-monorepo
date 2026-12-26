@@ -8,6 +8,7 @@ import {
   SEEN_SHOWN,
   type SeenCounts,
 } from "@/generated/shared/lib/home-seen";
+import { km } from "@/lib/geo";
 import { plain } from "@/lib/storage";
 
 import type { Point } from "./model";
@@ -37,14 +38,6 @@ let writes: Promise<void> = Promise.resolve();
 
 function drawSeed(): number {
   return Crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
-}
-
-function km(a: Point, b: Point): number {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLng = (b.lng - a.lng) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 async function readCounts(): Promise<SeenCounts> {

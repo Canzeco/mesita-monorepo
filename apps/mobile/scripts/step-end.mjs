@@ -3,6 +3,8 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 
+import { EAS } from "../lint/device.mjs";
+
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const sha = git("rev-parse", "HEAD");
 if (git("status", "--porcelain")) {
@@ -13,7 +15,7 @@ if (git("status", "--porcelain")) {
 const inputs = process.argv.includes("--testflight") ? ["-F", "testflight=true"] : [];
 const run = spawnSync(
   "pnpm",
-  ["dlx", "eas-cli@27.11.0", "workflow:run", ".eas/workflows/step-end.yml", "--wait", "--non-interactive", "--json", ...inputs],
+  [...EAS, "workflow:run", ".eas/workflows/step-end.yml", "--wait", "--non-interactive", "--json", ...inputs],
   // Mesita's EAS project: its eas.json and workflows are in consumer/.
   { cwd: new URL("../consumer/", import.meta.url).pathname, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
 );

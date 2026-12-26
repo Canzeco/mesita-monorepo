@@ -10,7 +10,7 @@ import {
 } from "@/generated/shared/lib/ticket-catalog";
 import { consumerSchema, type Profile } from "@/features/auth";
 import { type WalletBalance, type WalletEntry, type WalletRead } from "@/features/wallet";
-import { callEdge } from "@/lib/edge";
+import { callEdge, anyAnswer } from "@/lib/edge";
 import type { AppLanguage } from "@/lib/i18n/language";
 
 /** Settings › Language (MESITA-5827): a catalog code, or null for Device
@@ -80,7 +80,8 @@ export function voucherStatus(
  *  no gift for it. */
 const LINE_AS_GIFT: Record<string, string> = { gift_in: "claimed", gift_back: "taken_back", gift_out: "open" };
 
-const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
+export const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
+export const BOUGHT = new Set(["prepay", "voucher"]);
 
 /** A credit line's one status on its page, the row's, from the catalog:
  *  a gift line wears its gift's status
@@ -308,5 +309,5 @@ export function instagramDmStatus(signal?: AbortSignal): Promise<InstagramDmStat
 }
 
 export function disconnectInstagram(): Promise<void> {
-  return callEdge("consumer-instagram-claim", { action: "disconnect" }, z.object({}).passthrough(), { mutation: true }).then(() => undefined);
+  return callEdge("consumer-instagram-claim", { action: "disconnect" }, anyAnswer, { mutation: true }).then(() => undefined);
 }

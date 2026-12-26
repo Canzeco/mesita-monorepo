@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
-import type { StatusTone, TicketStatus } from "@/components/status-box";
+import { STATUS_FILL, type StatusTone, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
@@ -32,13 +32,8 @@ type TicketCardProps = {
   onGrey?: boolean;
 };
 
-const BAND = {
-  green: { ground: colors.statusGreen, ink: "statusGreenInk", fill: colors.statusGreenInk, icon: "check" },
-  amber: { ground: colors.statusAmber, ink: "statusAmberInk", fill: colors.statusAmberInk, icon: "clock" },
-  blue: { ground: colors.statusBlue, ink: "statusBlueInk", fill: colors.statusBlueInk, icon: "clock" },
-  grey: { ground: colors.statusGrey, ink: "statusGreyInk", fill: colors.statusGreyInk, icon: "minus" },
-  red: { ground: colors.statusRed, ink: "statusRedInk", fill: colors.statusRedInk, icon: "x" },
-} as const satisfies Record<StatusTone, { ground: string; ink: string; fill: string; icon: IconName }>;
+/** The mark each colour wears. */
+const TONE_ICON = { green: "check", amber: "clock", blue: "clock", grey: "minus", red: "x" } as const satisfies Record<StatusTone, IconName>;
 
 /** The two statuses whose mark is not their colour's. */
 const MARK: Record<string, IconName> = { calling: "phone", disputed: "exclamation" };
@@ -52,14 +47,15 @@ const MARK: Record<string, IconName> = { calling: "phone", disputed: "exclamatio
  *      facts={[{ label: "You paid", value: "MX$0" }]} />
  */
 export function TicketCard({ status, big, lines, facts, onGrey = false }: TicketCardProps) {
-  const band = BAND[status?.tone ?? "grey"];
+  const tone = status?.tone ?? "grey";
+  const band = STATUS_FILL[tone];
   const said = lines.flatMap((line) => line.split("\n"));
   return (
     <View style={[styles.card, onGrey && styles.white]}>
-      <View style={[styles.band, { backgroundColor: band.ground }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={[status?.label, big, ...said].filter(Boolean).join(". ")}>
+      <View style={[styles.band, { backgroundColor: band.bg }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={[status?.label, big, ...said].filter(Boolean).join(". ")}>
         {status ? <View style={styles.status}>
-          <View style={[styles.mark, { backgroundColor: band.fill }]}>
-            <Icon name={MARK[status.key ?? ""] ?? band.icon} size={14} strokeWidth={3} color={colors.onInk} />
+          <View style={[styles.mark, { backgroundColor: colors[band.ink] }]}>
+            <Icon name={MARK[status.key ?? ""] ?? TONE_ICON[tone]} size={14} strokeWidth={3} color={colors.onInk} />
           </View>
           <Text role="payLine" tone={band.ink}>{status.label}</Text>
         </View> : null}

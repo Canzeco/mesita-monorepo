@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cardExpired } from "@/lib/card";
-import { callEdge } from "@/lib/edge";
+import { callEdge, anyAnswer } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
 
 type SavedCard = { id: string; brand: string; last4: string; exp: string; expired: boolean };
@@ -17,6 +17,13 @@ function payMethodOf(value: unknown): PayMethod | null {
  *  the too_many refusal line reads it as {{max}} (MESITA-5999). */
 export const MAX_SAVED_CARDS = 3;
 
+/** A saved card's title: its brand with a capital first letter, or `noBrand`
+ *  (the screen's word for a card), then its last four digits. */
+export function cardTitle(card: Pick<SavedCard, "brand" | "last4">, noBrand: string): string {
+  const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : noBrand;
+  return `${brand} ···· ${card.last4}`;
+}
+
 export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; testMode: boolean; payMethod: PayMethod | null }> {
   return readSavedCards(signal).then((answer) => ({
     testMode: answer.test_mode,
@@ -32,14 +39,14 @@ export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; t
 }
 
 export function removeCard(id: string): Promise<void> {
-  return callEdge("consumer-card-remove", { payment_method_id: id }, z.object({}).passthrough(), { mutation: true }).then(
+  return callEdge("consumer-card-remove", { payment_method_id: id }, anyAnswer, { mutation: true }).then(
     () => undefined,
   );
 }
 
 /** Save the default way to pay (consumer-pay-method-set, MESITA-4502). */
 export function setPayMethod(payMethod: PayMethod): Promise<void> {
-  return callEdge("consumer-pay-method-set", { pay_method: payMethod }, z.object({}).passthrough(), { mutation: true }).then(
+  return callEdge("consumer-pay-method-set", { pay_method: payMethod }, anyAnswer, { mutation: true }).then(
     () => undefined,
   );
 }

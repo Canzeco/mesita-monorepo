@@ -21,13 +21,8 @@ export async function saveDetails(
   details: Details,
   wait?: (ms: number) => Promise<unknown>,
 ): Promise<void> {
-  try {
-    setMyProfile(await saveMyDetails(details));
-  } catch (err) {
-    if (!guestId || !isOutcomeUnknown(err)) throw err;
-    const saved = await reconcile(async () => wasSaved(await rereadMyProfile(guestId), details), wait);
-    if (!saved) throw err;
-  }
+  const saved = await storeDetails(guestId, details, wait);
+  if (saved) setMyProfile(saved);
 }
 
 // CREATE ACCOUNT (MESITA-5299): the last of the four onboarding steps, and

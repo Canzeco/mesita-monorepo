@@ -24,7 +24,7 @@ import { CALENDARS_KEY, loadCalendars } from "../calendar";
 import { TurnOnPush } from "../components/agent-calls";
 import { AskedChange } from "../components/asked-change";
 import { OfferedTimes, offerLabel } from "../components/offered-times";
-import { awaitingPlace, canCancelNow, canRescheduleNow, changeWaits, reservationEvents, reservationNote } from "../notes";
+import { awaitingPlace, canCancelNow, canRescheduleNow, changeWaits, referenceLabel, reservationEvents, reservationNote } from "../notes";
 import { reservationKeys, useReservation } from "../queries";
 import { isLive, isOver, reservationStatus } from "../status";
 import { useNow } from "../use-now";
@@ -181,7 +181,7 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
     // Who to ask for at the door (MESITA-7256).
     ...(row.guestName && !isOver(phase) ? [{ label: t("bookings.reserve.under"), value: row.guestName }] : []),
     ...(row.reference && !picked && !change && !["declined", "cancelled", "expired"].includes(phase)
-      ? [{ label: t("bookings.look.code"), value: row.reference.replace(/^(\d{4})(\d{4})$/, "$1 $2"), spoken: t("bookings.detail.copyReference", { code: row.reference }), onPress: () => copy(row.reference!) }]
+      ? [{ label: t("bookings.look.code"), value: referenceLabel(row.reference), spoken: t("bookings.detail.copyReference", { code: row.reference }), onPress: () => copy(row.reference!) }]
       : []),
     ...(row.notes ? [{ label: t("bookings.reserve.note"), value: row.notes }] : []),
   ];

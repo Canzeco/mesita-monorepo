@@ -22,11 +22,10 @@ import { trackEvent } from "@/lib/track";
 import { DS } from "@/generated/design-system";
 import { colors, pressedStyle, radius, soldOutOpacity, space, text, toneFill, voucherRadius } from "@/theme";
 
-import { getPlaceDetail } from "../api";
 import { paidPurchases, paidSinceCheckout } from "../paid-purchases";
 import { payPick, specialPick } from "../pay-pick";
 import { useHeldSpecials, withHeldRows } from "../held-special";
-import { usePlaceSpecial } from "../queries";
+import { placeDetailQuery, usePlaceSpecial } from "../queries";
 import { HowItWorks } from "./offers-how";
 
 /** A row's key: a Standard voucher, or a Special one (MESITA-7727). */
@@ -136,7 +135,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
     [id],
   );
   const back = () => router.back();
-  const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
+  const query = useQuery(placeDetailQuery(id));
   const copy = useErrorCopy(query.error);
   // THE SPECIAL VOUCHERS (MESITA-7727): the fresh money read's rows on sale
   // now. None while the server's gate is off: then this screen is the one it

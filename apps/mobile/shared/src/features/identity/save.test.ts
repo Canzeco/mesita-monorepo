@@ -1,7 +1,7 @@
 import { setMyProfile, setSession, rereadMyProfile, type Profile } from "@/features/auth";
 import { callEdge, EdgeError } from "@/lib/edge";
 
-import { birthYears, checkDraft, checkSignUp, signUpDraftOf, type Details } from "./model";
+import { birthYears, checkDraft, checkSignUp, draftOf, type Details } from "./model";
 import { createAccount, InstagramNotSaved, saveDetails } from "./queries";
 
 jest.mock("@/lib/edge", () => ({ ...jest.requireActual("@/lib/edge"), callEdge: jest.fn() }));
@@ -73,7 +73,7 @@ test("sign-up saves both names and the year of birth alone", () => {
   for (const bad of ["1999-03-14", "99", "1899", "2030", "abcd"]) {
     expect(checkSignUp({ ...draft, birthYear: bad }, now).details).toBeNull();
   }
-  expect(signUpDraftOf({ firstName: "Ana", sex: "female", birthYear: 1999 } as never).birthYear).toBe("1999");
+  expect(draftOf({ firstName: "Ana", sex: "female", birthYear: 1999 } as never).birthYear).toBe("1999");
   expect(birthYears(now)[0]).toBe("2012");
 });
 

@@ -18,7 +18,8 @@ import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
-import { getPlaceDetail, type HeldSpecial, heldSpecials, linesTotal, paidPurchases, useHeldSpecials, usePlaceSpecial } from "@/features/place";
+import { getPlaceDetail, type HeldSpecial, heldSpecials, linesTotal, paidPurchases, placeDetailKey, useHeldSpecials, usePlaceSpecial } from "@/features/place";
+import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { env } from "@/lib/env";
 import { useLocale, useT } from "@/lib/i18n/useT";
@@ -118,7 +119,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   const refusalLine = (code: string | null, err: unknown): string =>
     code === "daily_limit" ? dailyLimitLine(err) : code === "place_cap" && qty > 1 ? t("pay.buy.tryFewer") : (code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed;
   const client = useQueryClient();
-  const detail = useQuery({ queryKey: ["place-detail", placeId], queryFn: ({ signal }) => getPlaceDetail(placeId, signal) });
+  const detail = useQuery({ queryKey: placeDetailKey(placeId), queryFn: ({ signal }) => getPlaceDetail(placeId, signal) });
   const card = useQuery({ queryKey: ["pay-card"], queryFn: ({ signal }) => payCard(signal) });
   const rereadCard = card.refetch;
   // Back from Add a card: read the card again.
@@ -177,8 +178,8 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   const done = useCallback(
     (purchaseId: string, earlier: boolean, charged: ChargedCard | null = null) => {
       paidPurchases.note(placeId, purchaseId);
-      void client.invalidateQueries({ queryKey: ["wallet"] });
-      void client.invalidateQueries({ queryKey: ["place-detail", placeId] });
+      void client.invalidateQueries({ queryKey: WALLET_KEY });
+      void client.invalidateQueries({ queryKey: placeDetailKey(placeId) });
       if (!alive.current) return;
       if (earlier) Alert.alert(EARLIER_WENT_THROUGH.title, earlierWentThroughMessage(charged));
       router.replace({ pathname: "/wallet/place/[id]", params: { id: placeId } });

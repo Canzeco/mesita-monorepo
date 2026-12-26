@@ -60,7 +60,7 @@ function parseHhmm(value: string | undefined): number | null {
   return total >= 0 && total <= 1440 ? total : null;
 }
 
-function toHhmm(minutes: number): string {
+export function toHhmm(minutes: number): string {
   const wrapped = ((minutes % 1440) + 1440) % 1440;
   return `${pad(Math.floor(wrapped / 60))}:${pad(wrapped % 60)}`;
 }

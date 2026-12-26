@@ -8,7 +8,7 @@ import type { SpecialOfferRow } from "@/generated/shared/place-detail";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
 
 import { previewGooglePlace } from "./preview";
-import { getPlaceMoney, isMesitaPlaceId, recordView } from "./api";
+import { getPlaceDetail, getPlaceMoney, isMesitaPlaceId, recordView } from "./api";
 import type { MoneyRead } from "./money-merge";
 import { getPlaceCreatePricing, type PlaceCreatePricing } from "./place-create";
 
@@ -24,6 +24,15 @@ async function knownFix(): Promise<{ lat: number; lng: number } | null> {
     return null;
   }
 }
+
+/** The place read's cache key: every screen that reads a place shares it. */
+export const placeDetailKey = (id: string) => ["place-detail", id] as const;
+
+/** The place read, as useQuery takes it. A screen adds its own `enabled`. */
+export const placeDetailQuery = (id: string) => ({
+  queryKey: placeDetailKey(id),
+  queryFn: ({ signal }: { signal: AbortSignal }) => getPlaceDetail(id, signal),
+});
 
 /** Counts this open of the place, once per mount, and again as a member after sign-in (MESITA-5525). It waits for
  *  the gate to settle so a member's view is never sent as a visitor's. A

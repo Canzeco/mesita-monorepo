@@ -190,7 +190,7 @@ function Location({ place, distance }: { place: PlaceDetail; distance: number | 
   );
 }
 
-function weekdayThere(tz: string): string {
+function weekdayThere(tz: string | undefined): string {
   try {
     return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long" }).format(new Date());
   } catch {
@@ -253,12 +253,7 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
   const t = useT();
   const pt = usePlaceT();
   const days = place.popular_times.filter((day) => day.day && day.range);
-  let today = "";
-  try {
-    today = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: place.timezone || undefined }).format(new Date());
-  } catch {
-    today = new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(new Date());
-  }
+  const today = weekdayThere(place.timezone || undefined);
   const initial = days.find((day) => day.day.trim().slice(0, 3).toLowerCase() === today.slice(0, 3).toLowerCase())?.day ?? days[0]?.day ?? "";
   const [selected, setSelected] = useState(initial);
   if (days.length === 0) return null;

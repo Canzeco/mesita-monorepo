@@ -1,7 +1,7 @@
 import * as Crypto from "expo-crypto";
 import { z } from "zod";
 
-import { callEdge } from "@/lib/edge";
+import { callEdge, anyAnswer } from "@/lib/edge";
 import { plain } from "@/lib/storage";
 
 import { getSession } from "./store";
@@ -92,7 +92,7 @@ export async function captureShareLink(address: string): Promise<void> {
     }
     const visitor = await visitorId();
     if (!visitor) return;
-    await callEdge("consumer-share-open-track", { code, visitor, ...(place ? { place } : {}) }, z.object({}).passthrough());
+    await callEdge("consumer-share-open-track", { code, visitor, ...(place ? { place } : {}) }, anyAnswer);
   } catch {
     // A count that could not be made is not the visitor's problem.
   }

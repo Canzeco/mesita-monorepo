@@ -4,7 +4,7 @@ import { RefreshControl, ScrollView, Share, StyleSheet, View } from "react-nativ
 
 import { Button } from "@/components/button";
 import { Text } from "@/components/text";
-import { guestTag } from "@/lib/i18n/date-tag";
+import { dayYear } from "@/lib/clock";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
@@ -21,7 +21,7 @@ export type TabMode = "on" | "off" | "error";
 export function day(iso: string | null | undefined, month: "short" | "long"): string {
   const at = iso ? new Date(iso) : null;
   if (!at || Number.isNaN(at.getTime())) return iso ?? "";
-  return at.toLocaleDateString(guestTag(), { day: "numeric", month, year: "numeric" });
+  return dayYear(at, month);
 }
 
 /** One tab's own scroll, pulled to read everything again. `bare`: the rows

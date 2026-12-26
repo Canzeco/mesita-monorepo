@@ -11,7 +11,7 @@ import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
 import { useActiveLocation, useOpenAround } from "@/features/discovery";
-import { PLAN_KEY } from "@/features/reservations";
+import { PLAN_KEY, reservationKeys } from "@/features/reservations";
 import { errorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { MEMO_OPEN } from "@/lib/memo-open";
@@ -118,7 +118,7 @@ function AskOpen({ onPlace, onReserve, onReservation }: AskNav) {
     try {
       const reservationId = await sendProposal(l.proposal, l.id);
       patch(l.id, { kind: "sent", reservationId });
-      void queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      void queryClient.invalidateQueries({ queryKey: reservationKeys.all });
       void queryClient.invalidateQueries({ queryKey: PLAN_KEY });
     } catch (err) {
       patch(l.id, { kind: "failed", message: errorCopy(err, false).message });

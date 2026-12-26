@@ -1,5 +1,6 @@
 import { moneyLabel } from "@/generated/shared/lib/money";
 import i18n from "@/lib/i18n/config";
+import { UUID } from "@/lib/uuid";
 
 function text(payload: Record<string, unknown> | null, key: string): string | null {
   const value = payload?.[key];
@@ -30,8 +31,6 @@ const OUTCOMES = new Set(["made", "confirmed", "declined", "counter_offer", "cha
 function say(key: string, values: Record<string, string | number>): string {
   return i18n.t(key, values).replace(/<\/?place>/g, "");
 }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type NoticeView =
   | { reservationId: string }

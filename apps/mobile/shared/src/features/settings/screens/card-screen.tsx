@@ -16,7 +16,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { toast } from "@/lib/toast";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { CARD_REFUSAL, listCards, MAX_SAVED_CARDS, type PayMethod, removeCard, setPayMethod } from "../cards";
+import { CARD_REFUSAL, cardTitle, listCards, MAX_SAVED_CARDS, type PayMethod, removeCard, setPayMethod } from "../cards";
 import { useT } from "@/lib/i18n/useT";
 
 // PAYMENT METHODS (MESITA-5399; redesigned white, MESITA-7139): two boxes of
@@ -138,8 +138,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
       {testMode ? <Text role="small" tone="muted">{t("me.methods.testMode")}</Text> : null}
       <View style={styles.box}>
         {cards.map((card, at) => {
-          const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : t("app.label.card");
-          const title = `${brand} ···· ${card.last4}`;
+          const title = cardTitle(card, t("app.label.card"));
           const exp = card.expired ? t("me.methods.expired") : card.exp ? t("me.methods.expires", { date: card.exp }) : "";
           return (
             <Row

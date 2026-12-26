@@ -82,3 +82,6 @@ const styles = StyleSheet.create({
   // The web's 52pt dark-grey tile (ProfileActions.tsx h-13 rounded-lg).
   black: { flex: 1, minWidth: 0, backgroundColor: colors.tile, borderRadius: radius.lg, height: tileHeight, alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },
 });
+
+/** The outlined fact chip's box, for a chip that is not a Fact (the Premier chip). */
+export const factStyle = styles.fact;

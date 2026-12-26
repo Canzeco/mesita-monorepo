@@ -12,7 +12,7 @@ import { colors, pressedStyle, radius, space, tileHeight } from "@/theme";
 
 import { bidCurrencyFor, bonusHours, offerBonusCents, sizesFor, wholePct, type BidOffer } from "../bids";
 import { useBids } from "../use-bids";
-import { BidOfferCard } from "./bid-pieces";
+import { BidOfferCard, BidsOff } from "./bid-pieces";
 
 /** HOW BIDS WORK (MESITA-6779; the fixed bid, MESITA-7662): the Small Bid's
  *  blue card, an empty slot where the video goes, then six steps: pick a
@@ -27,13 +27,7 @@ export function BidHowScreen({ onDone }: { onDone: () => void }) {
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <PageLoading />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
-  if (!query.data) {
-    return (
-      <View style={[styles.fill, styles.center]}>
-        <Text role="body" tone="muted">{t("bids.notAvailable")}</Text>
-      </View>
-    );
-  }
+  if (!query.data) return <BidsOff />;
   const rules = query.data.rules;
   // The sizes of the currency a bid would be in here: the nearest place's.
   const currency = bidCurrencyFor(query.data.places, new Set());
@@ -88,7 +82,6 @@ export function BidHowScreen({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
-  center: { alignItems: "center", justifyContent: "center" },
   grow: { flex: 1, minWidth: 0 },
   body: { padding: space.lg, gap: space.md },
   video: { width: "100%", aspectRatio: 16 / 9, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper },

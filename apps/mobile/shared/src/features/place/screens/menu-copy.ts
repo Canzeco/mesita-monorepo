@@ -1,18 +1,11 @@
 import i18n from "@/lib/i18n/config";
+import type { MenuKind } from "@/generated/shared/lib/menu-url";
+import type { MenuNutrition } from "@/generated/shared/lib/nutrition";
 import { guestTag } from "@/lib/i18n/date-tag";
-
-type MenuKind = "image" | "pdf" | "drive";
-
-type Nutrition = {
-  kcal: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
-};
 
 /** Kilocalories, then protein, carbs and fat, in the guest's language
  *  (MESITA-5954). A missing estimate prints nothing. */
-export function nutritionLine(n: Nutrition | null | undefined): string | null {
+export function nutritionLine(n: MenuNutrition | null | undefined): string | null {
   if (!n) return null;
   const kcal = new Intl.NumberFormat(guestTag()).format(Math.round(n.kcal));
   return i18n.t("place.menu.nutrition", { kcal, protein: Math.round(n.proteinG), carbs: Math.round(n.carbsG), fat: Math.round(n.fatG) });

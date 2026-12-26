@@ -4,13 +4,13 @@ export { CALENDARS_KEY, loadCalendars, ROWS, subscribeUrl, synced } from "./cale
 export type { Feed, Kind } from "./calendar";
 export { useReservationsLive } from "./live";
 export { changeWaits, offerWaits } from "./notes";
-export { reserveHref, RESERVATIONS_PAGE, useGuestPlan, useLiveTables, useReservationHalf } from "./queries";
+export { reserveHref, RESERVATIONS_PAGE, useGuestPlan, useLiveTableLines, useLiveTables, useReservationHalf } from "./queries";
 export { isOver, reservationStatus } from "./status";
 export { useNow } from "./use-now";
 export { timeLine, whenLine } from "./when";
 export { getPlan } from "./api";
 export { cancelPlan, startPlan } from "./plan";
-export { PLAN_KEY } from "./queries";
+export { PLAN_KEY, reservationKeys } from "./queries";
 export { left, MESITA_ONE_ON, PENDING_RECHECK_MS, PENDING_RECHECKS, planReturn, resetDay } from "./reserve-plan";
 export type { GuestPlanView } from "./reserve-plan";
 export { CalendarMark } from "./components/calendar-mark";

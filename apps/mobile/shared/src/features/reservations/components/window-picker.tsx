@@ -1,11 +1,12 @@
 import { StyleSheet, View } from "react-native";
 
-import { pad, slotMinutes } from "@/generated/shared/lib/place-time";
+import { slotMinutes } from "@/generated/shared/lib/place-time";
 import { slotClock } from "@/lib/clock";
 import { useT } from "@/lib/i18n/useT";
 import { radius, space } from "@/theme";
 
 import type { ReserveWindow } from "../api";
+import { toHhmm } from "../slots";
 import { Box } from "./box";
 import { Choice } from "./choice";
 import i18n from "@/lib/i18n/config";
@@ -17,8 +18,7 @@ const OPTIONS: readonly { value: ReserveWindow; label: string }[] = [
 ];
 
 function shifted(time: string, minutes: number): string {
-  const total = (((slotMinutes(time) + minutes) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+  return toHhmm(slotMinutes(time) + minutes);
 }
 
 /** HOW FLEXIBLE: the times Mesita may take without asking again. */

@@ -1,9 +1,9 @@
 import { useIsFocused } from "expo-router";
 import { useEffect, type ComponentRef, type RefObject } from "react";
 import { AppState, Dimensions, type View } from "react-native";
-import { z } from "zod";
 
-import { callEdge } from "@/lib/edge";
+import { anyAnswer, callEdge } from "@/lib/edge";
+import { UUID } from "@/lib/uuid";
 
 // VIEWS: A PLACE'S CARD WAS ON THE SCREEN (MESITA-7470, Pato: "how many times
 // a place is saw, even if i didn't clicked the profile"). The web's twin is
@@ -13,7 +13,6 @@ import { callEdge } from "@/lib/edge";
 
 type SeenSource = "home" | "search" | "memo" | "social";
 
-const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The same place again inside this is the same view. */
 const SAME_VIEW_MS = 30 * 60_000;
 const SEND_MS = 10_000;
@@ -32,7 +31,7 @@ function send(): void {
   for (const [source, ids] of waiting) {
     const all = [...ids];
     for (let i = 0; i < all.length; i += BATCH) {
-      void callEdge("consumer-impressions-record", { source, place_ids: all.slice(i, i + BATCH) }, z.object({}).passthrough()).catch(() => undefined);
+      void callEdge("consumer-impressions-record", { source, place_ids: all.slice(i, i + BATCH) }, anyAnswer).catch(() => undefined);
     }
   }
   waiting.clear();
@@ -40,7 +39,7 @@ function send(): void {
 
 /** One place card was on the screen. A Google-only card is no place yet. */
 export function noteSeen(placeId: string, source: SeenSource): void {
-  if (!MESITA_PLACE_ID.test(placeId)) return;
+  if (!UUID.test(placeId)) return;
   const now = Date.now();
   if (now - (seenAt.get(placeId) ?? -Infinity) < SAME_VIEW_MS) return;
   seenAt.set(placeId, now);

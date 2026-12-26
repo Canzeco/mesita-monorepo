@@ -16,10 +16,12 @@ export type Details = { firstName: string; lastName: string; sex: Sex; birthYear
 export type Draft = { firstName: string; lastName: string; sex: string; birthYear: string };
 type DraftErrors = Partial<Record<keyof Draft, string>>;
 
-export function draftOf(p: Profile | undefined): Draft {
+/** A stored profile as the answers a form starts with; sign-up fills an
+ *  empty name from the Google account's. */
+export function draftOf(p: Profile | undefined, google: GoogleName = { first: "", last: "" }): Draft {
   return {
-    firstName: p?.firstName ?? "",
-    lastName: p?.lastName ?? "",
+    firstName: p?.firstName || google.first,
+    lastName: p?.lastName || google.last,
     sex: p?.sex ?? "",
     birthYear: p?.birthYear ? String(p.birthYear) : "",
   };
@@ -60,21 +62,13 @@ export function wasSaved(profile: Profile, d: Details): boolean {
 // The year alone, picked from birthYears(), so the floor is the server's:
 // current year − year >= MIN_AGE. First and last name, so Reserve asks neither.
 
-export type SignUpDraft = { firstName: string; lastName: string; sex: string; birthYear: string };
-type SignUpErrors = Partial<Record<keyof SignUpDraft, string>>;
-
-/** A stored profile as the answers each step starts with. */
-export function signUpDraftOf(p: Profile | undefined, google: GoogleName = { first: "", last: "" }): SignUpDraft {
-  return { firstName: p?.firstName || google.first, lastName: p?.lastName || google.last, sex: p?.sex ?? "", birthYear: p?.birthYear ? String(p.birthYear) : "" };
-}
-
 type GoogleName = { first: string; last: string };
 
 /** The Google account's name: given_name and family_name when Google sends
  *  them, else the full name split before its last word. Apple and the phone
  *  send none. Pure. */
 export function googleNameOf(meta: Record<string, unknown> | null | undefined): GoogleName {
-  const text = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
+  const text = (v: unknown) => (typeof v === "string" ? tidy(v) : "");
   const given = text(meta?.given_name);
   if (given) return { first: given, last: text(meta?.family_name) };
   const full = text(meta?.full_name) || text(meta?.name);
@@ -94,10 +88,10 @@ function checkBirthYear(typed: string, now: Date = new Date()): { year: number }
 
 /** Each step's first gap, in the guest's language, or the details to save. */
 export function checkSignUp(
-  draft: SignUpDraft,
+  draft: Draft,
   now: Date = new Date(),
-): { details: Details; errors: null } | { details: null; errors: SignUpErrors } {
-  const errors: SignUpErrors = {};
+): { details: Details; errors: null } | { details: null; errors: DraftErrors } {
+  const errors: DraftErrors = {};
   const firstName = tidy(draft.firstName);
   const lastName = tidy(draft.lastName);
   const sex = SEXES.find((s) => s.value === draft.sex)?.value;

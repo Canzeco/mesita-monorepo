@@ -3,7 +3,7 @@ import { z } from "zod";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError, callEdge, oneOf } from "@/lib/edge";
 
-import { partnerStartRefusal, type PartnerCodeRefusal, type PartnerSentence } from "./partner-code";
+import { partnerRefusalOf, type PartnerCodeRefusal, type PartnerSentence } from "./partner-code";
 
 // A NEW PLACE COSTS A PRICE (MESITA-6289,
 // MESITA-5180). Two Edge Functions carry the paid add:
@@ -89,9 +89,7 @@ export async function startPlaceCreate(input: {
   } catch (err) {
     if (!(err instanceof EdgeError)) return { kind: "refused", code: "network", error: null };
     if (err.code === "free_mode") return { kind: "free" };
-    const m = err.body.message as Record<string, unknown> | undefined;
-    const sentence = m && typeof m.en === "string" && typeof m.es === "string" ? { en: m.en, es: m.es } : null;
-    const code = partnerStartRefusal(err.code, sentence);
+    const code = partnerRefusalOf(err);
     if (code) return { kind: "code", ...code };
     return { kind: "refused", code: err.code, error: err.kind === "refusal" ? err.message : null };
   }
@@ -184,12 +182,14 @@ export type ReturnView =
 
 const STILL_GOING = new Set(["open", "paid", "creating", "created"]);
 
+const adding = (name: string): ReturnView => ({ kind: "done", tone: "ok", title: "search.return.addingTitle", line: name ? "search.return.addingLine" : "search.return.addingLineThis", values: { name } });
+
 /** The status a read answered, as the screen says it. Pure. */
 export function placeCreateReturnView(payment: PlaceCreatePayment, opts: { elapsedMs: number; cancelled: boolean }): ReturnView {
   const name = payment.name?.trim() || "";
   if (payment.status === "created" && payment.place?.building) {
     if (opts.elapsedMs < BUILD_WAIT_MS) return { kind: "building" };
-    return { kind: "done", tone: "ok", title: "search.return.addingTitle", line: name ? "search.return.addingLine" : "search.return.addingLineThis", values: { name } };
+    return adding(name);
   }
   if (payment.status === "created" && payment.place) return { kind: "open", placeId: payment.place.id };
   if (payment.status === "refunded" || payment.status === "refund_pending") {
@@ -208,7 +208,7 @@ export function placeCreateReturnView(payment: PlaceCreatePayment, opts: { elaps
     return { kind: "done", tone: "info", title: "search.return.reviewTitle", line: "search.return.reviewLine" };
   }
   if (STILL_GOING.has(payment.status) && opts.elapsedMs < RETURN_POLL_FOR_MS) return { kind: "poll" };
-  return { kind: "done", tone: "ok", title: "search.return.addingTitle", line: name ? "search.return.addingLine" : "search.return.addingLineThis", values: { name } };
+  return adding(name);
 }
 
 const TRANSIENT_4XX: ReadonlySet<number> = new Set([401, 408, 429]);

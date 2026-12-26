@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 
 import { Button } from "@/components/button";
+import { FACE_COLOR } from "@/components/face-color";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { type ActivityCursor, FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
@@ -150,15 +151,13 @@ export function Social({ placeId }: { placeId: string }) {
   );
 }
 
-const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
-
 /** The 44pt face (the web's Face): the photo, else the age on the sex's
  *  colour, else a grey disc. */
 function Face({ item }: { item: PlaceActivity }) {
   if (item.avatarUrl) return <Image source={item.avatarUrl} style={styles.face} contentFit="cover" />;
   if (item.age != null) {
     return (
-      <View style={[styles.face, { backgroundColor: SEX[item.sex ?? "other"] }]}>
+      <View style={[styles.face, { backgroundColor: FACE_COLOR[item.sex ?? "other"] }]}>
         <Text role="strong" tone="onInk">{item.age}</Text>
       </View>
     );

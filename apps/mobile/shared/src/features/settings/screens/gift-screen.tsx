@@ -1,17 +1,16 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Share } from "react-native";
+import { Share } from "react-native";
 
 import { Happened } from "@/components/happened";
 import type { FootButton } from "@/components/task-foot";
 import { Text } from "@/components/text";
 import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
-import { getGiftLink, giftLink, toWallet, WALLET_KEY, walletQuery } from "@/features/wallet";
+import { getGiftLink, giftLink, toWallet, walletQuery } from "@/features/wallet";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { copy } from "@/lib/copied";
-import { EdgeError } from "@/lib/edge";
 import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
@@ -19,7 +18,8 @@ import { ticketProgress } from "@/lib/ticket-progress";
 
 import { backToTickets } from "../back-to-tickets";
 import { TicketFailed, TicketGone, TicketLoading } from "../components/ticket-frame";
-import { GIFT_REFUSAL, giftFrom, giftView, takeBackGift, type Gift } from "../gift";
+import { giftFrom, giftView, type Gift } from "../gift";
+import { useTakeBackGift } from "../use-take-back-gift";
 
 /** THE GIFT TICKET (the Pay canvas, MESITA-6794): one page for the guest who
  *  sent it and for the friend who took it. While nobody took it, the sender
@@ -30,7 +30,7 @@ function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
   // new gift and no Pay Bill, but the link and Take back stay (MESITA-7724).
   const { reservations: reservationsOn, payments: paymentsOn } = useCapabilities();
   const router = useRouter();
-  const client = useQueryClient();
+  const takeBackGift = useTakeBackGift();
   const [now] = useState(() => Date.now());
   const [busy, setBusy] = useState<"share" | "back" | null>(null);
   const wallet = useQuery(walletQuery(toWallet));
@@ -59,23 +59,7 @@ function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
       setBusy(null);
     }
   };
-  const takeBack = () =>
-    Alert.alert(t("tickets.gift.takeBackAmount", { amount }), t("tickets.gift.takeBackBody", { place: gift.place }), [
-      { text: t("tickets.label.keepItOpen"), style: "cancel" },
-      {
-        text: t("tickets.label.takeItBack"),
-        onPress: () => {
-          setBusy("back");
-          void takeBackGift(gift.id)
-            .then((row) => toast(t("pay.send.backInBalance", { amount: moneyLabel(row.amountCents, row.currency) })))
-            .catch((err: unknown) => toast(t(GIFT_REFUSAL[err instanceof EdgeError ? err.code : ""] ?? "pay.send.takeBackFailed")))
-            .finally(() => {
-              setBusy(null);
-              void client.invalidateQueries({ queryKey: WALLET_KEY });
-            });
-        },
-      },
-    ]);
+  const takeBack = () => takeBackGift({ id: gift.id, amount, place: gift.place }, { start: () => setBusy("back"), end: () => setBusy(null) });
 
   const buttons: FootButton[] = {
     share: [

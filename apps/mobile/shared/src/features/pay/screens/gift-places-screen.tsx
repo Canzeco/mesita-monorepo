@@ -12,7 +12,7 @@ import { shownBalances, toWallet, walletQuery } from "@/features/wallet";
 import { useT } from "@/lib/i18n/useT";
 import { colors, space } from "@/theme";
 
-import { listPayPlacesPage } from "../api";
+import { payPlacesPageQuery } from "../api";
 import type { PayPlace } from "../places";
 import { BuyTip } from "./buy-tip";
 import { PlaceBox, placeListStyles, Who } from "./place-box";
@@ -46,13 +46,7 @@ export function GiftPlacesScreen({ onBack, onGift, onBuy }: {
   const wallet = useQuery(walletQuery((read) => toWallet({ ...read, balances: shownBalances(read.balances) })));
   const open = wallet.data?.canSend === true;
   // Buy Credits' own list and key: the two pages share what they read.
-  const pages = useInfiniteQuery({
-    queryKey: ["pay-places-page", "prepay", at?.lat ?? null, at?.lng ?? null, q],
-    queryFn: ({ pageParam, signal }) => listPayPlacesPage({ at, door: "prepay", offset: pageParam, q }, signal),
-    initialPageParam: 0,
-    getNextPageParam: (last) => last.nextOffset ?? undefined,
-    enabled: open,
-  });
+  const pages = useInfiniteQuery({ ...payPlacesPageQuery({ door: "prepay", at, q }), enabled: open });
   const header = <TaskHeader title={t("pay.label.giftCredits")} line={open && at ? t("pay.pick.nearYou") : null} back={onBack} />;
 
   if (!wallet.data) {

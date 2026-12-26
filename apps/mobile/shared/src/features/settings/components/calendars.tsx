@@ -121,11 +121,11 @@ function CalendarRow({
       <View style={styles.row}>
         <View style={styles.mark}><CalendarMark of={row.kind} /></View>
         <View style={styles.words}>
-          <Text role="label">{row.label}</Text>
+          <Text role="label">{row.app}</Text>
           <Text role="caption" tone="muted">{sub}</Text>
         </View>
         <Switch
-          accessibilityLabel={row.label}
+          accessibilityLabel={row.app}
           value={feed.on}
           disabled={pending}
           onValueChange={onSwitch}
@@ -139,7 +139,7 @@ function CalendarRow({
       icon="calendar"
       mark={<CalendarMark of={row.kind} />}
       bare
-      label={row.label}
+      label={row.app}
       sub={added ? t("bookings.calendar.finish", { app: row.app }) : t("bookings.calendar.notConnected")}
       onPress={onAdd}
     />

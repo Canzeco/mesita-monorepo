@@ -17,8 +17,6 @@ const orNull = <T,>(v: T | null | undefined): T | null => v ?? null;
 /** The web's isGoogleOnlyPlace. */
 const googleOnly = (p: { googleOnly?: boolean; from_google?: boolean }) => p.googleOnly === true || p.from_google === true;
 
-const percent = z.coerce.number().nullish().catch(null);
-
 /** A list row's offers (_shared/business/payments.ts ListRowOffers). */
 const offersSchema = z
   .object({
@@ -36,12 +34,12 @@ const offersSchema = z
 /** The server's score parts, for the temporary score label (MESITA-4449). */
 const areaSchema = z
   .object({
-    final: percent,
-    google: percent,
-    foursquare: z.object({ boost: percent }).nullish().catch(null),
-    signals: z.object({ proximity: percent }).catch({ proximity: null }),
-    premierBoost: percent,
-    selectedFactor: percent,
+    final: number,
+    google: number,
+    foursquare: z.object({ boost: number }).nullish().catch(null),
+    signals: z.object({ proximity: number }).catch({ proximity: null }),
+    premierBoost: number,
+    selectedFactor: number,
     timing: z.number().optional().catch(undefined),
   })
   .nullish()

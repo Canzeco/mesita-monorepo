@@ -22,7 +22,7 @@
 // Framework-free on purpose: use-live-bill.ts wires it to React; the test
 // drives it with a fake client.
 
-import { RETRY_FIRST_MS, RETRY_MAX_MS, removalOf, removeNow, type ChannelStatus, type Clock } from "./live-channel";
+import { RETRY_FIRST_MS, RETRY_MAX_MS, realClock, removalOf, removeNow, type ChannelStatus, type Clock } from "./live-channel";
 
 /** The database's event on a bill topic (server: internal.realtime_bill_send). */
 export const BILL_EVENT = "change";
@@ -98,11 +98,6 @@ export type BillChannelHandlers = {
   presence(waiterHere: boolean): void;
   /** The channel joined or left. */
   joined(joined: boolean): void;
-};
-
-const realClock: Clock = {
-  setTimeout: (fn, ms) => setTimeout(fn, ms),
-  clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 };
 
 /** One bill topic, joined as the guest. Call start() once and stop() for good. */

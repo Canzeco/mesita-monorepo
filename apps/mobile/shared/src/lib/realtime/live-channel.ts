@@ -22,6 +22,8 @@
 // Framework-free on purpose: the provider wires it to React, the test drives
 // it with a fake client.
 
+import { UUID } from "@/lib/uuid";
+
 /** The Broadcast event name every guest topic carries (server: USER_EVENT). */
 export const USER_EVENT = "change";
 
@@ -58,7 +60,7 @@ export type Clock = {
   clearTimeout(handle: unknown): void;
 };
 
-const realClock: Clock = {
+export const realClock: Clock = {
   setTimeout: (fn, ms) => setTimeout(fn, ms),
   clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 };
@@ -67,7 +69,6 @@ const realClock: Clock = {
 export const RETRY_FIRST_MS = 1_000;
 export const RETRY_MAX_MS = 30_000;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KIND = /^[a-z][a-z0-9_]{0,39}$/;
 
 /** The one private topic of a signed-in guest (server: userTopic). */

@@ -1,14 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SplashScreen, Stack, useRouter, type Href } from "expo-router";
-import { useEffect, useMemo, type ComponentProps } from "react";
+import { useEffect, type ComponentProps } from "react";
 
 import { headerOptions } from "@/components/header";
 import { ToastLine } from "@/components/toast";
-import { WordsProvider, type ComponentWords } from "@/components/words";
+import { WordsProvider } from "@/components/words";
 import { BUSINESS_ROUTE_GROUPS, listen, noteMember, RouteError, start, takeTarget, useGate, type BusinessRootRoute } from "@/features/auth";
 import { useOpenTappedPush, useRegisterPush } from "@/features/notifications";
 import { useFollowLanguage } from "@/features/settings";
-import { useT } from "@/lib/i18n/useT";
 import { queryClient } from "@/lib/query";
 import { startReporting } from "@/lib/report";
 import { useToast } from "@/lib/toast";
@@ -44,24 +43,9 @@ export default function RootLayout() {
     void start();
     return stop;
   }, []);
-  const t = useT();
-  const words = useMemo<ComponentWords>(
-    () => ({
-      somethingWrong: t("search.return.wrong"),
-      noConnection: t("app.error.noConnection"),
-      verifiedOnMesita: t("me.instagram.markVerified"),
-      notVerifiedOnMesita: t("me.instagram.markNotVerified"),
-      verifiedLine: t("me.instagram.markVerifiedLine"),
-      notVerifiedLine: t("me.instagram.markNotVerifiedLine"),
-      removeSavedTitle: t("me.saved.removeTitle"),
-      removeSavedNamed: (name) => t("me.saved.removeNamed", { name }),
-      removeSavedPlace: t("me.saved.removePlace"),
-    }),
-    [t],
-  );
   return (
     <QueryClientProvider client={queryClient}>
-      <WordsProvider words={words}>
+      <WordsProvider>
         <Root />
       </WordsProvider>
     </QueryClientProvider>

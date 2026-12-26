@@ -22,10 +22,10 @@ const answer = z.object({
 export type Kind = "google" | "apple" | "outlook";
 export type Feed = z.infer<typeof feed>;
 
-export const ROWS: { kind: Kind; label: string; app: string }[] = [
-  { kind: "google", label: "Google Calendar", app: "Google Calendar" },
-  { kind: "apple", label: "Apple Calendar", app: "Apple Calendar" },
-  { kind: "outlook", label: "Outlook", app: "Outlook" },
+export const ROWS: { kind: Kind; app: string }[] = [
+  { kind: "google", app: "Google Calendar" },
+  { kind: "apple", app: "Apple Calendar" },
+  { kind: "outlook", app: "Outlook" },
 ];
 
 export function loadCalendars(body: Record<string, unknown>, signal?: AbortSignal) {

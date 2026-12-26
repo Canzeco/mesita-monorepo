@@ -25,12 +25,12 @@ import { isPremierPlace } from "@/generated/shared/premier";
 import { useCapabilities } from "@/features/auth";
 import { toast } from "@/lib/toast";
 
-import { getPlaceDetail, isMesitaPlaceId } from "../api";
-import { Black, Fact, Stat } from "../components/place-band";
+import { isMesitaPlaceId } from "../api";
+import { Black, Fact, Stat, factStyle } from "../components/place-band";
 import { BONE_FACTS, BONE_TAGS, BoneCard, BoneLines } from "../components/place-bones";
 import { openBusinessClaim } from "../business-url";
 import { mergeMoney } from "../money-merge";
-import { usePlaceMoney, useRecordView } from "../queries";
+import { placeDetailQuery, usePlaceMoney, useRecordView } from "../queries";
 import { MenuTab } from "./menu-panel";
 import { OfferRow } from "./offer-row";
 import { Overview } from "./overview";
@@ -77,7 +77,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   useRecordView(id);
   // The offer and the guest's credit, read fresh and again when it changes.
   const moneyRead = usePlaceMoney(id);
-  const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
+  const query = useQuery(placeDetailQuery(id));
   const copy = useErrorCopy(query.error);
   const merged = mergeMoney(query.data?.money, moneyRead);
   const money = merged.money;
@@ -199,7 +199,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
                 dark words, a dark seal with a white tick; it was gold
                 (MESITA-5095). */}
             {isPremierPlace(place) ? (
-              <View style={[styles.fact, styles.premierFact]}>
+              <View style={[factStyle, styles.premierFact]}>
                 <PremierSeal size={16} color={colors.ink} check={colors.onInk} />
                 <Text role="chip" style={styles.premierWord} numberOfLines={1}>{pt("wordPremier")}</Text>
               </View>
@@ -516,7 +516,6 @@ const styles = StyleSheet.create({
   stat: { flex: 1, minWidth: 0, alignItems: "center", gap: space.sm },
   statLine: { height: 24, flexDirection: "row", alignItems: "center", gap: 2 },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  fact: { flexDirection: "row", alignItems: "center", gap: space.sm, height: buttonHeight.small, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm, maxWidth: "100%" },
   premierFact: { backgroundColor: colors.reserve, borderColor: colors.reserve },
   premierWord: { color: colors.ink },
   actions: { flexDirection: "row", gap: space.sm },

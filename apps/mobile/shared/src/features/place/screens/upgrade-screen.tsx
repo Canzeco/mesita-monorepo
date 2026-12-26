@@ -13,8 +13,8 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { getPlaceDetail } from "../api";
 import { openBusinessClaim } from "../business-url";
+import { placeDetailKey, placeDetailQuery } from "../queries";
 import { partnerRefusalOf, usePartnerCode, type PartnerCode } from "../partner-code";
 import {
   currentPlan,
@@ -66,7 +66,7 @@ export function UpgradeScreen({
   const t = useT();
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const place = useQuery({ queryKey: ["place-detail", placeId], queryFn: ({ signal }) => getPlaceDetail(placeId, signal) });
+  const place = useQuery(placeDetailQuery(placeId));
   const boost = useQuery({ queryKey: boostKey(placeId), queryFn: ({ signal }) => getBoost(placeId, null, signal) });
   const [session, setSession] = useState<string | null>(refill);
   const [shownRefill, setShownRefill] = useState(refill);
@@ -110,7 +110,7 @@ export function UpgradeScreen({
             return;
           }
           queryClient.setQueryData(boostKey(placeId), data);
-          void queryClient.invalidateQueries({ queryKey: ["place-detail", placeId] });
+          void queryClient.invalidateQueries({ queryKey: placeDetailKey(placeId) });
           setSession(null);
           settledRef.current();
           if (outcome.kind === "granted" || outcome.kind === "said") toast(outcome.line);

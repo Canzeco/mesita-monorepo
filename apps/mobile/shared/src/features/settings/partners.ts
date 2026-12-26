@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { callEdge, EdgeError } from "@/lib/edge";
+import { callEdge, EdgeError, refusalCode } from "@/lib/edge";
 
 // ME › REFERRALS (Genesis I4, MESITA-5790; the whole program in the app since
 // MESITA-6280, native since MESITA-6289): the guest's standing and their
@@ -109,8 +109,6 @@ function isPartnersOff(err: unknown): boolean {
 function isNotPartner(err: unknown): boolean {
   return err instanceof EdgeError && err.status === 403 && err.code === "not_partner";
 }
-
-const refusalCode = (err: unknown): string | null => (err instanceof EdgeError ? err.code : null);
 
 /** What a Generate tap came to. */
 type GenerateEnd =

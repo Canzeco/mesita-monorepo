@@ -9,6 +9,7 @@ import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { FACE_COLOR } from "@/components/face-color";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { cityOf, cityRadiusKm, useActiveLocation } from "@/features/discovery";
@@ -57,9 +58,6 @@ function rowParts(sentence: string): { kind: "who" | "place" | "text"; text: str
     .map((part) => ({ kind: part === WHO ? "who" : part === PLACE ? "place" : "text", text: part }));
 }
 
-const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
-
-
 function km(value: number): string {
   return `${value < 10 ? value.toFixed(1) : Math.round(value).toString()} km`;
 }
@@ -70,7 +68,7 @@ function Face({ item }: { item: FeedItem }) {
       {item.avatarUrl ? (
         <Image source={item.avatarUrl} style={styles.faceFill} contentFit="cover" />
       ) : item.age != null ? (
-        <View style={[styles.faceFill, { backgroundColor: SEX[item.sex ?? "other"] }]}>
+        <View style={[styles.faceFill, { backgroundColor: FACE_COLOR[item.sex ?? "other"] }]}>
           <Text role="label" tone="onInk">{item.age}</Text>
         </View>
       ) : (

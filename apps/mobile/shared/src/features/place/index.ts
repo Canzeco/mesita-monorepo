@@ -8,7 +8,7 @@ export { useCreatedPlaceIds } from "./created";
 export type { CreatedPlaceIds } from "./created";
 export { openPlaceUpgrade } from "./upgrade-door";
 export { refusedKey } from "./premier";
-export { usePlaceMoney, usePlaceSpecial } from "./queries";
+export { placeDetailKey, placeDetailQuery, usePlaceMoney, usePlaceSpecial } from "./queries";
 export { mergeMoney } from "./money-merge";
 export { PartnerCodeField } from "./components/partner-code-field";
 export { partnerRefusalOf, usePartnerCode } from "./partner-code";

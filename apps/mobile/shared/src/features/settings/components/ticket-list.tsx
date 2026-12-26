@@ -1,22 +1,17 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
-import { WALLET_KEY } from "@/features/wallet";
-import { moneyLabel } from "@/generated/shared/lib/money";
-import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
-import { toast } from "@/lib/toast";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { GIFT_REFUSAL, takeBackGift } from "../gift";
 import type { GiftLine } from "../wallet-lines";
 import type { TicketRow } from "../ticket-rows";
+import { useTakeBackGift } from "../use-take-back-gift";
 
 /** The ticket rows that Tickets and Reservations draw (MESITA-6959), straight on
  *  the white page, a hairline between two (Pato, MESITA-7141): what is under way, then the rest, under Tickets' words (Now and
@@ -87,31 +82,23 @@ function Row({ row, first, onOpen }: { row: TicketRow; first: boolean; onOpen: (
   );
 }
 
+/** Some of the lists did not read: the rows that did stay, and a tap reads
+ *  the rest again. */
+export function SomeFailed({ onRetry }: { onRetry: () => void }) {
+  const t = useT();
+  return (
+    <Pressable accessibilityRole="button" onPress={onRetry} style={styles.missing}>
+      <Text role="small" tone="muted">{t("tickets.someFailed")}</Text>
+      <Text role="label">{t("pay.checkoutRetry")}</Text>
+    </Pressable>
+  );
+}
+
 function TakeBack({ row }: { row: GiftLine }) {
   const t = useT();
-  const client = useQueryClient();
+  const takeBackGift = useTakeBackGift();
   const [busy, setBusy] = useState(false);
-  const takeBack = () => {
-    Alert.alert(t("tickets.gift.takeBackAmount", { amount: row.amount }), t("tickets.gift.takeBackBody", { place: row.place }), [
-      { text: t("tickets.label.keepItOpen"), style: "cancel" },
-      {
-        text: t("tickets.label.takeItBack"),
-        onPress: () => {
-          setBusy(true);
-          void takeBackGift(row.id)
-            .then((back) => toast(t("pay.send.backInBalance", { amount: moneyLabel(back.amountCents, back.currency) })))
-            .catch((err: unknown) => {
-              const code = err instanceof EdgeError ? err.code : "";
-              toast(t(GIFT_REFUSAL[code] ?? "pay.send.takeBackFailed"));
-            })
-            .finally(() => {
-              setBusy(false);
-              void client.invalidateQueries({ queryKey: WALLET_KEY });
-            });
-        },
-      },
-    ]);
-  };
+  const takeBack = () => takeBackGift({ id: row.id, amount: row.amount, place: row.place }, { start: () => setBusy(true), end: () => setBusy(false) });
   return (
     <Pressable
       accessibilityRole="button"
@@ -141,4 +128,5 @@ const styles = StyleSheet.create({
   side: { alignItems: "flex-end", gap: space.xs, maxWidth: "50%" },
   state: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space.xs },
   takeBack: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.fill },
+  missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
 });

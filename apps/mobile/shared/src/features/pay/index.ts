@@ -7,5 +7,5 @@ export { addedCards } from "./card-charge";
 export { legacyPayTarget } from "./legacy-address";
 export { BIDS_KEY, bidCredited, bidWon, readBids } from "./bids";
 export { usePayBillOn } from "./use-pay-bill-on";
-export { bidLeftLine, usePlaceBids, useWarmBids } from "./use-bids";
+export { bidLeftLine, usePlaceBids, useTakesBids, useWarmBids } from "./use-bids";
 export type { Bid, BidsRead } from "./bids";

@@ -137,3 +137,6 @@ export function awaitingPlace(r: Reservation, nowMs: number): boolean {
   const key = reservationStatus(r, nowMs).key;
   return key === "pending" || key === "calling";
 }
+
+/** A booking's reference as it is shown: "1234 5678". */
+export const referenceLabel = (code: string): string => code.replace(/^(\d{4})(\d{4})$/, "$1 $2");

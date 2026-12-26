@@ -11,7 +11,7 @@ import { Text } from "./text";
  *  (lib/ticket-status.ts), never from here. It wears the design system's
  *  StatusBox (assets/design-system/build.py, MESITA-7522): a capsule with a
  *  soft fill and dark words in the same hue, 12 semibold. */
-const FILL = {
+export const STATUS_FILL = {
   green: { bg: colors.statusGreen, ink: "statusGreenInk" },
   amber: { bg: colors.statusAmber, ink: "statusAmberInk" },
   blue: { bg: colors.statusBlue, ink: "statusBlueInk" },
@@ -19,12 +19,12 @@ const FILL = {
   red: { bg: colors.statusRed, ink: "statusRedInk" },
 } as const;
 
-export type StatusTone = keyof typeof FILL;
+export type StatusTone = keyof typeof STATUS_FILL;
 /** `key` is the catalog's: a ticket's mark reads it (ticket-card.tsx). */
 export type TicketStatus = { label: string; tone: StatusTone; key?: string };
 
 export function StatusBox({ status }: { status: TicketStatus }) {
-  const fill = FILL[status.tone];
+  const fill = STATUS_FILL[status.tone];
   return (
     <View style={[styles.box, { backgroundColor: fill.bg }]}>
       <Text role="status" tone={fill.ink} numberOfLines={1}>{status.label}</Text>

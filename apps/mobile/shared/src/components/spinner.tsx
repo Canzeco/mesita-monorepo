@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
 
 import { usePalette } from "@/components/palette";
+import { useReduceMotion } from "@/components/use-reduce-motion";
 import { radius, spinner } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
@@ -27,16 +28,7 @@ export function Spinner({
   const palette = usePalette();
   const [turn] = useState(() => new Animated.Value(0));
   const [rotate] = useState(() => turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }));
-  const [still, setStill] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((v) => live && setStill(v));
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setStill);
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
+  const still = useReduceMotion();
   useEffect(() => {
     if (still) {
       turn.setValue(0);

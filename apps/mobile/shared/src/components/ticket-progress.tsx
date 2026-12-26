@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import type { StatusTone } from "@/components/status-box";
+import { STATUS_FILL, type StatusTone } from "@/components/status-box";
 import { colors, space } from "@/theme";
 
 /** Filled by lib/ticket-progress.ts from the ticket's type and status. */
@@ -15,14 +15,6 @@ export type Progress = {
   ended: boolean;
 };
 
-const TONE = {
-  green: { bar: colors.statusGreenInk, ink: "statusGreenInk" },
-  amber: { bar: colors.statusAmberInk, ink: "statusAmberInk" },
-  blue: { bar: colors.statusBlueInk, ink: "statusBlueInk" },
-  grey: { bar: colors.statusGreyInk, ink: "statusGreyInk" },
-  red: { bar: colors.statusRedInk, ink: "statusRedInk" },
-} as const;
-
 /** THE BAR AT THE TOP OF EVERY TICKET (Pato, MESITA-7141): one segment and
  *  its word for each step of its life, ink where it has been, its status's
  *  colour where it stands, `fill-strong` for what is still to come. It only says where
@@ -30,7 +22,7 @@ const TONE = {
  *  lib/ticket-progress.ts. */
 export function TicketProgress({ progress }: { progress: Progress }) {
   const { steps, at, tone, ended } = progress;
-  const now = TONE[tone];
+  const now = STATUS_FILL[tone];
   return (
     <View
       style={styles.row}
@@ -41,7 +33,7 @@ export function TicketProgress({ progress }: { progress: Progress }) {
     >
       {steps.map((step, i) => (
         <View key={i} style={styles.step}>
-          <View style={[styles.bar, i < at && styles.done, i === at && { backgroundColor: now.bar }]} />
+          <View style={[styles.bar, i < at && styles.done, i === at && { backgroundColor: colors[now.ink] }]} />
           <Text role={i === at ? "status" : "caption"} tone={i === at ? now.ink : i < at ? "ink" : "muted"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.word}>
             {step}
           </Text>

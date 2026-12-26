@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
@@ -13,7 +13,7 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, space } from "@/theme";
 
 import { Calendars } from "../components/calendars";
-import { TicketList, TicketListWait } from "../components/ticket-list";
+import { SomeFailed, TicketList, TicketListWait } from "../components/ticket-list";
 import { inOrder, reservationTicketRows, type TicketRow } from "../ticket-rows";
 
 // UPCOMING · PAST · CALENDAR · LIMITS (Pato, 2026-12-17: Upcoming at the left,
@@ -82,10 +82,7 @@ function Tables({ tab, onReservation, onFind }: { tab: "past" | "upcoming"; onRe
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {failed.length > 0 ? (
-        <Pressable accessibilityRole="button" onPress={retry} style={styles.missing}>
-          <Text role="small" tone="muted">{t("tickets.someFailed")}</Text>
-          <Text role="label">{t("pay.checkoutRetry")}</Text>
-        </Pressable>
+        <SomeFailed onRetry={retry} />
       ) : null}
       {rows.length > 0 ? <TicketList rows={rows} onOpen={open} /> : null}
       {capped ? <Text role="small" tone="muted" style={styles.note}>{t("bookings.list.latestOnly", { n: RESERVATIONS_PAGE })}</Text> : null}
@@ -129,7 +126,6 @@ const styles = StyleSheet.create({
   body: { paddingTop: space.xs, paddingBottom: space.xl, gap: space.sm },
   connect: { padding: space.lg, gap: space.md },
   note: { textAlign: "center" },
-  missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
   limit: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm, padding: space.xl },
   limitWords: { textAlign: "center" },
 });

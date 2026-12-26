@@ -67,7 +67,7 @@ function isUnseen(at: string, seenAt: string | null): boolean {
 // as before. With the flag off, signed out or the socket away nothing is
 // heard and the read stays what it was.
 
-const noticesKey = ["notices"] as const;
+export const noticesKey = ["notices"] as const;
 /** Events this close together are one re-read (a booking and its notice). */
 const FOLD_MS = 300;
 /** The fold running per query client (MESITA-5936): every reader of one
