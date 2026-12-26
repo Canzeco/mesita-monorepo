@@ -31,56 +31,14 @@
 //   { "ok": true, "live": false }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
-import { BAD_KIND_SENTENCE, COMMERCE_ACCOUNT_TERMINATED, type CreditLineErrorCode, creditLineError, KIND_MISMATCH, NEEDS_GUARANTOR, parseCapacityKind } from "../_shared/business/credit-lines.ts";
-import { putApprovedLimitLive } from "../_shared/business/credit-line-go-live.ts";
-import { notifyCreditLineDecision } from "../_shared/admin/credit-line-notify.ts";
-
-const ACTIONS = new Set(["approve", "reject"]);
-const MESSAGES: Partial<Record<CreditLineErrorCode, string>> = {
-  bad_request: "action must be approve or reject, and a note at most 500 characters",
-  not_found: "No such request",
-  not_pending: "Only a pending request can be approved or rejected",
-  currency_mismatch: "The place's currency is no longer the request's",
-  commerce_account_terminated: COMMERCE_ACCOUNT_TERMINATED,
-  needs_guarantor: NEEDS_GUARANTOR,
-  kind_mismatch: KIND_MISMATCH,
-};
+import { decideCreditLine } from "../_shared/admin/credit-line-decide.ts";
 
 serveJson("admin-credit-line-decide", async (req) => {
   const ctx = await requireAdminRequest(req);
   if (ctx instanceof Response) return ctx;
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const { line_id: lineId, action, note } = bodyRes.body;
-  if (!isUuid(lineId) || typeof action !== "string" || !ACTIONS.has(action) || (note !== undefined && note !== null && typeof note !== "string")) {
-    return creditLineError("bad_request", MESSAGES.bad_request!);
-  }
-  const kind = parseCapacityKind(bodyRes.body.kind);
-  if (kind === null) return creditLineError("bad_request", BAD_KIND_SENTENCE);
-  const { data, error } = await ctx.admin.rpc("admin_decide_credit_line", {
-    p_line_id: lineId, p_action: action, p_note: typeof note === "string" ? note : null, p_admin: ctx.user.id, p_kind: kind,
-  });
-  if (error) return json({ ok: false, error: `admin_decide_credit_line: ${error.message}` }, 500);
-  const res = (data ?? {}) as { ok?: boolean; code?: CreditLineErrorCode; [k: string]: unknown };
-  if (!res.ok) {
-    if (res.code === "note_required") {
-      return creditLineError("note_required", "Write a note saying why the request is rejected");
-    }
-    const code = res.code && MESSAGES[res.code] ? res.code : "bad_request";
-    const { ok: _ok, code: _code, ...extra } = res;
-    return creditLineError(code, MESSAGES[code]!, extra);
-  }
-  console.log("[admin-credit-line-decide]", JSON.stringify({ line_id: lineId, action, kind, by: ctx.user.id }));
-  // The approval has landed whatever happens next: a limit that could not go
-  // live here does on account.updated or on the next Payments page read.
-  const live = action === "approve" && typeof res.place_id === "string" &&
-    await putApprovedLimitLive(ctx.admin, res.place_id, { kind }).catch((err) => {
-      console.error("[admin-credit-line-decide]", err instanceof Error ? err.message : String(err));
-      return false;
-    });
-  await notifyCreditLineDecision(ctx.admin, lineId).catch(() => undefined);
-  return json({ ok: true, live });
+  return await decideCreditLine(ctx.admin, ctx.user, bodyRes.body);
 });
