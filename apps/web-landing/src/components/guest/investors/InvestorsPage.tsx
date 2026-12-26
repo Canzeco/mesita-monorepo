@@ -2,7 +2,6 @@
 
 import { Check, ChevronRight } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/i18n/useT";
 import { EFError, invokeOpenEF } from "@/lib/api/_invoke";
@@ -10,6 +9,7 @@ import { BID_BONUS, VOUCHERS, pct } from "@/lib/credit-terms";
 import { MESITA_FEE_BPS, usd } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { PhoneMesitaHeader } from "../BrandHeader";
+import { THESIS_PARTS } from "./ThesisEssay";
 
 // /investors, MESITA FOR INVESTORS (MESITA-7543, Pato 2026-12-20: "add a
 // third section called for investors, but only visible on web"). The wide top
@@ -21,12 +21,15 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // out so no two neighbours look alike (MESITA-7797, board H of the canvas in
 // designs/investors). Bands run to the window's edges; the content stays
 // within 1312px, centred. The sides alternate down the page.
-//   1. Hero, dark: the line and two buttons on the left; from 1024px the
+//   1. Hero, dark: the line and two buttons on the left (Get in Touch jumps
+//      to the form, Read the Thesis to section 2); from 1024px the
 //      photo of a full restaurant fills the right, up to the window's edge.
 //      Below that the photo is a strip under the text.
-//   2. Thesis, white: the photo of empty tables in its box, "Empty Tables
-//      Become Cash and Customers.", the cost argument, and a second way to
-//      the essay (Pato: "Thesis two buttons, two sections, even if redundant").
+//   2. Thesis, white: the photo of empty tables in its box beside the whole
+//      thesis, version 4.0 (MESITA-8007, Pato 2026-12-25: "just write mini
+//      thesis there for investors"): its title, then Why, How and What, one
+//      paragraph each, the same keys /investors/thesis prints. No button to a
+//      longer text, since there is none; the hero's thesis button jumps here.
 //   3. For restaurants, soft pink: heading left, four cards right (1280px up).
 //   4. For consumers, grey: four rows under hairlines left, heading right.
 //   5. Mission, wine: three panels, each leading to the next.
@@ -129,13 +132,13 @@ export function InvestorsPage() {
             >
               {t(`${I}.hero.contact`)}
             </a>
-            <Link
-              href="/investors/thesis"
+            <a
+              href="#thesis"
               className={`${BUTTON} bg-ds-paper/14 text-ds-on-dark focus-visible:ring-ds-paper focus-visible:ring-offset-ds-ink`}
               data-investors-thesis
             >
               {t(`${I}.hero.thesis`)}
-            </Link>
+            </a>
           </div>
         </div>
         <div className="bg-ds-ink relative aspect-[16/10] w-full overflow-hidden lg:aspect-auto lg:h-full">
@@ -154,9 +157,11 @@ export function InvestorsPage() {
         </div>
       </header>
 
-      {/* 2. THESIS, white: the empty room beside the line and the reason. */}
+      {/* 2. THESIS, white: the empty room beside the whole thesis, its title
+          and its three paragraphs. */}
       <section
-        className={`${BAND} flex flex-col gap-8 md:grid md:grid-cols-[6fr_5fr] md:items-center md:gap-[72px]`}
+        id="thesis"
+        className={`${BAND} flex scroll-mt-16 flex-col gap-8 md:grid md:grid-cols-[6fr_5fr] md:items-center md:gap-[72px]`}
       >
         <div className="rounded-ds-xl bg-ds-fill-strong relative order-2 aspect-[3/2] w-full overflow-hidden md:order-none">
           <Image
@@ -172,19 +177,20 @@ export function InvestorsPage() {
             {t(`${I}.thesis.eyebrow`)}
           </p>
           <h2 className={H2}>{t(`${I}.thesis.title`)}</h2>
-          <p className="text-ds-muted text-[17px] leading-[26px] md:text-[20px] md:leading-[30px]">
-            {t(`${I}.thesis.p1`)}
-          </p>
-          <p className="text-ds-muted text-[17px] leading-[26px] md:text-[20px] md:leading-[30px]">
-            {t(`${I}.thesis.p2`)}
-          </p>
-          <Link
-            href="/investors/thesis"
-            className={`${INK_BUTTON} mt-2 max-sm:w-full`}
-            data-investors-thesis-full
-          >
-            {t(`${I}.thesis.readFull`)}
-          </Link>
+          {THESIS_PARTS.map((part) => (
+            <div
+              key={part}
+              className="flex flex-col gap-1"
+              data-thesis-part={part}
+            >
+              <h3 className="text-[17px] leading-[26px] font-bold">
+                {t(`${I}.thesis.${part}.title`)}
+              </h3>
+              <p className="text-ds-muted text-[17px] leading-[26px]">
+                {t(`${I}.thesis.${part}.text`)}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 
