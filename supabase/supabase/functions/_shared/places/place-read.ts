@@ -50,7 +50,7 @@ const CHILDREN: readonly Exclude<PlaceTable, "places">[] = [
 ];
 
 type PlaceReadOptions = {
-  /** family_keys and profile_photo as stored, not as the profiles view answered them. */
+  /** family_keys and profile_photo as stored, without the two computed answers above. */
   raw?: boolean;
   /** Passed to select(): `{ count: "exact", head: true }` counts places. */
   count?: "exact" | "planned" | "estimated";

@@ -1,6 +1,8 @@
-// The AdminPlace read-back the admin place-state doors (set-place-active,
-// set-place-listed, delete-place) end on, so the console reconciles from one
-// call. One `profiles` row in PLACE_PROFILE_COLUMNS; a read error is the 500
+// The AdminPlace read-back the place-state doors end on, so the console
+// reconciles from one call: archiving (place-archive.ts, admin-place-delete)
+// and listing (place-listed-handler.ts, admin-place-listed-set and
+// business-place-listed-set). One readPlaces row (place-read.ts, the five
+// place tables) in PLACE_PROFILE_COLUMNS; a read error is the 500
 // `place_read: …` every one of those doors answered inline before
 // MESITA-2982.
 

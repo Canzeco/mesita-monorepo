@@ -26,8 +26,9 @@ const GOOGLE_UPDATE_FORBIDDEN_COLUMNS = [
   "embedding",
   "embedding_source_text",
   // Update writes google_source_types; the taxonomy trigger derives the
-  // Google categories and the shown category from it (MESITA-2836), and the
-  // profiles view the families (MESITA-2834). None of the four is patched.
+  // Google categories and the shown category from it (MESITA-2836). The
+  // families are the Description step's or an editor's (MESITA-2891), never
+  // Google's. None of the four is patched.
   "google_types",
   "category",
   "category_label",

@@ -1,9 +1,10 @@
-// The CREATE-door Description (§8.4 v3, gate D1) — function 4 of the Create
-// run. ONE batched prompt infers all Description fields from the thin
+// The CREATE-door Description (§8.4 v3, gate D1) — step 7 of the ladder, run
+// at the door. ONE batched prompt infers all Description fields from the thin
 // Google-basics signals (name, address, zone/city, types, editorial summary),
-// so the door costs one LLM call, not five. Runs ONLY when the create does not
-// queue a full Enrich (business creates queue; the Enricher's step 7
-// redoes this properly minutes later with rich grounding).
+// so the door costs one LLM call, not five. Runs on every create that has an
+// OpenAI key, whoever the caller is. Create then starts the full build, whose
+// step 7 redoes this with rich grounding; this quick profile is the fallback
+// a failed build publishes (MESITA-6926, create-place.ts).
 //
 // Mesita tags are validated against the live catalog and stored (MESITA-2790).
 // Mesita Families (1–5) come from the same call (MESITA-2891), unless the

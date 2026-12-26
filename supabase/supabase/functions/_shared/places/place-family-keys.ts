@@ -1,8 +1,8 @@
 // The consumer wire mapper: everything computed onto a place row on its way
 // out to a guest.
 //
-// Adds `family_keys` — the keys already derived onto the row by the
-// profiles view. A row with none is Undefined. This does not consult the
+// Adds `family_keys` — the stored keys readPlaces (place-read.ts) put on
+// the row. A row with none is Undefined. This does not consult the
 // hardcoded category map.
 // Clients must not re-mirror that expansion; Search map Filters cut on
 // Family off this field.
