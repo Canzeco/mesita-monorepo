@@ -29,7 +29,7 @@ import { isUuid } from "../places/place-id.ts";
  *  PaymentIntent, or says the purchase is closed. A row still `opening` with
  *  no PaymentIntent is a purchase that never reached Stripe: answering it
  *  would create and confirm its PaymentIntent, a new charge. Pure. */
-export function heldAnswerable(row: Pick<RequestRow, "status" | "stripe_payment_intent_id">): boolean {
+function heldAnswerable(row: Pick<RequestRow, "status" | "stripe_payment_intent_id">): boolean {
   return !!row.stripe_payment_intent_id || row.status !== "opening";
 }
 

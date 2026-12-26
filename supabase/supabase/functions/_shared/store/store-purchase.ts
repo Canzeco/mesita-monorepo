@@ -23,7 +23,7 @@
 // are consumables. Add a place is always US$20. Vouchers, Pay Bill, gifts and
 // bids never come here: they stay on Stripe everywhere.
 
-export const STORE_PRODUCTS = {
+const STORE_PRODUCTS = {
   place_add: { cents: 2000 },
   premier_year: { cents: 20000 },
 } as const;
@@ -90,11 +90,11 @@ const NOT_AVAILABLE: Answer = {
   body: { ok: false, code: "not_available", error: "Store purchases are not on." },
 };
 
-export function parseStore(raw: unknown): Store | null {
+function parseStore(raw: unknown): Store | null {
   return raw === "apple" || raw === "google" ? raw : null;
 }
 
-export function parseProduct(raw: unknown): StoreProduct | null {
+function parseProduct(raw: unknown): StoreProduct | null {
   return typeof raw === "string" && Object.hasOwn(STORE_PRODUCTS, raw) ? raw as StoreProduct : null;
 }
 

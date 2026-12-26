@@ -141,8 +141,8 @@ export type MembershipRow = {
   updated_at?: string;
 };
 
-export const MEMBERSHIP_COLUMNS = "id, place_id, consumer_id, visits, visits_to_fill, cycle, last_visit_day, full_at, code_epoch, joined_at, left_at, updated_at";
-export const MEMBERS_PAGE = 100;
+const MEMBERSHIP_COLUMNS = "id, place_id, consumer_id, visits, visits_to_fill, cycle, last_visit_day, full_at, code_epoch, joined_at, left_at, updated_at";
+const MEMBERS_PAGE = 100;
 
 /** "Ana G.": a first name and one initial, as much as a card list needs. Pure. */
 export function memberName(first: unknown, last: unknown): string | null {

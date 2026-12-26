@@ -27,7 +27,7 @@ import type { CardLayout } from "./card-picture.ts";
 
 export const CARD_PICTURE_BUCKET = "reward-cards";
 /** Bump when the drawing changes: every card is then drawn again. */
-export const RENDERER = "r1";
+const RENDERER = "r1";
 
 export type CardPictureAsk = {
   place_id: string;
