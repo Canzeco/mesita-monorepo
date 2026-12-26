@@ -1,4 +1,4 @@
-# Mesita Thesis 7.0
+# Mesita Thesis 7.1
 
 **Prepaid beats borrowed.**
 
@@ -16,7 +16,7 @@ The usual answer is a bank loan. But a loan brings no customers, and the bank wa
 
 ### How
 
-The better answer is to sell future food and drink today. The place pays back in food and drink instead of cash, and food and drink cost it only a fraction of the menu price. And every repayment arrives as a guest at the table, so the capital brings customers with it.
+The better answer is to get paid today for tomorrow's food. The place pays back in food and drink instead of cash, and food and drink cost it only a fraction of the menu price. And every repayment arrives as a guest at the table, so the capital brings customers with it.
 
 The problem is that no independent place can do this at scale on its own. It needs guests to find it, a way to take their money in advance, and a record of what each guest is owed.
 
@@ -40,6 +40,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 7.1 | 2026-12-26 | How opens on "The better answer is to get paid today for tomorrow's food." It said "sell future food and drink today". |
 | 7.0 | 2026-12-26 | Why, How and What come back as headings, with an opening before them and The result after: nine paragraphs. It starts from the industry and its fixed costs, says why a bank loan fails and why no place can get prepaid at scale alone, and says how Mesita earns. The two ways are Consumer Prepayments and Mesita Capital. The last line is "It is capital that comes with customers." |
 | 6.0 | 2026-12-26 | The title is "Prepaid beats borrowed." Five paragraphs joined by connectors, with no Why, How and What. The two ways are Mesita Consumer Prepayments and Mesita Capital Prepayments. "Liquidity that comes with customers." leaves: it is one word from inKind's headline. |
 | 5.0 | 2026-12-26 | Prepayment is the core, not a prepaid card: a guest prepays a place through Mesita and gets credits there. The title is "Liquidity that comes with customers." |
