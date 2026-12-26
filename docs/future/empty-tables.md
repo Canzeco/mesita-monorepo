@@ -43,7 +43,7 @@ He keeps it as a very interesting value proposition to judge again later, on one
 | What Mesita gives a place | What the place gets |
 | --- | --- |
 | Place Discovery | Guests who find it. No money |
-| Prepaid & Wholesale Sales, vouchers and bids | Money before the visit, from a guest who then comes |
+| Presales, vouchers and bids | Money before the visit, from a guest who then comes |
 | Mesita Capital, [not offered yet](special-vouchers.md) | Money from Mesita before any guest buys |
 
 What a place joins for is liquidity, not profit. The bonus is what the place pays for that money, and it pays in food and drinks.
