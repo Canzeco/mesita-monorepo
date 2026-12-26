@@ -43,7 +43,6 @@ select is(
     'place_activity.consumer_id',
     'place_creation_attempts.consumer_id',
     'place_creation_payments.consumer_id',
-    'place_enrichment_runs.actor_user_id',
     'place_events.consumer_id',
     'place_handovers.owner_id',
     'place_invites.accepted_by',
