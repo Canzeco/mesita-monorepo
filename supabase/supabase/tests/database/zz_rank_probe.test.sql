@@ -460,7 +460,7 @@ begin
   insert into public.places (id, slug, status, content_status, currency, name)
   select ('00000000-0000-4000-8000-79990'||lpad(i::text,7,'0'))::uuid, 'm7999-'||i, 'active','ready','MXN','P '||i from generate_series(1,p_n) i on conflict do nothing;
   update public.places p set
-    family_keys = (array[array['restaurants','tacos'],array['coffee'],array['restaurants','dinner'],array['brunch']])[1+i%4],
+    family_keys = case i%4 when 0 then array['restaurants','tacos'] when 1 then array['coffee'] when 2 then array['restaurants','dinner'] else array['brunch'] end,
     lat = case when i%97=0 then null else (array[25.66,19.42,20.67])[1+i%3] + (random()-0.5)*0.4 end,
     lng = case when i%97=0 then null else (array[-100.31,-99.17,-103.38])[1+i%3] + (random()-0.5)*0.4 end,
     business_status = case when i%19=0 then 'CLOSED_TEMPORARILY' else 'OPERATIONAL' end,
