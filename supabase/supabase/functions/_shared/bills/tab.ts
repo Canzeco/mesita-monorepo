@@ -28,42 +28,12 @@ export function hashTabToken(token: string): Promise<string> {
 
 // ── What the functions answer ───────────────────────────────────────────────
 
+// The codes pay_bill_cash_receive answers that have a sentence of their own;
+// any other code takes rpcRefusal's default.
 const REFUSALS: Record<string, [number, string]> = {
   not_found: [404, "This tab is gone"],
-  nothing_left: [409, "Nothing is left to pay on this bill"],
   expired: [409, "This tab expired. Open a new one."],
-  cancelled: [409, "The guest cancelled this tab"],
-  not_billed: [409, "The waiter has not sent the bill yet"],
-  // MESITA-5810: refusals named after the older tab words, renamed.
-  guest_paying: [409, "The guest is already paying this tab"],
-  paid: [409, "This tab is paid"],
-  stale: [409, "The bill changed. Check it and try again."],
-  parts: [409, "The parts must add up to the bill"],
-  card_pending: [409, "The guest's card is still going through"],
-  insufficient: [409, "Your credit changed. Try again."],
-  outside_limit: [409, "You have paid the waiter here enough times today. Pay with credits instead."],
-  closed: [409, "That payment was cancelled. Tap again to start over."],
-  taken: [409, "This payment already went through"],
-  staff_key: [403, "Type the place code"],
-  short: [409, "Not enough cash yet"],
-  no_cash: [409, "There is no cash to collect on this tab"],
-  bill_sent: [409, "The waiter already sent the bill"],
-  amount_required: [400, "Type an amount"],
-  // MESITA-3707: guest pays, waiter verifies.
   forbidden: [403, "This payment is for another place"],
-  verified: [409, "The waiter already verified this payment"],
-  unpaid: [409, "This payment is not paid yet"],
-  guest_tab: [409, "This payment can only be cancelled"],
-  // MESITA-3772: one open guest payment at a time; the detail names it
-  // (open_tab_id, open_place_id).
-  too_many_open: [409, "Get your open payment signed or close it before paying again."],
-  not_guest: [409, "Only a payment you made yourself can be closed"],
-  scan_needed: [403, "Scan the guest's QR again"],
-  // MESITA-3776: the guest's ticket number. ticket_paid carries no time and
-  // no amount; ticket_paid_by_you carries paid_tab_id.
-  ticket_invalid: [400, "That ticket number isn't valid."],
-  ticket_paid: [409, "This ticket already has a payment."],
-  ticket_paid_by_you: [409, "You already paid this ticket."],
 };
 
 /** An RPC's `{ ok: false, code }` as the function answers it. */

@@ -8,12 +8,6 @@ const TOKEN = "AbCdEfGhIjKlMnOpQrStUv";
 const TAB = "00000000-0000-4000-8000-000000003562";
 const REQ = "00000000-0000-4000-8000-0000000a3562";
 
-Deno.test("a short Received answers what is missing", () => {
-  const r = rpcRefusal({ ok: false, code: "short", missing_cents: 1000, cash_bill_cents: 10000 });
-  assertEquals([r.status, r.code, r.detail?.missing_cents], [409, "short", 1000]);
-  assertEquals(rpcRefusal({ ok: false, code: "staff_key" }).status, 403);
-});
-
 Deno.test("the token is stored as a 64-character hash", async () => {
   assertEquals((await hashTabToken(TOKEN)).length, 64);
 });
@@ -39,22 +33,10 @@ Deno.test("tabMoney: the cash due is the cash bill part plus the cash tip", () =
   assertEquals(tabMoney(tab()).cash_due_cents, 14500);
 });
 
-// MESITA-5810: the refusals once named after the older tab words keep their
-// sentence and HTTP status under their new names; the old names are no
-// refusal of their own.
-Deno.test("a refusal renamed from a tab word answers the same sentence and status", () => {
-  const same: Array<[string, number, string]> = [
-    ["not_billed", 409, "The waiter has not sent the bill yet"],
-    ["bill_sent", 409, "The waiter already sent the bill"],
-    ["guest_paying", 409, "The guest is already paying this tab"],
-    ["unpaid", 409, "This payment is not paid yet"],
-  ];
-  for (const [code, status, error] of same) {
+Deno.test("a refusal code with no sentence of its own answers the default", () => {
+  for (const code of ["ended", "amount_changed", "waiting" + "_bill", "billed", "paying", "not" + "_paid"]) {
     const r = rpcRefusal({ ok: false, code });
-    assertEquals([r.status, r.code, r.error], [status, code, error]);
-  }
-  for (const old of ["waiting" + "_bill", "billed", "paying", "not" + "_paid"]) {
-    assertEquals(rpcRefusal({ ok: false, code: old }).error, "That did not go through");
+    assertEquals([r.status, r.code, r.error], [409, code, "That did not go through"]);
   }
 });
 
@@ -79,20 +61,6 @@ const cardPart = (over: Partial<TabPartRow> = {}) =>
   part({ id: "card", part: "card", status: "paid", credit_cents: 0, outside_cents: 0, card_cents: 20000, tip_cents: 0, paid_at: "2026-11-09T10:01:00Z", ...over });
 const cashPart = (over: Partial<TabPartRow> = {}) =>
   part({ credit_cents: 0, outside_cents: 10000, tip_cents: 0, ...over });
-
-Deno.test("too_many_open names the open payment", () => {
-  const r = rpcRefusal({ ok: false, code: "too_many_open", max_open: 1, open_tab_id: TAB, open_place_id: TAB });
-  assertEquals([r.status, r.error, r.detail?.open_tab_id], [409, "Get your open payment signed or close it before paying again.", TAB]);
-});
-
-// ━━━ MESITA-3776: the guest's ticket number ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Money: a ticket already paid must reach the guest as its refusal (never a
-// second charge by accident); the guest's own repeat is never overridable.
-
-Deno.test("an invalid ticket number answers 400", () => {
-  assertEquals([rpcRefusal({ ok: false, code: "ticket_invalid" }).status, rpcRefusal({ ok: false, code: "ticket_invalid" }).error],
-    [400, "That ticket number isn't valid."]);
-});
 
 Deno.test("guest view: each part says what it charged, and the timeline is there (MESITA-3780)", () => {
   const extra = { placeName: null, spendableCents: 0, cashOk: true, ticket: { ticket_status: "in_progress" as const, cancel_reason: null }, state: "accepted" as const };
