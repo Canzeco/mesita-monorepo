@@ -1,8 +1,13 @@
 // The guest's saved card and the next step a card payment hands the screen
-// (MESITA-3563, kept for vouchers). MESITA-4708: the card part of a BILL is
-// gone (Pay at the table T2b, the guest's ticket hold, Apple Pay / Google Pay
-// on a bill): a bill is credit and the rest outside. What is left serves the
-// voucher buy (consumer-voucher-buy, _shared/wallet/voucher-card.ts).
+// (MESITA-3563). Three payments use it:
+//   - the voucher buy (consumer-voucher-buy; _shared/wallet/voucher-buy.ts,
+//     voucher-card.ts, voucher-card-steps.ts, voucher-card-gates.ts);
+//   - the bill's Pay by card (MESITA-6653; consumer-bill-answer,
+//     guest-bill.ts, bill-card.ts);
+//   - bids, which only check the card is the guest's own
+//     (_shared/wallet/bid-guest.ts, bid-accept.ts).
+// MESITA-4708 removed the older card part of a bill (Pay at the table T2b,
+// the guest's ticket hold, Apple Pay / Google Pay on a bill).
 //
 // The guest's card lives on Mesita's platform customer (saved cards,
 // MESITA-3523), in the PAYMENTS mode (PAYMENTS_STRIPE_MODE), never the
@@ -30,8 +35,6 @@ export async function ownCard(stripe: StripeCall, customer: string | null, pmId:
 /** What the guest's screen does next with a card part. */
 export type CardStep =
   | { status: "succeeded"; payment_intent_id: string }
-  // MESITA-3856: held for the waiter; captured when they sign.
-  | { status: "held"; payment_intent_id: string }
   | { status: "processing"; payment_intent_id: string }
   | {
     status: "requires_action";
