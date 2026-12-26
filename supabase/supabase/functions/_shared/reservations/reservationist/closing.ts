@@ -20,7 +20,7 @@ export const NATURAL =
 
 // A cancel tool that answered with a refusal (MESITA-5945): the 409 carries
 // `code` final (the table already ended) or passed (its time went by) and a
-// `say` line written for the phone (agent-tools.ts REFUSED_SAY). The agent
+// `say` line written for the phone (reservation-cancel.ts REFUSED_SAY). The agent
 // says that line, never the raw error, and never that it was cancelled.
 const CANCEL_REFUSED = (fallback: string) =>
   `La cancelación no se hizo. Si la herramienta regresó un campo say, di exactamente esa frase. Si no lo regresó: con code final di «Esa reservación ya terminó, así que no hay nada que cancelar.»; con code passed di «La hora de esa reservación ya pasó, así que ya no se puede cancelar.»; con otro error di «${fallback}» Nunca leas el texto del error ni digas que quedó cancelada, y no intentes cancelar de nuevo. Luego despídete en una frase y cuelga con end_call.`;

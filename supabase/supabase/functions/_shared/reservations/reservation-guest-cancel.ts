@@ -3,7 +3,7 @@
 
 import { json } from "../core/http.ts";
 import type { OpenRequest } from "../core/request.ts";
-import { cancelAsGuest, cancelRefusalReply } from "./agent-tools.ts";
+import { cancelAsGuest, cancelRefusalReply } from "./reservation-cancel.ts";
 import {
   offerOpen,
   type OfferTicket,

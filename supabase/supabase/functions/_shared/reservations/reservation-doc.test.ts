@@ -110,7 +110,7 @@ Deno.test("validateReservationPatch: accepts cancelled_by 'consumer' / 'business
 });
 
 Deno.test("validateReservationPatch: accepts the cancelTicket write shape", () => {
-  // _shared/reservations/agent-tools.ts's cancelTicket — the shared door 4 callers use.
+  // _shared/reservations/reservation-cancel.ts's cancelTicket — the shared door 4 callers use.
   const res = validateReservationPatch({
     state: "cancelled",
     cancelled_at: "2026-08-23T22:00:00.000Z",
