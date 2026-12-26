@@ -214,8 +214,7 @@ const CONSUMER_READ_ALLOWLIST = [
   // Me › Plan (MESITA-3870): the caller's OWN plan columns (PLAN_COLUMNS),
   // error checked. Writes go through writeConsumerPlan (consumer-doc.ts).
   "_shared/consumers/plan-read.ts", // consumer-plan-get
-  "_shared/consumers/plan-checkout.ts", // consumer-plan-start
-  "consumer-plan-cancel/index.ts",
+  "_shared/consumers/plan-checkout.ts", // consumer-plan-start, consumer-plan-cancel
   // Closing an account (MESITA-5976): endGuestPlan reads the caller's OWN
   // plan columns to end Mesita One at Stripe first. Error checked.
   "_shared/consumers/guest-plan.ts",
