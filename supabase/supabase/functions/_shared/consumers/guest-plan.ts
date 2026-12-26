@@ -20,7 +20,7 @@
 import { CHECKOUT_IMAGE } from "../integrations/stripe/checkout-look.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { type ConsumerPlanPatch, writeConsumerPlan } from "./consumer-doc.ts";
+import { type ConsumerPlanPatch, PLAN_COLUMNS, writeConsumerPlan } from "./consumer-doc.ts";
 import { resumeOtherCollection } from "../premier/keep-collection.ts";
 
 /** Pro's price: $1.00 a month (MESITA-5135, Pato: "make the plan $1/month
@@ -29,9 +29,9 @@ import { resumeOtherCollection } from "../premier/keep-collection.ts";
 export const PRO_PRICE_CENTS = 100;
 export const PRO_CURRENCY = "usd";
 
-/** The consumers columns this module reads. */
-export const PLAN_COLUMNS =
-  "plan, reservation_cap_override, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end";
+/** The consumers columns this module reads: the one list, kept beside the
+ *  plan's writer (consumer-doc.ts). */
+export { PLAN_COLUMNS };
 
 export type PlanRow = {
   plan?: unknown;
@@ -111,7 +111,7 @@ export function planPatch(
   subscriptionId: string,
   livemode: boolean,
   read: SubscriptionRead,
-): Record<string, unknown> {
+): ConsumerPlanPatch {
   if (read.ended) {
     return {
       plan: "free",
@@ -143,7 +143,7 @@ export async function syncPlan(
   const patch = planPatch(subscriptionId, livemode, readSubscription(sub, Date.now()));
   // Plan is outside the patch door; writeConsumerPlan (consumer-doc.ts) is its
   // one Stripe writer, a plain UPDATE of a live account (MESITA-5454).
-  const r = await writeConsumerPlan(admin, consumerId, patch as unknown as ConsumerPlanPatch);
+  const r = await writeConsumerPlan(admin, consumerId, patch);
   if (!r.ok) throw new Error(`plan_write: ${r.error}`);
   const row = r.row;
   if (!row) throw new Error("plan_write: no consumer row");
@@ -371,7 +371,7 @@ export async function endGuestPlan(
       paidUntil: null,
       cancelAtPeriodEnd: false,
       ended: true,
-    }) as unknown as ConsumerPlanPatch);
+    }));
     if (!r.ok) console.error(`[consumer-account-delete] plan row of ${consumerId} stays: ${r.error}`);
   }
   return { ok: true, ended };
