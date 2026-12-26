@@ -3,8 +3,8 @@
 // upsells a guest the server would treat differently:
 //
 //   cap_lifted   nothing caps this guest: the monthly limit is switched off
-//                on Admin › System › Limits (MESITA-7158). Phone builds then
-//                show no count and block nothing.
+//                on Admin › Settings › Reservations (MESITA-7158). Phone
+//                builds then show no count and block nothing.
 //   cap_override the guest has an operator cap (readCapOverride, exactly
 //                what monthlyReservationCap enforces), so Pro would not
 //                change their cap and must not be offered.
@@ -24,7 +24,7 @@ type PlanFlags = {
 };
 
 /** The flags, or null when the settings read failed: the caller then
- *  leaves them out of its reply and the web form fails open. */
+ *  leaves them out of its reply and the reserve form fails open. */
 export function planFlags(
   row: { reservation_cap_override?: unknown } | null | undefined,
   cap: number | null,

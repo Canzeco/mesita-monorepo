@@ -39,7 +39,7 @@ export const LIMITS_SEED: ReservationLimits = {
 
 /**
  * The numbers of Mesita's calls (MESITA-5563, MESITA-7159; the schedule
- * itself is reservation-retry.ts). Tunable on Admin › Configurations ›
+ * itself is reservation-retry.ts). Tunable on Admin › Settings ›
  * Reservations. The old stored `attempts` key stays unread (MESITA-2144).
  */
 export type RetryConfig = {

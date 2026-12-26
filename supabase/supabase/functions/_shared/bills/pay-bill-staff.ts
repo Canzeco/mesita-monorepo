@@ -12,7 +12,7 @@ import { readBill } from "./pay-bill.ts";
 // ── Staff ───────────────────────────────────────────────────────────────────
 
 /** The place this phone's scan token is for, or null: scan_needed (also when
- *  the owner revoked the place's tokens, MESITA-6209). Answers
+ *  Mesita staff revoked the place's tokens, MESITA-6209). Answers
  *  the phone's hash (kept on the bill) too. MESITA-5464: no waiter codes. */
 export async function billStaff(
   admin: SupabaseClient,
@@ -23,8 +23,8 @@ export async function billStaff(
   const { place_id: placeId, staff_token: token } = body;
   if (!isUuid(placeId)) return null;
   const key = await checkScanToken(scanTokenSecret(serviceKey), placeId, token, nowMs);
-  // MESITA-6209: read only once the signature holds; a token minted before the
-  // owner bumped the place's epoch is revoked.
+  // MESITA-6209: read only once the signature holds; a token minted before
+  // Mesita staff bumped the place's epoch is revoked.
   if (!key || key.epoch !== await readScanEpoch(admin, placeId)) return null;
   return { placeId, keyHash: await staffDeviceHash(key.jti) };
 }

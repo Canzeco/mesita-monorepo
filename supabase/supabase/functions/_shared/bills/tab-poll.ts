@@ -97,7 +97,6 @@ export async function pollGuestTab(
       placeName: placeRes.place?.name ?? null,
       placePhoto: placeRes.place?.photo ?? null,
       spendableCents: Math.max(balance?.spendable_cents ?? 0, 0),
-      // A billed tab was billed with the place code, so it is set.
       // Cash Payments (MESITA-3589), Mesita's Pay Bill switch aside: this
       // bill is open, and the server still takes its payment (MESITA-5647).
       cashOk: openBillCashOk(settings),
