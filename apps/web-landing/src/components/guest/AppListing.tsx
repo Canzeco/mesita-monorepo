@@ -308,10 +308,8 @@ export function AppListing({ kind }: { kind: Kind }) {
                 </span>
               </span>
               {/* The product's name, as a phone prints it (MESITA-7459, Pato:
-                  "use words"; Places & Social Discovery, Prepaid & Wholesale
-                  Discounts, Reservations Agent, in that order since MESITA-7540,
-                  under those names since MESITA-8008); one word a point before
-                  (Find, Book, Save). */}
+                  "use words"; Discovery, Discounts, Reservations, in that order
+                  since MESITA-7540, one word each since MESITA-8022). */}
               <span className="text-ds-ink hidden text-[22px] leading-[1.1] font-bold tracking-[-0.03em] md:flex md:flex-col md:items-start md:gap-1.5 lg:text-[22px] xl:text-[28px]">
                 {t(`guest.apps.listing.${key}.title`)}
                 {unbuilt ? (

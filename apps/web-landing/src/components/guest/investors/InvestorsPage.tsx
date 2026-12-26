@@ -56,12 +56,13 @@ const L = "guest.apps.listing";
 const I = "guest.apps.investors";
 const R = `${I}.raise`;
 // Four products a side: the name is the app listing's `.title` (each listing key
-// is an object; Visit & Story Rewards is this page's own string), the line is this page's.
+// is an object; Rewards is this page's own string), the line is this page's. One word
+// each, in Pato's order (2026-12-26, MESITA-8022): a place's Capital before its Rewards.
 const PLACE = [
   { key: "discovery", name: `${L}.discovery.title` },
   { key: "prepaid", name: `${L}.prepaid.title` },
-  { key: "loyalty", name: `${I}.loyalty` },
   { key: "capital", name: `${L}.advance.title` },
+  { key: "loyalty", name: `${I}.loyalty` },
 ] as const;
 const GUEST = [
   { key: "discovery", name: `${L}.find.title` },

@@ -230,17 +230,17 @@
         "businessHeader": "Web, iPhone y Android.",
         "businessWeb": "Web, iPhone y Android.",
         "find": {
-          "title": "Places & Social Discovery",
+          "title": "Discovery",
           "line": "Restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
           "say": "Restaurantes, cafés y bares a tu alrededor, en un mapa."
         },
         "book": {
-          "title": "Reservations Agent",
+          "title": "Reservations",
           "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa.",
           "say": "Nuestra IA llama al lugar y consigue tu mesa."
         },
         "save": {
-          "title": "Prepaid & Wholesale Discounts",
+          "title": "Discounts",
           "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo.",
           "say": "Paga por adelantado y recibe hasta 20% extra para gastar."
         },
@@ -249,17 +249,17 @@
           "line": "Envía a un amigo parte de tu crédito en un lugar. Un enlace, y es suyo."
         },
         "discovery": {
-          "title": "Place Discovery",
+          "title": "Discovery",
           "line": "Primero, más clientes: los comensales cercanos encuentran tu lugar cuando eligen a dónde ir.",
           "say": "Primero, más clientes: los comensales cercanos ven tu lugar cuando eligen a dónde ir."
         },
         "prepaid": {
-          "title": "Presales",
+          "title": "Prepayments",
           "line": "Luego tus clientes frecuentes te pagan hoy y lo gastan contigo después. Sin banco, sin préstamo.",
           "say": "Luego los comensales compran crédito hoy y lo gastan en tus mesas después."
         },
         "advance": {
-          "title": "Mesita Capital",
+          "title": "Capital",
           "badge": "Aún no disponible",
           "line": "Liquidez que llega con clientes. Para lugares que ya venden con Mesita.",
           "say": "Liquidez que llega con clientes. Cuando ya vendes aquí, Mesita te paga hoy comida y bebidas que sirves después."
@@ -288,7 +288,7 @@
           "p5": "Esto es Mesita: el marketplace global para descubrir, prepagar y visitar restaurantes, cafés y bares. Los comensales descubren lugares, les prepagan y pagan la cuenta con sus créditos. A los lugares los descubren y les prepagan, los comensales y Mesita.",
           "photo": "El salón de un restaurante entre la comida y la cena, con todas las mesas puestas y vacías"
         },
-        "loyalty": "Visit & Story Rewards",
+        "loyalty": "Rewards",
         "places": {
           "eyebrow": "Para restaurantes",
           "title": "Que te descubran y que te paguen por adelantado.",
@@ -308,14 +308,14 @@
         "mission": {
           "eyebrow": "Misión",
           "title": "Nuestra misión en 3 capítulos.",
-          "line": "Cada capítulo paga el siguiente. El descubrimiento trae a los restaurantes y a sus comensales. Las preventas convierten a esos comensales en efectivo para el restaurante. El capital escala lo que funciona.",
+          "line": "Cada capítulo paga el siguiente. El descubrimiento trae a los restaurantes y a sus comensales. Los prepagos convierten a esos comensales en efectivo para el restaurante. El capital escala lo que funciona.",
           "chapter": "Capítulo {{n}}",
           "c1": {
             "name": "Descubrimiento",
             "say": "Mesita publica cada restaurante y le da una tarjeta de lealtad gratis. El restaurante se la entrega a sus propios clientes frecuentes, así que los comensales llegan a Mesita sin anuncios."
           },
           "c2": {
-            "name": "Preventas",
+            "name": "Prepagos",
             "say": "Esos comensales le pagan al restaurante antes de visitarlo, con vouchers y pujas. El restaurante recibe efectivo antes, y Mesita gana una comisión por cada venta."
           },
           "c3": {
