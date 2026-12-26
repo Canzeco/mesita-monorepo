@@ -373,7 +373,7 @@ export async function listPlaceBids(
   nowMs = Date.now(),
 ): Promise<Response> {
   // MESITA-6771: whether this caller may press Accept (canEdit since
-  // MESITA-6944, decided by the door). False, the apps grey Accept with OWNER_ONLY_LINE.
+  // MESITA-6944, decided by the door). False, the apps grey Accept with VIEWER_REFUSED_LINE.
   const canAccept = opts.canAccept === true;
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
   const livemode = paymentsLivemode();

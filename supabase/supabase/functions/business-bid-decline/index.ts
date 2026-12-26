@@ -20,7 +20,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { declineBid, OWNER_ONLY_LINE } from "../_shared/wallet/bid-accept.ts";
+import { declineBid, VIEWER_REFUSED_LINE } from "../_shared/wallet/bid-accept.ts";
 
 serveJson("business-bid-decline", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -35,7 +35,7 @@ serveJson("business-bid-decline", async (req) => {
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
-  if (!canEdit(access.role)) return viewerRefused(OWNER_ONLY_LINE);
+  if (!canEdit(access.role)) return viewerRefused(VIEWER_REFUSED_LINE);
 
   return await declineBid(admin, placeId, bidId, user.id);
 });

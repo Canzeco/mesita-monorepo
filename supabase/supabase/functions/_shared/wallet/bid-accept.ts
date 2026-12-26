@@ -39,9 +39,10 @@ const NEEDS_STRIPE_LINE = "Finish connecting Stripe before accepting bids.";
  *  The bid stays open for every place. */
 const RETRY_LINE = "This Accept didn't go through and nothing was charged. The bid is still open: try again.";
 
-/** business-bid-accept's 403 owner_only (MESITA-6771): an editor reads the
- *  list but never accepts; the apps grey Accept with the same rule. */
-export const OWNER_ONLY_LINE = "Viewers can't accept a bid.";
+/** What a viewer reads from business-bid-accept and business-bid-decline:
+ *  403 viewer_only. Owners and editors accept (MESITA-6944); a viewer reads
+ *  the list but never accepts, and the apps grey Accept by the same rule. */
+export const VIEWER_REFUSED_LINE = "Viewers can't accept a bid.";
 
 /** What business-bid-accept needs besides the database: Stripe and the clock
  *  (the tests pass their own). */

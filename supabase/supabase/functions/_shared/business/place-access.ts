@@ -128,7 +128,7 @@ export function canManage(role: PlaceRole): boolean {
 }
 
 /** The refusal an editor gets on an owner-only door; a door may say what
- *  the owner alone does (business-bid-accept, MESITA-6771). */
+ *  the owner alone does. */
 export function ownerOnly(error = "Only the place's owner can do this"): Response {
   return json({ ok: false, code: "owner_only", error }, 403);
 }
