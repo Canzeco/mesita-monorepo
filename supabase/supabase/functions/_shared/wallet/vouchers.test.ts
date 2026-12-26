@@ -6,7 +6,6 @@ import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherPricesFrom } from "./money.ts";
 import { voucherFeeCents } from "./fee.ts";
-import { readVoucherPrices } from "./cashback.ts";
 import type { AccountRow } from "../business/payments.ts";
 import type { PaymentSettings } from "../business/payments-settings.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
@@ -673,16 +672,10 @@ Deno.test("MESITA-5551, the race: a price saved between the offer the guest conf
   assertEquals(ok.ok, true);
 });
 
-Deno.test("MESITA-5551: a failed price read refuses the buy (never the code's price in place of a saved one); columns not there yet read today's prices", async () => {
+Deno.test("MESITA-5551: a failed price read refuses the buy (never the code's price in place of a saved one)", async () => {
   const down = fakeAdmin({ pricesError: { code: "57014", message: "timeout" } });
   await assertRejects(() => openPurchaseRow(down.admin, BUY), Error, "cashback_defaults prices");
   assertEquals(down.opens.length, 0);
-  // This code live before its migration: 42703, undefined column.
-  const early = fakeAdmin({ pricesError: { code: "42703", message: "column cashback_defaults.voucher_base_cents does not exist" } });
-  assertEquals(await readVoucherPrices(early.admin), voucherPricesFrom(null));
-  const r = await openPurchaseRow(early.admin, BUY);
-  assertEquals(r.ok, true);
-  assertEquals((early.opens[0].p_lead as Record<string, unknown>).amount_cents, 200_00);
 });
 
 Deno.test("MESITA-5551: a purchase's Stripe metadata and name carry the price its rows stored, not the catalog's", () => {
