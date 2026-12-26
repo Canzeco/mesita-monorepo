@@ -5,9 +5,8 @@
 
 import type { ToolId, ToolName } from "./tools.ts";
 
-/** a4 (places inbound) merged into a3 (MESITA-3974); the key stays so its
- *  old agents_config row is still typed. */
-export type FleetAgentKey = "a1" | "a3" | "a4";
+/** a4 (places inbound) merged into a3 (MESITA-3974). */
+export type FleetAgentKey = "a1" | "a3";
 
 /** One agent, whole: everything ElevenLabs holds for it comes from here. */
 export type FleetAgent = {

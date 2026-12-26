@@ -6,10 +6,10 @@
 // it must be a summary of all the calls."
 //
 // One row per place in place_reservation_notes. After a finished call with
-// the place (a1 out, a4 in), webhook-elevenlabs-post-call hands the transcript
+// the place (a1 out, a3 in), webhook-elevenlabs-post-call hands the transcript
 // here: a model REWRITES the notes from the old notes plus the transcript,
 // under PLACE_NOTES_MAX_CHARS. The next call reads them (a1: the call variable
-// venue_notes; a4: its caller check).
+// venue_notes; a3: its caller check).
 //
 // The notes are Spanish because the agents that read them speak Spanish.
 // They hold facts about the PLACE only: never a guest's name, phone or
@@ -109,19 +109,19 @@ export function notesForCall(notes: string | null | undefined): string {
 /**
  * Which place a finished call was with, when it was a call with a place.
  * a1 calls belong to a reservation (the place is the ticket's). Inbound calls
- * (a3, which took over a4's place lane in MESITA-3974; a4 while its id is
- * still configured) are known by the line the caller phoned from, and are a
- * place call only when that line is a place's (MESITA-4143). Any other
- * agent: not a place call.
+ * (a3, which took over a4's place lane in MESITA-3974) are known by the line
+ * the caller phoned from, and are a place call only when that line is a
+ * place's (MESITA-4143). Any other agent, a retired one's id included: not a
+ * place call.
  */
 export function placeCallKind(
   agentId: unknown,
-  fleet: { a1?: string | null; a3?: string | null; a4?: string | null },
+  fleet: { a1?: string | null; a3?: string | null },
 ): "a1" | "inbound" | null {
   if (typeof agentId !== "string" || !agentId.trim()) return null;
   const id = agentId.trim();
   if (fleet.a1 && id === fleet.a1) return "a1";
-  if ((fleet.a3 && id === fleet.a3) || (fleet.a4 && id === fleet.a4)) return "inbound";
+  if (fleet.a3 && id === fleet.a3) return "inbound";
   return null;
 }
 
