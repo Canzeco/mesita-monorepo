@@ -15,8 +15,8 @@
 // answers `skipped` and the person can still join by signing in.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type EmailDeps, type EmailResult, sendEmail } from "../integrations/email/email.ts";
-import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "./console-email.ts";
-import { readPlaces } from "../places/place-read.ts";
+import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage } from "./console-email.ts";
+import { businessEmailHtml, placeFacts } from "./place-emails.ts";
 
 export type InviteRole = "editor" | "viewer";
 type Vars = { place: string; inviter: string; link: string; until: string };
@@ -49,8 +49,6 @@ const INVITE_EMAIL_TEXTS: Record<EmailLanguage, Texts> = {
 
 const LOCALE: Record<EmailLanguage, string> = { en: "en-US", "es-MX": "es-MX" };
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-
 /** The link in the email. */
 function joinLink(inviteId: string): string {
   return `${BUSINESS_CONSOLE_ORIGIN}/join/${inviteId}`;
@@ -71,15 +69,7 @@ function inviteEmail(a: {
   const role = t.role[a.role];
   const invited = t.invited({ ...v, role });
   const text = [invited, t.does[a.role], "", `${t.join}: ${v.link}`, "", t.foot(v)].join("\n");
-  const html = `<!doctype html><html><body style="margin:0;background:#f3f1ef;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0a0a0a">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:36px 32px;text-align:center">
-<tr><td style="font-size:13px;font-weight:700;letter-spacing:.08em;color:#940543;text-transform:uppercase">Mesita Business</td></tr>
-<tr><td style="font-family:Georgia,serif;font-size:26px;line-height:32px;font-weight:600;padding:18px 0 8px">${esc(a.place)}</td></tr>
-<tr><td style="font-size:15px;line-height:23px;color:#555;padding:0 0 24px">${esc(invited)} ${esc(t.does[a.role])}</td></tr>
-<tr><td><a href="${esc(v.link)}" style="display:inline-block;background:#940543;color:#ffffff;border-radius:999px;padding:13px 28px;font-weight:600;font-size:15px;text-decoration:none">${esc(t.join)}</a></td></tr>
-<tr><td style="font-size:12px;line-height:18px;color:#888;padding-top:24px">${esc(t.foot(v))}</td></tr>
-</table></td></tr></table></body></html>`;
+  const html = businessEmailHtml({ title: a.place, body: `${invited} ${t.does[a.role]}`, button: t.join, link: v.link, foot: t.foot(v) });
   return { subject: t.subject(v), text, html };
 }
 
@@ -102,13 +92,9 @@ async function sendInviteEmailOnce(
   deps: EmailDeps = {},
 ): Promise<EmailResult> {
   try {
-    const { data, error } = await (readPlaces(admin, "id, name, currency").eq("id", a.placeId).maybeSingle() as unknown as PromiseLike<
-      { data: { name?: string | null; currency?: string | null } | null; error: { message: string } | null }
-    >);
-    if (error) return { status: "failed", error: `place: ${error.message}` };
-    const lang = emailLanguage(data?.currency ?? "USD");
+    const place = await placeFacts(admin, a.placeId);
     const until = new Date(Date.parse(a.createdAt) + a.days * 86_400_000);
-    const mail = inviteEmail({ lang, place: data?.name ?? "Mesita", inviter: a.inviter, role: a.role, inviteId: a.inviteId, until });
+    const mail = inviteEmail({ lang: place.lang, place: place.name, inviter: a.inviter, role: a.role, inviteId: a.inviteId, until });
     // One key per invite row: a Resend makes a new row, so a new email.
     return await sendEmail({ to: a.email, ...mail, idempotencyKey: `place-invite-${a.inviteId}` }, deps);
   } catch (err) {
