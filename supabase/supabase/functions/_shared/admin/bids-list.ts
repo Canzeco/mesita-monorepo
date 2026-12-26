@@ -13,7 +13,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { type BidSize, bidSizeOf } from "../wallet/bid-amounts.ts";
 import { bidBonusBps, bidBonusCents } from "../wallet/bid-view.ts";
 import { BID_BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "../wallet/money.ts";
-import { readPlaceNames } from "./voucher-sales-read.ts";
+import { readPlaceNames } from "./place-names.ts";
 
 const PAGE = 50;
 // `.in()` travels in the GET query string; look ids up in slices.
@@ -267,7 +267,7 @@ export async function listAdminBids(admin: SupabaseClient, req: BidListRequest, 
     const links = await readLinks(admin, rows.map((r) => r.id));
     const placeIds = [...new Set([...links.values()].flat().map((l) => l.place_id).concat(rows.map((r) => r.accepted_place_id).filter((v): v is string => !!v)))];
     const [names, guests, lifeMin] = await Promise.all([
-      readPlaceNames(admin, placeIds),
+      readPlaceNames(admin, "admin-bids-list", placeIds),
       readGuests(admin, [...new Set(rows.map((r) => r.consumer_id).filter((v): v is string => !!v))]),
       readLifeMin(admin),
     ]);
