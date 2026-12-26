@@ -2,7 +2,7 @@
 //
 // MESITA-3127. The 6-digit code the claim call said (the check itself is
 // _shared/business/place-code-check.ts). Right → the code is
-// spent and place_verification_approve writes the guest in (method
+// spent and internal.place_verification_grant writes the guest in (method
 // 'phone_code', owner while the seat is free). With an owner there already,
 // it asks them and gives no seat (MESITA-7447). Wrong → one of
 // five tries is used (counted in the DB, so parallel guesses each pay). A

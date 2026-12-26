@@ -32,7 +32,7 @@ create function pg_temp.move(n int, p_action text, p_actor text, p_email text de
 create function pg_temp.age(n int, p_age interval) returns void language sql as $$
   update public.place_handovers set move_at = now() - p_age where place_id = pg_temp.place(n) $$;
 create function pg_temp.prove(x text, n int) returns uuid language sql as $$
-  select public.place_verification_approve(pg_temp.place(n), pg_temp.who(x), 'review', 365) $$;
+  select (internal.place_verification_grant(pg_temp.place(n), pg_temp.who(x), 'review', null, null, null) ->> 'member_id')::uuid $$;
 create function pg_temp.decide(n int, p_request uuid, p_role text) returns text language sql as $$
   select public.place_join_decide(pg_temp.place(n), p_request, p_role, pg_temp.who('a'), 'test') ->> 'code' $$;
 create function pg_temp.close(n int, p_owner text, p_action text default 'close') returns jsonb language sql as $$

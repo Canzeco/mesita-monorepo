@@ -1,0 +1,31 @@
+-- MESITA-7823: public.place_verification_approve goes; nothing calls it.
+--
+-- It was a wrapper: it range-checked p_days (1..730), then returned
+-- member_id from internal.place_verification_grant. Both proofs call the
+-- grant directly: place_code_spend_and_approve (the call) and
+-- place_verification_decide (the hand check). Production catalog,
+-- 2026-12-25: no other function body calls it (place_archive names it in a
+-- comment only), no view, policy, cron job, trigger or column default names
+-- it, and its ACL is {postgres, service_role}; no Edge Function calls it.
+-- Only pgTAP fixtures did, and they call the grant now.
+--
+-- A function holds no data.
+--
+-- Rollback: a follow-up migration re-creates the wrapper as
+--   create function public.place_verification_approve(
+--     p_place_id uuid, p_consumer_id uuid, p_method text, p_days integer,
+--     p_request_id uuid default null, p_reviewer text default null,
+--     p_note text default null) returns uuid
+--   language plpgsql security definer
+--   set search_path = pg_catalog, public, pg_temp as $$
+--   begin
+--     if p_days is null or p_days < 1 or p_days > 730 then
+--       raise exception 'place_verification_approve: days out of range (%)', p_days;
+--     end if;
+--     return (internal.place_verification_grant(p_place_id, p_consumer_id,
+--       p_method, p_request_id, p_reviewer, p_note) ->> 'member_id')::uuid;
+--   end $$;
+-- then revokes EXECUTE from public, anon and authenticated and grants it to
+-- service_role.
+
+drop function if exists public.place_verification_approve(uuid, uuid, text, integer, uuid, text, text);
