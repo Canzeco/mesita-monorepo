@@ -35,15 +35,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
-import { advanceForPoll, viewOf } from "../_shared/places/place-create-payment.ts";
+import { NOT_FOUND, pollPlaceCreateRow } from "../_shared/places/place-create-poll.ts";
 import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-store.ts";
-import { logEvent } from "../_shared/places/place-create-row.ts";
-
-const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that payment." };
 
 serveJson("consumer-place-create-get", async (req) => {
   const ctx = await requireConsumerRequest(req);
@@ -59,23 +54,8 @@ serveJson("consumer-place-create-get", async (req) => {
 
   const db = supabasePlaceCreateDb(admin);
   const places = supabasePlaceDeps(admin);
-  let row = await db.get(body.row_id);
+  const row = await db.get(body.row_id);
   // Only the caller's own rows; a stranger's answers exactly like none.
   if (!row || row.consumer_id !== user.id) return json(NOT_FOUND, 404);
-
-  const key = boostStripeKey();
-  if (key) {
-    try {
-      row = await advanceForPoll(db, stripeClient(key), places, row, {
-        livemode: boostLivemode(),
-        nowMs: Date.now(),
-        cancel: body.cancel === true,
-        background: runInBackground,
-      });
-    } catch (err) {
-      // The guest sees the row as it stands; the next poll or the cron moves it.
-      logEvent("poll_failed", { row_id: row.id, error: String(err) }, "error");
-    }
-  }
-  return json(await viewOf(places, row));
+  return await pollPlaceCreateRow(db, places, row, { cancel: body.cancel === true });
 });

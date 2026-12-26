@@ -8,16 +8,13 @@
 
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
-import { runInBackground } from "../core/background.ts";
 import { ensureConsumer } from "./business-request.ts";
 import { isUuid, parseGooglePlaceId } from "../places/place-id.ts";
-import { boostLivemode, boostStripeKey, isAllowedReturnUrl, stripeClient } from "../integrations/stripe/stripe.ts";
+import { isAllowedReturnUrl } from "../integrations/stripe/stripe.ts";
 import { placeCreatePricing, startPlaceCreateCheckout } from "../places/place-create-checkout.ts";
-import { advanceForPoll, viewOf } from "../places/place-create-payment.ts";
+import { NOT_FOUND, pollPlaceCreateRow } from "../places/place-create-poll.ts";
 import { supabasePlaceCreateDb, supabasePlaceDeps } from "../places/place-create-store.ts";
-import { logEvent, parsePlan } from "../places/place-create-row.ts";
-
-const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that payment." };
+import { parsePlan } from "../places/place-create-row.ts";
 
 /** The paid add at the Business door (MESITA-6478). */
 export async function businessAddTierStep(ctx: UserRequest, headers: Headers, body: Record<string, unknown>): Promise<Response> {
@@ -36,22 +33,9 @@ export async function businessAddTierStep(ctx: UserRequest, headers: Headers, bo
     if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
     const db = supabasePlaceCreateDb(admin);
     const places = supabasePlaceDeps(admin);
-    let row = await db.get(body.row_id);
+    const row = await db.get(body.row_id);
     if (!row || row.consumer_id !== user.id) return json(NOT_FOUND, 404);
-    const key = boostStripeKey();
-    if (key) {
-      try {
-        row = await advanceForPoll(db, stripeClient(key), places, row, {
-          livemode: boostLivemode(),
-          nowMs: Date.now(),
-          cancel: body.cancel === true,
-          background: runInBackground,
-        });
-      } catch (err) {
-        logEvent("poll_failed", { row_id: row.id, door: "business", error: String(err) }, "error");
-      }
-    }
-    return json(await viewOf(places, row));
+    return await pollPlaceCreateRow(db, places, row, { cancel: body.cancel === true, door: "business" });
   }
 
   // start
