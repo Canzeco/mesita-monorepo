@@ -54,7 +54,12 @@
 //       delivery working now: 409, Stripe comes back (duplicateVerdict,
 //       MESITA-5874). A row still unprocessed a day on is a finding of the
 //       nightly money check (stripe_event_unfinished).
-//   the answers       503 not_configured · 400 bad_signature | stale_event ·
+//   the answers, in the order they are checked. The door answers 405 and
+//       413 body_too_large itself, before this module sees the body. Then:
+//       503 not_configured (no webhook secret) ·
+//       400 bad_signature | stale_event · 400 (bad JSON, not an event) ·
+//       503 not_configured (no Stripe key: the door's for Premier's, here
+//       for the payments universe's) ·
 //       200 {ok, ignored: livemode | unhandled | replay | not_mesita |
 //       unknown_row | dispute_unmatched | fee_shape | unknown_account |
 //       charge_unreadable | fee_unmatched | no_marked_row | no_rows} ·

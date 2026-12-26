@@ -8,8 +8,8 @@
 // of builds (the Cost page).
 //
 // The payload carried autoVerifyAiCall / autoVerifyAiEmail until MESITA-2106:
-// the MVP has no business app, so no one proves ownership and the Creation
-// page lost its Verification card.
+// the MVP then had no business app, so no one proved ownership and the
+// Creation page lost its Verification card.
 //
 // The row is read through readAppConfig, the one app_config read
 // (MESITA-7825): the index holds no query of its own.

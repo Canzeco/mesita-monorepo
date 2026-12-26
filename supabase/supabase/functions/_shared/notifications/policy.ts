@@ -21,13 +21,13 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 type PushEventInfo = {
-  /** The event, in the console's words. */
+  /** The event's plain name. No code reads it. */
   label: string;
   /** Whether it sends a push when nothing is stored for it. */
   default: boolean;
 };
 
-/** Every event type that has a switch, in the order the console lists them. */
+/** Every event type that has a switch. */
 export const PUSH_EVENTS = {
   voucher_principal_credited: {
     label: "Voucher bought: principal credited",

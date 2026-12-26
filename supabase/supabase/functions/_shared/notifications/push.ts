@@ -2,7 +2,7 @@
 // through here: one Me › Notifications row, one event type, one subject. The
 // caller writes the row first, then hands it here; which sentence each kind of
 // event says stays with its domain (reservations: _shared/reservations/push.ts),
-// and the sentences themselves, in three languages, are ./push-text.ts.
+// and the sentences themselves, in two languages, are ./push-text.ts.
 //
 //   · the language (MESITA-5826): each device's push is written in the
 //     guest's saved language (consumers.locale), else the language that
