@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(12);
+select plan(15);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3103'),
@@ -39,6 +39,18 @@ select ok(
     and not has_function_privilege('anon',
       'public.place_take_verification_send(uuid, uuid, text)', 'EXECUTE'),
   'client roles hold nothing on ownership; its RPCs are service-role only'
+);
+
+-- MESITA-7846: the two functions place_verification_decide splits into keep
+-- its ACL.
+select ok(
+  not has_function_privilege('anon', 'public.place_member_revoke(uuid, uuid, text, text, uuid)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.place_member_revoke(uuid, uuid, text, text, uuid)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.place_member_revoke(uuid, uuid, text, text, uuid)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.place_verification_request_decide(text, uuid, text, text, uuid)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.place_verification_request_decide(text, uuid, text, text, uuid)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.place_verification_request_decide(text, uuid, text, text, uuid)', 'EXECUTE'),
+  'the staff revoke and the staff request decision are service-role only'
 );
 
 -- ━━━ The queue ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -123,6 +135,38 @@ select is(
   (place_take_verification_send('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000a3103', 'sms') ->> 'code'),
   'place_limit',
   'the fourth send to a place in 24 hours is refused'
+);
+
+-- ━━━ The staff decisions (MESITA-7846) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+insert into public.place_verification_requests (id, place_id, consumer_id, name, role)
+values ('00000000-0000-4000-8000-0000000d3103', '00000000-0000-4000-8000-000000003103',
+        '00000000-0000-4000-8000-0000000b3103', 'Beto', 'Owner');
+
+select is(
+  array[
+    (public.place_verification_request_decide('reject', '00000000-0000-4000-8000-0000000d3103',
+      'pato@canzeco.com', 'no', '00000000-0000-4000-8000-0000000a3103') ->> 'code'),
+    (public.place_verification_request_decide('approve', '00000000-0000-4000-8000-0000000d3103',
+      'pato@canzeco.com', null, '00000000-0000-4000-8000-0000000a3103') ->> 'code')
+  ],
+  array['ok', 'not_pending'],
+  'a rejected request is closed: a later approval of it grants nothing'
+);
+
+select is(
+  array[
+    (public.place_member_revoke(
+      (select id from public.place_members
+        where consumer_id = '00000000-0000-4000-8000-0000000a3103' and revoked_at is null),
+      null, 'pato@canzeco.com', null, '00000000-0000-4000-8000-0000000a3103') ->> 'code'),
+    (public.place_member_revoke(
+      (select id from public.place_members
+        where consumer_id = '00000000-0000-4000-8000-0000000a3103' and revoked_at is null),
+      null, 'pato@canzeco.com', null, '00000000-0000-4000-8000-0000000a3103') ->> 'code')
+  ],
+  array['ok', 'not_found'],
+  'the staff revoke ends a live seat once: a second revoke of it finds nothing'
 );
 
 select * from finish();
