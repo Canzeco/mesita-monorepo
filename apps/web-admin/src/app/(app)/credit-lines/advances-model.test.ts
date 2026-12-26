@@ -101,7 +101,7 @@ describe("sellingNow", () => {
   it("says no while either switch is off or the place is stopped", () => {
     expect(sellingNow(d({ flag_on: false }), PLACE).selling).toBe(false);
     expect(sellingNow(d({ collect_special_share: false }), PLACE).reason).toMatch(/share/);
-    expect(sellingNow(d({ places: [{ ...place, stop: "no_special_capacity" }] }), PLACE).reason).toMatch(/Mesita Capital/);
+    expect(sellingNow(d({ places: [{ ...place, stop: "no_special_capacity" }] }), PLACE).reason).toMatch(/Growth capacity/);
     expect(sellingNow(d({ places: [{ ...place, stop: "place_closing" }] }), PLACE).reason).toMatch(/closing/);
   });
 });

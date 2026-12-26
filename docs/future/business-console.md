@@ -104,5 +104,5 @@ Each step is one change that can be undone.
 6. One QR: a paid bill gives the stamp.
 7. The story that counts double.
 8. Notifications: sending from Loyalty, the list in Activity.
-9. Mesita Capital's two capacities and the Advance switch. Waits on Mesita Capital.
+9. Mesita Capital's two capacities and the Advance switch. Waits on Mesita Capital. The words are in since MESITA-8056: the built limit reads Growth capacity; Advance capacity shows nowhere until its line exists.
 10. Cards. Waits on an issuer.

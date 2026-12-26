@@ -149,9 +149,9 @@
     "signTheAgreementFirst": "Sign the Merchant agreement first",
     "balanceCurrency": "Your guests' balance runs in {{currency}}. Signing fixes it.",
     "google": "Google",
-    "specialCapacity": "Mesita Capital",
-    "requestSpecialCapacity": "Request Mesita Capital",
-    "requestMoreSpecialCapacity": "Request more Mesita Capital",
+    "specialCapacity": "Growth capacity",
+    "requestSpecialCapacity": "Request Growth capacity",
+    "requestMoreSpecialCapacity": "Request more Growth capacity",
     "voucherSpecialSmall": "Special Small",
     "voucherSpecialBig": "Special Big",
     "optional": "Optional"

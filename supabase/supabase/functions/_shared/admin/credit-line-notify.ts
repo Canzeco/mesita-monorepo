@@ -99,42 +99,42 @@ const EMAIL_TEXTS: Record<Email, Record<EmailLanguage, Texts>> = {
 const SPECIAL_EMAIL_TEXTS: Record<Email, Record<EmailLanguage, Texts>> = {
   live: {
     en: {
-      subject: "Your Mesita Capital is live",
-      text: (v) => `Mesita approved ${v.amount} of Mesita Capital for ${v.place}, and it is live.\n\nOpen Payments: ${v.link}`,
+      subject: "Your Growth capacity is live",
+      text: (v) => `Mesita approved ${v.amount} of Growth capacity for ${v.place}, and it is live.\n\nOpen Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Tu Mesita Capital está activo",
-      text: (v) => `Mesita aprobó ${v.amount} de Mesita Capital para ${v.place} y ya está activo.\n\nAbrir Payments: ${v.link}`,
+      subject: "Tu Growth capacity está activa",
+      text: (v) => `Mesita aprobó ${v.amount} de Growth capacity para ${v.place} y ya está activa.\n\nAbrir Payments: ${v.link}`,
     },
   },
   approved: {
     en: {
-      subject: "Mesita approved your Mesita Capital",
-      text: (v) => `Mesita approved ${v.amount} of Mesita Capital for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Payments: ${v.link}`,
+      subject: "Mesita approved your Growth capacity",
+      text: (v) => `Mesita approved ${v.amount} of Growth capacity for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita aprobó tu Mesita Capital",
-      text: (v) => `Mesita aprobó ${v.amount} de Mesita Capital para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Payments: ${v.link}`,
+      subject: "Mesita aprobó tu Growth capacity",
+      text: (v) => `Mesita aprobó ${v.amount} de Growth capacity para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Payments: ${v.link}`,
     },
   },
   rejected: {
     en: {
-      subject: "Mesita didn't approve your Mesita Capital",
-      text: (v) => `Mesita didn't approve ${v.amount} of Mesita Capital for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
+      subject: "Mesita didn't approve your Growth capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of Growth capacity for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita no aprobó tu Mesita Capital",
-      text: (v) => `Mesita no aprobó ${v.amount} de Mesita Capital para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
+      subject: "Mesita no aprobó tu Growth capacity",
+      text: (v) => `Mesita no aprobó ${v.amount} de Growth capacity para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
     },
   },
   raise_rejected: {
     en: {
-      subject: "Mesita didn't approve more Mesita Capital",
-      text: (v) => `Mesita didn't approve ${v.amount} of Mesita Capital for ${v.place}. The Mesita Capital you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
+      subject: "Mesita didn't approve more Growth capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of Growth capacity for ${v.place}. The Growth capacity you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita no aprobó más Mesita Capital",
-      text: (v) => `Mesita no aprobó ${v.amount} de Mesita Capital para ${v.place}. El Mesita Capital que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
+      subject: "Mesita no aprobó más Growth capacity",
+      text: (v) => `Mesita no aprobó ${v.amount} de Growth capacity para ${v.place}. La Growth capacity que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
     },
   },
 };
