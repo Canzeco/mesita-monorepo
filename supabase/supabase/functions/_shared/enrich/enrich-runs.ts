@@ -18,7 +18,6 @@ export async function openEnrichmentRun(
     trigger: RunTrigger;
     seededBy: string;
     subprocesses?: SubprocessKey[] | null;
-    entryStage?: string;
     /**
      * REQUIRED (MESITA-1184): an omitted cooldown silently defaulting to "no
      * window" is how this knob once stayed orphaned. 0 disables the check. The
@@ -34,10 +33,7 @@ export async function openEnrichmentRun(
     p_trigger: opts.trigger,
     p_seeded_by: opts.seededBy,
     p_subprocesses: opts.subprocesses ?? null,
-    p_entry_stage: opts.entryStage ?? "first",
     p_cooldown_hours: Math.max(0, Math.round(opts.cooldownHours)),
-    p_actor_user_id: null,
-    p_meta: {},
   });
   if (error) return { ok: false, error: `open_run: ${error.message}` };
   const row = (Array.isArray(data) ? data[0] : data) as
@@ -69,8 +65,6 @@ export async function closeEnrichmentRun(
     p_outcome: outcome,
     p_reason: opts.reason ?? null,
     p_stage: opts.stage ?? null,
-    p_cost_usd: null,
-    p_charges: null,
   });
   // Best-effort by design: the janitor reconciles anything this misses, so a
   // failed close must never take down the terminal path it is reporting on.
