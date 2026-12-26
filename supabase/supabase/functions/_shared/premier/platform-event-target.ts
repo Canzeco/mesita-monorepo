@@ -2,6 +2,7 @@
 // charge's, in the place_create or premier_refill ledger. Split from
 // platform-events.ts (MESITA-7048).
 
+import { stripeObjectId } from "../integrations/stripe/stripe.ts";
 import { isUuid } from "../places/place-id.ts";
 import { placeCreateByPaymentIntent } from "../places/place-create-store.ts";
 import type { PlaceCreateRow } from "../places/place-create-row.ts";
@@ -19,10 +20,7 @@ export function metadataOf(obj: Record<string, unknown>): Record<string, unknown
 }
 
 export function paymentIntentOf(obj: Record<string, unknown>): string | null {
-  const pi = obj.payment_intent;
-  if (typeof pi === "string") return pi || null;
-  if (pi && typeof pi === "object") return String((pi as { id?: unknown }).id ?? "") || null;
-  return null;
+  return stripeObjectId(obj.payment_intent);
 }
 
 /** The row a Checkout session's metadata names; null for any other kind. */
