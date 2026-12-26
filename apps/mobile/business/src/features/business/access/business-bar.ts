@@ -1,7 +1,7 @@
 import { useRouter, type Href } from "expo-router";
 
 import type { SubPages } from "../components/sub-page-bar";
-import { commerceHref, placeHref, settingsHref, TAB_META, tabOn } from "./menu";
+import { commerceHref, placeHref, rewardsHref, settingsHref, TAB_META, tabOn, type RewardsView } from "./menu";
 import { useCapabilities, useFramePlace } from "./queries";
 import type { BusinessT } from "./words";
 
@@ -27,7 +27,8 @@ export function useBusinessBar(placeId: string, value: BusinessKey, t: BusinessT
     ...(tabOn("payments", capabilities)
       ? [
           { key: "setup" as const, label: t("common.label.account"), line: t("tabs.line.account") },
-          ...(opts.ended ? [] : [{ key: "manage" as const, label: t("commerce.label.payments"), locked: opts.locked, line: t("tabs.line.sell") }]),
+          // Loyalty › Vouchers where the card is on (MESITA-8038).
+          ...(opts.ended || tabOn("rewards", capabilities) ? [] : [{ key: "manage" as const, label: t("commerce.label.payments"), locked: opts.locked, line: t("tabs.line.sell") }]),
         ]
       : []),
     ...(tabOn("premier", capabilities) ? [{ key: "premier" as const, label: TAB_META.premier.label, line: t("tabs.premier") }] : []),
@@ -35,4 +36,29 @@ export function useBusinessBar(placeId: string, value: BusinessKey, t: BusinessT
     ...(owner ? [{ key: "place" as const, label: t("common.label.place"), line: t("tabs.line.place") }] : []),
   ];
   return { label: TAB_META.payments.label, items, value, onPick: (key) => router.replace(hrefOf(placeId, key) as Href) };
+}
+
+/** Loyalty's sub-pages (the web's place-sub-pages, MESITA-8038). */
+type LoyaltyKey = RewardsView | "vouchers";
+
+/** Whether what the place sells is Loyalty › Vouchers here: the card and
+ *  Payments are both on. Off, it stays Business › Payments. */
+export function useLoyaltyVouchers(placeId: string): boolean {
+  const capabilities = useCapabilities(placeId);
+  return tabOn("rewards", capabilities) && tabOn("payments", capabilities);
+}
+
+/** The one bar Loyalty's pages wear: Preview · Stamps · Vouchers · QR.
+ *  Vouchers is Payments' `manage` page, there while Payments is on, with its
+ *  padlock until the place is activated. */
+export function useLoyaltyBar(placeId: string, value: LoyaltyKey, t: BusinessT, opts: { locked?: boolean } = {}): SubPages<LoyaltyKey> {
+  const router = useRouter();
+  const vouchers = useLoyaltyVouchers(placeId);
+  const items: SubPages<LoyaltyKey>["items"] = [
+    { key: "preview" as const, label: t("tabs.label.rewardsPreview"), line: t("tabs.line.rewardsPreview") },
+    { key: "card" as const, label: t("tabs.label.rewardsCard"), line: t("tabs.line.rewardsCard") },
+    ...(vouchers || value === "vouchers" ? [{ key: "vouchers" as const, label: t("common.label.vouchers"), locked: opts.locked, line: t("tabs.line.loyaltyVouchers") }] : []),
+    { key: "qr" as const, label: t("tabs.label.rewardsQr"), line: t("tabs.line.rewardsQr") },
+  ];
+  return { label: TAB_META.rewards.label, items, value, onPick: (key) => router.replace((key === "vouchers" ? commerceHref(placeId, "manage") : rewardsHref(placeId, key)) as Href) };
 }

@@ -6,7 +6,14 @@ The Rewards page of Mesita Business, what it reads and saves, the sheet a place 
 
 ## The page
 
-**Rewards** is a row of the menu after Profile, while Mesita's switch is on or at a [test place](doors.md#test-places). Anywhere else there is no row, the web's address is a 404 and the phone's opens Customers. It has two sub-pages, **Card** and **QR**. `/rewards` alone opens Card.
+**Rewards** is a row of the menu after Profile, while Mesita's switch is on or at a [test place](doors.md#test-places). Anywhere else there is no row, the web's address is a 404 and the phone's opens Customers. Its bar reads **Preview · Stamps · Vouchers · QR** (MESITA-8038). `/rewards` alone opens Stamps.
+
+- **Preview** (`/rewards/preview`) is the saved card as a guest sees it, and one link to Stamps. A card never saved says so and offers to turn it on.
+- **Stamps** (`/rewards/card`, Card until MESITA-8038; the address stays) is everything below: the switch, the numbers, how many visits fill the card, the reward, and the members.
+- **Vouchers** is Business's Payments page (`/payments/manage`), the switches for what guests can buy, at its own address. Where the card and Payments are both on, that page wears Loyalty's name and bar, the Loyalty row is lit on it, and Business's bar has no Payments: Business opens on Account. Where the card is off, it stays Business › Payments. It keeps its padlock until the place is activated.
+- **QR** (`/rewards/qr`) is the sheet the place prints.
+
+There is no Design page yet: the card has nothing to design, since it takes the place's name and photo from Profile. It comes when the card has a look of its own to choose.
 
 **Card, before the first save:** one panel. The card as guests see it, 5 · 8 · 10 (starting on 5), the optional reward with its count of 60 characters, and one button, Turn on Rewards. After it, the page says to print the QR and links to it.
 

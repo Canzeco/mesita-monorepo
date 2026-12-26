@@ -9,7 +9,7 @@ import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, radius, space } from "@/theme";
 
-import { useBusinessBar } from "../access/business-bar";
+import { useBusinessBar, useLoyaltyBar, useLoyaltyVouchers } from "../access/business-bar";
 import { commerceHref, TAB_META } from "../access/menu";
 import { useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessLng, useBusinessT } from "../access/words";
@@ -60,14 +60,22 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const ended = read.data?.commerce && read.data.commerce.status !== "open" ? read.data.commerce : null;
   // Business's one bar (MESITA-8037); Payments wears a padlock until the
   // place is activated (the web's, MESITA-7676).
-  const bar = useBusinessBar(placeId, view, t, { locked: inSteps, ended: ended !== null });
+  const businessBar = useBusinessBar(placeId, view, t, { locked: inSteps, ended: ended !== null });
+  // MESITA-8038: where the card is on, what the place sells is Loyalty ›
+  // Vouchers: this page, at its own address, under Loyalty's name and bar.
+  const loyaltyBar = useLoyaltyBar(placeId, "vouchers", t, { locked: inSteps });
+  const inLoyalty = useLoyaltyVouchers(placeId) && view === "manage" && ended === null;
   // The paused line's step links (web `#credit-lines` / `#stripe-account`)
   // scroll this page to a box; Panel measures where each box sits.
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollTo = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.lg), animated: true });
   return (
     <ScrollView ref={scroller} style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} subPages={bar} />
+      {inLoyalty ? (
+        <PageHead title={TAB_META.rewards.label} sub={t(`tabs.${TAB_META.rewards.line}`)} subPages={loyaltyBar} />
+      ) : (
+        <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} subPages={businessBar} />
+      )}
       {decision ? <CreditDecisionNotice key={decision.lineId} placeId={placeId} decision={decision} t={t} /> : null}
       {/* MESITA-7726: Mesita's decision on a Mesita Capital request, read with its own kind. */}
       {specialDecision ? <CreditDecisionNotice key={specialDecision.lineId} placeId={placeId} decision={specialDecision} t={t} special /> : null}

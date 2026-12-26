@@ -141,10 +141,12 @@ export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeHref(placeId, "settings")}/${view}`;
 }
 
-/** Rewards' sub-pages (the web's REWARDS_VIEWS, MESITA-7708): Card, the
- *  guest's visits card with its switch, numbers, settings and members, and
- *  QR, the sheet a place prints. `/rewards` alone opens Card. */
-export const REWARDS_VIEWS = ["card", "qr"] as const;
+/** Loyalty's sub-pages (the web's REWARDS_VIEWS, MESITA-7708, MESITA-8038):
+ *  Preview, the card as a guest sees it; Stamps, at `card`: its switch,
+ *  numbers, settings and members; and QR, the sheet a place prints.
+ *  `/rewards` alone opens Stamps. Loyalty's bar also holds Vouchers, which is
+ *  Payments' `manage` page at its own address (access/business-bar). */
+export const REWARDS_VIEWS = ["preview", "card", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 
 export function rewardsHref(placeId: string, view: RewardsView): string {
@@ -288,6 +290,13 @@ export function menuOf(input: {
   // reads a switch itself, so a row cannot forget it.
   const paymentsOn = tabOn("payments", capabilities);
   const row = (key: PlaceTab, extra: Partial<MenuRow> = {}): MenuRow[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
+  // MESITA-8038 (the web's rule): where the card is on, what the place sells
+  // is Loyalty › Vouchers, at Payments' `manage` address: Loyalty is lit
+  // there, Business is not, and Business opens on Account.
+  const loyaltyVouchers = placeId !== null && paymentsOn && tabOn("rewards", capabilities);
+  const onVouchers = loyaltyVouchers && placeId !== null && under(commerceHref(placeId, "manage"));
+  const businessLit = lit(paymentsOn ? "payments" : "settings", ["payments", "premier", "settings", "team", "general"]);
+  const business: MenuRow = { ...businessLit, href: loyaltyVouchers && placeId !== null ? commerceHref(placeId, "setup") : businessLit.href, active: businessLit.active && !onVouchers };
   return {
     account,
     switcher,
@@ -303,14 +312,14 @@ export function menuOf(input: {
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.
       // Rewards while Mesita's switch is on, or at a test place (MESITA-7708).
-      ...row("rewards"),
+      ...row("rewards", onVouchers ? { active: true } : {}),
       // One Payments row, onboarded or not (MESITA-6371). A credit decision's
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.
       // Business is one row (MESITA-8037): Payments' pages, Premier and
       // Settings (its old Team and General addresses too), lit on all of them.
       // With Payments off it opens Settings.
-      { ...lit(paymentsOn ? "payments" : "settings", ["payments", "premier", "settings", "team", "general"]), ...(paymentsOn ? {} : { label: TAB_META.payments.label, icon: TAB_META.payments.icon }), key: "payments", ...(paymentsOn ? (input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}) : {}) },
+      { ...business, ...(paymentsOn ? {} : { label: TAB_META.payments.label, icon: TAB_META.payments.icon }), key: "payments", ...(paymentsOn ? (input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}) : {}) },
       // Card (MESITA-7758): its page says it is not available yet.
       ...row("card"),
       ...(isStaff ? row("admin") : []),

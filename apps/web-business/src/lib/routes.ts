@@ -113,10 +113,12 @@ export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeTabHref(placeId, "settings")}/${view}`;
 }
 
-/** Rewards' sub-pages (MESITA-7708): Card, the guest's visits card with its
- *  switch, numbers, settings and members, and QR, the sheet a place prints.
- *  `/rewards` alone opens Card (next.config.ts). */
-export const REWARDS_VIEWS = ["card", "qr"] as const;
+/** Loyalty's sub-pages (MESITA-7708, MESITA-8038): Preview, the card as a
+ *  guest sees it; Stamps, at `card`: its switch, numbers, settings and
+ *  members; and QR, the sheet a place prints. `/rewards` alone opens Stamps
+ *  (next.config.ts). Loyalty's bar also holds Vouchers, which is Payments'
+ *  `manage` page at its own address (place-sub-pages). */
+export const REWARDS_VIEWS = ["preview", "card", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 
 export function rewardsHref(placeId: string, view: RewardsView): string {

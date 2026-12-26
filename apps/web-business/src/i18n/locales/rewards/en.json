@@ -55,6 +55,7 @@
   },
   "guest": "Guest",
   "label": {
+    "changeInStamps": "Change it in Stamps",
     "turnOn": "Turn on Rewards",
     "card": "Card",
     "members": "Members",
@@ -77,5 +78,6 @@
     "joined": "Joined",
     "visit": "Visit counted",
     "given": "Reward given"
-  }
+  },
+  "previewNone": "Your card has no settings yet. Turn it on in Stamps to see it here."
 }

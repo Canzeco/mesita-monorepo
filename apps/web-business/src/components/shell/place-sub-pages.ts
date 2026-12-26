@@ -69,6 +69,19 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   if (tab === "profile") {
     return { label: t("profile.label.profile"), current: profileView, items: profileViews(capabilities).map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
   }
+  // MESITA-8038: where the card is on, what the place sells is Loyalty's:
+  // Payments' `manage` page keeps its address and wears Loyalty's bar.
+  const loyaltyVouchers = tabOn("rewards", capabilities) && tabOn("payments", capabilities);
+  const commerceView = tab === "payments" ? (COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe)) : null;
+  if (tab === "rewards" || (loyaltyVouchers && commerceView === "manage")) {
+    const items: SubPage[] = [
+      { key: "preview", label: t("tabs.label.rewardsPreview"), href: rewardsHref(placeId, "preview"), line: t("tabs.line.rewardsPreview") },
+      { key: "card", label: t("tabs.label.rewardsCard"), href: rewardsHref(placeId, "card"), line: t("tabs.line.rewardsCard") },
+      ...(loyaltyVouchers ? [{ key: "vouchers", label: t("common.label.vouchers"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.loyaltyVouchers") }] : []),
+      { key: "qr", label: t("tabs.label.rewardsQr"), href: rewardsHref(placeId, "qr"), line: t("tabs.line.rewardsQr") },
+    ];
+    return { label: t("tabs.label.loyalty"), current: tab === "payments" ? "vouchers" : (REWARDS_VIEWS.find((v) => v === view) ?? "card"), items };
+  }
   if (BUSINESS_TABS.includes(tab)) {
     // One bar for the three (MESITA-8037): Account · Payments · Google, then
     // Premier, then Team and, for the owner, Place. Each only while its
@@ -77,7 +90,8 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     if (tabOn("payments", capabilities)) {
       items.push(
         { key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup"), line: t("tabs.line.account") },
-        { key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.sell") },
+        // Loyalty › Vouchers where the card is on (MESITA-8038).
+        ...(loyaltyVouchers ? [] : [{ key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.sell") }]),
         { key: "google", label: t("commerce.label.google"), href: commerceHref(placeId, "google"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.google") },
       );
     }
@@ -90,10 +104,6 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     const asked = COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe);
     const current = tab === "premier" ? "premier" : tab === "settings" ? (SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team")) : asked === "manage" || asked === "google" ? asked : "setup";
     return { label: t("common.label.commerce"), current, items };
-  }
-  if (tab === "rewards") {
-    const word = { card: { label: t("tabs.label.rewardsCard"), line: t("tabs.line.rewardsCard") }, qr: { label: t("tabs.label.rewardsQr"), line: t("tabs.line.rewardsQr") } };
-    return { label: t("tabs.label.loyalty"), current: REWARDS_VIEWS.find((v) => v === view) ?? "card", items: REWARDS_VIEWS.map((k) => ({ key: k, ...word[k], href: rewardsHref(placeId, k) })) };
   }
   if (tab === "admin") {
     const current = adminPillOf(ADMIN_VIEWS.find((v) => v === view) ?? ADMIN_HOME);
