@@ -15,7 +15,7 @@
 // voucher-limit.ts.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { MESITA_FEE_BPS_VOUCHER, MONEY_CURRENCY, type SpecialConfig, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, voucherPriceCents } from "./money.ts";
+import { MONEY_CURRENCY, type SpecialConfig, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, voucherPriceCents } from "./money.ts";
 import { type PreviewOrderKey, readCashbackRates, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "./cashback.ts";
 import { type MoneyVoucherKey, moneyState, OFF_SALE_VOUCHERS, previewVoucher, SPECIAL_VOUCHER_KEYS, type SpecialVoucherKey, STANDARD_VOUCHER_KEYS, type StandardVoucherKey, type VoucherReason } from "./money-state.ts";
 import { type AccountRow, readAccount } from "../business/payments.ts";
@@ -23,7 +23,7 @@ import { type PaymentSettings, readSettings } from "../business/payments-setting
 import { readMoneyConfig } from "./money-config.ts";
 import { type GuestCheckoutCopy, guestCheckoutCopy } from "./checkout-copy.ts";
 import { readCheckoutCopy } from "./checkout-copy-read.ts";
-import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
+import type { VoucherPlace } from "./wallet.ts";
 import { type CreditRoom, hasNoLine, roomPause } from "./credit-room.ts";
 import { BASKET_MAX_QTY } from "./voucher-basket.ts";
 import { placesAwaitingSignature, readPlaceCreditTerms, readPlaceStandardOutstanding } from "./voucher-limit.ts";
@@ -207,8 +207,6 @@ export function offerStock(room: CreditRoom, lines: Record<StandardVoucherKey, V
  *  cannot issue credit yet; the guest reads "No offers"), apart from `limit`
  *  (its credit is used up; the guest reads "Sold out"). */
 type VouchersPaused = "off" | "stripe" | "paused" | "no_line" | "limit" | null;
-
-export type { CreditRoom };
 
 /** The one Prepay flag and its reason (MESITA-5134). Pure: `state` is
  *  moneyState's, `lines` the catalog in the place's currency. `off` when no
@@ -509,6 +507,3 @@ export function voucherName(k: MoneyVoucherKey, currency: string = MONEY_CURRENC
   // statement line and the wallet sheet name what was paid, not the kind).
   return `${moneyLabel(priceCents ?? allLines(currency)[k].price_cents, currency)} voucher`;
 }
-
-export { MESITA_FEE_BPS_VOUCHER, readVoucherPlace };
-export type { VoucherPlace };
