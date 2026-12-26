@@ -16,7 +16,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isMonitorPeriod, periodSince } from "../_shared/business/monitor-period.ts";
-import { usableTimezone } from "../_shared/business/place-views.ts";
+import { zoneOr } from "../_shared/core/local-time.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readBoostPlace } from "../_shared/premier/boost.ts";
 import { listRewardEvents, readEventsBefore } from "../_shared/rewards/events.ts";
@@ -42,7 +42,7 @@ serveJson("business-rewards-events-list", async (req) => {
   try {
     const place = await readBoostPlace(admin, placeId);
     if (!place.ok) throw new Error(place.error);
-    const timezone = usableTimezone(place.place?.timezone);
+    const timezone = zoneOr(place.place?.timezone);
     const since = isMonitorPeriod(period) ? periodSince(period, timezone, new Date()) : null;
     return json({ ok: true, ...(await listRewardEvents(admin, placeId, { since, before: page.before })), timezone });
   } catch (err) {

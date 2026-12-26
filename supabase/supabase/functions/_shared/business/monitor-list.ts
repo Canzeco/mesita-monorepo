@@ -13,7 +13,7 @@ import { maskMonitorRow, type MonitorKind, placeCurrency, type VoucherMoneyRow, 
 import { specialShown } from "../wallet/special.ts";
 import { readActivityAccounts } from "./activity-accounts.ts";
 import { periodSince, withinPeriod, type MonitorPeriod } from "./monitor-period.ts";
-import { usableTimezone } from "./place-views.ts";
+import { zoneOr } from "../core/local-time.ts";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
 
 const PAGE = 1000;
@@ -45,7 +45,7 @@ export async function listMonitor(
   const livemode = paymentsLivemode();
   const currency = placeCurrency(placeRes.place);
   // MESITA-6728: the period's first instant on the place's calendar.
-  const since = periodSince(b.period ?? "all", usableTimezone(placeRes.place?.timezone), new Date());
+  const since = periodSince(b.period ?? "all", zoneOr(placeRes.place?.timezone), new Date());
   const wantsAnalytics = !b.no_analytics && !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
   const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts", since) : null;
   const { data, error } = await admin.rpc("place_monitor_list", {
@@ -88,7 +88,7 @@ export async function listMonitor(
     ok: true,
     test_mode: !livemode,
     kind: b.kind,
-    timezone: usableTimezone(placeRes.place?.timezone),
+    timezone: zoneOr(placeRes.place?.timezone),
     // MESITA-5850: the place's currency, for the totals, and each row's own.
     currency,
     rows: withRowCurrency(rows.map(maskMonitorRow), currency).map((r) => ({ ...r, account: accounts.of(r.id) })),
