@@ -1,7 +1,8 @@
 // consumer-plan-start's work past the door and the body check
 // (MESITA-5448): Pro's Stripe Checkout, never sold twice, or the renewal back.
+// consumer-plan-cancel's work past the door (MESITA-7832): the renewal stopped.
 
-import { json } from "../core/http.ts";
+import { failWithRequestId, json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "./stripe-customer.ts";
@@ -65,5 +66,33 @@ export async function startPlan(ctx: UserRequest, input: { returnUrl: string }):
     const requestId = crypto.randomUUID();
     console.error("[consumer-plan-start] checkout_failed", JSON.stringify({ request_id: requestId, consumer_id: user.id, error: String(err) }));
     return json({ ok: false, error: "Couldn't open checkout. Try again.", request_id: requestId }, 502);
+  }
+}
+
+/** Mesita One stops renewing: the paid month runs out, nothing is refunded. */
+export async function cancelPlan(ctx: UserRequest): Promise<Response> {
+  const { admin, user } = ctx;
+
+  const key = boostStripeKey();
+  if (!key) return json({ ok: false, code: "stripe_unavailable", error: "Payments are not available right now." }, 503);
+  const stripe = stripeClient(key);
+  const livemode = boostLivemode();
+
+  const { data, error } = await admin.from("consumers").select(PLAN_COLUMNS).eq("id", user.id).maybeSingle();
+  if (error) return failWithRequestId("consumer-plan-cancel", "Couldn't cancel. Try again.", error.message, { consumer_id: user.id });
+  const row = (data ?? null) as PlanRow | null;
+  const subId = row && typeof row.plan_stripe_subscription === "string" && row.plan_livemode === livemode
+    ? row.plan_stripe_subscription
+    : null;
+  if (!subId) return json({ ok: false, code: "not_subscribed", error: "You're not paying for Mesita One." });
+
+  try {
+    await stripe("POST", `subscriptions/${encodeURIComponent(subId)}`, { cancel_at_period_end: true });
+    const fresh = await syncPlan(admin, stripe, user.id, subId, livemode);
+    return json({ ok: true, paid_until: fresh.plan_paid_until ?? null });
+  } catch (err) {
+    const requestId = crypto.randomUUID();
+    console.error("[consumer-plan-cancel] cancel_failed", JSON.stringify({ request_id: requestId, consumer_id: user.id, error: String(err) }));
+    return json({ ok: false, error: "Couldn't cancel. Try again.", request_id: requestId }, 502);
   }
 }
