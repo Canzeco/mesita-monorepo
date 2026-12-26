@@ -52,8 +52,6 @@ import { inRenewalGrace, insertPartnerCode, PARTNER_CODE_MONTHS, partnerCodeRene
 import { ensurePartner, partnerNoProfile } from "./join.ts";
 import { partnerCodeView, partnersNotAvailable, readPartnerCodeView } from "./reads.ts";
 
-export { PARTNER_CODE_MONTHS, PARTNER_CODE_RENEWAL_GRACE_MS } from "./admin.ts";
-
 /** What a valid code takes off what a place pays Mesita (I1): 20 since
  *  MESITA-6759 (Pato, 2026-12-11), 10 before. */
 export const PARTNER_DISCOUNT_PERCENT = 20;
