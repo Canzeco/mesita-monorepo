@@ -47,7 +47,7 @@ import {
   partnerCodeStatus,
   type PartnerPurchaseKind,
   readRenewingCodes,
-} from "./admin.ts";
+} from "./code-life.ts";
 import { partnerDiscountCents } from "./code.ts";
 import { type CommissionStanding, type CommissionState, readReferralBook } from "./commission-ledger.ts";
 import { commissionCents } from "./commission-rules.ts";
@@ -121,7 +121,7 @@ async function readPartnerCodes(
  *  partner never had one. `partnerLeftAt`: the partner's own deactivated_at;
  *  a partner who left has no live code (the check refuses it), so their
  *  code reads deactivated from the earlier of the two ends. `renewing`: the
- *  codes in their grace that renew at the next roll (admin.ts
+ *  codes in their grace that renew at the next roll (code-life.ts
  *  readRenewingCodes, MESITA-5934); such a code reads active with the date
  *  the roll will write, never expired. Pure. */
 export function partnerCodeView(

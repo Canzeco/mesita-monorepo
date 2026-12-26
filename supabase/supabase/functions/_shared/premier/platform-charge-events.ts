@@ -5,7 +5,7 @@
 
 import type { EventAnswer } from "../wallet/connect-event-shape.ts";
 import { chargeChanged } from "../partners/commission.ts";
-import type { PartnerPurchaseKind } from "../partners/admin.ts";
+import type { PartnerPurchaseKind } from "../partners/code-life.ts";
 import { logEvent } from "../places/place-create-row.ts";
 import { PLACE_CREATE_STAMP_FROM, stampFromStripe } from "../places/place-create-refunds.ts";
 import { readRefillPurchase, REFILL_STAMP_FROM, stampRefillPurchase } from "./refill-purchase-rows.ts";
