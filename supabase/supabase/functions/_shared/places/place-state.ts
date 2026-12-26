@@ -5,8 +5,8 @@
 //               run starts from. Without it nothing can be gathered.
 //   listed      a guest can reach the place at all. places.status is what the
 //               consumer RLS policy gates on (places_select_public_visible).
-//   enriched    an Enrich run completed — `places.enriched_at` is set
-//               (MESITA-2154). Create never stamps it, so a Created place
+//   enriched    an Enrich run completed — `place_enrichment.enriched_at` is
+//               set (MESITA-2154). Create never stamps it, so a Created place
 //               (content_state ready, enriched_at null) is NOT enriched.
 //               HOW FAR the CRENUP queue got is a separate meter — the 0-8
 //               high-water off place_enrichment_events, owned by
@@ -28,13 +28,9 @@ export function isPlaceSeeded(googlePlaceId: unknown): boolean {
  * A consumer can reach this place at all.
  *
  * This restates the RLS policy `places_select_public_visible` on `places`:
- *   status = 'active' AND content_status IN (ready, generating, failed)
- * A `queued` place is not shown, and no writer sends `queued` (async
- * create lands on `generating`), so `status` alone decides here.
- *
- * If a content_status label is ever added, add it to the policy or check
- * content_status here: the policy would otherwise exclude rows `status`
- * alone still calls listed.
+ *   status = 'active'
+ * `content_status` plays no part: an active place is listed whatever its
+ * build is doing.
  *
  * `lead` is dead (MESITA-2144): no writer sends it and no row carries it, so
  * only `active` counts here, as the policy says.
@@ -71,7 +67,7 @@ export function isPlaceDeleted(state: unknown): boolean {
  * label.
  *
  * Derived: request_count > 0 and not Enriched. Enriched is
- * `places.enriched_at` alone. Create stamps content_status ready with
+ * `place_enrichment.enriched_at` alone. Create stamps content_status ready with
  * enriched_at null — those rows can still be requested. `enrichedAt` is
  * required: a caller that forgets to select the column must not have
  * `ready` read as Enriched (MESITA-2154 deleted that fallback).
@@ -87,8 +83,8 @@ export function isPlaceRequested(input: {
 
 /**
  * THE Enriched fact (MESITA-2154): an Enrich run completed, i.e. the
- * contents stage stamped `places.enriched_at`. Every reader — the consumer
- * wire `enriched`, Discovery's filter and signal, admin Status — asks this
+ * contents stage stamped `place_enrichment.enriched_at`. Every reader — the
+ * consumer wire `enriched`, Discovery's filter and signal, admin Status — asks this
  * one question. `content_status = 'ready'` is NOT enrichment: Create saves
  * `ready` because the profile can be shown.
  */
