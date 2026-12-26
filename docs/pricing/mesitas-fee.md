@@ -34,7 +34,7 @@ Pato's model: Mesita pays Stripe's processing fee. On Stripe that is the account
 Three constants in `_shared/wallet/money.ts`, in basis points: `MESITA_FEE_BPS_VOUCHER` (500), `MESITA_FEE_BPS_BILL` (500) and `MESITA_FEE_BPS_BID` (500). They are never knobs, and all three are the same number: `money.test.ts` pins each.
 
 - `placeFeeBps` (`_shared/wallet/fee.ts`) answers the voucher constant whatever a credit line recorded. `payments-page.ts` sends the three rates to Business › Payments as `fee_rates`, so Switches reads 5% · 5% · 5%.
-- `cashback_defaults` holds 500 in its three voucher fee columns under a CHECK (`cashback_defaults_fee_locked_check`). A save that names a fee number answers 400 `fee_locked`.
+- `cashback_defaults` holds 500 in its one voucher fee column (`voucher_fee_bps`) under a CHECK (`cashback_defaults_fee_locked_check`). A save that names a fee number answers 400 `fee_locked`.
 - Admin › Pricing shows the fee locked ("Nobody can change it").
 - The public site prints no fee percentage, so it carries no twin of these constants ([Plans and prices](plans-and-prices-page.md)).
 

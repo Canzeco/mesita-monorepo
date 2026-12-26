@@ -89,7 +89,7 @@ function fake(world: World) {
           case "credit_terms":
             return { data: { version: CREDIT_TERMS_VERSION, text: "terms", sha256: "a".repeat(64) }, error: null };
           case "cashback_defaults":
-            return { data: { voucher_fee_min_bps: 200, voucher_fee_max_bps: 1000, voucher_fee_bps: 500 }, error: null };
+            return { data: { voucher_fee_bps: 500 }, error: null };
           case "place_payment_accounts":
             if (patch) {
               state.account = { charges_enabled: patch.charges_enabled, livemode: patch.livemode };
