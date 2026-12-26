@@ -9,8 +9,8 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
   package.json             the shared tooling; its scripts are the only commands (pnpm check is CI for both apps)
   pnpm-workspace.yaml      the two app packages, the hoisted linker
   eslint.config.mjs        expo's rules plus the layer rule
-  lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-top-band, sim, shot, pair
-  scripts/                 typecheck.mjs, with-env.mjs, sync-icons.mjs, the release and step-end scripts
+  lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-fixture, check-top-band, device, sim, shot, pair
+  scripts/                 typecheck.mjs, with-env.mjs, sync-icons.mjs, preflight.mjs (the credential check step-end runs), the release and step-end scripts
   test/                    jest setup and the tests that span the app
   CLAUDE.md                package law
   consumer/                MESITA, the guest's app
@@ -56,7 +56,7 @@ app  →  features  →  components · theme · lib · generated
 - `theme.ts` imports only `generated/design-system.ts` and `generated/brand.ts`.
 - `lib` and `generated` import nothing from `app`, `features` or `components`. `lib` reaches upward only by being listened to: `lib/edge.ts` exposes `onRefusal(listener)`, and `auth` subscribes to move the gate.
 
-ESLint enforces it with rules it ships: `import/no-restricted-paths` for the layers (generated from `FEATURES`), `no-restricted-imports` for "only through `index.ts`", `import/no-cycle`, and `no-restricted-syntax` for a colour literal or raw font size outside `theme.ts` and `generated/`. Each message names the rule and the fix. A whole `business-*` function name in a string is refused outside `features/business`, and a `consumer-*` one inside it. Inline `eslint-disable` is off in every `src`. `pnpm lint` also lints `lint/fixture/`, deliberately wrong files that each name what must fire, so a rule that matches nothing or too much fails CI. Two more checks run in `pnpm lint`: every route and layout exports `RouteError` as its `ErrorBoundary`, and `lint/check-top-band.mjs` makes sure any route that hides the shared header pads the status bar itself.
+ESLint enforces it with rules it ships: `import/no-restricted-paths` for the layers (generated from `FEATURES`), `no-restricted-imports` for "only through `index.ts`", `import/no-cycle`, and `no-restricted-syntax` for a colour literal or raw font size outside `theme.ts` and `generated/`. Each message names the rule and the fix. A whole `business-*` function name in a string is refused outside `features/business`, and a `consumer-*` one inside it. Inline `eslint-disable` is off in every `src`. `pnpm lint` also lints `lint/fixture/`, deliberately wrong files that each name what must fire, so a rule that matches nothing or too much fails CI. Three more checks run in `pnpm lint`: every route and layout exports `RouteError` as its `ErrorBoundary`, `lint/check-top-band.mjs` makes sure any route that hides the shared header pads the status bar itself, and `scripts/sync-icons.mjs --check` fails when `icon-nodes.ts` is behind `shared/assets/icons/`.
 
 ## A feature
 
@@ -70,7 +70,7 @@ shared/src/features/reservations/
   index.ts        what other features may use: hooks, types, rules. Never screens
 ```
 
-A file exists only when it has content; a small feature has `api.ts`, `screens/` and `index.ts`. Screens take props and never read router params, so they render in a test without a navigator.
+A file exists only when it has content; a small feature has `api.ts` and `screens/`, and an `index.ts` only once another feature or a route needs something of it (`ask` and `social` have none). Screens take props and never read router params, so they render in a test without a navigator. A view with no data hook is a component and lives in `components/` (`MoreSheet` in `place/components/more-sheet.tsx`); only a screen's own body, drawn from its state, stays in `screens/` (`HomeView` in `discovery/screens/home-view.tsx`).
 
 ## The twelve features
 
@@ -79,10 +79,10 @@ A file exists only when it has content; a small feature has `api.ts`, `screens/`
 | `auth` | Sign-in, the session, my profile read, the gate and `member`, sign-out, the return target, incoming links, share codes; the `update` screen |
 | `identity` | Onboarding and editing my profile |
 | `discovery` | Home's catalog, families, Search, the active location and cities, Liked places, Find your place |
-| `place` | The place screen and its Menu, Contact, Offers and Upgrade pages; Add a place |
+| `place` | The place screen and its Menu, Contact, Offers, Upgrade and Report pages; Add a place |
 | `reservations` | Reserve, a reservation, Reschedule, the reads behind Me › Reservations, calendar links |
 | `ask` | Memo, the chat at `ask`, closed today (`MEMO_OPEN`) ([Chat agent](../chat-agent/README.md)) |
-| `wallet` | A place's loyalty card (`loyalty-card-screen.tsx`: its credits, and its stamps through `stamps.ts`), Send Gift and its picker |
+| `wallet` | A place's loyalty card (`loyalty-card-screen.tsx`: its credits, and its stamps through `stamps.ts`), Send Gift, and the read behind its picker (the picker's screen is `pay`'s) |
 | `pay` | The Pay tab, its place lists, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
 | `social` | The feed, a person, a report |
 | `notifications` | The list, push registration |
@@ -93,11 +93,11 @@ Where a route's feature is not obvious:
 
 | Route | Feature |
 | --- | --- |
-| `(tabs)/pay`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/bid` | `pay` |
+| `(tabs)/pay`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/bid`, `tickets/receipt` | `pay` |
 | `wallet/place/[id]`, `wallet/place/[id]/send` | `wallet` |
 | `wallet/send` | `pay`, reading `wallet` through its index |
 | `place/upgrade` (Find your place), `me/saved` | `discovery` |
-| `tickets` | `settings`, reading `wallet` and `pay` through their index |
+| `tickets` but bid and receipt | `settings`, reading `wallet` and `pay` through their index |
 | `(tabs)/me/reservations` | `settings`, reading `reservations` through its index |
 | `(tabs)/me` | `settings`' Me screen |
 | `me/profile`, `onboarding` | `identity` |

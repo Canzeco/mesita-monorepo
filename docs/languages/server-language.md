@@ -6,7 +6,7 @@ Edge Functions do not translate their answers. No function reads a request's Acc
 
 A refusal carries `ok: false`, a `code` and an English `error` sentence. The bill functions, for example, build theirs with `billRefusal` from the `REFUSALS` table in `supabase/supabase/functions/_shared/bills/pay-bill-refusals.ts`. The client keys its catalog by the code:
 
-- The phone app maps codes to catalog keys with `catalogMap` (`BUY_REFUSAL` in `apps/mobile/shared/src/features/pay/voucher-api.ts`, `GIFT_LINK_REFUSAL` in `gift-link-api.ts` beside it; `GIFT_REFUSAL` in `features/wallet/api.ts`).
+- The phone app maps codes to catalog keys with `catalogMap` (`BUY_REFUSAL` in `apps/mobile/shared/src/features/pay/voucher-api.ts`, `GIFT_LINK_REFUSAL` in `gift-link-api.ts` beside it; `GIFT_REFUSAL` in `features/wallet/gifts.ts`).
 - The waiter page reads `refusal.<code>` through `refusalText` (`apps/web-service/src/i18n/words.ts`).
 
 A code the client's catalog lacks reads the server's English sentence. So a new refusal code works in English the day it ships, and is translated when a client adds its key.

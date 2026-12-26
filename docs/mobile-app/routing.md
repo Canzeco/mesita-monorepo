@@ -59,11 +59,12 @@ consumer/src/app/
     gift/[token].tsx                          a gift link
   tickets/
     index.tsx                                 the list, ?tab= picks a filter
-    visit  credit  bid  refund  gift  receipt one ticket of each kind
+    visit  credit  bid  refund  gift  referral  receipt   one ticket of each kind
+    report.tsx                                the place did not take my credits (Feedback, about one ticket)
   place/
     add.tsx  add-place.tsx  add-pay.tsx  add-done.tsx  Add a place, its steps and its Checkout return
     upgrade.tsx                               Find your place
-    [id]/ index menu contact offers upgrade
+    [id]/ index menu contact offers upgrade report
   reserve/
     _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its guard applies
     [placeId].tsx                             one screen
@@ -78,12 +79,13 @@ Mesita Business's tree is its own root ([Two apps](two-apps.md)):
 
 ```txt
 business/src/app/
-  _layout.tsx  index.tsx  sign-in.tsx  delete-account.tsx  update.tsx
+  _layout.tsx  index.tsx  sign-in.tsx  delete-account.tsx  update.tsx  +native-intent.tsx  +not-found.tsx
   kit.tsx                                     the Business kit, for screenshots
   business/                                   the Business frame
     index places add google account claim/[placeId]
     join/[id]
-    place/[placeId]/ index profile team premier payments/[view] bids past-bids customers views likes bookings reward-events bills visits (redirect) vouchers advances gifts payouts card-payments admin/[view] general onboard
+    place/[placeId]/ index profile premier payments/[view] rewards/[view] settings/[view] card past-bids customers views likes bookings reward-events bills vouchers advances gifts payouts card-payments admin/[view]
+                     bids visits team general onboard  (redirects, old links)
 ```
 
 A route file is about ten lines: read the params, set screen options, render the feature's screen.
