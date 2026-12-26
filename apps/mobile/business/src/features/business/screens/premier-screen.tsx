@@ -11,6 +11,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, radius, space } from "@/theme";
 
+import { useBusinessBar } from "../access/business-bar";
 import { TAB_META } from "../access/menu";
 import { useBusinessIdentity, useCapabilities } from "../access/queries";
 import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
@@ -67,7 +68,9 @@ export function PremierScreen({ placeId }: { placeId: string }) {
   const lng = useBusinessLng(languageOn);
   const read = useQuery({ queryKey: ["business", "premier", guestId, placeId], queryFn: ({ signal }) => getPremier(placeId, signal) });
   const said = useErrorCopy(read.error);
-  const meta = TAB_META.premier;
+  // Premier is inside Business (MESITA-8037): its name and its one bar.
+  const meta = TAB_META.payments;
+  const bar = useBusinessBar(placeId, "premier", t);
   // The plan running now, said in the header too (MESITA-6782).
   const level = levelOf(read.data?.level ?? 0);
   const until = level > 0 ? read.data?.upgrades.filter((u) => levelOf(u.tier) === level).map((u) => u.ends_at).sort().at(-1) : undefined;
@@ -75,7 +78,8 @@ export function PremierScreen({ placeId }: { placeId: string }) {
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
       <PageHead
         title={meta.label}
-        sub={t(`tabs.${meta.line}`)}
+        sub={t("tabs.premier")}
+        subPages={bar}
         right={
           until ? (
             <View style={headStyles.control}>

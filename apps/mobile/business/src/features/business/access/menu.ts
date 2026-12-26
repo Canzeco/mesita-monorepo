@@ -276,6 +276,7 @@ export function menuOf(input: {
   });
   // Every row of a place page goes through its capability (MESITA-7723): none
   // reads a switch itself, so a row cannot forget it.
+  const paymentsOn = tabOn("payments", capabilities);
   const row = (key: PlaceTab, extra: Partial<MenuRow> = {}): MenuRow[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
   return {
     account,
@@ -296,13 +297,12 @@ export function menuOf(input: {
       // One Payments row, onboarded or not (MESITA-6371). A credit decision's
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.
-      ...row("payments", input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
+      // Business is one row (MESITA-8037): Payments' pages, Premier and
+      // Settings (its old Team and General addresses too), lit on all of them.
+      // With Payments off it opens Settings.
+      { ...lit(paymentsOn ? "payments" : "settings", ["payments", "premier", "settings", "team", "general"]), ...(paymentsOn ? {} : { label: TAB_META.payments.label, icon: TAB_META.payments.icon }), key: "payments", ...(paymentsOn ? (input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}) : {}) },
       // Card (MESITA-7758): its page says it is not available yet.
       ...row("card"),
-      ...row("premier"),
-      // Settings (MESITA-7660): the team and, for its owner, Place; its old
-      // Team and General addresses light it too.
-      lit("settings", ["settings", "team", "general"]),
       ...(isStaff ? row("admin") : []),
     ],
   };
