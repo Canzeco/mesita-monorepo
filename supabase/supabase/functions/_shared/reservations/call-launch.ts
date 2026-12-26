@@ -13,7 +13,7 @@ import { reservationAgentId, resolveElevenLabsKey } from "../integrations/eleven
 import { type ReservationLegVars, seatingEs, windowEdges } from "./reservation-legs.ts";
 import { readTicket, type FlatGuard, writeReservation } from "./reservation-doc.ts";
 import type { ReservationPatch } from "./reservation-shape.ts";
-import { rowPlaceId } from "../places/place-id.ts";
+import { rowPlaceId } from "./place-id-remap.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { esDate, esTime } from "./es-speak.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";

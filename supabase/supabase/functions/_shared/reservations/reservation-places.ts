@@ -6,7 +6,7 @@
 // an embed of it failed silently, so every row lost its place (MESITA-7085).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { rowPlaceId } from "../places/place-id.ts";
+import { rowPlaceId } from "./place-id-remap.ts";
 import { placeZone } from "../core/local-time.ts";
 
 type PlaceSummary = {

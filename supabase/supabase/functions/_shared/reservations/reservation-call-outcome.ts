@@ -72,7 +72,7 @@ import {
   notifyReservationOutcome,
   type ReservationOutcome,
 } from "./reservation-notification.ts";
-import { rowPlaceId } from "../places/place-id.ts";
+import { rowPlaceId } from "./place-id-remap.ts";
 import { readPlaces } from "../places/place-read.ts";
 import type { CallResult } from "./call-result.ts";
 import {

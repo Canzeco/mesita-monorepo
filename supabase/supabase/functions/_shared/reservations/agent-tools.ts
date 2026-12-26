@@ -30,7 +30,7 @@ import { readTicket, ticketSelect, writeReservation } from "./reservation-doc.ts
 import { owedNotice, type ReservationPatch } from "./reservation-shape.ts";
 import { withLegs } from "./reservation-legs-read.ts";
 import { slotHasPassed } from "./reservation-bounds.ts";
-import { fromPlaceIdRow } from "../places/place-id.ts";
+import { fromPlaceIdRow } from "./place-id-remap.ts";
 import { guestName, ticketGuestName } from "./reservation-guest-name.ts";
 import { readPlaces } from "../places/place-read.ts";
 

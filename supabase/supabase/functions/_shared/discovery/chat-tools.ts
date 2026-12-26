@@ -99,8 +99,6 @@ export type ChatToolState = { places: Map<string, ChatPlaceRow>; proposal: ChatP
 
 export const newToolState = (): ChatToolState => ({ places: new Map(), proposal: null, googleCalls: 0 });
 
-export const isPlaceId = isUuid;
-
 /** How far from a named area a place may be and still be "near" it. */
 const NEAR_AREA_KM = 5;
 /** Billed Google searches one turn may make. */
@@ -284,7 +282,7 @@ export async function runChatTool(
 }
 
 async function onePlace(deps: ChatToolDeps, state: ChatToolState, id: unknown): Promise<ChatPlaceRow | Refusal> {
-  if (!isPlaceId(id)) return refuse("No such place. Use a place_id a tool gave, or find the place by name.");
+  if (!isUuid(id)) return refuse("No such place. Use a place_id a tool gave, or find the place by name.");
   const row = state.places.get(id) ?? (await deps.readPlaces([id]))[0];
   if (!row) return refuse("That place isn't on Mesita anymore.");
   state.places.set(row.id, row);
@@ -293,7 +291,7 @@ async function onePlace(deps: ChatToolDeps, state: ChatToolState, id: unknown): 
 
 /** The guest's own live table, or a refusal: "not yours" reads "not found". */
 async function ownTicket(deps: ChatToolDeps, id: unknown): Promise<ChatTicket | Refusal> {
-  if (!isPlaceId(id)) return refuse("No such reservation. Use my_reservations first.");
+  if (!isUuid(id)) return refuse("No such reservation. Use my_reservations first.");
   const row = (await deps.readTickets("upcoming", id)).find((t) => t.id === id);
   return row ?? refuse("The guest has no such table ahead.");
 }

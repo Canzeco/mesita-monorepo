@@ -56,7 +56,7 @@ const DOORS = [
   "_shared/reservations/reservation-doc.ts",
   "_shared/places/place-doc.ts",
   "_shared/consumers/consumer-doc.ts",
-  "_shared/places/place-id.ts",
+  "_shared/reservations/place-id-remap.ts",
   "_shared/places/place-read.ts", // THE place reader since MESITA-5450 4c: places plus its 1:1 tables
 ];
 
