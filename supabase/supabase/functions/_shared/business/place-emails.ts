@@ -13,6 +13,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type EmailDeps, sendEmail } from "../integrations/email/email.ts";
 import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "./console-email.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { escapeHtml } from "./case-file.ts";
 import { memberEmails } from "./member-emails.ts";
 import { readGuestLocales } from "../consumers/consumer-doc.ts";
 
@@ -107,9 +108,25 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
   },
 };
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+/** The "Mesita Business" email page every email to a place's people uses:
+ *  the place's name, one paragraph, one button, and a small last line when
+ *  there is one. Every value is escaped here. */
+export function businessEmailHtml(a: { title: string; body: string; button: string; link: string; foot?: string }): string {
+  return `<!doctype html><html><body style="margin:0;background:#f3f1ef;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0a0a0a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:36px 32px;text-align:center">
+<tr><td style="font-size:13px;font-weight:700;letter-spacing:.08em;color:#940543;text-transform:uppercase">Mesita Business</td></tr>
+<tr><td style="font-family:Georgia,serif;font-size:26px;line-height:32px;font-weight:600;padding:18px 0 8px">${escapeHtml(a.title)}</td></tr>
+<tr><td style="font-size:15px;line-height:23px;color:#555;padding:0 0 24px">${escapeHtml(a.body)}</td></tr>
+<tr><td><a href="${escapeHtml(a.link)}" style="display:inline-block;background:#940543;color:#ffffff;border-radius:999px;padding:13px 28px;font-weight:600;font-size:15px;text-decoration:none">${escapeHtml(a.button)}</a></td></tr>${
+    a.foot === undefined ? "" : `\n<tr><td style="font-size:12px;line-height:18px;color:#888;padding-top:24px">${escapeHtml(a.foot)}</td></tr>`
+  }
+</table></td></tr></table></body></html>`;
+}
 
-async function placeFacts(admin: SupabaseClient, placeId: string | undefined): Promise<{ name: string; lang: EmailLanguage }> {
+/** A place's name and the language its currency gives (console-email.ts);
+ *  "Mesita" and English with no place. Throws `place: …` on a failed read. */
+export async function placeFacts(admin: SupabaseClient, placeId: string | undefined): Promise<{ name: string; lang: EmailLanguage }> {
   if (!placeId) return { name: "Mesita", lang: "en" };
   const { data, error } = await (readPlaces(admin, "id, name, currency").eq("id", placeId).maybeSingle() as unknown as PromiseLike<
     { data: { name: string | null; currency: string | null } | null; error: { message: string } | null }
@@ -123,14 +140,7 @@ async function send(a: { kind: Kind; lang: EmailLanguage; to: string; vars: Vars
   const t = TEXTS[a.lang][a.kind];
   const link = `${BUSINESS_CONSOLE_ORIGIN}${a.path}`;
   const body = t.body(a.vars);
-  const html = `<!doctype html><html><body style="margin:0;background:#f3f1ef;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0a0a0a">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:36px 32px;text-align:center">
-<tr><td style="font-size:13px;font-weight:700;letter-spacing:.08em;color:#940543;text-transform:uppercase">Mesita Business</td></tr>
-<tr><td style="font-family:Georgia,serif;font-size:26px;line-height:32px;font-weight:600;padding:18px 0 8px">${esc(a.vars.name)}</td></tr>
-<tr><td style="font-size:15px;line-height:23px;color:#555;padding:0 0 24px">${esc(body)}</td></tr>
-<tr><td><a href="${esc(link)}" style="display:inline-block;background:#940543;color:#ffffff;border-radius:999px;padding:13px 28px;font-weight:600;font-size:15px;text-decoration:none">${esc(t.button)}</a></td></tr>
-</table></td></tr></table></body></html>`;
+  const html = businessEmailHtml({ title: a.vars.name, body, button: t.button, link });
   const r = await sendEmail({ to: a.to, subject: t.subject(a.vars), text: `${body}\n\n${t.button}: ${link}`, html, idempotencyKey: a.key }, deps);
   if (r.status === "failed") console.error(`[place-emails] ${a.key}: ${r.error}`);
   if (r.status === "skipped") console.warn(`[place-emails] ${a.key} skipped: ${r.reason}`);
