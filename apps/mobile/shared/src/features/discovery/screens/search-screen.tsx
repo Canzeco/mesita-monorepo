@@ -22,7 +22,7 @@ import { ResultsPanel, SmallButton } from "../components/results-panel";
 import { AddCard, EmptyAddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
 import { SearchHeader, type Locate } from "../components/search-header";
 import { SearchLoading } from "../components/search-loading";
-import { chipsFor, type ChipKey } from "../families";
+import { homeChips } from "../families";
 import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
 import type { CatalogPlace, Point } from "../model";
@@ -82,8 +82,6 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   useShareCode();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  // No Saved (MESITA-4786), Nearby or Popular (MESITA-5199) on the map: All.
-  const shown: ChipKey = mapChip === "near" ? "all" : mapChip;
   const [term, setTerm] = useState("");
   const [focused, setFocused] = useState(false);
   // One search session per query, for Google's billing: renewed after a pick or a clear.
@@ -111,8 +109,9 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   // The pin the camera last flew to: its next tap opens.
   const arrived = useRef<string | null>(null);
 
-  const map = useMapPlaces(loadAt, shown);
+  const map = useMapPlaces(loadAt, mapChip);
   const querying = term.trim().length >= 2;
+  const railShown = !querying && !focused;
   const suggestions = usePlaceSearch(term, token, true, loadAt?.point ?? null);
   const resolve = useResolveLocation(token);
   const resolveCopy = useErrorCopy(resolve.error);
@@ -149,7 +148,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
     if (railAd) notePremierAd(railAd, "impression");
   }, [railAd]);
   // The card the rail rests on is a view of its place (MESITA-7470).
-  useSeenPlace(!querying && !focused ? (railPicked?.id ?? null) : null, "search");
+  useSeenPlace(railShown ? (railPicked?.id ?? null) : null, "search");
 
   // What timers and awaits read: this render's values, not their closure's.
   const live = useRef({ region, loadAt, sightY, size, sight, isError: map.isError, pins });
@@ -282,14 +281,13 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
 
   // The rail rests on the chosen card's page for each new set, and when it comes back.
   const railKey = places.map((p) => p.id).join("|");
-  const railBack = !querying && !focused;
   const rest = useEffectEvent(() => {
     const i = Math.max(0, places.findIndex((p) => p.id === railPicked?.id));
     railRef.current?.scrollTo({ x: (i + 1) * (size.width - PAGE_INSET), animated: false });
   });
   useLayoutEffect(() => {
-    if (railBack) rest();
-  }, [railKey, railBack]);
+    if (railShown) rest();
+  }, [railKey, railShown]);
 
   // A guest move reloads when the map rests, at most once every reloadIdleSec
   // from the last reload, and only past reloadMinViewportPct of that screen.
@@ -335,9 +333,8 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
       : new Set<string>();
   const page = size.width - PAGE_INSET;
   const card = page - 6;
-  const railShown = !querying && !focused;
   const failed = map.isError;
-  const filterLabel = shown === "all" ? null : (chipsFor().find((row) => row.key === shown)?.label ?? null);
+  const filterLabel = mapChip === "all" ? null : (homeChips().find((row) => row.key === mapChip)?.label ?? null);
 
   // The card the rail came to rest on is the selected pin.
   const settle = (x: number) => {
@@ -519,7 +516,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
         onLayout={(e) => {
           const bottom = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
           // A hidden chip row keeps the last measure: the ring never jumps under a focus.
-          if (!querying && !focused) setSight((s) => (s.top === bottom ? s : { ...s, top: bottom }));
+          if (railShown) setSight((s) => (s.top === bottom ? s : { ...s, top: bottom }));
         }}
       >
         <SearchHeader
@@ -533,8 +530,8 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
           onFocus={setFocused}
           locate={locate}
           onLocate={() => void findMe(true)}
-          chips={chipsFor()}
-          chosen={shown}
+          chips={homeChips()}
+          chosen={mapChip}
           onChip={selectMapChip}
           onMenu={onMenu}
           onAsk={onAsk}

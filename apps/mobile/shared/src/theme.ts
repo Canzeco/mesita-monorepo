@@ -487,7 +487,7 @@ export const disabledOpacity = DS.opacity.disabled;
 /** A sold-out or dimmed offer row: the system's off. */
 export const soldOutOpacity = DS.opacity.disabled;
 
-/** The web's ring spinner: side and ring width per size, one turn a second. */
+/** The ring spinner: side and ring width per size, one turn a second. */
 export const spinner = { sm: { side: 16, ring: 2 }, md: { side: 24, ring: 2 }, lg: { side: 32, ring: 3 }, turnMs: 1000 } as const;
 
 /** An icon's stroke when the caller names none. */

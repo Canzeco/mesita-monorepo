@@ -18,21 +18,10 @@ import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
-import {
-  entryDate,
-  getGiftLink,
-  toWallet,
-  walletQuery,
-  giftLink,
-  GIFT_PENDING,
-  giftRefusal,
-  isRefusal,
-  sendCredit,
-  takeBackCredit,
-  WALLET_KEY,
-  type LoyaltyCard,
-} from "../api";
-import { Mark } from "./loyalty-card-screen";
+import { toWallet, walletQuery, WALLET_KEY, type LoyaltyCard } from "../api";
+import { Mark } from "../components/mark";
+import { entryDate } from "../entries";
+import { getGiftLink, giftLink, GIFT_PENDING, giftRefusal, isRefusal, sendCredit, takeBackCredit } from "../gifts";
 import { useT } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
 

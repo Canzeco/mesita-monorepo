@@ -63,6 +63,22 @@ export function useSignHeadline(): { headline: string; line: string } | null {
   return null;
 }
 
+/** What the provider told Auth about the signed-in guest (Google's names),
+ *  read from the session on this phone with no network; null without one. */
+export function useAuthMetadata(): Record<string, unknown> | null {
+  const { guestId } = useSession();
+  const q = useQuery({
+    queryKey: ["auth-metadata", guestId],
+    queryFn: async () => {
+      const { data } = await supabase.auth.getSession();
+      return (data.session?.user.user_metadata as Record<string, unknown> | undefined) ?? null;
+    },
+    enabled: guestId !== null,
+    staleTime: Infinity,
+  });
+  return q.data ?? null;
+}
+
 // "LAST USED" (the web's MESITA-5334/6048): phone, Google and Apple each make
 // their own account, so the way this install last signed in with wears a
 // small tag. Written only once a sign-in really became a session.
@@ -78,22 +94,6 @@ function isSignWay(v: unknown): v is SignWay {
 
 export async function rememberSignWay(way: SignWay): Promise<void> {
   await plain.set(LAST_WAY_KEY, way).catch(() => undefined);
-}
-
-/** What the provider told Auth about the signed-in guest (Google's names),
- *  read from the session on this phone with no network; null without one. */
-export function useAuthMetadata(): Record<string, unknown> | null {
-  const { guestId } = useSession();
-  const q = useQuery({
-    queryKey: ["auth-metadata", guestId],
-    queryFn: async () => {
-      const { data } = await supabase.auth.getSession();
-      return (data.session?.user.user_metadata as Record<string, unknown> | undefined) ?? null;
-    },
-    enabled: guestId !== null,
-    staleTime: Infinity,
-  });
-  return q.data ?? null;
 }
 
 export function useLastSignWay(): SignWay | null {

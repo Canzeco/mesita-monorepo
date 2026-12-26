@@ -5,9 +5,9 @@ import { colors, radius, space } from "@/theme";
 
 import { listPadding } from "./list-gap";
 
-// Home's loading silhouettes (screens/home-screen.tsx).
+// Home's loading silhouettes (screens/home-view.tsx).
 
-/** The web's strip silhouette: seven 56-wide columns, a 44 circle over a 10 × 32 bar. */
+/** The strip's silhouette: seven 56-wide columns, a 44 circle over a 10 × 32 bar. */
 export function StripSkeleton() {
   return (
     <View style={styles.strip} testID="strip-skeleton">

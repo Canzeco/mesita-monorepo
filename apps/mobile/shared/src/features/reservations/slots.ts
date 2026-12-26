@@ -134,12 +134,12 @@ function buildSlots(dateIso: string, hours: WeeklyHours | null | undefined): Res
     .map((minute) => ({ time: toHhmm(minute) }));
 }
 
-function futureSlots(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): ReservationSlot[] {
+export function openSlots(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): ReservationSlot[] {
   return buildSlots(dateIso, hours).filter((slot) => !isSlotPast(dateIso, slot.time, tz));
 }
 
 function isDateSpent(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): boolean {
-  return futureSlots(dateIso, hours, tz).length === 0;
+  return openSlots(dateIso, hours, tz).length === 0;
 }
 
 export function buildDateOptions(hours: WeeklyHours | null | undefined, tz?: string | null): DateOption[] {
@@ -164,14 +164,10 @@ export function resolveSlot(
   hours?: WeeklyHours | null,
   tz?: string | null,
 ): string | null {
-  const slots = futureSlots(dateIso, hours, tz);
+  const slots = openSlots(dateIso, hours, tz);
   if (!dateIso || slots.length === 0) return null;
   if (preferred && slots.some((slot) => slot.time === preferred)) return preferred;
   return slots.reduce((best, slot) =>
     Math.abs(slotMinutes(slot.time) - ANCHOR_MINUTES) < Math.abs(slotMinutes(best.time) - ANCHOR_MINUTES) ? slot : best,
   ).time;
-}
-
-export function openSlots(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): ReservationSlot[] {
-  return futureSlots(dateIso, hours, tz);
 }

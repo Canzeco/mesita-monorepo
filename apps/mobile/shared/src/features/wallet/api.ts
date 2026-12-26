@@ -1,16 +1,14 @@
-import { catalogMap } from "@/lib/i18n/catalog-map";
 import { z } from "zod";
 
-import { moneyLabel } from "@/generated/shared/lib/money";
-import { callEdge, EdgeError, anyAnswer } from "@/lib/edge";
+import { callEdge, anyAnswer } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
-import { dayYear } from "@/lib/clock";
 
 // THE WALLET (MESITA-5428): the reads and writes for the three native
 // pages it serves — a place's Loyalty Card (/wallet/place/<id>), Send Gift
 // (/wallet/place/<id>/send) and the card picker (/wallet/send).
 // Every amount is the server's (consumer-wallet-get);
 // these screens format, never add.
+// Sending a gift is gifts.ts; a card's history lines are entries.ts.
 
 // ONE WALLET READ (MESITA-5989): every screen that shows the wallet — the
 // Loyalty Card, Send Gift, Pay's credit rows, Tickets › Vouchers, Gifts and
@@ -289,157 +287,6 @@ export function removeLoyaltyCard(placeId: string): Promise<void> {
   return callEdge("consumer-loyalty-card-remove", { place_id: placeId }, anyAnswer, {
     mutation: true,
   }).then(() => undefined);
-}
-
-/** Catalog keys (MESITA-5833); the screen reads them. */
-export const GIFT_PENDING = "pay.gift.pending";
-const GIFT_EMPTY = "pay.gift.emptyHere";
-
-/** What the Send Gift button does: hidden when sending is closed, open with something
- *  spendable, else a dimmed button that says why. */
-export function giftAction(canSend: boolean, card: LoyaltyCard): null | "open" | { blocked: string } {
-  if (!canSend || card.gone) return null;
-  if (card.spendableCents > 0) return "open";
-  // MESITA-7124: nothing to send while all of it is locked.
-  if (onlyLocked(card)) return null;
-  return { blocked: card.availableCents + card.pendingCents > 0 ? GIFT_PENDING : GIFT_EMPTY };
-}
-
-// ── Sending credit to a friend (MESITA-3292) ─────────────────────────────────
-
-/** The short link a friend opens (MESITA-4390): mesita.ai/g/<key>. */
-export function giftLink(token: string): string {
-  return `mesita.ai/g/${encodeURIComponent(token)}`;
-}
-
-export function sendCredit(args: { placeId: string; amountCents: number; requestId: string }): Promise<{
-  giftId: string;
-  amountCents: number;
-  currency: string;
-  token: string | null;
-}> {
-  return callEdge(
-    "consumer-gift-send",
-    { place_id: args.placeId, amount_cents: args.amountCents, request_id: args.requestId },
-    z.object({
-      gift_id: z.string().catch(""),
-      amount_cents: z.number().catch(0),
-      currency: z.string().catch("mxn"),
-      token: z.string().nullish().catch(null),
-    }),
-    { mutation: true },
-  ).then((r) => ({ giftId: r.gift_id, amountCents: r.amount_cents, currency: r.currency, token: r.token ?? null }));
-}
-
-/** An open gift's link again (MESITA-4390); null for one sent before links
- *  could be shown again: it can only be taken back. */
-export function getGiftLink(giftId: string): Promise<string | null> {
-  return callEdge(
-    "consumer-gift-link-get",
-    { gift_id: giftId },
-    z.object({ token: z.string().nullish().catch(null) }),
-    {},
-  ).then((r) => r.token ?? null);
-}
-
-export function takeBackCredit(giftId: string): Promise<{ amountCents: number; currency: string }> {
-  return callEdge(
-    "consumer-gift-take-back",
-    { gift_id: giftId },
-    z.object({ amount_cents: z.number().catch(0), currency: z.string().catch("mxn") }),
-    { mutation: true },
-  ).then((r) => ({ amountCents: r.amount_cents, currency: r.currency }));
-}
-
-/** The gift refusal lines, the sending side. */
-const GIFT_REFUSAL: Record<string, string> = catalogMap({
-  not_live: "pay.giftRefusal.not_live",
-  amount_required: "pay.giftRefusal.amount_required",
-  above_cap: "pay.giftRefusal.above_cap",
-  insufficient: "pay.giftRefusal.insufficient",
-  too_many_open: "pay.giftRefusal.too_many_open",
-  gone: "pay.giftRefusal.giftGone",
-  place_gone: "pay.giftRefusal.place_gone",
-  claimed: "pay.giftRefusal.claimed",
-  taken_back: "pay.giftRefusal.alreadyBack",
-});
-
-export function giftRefusal(err: unknown, fallback: string, currency = "mxn"): string {
-  if (err instanceof EdgeError) {
-    const max = err.body.spendable_cents;
-    if (err.code === "insufficient" && typeof max === "number") return i18n.t("pay.send.upTo", { amount: moneyLabel(max, currency) });
-    // The limit is the server's (max_open, MESITA-6060); an answer without it
-    // reads the line that names no number.
-    if (err.code === "too_many_open") {
-      const open = err.body.max_open;
-      return typeof open === "number"
-        ? i18n.t("pay.giftRefusal.too_many_open", { max: open })
-        : i18n.t("pay.giftRefusal.too_many_open_any");
-    }
-    if (GIFT_REFUSAL[err.code]) return GIFT_REFUSAL[err.code];
-  }
-  return fallback;
-}
-
-/** A refusal the server gave on purpose: a new request id, not a replay. */
-export function isRefusal(err: unknown): boolean {
-  return err instanceof EdgeError && err.kind === "refusal";
-}
-
-// ── A card's history ─────────────────────────────────────────────────────────
-
-/** A credit line's key in a /tickets/credit link: its ledger id, else (an older
- *  server) its kind and millisecond. */
-export function entryKeyOf(e: Pick<WalletEntry, "id" | "kind" | "at">): string {
-  return e.id ? e.id : `${e.kind}.${Date.parse(e.at)}`;
-}
-
-/** The rows with a page of their own: a bill's receipt, a credit movement's
- *  ticket. */
-export function entryPath(placeId: string, e: WalletEntry): string | null {
-  if (e.kind === "spend") return e.payment_id ? `/tickets/receipt?id=${encodeURIComponent(e.payment_id)}` : null;
-  if (e.gift_id && (e.kind === "gift_out" || e.kind === "gift_in" || e.kind === "gift_back")) return `/tickets/gift?id=${encodeURIComponent(e.gift_id)}`;
-  if (["prepay", "voucher", "bonus"].includes(e.kind) || (e.kind === "reversal" && e.purchase_id)) {
-    return `/tickets/credit?placeId=${encodeURIComponent(placeId)}&entry=${encodeURIComponent(entryKeyOf(e))}`;
-  }
-  return null;
-}
-
-/** "available in 25 min" for a pending entry, or "available soon", in the
- *  guest's language (MESITA-5954): "disponible en 25 min". */
-export function availableIn(iso: string | null | undefined, now: number): string {
-  if (!iso) return i18n.t("tickets.credit.availableSoon");
-  const ms = Date.parse(iso) - now;
-  if (!(ms > 0)) return i18n.t("tickets.credit.availableSoon");
-  const min = Math.ceil(ms / 60_000);
-  if (min < 60) return i18n.t("tickets.credit.availableIn", { time: `${min} min` });
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return i18n.t("tickets.credit.availableIn", { time: m ? `${h} h ${m} min` : `${h} h` });
-}
-
-/** The next credit to land (MESITA-6779): the pending entry that lands
- *  soonest, its amount and its time; null when none has a time still ahead. */
-export function nextLanding(entries: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[], now: number): { cents: number; at: string } | null {
-  let next: { cents: number; at: string } | null = null;
-  for (const e of entries) {
-    if (!e.pending || !e.available_at || e.amount_cents <= 0 || !(Date.parse(e.available_at) > now)) continue;
-    if (!next || Date.parse(e.available_at) < Date.parse(next.at)) next = { cents: e.amount_cents, at: e.available_at };
-  }
-  return next;
-}
-
-/** "2:41" under an hour, "2 h 41 min" from one: what a bonus pill counts. */
-export function landsIn(iso: string, now: number): string {
-  const sec = Math.max(0, Math.ceil((Date.parse(iso) - now) / 1000));
-  if (sec < 3600) return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
-  const min = Math.ceil(sec / 60);
-  return min % 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min / 60} h`;
-}
-
-export function entryDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : dayYear(d);
 }
 
 // ── A place's visits (MESITA-6292) ───────

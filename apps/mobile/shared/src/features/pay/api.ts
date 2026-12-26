@@ -147,7 +147,7 @@ function creditsFrom(answer: WalletRead): Credit[] {
 
 /** Pay's credit rows and whether a purchase is still being confirmed
  *  (`settling`). Only the cards that show, in
- *  the web's order (shownBalances, MESITA-6292). */
+ *  shownBalances' order (MESITA-6292). */
 export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean; canSend: boolean } {
   return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true, canSend: answer.can_send };
 }

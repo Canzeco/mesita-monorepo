@@ -65,7 +65,7 @@ function pickSource(): Promise<"camera" | "library" | null> {
 
 /** Shrinks to a 512px square JPEG, matching the
  *  consumer-avatars bucket's own cap (supabase/migrations/…consumer_avatars_bucket.sql). */
-async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<{ bytes: Uint8Array; ext: "jpg" }> {
+async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<Uint8Array> {
   const result = await ImageManipulator.manipulateAsync(
     asset.uri,
     [{ resize: { width: AVATAR_EDGE, height: AVATAR_EDGE } }],
@@ -76,13 +76,13 @@ async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<{ bytes: Uin
   if (bytes.byteLength > MAX_AVATAR_BYTES) {
     throw new Error(i18n.t("me.photo.tooLarge", { size: formatBytes(bytes.byteLength), max: formatBytes(MAX_AVATAR_BYTES) }));
   }
-  return { bytes, ext: "jpg" };
+  return bytes;
 }
 
 /** Upload a shrunk avatar and return its public URL. */
-async function uploadAvatar(userId: string, shrunk: { bytes: Uint8Array; ext: "jpg" }): Promise<string> {
-  const path = `${userId}/${Date.now()}-${Crypto.randomUUID()}.${shrunk.ext}`;
-  const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, shrunk.bytes, {
+async function uploadAvatar(userId: string, bytes: Uint8Array): Promise<string> {
+  const path = `${userId}/${Date.now()}-${Crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, bytes, {
     upsert: false,
     contentType: "image/jpeg",
     cacheControl: "31536000",
@@ -118,8 +118,8 @@ export function useAvatarUpload() {
       if (!asset) return;
       setPreviewUrl(asset.uri);
       setUploading(true);
-      const shrunk = await shrink(asset);
-      const publicUrl = await uploadAvatar(guestId, shrunk);
+      const bytes = await shrink(asset);
+      const publicUrl = await uploadAvatar(guestId, bytes);
       setMyProfile(await saveAvatar(publicUrl));
     } catch (err) {
       report(err, { fn: "avatar_upload" });

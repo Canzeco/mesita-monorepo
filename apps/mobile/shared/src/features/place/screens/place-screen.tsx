@@ -3,7 +3,7 @@ import { useT } from "@/lib/i18n/useT";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLiveOpenState } from "@/lib/ten-minute-clock";
-import { barSidePad, buttonHeight, colors, pressedStyle, radius, space, tileHeight } from "@/theme";
+import { barSidePad, colors, radius, space, tileHeight } from "@/theme";
 import { buildDirectionsUrl } from "@/generated/shared/lib/maps-link";
 import { formatPlacePriceChip } from "@/generated/shared/lib/place-price";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
@@ -27,8 +27,8 @@ import { toast } from "@/lib/toast";
 
 import { isMesitaPlaceId } from "../api";
 import { Black, Fact, Stat, factStyle } from "../components/place-band";
+import { MoreSheet } from "../components/more-sheet";
 import { BONE_FACTS, BONE_TAGS, BoneCard, BoneLines } from "../components/place-bones";
-import { openBusinessClaim } from "../business-url";
 import { mergeMoney } from "../money-merge";
 import { placeDetailQuery, usePlaceMoney, useRecordView } from "../queries";
 import { MenuTab } from "./menu-panel";
@@ -401,83 +401,6 @@ function PlaceSkeleton({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** The dots' and the Claim tile's menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-6292):
- *  Upgrade opens Premier's Upgrade page (MESITA-6568), Claim this business opens Mesita Business's claim page,
- *  Report opens its own page (MESITA-7392), Cancel closes. */
-function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: boolean; placeId: string; onClose: () => void; onUpgrade: (() => void) | null; onReport: () => void }) {
-  const t = useT();
-  const pt = usePlaceT();
-  return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      {/* THE SCRIM BEHIND THE CARD (MESITA-5994): a tap outside closes. */}
-      <View style={styles.sheetScrim}>
-        <Pressable accessibilityRole="button" accessibilityLabel={pt("wordCancel")} style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.sheetCard}>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => {
-              onClose();
-              openBusinessClaim(placeId);
-            }}
-            style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
-            testID="place-claim"
-          >
-            <View style={styles.sheetIcon}>
-              <Icon name="store" size={20} strokeWidth={2} />
-            </View>
-            <View style={styles.sheetWords}>
-              <Text role="strong">{t("place.claim.title")}</Text>
-              <Text role="small" tone="muted">{t("place.claim.sub")}</Text>
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.muted} />
-          </Pressable>
-          {onUpgrade ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              onClose();
-              onUpgrade();
-            }}
-            style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
-            testID="place-upgrade"
-          >
-            <View style={styles.sheetIcon}>
-              <Icon name="rocket" size={20} strokeWidth={2} />
-            </View>
-            <View style={styles.sheetWords}>
-              <Text role="strong">{t("place.claim.upgrade")}</Text>
-              <Text role="small" tone="muted">{t("place.claim.upgradeSub")}</Text>
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.muted} />
-          </Pressable>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              onClose();
-              onReport();
-            }}
-            style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
-            testID="place-report"
-          >
-            <View style={styles.sheetIcon}>
-              <Icon name="alert-circle" size={20} strokeWidth={2} />
-            </View>
-            <View style={styles.sheetWords}>
-              <Text role="strong">{t("place.report.title")}</Text>
-              <Text role="small" tone="muted">{t("place.report.sub")}</Text>
-            </View>
-            <Icon name="chevron-right" size={18} color={colors.muted} />
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
-            <Text role="strong" tone="onInk">{pt("wordCancel")}</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 function kmBetween(center: { lat: number; lng: number } | null, place: PlaceDetail): number | null {
   if (!center || place.lat == null || place.lng == null) return null;
   const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -547,10 +470,4 @@ const styles = StyleSheet.create({
   // The tab's boxes: 16pt sides, 16pt under the strip, 12pt apart
   // (PlaceDetailBody's px-4 gap-3 + the block's mb-1).
   tabBody: { backgroundColor: colors.page, paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.md },
-  sheetScrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end", padding: space.lg },
-  sheetCard: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
-  sheetRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm },
-  sheetIcon: { width: 36, height: 36, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  sheetWords: { flex: 1, minWidth: 0 },
-  sheetClose: { minHeight: buttonHeight.main, borderRadius: radius.full, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: space.sm },
 });

@@ -133,11 +133,6 @@ export function endPrepay(placeId: string, purchaseId: string, status: string): 
   return open;
 }
 
-/** The device clock, read only in handlers and timers. */
-export function clockNow(): number {
-  return Date.now();
-}
-
 /** "Pay by card instead" wakes 60 seconds into a purchase. */
 export const CARD_INSTEAD_AFTER_MS = 60_000;
 /** The purchase's status is read this often while it processes. */

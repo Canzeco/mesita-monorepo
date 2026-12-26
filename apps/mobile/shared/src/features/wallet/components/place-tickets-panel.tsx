@@ -1,0 +1,125 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { segmented } from "@/components/page-tabs";
+import { Skeleton } from "@/components/skeleton";
+import { Text } from "@/components/text";
+import i18n from "@/lib/i18n/config";
+import { useT } from "@/lib/i18n/useT";
+import { colors, pressedStyle, radius, space } from "@/theme";
+
+import { listVisits, type LoyaltyCard, type WalletGift } from "../api";
+import { giftRows, visitRows, voucherRows, type PlaceTicketRow, type PlaceTicketTab } from "../place-tickets";
+
+const TABS: { kind: PlaceTicketTab; label: string }[] = [
+  { kind: "vouchers", get label() { return i18n.t("pay.label.vouchers"); } },
+  { kind: "bids", get label() { return i18n.t("pay.label.bids"); } },
+  { kind: "visits", get label() { return i18n.t("pay.label.visits"); } },
+  { kind: "gifts", get label() { return i18n.t("pay.label.gifts"); } },
+];
+
+/** THIS PLACE'S TICKETS (MESITA-6292,
+ *  MESITA-4279): Me › Tickets' three lists filtered to this place, Vouchers
+ *  first; Bids only while the flag is on. Visits reads consumer-visits-list
+ *  (newest 50, Load more for the next 50, MESITA-4595) and keeps this
+ *  place's; Bids come from the route; the rest is the wallet. */
+export function Tickets({ card, bids, gifts, now, go }: { card: LoyaltyCard; bids: PlaceTicketRow[] | null; gifts: WalletGift[]; now: number; go: (path: string) => void }) {
+  const t = useT();
+  const [kind, setKind] = useState<PlaceTicketTab>("vouchers");
+  const visits = useInfiniteQuery({
+    queryKey: ["visits-list"],
+    queryFn: ({ pageParam, signal }) => listVisits(pageParam, signal),
+    initialPageParam: null as string | null,
+    // The next page: the visits before the oldest one held.
+    getNextPageParam: (last) => {
+      if (!last.truncated || last.visits.length === 0) return undefined;
+      return last.visits.reduce((min, v) => (v.created_at < min ? v.created_at : min), last.visits[0].created_at);
+    },
+  });
+  const all = visits.data?.pages.flatMap((p) => p.visits) ?? [];
+  const more = visits.hasNextPage;
+  // While older visits are unread, no payment older than the oldest held shows.
+  const cutoff = more && all.length > 0 ? Math.min(...all.map((v) => Date.parse(v.created_at))) : null;
+  const mine = all.filter((v) => v.place?.id === card.placeId);
+
+  let rows: PlaceTicketRow[] | null;
+  if (kind === "vouchers") rows = voucherRows(card, now);
+  else if (kind === "gifts") rows = giftRows(gifts);
+  else if (kind === "bids") rows = bids ?? [];
+  else rows = visits.data ? visitRows(card, mine, cutoff) : null;
+
+  return (
+    <View style={styles.panel}>
+      <Text role="payTitle" accessibilityRole="header">{t("app.label.tickets")}</Text>
+      <View style={segmented.track} accessibilityRole="tablist">
+        {TABS.filter((tab) => tab.kind !== "bids" || bids !== null).map((tab) => (
+          <Pressable
+            key={tab.kind}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: kind === tab.kind }}
+            onPress={() => setKind(tab.kind)}
+            style={({ pressed }) => [segmented.segment, styles.tab, kind === tab.kind && segmented.lit, pressed && segmented.pressed]}
+          >
+            <Text role="chip" numberOfLines={1} adjustsFontSizeToFit>{tab.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {kind === "visits" && visits.isError && !visits.data ? (
+        <View style={styles.failed}>
+          <Text role="small" tone="muted">{t("pay.checkConnection")}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void visits.refetch()} style={styles.more}>
+            <Text role="label">{t("pay.checkoutRetry")}</Text>
+          </Pressable>
+        </View>
+      ) : rows === null ? (
+        <Skeleton style={styles.rowsBone} />
+      ) : rows.length === 0 ? (
+        <Text role="small" tone="muted">{t(`tickets.empty.${kind}`)}</Text>
+      ) : (
+        rows.map((row) => <TicketRow key={row.key} row={row} go={go} />)
+      )}
+      {kind === "visits" && more ? (
+        <Pressable accessibilityRole="button" disabled={visits.isFetchingNextPage} onPress={() => void visits.fetchNextPage()} style={styles.more}>
+          <Text role="label">{t(visits.isFetchingNextPage ? "tickets.loadingMore" : "tickets.loadMore")}</Text>
+        </Pressable>
+      ) : null}
+      {kind === "visits" && visits.isFetchNextPageError ? <Text role="small" tone="danger">{t("tickets.loadMoreFailed")}</Text> : null}
+    </View>
+  );
+}
+
+function TicketRow({ row, go }: { row: PlaceTicketRow; go: (path: string) => void }) {
+  const to = row.path;
+  // The row's line says its state unless all went well or it is under way
+  // (a bonus on its clock, a visit still open: the line or amount says it).
+  const state = row.status.tone === "green" || row.status.tone === "blue" ? null : row.status.label;
+  return (
+    <Pressable
+      accessibilityRole={to ? "link" : undefined}
+      accessibilityLabel={`${row.title}, ${row.sign ?? ""}${row.big}, ${row.status.label}`}
+      disabled={!to}
+      onPress={() => to && go(to)}
+      style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+    >
+      <View style={styles.flex}>
+        <Text role="strong" tone={row.muted ? "muted" : "ink"} numberOfLines={1}>{row.title}</Text>
+        <Text role="small" tone="muted" style={styles.digits}>{[row.line, state].filter(Boolean).join(" · ")}</Text>
+      </View>
+      <Text role="payLine" tone={row.muted ? "muted" : "ink"}>{`${row.sign ?? ""}${row.big}`}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  digits: { fontVariant: ["tabular-nums"] },
+  // The system's SectionCard on the grey page: 22 corner, 20 in, no border.
+  panel: { backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.card, gap: space.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.hairline },
+  // The system's SegmentedControl (page-tabs.tsx's parts): the segments share the track.
+  tab: { flex: 1, flexBasis: 0, paddingHorizontal: space.xs },
+  more: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
+  failed: { gap: space.xs },
+  rowsBone: { height: 112, borderRadius: radius.xl },
+});

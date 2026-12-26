@@ -1,7 +1,7 @@
 import type { CatalogRank } from "./api";
 import { PAGE, roundAt, type CatalogPlace } from "./model";
 
-// Where Home's banner closes a batch (screens/home-screen.tsx).
+// Where Home's banner closes a batch (screens/home-view.tsx).
 
 /** Each ranked id's batch round, once per rank (MESITA-5429). */
 export function roundsOf(rank: CatalogRank | null): Map<string, number> {

@@ -104,7 +104,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         style={[styles.photoBox, map && styles.five]}
       >
         {map ? null : <View style={styles.square} />}
-        {/* Drawn first: the web's Premier pill and offer box are z-10 above it. */}
+        {/* Drawn first: the Premier pill and offer box sit above it. */}
         {place.photo ? (
           <Image
             source={place.photo}

@@ -45,13 +45,6 @@ export type Chip = {
 const SPECIAL: readonly ChipKey[] = ["near", "all"];
 export const isSpecial = (key: ChipKey) => SPECIAL.includes(key);
 
-/** Search's chips: All, then every family, as Home's row. No Nearby or
- *  Popular on the map (Pato, 2026-11-29, MESITA-5199: "its just all and
- *  then the places"). */
-export function chipsFor(): readonly Chip[] {
-  return homeChips();
-}
-
 /** Home's top bar, three equal segments (Pato, MESITA-5176): the lens the
  *  family row is read through, or the Social feed. */
 const LENSES = [
@@ -89,7 +82,9 @@ export type RankLens = Exclude<Lens, "social">;
 
 /** Home's family row and Menu: All (every family, in the star Popular
  *  wore), then the families. Nearby and Popular left for the top bar
- *  (MESITA-5176); Saved is Me › Saved (MESITA-5161, MESITA-5463). */
+ *  (MESITA-5176); Saved is Me › Saved (MESITA-5161, MESITA-5463).
+ *  Search's map shows the same row: no Nearby or Popular there
+ *  (Pato, 2026-11-29, MESITA-5199: "its just all and then the places"). */
 export function homeChips(): readonly Chip[] {
   return CHIPS.flatMap((c): Chip[] => {
     if (c.key === "near") return [];

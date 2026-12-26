@@ -13,7 +13,7 @@ import { LocationMark } from "./location-mark";
 import { useT } from "@/lib/i18n/useT";
 
 type Props = {
-  /** The chosen place, its name as Home says it; null while the device's storage answers (the web's loading frame). */
+  /** The chosen place, its name as Home says it; null while the device's storage answers. */
   location: ActiveLocation | null;
   onPress: () => void;
 };

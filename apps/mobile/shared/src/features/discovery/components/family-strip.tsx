@@ -14,7 +14,7 @@ type Props = {
   chosen: ChipKey;
   onSelect: (key: ChipKey) => void;
   onMenu: () => void;
-  /** The Categories window is up: Menu turns ink with an X (the web's open state). */
+  /** The Categories window is up: Menu turns ink with an X. */
   menuOpen?: boolean;
   /** Where the row was left (MESITA-5182): Home unmounts the strip on Social, and it opens where it was, not at the start. */
   startX?: number;
@@ -22,7 +22,7 @@ type Props = {
 };
 
 /** Menu pinned at the left, the chips sliding beside it. The chosen chip
- *  scrolls into view with an 8 pt margin, as the web's does. */
+ *  scrolls into view with an 8 pt margin. */
 export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false, startX = 0, onScrollX }: Props) {
   const t = useT();
   const filtered = !isSpecial(chosen);

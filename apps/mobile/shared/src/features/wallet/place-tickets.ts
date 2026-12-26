@@ -4,7 +4,8 @@ import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/gene
 import i18n from "@/lib/i18n/config";
 import { catalogStatus, statusFrom } from "@/lib/ticket-status";
 
-import { availableIn, entryDate, entryPath, landsIn, type GuestVisit, type LoyaltyCard, type WalletEntry, type WalletGift } from "./api";
+import type { GuestVisit, LoyaltyCard, WalletEntry, WalletGift } from "./api";
+import { availableIn, entryDate, entryPath, landsIn } from "./entries";
 
 // THIS PLACE'S TICKETS (MESITA-6292, on the Loyalty Card,
 // MESITA-4279):

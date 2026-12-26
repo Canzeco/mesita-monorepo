@@ -189,6 +189,32 @@ export function withSaved(saved: SavedPlaces | undefined, place: CatalogPlace, o
   return on ? { ids: [place.id, ...ids], places: [place, ...places], truncated } : { ids, places, truncated };
 }
 
+/** What a tap on a place's like writes: the saved row, or a bare place
+ *  carrying the id when the list does not hold it; `on` is the new state. */
+export function savedToggleOf(
+  saved: { ids: string[]; places: CatalogPlace[] } | undefined,
+  placeId: string,
+): { place: CatalogPlace; on: boolean } {
+  const stub: CatalogPlace = {
+    id: placeId, slug: null, name: "", category: null, photo: null, priceLevel: null,
+    hours: null, timezone: null, distanceKm: null, isPremier: false, isAd: false, lat: null, lng: null,
+  };
+  return {
+    place: saved?.places.find((row) => row.id === placeId) ?? stub,
+    on: !(saved?.ids.includes(placeId) ?? false),
+  };
+}
+
+/** One place's like, for the place page. */
+export function useSavedPlace(placeId: string): { saved: boolean; toggle: () => void } {
+  const saved = useSaved();
+  const { mutate } = useToggleSaved();
+  return {
+    saved: saved.data?.ids.includes(placeId) ?? false,
+    toggle: () => mutate(savedToggleOf(saved.data, placeId)),
+  };
+}
+
 export function useRecordShare() {
   return useMutation({ mutationFn: recordShare });
 }

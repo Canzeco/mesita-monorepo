@@ -142,7 +142,7 @@ function AskOpen({ onPlace, onReserve, onReservation }: AskNav) {
   };
 
   const lastAsked = lines.findLast((l) => l.role === "user")?.id;
-  const last = [...lines].reverse().find((l) => l.proposal)?.id;
+  const last = lines.findLast((l) => l.proposal)?.id;
   const under = keyboard > 0 ? keyboard + (Platform.OS === "android" ? insets.bottom : 0) : insets.bottom;
   const ready = draft.trim().length >= 2 && !busy;
 

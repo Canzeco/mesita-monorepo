@@ -19,7 +19,6 @@ import {
   buyAnswerLost,
   buyUntilAnswered,
   CARD_INSTEAD_AFTER_MS,
-  clockNow,
   endPrepay,
   errorOfCode,
   firstShow,
@@ -186,7 +185,7 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
     setError(null);
     setNewPrice(null);
     setPhase("processing");
-    setNow(clockNow());
+    setNow(Date.now());
     try {
       const sent = await buyUntilAnswered({
         send: () => {
@@ -219,7 +218,7 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
       const { purchaseId, card: step, chargedCard } = sent.answer;
       // The server went on with an earlier purchase on another card: say which.
       if (chargedCard && chargedCard.last4 !== card.last4) setCharged(cardDots(chargedCard));
-      openPrepays.set(placeId, { purchaseId, startedAt: clockNow(), voucher: offer.voucher, partCents: part });
+      openPrepays.set(placeId, { purchaseId, startedAt: Date.now(), voucher: offer.voucher, partCents: part });
       if (step.status === "succeeded") {
         // MESITA-5993: the card's "succeeded" is not the purchase's "paid":
         // the purchase says so, or the box stays processing and the poll reads on.

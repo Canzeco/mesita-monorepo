@@ -57,7 +57,7 @@ const SAVED_MS = 2000;
 
 type Open = "sex" | "year" | "privacy" | null;
 
-/** First name, last name, sex, year of birth and privacy. The web's fields. */
+/** First name, last name, sex, year of birth and privacy. */
 export function ProfileScreen() {
   const t = useT();
   const profile = useMyProfile().data;
@@ -200,7 +200,7 @@ export function ProfileScreen() {
         }
       />
 
-      {/* THE WINDOWS: the web's native selects and its Privacy dialog. */}
+      {/* THE WINDOWS: each field's choices in a card over the dimmed screen. */}
       <Choices open={open === "sex"} title={t("me.profile.field.sex")} onClose={close}>
         {SEXES.map(({ value }) => (
           <Choice

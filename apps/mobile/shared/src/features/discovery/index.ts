@@ -1,6 +1,6 @@
 export { LocationProvider, useActiveLocation } from "./location-context";
 export { cityOf, cityRadiusKm } from "./cities";
-export { useOpenAround, useSaved, useToggleSaved } from "./queries";
+export { useOpenAround, useSaved, useSavedPlace, useToggleSaved } from "./queries";
 export { factsOf, openFactOf, type Facts } from "./model";
 export { useSharePlace } from "./share-place";
 export type { CatalogPlace } from "./model";

@@ -52,8 +52,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     if (next !== "social") setRankLens(next);
   }, []);
   // GO HOME RESETS FIRST (MESITA-5436, MESITA-6251):
-  // set before Home shows, so it never paints the old lens. The web's Home
-  // opens fresh on every family, so this does too.
+  // set before Home shows, so it never paints the old lens. Home opens
+  // fresh on every family.
   const openHome = useCallback(() => {
     setLens("nearby");
     setRankLens("nearby");

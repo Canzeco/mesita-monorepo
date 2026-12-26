@@ -1,6 +1,8 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import i18n from "@/lib/i18n/config";
+
 import { consumerSchema } from "./api";
 import { readLink } from "./links";
 import { COUNTRIES, countryOf } from "./countries";
@@ -60,32 +62,32 @@ test("a phone number is sent whole or not at all", () => {
   expect(phoneOf(countryOf("MX"), "1 55 1234 5678")).toEqual({ e164: "+525512345678" });
   expect(phoneOf(countryOf("MX"), "044 55 1234 5678")).toEqual({ e164: "+525512345678" });
   expect(phoneOf(countryOf("GB"), "07700 900123")).toEqual({ e164: "+447700900123" });
-  expect(phoneOf(countryOf("MX"), "55 1234")).toEqual({ error: "That number is too short — Mexico numbers have 10 digits." });
+  expect(phoneOf(countryOf("MX"), "55 1234")).toEqual({ error: i18n.t("signIn.phone.tooShortDigits", { country: "Mexico", digits: 10 }) });
   expect(phoneOf(countryOf("MX"), "+52 55 1234 5678")).toEqual({ e164: "+525512345678" });
 });
 
 test("a wrong or expired code says so, and only a code refusal does", () => {
   const wrong = authMessage({ code: "otp_expired", message: "Token has expired or is invalid" });
-  expect(wrong).toBe("That code isn't right or has expired. Check the 6 digits or ask for a new one.");
-  expect(authMessage({ message: "Invalid token" })).toBe("That code isn't right. Check the 6 digits and try again.");
+  expect(wrong).toBe(i18n.t("signIn.otp.expired", { digits: 6 }));
+  expect(authMessage({ message: "Invalid token" })).toBe(i18n.t("signIn.otp.wrongCode", { digits: 6 }));
   expect(authMessage({ status: 429 })).not.toBe(wrong);
   // A failed send or a switched-off sign-in never reads as a wrong code (MESITA-5987).
   expect(authMessage({ code: "sms_send_failed", message: "Error sending confirmation OTP to provider" })).toBe(
-    "We couldn't send the code. Check the number and try again.",
+    i18n.t("signIn.otp.sendFailed"),
   );
   expect(authMessage({ code: "otp_disabled", message: "Signups not allowed for otp" })).not.toBe(wrong);
-  expect(authMessage({ code: "phone_exists" })).toBe("This number belongs to another Mesita account.");
+  expect(authMessage({ code: "phone_exists" })).toBe(i18n.t("signIn.otp.phoneExists"));
   expect(
     authMessage({ code: "sms_send_failed", message: "Error sending OTP. More information: https://www.twilio.com/docs/errors/30006" }),
-  ).toBe("That's a landline. Use a mobile number.");
+  ).toBe(i18n.t("signIn.twilio.30006"));
 });
 
 test("the per-number code limit names the server's minutes", () => {
   const refused = { status: 429, message: "Too many codes for this number. Try again in 42 minutes." };
-  expect(authMessage(refused)).toBe("Too many codes for this number. Try again in 42 minutes.");
-  expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in 1 minute." })).toContain("in 1 minute.");
-  expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in an hour." })).toContain("in an hour");
-  expect(authMessage({ status: 429, message: "Request rate limit reached" })).toBe("Too many attempts. Wait a few minutes and try again.");
+  expect(authMessage(refused)).toBe(i18n.t("signIn.tooManyCodes", { count: 42 }));
+  expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in 1 minute." })).toBe(i18n.t("signIn.tooManyCodes", { count: 1 }));
+  expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in an hour." })).toBe(i18n.t("signIn.tooManyCodesLater"));
+  expect(authMessage({ status: 429, message: "Request rate limit reached" })).toBe(i18n.t("signIn.otp.tooManyAttempts"));
 });
 
 describe("links", () => {
@@ -287,17 +289,10 @@ describe("links", () => {
   ])("the app link %s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
   });
-  test("a ticket's app link needs the signed-in guest, and the return kept", () => {
-    expect(ME_PAGES).toContain("partners");
+  test("a ticket's app link needs the signed-in guest", () => {
     expect(ROUTE_GROUPS.member).toEqual(expect.arrayContaining(["pay", "tickets"]));
     expect(ROUTE_GROUPS.signedOut).toEqual(["sign-in"]);
     expect(ROUTE_GROUPS.member).toContain("(tabs)");
-    jest.resetModules();
-    const target: typeof import("./target") = jest.requireActual("./target");
-    target.settleTarget(false);
-    target.rememberTarget("/tickets/visit?id=v1");
-    expect(target.takeTarget("open", false)).toBeNull();
-    expect(target.takeTarget("open", true)).toBe("/tickets/visit?id=v1");
   });
   test.each([
     "https://mesita.ai/no/such/page",

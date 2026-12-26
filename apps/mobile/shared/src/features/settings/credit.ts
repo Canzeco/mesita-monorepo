@@ -71,7 +71,7 @@ function findEntry(entries: WalletEntry[], key: string): WalletEntry | undefined
   if (ofPurchase.length > 0) return ofPurchase.find((row) => BOUGHT.has(row.kind)) ?? ofPurchase[0];
   const [kind, ms] = key.split(".");
   if (!ms) return undefined;
-  // The web's key is `<kind>.<id>` when the entry has an id (a web link).
+  // A link's key is `<kind>.<id>` when the entry has an id (a web link).
   const byKindId = entries.find((row) => row.kind === kind && row.id === ms);
   if (byKindId) return byKindId;
   return entries

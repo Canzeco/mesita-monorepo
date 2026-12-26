@@ -128,7 +128,7 @@ export function ReserveScreen({
   // THE RESERVATION CAP (MESITA-4393/5383): fails open while the plan is
   // still loading, an old Edge Function left the flags out, or a live table
   // is already blocking this submit for another reason.
-  // `proOpen` is the web's ?pro=1 marker, `session` Checkout's return id,
+  // `proOpen` is the ?pro=1 marker, `session` Checkout's return id,
   // read with the plan until it says paid or failed.
   const [proOpen, setProOpen] = useState(planSession !== null);
   const [session, setSession] = useState<string | null>(planSession);

@@ -16,7 +16,7 @@ import type { Point } from "./model";
 /** `questionKey` of the question: lens and family (MESITA-5176). */
 type ChipKey = string;
 
-// A NEW FEED ON EVERY RELOAD (MESITA-5170), the web's rule on the phone.
+// A NEW FEED ON EVERY RELOAD (MESITA-5170).
 //
 // Each question (lens × family) holds one entry per reload: a seed, the seen
 // list read when the seed was made, the point it was made at. Every rank of it sends the

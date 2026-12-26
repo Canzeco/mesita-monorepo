@@ -105,7 +105,6 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
 }
 
 export default function TabsLayout() {
-  const t = useT();
   // Pay's live bid row and every Bid choice inside Buy Credits wait on this
   // read: start it with the app (MESITA-7643, MESITA-7775).
   useWarmBids();
@@ -115,7 +114,7 @@ export default function TabsLayout() {
       tabBar={(props) => <Bar {...props} />}
       screenOptions={{ headerShown: false, animation: "none" }}
     >
-      <Tabs.Screen name={t("app.label.home2")} />
+      <Tabs.Screen name="(home)" />
       <Tabs.Screen name="search" />
       <Tabs.Screen name="pay" />
       <Tabs.Screen name="me" />

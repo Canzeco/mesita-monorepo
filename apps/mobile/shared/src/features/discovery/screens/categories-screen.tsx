@@ -4,7 +4,7 @@ import { Window } from "@/components/window";
 import { colors, space } from "@/theme";
 
 import { FamilyChip } from "../components/family-chip";
-import { chipsFor, homeChips, isSpecial, type Chip, type ChipKey } from "../families";
+import { homeChips, isSpecial, type Chip, type ChipKey } from "../families";
 import { useActiveLocation } from "../location-context";
 import { useT } from "@/lib/i18n/useT";
 
@@ -22,10 +22,9 @@ export function CategoriesScreen({
   // Home's window writes Home's chip; Search's writes the map's own.
   const chip = home ? context.chip : context.mapChip;
   const selectChip = home ? context.selectChip : context.selectMapChip;
-  // Home's window: All, then the families; Nearby, Popular and
-  // Social live in Home's top bar (MESITA-5176). Search's: All, then the
-  // families (MESITA-5199).
-  const chips = home ? homeChips() : chipsFor();
+  // Both windows show All, then the families: Nearby, Popular and Social
+  // live in Home's top bar (MESITA-5176), and the map has none (MESITA-5199).
+  const chips = homeChips();
   const families = chips.filter((c) => !isSpecial(c.key));
   // Rows of five equal columns, 2 apart.
   const rows = Array.from({ length: Math.ceil(families.length / 5) }, (_, i) => families.slice(i * 5, i * 5 + 5));

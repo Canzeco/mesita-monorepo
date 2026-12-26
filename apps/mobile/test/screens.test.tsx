@@ -18,7 +18,7 @@ import { PhoneScreen } from "@/features/auth/screens/phone-screen";
 import { applyUpdate, UpdateView } from "@/features/auth/screens/update-screen";
 import { LocationProvider } from "@/features/discovery/location-context";
 import { SearchScreen } from "@/features/discovery/screens/search-screen";
-import { HomeView, type HomeState } from "@/features/discovery/screens/home-screen";
+import { HomeView, type HomeState } from "@/features/discovery/screens/home-view";
 import { homeChips, POINT_BAR } from "@/features/discovery/families";
 import { MeView, type MeState } from "@/features/settings/screens/me-screen";
 import { PartnersView } from "@/features/settings/screens/partners-screen";
