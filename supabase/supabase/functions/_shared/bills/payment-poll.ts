@@ -20,6 +20,10 @@ export async function readGuestPayment(admin: SupabaseClient, user: { id: string
   let url: string | null | undefined;
   if (res.row.status === "open" || res.row.status === "opening") {
     const key = paymentsStripeKey();
+    // Nothing writes stripe_checkout_session_id today (a bill is paid by
+    // PaymentIntent), so this branch never runs. Kept on purpose, MESITA-7981:
+    // it leaves with its readers and the column in the next change to the bill
+    // payment table, tested as money.
     if (key && res.row.stripe_checkout_session_id && res.row.stripe_account_id) {
       const stripe = stripeClient(key);
       const controller = new AbortController();

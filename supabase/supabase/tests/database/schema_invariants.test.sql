@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(193);
+select plan(192);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -911,23 +911,17 @@ select is(
 );
 
 -- MESITA-2891: a place's Mesita Families are the Description step's model
--- pick, stored on the place; every Google category is enabled on Mesita or not.
-select col_not_null('public', 'catalog_membership', 'enabled',
-  'every Google category is enabled on Mesita or not (MESITA-2891)');
+-- pick, stored on the place; a Google category is allowed when it has a row.
+select hasnt_column('public', 'catalog_membership', 'enabled',
+  'a row in catalog_membership is the permission, there is no switch (MESITA-7996)');
 select ok(
-  (select count(*) from public.catalog_membership where enabled) > 0
-  and (select count(*) from public.catalog_membership where not enabled) = 0,
-  'catalog_membership is the allow-list: every row is an allowed Google category (MESITA-4576)'
+  (select count(*) from public.catalog_membership) > 0,
+  'catalog_membership is the allow-list and is not empty (MESITA-4576)'
 );
 select is(
   (select count(*)::int from public.catalog_membership where slug in ('tourist_attraction', 'gas_station', 'hotel')),
   0,
   'a tourist attraction, a gas station and a hotel have no row: not allowed is not stored (MESITA-4576)'
-);
-select throws_ok(
-  $$insert into public.catalog_membership (slug, enabled) values ('mesita_4576_probe', false)$$,
-  '23514'::char(5), null::text,
-  'a switched-off Google category cannot be stored (MESITA-4576)'
 );
 select hasnt_table('public', 'place_categories',
   'place_categories is gone: the taxonomy trigger knows the word undefined itself (MESITA-7997)');
