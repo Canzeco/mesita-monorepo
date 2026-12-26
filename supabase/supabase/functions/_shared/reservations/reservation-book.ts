@@ -25,7 +25,7 @@ import {
   PLACE_CLOSED_MESSAGE,
   slotInHours,
 } from "./reservation-hours.ts";
-import { fromPlaceIdRow } from "../places/place-id.ts";
+import { fromPlaceIdRow } from "./place-id-remap.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "../consumers/delete-history-free.ts";
 import { isPlaceProfileReady } from "../places/place-state.ts";
 import {
