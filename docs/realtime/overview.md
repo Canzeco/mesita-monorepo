@@ -13,7 +13,7 @@ Realtime is Supabase Realtime Broadcast used as a doorbell: a writer rings a top
 
 On the three private topics, Broadcast is the only extension allowed: Presence is closed, there is no insert policy (so no client can send), and `anon` joins nothing. `realtime_place_listener` is a security-definer function that checks the topic's shape before casting it to a uuid. Realtime checks a policy only at a join and at a token refresh, so a member removed from a place keeps a channel already joined until one of those.
 
-The topic names are built in `supabase/supabase/functions/_shared/core/realtime.ts`: `userTopic`, `placeTopic`, `FEED_TOPIC`, `billTopic`. Ids are lower-cased.
+The topic names are built in `supabase/supabase/functions/_shared/core/realtime.ts`: `userTopic`, `placeTopic`, `billTopic`. Ids are lower-cased. `feed:all` has no builder there: the database publishes it, and the phone names the string itself (`FEED_TOPIC`, `apps/mobile/shared/src/lib/realtime/live-channel.ts`).
 
 ## What an event carries
 

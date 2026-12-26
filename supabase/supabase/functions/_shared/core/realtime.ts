@@ -81,14 +81,6 @@ export function placeTopic(placeId: string): string {
   return `place:${placeId.toLowerCase()}`;
 }
 
-/** The one shared topic of the Social feeds (MESITA-5798). Published only by
- *  the database (place_activity_announce_feed), as { kind: FEED_KIND, id:
- *  <place id> }; the web app's live-channel.ts names the same string. */
-export const FEED_TOPIC = "feed:all";
-
-/** The kind every feed:all event carries. */
-export const FEED_KIND = "feed";
-
 /** One PUBLIC topic per bill (MESITA-5740): `bill:<pay_bills.channel_key>`,
  *  128 random bits in hex. Public because the waiter's page has no Supabase
  *  session; the key is unguessable and only the two live doors
