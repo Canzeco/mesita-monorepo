@@ -4,7 +4,7 @@
 
 ## The place lock
 
-The changes that could collide run inside SQL functions that first take `pg_advisory_xact_lock(hashtext('place_verification:' || place_id))`: `place_invite_accept`, `place_join_decide`, `place_verification_approve`, `place_verification_decide`, `place_transfer_owner`, `place_transfer`, `place_close`, `place_member_leave` and `place_archive`. Two of them on the same place run one after the other, so an invite accepted at the moment its place is deleted, or a member leaving while the place is transferred, cannot interleave. Removing a member and changing a role are the changes outside the lock; they guard themselves instead (below). All these functions are callable by the service role only.
+The changes that could collide run inside SQL functions that first take `pg_advisory_xact_lock(hashtext('place_verification:' || place_id))`: `place_invite_accept`, `place_join_decide`, `place_code_spend_and_approve` and `place_verification_decide` (both through `internal.place_verification_grant`, which takes it), `place_transfer_owner`, `place_transfer`, `place_close`, `place_member_leave` and `place_archive`. Two of them on the same place run one after the other, so an invite accepted at the moment its place is deleted, or a member leaving while the place is transferred, cannot interleave. Removing a member and changing a role are the changes outside the lock; they guard themselves instead (below). All these functions are callable by the service role only.
 
 ## Changing a role
 

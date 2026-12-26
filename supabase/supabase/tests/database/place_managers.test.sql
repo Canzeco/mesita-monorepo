@@ -35,7 +35,7 @@ select ok(
     and not has_table_privilege('authenticated', 'public.place_verification_requests', 'INSERT')
     and not has_table_privilege('authenticated', 'public.place_verification_sends', 'INSERT')
     and not has_function_privilege('authenticated',
-      'public.place_verification_approve(uuid, uuid, text, integer, uuid, text, text)', 'EXECUTE')
+      'public.place_verification_decide(text, uuid, uuid, uuid, text, text, uuid, integer)', 'EXECUTE')
     and not has_function_privilege('anon',
       'public.place_take_verification_send(uuid, uuid, text)', 'EXECUTE'),
   'client roles hold nothing on ownership; its RPCs are service-role only'
@@ -55,8 +55,8 @@ select throws_ok(
 );
 
 select isnt(
-  place_verification_approve('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000a3103',
-    'review', 365, '00000000-0000-4000-8000-0000000c3103', 'pato@canzeco.com', null),
+  (internal.place_verification_grant('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000a3103',
+    'review', '00000000-0000-4000-8000-0000000c3103', 'pato@canzeco.com', null) ->> 'member_id')::uuid,
   null,
   'approving a pending request writes the row'
 );
@@ -68,8 +68,8 @@ select is(
 );
 
 select is(
-  place_verification_approve('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000a3103',
-    'review', 365, '00000000-0000-4000-8000-0000000c3103', 'pato@canzeco.com', null),
+  (internal.place_verification_grant('00000000-0000-4000-8000-000000003103', '00000000-0000-4000-8000-0000000a3103',
+    'review', '00000000-0000-4000-8000-0000000c3103', 'pato@canzeco.com', null) ->> 'member_id')::uuid,
   null,
   'approving the same request twice does nothing'
 );
@@ -80,8 +80,8 @@ update public.place_members set verified_at = now() - interval '400 days', expir
  where consumer_id = '00000000-0000-4000-8000-0000000a3103';
 
 select lives_ok(
-  $$select place_verification_approve('00000000-0000-4000-8000-000000003103',
-      '00000000-0000-4000-8000-0000000a3103', 'phone_match', 365)$$,
+  $$select internal.place_verification_grant('00000000-0000-4000-8000-000000003103',
+      '00000000-0000-4000-8000-0000000a3103', 'phone_match', null, null, null)$$,
   'an expired guest re-verifies without tripping the unique index'
 );
 

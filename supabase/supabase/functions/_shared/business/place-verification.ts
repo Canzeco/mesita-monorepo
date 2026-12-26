@@ -8,7 +8,7 @@
 // owner's invite (`invite`).
 //
 // The one writer of place_verification_requests (MESITA-5448); approval
-// closes a request inside the place_verification_approve RPC; a staff reject
+// closes a request inside internal.place_verification_grant; a staff reject
 // is place_verification_decide's (MESITA-6170).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

@@ -41,7 +41,7 @@ select ok(
 );
 
 -- An owner, an editor from an invite, and one more open invite.
-select place_verification_approve('00000000-0000-4000-8000-000000006617', '00000000-0000-4000-8000-0000000a6617', 'review', 365);
+select (internal.place_verification_grant('00000000-0000-4000-8000-000000006617', '00000000-0000-4000-8000-0000000a6617', 'review', null, null, null) ->> 'member_id')::uuid;
 insert into public.place_invites (place_id, email, invited_by) values
   ('00000000-0000-4000-8000-000000006617', 'cook6617@example.com', '00000000-0000-4000-8000-0000000a6617'),
   ('00000000-0000-4000-8000-000000006617', 'open6617@example.com', '00000000-0000-4000-8000-0000000a6617');

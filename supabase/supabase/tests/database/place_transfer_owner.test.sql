@@ -32,8 +32,8 @@ end $$;
 
 do $$
 begin
-  perform public.place_verification_approve(pg_temp.place(n), pg_temp.who('a'), 'review', 365) from unnest(array[1, 2]) n;
-  perform public.place_verification_approve(pg_temp.place(9), pg_temp.who('c'), 'review', 365);
+  perform internal.place_verification_grant(pg_temp.place(n), pg_temp.who('a'), 'review', null, null, null) from unnest(array[1, 2]) n;
+  perform internal.place_verification_grant(pg_temp.place(9), pg_temp.who('c'), 'review', null, null, null);
 end $$;
 insert into public.place_members (place_id, consumer_id, method, expires_at, role) values
   (pg_temp.place(1), pg_temp.who('b'), 'invite', 'infinity', 'editor'),

@@ -29,8 +29,8 @@ select ok(
 
 -- The first approved claim is the owner; the next one asks the owner and gets
 -- no seat (MESITA-7447). The rest of this file needs them on the team.
-select place_verification_approve('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000a3120', 'review', 365);
-select place_verification_approve('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120', 'review', 365);
+select (internal.place_verification_grant('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000a3120', 'review', null, null, null) ->> 'member_id')::uuid;
+select (internal.place_verification_grant('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120', 'review', null, null, null) ->> 'member_id')::uuid;
 
 select is(
   (select role from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000a3120' and revoked_at is null),
@@ -96,7 +96,7 @@ insert into auth.users (id) values ('00000000-0000-4000-8000-0000000d6944');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000d6944');
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000006944', 'mesita-6944-probe', 'active', 'generating', 'MXN', 'Viewer Probe');
-select place_verification_approve('00000000-0000-4000-8000-000000006944', '00000000-0000-4000-8000-0000000a3120', 'review', 365);
+select (internal.place_verification_grant('00000000-0000-4000-8000-000000006944', '00000000-0000-4000-8000-0000000a3120', 'review', null, null, null) ->> 'member_id')::uuid;
 insert into public.place_invites (place_id, email, invited_by, role)
 values ('00000000-0000-4000-8000-000000006944', 'watch@example.com', '00000000-0000-4000-8000-0000000a3120', 'viewer');
 select is(place_invite_accept('watch@example.com', '00000000-0000-4000-8000-0000000d6944'), 1, 'a viewer invite is taken');

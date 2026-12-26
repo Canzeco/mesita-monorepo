@@ -33,7 +33,7 @@ create function pg_temp.offer(n int, p_to text) returns jsonb language sql as $$
 create function pg_temp.age(n int, p_age interval) returns void language sql as $$
   update public.place_handovers set move_at = now() - p_age where place_id = pg_temp.place(n) $$;
 create function pg_temp.prove(x text, n int) returns uuid language sql as $$
-  select public.place_verification_approve(pg_temp.place(n), pg_temp.who(x), 'review', 365) $$;
+  select (internal.place_verification_grant(pg_temp.place(n), pg_temp.who(x), 'review', null, null, null) ->> 'member_id')::uuid $$;
 -- Eli holds a paid MX$200 voucher with its MX$20 at the place.
 create function pg_temp.credit(n int) returns void language plpgsql as $$
 declare
