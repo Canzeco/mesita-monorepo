@@ -3,14 +3,14 @@
 --
 -- What a failure here would cost: a place selling before Mesita approved it or
 -- before its Stripe account takes payments, a raise that counts the part it
--- already had twice, a limit that comes with the signature alone, or the
--- record of who accepted the terms rewritten after the fact.
+-- already had twice, or the record of who accepted the terms rewritten after
+-- the fact.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(17);
+select plan(16);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000a7407', 'owner-7407@mesita.test');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a7407');
@@ -42,11 +42,6 @@ select ok((select text not like '%US$%' and text not like '%10,000%' from public
   'the agreement names no amount');
 select ok((select count(*) = 1 from public.credit_terms where version = 'balance-2026-12' and sha256 = encode(sha256(convert_to(text, 'UTF8')), 'hex')),
   'the balance limit terms are stored with their own sha256');
-
--- ━━━ The signature brings nothing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select is(public.place_credit_line_include('00000000-0000-4000-8000-000000017407', false, 17, current_date, 'ecb',
-    '00000000-0000-4000-8000-0000000a7407', null, null, null) ->> 'code', 'requests_closed', 'no limit comes with the Commerce account');
 
 -- ━━━ Approved before Stripe: approved, not live ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

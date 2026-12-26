@@ -1,0 +1,228 @@
+-- MESITA-7875: drop five functions nothing calls.
+--
+--   internal.place_is_held          left over from organizations.
+--   public.place_credit_line_include  a stub that only answers requests_closed
+--                                   (MESITA-7407: the signature brings no credit).
+--   public.wallet_notify_ready_credit  a count of wallet_notify_ready_credit_rows,
+--                                   which the settle cron calls itself since MESITA-5757.
+--   public.wallet_open_outside      opened a bill paid outside Mesita; the waiter-led
+--                                   bill replaced it. MESITA-7331 (20270206010000)
+--                                   kept it for the pgTAP file of the live
+--                                   wallet_expire_outside sweep; that file now
+--                                   inserts its rows itself.
+--   internal.commerce_accounts_backfill  a one-off move that ran once inside
+--                                   20270202000000.
+--
+-- Five catalog drops: no table or row touched, no table locked. Idempotent
+-- (`if exists`).
+--
+-- Proved read-only on production, 2026-12-26 04:20Z, for each function on its own:
+--   - no other function body (prosrc or SQL-standard body), view, materialized
+--     view, policy, trigger, event trigger, rule, column default, constraint,
+--     index, cron.job command or pg_depend row names it;
+--   - no Edge Function, app, package, script or render/ file on main names it
+--     outside a comment;
+--   - the deployed bundles of the 56 retired functions still in the cloud
+--     name wallet_notify_ready_credit, and wallet_open_outside's dropped
+--     wrapper wallet_open_outside_capped, only in comments.
+--
+-- Rollback: a follow-up migration runs the statements below: each live
+-- definition (pg_get_functiondef), owner, ACL and comment, read that day.
+--
+--   === internal.place_is_held(uuid)
+--
+--   CREATE OR REPLACE FUNCTION internal.place_is_held(p_place_id uuid)
+--    RETURNS boolean
+--    LANGUAGE sql
+--    STABLE SECURITY DEFINER
+--    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+--   AS $function$
+--     select internal.place_owner(p_place_id) is not null;
+--   $function$
+--   ;
+--   -- owner: postgres
+--   alter function internal.place_is_held(uuid) owner to postgres;
+--   -- proacl: {postgres=X/postgres}
+--   revoke all on function internal.place_is_held(uuid) from public, anon, authenticated, service_role;
+--
+--   === public.place_credit_line_include(uuid,boolean,numeric,date,text,uuid,text,text,text)
+--
+--   CREATE OR REPLACE FUNCTION public.place_credit_line_include(p_place_id uuid, p_livemode boolean, p_fx_rate numeric, p_fx_date date, p_fx_source text, p_by uuid, p_by_email text, p_ip text, p_user_agent text)
+--    RETURNS jsonb
+--    LANGUAGE sql
+--    IMMUTABLE SECURITY DEFINER
+--    SET search_path TO 'pg_catalog', 'pg_temp'
+--   AS $function$
+--     select jsonb_build_object('ok', false, 'code', 'requests_closed')
+--   $function$
+--   ;
+--   -- owner: postgres
+--   alter function public.place_credit_line_include(uuid,boolean,numeric,date,text,uuid,text,text,text) owner to postgres;
+--   -- proacl: {postgres=X/postgres,service_role=X/postgres}
+--   revoke all on function public.place_credit_line_include(uuid,boolean,numeric,date,text,uuid,text,text,text) from public, anon, authenticated;
+--   grant execute on function public.place_credit_line_include(uuid,boolean,numeric,date,text,uuid,text,text,text) to service_role;
+--   comment on function public.place_credit_line_include(uuid,boolean,numeric,date,text,uuid,text,text,text) is
+--     'MESITA-7407: refuses always. The Commerce account brings no amount any more; the owner requests a balance limit. To be dropped.';
+--
+--   === public.wallet_notify_ready_credit(boolean,timestamp with time zone,interval)
+--
+--   CREATE OR REPLACE FUNCTION public.wallet_notify_ready_credit(p_livemode boolean, p_now timestamp with time zone DEFAULT now(), p_window interval DEFAULT '1 day'::interval)
+--    RETURNS integer
+--    LANGUAGE sql
+--    SECURITY DEFINER
+--    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+--   AS $function$
+--     select count(*)::integer from public.wallet_notify_ready_credit_rows(p_livemode, p_now, p_window);
+--   $function$
+--   ;
+--   -- owner: postgres
+--   alter function public.wallet_notify_ready_credit(boolean,timestamp with time zone,interval) owner to postgres;
+--   -- proacl: {postgres=X/postgres,service_role=X/postgres}
+--   revoke all on function public.wallet_notify_ready_credit(boolean,timestamp with time zone,interval) from public, anon, authenticated;
+--   grant execute on function public.wallet_notify_ready_credit(boolean,timestamp with time zone,interval) to service_role;
+--   comment on function public.wallet_notify_ready_credit(boolean,timestamp with time zone,interval) is
+--     'MESITA-3293: the count of wallet_notify_ready_credit_rows, for the settle cron deployed before MESITA-5757. Service role only.';
+--
+--   === public.wallet_open_outside(uuid,uuid,integer,integer,integer,text,boolean,uuid,text,text,timestamp with time zone)
+--
+--   CREATE OR REPLACE FUNCTION public.wallet_open_outside(p_consumer_id uuid, p_place_id uuid, p_credit_cents integer, p_outside_cents integer, p_tip_cents integer, p_currency text, p_livemode boolean, p_request_id uuid, p_proof_token text, p_ticket text, p_expires_at timestamp with time zone)
+--    RETURNS jsonb
+--    LANGUAGE plpgsql
+--    SECURITY DEFINER
+--    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+--   AS $function$
+--   declare
+--     v_prior public.wallet_payments;
+--     v_spendable integer;
+--     v_id uuid;
+--   begin
+--     if p_outside_cents is null or p_outside_cents <= 0
+--        or p_credit_cents is null or p_credit_cents < 0 or p_tip_cents is null or p_tip_cents < 0 then
+--       return jsonb_build_object('ok', false, 'code', 'amount_required');
+--     end if;
+--     if p_consumer_id is null or p_request_id is null or p_expires_at is null then
+--       raise exception 'wallet_open_outside: consumer, request_id and expiry are required';
+--     end if;
+--     p_currency := lower(p_currency);
+--
+--     perform public.wallet_lock(p_consumer_id, p_place_id);
+--
+--     select * into v_prior from public.wallet_payments
+--      where consumer_id = p_consumer_id and request_id = p_request_id;
+--     if found then
+--       if v_prior.place_id <> p_place_id or v_prior.outside_cents = 0 or v_prior.livemode <> p_livemode then
+--         return jsonb_build_object('ok', false, 'code', 'taken', 'payment_id', v_prior.id);
+--       end if;
+--       if v_prior.paid_at is not null then
+--         return jsonb_build_object('ok', true, 'outcome', 'already_paid', 'payment_id', v_prior.id,
+--           'status', v_prior.status, 'credit_cents', v_prior.credit_cents, 'outside_cents', v_prior.outside_cents,
+--           'tip_cents', v_prior.tip_cents, 'currency', v_prior.currency, 'paid_at', v_prior.paid_at,
+--           'proof_token', v_prior.proof_token);
+--       end if;
+--       if v_prior.status in ('opening', 'open') then
+--         return jsonb_build_object('ok', true, 'outcome', 'in_progress', 'payment_id', v_prior.id,
+--           'expires_at', v_prior.expires_at);
+--       end if;
+--       -- MESITA-7123: a failed one never reopens on a Commerce account that is not open.
+--       if v_prior.status = 'expired'
+--          or (v_prior.status = 'failed' and v_prior.commerce_account_id is distinct from internal.commerce_account_open_id(p_place_id)) then
+--         return jsonb_build_object('ok', false, 'code', 'closed', 'payment_id', v_prior.id);
+--       end if;
+--       if v_prior.status = 'failed' then
+--         select b.spendable_cents into v_spendable
+--           from public.wallet_balance(p_consumer_id, p_place_id, p_currency, p_livemode, clock_timestamp()) b;
+--         if p_credit_cents > coalesce(v_spendable, 0) then
+--           return jsonb_build_object('ok', false, 'code', 'insufficient', 'spendable_cents', coalesce(v_spendable, 0));
+--         end if;
+--         update public.wallet_payments
+--            set status = 'open', credit_cents = p_credit_cents, outside_cents = p_outside_cents,
+--                amount_cents = p_credit_cents + p_outside_cents,
+--                tip_cents = p_tip_cents, expires_at = p_expires_at,
+--                ticket = p_ticket, proof_token = coalesce(proof_token, p_proof_token), updated_at = now()
+--          where id = v_prior.id;
+--         return jsonb_build_object('ok', true, 'outcome', 'opened', 'payment_id', v_prior.id, 'expires_at', p_expires_at);
+--       end if;
+--       return jsonb_build_object('ok', false, 'code', 'taken', 'payment_id', v_prior.id);
+--     end if;
+--
+--     select b.spendable_cents into v_spendable
+--       from public.wallet_balance(p_consumer_id, p_place_id, p_currency, p_livemode, clock_timestamp()) b;
+--     v_spendable := coalesce(v_spendable, 0);
+--     if p_credit_cents > v_spendable then
+--       return jsonb_build_object('ok', false, 'code', 'insufficient', 'spendable_cents', v_spendable);
+--     end if;
+--
+--     begin
+--       insert into public.wallet_payments (consumer_id, place_id, amount_cents, credit_cents, card_cents, outside_cents,
+--                                           tip_cents, currency, status, request_id, ticket,
+--                                           proof_token, livemode, expires_at)
+--       values (p_consumer_id, p_place_id, p_credit_cents + p_outside_cents, p_credit_cents, 0, p_outside_cents,
+--               p_tip_cents, p_currency, 'open', p_request_id, p_ticket,
+--               p_proof_token, p_livemode, p_expires_at)
+--       returning id into v_id;
+--     exception when unique_violation then
+--       select id into v_id from public.wallet_payments
+--        where consumer_id = p_consumer_id and request_id = p_request_id;
+--       return jsonb_build_object('ok', false, 'code', 'taken', 'payment_id', v_id);
+--     end;
+--
+--     return jsonb_build_object('ok', true, 'outcome', 'opened', 'payment_id', v_id, 'expires_at', p_expires_at);
+--   end;
+--   $function$
+--   ;
+--   -- owner: postgres
+--   alter function public.wallet_open_outside(uuid,uuid,integer,integer,integer,text,boolean,uuid,text,text,timestamp with time zone) owner to postgres;
+--   -- proacl: {postgres=X/postgres,service_role=X/postgres}
+--   revoke all on function public.wallet_open_outside(uuid,uuid,integer,integer,integer,text,boolean,uuid,text,text,timestamp with time zone) from public, anon, authenticated;
+--   grant execute on function public.wallet_open_outside(uuid,uuid,integer,integer,integer,text,boolean,uuid,text,text,timestamp with time zone) to service_role;
+--
+--   === internal.commerce_accounts_backfill()
+--
+--   CREATE OR REPLACE FUNCTION internal.commerce_accounts_backfill()
+--    RETURNS integer
+--    LANGUAGE plpgsql
+--    SECURITY DEFINER
+--    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+--   AS $function$
+--   declare
+--     v_table text;
+--     v_opened integer;
+--   begin
+--     insert into public.commerce_accounts (place_id, number, opened_at)
+--     select x.place_id, 1, min(x.created_at)
+--       from (select place_id, created_at from public.place_payment_accounts
+--             union all select place_id, created_at from public.place_payment_accounts_other
+--             union all select place_id, created_at from public.loyalty_cards_contracts where commerce_account_id is null
+--             union all select place_id, created_at from public.place_credit_lines where commerce_account_id is null
+--             union all select place_id, created_at from public.wallet_purchases where commerce_account_id is null
+--             union all select place_id, created_at from public.wallet_entries where commerce_account_id is null
+--             union all select place_id, created_at from public.wallet_gifts where commerce_account_id is null
+--             union all select place_id, created_at from public.wallet_payments where commerce_account_id is null) x
+--      where not exists (select 1 from public.commerce_accounts a where a.place_id = x.place_id)
+--      group by x.place_id;
+--     get diagnostics v_opened = row_count;
+--     foreach v_table in array array['loyalty_cards_contracts', 'place_credit_lines', 'wallet_purchases',
+--                                    'wallet_entries', 'wallet_gifts', 'wallet_payments'] loop
+--       -- The ledger and the signatures refuse an update; this one writes nothing
+--       -- but the empty column.
+--       execute format('alter table public.%I disable trigger user', v_table);
+--       execute format('update public.%I t set commerce_account_id = a.id from public.commerce_accounts a '
+--                      || 'where t.commerce_account_id is null and a.place_id = t.place_id and a.number = 1', v_table);
+--       execute format('alter table public.%I enable trigger user', v_table);
+--     end loop;
+--     return v_opened;
+--   end;
+--   $function$
+--   ;
+--   -- owner: postgres
+--   alter function internal.commerce_accounts_backfill() owner to postgres;
+--   -- proacl: {postgres=X/postgres}
+--   revoke all on function internal.commerce_accounts_backfill() from public, anon, authenticated, service_role;
+--   comment on function internal.commerce_accounts_backfill() is
+--     'MESITA-7123: the move of every existing place into its Commerce account 1, run once by its migration. Writes only rows that name no account, so a second run does nothing; commerce_accounts.test.sql runs it on a ledger with the column emptied.';
+
+drop function if exists internal.place_is_held(uuid);
+drop function if exists public.place_credit_line_include(uuid, boolean, numeric, date, text, uuid, text, text, text);
+drop function if exists public.wallet_notify_ready_credit(boolean, timestamptz, interval);
+drop function if exists public.wallet_open_outside(uuid, uuid, integer, integer, integer, text, boolean, uuid, text, text, timestamptz);
+drop function if exists internal.commerce_accounts_backfill();

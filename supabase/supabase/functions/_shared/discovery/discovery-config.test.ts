@@ -394,7 +394,7 @@ Deno.test("a stored `premier` key (the business plan prices) is ignored on read,
 
 Deno.test("feeds: a config with no table reads the defaults; a stored number is clamped, rounded and reported", () => {
   assertEquals(normalizeDiscoveryConfig({}).params.feeds, DEFAULT_FEEDS);
-  // The old rows never seed the table: the live config still stores them.
+  // The old rows (`recipes`, `mix`), when stored, never seed the table.
   assertEquals(
     normalizeDiscoveryConfig({ params: { recipes: { pay: { batch: 3 } }, mix: { adEvery: 4 } } }).params.feeds,
     DEFAULT_FEEDS,

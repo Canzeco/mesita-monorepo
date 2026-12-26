@@ -6,11 +6,8 @@
 // MESITA-7260 (Pato, 2026-12-17): signing is the FIRST step and Stripe the
 // second, so this door never asks for Stripe (it reverses MESITA-5577).
 //
-// MESITA-7239: the signature brings the place US$10,000 of credit, in its own
-// currency at the ECB rate of the day the line opens. It opens here when
-// Stripe already charges, else on the Payments page's first read after it
-// does (place_credit_line_include refuses it before). A signature still
-// without its line gets it when this is called again.
+// MESITA-7407: the signature brings no credit. The owner requests a balance
+// limit on its own (business-credit-line-request) and Mesita approves it.
 //
 // The record keeps who agreed, when and to which version (the newest row of
 // credit_account_terms).
@@ -32,8 +29,6 @@
 //
 // Body: { place_id: uuid, currency?: "MXN" | "USD" | "CAD" }
 // Response: { ok: true, contract: { signed, outdated, signed_at, terms_version }, outcome: signed|resigned|already_signed }
-// Errors: 503 fx_unavailable | fx_stale (retry_after_s), only when already signed
-//   and the line still waits for the day's rate
 // The record keeps the signer's id, email and role (owner | superadmin), the
 // version, the sha256 of the exact text shown, the time, IP and user agent;
 // it is append-only (SQL), so a signature is never edited.

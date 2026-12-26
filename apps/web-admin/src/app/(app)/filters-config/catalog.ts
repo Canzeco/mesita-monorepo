@@ -26,8 +26,7 @@ import {
 } from "./catalog-social";
 
 /** The ranking numbers: the feed table. Mirrors SignalParams in
- *  _shared/discovery/discovery-feed-params.ts. The old `recipes` and `mix`
- *  ride along unread until a migration deletes them (MESITA-7432). */
+ *  _shared/discovery/discovery-feed-params.ts. */
 export type SignalParams = { feeds: Feeds };
 
 export type NameFastConfig = {

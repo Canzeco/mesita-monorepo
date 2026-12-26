@@ -70,11 +70,10 @@
 // Migration 20261028233000 strips them from the stored row.
 
 //
-// ONE ROW PER FEED (MESITA-7432): `params.feeds` replaced `params.recipes`
-// (ten lane rows) and `params.mix` (Temperature, ad cadence, the Premier
-// multiplier). Both stay stored, read by nothing here, until a migration
-// deletes them; `params.mix.growthWeightCap`, when set, is still read by the
-// SQL ranks. A missing row or number reads the table in the code.
+// ONE ROW PER FEED (MESITA-7432): `params.feeds` replaced `params.recipes` and
+// `params.mix`. No code reads or writes either: a stored copy is an unknown key
+// (below). Only the SQL ranks read `params.mix.growthWeightCap`, when set. A
+// missing row or number reads the table in the code.
 //
 // UNKNOWN KEYS SURVIVE (H-2): under `params` and `map` the normalized object
 // is the raw one with the typed keys overlaid, so a key this build does not
