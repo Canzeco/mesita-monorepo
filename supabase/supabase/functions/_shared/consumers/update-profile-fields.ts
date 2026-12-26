@@ -9,6 +9,7 @@ import {
   guestLocaleOf,
   isEmulatedFollowers,
   REMOVED_FIELD_APPEAR_ANONYMOUS,
+  SEX_VALUES,
 } from "./consumer-doc-patch.ts";
 
 /** Keys a guest can never change from the app (MESITA-2553): Plan is set
@@ -163,9 +164,6 @@ export function replacedAvatarPath(
   if (rest.includes("/") || rest.includes("..") || rest.includes("?") || rest.includes("#") || rest.includes("%")) return null;
   return path;
 }
-
-// "other" is back (MESITA-4854); MESITA-727 had dropped it.
-const SEX_VALUES = new Set(["male", "female", "other"]);
 
 type ParseNameResult =
   | { ok: true }
