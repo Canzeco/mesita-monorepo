@@ -9,9 +9,10 @@
 //
 // TWO NAME PIPELINES SHARE THIS MODULE (MESITA-2922), one entry each:
 // `runConsumerNamePipeline` (consumer Search, consumer-places-suggest)
-// and `runAdminNamePipeline` (admin Manage Single Place,
-// admin-places-suggest, mode deep). The Google fetchers, gate and stamp
-// (name-pipeline-google.ts) and the merge below are one code path for both.
+// and `businessNameItems` (Business > Places and Claim your place,
+// business-place-find, mode deep, Admin's caps). The Google fetchers, gate
+// and stamp (name-pipeline-google.ts) and the merge below are one code path
+// for both.
 //
 // Fast: Google Autocomplete only. Cap min(googleCount, count) — the two
 // Fast numbers are the same list; they stay locked.
@@ -101,19 +102,7 @@ export function runConsumerNamePipeline(
   });
 }
 
-/**
- * Admin Name: Single Place › Find. Word by Admin swaps in its own caps
- * (MESITA-2322): Autocomplete rows for `fast` (Text Search is the Find
- * page's own call). Places only, Google's own order.
- */
-export function runAdminNamePipeline(
-  env: EFEnv,
-  args: NamePipelineArgs,
-): Promise<Response> {
-  return runNamePipeline(env, "admin-places-suggest", args, ADMIN_NAME_SHAPE);
-}
-
-/** Admin's Name caps: Autocomplete rows for `fast`, places only, Google's order. */
+/** Admin's Name caps (MESITA-2322; Business spreads them below): Autocomplete rows for `fast`, places only, Google's order. */
 const ADMIN_NAME_SHAPE: NamePipelineShape = {
   admin: true,
   name: (cfg) => ({

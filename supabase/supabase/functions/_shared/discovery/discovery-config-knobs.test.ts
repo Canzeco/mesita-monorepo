@@ -49,18 +49,12 @@ Deno.test("Word by Admin defaults are Find's old behaviour; a stored mesitaCount
   assertEquals(a, { autoCount: 5, textCount: 20, emptyQuery: false });
 });
 
-Deno.test("the admin EF asks for Word by Admin's caps; the lane returns idleSec", async () => {
-  const adminEf = await Deno.readTextFile(
-    new URL("../../admin-places-suggest/index.ts", import.meta.url),
-  );
+Deno.test("Business asks for Word by Admin's caps; the lane returns idleSec", async () => {
   const consumerEf = await Deno.readTextFile(
     new URL("../../consumer-places-suggest/index.ts", import.meta.url),
   );
   const lane = await Deno.readTextFile(new URL("./name-pipeline.ts", import.meta.url));
-  assertEquals(adminEf.includes("runAdminNamePipeline("), true);
-  assertEquals(adminEf.includes("runConsumerNamePipeline"), false);
   assertEquals(consumerEf.includes("runConsumerNamePipeline("), true);
-  assertEquals(consumerEf.includes("runAdminNamePipeline"), false);
   assertEquals(lane.includes("idleSec: cfg.name.idleSec"), true);
   assertEquals(lane.includes("cfg.name.admin.autoCount"), true);
   // Business runs Deep: the Admin & Business box binds both of its queries (MESITA-3135).
