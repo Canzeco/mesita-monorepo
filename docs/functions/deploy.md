@@ -31,4 +31,8 @@ The same workflow then deletes the cloud copy. It runs after every merge that to
 
 `scripts/pipeline-audit.ts` (the weekly `pipeline-audit.yml`) reports `PA-EF-DRIFT` for a retired slug still deployed four days after its folder left `main`, a slug deployed that `main` never had, a folder on `main` that is not deployed, and a recent merge whose bundle never reached the cloud. A kept slug is a note, never a finding.
 
+## Schema drift
+
+The ledger says which migrations ran, not whether somebody changed the cloud by hand since. `supabase/scripts/schema-fingerprint.sql` prints the schema as a list, one row per object with its definition: columns, constraints, indexes, functions, triggers, policies, views, enums, grants, cron jobs, publications and buckets. The `pgTAP` job runs it on the database it builds from the migrations and keeps the rows as the `schema-fingerprint` artifact. Run the same file on the cloud from `supabase/` (`supabase db query --linked -f scripts/schema-fingerprint.sql -o json`), and `deno task schema-drift <artifact> <cloud rows>` prints every object only one side has and every definition that differs. The query reads catalogs only.
+
 Environments and rollback in general are in [Operations](../operations/README.md).
