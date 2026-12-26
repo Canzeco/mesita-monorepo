@@ -8,7 +8,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(30);
+select plan(26);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000445401', 'mesita-4454-a', 'active', 'ready', 'MXN', 'Lanes A'),
@@ -259,36 +259,6 @@ select is(pg_temp.letters(pg_temp.lanes(null, null, array[]::text[]) -> 'premier
 
 select is((pg_temp.lanes(null, null, array[]::text[]) ->> 'inorganic_total')::int, 6,
   'no point: every gated place is counted');
-
--- ━━━ The seed: absent keys only ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select is(
-  (select array_agg(k order by k) from public.app_config c,
-          jsonb_object_keys(c.discovery_config #> '{params,recipes}') k where c.id = 1),
-  array['map', 'mapPremier', 'nearby', 'nearbyPremier', 'popular', 'popularPremier'],
-  'the six stored feed lanes: Premier split (MESITA-5176), the Map its own pair (MESITA-5202)');
-
-select ok(
-  (select c.discovery_config #> '{params,recipes,map}' = c.discovery_config #> '{params,recipes,popular}'
-          and c.discovery_config #> '{params,recipes,mapPremier}' = c.discovery_config #> '{params,recipes,popularPremier}'
-     from public.app_config c where c.id = 1),
-  'the Map lanes start as copies of the Popular pair, so the Map does not reorder (MESITA-5202)');
-
-select is(
-  (select jsonb_build_array(
-            c.discovery_config #> '{params,recipes,nearby}',
-            c.discovery_config #> '{params,recipes,nearbyPremier}',
-            c.discovery_config #> '{params,recipes,popularPremier}')
-     from public.app_config c where c.id = 1),
-  '[{"halfKm": 0.5, "distanceExp": 4, "googleExp": 0.33, "starsExp": 2, "foursquareExponent": 20, "batch": 10},
-    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "starsExp": 2, "foursquareExponent": 0.5, "premierExp": 2, "batch": 10},
-    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "starsExp": 2, "foursquareExponent": 0.5, "premierExp": 2, "batch": 10}]'::jsonb,
-  'both Premier lanes copy the old Premier row; Premier squares the plan (MESITA-5150, MESITA-5176); MESITA-6531 wrote starsExp and stripped the forced and unread numbers; MESITA-6911 set the Google Stars exponent to 2');
-
-select is(
-  (select c.discovery_config #> '{params,mix}' from public.app_config c where c.id = 1),
-  '{"temperature": {"nearby": 0.25, "family": 0.5, "popular": 1}, "adEvery": 1}'::jsonb,
-  'params.mix is seeded, its adFloor is gone (MESITA-5029); Nearby 0.25, Family 0.5 (MESITA-5170)');
 
 select * from finish();
 rollback;

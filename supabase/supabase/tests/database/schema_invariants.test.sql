@@ -1562,11 +1562,10 @@ select ok(
       -- Proximity's stored reach and Selected; MESITA-2909 brought
       -- `params.proximity` back with `halfKm` alone (MESITA-2972), so
       -- `params` holds Proximity and Popularity only.
-      -- MESITA-4153 added `shuffle` (its `variety` left with MESITA-4463); MESITA-4454 added the recipe rows
-      -- (`recipes`) and the merge and shuffle settings (`mix`); MESITA-7432
-      -- replaced both with the feed table (`feeds`), and they stay unread
-      -- until a migration deletes them.
-      and (coalesce(discovery_config -> 'params', '{}'::jsonb) - 'proximity' - 'shuffle' - 'recipes' - 'mix' - 'feeds') = '{}'::jsonb
+      -- MESITA-4153 added `shuffle` (its `variety` left with MESITA-4463); MESITA-7432 put the
+      -- feed table (`feeds`) in place of `recipes` and `mix` (MESITA-4454),
+      -- which MESITA-7917 deleted.
+      and (coalesce(discovery_config -> 'params', '{}'::jsonb) - 'proximity' - 'shuffle' - 'feeds') = '{}'::jsonb
       and not (coalesce(discovery_config -> 'map', '{}'::jsonb)
              ?| array['supers', 'reloadMinKm', 'reloadMinSec', 'pinCount',
                       'googleFill', 'googlePlaces', 'mapGooglePlaces', 'mesitaPlaces',
@@ -1591,10 +1590,7 @@ select ok(
       and discovery_config #> '{name,fast,supers}' is null
       and discovery_config #> '{name,deep,supers}' is null
       and (coalesce(discovery_config #> '{params,proximity}', '{}'::jsonb) - 'halfKm' - 'exponent') = '{}'::jsonb
-      -- MESITA-6531: the Foursquare factor (MESITA-6210) is on no lane, and
-      -- the retired monthly-cap switch (MESITA-6329) is gone.
-      and not exists (select 1 from jsonb_each(coalesce(discovery_config #> '{params,recipes}', '{}'::jsonb)) e(k, v)
-                       where jsonb_typeof(v) = 'object' and v ? 'foursquareFactor')
+      -- MESITA-6531: the retired monthly-cap switch (MESITA-6329) is gone.
       and not (reservations_config ? 'unlimitedReservations')
       and not (enrichment_config ? 'atlasPerRunCostCapUsd')
       -- MESITA-2831: the Atlas prefix is gone from every Enrichment key.
