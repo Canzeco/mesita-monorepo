@@ -11,7 +11,7 @@ Both run with the service role only; no client can call them. The grant itself s
 
 ## What it does
 
-1. Takes no number of days: every seat is written with `expires_at` `'infinity'`. The Edge Functions pass no days. The two callers still have a `p_days` parameter with a default of 365, which neither uses (`place_code_spend_and_approve` only checks that it is between 1 and 730), until a later migration drops it.
+1. Takes no number of days: every seat is written with `expires_at` `'infinity'`. Neither caller takes days either, and the Edge Functions pass none.
 2. Takes the place lock, `pg_advisory_xact_lock` on `place_verification:<place id>`, the same lock invite acceptance, handover, leave, staff decisions and place deletion take ([Managers › Changing the team](../managers/changing-the-team.md#the-place-lock)).
 3. With a request id: marks that request `approved` (with `decided_at`, the reviewer and the note) only if it is still pending for this place and person. If it is not, it returns `{ ok: false }` and writes nothing, which the decision door turns into 409 `not_pending`.
 4. Frees the owner seat from a legacy owner row whose finite end date has passed (`revoked_by` `expired`). Rows written today never expire, so this touches only old data.
