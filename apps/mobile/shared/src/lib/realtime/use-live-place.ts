@@ -13,12 +13,12 @@
 // away is lost.
 
 import { useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
 
 import { supabase } from "@/lib/supabase";
 import { UUID } from "@/lib/uuid";
 
 import { LiveChannel, LiveListeners, type LiveEvent, type LiveHandler, type RealtimeClientLike } from "./live-channel";
+import { useInFront } from "./use-in-front";
 
 /** The topic a place's channel joins, as the server names it; null for
  *  anything that is not a place id. */
@@ -60,11 +60,7 @@ export function useLivePlace(placeId: string | null | undefined, on: boolean, ha
     latest.current = handler;
   }, [handler]);
 
-  const [front, setFront] = useState(() => AppState.currentState !== "background");
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => setFront(state !== "background"));
-    return () => sub.remove();
-  }, []);
+  const front = useInFront();
 
   const topic = placeTopic(placeId);
   const open = on && front && topic !== null;
