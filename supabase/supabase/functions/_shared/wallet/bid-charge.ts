@@ -49,7 +49,7 @@
 
 import { toStripeAmount } from "./money.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
-import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
+import { cancelPaymentIntentQuietly, type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { chargeFeeParams, chargeFollowsRows } from "./fee.ts";
 import { availableAtFor } from "./wallet.ts";
 import { storedStatus } from "./voucher-purchase.ts";
@@ -98,15 +98,8 @@ function finalStripeRefusal(err: unknown): boolean {
     inFlight(err) === null;
 }
 
-async function cancelQuietly(stripe: StripeCall, account: string, piId: string, bidId: string): Promise<void> {
-  try {
-    await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/cancel`, {}, {
-      stripeAccount: account,
-      idempotencyKey: `bid-accept-cancel:${bidId}:${piId}`,
-    });
-  } catch (err) {
-    console.error("[bid-charge] cancel_failed", JSON.stringify({ bid_id: bidId, code: stripeErrorCode(err) }));
-  }
+function cancelQuietly(stripe: StripeCall, account: string, piId: string, bidId: string): Promise<void> {
+  return cancelPaymentIntentQuietly(stripe, account, piId, bidId, { keyPrefix: "bid-accept-cancel", logTag: "bid-charge", idField: "bid_id" });
 }
 
 /** The description a place reads on its Stripe dashboard. Pure. */

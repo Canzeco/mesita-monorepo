@@ -441,3 +441,38 @@ Deno.test("a replay finds a never-confirmed PaymentIntent without the fee its ro
   assertEquals(log.at(-1), "failed:fee_mismatch");
   assert(!calls.some((c) => c.path.endsWith("/confirm")));
 });
+
+// MESITA-7978 (money): the cancel of a bill charge that cannot go on, as
+// Stripe and the logs see it.
+Deno.test("a decline cancels on the place's account, keyed by the payment; a cancel Stripe refuses is logged, never thrown", async () => {
+  const { store, log } = fakeStore(ACCEPTED);
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_4", status: "requires_confirmation" };
+    if (c.path.endsWith("/confirm")) throw new StripeError(c.path, "card_error", "card_declined", 402, "declined");
+    if (c.path.endsWith("/cancel")) throw new StripeError(c.path, "api_error", "", 503, "down");
+    return { id: "pi_4", status: "requires_payment_method", last_payment_error: { decline_code: "insufficient_funds" } };
+  });
+  const logged: unknown[][] = [];
+  const real = console.error;
+  console.error = (...a: unknown[]) => void logged.push(a);
+  let r;
+  try {
+    r = await runBillCard(store, stripe, ARGS);
+  } finally {
+    console.error = real;
+  }
+  assert(!r.ok);
+  assertEquals(r.code, "card_declined");
+  assertEquals(log.at(-1), "failed:card_declined:insufficient_funds");
+  assertEquals(calls.filter((c) => c.path.endsWith("/cancel")), [{
+    method: "POST",
+    path: "payment_intents/pi_4/cancel",
+    params: {},
+    key: `billcard-cancel:${PAY}:pi_4`,
+    account: "acct_place",
+  }]);
+  assertEquals(logged.filter((l) => String(l[0]).includes("cancel_failed")), [
+    ["[bill-card] cancel_failed", `{"payment_id":"${PAY}","code":"api_error"}`],
+  ]);
+});

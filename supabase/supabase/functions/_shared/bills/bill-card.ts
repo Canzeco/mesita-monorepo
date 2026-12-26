@@ -46,7 +46,7 @@
 // clock while it charges; a release past the clock ends it as the timer's.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
+import { cancelPaymentIntentQuietly, type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { toStripeAmount } from "../wallet/money.ts";
 import { chargeFeeParams, chargeFollowsRows, FEE_AT_CHARGE, type FeeRow, intentFollowsRows } from "../wallet/fee.ts";
 import { inFlight } from "../wallet/voucher-card-gates.ts";
@@ -177,15 +177,8 @@ export function billCardStore(admin: SupabaseClient): BillCardStore {
   };
 }
 
-async function cancelQuietly(stripe: StripeCall, account: string, piId: string, paymentId: string): Promise<void> {
-  try {
-    await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/cancel`, {}, {
-      stripeAccount: account,
-      idempotencyKey: `billcard-cancel:${paymentId}:${piId}`,
-    });
-  } catch (err) {
-    console.error("[bill-card] cancel_failed", JSON.stringify({ payment_id: paymentId, code: stripeErrorCode(err) }));
-  }
+function cancelQuietly(stripe: StripeCall, account: string, piId: string, paymentId: string): Promise<void> {
+  return cancelPaymentIntentQuietly(stripe, account, piId, paymentId, { keyPrefix: "billcard-cancel", logTag: "bill-card", idField: "payment_id" });
 }
 
 export type BillCardArgs = {

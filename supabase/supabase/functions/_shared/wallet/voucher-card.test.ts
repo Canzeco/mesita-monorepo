@@ -503,3 +503,37 @@ Deno.test("3-D Secure: a basket with a Big asks for it on its PaymentIntent; one
   await runVoucherCard(small.store, plain.stripe, { ...ARGS, voucher: "voucher_200" });
   assertEquals("payment_method_options" in plain.calls.find((c) => c.path === "payment_intents")!.params!, false);
 });
+
+// MESITA-7978 (money): the cancel of a purchase that cannot go on, as Stripe
+// and the logs see it.
+Deno.test("voucher card: a decline cancels on the place's account, keyed by the purchase; a cancel Stripe refuses is logged, never thrown", async () => {
+  const s = fakeStore(row());
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_2", status: "requires_confirmation" };
+    if (c.path.endsWith("/confirm")) throw new StripeError(c.path, "card_error", "card_declined", 402, "Your card was declined.");
+    if (c.path.endsWith("/cancel")) throw new StripeError(c.path, "api_error", "", 503, "down");
+    return { id: "pi_2", status: "requires_payment_method", last_payment_error: { code: "card_declined", decline_code: "generic_decline" } };
+  });
+  const logged: unknown[][] = [];
+  const real = console.error;
+  console.error = (...a: unknown[]) => void logged.push(a);
+  let res;
+  try {
+    res = await runVoucherCard(s.store, stripe, ARGS);
+  } finally {
+    console.error = real;
+  }
+  assert(!res.ok);
+  assertEquals(res.code, "card_declined");
+  assertEquals(s.now().status, "failed");
+  assertEquals(calls.filter((c) => c.path.endsWith("/cancel")), [{
+    method: "POST",
+    path: "payment_intents/pi_2/cancel",
+    params: {},
+    opts: { stripeAccount: "acct_place", idempotencyKey: `vouchercard-cancel:${PURCHASE}:pi_2` },
+  }]);
+  assertEquals(logged.filter((l) => String(l[0]).includes("cancel_failed")), [
+    ["[voucher-card] cancel_failed", `{"purchase_id":"${PURCHASE}","code":"api_error"}`],
+  ]);
+});

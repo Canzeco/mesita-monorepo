@@ -164,6 +164,28 @@ export type StripeCall = (
   opts?: { idempotencyKey?: string; version?: string; stripeAccount?: string; signal?: AbortSignal },
 ) => Promise<Record<string, unknown>>;
 
+/** Cancels a PaymentIntent on the place's account when a purchase cannot go
+ *  on, and never throws: a cancel Stripe refuses is logged and the caller
+ *  carries on. `as` holds what differs by caller, each its own exact strings:
+ *  the idempotency key's prefix (`<keyPrefix>:<rowId>:<piId>`), the log tag
+ *  and the name the row's id is logged under (MESITA-7978). */
+export async function cancelPaymentIntentQuietly(
+  stripe: StripeCall,
+  account: string,
+  piId: string,
+  rowId: string,
+  as: { keyPrefix: string; logTag: string; idField: string },
+): Promise<void> {
+  try {
+    await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/cancel`, {}, {
+      stripeAccount: account,
+      idempotencyKey: `${as.keyPrefix}:${rowId}:${piId}`,
+    });
+  } catch (err) {
+    console.error(`[${as.logTag}] cancel_failed`, JSON.stringify({ [as.idField]: rowId, code: stripeErrorCode(err) }));
+  }
+}
+
 export function stripeClient(key: string, fetchFn: typeof fetch = fetch): StripeCall {
   return async (method, path, params, opts) => {
     const body = params ? stripeForm(params) : "";
