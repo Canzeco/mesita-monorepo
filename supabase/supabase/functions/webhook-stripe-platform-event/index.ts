@@ -45,7 +45,7 @@
 // everything, and stay as the net after.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/core/http.ts";
+import { json, readTextCapped, serveJson } from "../_shared/core/http.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { MAX_BODY_BYTES } from "../_shared/wallet/connect-event-signature.ts";
@@ -59,12 +59,8 @@ serveJson("webhook-stripe-platform-event", async (req) => {
   const envRes = readEFEnv();
   if (!envRes.ok) return envRes.response;
 
-  const declared = Number(req.headers.get("content-length") ?? "0");
-  if (declared > MAX_BODY_BYTES) return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-    return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
-  }
+  const raw = await readTextCapped(req, MAX_BODY_BYTES);
+  if (raw === null) return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
 
   const answer = await receivePlatformEvent(
     {
