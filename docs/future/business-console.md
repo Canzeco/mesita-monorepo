@@ -48,14 +48,19 @@ What the place sets once.
 
 - **Merchant account.** Today's Commerce account, renamed.
 - **Stripe account.**
-- **Balance limit.** How much prepaid credit guests may hold at the place.
-- **Mesita Capital.** A limit, and one switch: send my advance to my card every day. Nothing is asked for by hand. While the place still owes its limit, no more is sent. The advance is taken by the place's Stripe account, never by a card.
+- **Prepaid capacity.** How much prepaid credit guests may hold at the place. Today's balance limit.
+- **Advance capacity.** How much Mesita may pay the place ahead in one weekly cycle.
+- **Growth capacity.** How much Mesita may pay the place ahead for a year.
+
+The three capacities are three numbers, each apart from the others (Pato, 2026-12-26). Advance and Growth are the two lines of Mesita Capital, and both are zero for every place until Mesita Capital opens. Mesita resells what it bought as Special vouchers, one kind for the guest whichever line paid for it; the line only changes what Mesita paid and the guest's bonus.
+
+With Advance, one switch: send my advance to my card. Nothing is asked for by hand. While the place still owes its capacity, no more is sent. The advance is taken by the place's Stripe account, never by a card. There is no switch to pause selling and no selling hours: the capacities are the only limits.
 
 **Suggestion:** Premier and today's Settings (the team, and Transfer and Remove) go here too, so the menu stays at five rows.
 
 ## Cards
 
-The place's Mesita cards: one or more per place, since a place can have several owners. A card receives payouts, and what is spent with it is the card's own activity. A place may send its advances to one card and its prepayments to another; one card is the default.
+Mesita Business cards: physical cards for the place's own money. They are not the Loyalty Card, the digital card a guest holds, and the page's header says so. The place's cards: one or more per place, since a place can have several owners. A card receives payouts, and what is spent with it is the card's own activity. A place may send its advances to one card and its prepayments to another; one card is the default.
 
 It is not built, and it needs a company that issues cards. Pato named Pomelo as the one to talk to.
 
@@ -71,13 +76,14 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 - **How many stamps fill a card.** 5 and 7 were both said; 7 came last, with the story counting double.
 - **How long the guest has to post the story,** and how Mesita reads it from a private Instagram account.
 - **Who issues the cards,** and whether a card can be funded from the place's Stripe balance the same day.
-- **What Mesita pays for a Mesita Capital purchase.** "Almost half the menu price" was said. It is Mesita's risk, and it is not in the MVP.
+- **What Mesita pays for a Mesita Capital purchase,** line by line. For Growth, almost half the menu price was said. For Advance, a smaller discount: 30% to 40% off, resold with a 20% to 30% bonus, were the examples. It is Mesita's risk, and it is not in the MVP.
+- **Whether Growth opens only to a place with some months of Advance behind it.**
 
 ## The order it is built in
 
 Each step is one change that can be undone.
 
-1. The menu's names and order, and Activity's order. No address changes.
+1. The menu's names and order, and Activity's order. No address changes. Bills keeps its name until step 3 makes it Visits, since Rewards counts visits too.
 2. Commerce account becomes Merchant account, in every app and in the terms.
 3. Visits: one page for the bill, the stamps and the reward.
 4. Premier, Settings and Reservations move inside Business.
@@ -85,5 +91,5 @@ Each step is one change that can be undone.
 6. One QR: a paid bill gives the stamp.
 7. The story that counts double.
 8. Notifications: sending from Loyalty, the list in Activity.
-9. Mesita Capital's limit and daily switch. Waits on Mesita Capital.
+9. Mesita Capital's two capacities and the Advance switch. Waits on Mesita Capital.
 10. Cards. Waits on an issuer.
