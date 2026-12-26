@@ -276,8 +276,10 @@ export function AppListing({ kind }: { kind: Kind }) {
             icon, the product's name, a short line. From md: the pink icon
             (back since MESITA-7458, Pato on D without them: "keep the pink
             icons"), one big word and one sentence, the words in one column
-            (a subgrid); under lg the sentence sits under its word. */}
-        <ul className="md:border-ds-separator flex flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-5 md:border-y lg:grid-cols-[auto_auto_minmax(0,1fr)]">
+            (a subgrid); under lg the sentence sits under its word. The
+            name's column gives way before the sentence's does (MESITA-8012):
+            a long name wraps onto two lines and the sentence keeps 11rem. */}
+        <ul className="md:border-ds-separator flex flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-5 md:border-y lg:grid-cols-[auto_minmax(0,max-content)_minmax(11rem,1fr)]">
           {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
             <li
               key={key}
