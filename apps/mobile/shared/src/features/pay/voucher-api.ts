@@ -136,11 +136,7 @@ export function expressSetup(args: { placeId: string; voucher: string; qty: numb
   );
 }
 
-const expressStepSchema = z.object({
-  status: z.string().catch("processing"),
-  client_secret: z.string().nullish().catch(null),
-  stripe_account: z.string().nullish().catch(null),
-  publishable_key: z.string().nullish().catch(null),
+const expressStepSchema = cardStepSchema.extend({
   /** Stripe's units: the PaymentIntent's own amount. */
   amount_cents: z.number().nullish().catch(null),
   error: z.string().nullish().catch(null),

@@ -32,9 +32,8 @@ import {
   type OpenPrepay,
 } from "./bill-offer";
 import { cardDots, type MethodCard } from "./method";
+import { VOUCHERS } from "./places";
 import type { GuestBill } from "./visit";
-
-const RETRY_KEYS = ["voucher_200", "voucher_5000"] as const;
 
 type Phase = "idle" | "processing" | "bought" | "dismissed" | "card";
 
@@ -251,7 +250,7 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
       setRetried(true);
       // As retryBillOffer: the refused voucher and every one no larger are out.
       const refusedCents = offer.price_cents;
-      setExclude((was) => [...was, ...RETRY_KEYS.filter((k) => k === offer.voucher || (money?.catalog[k]?.price_cents ?? 0) <= refusedCents)]);
+      setExclude((was) => [...was, ...VOUCHERS.filter((k) => k === offer.voucher || (money?.catalog[k]?.price_cents ?? 0) <= refusedCents)]);
       if (next) {
         setPhase("idle");
         return;

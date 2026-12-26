@@ -16,11 +16,11 @@
 //               once, and never while this side's channel is away.
 
 import { useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
 
 import { supabase } from "@/lib/supabase";
 
 import { BillChannel, billTopicOrNull, type BillClientLike, type BillTypingPreview } from "./bill-channel";
+import { useInFront } from "./use-in-front";
 
 /** A presence gap shorter than this draws nothing (a rejoin, a blip). */
 const AWAY_AFTER_MS = 1000;
@@ -38,11 +38,7 @@ export function useLiveBill(topic: string | null | undefined, onChange: (version
     latest.current = onChange;
   }, [onChange]);
 
-  const [front, setFront] = useState(() => AppState.currentState !== "background");
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => setFront(state !== "background"));
-    return () => sub.remove();
-  }, []);
+  const front = useInFront();
 
   const [state, setState] = useState<LiveBill & { topic: string | null }>({ ...NONE, topic: null });
   const valid = billTopicOrNull(topic);

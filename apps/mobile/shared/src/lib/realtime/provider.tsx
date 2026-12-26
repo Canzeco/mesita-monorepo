@@ -22,12 +22,12 @@
 // their own registry; a return re-reads once, as after any time away.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AppState } from "react-native";
 
 import { supabase } from "@/lib/supabase";
 
 import { LiveFeedContext, LiveListenersContext, type LiveFeed } from "./context";
 import { FEED_TOPIC, LiveChannel, LiveListeners, userTopic, type RealtimeClientLike } from "./live-channel";
+import { useInFront } from "./use-in-front";
 
 /** While the guest's channel is joined, every listener re-reads this often. */
 const SAFETY_MS = 5 * 60_000;
@@ -36,17 +36,6 @@ const SAFETY_MS = 5 * 60_000;
 // live-channel.ts names the slice it needs. The app's one client, so its
 // socket is the guest's one connection.
 const client = supabase as unknown as RealtimeClientLike;
-
-/** True while the app is in front. "inactive" (a pulled-down notification
- *  shade, the app switcher) is still in front: only the background closes. */
-function useInFront(): boolean {
-  const [front, setFront] = useState(() => AppState.currentState !== "background");
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => setFront(state !== "background"));
-    return () => sub.remove();
-  }, []);
-  return front;
-}
 
 /** One channel on `topic` while `open`: closed on sign-out at once, and every
  *  listener re-reads once when a channel that follows an earlier one joins. */
