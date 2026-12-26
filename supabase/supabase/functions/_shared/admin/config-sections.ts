@@ -1,7 +1,8 @@
 // _shared/admin/config-sections.ts — THE registry of admin config sections.
 //
-// Eight sections over seven jsonb columns on the public.app_config singleton
-// (money_config holds two sections, `money` and `checkout_copy`), reached through exactly two edge functions (MESITA-1724):
+// Six sections, one jsonb column each on the public.app_config singleton
+// (discovery, enricher, reservations, money, edition, capabilities), reached
+// through exactly two edge functions (MESITA-1724):
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
 //                                 { section: "<key>" } -> that section
@@ -50,7 +51,7 @@ const asIs = (raw: unknown): unknown => raw ?? null;
 
 
 export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
-  // ── Uniform read, own write ──────────────────────────────────────────────
+  // ── Own read AND write ───────────────────────────────────────────────────
   // The Discovery model's knobs (MESITA-2327): the page's cards' slices. The
   // write lays the console's blob over the stored one (`params` and `map`
   // merge, so no save erases a key it did not send) and requires
@@ -107,8 +108,9 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
   },
   // Admin › Capabilities (MESITA-7700): the five switches that hide a whole
   // product everywhere, and the Rewards test places. The read is every
-  // capability's state (stored, else its default); the write merges per key and refuses a key that is not a
-  // capability or a value that is not a boolean.
+  // capability's state (stored, else its default), through the default read;
+  // the write merges per key and refuses a key that is not a capability or a
+  // value that is not a boolean.
   capabilities: {
     column: "capabilities_config",
     normalize: capabilitiesSectionFrom,

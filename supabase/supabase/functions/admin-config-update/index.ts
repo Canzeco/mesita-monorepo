@@ -2,7 +2,7 @@
 //
 // THE admin config write: the sections registered in
 // _shared/admin/config-sections.ts (discovery, enricher, reservations,
-// money, edition), one door (MESITA-1724):
+// money, edition, capabilities), one door (MESITA-1724):
 //
 //   POST { section: "<key>", expectedUpdatedAt, … }
 //
