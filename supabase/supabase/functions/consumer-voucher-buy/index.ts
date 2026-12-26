@@ -1,12 +1,15 @@
 // Supabase Edge Function — consumer-voucher-buy
 //
-// MESITA-3303: a signed-in guest buys one voucher at a place. One Stripe
-// Checkout on the place's own connected account (a direct charge, no
-// application fee; Mesita never bills a place, MESITA-5423), one `opening` row in wallet_purchases under
-// the guest's request_id, then the row reads `open` with its session. The
-// credit lands when Stripe says paid: on the next Wallet read today, on the
-// webhook receiver or the cron from W2b. Stripe stays in test mode until
-// Pato flips it.
+// MESITA-3303: a signed-in guest buys vouchers at a place, with a saved card
+// (`card_pm_id`) or express pay (`express`). ONE PaymentIntent on the place's
+// own connected account (a direct charge); it carries Mesita's application
+// fee only when the switch for that voucher kind is on
+// (_shared/wallet/fee.ts collectSwitchFor). The rows open as `opening` in
+// wallet_purchases, the lead under the guest's request_id, and read `open`
+// once they name the PaymentIntent. The credit lands when Stripe says paid:
+// in this call when the PaymentIntent it reads has succeeded (the first tap
+// or a replay), else on the Connect receiver, the cron or the next Wallet
+// read (_shared/wallet/purchase-pi.ts).
 //
 // MESITA-3552: with `card_pm_id` (a card saved on the guest's own platform
 // customer, payments mode) there is no Checkout: the card is copied to the
