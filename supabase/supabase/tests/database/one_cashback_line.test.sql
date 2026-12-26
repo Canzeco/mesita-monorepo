@@ -25,9 +25,6 @@ insert into public.consumers (id) values
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014789', 'mesita-5072-probe', 'active', 'generating', 'MXN', 'One Line Probe');
 update public.place_google set google_name = 'One Line Probe' where place_id = '00000000-0000-4000-8000-000000014789';
--- A place row of its own: never read since MESITA-5134 (its rate columns are dropped, MESITA-6195).
-insert into public.place_cashback_settings (place_id)
-values ('00000000-0000-4000-8000-000000014789');
 
 select is(
   (select r.welcome_bps from public.place_cashback_rates('00000000-0000-4000-8000-000000014789') r),

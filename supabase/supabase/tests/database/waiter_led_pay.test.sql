@@ -14,14 +14,10 @@ insert into public.places (id, slug, status, content_status, currency, name) val
   ('00000000-0000-4000-8000-000000024823', 'mesita-4823-other', 'active', 'generating', 'MXN', 'Other Probe');
 update public.place_google set google_name = 'Waiter Probe' where place_id = '00000000-0000-4000-8000-000000014823';
 update public.place_google set google_name = 'Other Probe' where place_id = '00000000-0000-4000-8000-000000024823';
--- The second place has rates but no Credits Agreement yet: it earns nothing
+-- The second place has no Credits Agreement yet: it earns nothing
 -- (Discount is gone, MESITA-5076).
-insert into public.place_cashback_settings (place_id) values
-  ('00000000-0000-4000-8000-000000014823'),
-  ('00000000-0000-4000-8000-000000024823');
 -- MESITA-5134: every place reads the package (cashback_defaults), so this
--- file sets it to 10% (Small +20%, within the ladder); the place rows above
--- are parked.
+-- file sets it to 10% (Small +20%, within the ladder).
 update public.cashback_defaults
    set returning_bps = 1000, small_bonus_bps = 2000, medium_bonus_bps = 2000, big_bonus_bps = 5000
  where id;

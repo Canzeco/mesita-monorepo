@@ -140,7 +140,6 @@ export const KEPT: Record<string, string> = {
   "super_admins.added_by": "an admin's own record",
   "admin_operator_events.actor_user_id": "an operator's audit log",
   "app_config.updated_by": "an operator's audit log",
-  "place_enrichment_runs.actor_user_id": "an operator's audit log",
 };
 
 /** Every stored photo of theirs. Best effort: the account is closed either way. */

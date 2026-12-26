@@ -3,8 +3,12 @@
 --
 -- Production, read-only, 2026-12-26: one row, 'undefined'. No foreign key in
 -- either direction, no trigger, view, publication, column default, generated
--- column, cron command or other table's policy names it. No Edge Function, app
--- or script queries it. MESITA-7912 already took the client grants and policy.
+-- column, cron command or other table's policy names it. No app, script or
+-- current Edge Function queries it. Deployed source, 338 functions listed,
+-- copied and scanned, the 56 retired ones included: two kept for old phone
+-- builds (consumer-web-create-place, consumer-web-get-place-create) still bundle
+-- fetchPlaceCategories(), which nothing in them imports or calls.
+-- MESITA-7912 already took the client grants and policy.
 --
 -- Data: the row is copied to internal.place_categories_7997_backup.
 -- Lock: ACCESS EXCLUSIVE on this table only; lock_timeout is 3s, so it fails

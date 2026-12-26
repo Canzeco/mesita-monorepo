@@ -14,7 +14,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(58);
+select plan(57);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5409');
@@ -106,16 +106,12 @@ select is(
   2, 'both terms versions are seeded and their sha256 is the text''s');
 
 select is(
-  (select array[voucher_fee_min_bps, voucher_fee_bps, voucher_fee_max_bps] from public.cashback_defaults),
-  array[500, 500, 500], 'Mesita''s voucher fee: 5 %, locked (MESITA-6725)');
+  (select voucher_fee_bps from public.cashback_defaults),
+  500, 'Mesita''s voucher fee: 5 %, locked (MESITA-6725)');
 
 select throws_ok(
   $$update public.cashback_defaults set voucher_fee_bps = 1100$$,
   '23514', null, 'the fee cannot move off 5 %');
-
-select throws_ok(
-  $$update public.cashback_defaults set voucher_fee_max_bps = 2100$$,
-  '23514', null, 'nor can its range');
 
 -- ━━━ No line: no limit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -265,7 +261,7 @@ select pg_temp.accept((select id from f1), 1800000);
 -- line's signed range (200..1000); no price reads it (fee.ts placeFeeBps is 500).
 select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
   'with a signed line the recorded fee is the Admin fee held in the line''s range');
-select throws_ok($$update public.cashback_defaults set voucher_fee_min_bps = 100, voucher_fee_bps = 100$$, '23514', null,
+select throws_ok($$update public.cashback_defaults set voucher_fee_bps = 100$$, '23514', null,
   'nor can it be set to any other rate');
 
 select is(
