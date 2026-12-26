@@ -136,9 +136,6 @@ export async function handleDm(d: HandleDeps, senderId: string, code: string): P
   const { data: proved, error: proveErr } = await d.admin.rpc("consumer_instagram_prove", {
     p_code: code,
     p_handle: profile.handle,
-    // MESITA-5455: the signature keeps both; neither is read.
-    p_followers: null,
-    p_private: null,
   });
   if (proveErr) {
     console.error("ig_prove_failed", JSON.stringify({ code: proveErr.code ?? null }));
