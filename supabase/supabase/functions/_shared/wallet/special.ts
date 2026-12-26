@@ -47,13 +47,9 @@ export async function specialGate(admin: SupabaseClient, money?: Pick<MoneyConfi
 }
 
 /** Whether a read shows Special rows to this caller: the client sent
- *  `special: true` (exactly the boolean) AND the gate is on. Pure. */
-export function specialShownFrom(marker: unknown, gate: boolean): boolean {
-  return marker === true && gate === true;
-}
-
-/** specialShownFrom, reading the gate only when the marker is there: a
- *  client without it costs no read and gets today's answer. */
+ *  `special: true` (exactly the boolean) AND the gate is on. The gate is
+ *  read only when the marker is there: a client without it costs no read
+ *  and gets today's answer. */
 export async function specialShown(admin: SupabaseClient, marker: unknown, money?: Pick<MoneyConfig, "collect_special_share">): Promise<boolean> {
   if (marker !== true) return false;
   return await specialGate(admin, money);
