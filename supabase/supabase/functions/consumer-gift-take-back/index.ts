@@ -12,9 +12,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { giftRefusalStatus } from "../_shared/wallet/gift.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { tellPlace } from "../_shared/business/place-live.ts";
+import { takeBackGift } from "../_shared/wallet/gift-take-back.ts";
 
 serveJson("consumer-gift-take-back", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to take it back" });
@@ -26,21 +25,5 @@ serveJson("consumer-gift-take-back", async (req) => {
   const giftId = bodyRes.body.gift_id;
   if (!isUuid(giftId)) return json({ ok: false, error: "gift_id must be a uuid" }, 400);
 
-  const { data, error } = await admin.rpc("wallet_take_back_gift", { p_gift_id: giftId, p_sender_id: user.id });
-  if (error) {
-    console.error("[consumer-gift-take-back] rpc", error.message);
-    return json({ ok: false, error: "Couldn't take it back. Try again." }, 500);
-  }
-  const res = data as { ok: boolean; code?: string; outcome?: string; gift_id?: string; amount_cents?: number; currency?: string };
-  console.log("[consumer-gift-take-back]", JSON.stringify({ outcome: res.outcome ?? res.code }));
-  if (!res.ok) {
-    return json({
-      ok: false,
-      code: res.code,
-      error: res.code === "claimed" ? "Your friend already took it" : "That link isn't yours",
-    }, giftRefusalStatus(res.code));
-  }
-  // MESITA-5892: the link taken back moves the gift's status on the place's Gifts page.
-  if (res.outcome === "taken_back") await tellPlace(admin, "gift", giftId);
-  return json({ ok: true, outcome: res.outcome, gift_id: res.gift_id, amount_cents: res.amount_cents, currency: res.currency });
+  return await takeBackGift(admin, user.id, giftId);
 });

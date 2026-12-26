@@ -14,12 +14,10 @@
 //   400 · 401 sign_in · 404 gone (not the caller's, not open, other mode) · 500
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, noStore, readJson, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { isGiftToken } from "../_shared/wallet/gift.ts";
-import { openGiftToken } from "../_shared/wallet/gift-seal.ts";
-import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
+import { readOwnGiftLink } from "../_shared/wallet/gift-link.ts";
 
 serveJson("consumer-gift-link-get", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to see your gift" });
@@ -31,31 +29,5 @@ serveJson("consumer-gift-link-get", async (req) => {
   const giftId = bodyRes.body.gift_id;
   if (!isUuid(giftId)) return json({ ok: false, error: "gift_id must be a uuid" }, 400);
 
-  const { data, error } = await admin
-    .from("wallet_gifts")
-    .select("id, place_id, amount_cents, currency, status, livemode, token_sealed")
-    .eq("id", giftId)
-    .eq("sender_id", user.id)
-    .maybeSingle();
-  if (error) return failWithRequestId("consumer-gift-link-get", "Couldn't open your gift. Try again.", error.message);
-  const gift = data as {
-    id: string; place_id: string; amount_cents: number; currency: string;
-    status: string; livemode: boolean; token_sealed: string | null;
-  } | null;
-  if (!gift || gift.status !== "open" || gift.livemode !== paymentsLivemode()) {
-    return json({ ok: false, code: "gone", error: "That gift isn't open" }, 404);
-  }
-
-  const opened = await openGiftToken(gift.token_sealed, env.serviceKey);
-  const token = isGiftToken(opened) ? opened : null;
-  if (gift.token_sealed && !token) console.error("[consumer-gift-link-get] a sealed key did not open");
-  const res = json({
-    ok: true,
-    gift_id: gift.id,
-    place_id: gift.place_id,
-    amount_cents: gift.amount_cents,
-    currency: gift.currency,
-    token,
-  });
-  return noStore(res);
+  return await readOwnGiftLink(admin, env, user.id, giftId);
 });
