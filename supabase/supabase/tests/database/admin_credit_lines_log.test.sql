@@ -38,7 +38,7 @@ $$;
 create or replace function pg_temp.decide(p_line uuid, p_action text, p_note text default null,
                                           p_admin uuid default '00000000-0000-4000-8000-0000000a5690')
 returns jsonb language sql as $$
-  select public.admin_decide_credit_line(p_line, p_action, p_note, p_admin)
+  select public.admin_decide_credit_line(p_line, p_action, p_note, p_admin, 'standard')
 $$;
 
 -- Money in flight counts as outstanding (wallet_place_outstanding).
@@ -153,10 +153,10 @@ select ok(
 
 create temp table g1 as
   select (public.admin_grant_credit_line('00000000-0000-4000-8000-000000025690', false, 700000, 'Pilot',
-                                         '00000000-0000-4000-8000-0000000a5690', 'staff-5690@mesita.test') ->> 'line_id')::uuid as id;
+                                         '00000000-0000-4000-8000-0000000a5690', 'staff-5690@mesita.test', 'standard') ->> 'line_id')::uuid as id;
 create temp table g2 as
   select (public.admin_grant_credit_line('00000000-0000-4000-8000-000000025690', false, 300000, 'Pilot again',
-                                         '00000000-0000-4000-8000-0000000d5690', 'gone-5690@mesita.test') ->> 'line_id')::uuid as id;
+                                         '00000000-0000-4000-8000-0000000d5690', 'gone-5690@mesita.test', 'standard') ->> 'line_id')::uuid as id;
 select is(
   array[pg_temp.line((select id from g1)) ->> 'decided_by_email', pg_temp.line((select id from g1)) ->> 'decision_note'],
   array['staff-5690@mesita.test', 'Pilot'],
