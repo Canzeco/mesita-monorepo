@@ -6,9 +6,9 @@
 //
 //   POST { section: "<key>", expectedUpdatedAt, … }
 //
-// The rest of the body is the section's own payload: `{ config }` for the
-// whole-blob sections, the flat knobs for `enricher`, per-key merges for
-// `money` and `edition`. Every save carries the `updatedAt` the
+// The rest of the body is the section's own payload: `{ config }` for every
+// section but `enricher`, whose knobs arrive flat on the body. Each section's
+// module says how its `config` is checked and laid over what is stored. Every save carries the `updatedAt` the
 // page loaded as `expectedUpdatedAt`; a missing or stale one is 409
 // (`config_conflict`). The response is the section's own success shape.
 //

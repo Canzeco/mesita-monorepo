@@ -1,7 +1,7 @@
 // _shared/admin/config-section-discovery.ts — the Discovery page's write
 // (MESITA-4454).
 //
-// Two guards the generic whole-blob write cannot give:
+// Two guards a plain normalize-and-overwrite of the sent blob would not give:
 //
 // 1. NO SAVE ERASES WHAT IT DID NOT SEND (H-2). The stored `params` and `map`
 //    are the base and the console's are laid over them key by key, so a
