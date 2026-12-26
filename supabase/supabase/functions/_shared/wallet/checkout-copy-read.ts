@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
+import { errorMessage } from "../core/errors.ts";
 import { CHECKOUT_COPY_DEFAULTS, type CheckoutCopy, checkoutCopyFrom } from "./checkout-copy.ts";
 
 /** The four lines in force. Never fails: a read that does not come back
@@ -14,7 +15,7 @@ export async function readCheckoutCopy(admin: SupabaseClient): Promise<CheckoutC
     if (!error) return checkoutCopyFrom(data ?? []);
     console.error("[checkout-copy] read failed; printing the default lines", error.message);
   } catch (e) {
-    console.error("[checkout-copy] read failed; printing the default lines", e instanceof Error ? e.message : String(e));
+    console.error("[checkout-copy] read failed; printing the default lines", errorMessage(e));
   }
   return structuredClone(CHECKOUT_COPY_DEFAULTS);
 }

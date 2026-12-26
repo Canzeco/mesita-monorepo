@@ -2,6 +2,7 @@
 // pay, after the body was checked (consumer-voucher-buy, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { readCustomer } from "../consumers/stripe-customer.ts";
 import { readAccount } from "../business/payments.ts";
@@ -94,7 +95,7 @@ export async function settleVoucherBuySlot(admin: SupabaseClient, userId: string
     const back = await limitGiveBack(admin, "voucher_buys_per_guest_day", limitSubjectId(userId), requestId);
     if (!back.ok) console.error("[consumer-voucher-buy]", JSON.stringify({ outcome: "limit_give_back_failed", error: back.error }));
   } catch (e) {
-    console.error("[consumer-voucher-buy]", JSON.stringify({ outcome: "limit_give_back_failed", error: e instanceof Error ? e.message : String(e) }));
+    console.error("[consumer-voucher-buy]", JSON.stringify({ outcome: "limit_give_back_failed", error: errorMessage(e) }));
   }
 }
 

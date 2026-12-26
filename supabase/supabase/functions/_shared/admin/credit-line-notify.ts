@@ -24,6 +24,7 @@
 // skip, a failed read or send logs one error line with the row id, and the
 // decision has already landed either way.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { type EmailDeps, type EmailResult, sendEmail } from "../integrations/email/email.ts";
 import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "../business/console-email.ts";
@@ -205,7 +206,7 @@ export async function notifyCreditLineDecision(
     else console.log(TAG, JSON.stringify({ line_id: lineId, ...res }));
     return res;
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = errorMessage(err);
     console.error(TAG, JSON.stringify({ line_id: lineId, error: msg }));
     return { status: "failed", error: msg };
   }

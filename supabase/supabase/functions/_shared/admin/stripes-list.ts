@@ -7,6 +7,7 @@
 // this door never asks Stripe.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { type StripeStage, stripeStage } from "../business/payments.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
@@ -86,7 +87,7 @@ export async function listStripes(admin: SupabaseClient): Promise<Response> {
       return q.order("place_id", { ascending: true }).limit(limit) as unknown as Read<AccountRaw>;
     });
   } catch (err) {
-    return json({ ok: false, error: `place_payment_accounts: ${err instanceof Error ? err.message : String(err)}` }, 500);
+    return json({ ok: false, error: `place_payment_accounts: ${errorMessage(err)}` }, 500);
   }
 
   const ids = accounts.map((a) => a.place_id);

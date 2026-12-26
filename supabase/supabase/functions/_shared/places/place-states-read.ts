@@ -16,6 +16,7 @@ import { readCurrentTerms } from "../business/payments-terms.ts";
 import { type StripeState, stripeStateOf } from "../business/payments-stripe-state.ts";
 import { isLiveManager } from "../business/place-access.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
+import { errorMessage } from "../core/errors.ts";
 
 /** What business-payments-get returns, minus what the table never
  *  shows (the contract text). */
@@ -70,7 +71,7 @@ export async function readPlaceStatesFacts(
       .in("place_id", ids).eq(OPEN_ACCOUNT_STATUS, "open").is("ended_at", null),
     readCurrentTerms(admin).then(
       (t) => ({ data: t, error: null }),
-      (err: unknown) => ({ data: null, error: { message: err instanceof Error ? err.message : String(err) } }),
+      (err: unknown) => ({ data: null, error: { message: errorMessage(err) } }),
     ),
     admin
       .from("place_members")

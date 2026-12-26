@@ -22,6 +22,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import { runInBackground } from "../core/background.ts";
+import { errorMessage } from "../core/errors.ts";
 import { sha256Hex } from "../core/hash.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
 import type { CardLayout } from "./card-picture.ts";
@@ -77,7 +78,7 @@ export async function cardPicture(deps: PictureDeps, ask: CardPictureAsk): Promi
       if (await deps.claim(path)) await deps.draw(ask);
     })());
   } catch (e) {
-    console.error("[reward-card-picture]", JSON.stringify({ place_id: ask.place_id, error: e instanceof Error ? e.message : String(e) }));
+    console.error("[reward-card-picture]", JSON.stringify({ place_id: ask.place_id, error: errorMessage(e) }));
   }
   return null;
 }

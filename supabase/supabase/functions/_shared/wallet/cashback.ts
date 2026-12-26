@@ -19,6 +19,7 @@
 // bill would earn.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import {
   OFFER_PACKAGE,
   type SpecialConfig,
@@ -207,7 +208,7 @@ export async function placeCashbackFor(
     if (!args.loyaltyCards) return null;
     return { ...rates, line: args.consumerId ? cashbackLine() : null };
   } catch (err) {
-    console.error(`[${args.who}] cashback`, err instanceof Error ? err.message : String(err));
+    console.error(`[${args.who}] cashback`, errorMessage(err));
     return null;
   }
 }
@@ -234,7 +235,7 @@ export async function readPreviewOrder(admin: SupabaseClient): Promise<PreviewOr
     const order = previewOrderFrom((data as { preview_order?: unknown } | null)?.preview_order);
     return order ?? [...DEFAULT_PREVIEW_ORDER];
   } catch (err) {
-    console.error("[cashback] preview_order_read_failed", err instanceof Error ? err.message : String(err));
+    console.error("[cashback] preview_order_read_failed", errorMessage(err));
     return [...DEFAULT_PREVIEW_ORDER];
   }
 }

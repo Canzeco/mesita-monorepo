@@ -8,6 +8,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
+import { errorMessage } from "../core/errors.ts";
 import { failWithRequestId, json } from "../core/http.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import type { EmailDeps } from "../integrations/email/email.ts";
@@ -102,7 +103,7 @@ export async function transferPlace(
         await sendMoveAnswerEmails(admin, { placeId, action, from: done.from ?? null, by: user.emailLower, ended, requestId }, deps);
       }
     } catch (err) {
-      console.error(`[${FN}]`, JSON.stringify({ request_id: requestId, step: "email", place_id: placeId, action, error: err instanceof Error ? err.message : String(err) }));
+      console.error(`[${FN}]`, JSON.stringify({ request_id: requestId, step: "email", place_id: placeId, action, error: errorMessage(err) }));
       if (offers) emailSent = false;
     }
   }

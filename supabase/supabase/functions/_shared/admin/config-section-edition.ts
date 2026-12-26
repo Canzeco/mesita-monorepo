@@ -17,6 +17,7 @@
 // refused in the last 30 days and the newest rows, with the place's name).
 // A trail that cannot be read is `refusals.error`; it never fails the read.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { jsonOk } from "../core/http.ts";
 import { IMAGE_CATEGORIES, MODERATION_CATEGORIES } from "../integrations/openai/moderation.ts";
 import { EDITION_LIMITS, editionConfigFrom, validateEditionChanges } from "../edition/edition-config.ts";
@@ -87,7 +88,7 @@ async function readEditionRefusals(admin: SupabaseClient, now = new Date()): Pro
       error: null,
     };
   } catch (e) {
-    return { ...empty, error: e instanceof Error ? e.message : String(e) };
+    return { ...empty, error: errorMessage(e) };
   }
 }
 

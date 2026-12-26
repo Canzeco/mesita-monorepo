@@ -2,6 +2,7 @@
 // capped insert and hand-off to the Reservationist (MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { tellGuestSoon } from "./reservation-doc.ts";
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
@@ -99,7 +100,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
       requestId,
     });
   } catch (e) {
-    return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 500);
+    return json({ ok: false, error: errorMessage(e) }, 500);
   }
   if (guard.kind === "replay") {
     const [withPlace] = await attachPlaces(admin, [guard.ticket as { project_id?: string | null }]);

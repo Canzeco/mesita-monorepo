@@ -11,6 +11,7 @@
 // and every follower move together, and are READ together (MESITA-5645): a
 // follower under review that was never paid makes the purchase processing.
 
+import { errorMessage } from "../core/errors.ts";
 import { type PurchaseCardRow, type PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { availableAtFor } from "./wallet.ts";
@@ -131,7 +132,7 @@ export async function purchaseStatus(
     // MESITA-5848: Stripe unreachable (or any failed read) is not an answer
     // about the money: the purchase reads processing, nothing is written, and
     // the next poll reads again. The poll never throws to the screen for it.
-    console.error("[voucher-purchase] stripe_read", JSON.stringify({ purchase_id: row.id, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[voucher-purchase] stripe_read", JSON.stringify({ purchase_id: row.id, error: errorMessage(err) }));
     return "processing";
   }
   const status = intentStatus(pi.status);

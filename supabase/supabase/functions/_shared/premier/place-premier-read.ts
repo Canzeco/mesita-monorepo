@@ -28,6 +28,7 @@
 // (REFILL_PACK_*, what consumer-premier-refill-get quotes with the flag off).
 // Business shows them read-only; a place is never billed (MESITA-5423).
 
+import { errorMessage } from "../core/errors.ts";
 import { premierPackCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -114,7 +115,7 @@ export async function readPlacePremier(
     // Who owns the place, to tell the owner's purchases from a guest's. A
     // failed read only loses that line: every purchase reads guest.
     refillSeats(admin, placeId).catch((err: unknown) => {
-      console.error(`[business-premier-get] place_members: ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`[business-premier-get] place_members: ${errorMessage(err)}`);
       return null;
     }),
   ]);
@@ -156,7 +157,7 @@ export async function readPlacePremier(
       flagOn(admin, "genesis_partners").catch(() => false),
     ]);
   } catch (err) {
-    return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
+    return json({ ok: false, error: errorMessage(err) }, 500);
   }
   // The rule business-premier-start enforces: the owner (canManage).
   const mayBuy = canManage(role) && opts.user != null;

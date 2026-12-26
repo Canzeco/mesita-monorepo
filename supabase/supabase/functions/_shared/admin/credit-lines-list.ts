@@ -7,6 +7,7 @@
 // carries its `kind`.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
 import { inChunks, readKeyset } from "./read-capped.ts";
@@ -99,7 +100,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
       let q = admin.from("place_payment_accounts").select("place_id").eq("livemode", livemode);
       if (after) q = q.gt("place_id", after.place_id);
       return q.order("place_id", { ascending: true }).limit(limit) as unknown as PromiseLike<{ data: { place_id: string }[] | null; error: { message: string } | null }>;
-    }).then((data) => ({ data, error: null }), (e: unknown) => ({ data: null, error: { message: e instanceof Error ? e.message : String(e) } })),
+    }).then((data) => ({ data, error: null }), (e: unknown) => ({ data: null, error: { message: errorMessage(e) } })),
   ]);
   if (linesRes.error) return json({ ok: false, error: `admin_credit_lines: ${linesRes.error.message}` }, 500);
   if (accounts.error) return json({ ok: false, error: `place_payment_accounts: ${accounts.error.message}` }, 500);

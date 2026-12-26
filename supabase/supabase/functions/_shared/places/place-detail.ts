@@ -5,6 +5,7 @@
 // (`bid_pct`, MESITA-7659), and the reply.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { readCapabilities } from "../core/capabilities.ts";
 import { type EFEnv, getOptionalAuthedUser } from "../core/auth.ts";
@@ -57,7 +58,7 @@ export async function placeTakesBids(admin: SupabaseClient, placeId: string): Pr
     }
     return (data as { bids?: unknown } | null)?.bids === true;
   } catch (e) {
-    console.error("[place-detail] placeTakesBids threw; Bid Credits hidden:", e instanceof Error ? e.message : String(e));
+    console.error("[place-detail] placeTakesBids threw; Bid Credits hidden:", errorMessage(e));
     return false;
   }
 }

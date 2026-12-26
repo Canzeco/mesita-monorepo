@@ -3,6 +3,7 @@
 // docs/languages/backend-texts.md.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json, jsonError } from "../core/http.ts";
 import { CHECKOUT_COPY_DEFAULTS } from "../wallet/checkout-copy.ts";
 import { CATALOGS as APP_CATALOGS } from "./catalogs.ts";
@@ -100,7 +101,7 @@ export async function textsAnswer(admin: SupabaseClient, apps: readonly TextApp[
   try {
     saved = await loadSavedTexts(admin, apps);
   } catch (e) {
-    console.error("[texts]", e instanceof Error ? e.message : String(e));
+    console.error("[texts]", errorMessage(e));
     return jsonError("Couldn't read the texts", 500);
   }
   const texts = resolveTexts(apps, saved);

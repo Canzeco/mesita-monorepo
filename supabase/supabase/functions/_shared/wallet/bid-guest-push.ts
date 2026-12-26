@@ -28,6 +28,7 @@
 // phone, tappedPushPath opens the bid's ticket (/tickets/bid?id=<bid>).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { flagOn } from "../core/flags.ts";
 import { pushAllowed } from "../notifications/policy.ts";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
@@ -126,7 +127,7 @@ export async function runBidGuestPushes(
       report.offered += 1;
     }
   } catch (err) {
-    report.errors.push(`bid guest pushes: ${err instanceof Error ? err.message : String(err)}`);
+    report.errors.push(`bid guest pushes: ${errorMessage(err)}`);
   }
   return report;
 }

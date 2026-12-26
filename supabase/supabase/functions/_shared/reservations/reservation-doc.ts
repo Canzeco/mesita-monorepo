@@ -96,6 +96,7 @@
 // stays here.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import {
   fromPlaceIdRow,
   remapPlaceIdIdent,
@@ -139,7 +140,7 @@ export async function readTicket<T = Record<string, unknown>>(
     const [row] = await withLegs<T>(admin, [data as unknown as T], select);
     return { row: row ?? null, error: null };
   } catch (e) {
-    return { row: null, error: e instanceof Error ? e.message : String(e) };
+    return { row: null, error: errorMessage(e) };
   }
 }
 
@@ -308,7 +309,7 @@ async function applySqlWrite(
     parts = splitPatch(patch);
     sqlGuards = splitGuards(guards, remapPlaceIdIdent);
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    return { ok: false, error: errorMessage(e) };
   }
   const { data, error } = await admin.rpc("reservation_write", {
     p_id: id,

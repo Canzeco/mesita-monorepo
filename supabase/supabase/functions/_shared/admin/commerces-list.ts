@@ -8,6 +8,7 @@
 // account and only in the payments mode now set.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { inChunks, readKeyset, readPlaceDisplayNames } from "./read-capped.ts";
@@ -93,7 +94,7 @@ export async function listCommerces(admin: SupabaseClient): Promise<Response> {
       return q.order("id", { ascending: true }).limit(limit) as unknown as Read<AccountRaw>;
     });
   } catch (err) {
-    return json({ ok: false, error: `commerce_accounts: ${err instanceof Error ? err.message : String(err)}` }, 500);
+    return json({ ok: false, error: `commerce_accounts: ${errorMessage(err)}` }, 500);
   }
 
   const ids = [...new Set(accounts.map((a) => a.place_id))];
