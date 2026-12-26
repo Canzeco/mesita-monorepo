@@ -13,5 +13,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "**/dist", "lint/fixture", "**/.expo"]
+  "exclude": ["node_modules", "**/dist", "lint/fixture", "lint/fixture-keys", "**/.expo"]
 }

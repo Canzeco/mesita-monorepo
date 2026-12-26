@@ -9,7 +9,7 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
   package.json             the shared tooling; its scripts are the only commands (pnpm check is CI for both apps)
   pnpm-workspace.yaml      the two app packages, the hoisted linker
   eslint.config.mjs        expo's rules plus the layer rule
-  lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-fixture, check-top-band, device, sim, shot
+  lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-fixture, check-top-band, check-keys, device, sim, shot
   scripts/                 typecheck.mjs, with-env.mjs, sync-icons.mjs, preflight.mjs (the credential check step-end runs), the release and step-end scripts
   test/                    jest setup and the tests that span the app
   CLAUDE.md                package law
@@ -56,7 +56,7 @@ app  →  features  →  components · theme · lib · generated
 - `theme.ts` imports only `generated/design-system.ts` and `generated/brand.ts`.
 - `lib` and `generated` import nothing from `app`, `features` or `components`. `lib` reaches upward only by being listened to: `lib/edge.ts` exposes `onRefusal(listener)`, and `auth` subscribes to move the gate.
 
-ESLint enforces it with rules it ships: `import/no-restricted-paths` for the layers (generated from `FEATURES`), `no-restricted-imports` for "only through `index.ts`", `import/no-cycle`, and `no-restricted-syntax` for a colour literal or raw font size outside `theme.ts` and `generated/`. Each message names the rule and the fix. A whole `business-*` function name in a string is refused outside `features/business`, and a `consumer-*` one inside it. Inline `eslint-disable` is off in every `src`. `pnpm lint` also lints `lint/fixture/`, deliberately wrong files that each name what must fire, so a rule that matches nothing or too much fails CI. Three more checks run in `pnpm lint`: every route and layout exports `RouteError` as its `ErrorBoundary`, `lint/check-top-band.mjs` makes sure any route that hides the shared header pads the status bar itself, and `scripts/sync-icons.mjs --check` fails when `icon-nodes.ts` is behind `shared/assets/icons/`.
+ESLint enforces it with rules it ships: `import/no-restricted-paths` for the layers (generated from `FEATURES`), `no-restricted-imports` for "only through `index.ts`", `import/no-cycle`, and `no-restricted-syntax` for a colour literal or raw font size outside `theme.ts` and `generated/`. Each message names the rule and the fix. A whole `business-*` function name in a string is refused outside `features/business`, and a `consumer-*` one inside it. Inline `eslint-disable` is off in every `src`. `pnpm lint` also lints `lint/fixture/`, deliberately wrong files that each name what must fire, so a rule that matches nothing or too much fails CI. These checks also run in `pnpm lint`: every route and layout exports `RouteError` as its `ErrorBoundary`, `lint/check-top-band.mjs` makes sure any route that hides the shared header pads the status bar itself, `scripts/sync-icons.mjs --check` fails when `icon-nodes.ts` is behind `shared/assets/icons/`, and `lint/check-keys.mjs` refuses a catalog key no source reads. The repair is to delete the key from both languages and run `deno task sync-shared`; only a key that code builds from parts goes in the script's `FAMILIES` list instead, with the file that builds it.
 
 ## A feature
 
