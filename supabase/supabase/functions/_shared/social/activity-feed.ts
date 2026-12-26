@@ -75,6 +75,39 @@ export function socialScore(
   return event.distanceKm == null ? 0 : score * proximityFromDistance(event.distanceKm, social.feedHalfKm, social.feedDistanceExp);
 }
 
+/** The last row a read of the SQL held. */
+type RowCursor = Pick<FeedCursor, "at" | "consumerId" | "placeId" | "kind">;
+
+/** One read of place_activity_feed: `limit` raw rows after `cursor`, at one
+ *  place or (null) at all of them. The rows still carry identities, blocked
+ *  members included: the caller drops those and shapes the rest with
+ *  `rowToEvent` before anything leaves. */
+async function readFeedPage(
+  admin: SupabaseClient,
+  { limit, placeId, cursor }: { limit: number; placeId: string | null; cursor: RowCursor | null },
+): Promise<{ ok: true; rows: ActivityRow[] } | { ok: false; error: string }> {
+  const { data, error } = await admin.rpc("place_activity_feed", {
+    p_limit: limit,
+    ...(cursor
+      ? {
+        p_before: cursor.at,
+        p_before_consumer: cursor.consumerId,
+        p_before_place: cursor.placeId,
+        p_before_kind: cursor.kind,
+      }
+      : {}),
+    ...(placeId ? { p_place_id: placeId } : {}),
+  });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, rows: (data ?? []) as ActivityRow[] };
+}
+
+/** One row as this viewer may see it: signed out (`user` null), nobody is
+ *  named. Undefined for a row with no place or an unknown verb. */
+function rowToEvent(row: ActivityRow, user: AuthedUser | null): FeedEvent | undefined {
+  return (user ? feedEvents([row], user.id) : anonymousFeedEvents([row]))[0];
+}
+
 /** One page of the Social feed, all places near the guest or one place's. */
 export async function listActivityFeed(
   ctx: { admin: SupabaseClient; user: AuthedUser | null; serviceKey: string },
@@ -115,31 +148,20 @@ export async function listActivityFeed(
   }
 
   const items: Array<FeedEvent & { distanceKm: number | null; place: Card }> = [];
-  let cursor: { at: string; consumerId: string; placeId: string; kind: string } | null = opened;
+  let cursor: RowCursor | null = opened;
   // Signed out with only a count (MESITA-4750): the events already held are skipped.
   let skip = user || opened ? 0 : shown;
-  const next = (row: { at: string; consumerId: string; placeId: string; kind: string }, n: number) =>
+  const next = (row: RowCursor, n: number) =>
     sealCursor(serviceKey, { ...row, n, ...who } satisfies FeedCursor);
   for (let scan = 0; scan < MAX_SCANS; scan++) {
-    const feedRes = await admin.rpc("place_activity_feed", {
-      p_limit: SCAN_ROWS,
-      ...(cursor
-        ? {
-          p_before: cursor.at,
-          p_before_consumer: cursor.consumerId,
-          p_before_place: cursor.placeId,
-          p_before_kind: cursor.kind,
-        }
-        : {}),
-      ...(placeId ? { p_place_id: placeId } : {}),
-    });
-    if (feedRes.error) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", feedRes.error.message);
+    const feedRes = await readFeedPage(admin, { limit: SCAN_ROWS, placeId, cursor });
+    if (!feedRes.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", feedRes.error);
     // MESITA-5296: Verified or Not verified beside each shown handle.
-    const rawRows = await withInstagramProof(admin, (feedRes.data ?? []) as ActivityRow[]);
+    const rawRows = await withInstagramProof(admin, feedRes.rows);
     const rows = user ? rawRows.filter((row) => !hidden.has(row.consumer_id)) : rawRows;
     // One event per row, in the SQL's order.
     const events = rows.flatMap((row) => {
-      const [e] = user ? feedEvents([row], user.id) : anonymousFeedEvents([row]);
+      const e = rowToEvent(row, user);
       return e ? [{ row, e }] : [];
     });
     const cardsRes = await readCards(admin, [...new Set(events.map(({ e }) => e.placeId))]);
@@ -216,30 +238,18 @@ async function rankedFeed(
   const asOf = opened?.at ?? new Date().toISOString();
   const asOfMs = Date.parse(asOf);
 
-  const toEvent = (row: ActivityRow): FeedEvent | undefined =>
-    (user ? feedEvents([row], user.id) : anonymousFeedEvents([row]))[0];
   const pool: Array<{ row: ActivityRow; event: FeedEvent; distanceKm: number | null; place: Card; score: number }> = [];
-  let cursor: { at: string; consumerId: string; placeId: string; kind: string } | null = null;
+  let cursor: RowCursor | null = null;
   for (let scan = 0; scan < POOL_MAX_SCANS && pool.length < POOL_MAX; scan++) {
-    const feedRes = await admin.rpc("place_activity_feed", {
-      p_limit: POOL_SCAN_ROWS,
-      ...(cursor
-        ? {
-          p_before: cursor.at,
-          p_before_consumer: cursor.consumerId,
-          p_before_place: cursor.placeId,
-          p_before_kind: cursor.kind,
-        }
-        : {}),
-    });
-    if (feedRes.error) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", feedRes.error.message);
-    const rawRows = (feedRes.data ?? []) as ActivityRow[];
+    const feedRes = await readFeedPage(admin, { limit: POOL_SCAN_ROWS, placeId: null, cursor });
+    if (!feedRes.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", feedRes.error);
+    const rawRows = feedRes.rows;
     // Events written after the pool's time belong to the next refresh.
     const rows = rawRows.filter((row) =>
       !(user && hidden.has(row.consumer_id)) && !(Date.parse(row.created_at) > asOfMs)
     );
     const events = rows.flatMap((row) => {
-      const e = toEvent(row);
+      const e = rowToEvent(row, user);
       return e ? [{ row, e }] : [];
     });
     const cardsRes = await readCards(admin, [...new Set(events.map(({ e }) => e.placeId))]);
@@ -273,7 +283,7 @@ async function rankedFeed(
   // MESITA-5296: Verified or Not verified beside each shown handle.
   const proved = await withInstagramProof(admin, slice.map(({ row }) => row));
   const page = slice.map(({ event, distanceKm, place }, i): Ranked => ({
-    ...(toEvent(proved[i]) ?? event),
+    ...(rowToEvent(proved[i], user) ?? event),
     distanceKm,
     place,
   }));
