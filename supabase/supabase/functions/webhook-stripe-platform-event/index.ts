@@ -14,14 +14,17 @@
 // STRIPE_PLATFORM_WEBHOOK_SECRET is the gate (verify_jwt = false: Stripe
 // holds no Supabase JWT; never requireInternalCaller).
 //
-// Answers by failure class (_shared/premier/platform-events.ts decides, with
+// Answers by failure class, in the order this door checks
+// (_shared/premier/platform-events.ts decides the ones after the gate, with
 // platform-charge-events.ts and platform-fee-events.ts for their events):
-//   405 · 413 body_too_large · 503 not_configured (no secret, or no Stripe
-//   key) · 400 bad_signature · 400 stale_event · 400 (not an event) ·
+//   405 · 413 body_too_large · 503 not_configured (no secret) ·
+//   400 bad_signature · 400 stale_event · 400 (bad JSON, not an event) ·
+//   503 not_configured (no Stripe key) ·
 //   200 {ok:true, ignored: livemode | unhandled | replay | not_mesita |
 //   unknown_row | dispute_unmatched | fee_shape | unknown_account |
 //   charge_unreadable | fee_unmatched | no_marked_row | no_rows} ·
 //   200 {ok:true, kind, outcome} ·
+//   409 replay_in_progress (the same event is being worked now) ·
 //   500 settle_failed (the event row is deleted, so Stripe retries)
 //
 // MESITA-7718: application_fee.refunded on a SPECIAL voucher's charge. The fee
@@ -39,10 +42,10 @@
 //     { "ok": true, "kind": "voucher_fee", "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "outcome": "fee_returned",
 //       "fee_returned_cents": 18000, "special": [{ "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "outcome": "applied", "applied_cents": 18000 }] }
 //
-// Until Pato creates the endpoint on Mesita's account and sets the secret
-// (MESITA-5691), this door answers 503 and does nothing: the guest's return
-// and the two crons (cron-place-creates-sync, cron-premier-sync) settle
-// everything, and stay as the net after.
+// With the secret unset (MESITA-5691) this door answers 503 and does nothing.
+// The guest's return and the two crons (cron-place-creates-sync,
+// cron-premier-sync) settle what an event missed, and stay as the net under
+// it.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readTextCapped, serveJson } from "../_shared/core/http.ts";

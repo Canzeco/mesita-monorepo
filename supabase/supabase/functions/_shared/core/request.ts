@@ -161,7 +161,7 @@ export async function requireAdminRequest(req: Request, forbiddenMessage?: strin
   return userCtx;
 }
 
-// ─── eleven-* ───────────────────────────────────────────────────────
+// ─── agent-* ────────────────────────────────────────────────────────
 
 /** An ElevenLabs agent tool: `x-agent-secret` matches the agents' tool
  *  secret in Vault (agents_tool_secret, MESITA-5623), else 401. A call with
@@ -188,7 +188,7 @@ export async function checkAgentSecret(ctx: OpenRequest, header: string | null):
   return ctx;
 }
 
-// ─── supabase-cron-* · supabase-edgefunc-* ──────────────────────────
+// ─── cron-* · internal-* ────────────────────────────────────────────
 
 /** Another EF or pg_cron with a service-role bearer. Only on a
  *  verify_jwt = true function: read the invariant in internal.ts. */
@@ -200,7 +200,7 @@ export function requireInternalRequest(req: Request): InternalRequest | Response
   return { ...ctx, callerName: gate.callerName };
 }
 
-// ─── enricher-edgefunc-* ────────────────────────────────────────────
+// ─── internal-enricher-* ────────────────────────────────────────────
 
 /** Render's Enricher: `Authorization: Bearer <ENRICH_WRITE_KEY>`. These run
  *  verify_jwt = false, so this key — never the internal role check — is

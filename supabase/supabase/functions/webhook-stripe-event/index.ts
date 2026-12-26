@@ -10,17 +10,20 @@
 // no Supabase JWT; never requireInternalCaller). The `stripe` actor is in
 // Rules §2's closed caller set.
 //
-// Answers by failure class (connect-events.ts decides):
-//   405 (not POST) · 413 body_too_large (over 64 KB) · 503 not_configured (no
-//   secret, or no payments Stripe key) · 400 bad_signature ·
-//   400 stale_event (signed over 5 minutes ago) · 400 (bad JSON, not an event) ·
+// Answers by failure class, in the order this door checks (connect-events.ts
+// decides the ones after the gate):
+//   405 (not POST) · 503 not_configured (no secret) · 413 body_too_large
+//   (over 64 KB) · 400 bad_signature · 400 stale_event (signed over 5
+//   minutes ago) · 400 (bad JSON, not an event) · 503 not_configured (no
+//   payments Stripe key) ·
 //   200 {ok:true, ignored: unknown_account | livemode | replay | unhandled} ·
-//   200 {ok:true, outcome} · 500 settle_failed (an RPC or database failure:
+//   200 {ok:true, outcome} · 409 replay_in_progress (the same event is being
+//   worked now) · 500 settle_failed (an RPC or database failure:
 //   the event row is deleted, so Stripe retries and the work runs)
 // Every log line carries event.id and event.account.
 //
-// Until Pato creates the Connect endpoint and sets the secret, this door
-// answers 503 and the cron and the wallet read settle everything.
+// With the secret unset this door answers 503 and does nothing. The cron and
+// the wallet read settle what an event missed, and stay as the net under it.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readTextCapped, serveJson } from "../_shared/core/http.ts";
