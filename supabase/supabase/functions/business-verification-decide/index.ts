@@ -3,7 +3,8 @@
 // MESITA-3103. Super-admin only. Approve or reject a pending "I run this
 // place" request, or revoke a guest who runs a place. One RPC decides and
 // writes the admin_operator_events row, note included, in the same transaction
-// (place_verification_decide, MESITA-6170).
+// (MESITA-6170): place_verification_request_decide for approve and reject,
+// place_member_revoke for revoke (MESITA-7846).
 //
 // Body: { request_id: uuid, decision: "approve" | "reject", note?: string }
 //     | { manager_id: uuid, decision: "revoke", successor_id?: uuid, note?: string }

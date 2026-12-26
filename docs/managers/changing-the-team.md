@@ -4,7 +4,7 @@
 
 ## The place lock
 
-The changes that could collide run inside SQL functions that first take `pg_advisory_xact_lock(hashtext('place_verification:' || place_id))`: `place_invite_accept`, `place_join_decide`, `place_code_spend_and_approve` and `place_verification_decide` (both through `internal.place_verification_grant`, which takes it), `place_transfer_owner`, `place_transfer`, `place_close`, `place_member_leave` and `place_archive`. Two of them on the same place run one after the other, so an invite accepted at the moment its place is deleted, or a member leaving while the place is transferred, cannot interleave. Removing a member and changing a role are the changes outside the lock; they guard themselves instead (below). All these functions are callable by the service role only.
+The changes that could collide run inside SQL functions that first take `pg_advisory_xact_lock(hashtext('place_verification:' || place_id))`: `place_invite_accept`, `place_join_decide`, `place_code_spend_and_approve` and `place_verification_request_decide` (both through `internal.place_verification_grant`, which takes it), `place_transfer_owner`, `place_transfer`, `place_close`, `place_member_leave`, `place_member_revoke` and `place_archive`. Two of them on the same place run one after the other, so an invite accepted at the moment its place is deleted, or a member leaving while the place is transferred, cannot interleave. Removing a member and changing a role are the changes outside the lock; they guard themselves instead (below). All these functions are callable by the service role only.
 
 ## Changing a role
 
@@ -44,7 +44,7 @@ Audit action `place_leave`. After leaving, the console forgets the place in its 
 
 ## Mesita staff revoke a seat
 
-Staff revoke through `business-verification-decide` with `{ manager_id, decision: "revoke", successor_id?, note? }`, which only `super_admins` may call. In the apps it is the two-tap Revoke on the owner's row of the Team card shown on the place's **Admin** page, never on the owner's Team card ([The Team card](the-team-card.md)). `place_verification_decide`, under the lock:
+Staff revoke through `business-verification-decide` with `{ manager_id, decision: "revoke", successor_id?, note? }`, which only `super_admins` may call. In the apps it is the two-tap Revoke on the owner's row of the Team card shown on the place's **Admin** page, never on the owner's Team card ([The Team card](the-team-card.md)). The door calls `place_member_revoke` through `decideVerificationRpc` (`_shared/business/place-managers.ts`), which under the lock:
 
 - Revokes the seat, writing the staff member's email in `revoked_by` and the note, if any, on the row.
 - When the seat was the **owner's**: promotes `successor_id` if given (it must be a live editor or viewer of the place, else 400 `bad_successor`), otherwise the oldest live editor, else the oldest live viewer; with no member left the place has no owner. All open invites of the place are revoked.
@@ -63,4 +63,4 @@ Every change made from Business leaves one row in `admin_operator_events`, throu
 - `verb` `edit`, `outcome` `succeeded`, `actor_user_id`, `place_id`, and `source` the Edge Function's name.
 - `detail` `{ action, actor_role, …target }`, where `action` is `editor_invite`, `invite_resend`, `invite_cancel`, `member_role`, `member_remove`, `place_leave`, `join_accept`, `join_decline`, `place_close`, `place_close_cancel`, `place_transfer_offer` (and `_cancel`, `_accept`, `_decline`) or `owner_transfer`, and the target is the `manager_id`, `consumer_id`, `request_id`, `email` or `role` (an invite also records `emailed`).
 
-It is best effort: the row is written after the change, and a failed write never undoes or fails the change. Staff decisions write their own row inside `place_verification_decide` instead, in the same transaction as the decision.
+It is best effort: the row is written after the change, and a failed write never undoes or fails the change. Staff decisions write their own row inside `place_verification_request_decide` (approve, reject) or `place_member_revoke` (revoke) instead, in the same transaction as the decision.

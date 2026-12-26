@@ -7,8 +7,12 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 /** A super-admin's approve, reject or revoke (business-verification-decide):
  *  one RPC under the place's verification lock that also writes the audit row
- *  (MESITA-6170). Revoking an owner promotes `successorId`, or the oldest live
- *  editor (else viewer), and revokes the place's open invites. Answers jsonb {ok, code, ...}. */
+ *  (MESITA-6170). Which RPC follows the decision (MESITA-7846): a revoke is
+ *  place_member_revoke, which reads the seat and never the request; approve
+ *  and reject are place_verification_request_decide, which reads the request
+ *  and never the seat. Revoking an owner promotes `successorId`, or the oldest
+ *  live editor (else viewer), and revokes the place's open invites. Answers
+ *  jsonb {ok, code, ...}. */
 export async function decideVerificationRpc(
   admin: SupabaseClient,
   a: {
@@ -21,11 +25,18 @@ export async function decideVerificationRpc(
     actorUserId: string;
   },
 ) {
-  return await admin.rpc("place_verification_decide", {
+  if (a.decision === "revoke") {
+    return await admin.rpc("place_member_revoke", {
+      p_manager_id: a.managerId,
+      p_successor_id: a.successorId,
+      p_reviewer: a.reviewer,
+      p_note: a.note,
+      p_actor: a.actorUserId,
+    });
+  }
+  return await admin.rpc("place_verification_request_decide", {
     p_decision: a.decision,
     p_request_id: a.requestId,
-    p_manager_id: a.managerId,
-    p_successor_id: a.successorId,
     p_reviewer: a.reviewer,
     p_note: a.note,
     p_actor: a.actorUserId,

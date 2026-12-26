@@ -1,6 +1,7 @@
 // MESITA-6170: a staff decision grants or removes place ownership, so it is
-// tested at its door: what is asked of place_verification_decide and what the
-// reviewer is told back.
+// tested at its door: what is asked of place_verification_request_decide
+// (approve, reject) or place_member_revoke (revoke), and what the reviewer is
+// told back (MESITA-7846).
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { decideVerification } from "./verification-decide.ts";
@@ -31,13 +32,31 @@ Deno.test("approve asks for the request's decision and tells the reviewer the re
   assertEquals(res.status, 200);
   assertEquals(await res.json(), { ok: true, role: "editor" });
   assertEquals(calls.length, 1);
-  assertEquals(calls[0].fn, "place_verification_decide");
-  assertEquals(calls[0].args.p_decision, "approve");
-  assertEquals(calls[0].args.p_request_id, REQUEST);
-  assertEquals(calls[0].args.p_manager_id, null);
-  assertEquals(calls[0].args.p_reviewer, "ops@example.com");
-  assertEquals(calls[0].args.p_note, "called them");
-  assertEquals(calls[0].args.p_actor, USER.id);
+  assertEquals(calls[0].fn, "place_verification_request_decide");
+  // The whole argument set: the seat's ids never reach the request's RPC.
+  assertEquals(calls[0].args, {
+    p_decision: "approve",
+    p_request_id: REQUEST,
+    p_reviewer: "ops@example.com",
+    p_note: "called them",
+    p_actor: USER.id,
+  });
+});
+
+Deno.test("reject asks the request's RPC, never the seat's", async () => {
+  const { admin, calls } = fakeAdmin({ data: { ok: true, code: "ok", role: null, ask: null } });
+  const res = await decideVerification(admin, USER, { decision: "reject", requestId: REQUEST, managerId: MANAGER, note: null });
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), { ok: true });
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].fn, "place_verification_request_decide");
+  assertEquals(calls[0].args, {
+    p_decision: "reject",
+    p_request_id: REQUEST,
+    p_reviewer: "ops@example.com",
+    p_note: null,
+    p_actor: USER.id,
+  });
 });
 
 Deno.test("approving a claim on a place with an owner asks them and names no role (MESITA-7447)", async () => {
@@ -59,8 +78,16 @@ Deno.test("revoke with no live row answers 404", async () => {
   const { admin, calls } = fakeAdmin({ data: { ok: false, code: "not_found" } });
   const res = await decideVerification(admin, USER, { decision: "revoke", requestId: REQUEST, managerId: MANAGER, note: null });
   assertEquals(res.status, 404);
-  assertEquals(calls[0].args.p_manager_id, MANAGER);
-  assertEquals(calls[0].args.p_request_id, null);
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].fn, "place_member_revoke");
+  // The whole argument set: no decision and no request id reach the seat's RPC.
+  assertEquals(calls[0].args, {
+    p_manager_id: MANAGER,
+    p_successor_id: null,
+    p_reviewer: "ops@example.com",
+    p_note: null,
+    p_actor: USER.id,
+  });
 });
 
 Deno.test("revoke passes the named successor and says who now owns the place", async () => {
@@ -69,7 +96,10 @@ Deno.test("revoke passes the named successor and says who now owns the place", a
     decision: "revoke", requestId: REQUEST, managerId: MANAGER, successorId: SUCCESSOR, note: "left the business",
   });
   assertEquals(await res.json(), { ok: true, successor_id: SUCCESSOR });
+  assertEquals(calls[0].fn, "place_member_revoke");
+  assertEquals(calls[0].args.p_manager_id, MANAGER);
   assertEquals(calls[0].args.p_successor_id, SUCCESSOR);
+  assertEquals(calls[0].args.p_note, "left the business");
 });
 
 Deno.test("a successor who is not a live editor is a 400, and a database error a 500", async () => {

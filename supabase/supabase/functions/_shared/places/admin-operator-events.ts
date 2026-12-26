@@ -23,8 +23,9 @@ export type AdminOperatorEventInsert = {
 };
 
 /** Best effort: a ledger miss is logged and never fails the admin action.
- *  A staff verification decision is the exception: place_verification_decide
- *  writes its own row in the decision's transaction (MESITA-6170). */
+ *  A staff verification decision is the exception:
+ *  place_verification_request_decide and place_member_revoke each write their
+ *  own row in the decision's transaction (MESITA-6170, MESITA-7846). */
 export async function recordAdminOperatorEvent(
   admin: SupabaseClient,
   rec: AdminOperatorEventInsert,
