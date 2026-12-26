@@ -46,7 +46,7 @@ function fakeAdmin(open: Record<string, unknown>) {
       return Promise.resolve({ data: open, error: null });
     },
     from: (table: string) => {
-      assert(table === "place_cashback_settings" || table === "cashback_defaults", `unexpected table ${table}`);
+      assertEquals(table, "cashback_defaults");
       const chain = { select: () => chain, eq: () => chain, maybeSingle: () => Promise.resolve({ data: null, error: null }) };
       return chain;
     },

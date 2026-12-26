@@ -16,8 +16,10 @@
 -- keeps cost_usd, cost_charges and meta as they are on the row.
 --
 -- Proved before the merge (read-only, 2026-12-26):
---   * deployed code: the source of every deployed Edge Function was
---     downloaded; the callers are listed on MESITA-7994 and carry #7685.
+--   * deployed code: 338 Edge Functions listed, 338 downloaded, 338 scanned
+--     (56 of them retired). One calls the two functions,
+--     agent-booker-outcome-report; its enrich-runs.ts is byte-identical to
+--     main with #7685. None sends a removed parameter.
 --   * production catalog: no other function body, view, policy, trigger,
 --     column default, cron job or pg_depend row names the two functions; the
 --     column has two dependents, its foreign key and its index.

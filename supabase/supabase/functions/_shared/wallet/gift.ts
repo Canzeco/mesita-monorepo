@@ -54,8 +54,7 @@ export const GIFT_CODE_DRAWS = 5;
 export const GIFT_MISS_CAP = { guest: 10, preview: 300 } as const;
 
 // A gift is a link only (MESITA-4223): no 12-digit code (MESITA-3737) is
-// minted or accepted. wallet_gifts.code_hash stays in the database for the
-// audit of past codes, never written (MESITA-5347).
+// minted or accepted, and its column is gone (MESITA-7915).
 
 /** The unsalted SHA-256 every key was stored under before MESITA-6198. A
  *  row still under it is found by it once and moved to the HMAC
