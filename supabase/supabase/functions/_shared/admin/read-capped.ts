@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { chunked } from "../core/postgrest.ts";
+import { isUuid } from "../places/place-id.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 const PAGE = 1000;
@@ -54,6 +55,22 @@ export async function readKeyset<T>(
     if (rows.length < page) return out;
     after = rows[rows.length - 1];
   }
+}
+
+/** The last row of the page before, on a list ordered (created_at desc, id). */
+export type NewestCursor = { created_at: string; id: string };
+
+/** A request's `before` as that cursor: null when none was sent, or the
+ *  reason it is refused. Both parts reach a PostgREST `or` string, so only a
+ *  timestamp's characters and a uuid pass. Pure. */
+export function readNewestCursor(raw: unknown): NewestCursor | null | { error: string } {
+  if (raw === undefined || raw === null) return null;
+  const c = raw as Record<string, unknown>;
+  if (
+    typeof c !== "object" || typeof c.created_at !== "string" || Number.isNaN(Date.parse(c.created_at)) ||
+    !/^[0-9T:.+\-Z ]+$/.test(c.created_at) || !isUuid(c.id)
+  ) return { error: "before must be { created_at, id }" };
+  return { created_at: c.created_at, id: c.id };
 }
 
 type Page<T> = { data: T[] | null; error: { message: string } | null };

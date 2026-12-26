@@ -14,17 +14,16 @@ import { type BidSize, bidSizeOf } from "../wallet/bid-amounts.ts";
 import { bidBonusBps, bidBonusCents } from "../wallet/bid-view.ts";
 import { BID_BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "../wallet/money.ts";
 import { readPlaceNames } from "./place-names.ts";
+import { type NewestCursor, readNewestCursor } from "./read-capped.ts";
 
 const PAGE = 50;
 // `.in()` travels in the GET query string; look ids up in slices.
 const LOOKUP_CHUNK = 100;
 const LINKS_PAGE = 1000;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export const BID_LIST_FILTERS = ["all", "waiting", "accepted", "ended", "cancelled"] as const;
 export type BidListFilter = (typeof BID_LIST_FILTERS)[number];
-export type BidListCursor = { created_at: string; id: string };
+export type BidListCursor = NewestCursor;
 export type BidListRequest = { filter: BidListFilter; before: BidListCursor | null };
 
 /** The request body as a filter and a cursor, or the reason it is refused.
@@ -39,15 +38,8 @@ export function readBidListRequest(body: unknown): BidListRequest | { error: str
     }
     filter = b.filter as BidListFilter;
   }
-  let before: BidListCursor | null = null;
-  if (b.before !== undefined && b.before !== null) {
-    const c = b.before as Record<string, unknown>;
-    if (
-      typeof c !== "object" || typeof c.created_at !== "string" || Number.isNaN(Date.parse(c.created_at)) ||
-      !/^[0-9T:.+\-Z ]+$/.test(c.created_at) || typeof c.id !== "string" || !UUID.test(c.id)
-    ) return { error: "before must be { created_at, id }" };
-    before = { created_at: c.created_at, id: c.id };
-  }
+  const before = readNewestCursor(b.before);
+  if (before && "error" in before) return before;
   return { filter, before };
 }
 

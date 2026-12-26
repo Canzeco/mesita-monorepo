@@ -3,7 +3,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { readKeyset } from "./read-capped.ts";
+import { type NewestCursor, readKeyset, readNewestCursor } from "./read-capped.ts";
+import { isUuid } from "../places/place-id.ts";
 import { attachPlaces } from "../reservations/reservation-places.ts";
 import { ticketSelect } from "../reservations/reservation-doc.ts";
 import { withTicketStatus } from "../reservations/reservation-list.ts";
@@ -46,29 +47,20 @@ type GuestRow = { id: string; first_name: string | null; code: string | null };
 const ADMIN_COLUMNS =
   "id, reserved_at, party_size, state, reference_code, notes, guest_first_name, guest_last_name, is_test, attempts_state, reported_verdict, alternatives, created_at, confirmed_at, cancelled_at, consumer_id, place_id";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** What narrows the admin list (MESITA-7325): one guest's tickets, and the
  *  last row of the page before, to read the next ROW_CAP older ones. */
-export type ReservationListFilter = { consumerId: string | null; before: { created_at: string; id: string } | null };
+export type ReservationListFilter = { consumerId: string | null; before: NewestCursor | null };
 
 /** The request body as a filter, or the reason it is refused. */
 export function readReservationListFilter(body: unknown): ReservationListFilter | { error: string } {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   let consumerId: string | null = null;
   if (b.consumer_id !== undefined && b.consumer_id !== null) {
-    if (typeof b.consumer_id !== "string" || !UUID.test(b.consumer_id)) return { error: "consumer_id must be a uuid" };
+    if (!isUuid(b.consumer_id)) return { error: "consumer_id must be a uuid" };
     consumerId = b.consumer_id;
   }
-  let before: ReservationListFilter["before"] = null;
-  if (b.before !== undefined && b.before !== null) {
-    const c = b.before as Record<string, unknown>;
-    if (
-      typeof c !== "object" || typeof c.created_at !== "string" || Number.isNaN(Date.parse(c.created_at)) ||
-      !/^[0-9T:.+\-Z ]+$/.test(c.created_at) || typeof c.id !== "string" || !UUID.test(c.id)
-    ) return { error: "before must be { created_at, id }" };
-    before = { created_at: c.created_at, id: c.id };
-  }
+  const before = readNewestCursor(b.before);
+  if (before && "error" in before) return before;
   return { consumerId, before };
 }
 
