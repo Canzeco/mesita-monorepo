@@ -33,15 +33,15 @@ select is(public.consumer_social_level(pg_temp.ana()), 'instagram', 'a shared un
 
 select is((public.consumer_instagram_prove('MESITA-NOCODE', 'ana.4858') ->> 'code'), 'unknown', 'an unknown code proves nothing');
 select pg_temp.code('MESITA-AAAAA2', '16 minutes');
-select is((public.consumer_instagram_prove('MESITA-AAAAA2', 'ana.4858', 9000, false) ->> 'code'), 'expired', 'an expired code');
+select is((public.consumer_instagram_prove('MESITA-AAAAA2', 'ana.4858') ->> 'code'), 'expired', 'an expired code');
 select pg_temp.code('MESITA-AAAAA3');
-select is((public.consumer_instagram_prove('MESITA-AAAAA3', 'someone.else', 9000, false) ->> 'code'), 'wrong_account', 'the wrong account');
+select is((public.consumer_instagram_prove('MESITA-AAAAA3', 'someone.else') ->> 'code'), 'wrong_account', 'the wrong account');
 select is((select failed_reason from public.consumer_instagram_claims where code = 'MESITA-AAAAA3'), 'wrong_account', 'the app can say why');
 select ok((pg_temp.ig()).instagram_proved_at is null, 'none of them verified the handle');
 
-select is((public.consumer_instagram_prove('MESITA-AAAAA3', 'ana.4858', 9000, false) ->> 'code'), 'verified', 'the right account retries the same code');
+select is((public.consumer_instagram_prove('MESITA-AAAAA3', 'ana.4858') ->> 'code'), 'verified', 'the right account retries the same code');
 select ok((pg_temp.ig()).instagram_proved_at is not null and (pg_temp.ig()).instagram_followers_count is null,
-  'verified, and the count passed in is never kept (MESITA-5455)');
+  'verified, and no follower count is kept (MESITA-5455)');
 select is((public.consumer_instagram_prove('MESITA-AAAAA3', 'ana.4858') ->> 'code'), 'unknown', 'a code works once');
 
 select is(public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000b4858', 'ana.4858', true), false,
@@ -86,8 +86,8 @@ select ok((select i.use_instagram_photo is false and c.avatar_url is null and i.
 
 select ok(
   not has_function_privilege('authenticated', 'public.consumer_instagram_set_handle(uuid, text, boolean)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.consumer_instagram_prove(text, text, integer, boolean)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.consumer_instagram_prove(text, text, integer, boolean)', 'EXECUTE'),
+    and not has_function_privilege('anon', 'public.consumer_instagram_prove(text, text)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.consumer_instagram_prove(text, text)', 'EXECUTE'),
   'client roles run neither');
 
 select * from finish();
