@@ -11,7 +11,7 @@
 
 import { ascii, type Bytes } from "./pass-der.ts";
 import type { CardState } from "./guest-card.ts";
-import { INK } from "./card-picture.ts";
+import { imageInfo, INK } from "./card-picture.ts";
 
 export type PassCard = {
   /** The card's row: the pass's serial number, and the end of Google's object id. */
@@ -130,17 +130,12 @@ export function applePassFiles(c: PassCard, id: AppleIdentity): Record<string, B
   };
 }
 
-/** A PNG's width in pixels, from its header; null for anything else. */
-export function pngWidth(b: Uint8Array): number | null {
-  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (b.length < 24 || png.some((v, i) => b[i] !== v)) return null;
-  return new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(16, false);
-}
-
 /** The drawn card as the pass's strip: 1125 wide is the 3x strip, 750 the 2x.
- *  Anything else is not a strip, and the pass goes without one. */
+ *  Anything else, a JPEG of that width included, is not a strip, and the pass
+ *  goes without one. */
 export function stripFile(picture: Uint8Array<ArrayBuffer> | null): Record<string, Bytes> {
-  const width = picture && pngWidth(picture);
+  const info = picture && imageInfo(picture);
+  const width = info?.mime === "image/png" ? info.width : null;
   if (width === 1125) return { "strip@3x.png": picture! };
   if (width === 750) return { "strip@2x.png": picture! };
   return {};
