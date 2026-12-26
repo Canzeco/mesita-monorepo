@@ -3,7 +3,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { readCustomer } from "../premier/boost.ts";
+import { readCustomer } from "../consumers/stripe-customer.ts";
 import { readAccount } from "../business/payments.ts";
 import { readVoucherPlace } from "./wallet.ts";
 import { ownCard } from "../bills/tab-card.ts";

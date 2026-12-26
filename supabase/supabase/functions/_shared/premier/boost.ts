@@ -12,7 +12,6 @@
 // Mesita (source `admin`). place_premier_recompute keeps premier_tier in step.
 //
 //   place_manual_premier    the Upgrade days, running and queued
-//   consumer_stripe_customers       one Stripe customer per buyer (every Premier checkout)
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readPlaces } from "../places/place-read.ts";
@@ -53,22 +52,7 @@ export type Manual = {
 
 export const MANUAL_COLUMNS = "id, place_id, tier, starts_at, ends_at, source, granted_by, created_at";
 
-/** Stable key: one Stripe customer per guest and mode. */
-export const customerKey = (consumerId: string, livemode: boolean) =>
-  `premier-customer:${consumerId}:${livemode ? "live" : "test"}`;
-
 // ── Reads ──────────────────────────────────────────────────────────────────
-
-export async function readCustomer(admin: SupabaseClient, consumerId: string, livemode: boolean): Promise<string | null> {
-  const { data, error } = await admin
-    .from("consumer_stripe_customers")
-    .select("stripe_customer")
-    .eq("consumer_id", consumerId)
-    .eq("livemode", livemode)
-    .maybeSingle();
-  if (error) throw new Error(`customer_read: ${error.message}`);
-  return (data as { stripe_customer: string } | null)?.stripe_customer ?? null;
-}
 
 type BoostPlace = {
   id: string;

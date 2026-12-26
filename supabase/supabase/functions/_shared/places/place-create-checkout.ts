@@ -12,7 +12,7 @@ import type { OpenRequest, UserRequest } from "../core/request.ts";
 import { callerLimitRefusal, callerLimitSubject } from "../core/limits.ts";
 import { flagOn } from "../core/flags.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, stripeClient } from "../integrations/stripe/stripe.ts";
-import { ensureCustomer } from "../premier/boost-writes.ts";
+import { ensureCustomer } from "../consumers/stripe-customer.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/checkout-copy-read.ts";
 import { consumePreviewQuota } from "./create-quota.ts";

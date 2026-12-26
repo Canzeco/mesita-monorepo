@@ -4,7 +4,7 @@
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
-import { ensureCustomer } from "../premier/boost-writes.ts";
+import { ensureCustomer } from "./stripe-customer.ts";
 import { effectivePlan, findBlockingSubscription, PLAN_COLUMNS, type PlanRow, planCheckoutParams, syncPlan } from "./guest-plan.ts";
 
 /** The Checkout url, the resumed renewal, or the refusal; `returnUrl` is already a Mesita address. */

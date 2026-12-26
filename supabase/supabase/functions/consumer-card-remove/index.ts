@@ -14,7 +14,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { readCustomer } from "../_shared/premier/boost.ts";
+import { readCustomer } from "../_shared/consumers/stripe-customer.ts";
 import { removeCheck } from "../_shared/wallet/cards.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../_shared/integrations/stripe/stripe.ts";

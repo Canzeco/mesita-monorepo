@@ -5,7 +5,21 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { customerKey, readCustomer } from "./boost.ts";
+
+/** Stable key: one Stripe customer per guest and mode. */
+export const customerKey = (consumerId: string, livemode: boolean) =>
+  `premier-customer:${consumerId}:${livemode ? "live" : "test"}`;
+
+export async function readCustomer(admin: SupabaseClient, consumerId: string, livemode: boolean): Promise<string | null> {
+  const { data, error } = await admin
+    .from("consumer_stripe_customers")
+    .select("stripe_customer")
+    .eq("consumer_id", consumerId)
+    .eq("livemode", livemode)
+    .maybeSingle();
+  if (error) throw new Error(`customer_read: ${error.message}`);
+  return (data as { stripe_customer: string } | null)?.stripe_customer ?? null;
+}
 
 /** The guest's Stripe customer for this mode, created once. Two tabs at once
  *  share one customer: Stripe's idempotency key returns the same one and the

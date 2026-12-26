@@ -86,7 +86,7 @@ import {
   upgradeNotice,
 } from "./premier-purchase.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
-import { ensureCustomer } from "./boost-writes.ts";
+import { ensureCustomer } from "../consumers/stripe-customer.ts";
 import { flagOn } from "../core/flags.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import { partnerAnswerFields, partnerCodeForStart, partnerCodeSent, partnerPrice, type StartPartnerCode, startCodeRefusal } from "../partners/code.ts";
