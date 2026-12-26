@@ -227,7 +227,6 @@ const DEAD_LINKS_DROPPED_COLUMNS = {
 /** MESITA-4766 — Instagram Stories removed (20261123230000_vip_back_stories_out.sql). */
 const STORIES_DROPPED_COLUMNS = {
   wallet_entries: ["story_mention_id"],
-  place_cashback_settings: ["story_reward_cents"],
   cashback_defaults: ["story_reward_cents"],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -241,7 +240,6 @@ const DEAD_GUEST_DROPPED_COLUMNS = {
 const DISCOUNT_DROPPED_COLUMNS = {
   pay_tabs: ["visit_mechanism", "discount_bps", "discount_cents"],
   guest_pay_attempts: ["visit_mechanism", "discount_bps", "discount_cents"],
-  place_cashback_settings: ["visit_mechanism"],
   cashback_defaults: ["visit_mechanism"],
   place_waiters: ["no_code"],
 } as const satisfies Record<string, readonly string[]>;
@@ -264,7 +262,6 @@ const VIP_SPLIT_DROPPED_COLUMNS = {
   place_payment_settings: ["voucher_vip"],
   place_settings: ["voucher_vip"],
   cashback_defaults: ["returning_vip_bps", "welcome_vip_bps"],
-  place_cashback_settings: ["returning_vip_bps", "welcome_vip_bps"],
   pay_tabs: ["parent_tab_id", "split_at", "split_ways", "origin"],
 } as const satisfies Record<string, readonly string[]>;
 

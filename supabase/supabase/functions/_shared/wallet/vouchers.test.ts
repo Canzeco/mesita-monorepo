@@ -147,8 +147,6 @@ function fakeAdmin(opts: {
   limit?: number | null;
   /** place_credit_limit_info's fee_bps (MESITA-5409); undefined = 500. */
   feeBps?: number;
-  /** The place's saved offers row (MESITA-4764); undefined = none, the defaults. */
-  rates?: Record<string, number> | null;
   /** The package row's price columns (MESITA-5551); undefined = no row, the
    *  code's prices. A function is called at each read (a save in between). */
   prices?: Record<string, unknown> | (() => Record<string, unknown> | null);
@@ -190,11 +188,11 @@ function fakeAdmin(opts: {
       return Promise.resolve({ data: opts.outstanding ?? 0, error: null });
     },
     from: (table: string) => {
-      if (table === "place_cashback_settings" || table === "cashback_defaults") {
+      if (table === "cashback_defaults") {
         let priceRead = false;
         const chain = {
           select: (cols?: string) => {
-            priceRead = table === "cashback_defaults" && String(cols ?? "").includes("voucher_base_cents");
+            priceRead = String(cols ?? "").includes("voucher_base_cents");
             return chain;
           },
           eq: () => chain,
@@ -203,7 +201,7 @@ function fakeAdmin(opts: {
               if (opts.pricesError) return Promise.resolve({ data: null, error: opts.pricesError });
               return Promise.resolve({ data: (typeof opts.prices === "function" ? opts.prices() : opts.prices) ?? null, error: null });
             }
-            return Promise.resolve({ data: table === "place_cashback_settings" ? opts.rates ?? null : null, error: null });
+            return Promise.resolve({ data: null, error: null });
           },
         };
         return chain;
