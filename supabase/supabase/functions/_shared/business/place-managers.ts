@@ -1,6 +1,7 @@
 // The one writer of place_members (MESITA-5448): every insert, update and
 // delete on the table from an Edge Function goes through here. Reads stay
-// with their callers; approval and handover write it inside their RPCs.
+// with their callers, except the seat read the two team doors share
+// (readLiveSeat); approval and handover write it inside their RPCs.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
@@ -29,6 +30,14 @@ export async function decideVerificationRpc(
     p_note: a.note,
     p_actor: a.actorUserId,
   });
+}
+
+/** The live seat a team door is about to change (business-member-remove,
+ *  business-member-role-set, MESITA-7867): its id and role, by seat id, in
+ *  this place, not revoked. The query only: each door keeps its own refusals. */
+export async function readLiveSeat(admin: SupabaseClient, managerId: string, placeId: string) {
+  return await admin.from("place_members").select("id, role").eq("id", managerId).eq("place_id", placeId)
+    .is("revoked_at", null).maybeSingle();
 }
 
 /** The owner (or staff) removes an editor or a viewer (business-member-remove).

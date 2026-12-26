@@ -17,7 +17,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { recordTeamChange } from "../_shared/business/team-audit.ts";
-import { revokeMember } from "../_shared/business/place-managers.ts";
+import { readLiveSeat, revokeMember } from "../_shared/business/place-managers.ts";
 import { revokeInvite } from "../_shared/business/place-invites.ts";
 
 serveJson("business-member-remove", async (req) => {
@@ -52,8 +52,7 @@ serveJson("business-member-remove", async (req) => {
     return json({ ok: true });
   }
 
-  const row = await admin.from("place_members").select("id, role").eq("id", managerId).eq("place_id", placeId)
-    .is("revoked_at", null).maybeSingle();
+  const row = await readLiveSeat(admin, managerId as string, placeId);
   if (row.error) return failWithRequestId("business-member-remove", "Couldn't remove the member. Try again.", row.error, { step: "member_read" });
   if (!row.data) return json({ ok: false, code: "not_found", error: "Member not found" }, 404);
   if ((row.data as { role: string }).role === "owner") {
