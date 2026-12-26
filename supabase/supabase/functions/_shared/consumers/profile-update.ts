@@ -17,7 +17,7 @@ import { claimInstagramPhotoAsk, readAvatarKey, releaseInstagramPhotoAsk, writeC
 import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { runInBackground } from "../core/background.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
-import { AVATAR_BUCKET } from "../social/instagram-photo.ts";
+import { AVATAR_BUCKET, avatarObjectPath } from "../social/instagram-photo.ts";
 import { instagramPictureUrl, storeInstagramPhoto } from "../social/instagram-photo-store.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { type CheckDeps, checkPhoto, checkText, type CheckVerdict, refusalResponse } from "../edition/check.ts";
@@ -183,7 +183,7 @@ export async function updateProfile(
   // MESITA-6908: the typed name, then the new photo, before any write. The
   // settings are read once for both.
   const newAvatarPath = typeof avatarUrl === "string" && avatarUrl !== existing.data?.avatar_url
-    ? avatarUrl.slice(`${env.url.replace(/\/+$/, "")}/storage/v1/object/public/${AVATAR_BUCKET}/`.length)
+    ? avatarObjectPath(avatarUrl, env.url)
     : null;
   const typedName = [body.first_name !== undefined ? firstName : null, body.last_name !== undefined ? lastName : null];
   if (newAvatarPath || typedName.some(Boolean)) {
@@ -300,11 +300,7 @@ export async function updateProfile(
   }
 
   // A new upload gets the three sizes screens load (MESITA-2966).
-  if (typeof avatarUrl === "string" && avatarUrl !== existing.data?.avatar_url) {
-    const base = env.url.replace(/\/+$/, "");
-    const path = avatarUrl.slice(`${base}/storage/v1/object/public/${AVATAR_BUCKET}/`.length);
-    runInBackground(savePhotoSizes(admin, env.url, AVATAR_BUCKET, path));
-  }
+  if (newAvatarPath) runInBackground(savePhotoSizes(admin, env.url, AVATAR_BUCKET, newAvatarPath));
 
   // MESITA-6074: a replaced or cleared avatar is deleted from the public
   // bucket (with its three sizes), so the old URL stops downloading. Only an
