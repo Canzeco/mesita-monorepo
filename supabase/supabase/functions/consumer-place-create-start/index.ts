@@ -1,8 +1,9 @@
 // Supabase Edge Function — consumer-place-create-start
 //
 // MESITA-5180: a signed-in guest pays to add a NEW place to Mesita (US$20 by
-// default, Settings › Places › Creation). Checks in order: signed in (no
-// anonymous guest), the input, "guests may add places" (create_on_open), a
+// default, Settings › Places › Creation). Checks in order: signed in (the
+// consumer door, requireConsumerRequest, refuses an anonymous session 401
+// `sign_in`), the input, "guests may add places" (create_on_open), a
 // place Mesita already holds (opens it free, no row), charging on (else
 // `free_mode`: the free create still serves), ten starts per hour per address
 // across accounts, then the ledger row (≤ 3 open per guest, one per place)
@@ -47,17 +48,13 @@
 //     the stored Product, or an inline one) and logs catalog_price_missing.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { parsePlaceCreateStart, startPlaceCreateCheckout } from "../_shared/places/place-create-checkout.ts";
 
 serveJson("consumer-place-create-start", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { user } = ctx;
-  if (user.raw?.is_anonymous === true) {
-    return json({ ok: false, code: "sign_in", error: "Sign in to add places to Mesita." }, 401);
-  }
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
