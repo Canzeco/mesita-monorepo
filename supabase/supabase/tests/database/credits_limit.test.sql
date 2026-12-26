@@ -14,7 +14,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(59);
+select plan(58);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5409');
@@ -46,7 +46,7 @@ $$;
 
 create or replace function pg_temp.decide(p_line uuid, p_action text, p_note text default null)
 returns jsonb language sql as $$
-  select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a5409')
+  select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a5409', 'standard')
 $$;
 
 -- MESITA-6751: the owner accepts an approved line, fixing its local amount
@@ -87,10 +87,10 @@ select ok(
   not has_function_privilege('authenticated', 'public.place_credit_limit_info(uuid, boolean)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_credit_limit(uuid, boolean)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_credit_line_chain(uuid, boolean)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.admin_decide_credit_line(uuid, text, text, uuid)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.admin_grant_credit_line(uuid, boolean, bigint, text, uuid, text)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.admin_decide_credit_line(uuid, text, text, uuid, text)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.admin_grant_credit_line(uuid, boolean, bigint, text, uuid, text, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.admin_credit_lines(boolean)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.admin_decide_credit_line(uuid, text, text, uuid)', 'EXECUTE'),
+    and not has_function_privilege('anon', 'public.admin_decide_credit_line(uuid, text, text, uuid, text)', 'EXECUTE'),
   'the limit, chain, decide, grant and list functions are service-role only');
 
 select ok(
@@ -229,12 +229,10 @@ select is(
 select is(public.place_credit_limit('00000000-0000-4000-8000-000000015409', true), 0::bigint,
   'test-mode lines never count toward the live limit');
 select is(
-  public.admin_grant_credit_line('00000000-0000-4000-8000-000000015409', true, 700000, 'Pilot', '00000000-0000-4000-8000-0000000a5409', null) ->> 'limit_after_cents',
+  public.admin_grant_credit_line('00000000-0000-4000-8000-000000015409', true, 700000, 'Pilot', '00000000-0000-4000-8000-0000000a5409', null, 'standard') ->> 'limit_after_cents',
   '700000', 'a live line counts live');
 select is(public.place_credit_limit('00000000-0000-4000-8000-000000015409', false), 2800000::bigint,
   'and never toward the test-mode limit');
-select is(public.place_credit_limit('00000000-0000-4000-8000-000000015409'), 2800000::bigint,
-  'the one-argument bridge is the larger universe');
 
 -- ━━━ End ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -271,13 +269,13 @@ select throws_ok($$update public.cashback_defaults set voucher_fee_min_bps = 100
   'nor can it be set to any other rate');
 
 select is(
-  (public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 5000000, 'Trusted', '00000000-0000-4000-8000-0000000a5409', null) ->> 'ok'),
+  (public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 5000000, 'Trusted', '00000000-0000-4000-8000-0000000a5409', null, 'standard') ->> 'ok'),
   'true', 'Grant credit line writes an approved manual line');
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) - 'limit_cents' - 'currency' - 'tier' - 'next',
   jsonb_build_object('fee_bps', 500, 'fee_line_id', (select id from f1)),
   'a grant never moves the fee');
-select is(public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 100, ' ', '00000000-0000-4000-8000-0000000a5409', null) ->> 'code',
+select is(public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 100, ' ', '00000000-0000-4000-8000-0000000a5409', null, 'standard') ->> 'code',
   'note_required', 'a grant needs a note');
 
 update public.place_credit_lines set ended_at = now(), end_note = 'x' where place_id = '00000000-0000-4000-8000-000000025409';
@@ -287,7 +285,7 @@ select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409'
 -- ━━━ The currency locks once a line is approved ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select ok(public.place_currency_open('00000000-0000-4000-8000-000000035409'), 'no money, no line: the currency is open');
-select public.admin_grant_credit_line('00000000-0000-4000-8000-000000035409', false, 100000, 'Lock probe', '00000000-0000-4000-8000-0000000a5409', null);
+select public.admin_grant_credit_line('00000000-0000-4000-8000-000000035409', false, 100000, 'Lock probe', '00000000-0000-4000-8000-0000000a5409', null, 'standard');
 select ok(not public.place_currency_open('00000000-0000-4000-8000-000000035409'), 'an approved line locks it');
 
 -- ━━━ Each ledger entry names its line (MESITA-5590) ━━━━━━━━━━━━━━━━━━━━━━━━

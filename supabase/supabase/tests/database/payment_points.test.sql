@@ -174,7 +174,7 @@ begin
           'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
           'pending', now() - interval '1 day')
   returning id into v_line;
-  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000f6911');
+  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000f6911', 'standard');
   return public.place_credit_line_accept(v_line, p_place, true, 18, current_date, 'ecb', 1000000,
                                          'credit-2026-12-2', '00000000-0000-4000-8000-0000000f6911', null, null, null);
 end
