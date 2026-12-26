@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(5);
+select plan(6);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000691201', 'mesita-6911-s1', 'active', 'ready', 'MXN', 'Stars 1'),
@@ -60,6 +60,13 @@ select ok(
        'public.map_rank_lanes(double precision,double precision,double precision,double precision,double precision,double precision,double precision,text[],text[],boolean,jsonb,integer)'::regprocedure
      ]) as f),
   'catalog_rank_lanes and map_rank_lanes: stars only inside Google, no outer Stars factor');
+
+select ok(
+  (select bool_and((c.discovery_config #> array['params', 'recipes', k, 'starsExp']) = '2'::jsonb)
+     from public.app_config c,
+          jsonb_object_keys(c.discovery_config #> '{params,recipes}') as k
+    where c.id = 1 and k not in ('pay', 'credits')),
+  'every Home and Map lane stores Google Stars exponent 2');
 
 select * from finish();
 rollback;

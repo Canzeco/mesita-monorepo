@@ -1,4 +1,4 @@
--- MESITA-7912 (with MESITA-7926, MESITA-7939, MESITA-7917): four small config
+-- MESITA-7912 (with MESITA-7926, MESITA-7939): three small config
 -- and grant fixes. Each block stands alone and runs again safely.
 --
 -- Production, read-only, 2026-12-26:
@@ -27,12 +27,6 @@
 --    voucher_fee_bps alone, so the fee is 500 at every instant. The one row
 --    (500 and 500) is copied first.
 --
--- 4. MESITA-7917. app_config.discovery_config.params.recipes and params.mix
---    were replaced by params.feeds (MESITA-7432). The one path SQL reads under
---    them is params.mix.growthWeightCap (catalog_rank_lanes, map_rank_lanes):
---    it is not set, and both fall back to 0.5 when it is absent, so the ranks
---    do not change. Both values are copied first.
---
 -- Rollback: a follow-up migration runs the part it needs.
 --   1. select cron.alter_job(job_id := j.jobid, command := replace(j.command,
 --        '(select decrypted_secret from vault.decrypted_secrets where name = ''project_url'') || ''/functions/v1/',
@@ -51,14 +45,6 @@
 --        add constraint cashback_defaults_voucher_fee_chk check
 --          (0 <= voucher_fee_min_bps and voucher_fee_min_bps <= voucher_fee_bps
 --           and voucher_fee_bps <= voucher_fee_max_bps and voucher_fee_max_bps <= 2000);
---   4. update public.app_config c
---         set discovery_config = jsonb_set(jsonb_set(c.discovery_config,
---               '{params,recipes}', b.recipes), '{params,mix}', b.mix)
---        from internal.discovery_params_7917_backup b
---       where c.id = 1 and b.id = c.id;
---      The live values, should the backup be gone:
---        mix = {"adEvery":1,"premierMultiplier":3,"temperature":{"nearby":0.5,"popular":0.5}}
---        recipes = {"credits":{"batch":20,"distanceExp":5,"foursquareExponent":20,"googleExp":0.33,"halfKm":0.5,"offersExp":5,"premierExp":0,"starsExp":2,"timingExp":0},"map":{"batch":50,"distanceExp":2,"foursquareExponent":20,"googleExp":0.33,"halfKm":5,"offersExp":0,"premierExp":0,"starsExp":2,"timingExp":0.5},"mapPremier":{"batch":50,"distanceExp":2,"foursquareExponent":10,"googleExp":0.2,"halfKm":5,"offersExp":0,"premierExp":2,"starsExp":2,"timingExp":0.5},"nearby":{"batch":5,"distanceExp":5,"foursquareExponent":20,"googleExp":0.33,"halfKm":0.5,"offersExp":0,"premierExp":0,"starsExp":2,"timingExp":4},"nearbyPremier":{"batch":5,"distanceExp":5,"foursquareExponent":10,"googleExp":0.2,"halfKm":0.5,"offersExp":0,"premierExp":2,"starsExp":2,"timingExp":4},"pay":{"batch":20,"distanceExp":5,"foursquareExponent":20,"googleExp":0.33,"halfKm":0.5,"offersExp":10,"premierExp":0,"starsExp":2,"timingExp":0},"places":{"batch":10,"distanceExp":2,"foursquareExponent":20,"googleExp":0.33,"halfKm":3,"offersExp":0,"premierExp":0,"starsExp":2,"timingExp":2},"placesPremier":{"batch":10,"distanceExp":2,"foursquareExponent":10,"googleExp":0.2,"halfKm":3,"offersExp":0,"premierExp":2,"starsExp":2,"timingExp":2},"popular":{"batch":10,"distanceExp":3,"foursquareExponent":20,"googleExp":0.33,"halfKm":10,"offersExp":0,"premierExp":0,"starsExp":2,"timingExp":0.5},"popularPremier":{"batch":10,"distanceExp":3,"foursquareExponent":10,"googleExp":0.2,"halfKm":10,"offersExp":0,"premierExp":2,"starsExp":2,"timingExp":0.5}}
 
 do $lock$ begin
   perform set_config('lock_timeout', '3s', true);
@@ -132,26 +118,3 @@ alter table public.cashback_defaults
   drop column if exists voucher_fee_min_bps,
   drop column if exists voucher_fee_max_bps,
   add constraint cashback_defaults_fee_locked_check check (voucher_fee_bps = 500);
-
--- ━━━ 4. MESITA-7917: params.recipes and params.mix leave the stored config ━━
-
-create table if not exists internal.discovery_params_7917_backup (
-  id           integer primary key,
-  recipes      jsonb,
-  mix          jsonb,
-  backed_up_at timestamptz not null default now()
-);
-alter table internal.discovery_params_7917_backup enable row level security;
-revoke all on table internal.discovery_params_7917_backup from public, anon, authenticated;
-comment on table internal.discovery_params_7917_backup is
-  'MESITA-7917: app_config.discovery_config params.recipes and params.mix, copied before they were removed. Kept for a rollback; nothing reads it.';
-
-insert into internal.discovery_params_7917_backup (id, recipes, mix)
-select id, discovery_config #> '{params,recipes}', discovery_config #> '{params,mix}'
-  from public.app_config
- where id = 1 and (discovery_config -> 'params') ?| array['recipes', 'mix']
-on conflict (id) do nothing;
-
-update public.app_config
-   set discovery_config = discovery_config #- '{params,recipes}' #- '{params,mix}'
- where id = 1 and (discovery_config -> 'params') ?| array['recipes', 'mix'];
