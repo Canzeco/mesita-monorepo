@@ -33,6 +33,16 @@ Whether Mesita may say this to guests, and in which words, is question 35 of [Fo
 
 **A partial recovery is open.** If an agency recovers only part of the debt, nothing records it today. A transfer must be the whole debt. What to do with a part, and how guests share it, is for Pato and the lawyer (question 27 of [For the lawyer: termination](../credits/for-the-lawyer-termination.md)).
 
+## Planned: 30 days, then Debitura
+
+Said by Pato on 2026-12-26, by voice (MESITA-8052). Not built, and it waits on the lawyer.
+
+- **30 days to pay.** A restaurant whose account ended has 30 days to pay Mesita what its guests hold.
+- **Then the claim goes to Debitura,** a collection firm. Debitura collects, pays Mesita, and Mesita pays the guests. Pato calls it selling the claim; whether it is a sale or a collection on commission is a question for the lawyer.
+- **The amount goes up** when it goes to Debitura, to cover Debitura's fee and the legal cost. No number is set.
+- **The word is compensation,** never debt or loan, in what a restaurant reads: Mesita is not a financial entity. These Docs and the tables still say debt.
+- **The place and its Profile stay.** Ending the account stops credits and pays guests back, and removes nothing else.
+
 ## Notices
 
 `commerce_account_notices` says who was told about the debt, when and how. It is append-only.

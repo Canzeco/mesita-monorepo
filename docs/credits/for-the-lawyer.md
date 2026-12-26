@@ -67,7 +67,7 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 ## What we need back
 
-- A written answer under each number, 1 to 18 (19 to 42 in the second text): yes or no first, then what to change.
+- A written answer under each number, 1 to 18 (19 to 46 in the second text): yes or no first, then what to change.
 - The exact wording to use where a text is wrong: the checkout lines (10), the guest terms (4, 5, 6), the privacy notice (12), the Commerce account (13, 14, 15).
 - Every registration, license or tax step Canzeco or a place must take (1, 9, 16, 17), with a deadline and whether it blocks selling now.
 - Which answers block what already runs: those come first.

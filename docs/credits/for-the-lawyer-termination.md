@@ -1,6 +1,6 @@
 # For the lawyer: termination
 
-The second part of [For the lawyer](for-the-lawyer.md) (MESITA-3274), sent with it. It asks about a change that is planned and not live today. Today Mesita refunds nobody and collects nothing when a place closes; the first part says so. The answers go here under numbers 19 to 42, and the first part keeps 1 to 18. Nothing here is legal advice.
+The second part of [For the lawyer](for-the-lawyer.md) (MESITA-3274), sent with it. It asks about a change that is planned and not live today. Today Mesita refunds nobody and collects nothing when a place closes; the first part says so. The answers go here under numbers 19 to 46, and the first part keeps 1 to 18. Nothing here is legal advice.
 
 ## The contract
 
@@ -61,9 +61,16 @@ What it does, and how it differs from what is built today:
 41. Clause 16.2 caps what Mesita owes the person. How many months of fees is reasonable, and what can it not limit?
 42. In each country, does the law require unspent credit, or money a guest never claims, to be reported or handed over? When, to whom, and is that the restaurant's duty or Mesita's (clause 16.3)? Question 26 asks how long.
 
+**I. Asked on 2026-12-26 (MESITA-8052, MESITA-8057)**
+
+43. After 30 days unpaid, Mesita hands the claim to a collection firm, Debitura. May Mesita sell the claim, or only hire the firm to collect it? What must the contract say for either?
+44. The amount owed goes up when it goes to collection, to cover the firm's fee and the legal cost. By how much may it, in each country? Question 22 asks the same for late payment.
+45. We want to call what the restaurant owes a compensation, not a debt or a loan. Does the word change anything, and is it safe?
+46. Three agreements instead of one: a base **Merchant agreement** for a restaurant that only sells its own credit, with no personal guarantee, and one each for Advance and Growth, where Mesita pays the restaurant ahead and the owner gives a personal guarantee. Does a personal guarantee make an advance purchase read as a loan? Can the base agreement drop the person who owes the debt (clause 3)?
+
 ## What we need back
 
-- A written answer under each number, 19 to 42: yes or no first, then what to change.
+- A written answer under each number, 19 to 46: yes or no first, then what to change.
 - Every `[____]` in the three draft contracts filled in, any clause corrected, and the guest terms.
 - Every registration or license this needs (20), with a deadline.
 - Which answers block the plan, so those come first.
