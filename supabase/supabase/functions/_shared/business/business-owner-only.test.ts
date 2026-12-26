@@ -3,7 +3,7 @@
 // role test right after the access read, before it does any work.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { canEdit, canManage, ownerOnly, seatRole, viewerRefused } from "./place-access.ts";
-import { OWNER_ONLY_LINE } from "../wallet/bid-accept.ts";
+import { VIEWER_REFUSED_LINE } from "../wallet/bid-accept.ts";
 
 const OWNER_DOORS = [
   "business-editor-invite",
@@ -59,8 +59,8 @@ Deno.test("the roles: owner manages, editor edits, viewer only sees", () => {
 
 Deno.test("a viewer's Accept is 403 viewer_only, in the words the apps show", async () => {
   const src = await Deno.readTextFile(new URL("../../business-bid-accept/index.ts", import.meta.url));
-  assert(src.includes("if (!canEdit(access.role)) return viewerRefused(OWNER_ONLY_LINE);"));
-  const res = viewerRefused(OWNER_ONLY_LINE);
+  assert(src.includes("if (!canEdit(access.role)) return viewerRefused(VIEWER_REFUSED_LINE);"));
+  const res = viewerRefused(VIEWER_REFUSED_LINE);
   assertEquals(res.status, 403);
   assertEquals(await res.json(), { ok: false, code: "viewer_only", error: "Viewers can't accept a bid." });
 });
