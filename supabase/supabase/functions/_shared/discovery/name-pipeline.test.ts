@@ -352,34 +352,6 @@ Deno.test("Locations dedupe on g:<placeId> like any Google row", () => {
   );
 });
 
-// MESITA-1874. Pato, on the Add place bar returning ONE result — a bar in
-// Toledo, Ohio — for the query `strana`: "use autocomplete and text search
-// from google … basically the word search mode but without showing the
-// locations results." That bar was the business console's; it went with the
-// console (MESITA-2090), and admin's Create Single Place picker is the place
-// picker that keeps the rule.
-//
-// The facade is one call, so what is worth pinning is the three things that
-// call could get wrong and still compile: the wrong ENGINE (`suggestPlaces`,
-// Autocomplete alone), the wrong MODE (the lane's default is `fast`, which is
-// Autocomplete alone again, so leaving the deep default out would silently
-// undo this), and LOCATIONS turned on (a place picker must never offer a city).
-Deno.test("admin's place picker runs the deep lane, places only", async () => {
-  const src = await Deno.readTextFile(
-    new URL("../../admin-places-suggest/index.ts", import.meta.url),
-  );
-  const code = src.split("\n").filter((l) => !l.trimStart().startsWith("//"))
-    .join("\n");
-  assertEquals(code.includes("runAdminNamePipeline("), true);
-  assertEquals(code.includes('"deep"'), true);
-  // The engine it left. A comment may name it; the code may not call it.
-  assertEquals(code.includes("suggestPlaces"), false);
-  // Locations ride the consumer searchbar alone. Absent means false, and the
-  // absence IS the assertion — an explicit `true` here would put cities in a
-  // list whose every row offers Create.
-  assertEquals(code.includes("locations"), false);
-});
-
 Deno.test("toWire: Premier's tier rides every row as boost_tier, 0 when absent; no Selected (MESITA-2925)", () => {
   const paid = toWire(item({ placeId: "m", mainText: "Paid", mesitaId: "m1", premierTier: 2 }));
   assertEquals(paid.boost_tier, 2);

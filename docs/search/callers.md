@@ -6,7 +6,6 @@ Four kinds of caller run the Name pipeline, each through its own Edge Function w
 |---|---|---|---|---|---|
 | Guest Search bar (phone) | `consumer-places-suggest` | deep | `name.deep` (Autocomplete rows, Text Search rows) | yes | Google's |
 | Add a place pickers (phone, mesita.ai) | `consumer-places-suggest` | fast | `name.fast` | dropped by the client | Google's |
-| none since MESITA-7416 | `admin-places-suggest` | fast | `name.admin` Autocomplete rows | no | Google's |
 | Business › Places, Claim your place | `business-place-find` | deep | `name.admin` (Autocomplete rows, Text Search rows) | no | Google's |
 | Chat Agent | in `consumer-memo-ask` | one Text Search | Chat's place limit | no | Google's |
 
@@ -23,7 +22,7 @@ The phone's and mesita.ai's Add a place flows search Google in fast mode (Autoco
 
 ## Admin › Places and Multiple Places
 
-Places (`/manage-single`) filters Mesita's own list in the browser and asks Google nothing. Multiple Places' Google Search is `/api/bulk-search` → `admin-places-discover` (super-admins only) → `internal-places-discover`: Text Search with Mesita's place types. No console page calls `admin-places-suggest` since MESITA-7416; it still answers.
+Places (`/manage-single`) filters Mesita's own list in the browser and asks Google nothing. Multiple Places' Google Search is `/api/bulk-search` → `admin-places-discover` (super-admins only) → `internal-places-discover`: Text Search with Mesita's place types. No console page asks Google for a place by name.
 
 ## Business › Places
 

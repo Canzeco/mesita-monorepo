@@ -731,10 +731,6 @@ verify_jwt = true
 [functions.admin-places-discover]
 verify_jwt = true
 
-# Google Places autocomplete for Create Single Place (admin console).
-[functions.admin-places-suggest]
-verify_jwt = true
-
 # Super-admin place lookup by Google Place IDs, or the whole catalog
 # (`all`), for the admin console's Mesita Search, Write box and Manage
 # Single Place.

@@ -1,6 +1,6 @@
 # Errors and limits
 
-A Google failure is never shown as "nothing found": every search function answers a readable code, and every paid Google call is rate-limited per caller. This page lists what `consumer-places-suggest`, `admin-places-suggest` and the functions around them refuse, and how the apps show it.
+A Google failure is never shown as "nothing found": every search function answers a readable code, and every paid Google call is rate-limited per caller. This page lists what `consumer-places-suggest` and the functions around them refuse, and how the apps show it.
 
 ## Refusals before Google
 
