@@ -24,8 +24,7 @@
 //                        customer, person: { name, avatarUrl, handle, followers, instagram } }],
 //             next: opaque page cursor | null }
 
-import { isMonitorPeriod, periodSince } from "../_shared/business/monitor-period.ts";
-import { readBoostPlace } from "../_shared/premier/boost.ts";
+import { isMonitorPeriod, placePeriodSince } from "../_shared/business/monitor-period.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
@@ -53,11 +52,7 @@ serveJson("business-place-views-log-list", async (req) => {
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
 
-  let since: Date | null = null;
-  if (isMonitorPeriod(period) && period !== "all") {
-    const place = await readBoostPlace(admin, placeId);
-    if (!place.ok) return json({ ok: false, error: place.error }, 500);
-    since = periodSince(period, place.place?.timezone, new Date());
-  }
+  const since = await placePeriodSince(admin, placeId, isMonitorPeriod(period) ? period : null);
+  if (since instanceof Response) return since;
   return await listPlaceViewsLog(admin, user.id, { placeId, before, customer, since, list: isViewsList(list) ? list : null });
 });

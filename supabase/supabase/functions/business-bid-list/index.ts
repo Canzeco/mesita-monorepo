@@ -49,8 +49,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canEdit, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { listPlaceBids, parseBidListBody } from "../_shared/wallet/bids.ts";
-import { readBoostPlace } from "../_shared/premier/boost.ts";
-import { periodSince } from "../_shared/business/monitor-period.ts";
+import { placePeriodSince } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-bid-list", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -69,11 +68,7 @@ serveJson("business-bid-list", async (req) => {
   if (!opts.ok) return json({ ok: false, code: "invalid", field: opts.field, error: opts.error }, 400);
 
   // MESITA-6754: the period starts on the place's own calendar.
-  let since: Date | null = null;
-  if (opts.period !== "all") {
-    const place = await readBoostPlace(admin, placeId);
-    if (!place.ok) return json({ ok: false, error: place.error }, 500);
-    since = periodSince(opts.period, place.place?.timezone, new Date());
-  }
+  const since = await placePeriodSince(admin, placeId, opts.period);
+  if (since instanceof Response) return since;
   return await listPlaceBids(admin, placeId, { scope: opts.scope, before: opts.before, since, canAccept: canEdit(access.role) });
 });
