@@ -88,16 +88,13 @@ export async function transferPlace(
   const ended = Array.isArray(done.ended) ? done.ended.filter((x): x is string => typeof x === "string") : [];
   let emailSent: boolean | null = null;
   if (!done.already) {
-    try {
-      await recordTeamChange(admin, {
-        source: FN, action: `place_transfer_${action}`, placeId, actorId: user.id, actorRole: offers || action === "cancel" ? "owner" : "recipient",
-        target: { to: email ?? done.to ?? null, from: done.from ?? (answers ? null : user.id),
-          ...(action === "accept" ? { owed_cents: done.owed_cents ?? null, currency: done.currency ?? null, seats_ended: ended.length } : {}),
-        },
-      });
-    } catch (err) {
-      console.error(`[${FN}]`, JSON.stringify({ request_id: requestId, step: "audit", place_id: placeId, action, error: err instanceof Error ? err.message : String(err) }));
-    }
+    // The ledger row: recordTeamChange logs a miss and never rejects.
+    await recordTeamChange(admin, {
+      source: FN, action: `place_transfer_${action}`, placeId, actorId: user.id, actorRole: offers || action === "cancel" ? "owner" : "recipient",
+      target: { to: email ?? done.to ?? null, from: done.from ?? (answers ? null : user.id),
+        ...(action === "accept" ? { owed_cents: done.owed_cents ?? null, currency: done.currency ?? null, seats_ended: ended.length } : {}),
+      },
+    });
     try {
       if (offers) {
         emailSent = await sendMoveOfferEmails(admin, { placeId, ownerId: user.id, ownerEmail: user.emailLower, to: email as string, requestId }, deps);

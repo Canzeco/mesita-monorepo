@@ -45,10 +45,11 @@ export async function removePlace(
   } catch (err) {
     return failWithRequestId(FN, wrote ? UNSURE : FAILED, err, { step: wrote ? "close" : "read" });
   }
-  // Written: answers ok whatever happens to the ledger row (best effort).
+  // Written: answers ok whatever happens to the ledger row (recordTeamChange
+  // logs a miss and never rejects).
   await recordTeamChange(admin, {
     source: FN, action: action === "close" ? "place_close" : "place_close_cancel", placeId, actorId: user.id, actorRole: role,
     target: { outcome: d.code, owed_cents: d.owed_cents ?? 0, commerce: d.commerce ?? null },
-  }).catch((err) => console.error(`[${FN}] audit: ${err instanceof Error ? err.message : String(err)}`));
+  });
   return json({ ok: true, outcome: d.code, owed_cents: d.owed_cents ?? 0, currency: d.currency ?? null, commerce: d.commerce ?? null });
 }
