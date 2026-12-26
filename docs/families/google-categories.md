@@ -14,7 +14,7 @@ No Google category name wears an emoji: Admin's chips, the Categories table and 
 
 ## The allow-list
 
-`public.catalog_membership` holds one row per Google category allowed on Mesita. A CHECK refuses a switched-off row, so the table is exactly the allowed set and no place can store a type outside it. The table survives an admin database reset through its `admin_reset_preserve` row.
+`public.catalog_membership` holds one row per Google category allowed on Mesita. There is no on/off column: a row is the permission, so the table is exactly the allowed set and no place can store a type outside it. The table survives an admin database reset through its `admin_reset_preserve` row.
 
 Google's full Table A list lives only in code (`GOOGLE_TYPE_SUPER` in `_shared/integrations/google/google-type-super.ts`). Settings › Places › Categories shows two columns under one search: **Allowed on Mesita**, from the table, and **Not allowed**, which `admin-families-get` computes from the code list (`notAllowedCategories`) and never stores.
 
