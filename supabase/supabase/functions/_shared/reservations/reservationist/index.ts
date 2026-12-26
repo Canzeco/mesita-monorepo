@@ -16,6 +16,7 @@
 // stores each agent's hash; "knowledge" pushes knowledgeFor(agent) as the
 // agent's one doc; "workflows" pushes each graph.
 
+import { sha256Hex } from "../../core/hash.ts";
 import { A1 } from "./a1.ts";
 import { A3 } from "./a3.ts";
 import { FACTS } from "./facts.ts";
@@ -130,9 +131,7 @@ export function allowsCallLength(platformSettings: unknown): boolean {
  * from the live agent, so a console edit shows up as drift.
  */
 export async function agentHash(prompt: string, firstMessage: string): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify({ prompt, firstMessage }));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return await sha256Hex(JSON.stringify({ prompt, firstMessage }));
 }
 
 /**
@@ -163,7 +162,5 @@ export async function specHash(): Promise<string> {
     // waits for the sync function of the same merge, not only for the door.
     postCallDoor: POST_CALL_DOOR_VERSION,
   };
-  const bytes = new TextEncoder().encode(JSON.stringify(spec));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return await sha256Hex(JSON.stringify(spec));
 }

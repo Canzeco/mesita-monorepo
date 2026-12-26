@@ -22,6 +22,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import { runInBackground } from "../core/background.ts";
+import { sha256Hex } from "../core/hash.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
 import type { CardLayout } from "./card-picture.ts";
 
@@ -47,8 +48,7 @@ export function brandPicturePath(a: Pick<CardPictureAsk, "layout" | "filled" | "
 /** The object's name in the bucket. */
 export async function cardPicturePath(a: CardPictureAsk): Promise<string> {
   if (!a.photo_url) return brandPicturePath(a);
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(a.photo_url));
-  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const hex = await sha256Hex(a.photo_url);
   return `${a.place_id}/${hex.slice(0, 12)}-${RENDERER}/${stateName(a)}`;
 }
 
