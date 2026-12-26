@@ -5,9 +5,8 @@
 //   Score = Proximity × Timing × Google × Foursquare × Commerce
 //   A Premier slot picks by Score × Premier.
 //
-// It replaced `params.recipes` (ten lane rows) and `params.mix`, which stay in
-// the stored config, unread, until a migration deletes them. The score is
-// pipeline-signals-score.ts; the order (slots, pages, shuffle) is
+// It replaced `params.recipes` and `params.mix`, which nothing here reads. The
+// score is pipeline-signals-score.ts; the order (slots, pages, shuffle) is
 // feed-order.ts.
 
 import { asRecord } from "../core/config-coerce.ts";
