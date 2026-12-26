@@ -7,6 +7,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
 import { flagOn } from "../core/flags.ts";
+import { sha256Hex } from "../core/hash.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { reservationFromNumber } from "../integrations/elevenlabs/elevenlabs.ts";
 
@@ -37,11 +38,9 @@ export function newCode(): string {
 /** SHA-256 hex of the code, bound to its place and guest. A test code hashes
  *  under its own prefix, so the same six digits stored as a test code never
  *  match a live check (MESITA-5688). */
-export async function hashCode(placeId: string, consumerId: string, code: string, kind: CodeKind = "live"): Promise<string> {
+export function hashCode(placeId: string, consumerId: string, code: string, kind: CodeKind = "live"): Promise<string> {
   const prefix = kind === "test" ? "test:" : "";
-  const bytes = new TextEncoder().encode(`${prefix}${placeId}:${consumerId}:${code}`);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(`${prefix}${placeId}:${consumerId}:${code}`);
 }
 
 /** Whether the typed code is the stored one. A code a call said always

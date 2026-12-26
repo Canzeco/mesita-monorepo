@@ -7,6 +7,7 @@
 // `state`, no other tab vocabulary.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { sha256Hex } from "../core/hash.ts";
 import { mintProofToken, tabUrl } from "./proof.ts";
 import type { BillRow, BillState, BillTicket } from "./pay-bill.ts";
 import { paidWith } from "../wallet/paid-card.ts";
@@ -21,11 +22,6 @@ export function refuse(status: number, code: string, error: string, detail?: Rec
 
 export const mintTabToken = mintProofToken;
 export { tabUrl };
-
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export function hashTabToken(token: string): Promise<string> {
   return sha256Hex(`tab-token:${token}`);

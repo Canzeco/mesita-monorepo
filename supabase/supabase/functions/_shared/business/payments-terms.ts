@@ -2,6 +2,7 @@
 // place's live signature (MESITA-3589, MESITA-5709). Split from payments.ts (MESITA-7042).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { sha256Hex } from "../core/hash.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
 /** The place's credits agreement (MESITA-3589), "the Commerce account".
@@ -119,10 +120,7 @@ export const LOYALTY_CARDS_SIGNED_TEXTS: Readonly<Record<string, { version: stri
   },
 };
 
-export async function sha256Hex(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
+export { sha256Hex };
 /** The current Commerce account terms (MESITA-5709): the newest stored
  *  version. `sha256` is the stored one, which the table checks against
  *  `text`. */
