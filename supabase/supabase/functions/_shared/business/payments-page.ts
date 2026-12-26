@@ -69,7 +69,7 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
     // MESITA-6645: the voucher fee is fee.ts's placeFeeBps (5% for every
     // place, MESITA-6725), never the rate a signed line recorded; null only
     // when the read had no fee at all.
-    fee_bps: row.fee_bps === null || row.fee_bps === undefined ? null : placeFeeBps(row.fee_bps),
+    fee_bps: row.fee_bps === null || row.fee_bps === undefined ? null : placeFeeBps(),
     fee_line_id: typeof row.fee_line_id === "string" ? row.fee_line_id : null,
   };
 }
@@ -368,7 +368,7 @@ export async function readPaymentsPage(
   // Connect accounts are created with controllerFees(false) (payments-connect.ts),
   // payer "account": the place pays Stripe's card fee, which this split does
   // not show; the page's words say it (offers.explain*).
-  const fee_bps = limitRes.error || !limitRes.data ? null : placeFeeBps((limitRes.data as { fee_bps?: unknown }).fee_bps);
+  const fee_bps = limitRes.error || !limitRes.data ? null : placeFeeBps();
   const catalog = voucherSplits(lines, fee_bps);
   // Never null here: the two reads these derive from answered above.
   const charging = onboarding.stripe_ready === true;
