@@ -1,12 +1,13 @@
-// Shared implementation for the eleven-a1 and eleven-a3 caller families —
-// the TWO Reservationist agents' mid-call server tools (plain webhook tools on
-// the ElevenLabs agents; MCP deliberately unused). One agent = one caller
-// prefix (Outbound to Guest, a2, was removed in MESITA-7294):
+// Shared implementation for the agent-* functions — the TWO Reservationist
+// agents' mid-call server tools (plain webhook tools on the ElevenLabs
+// agents; MCP deliberately unused). Each agent (fleet keys a1 and a3) has its
+// own function prefixes (Outbound to Guest, a2, was removed in MESITA-7294):
 //
-//   eleven-a1-*  c2b outbound — the Booker calls the place for the guest
-//   eleven-a3-*  inbound     — a place calls Mesita's one number from its
-//                saved phone; any other number is served nothing. The a4_*
-//                tool names are a3's, kept as they are.
+//   agent-booker-*  a1, c2b outbound — the Booker calls the place for the
+//                   guest
+//   agent-caller-*  a3, inbound      — a place calls Mesita's one number from
+//   agent-place-*   its saved phone; any other number is served nothing. The
+//                   a4_* tool names are a3's, kept as they are.
 //
 // Endpoints stay THIN — one capability per EF, auth + data shaping here.
 // Auth (two locks): gateway verify_jwt

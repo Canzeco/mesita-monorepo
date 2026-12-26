@@ -550,15 +550,16 @@ verify_jwt = false
 
 # MESITA-3305 (W2b): Stripe's Connect webhook. verify_jwt = false: Stripe
 # holds no Supabase JWT; the signature on the raw body with
-# STRIPE_CONNECT_WEBHOOK_SECRET is the gate (503 not_configured until Pato
-# sets it). The `stripe` actor of Rules §2.
+# STRIPE_CONNECT_WEBHOOK_SECRET is the gate (503 not_configured only while
+# it is unset; the cron stays as the net). The `stripe` actor of Rules §2.
 [functions.webhook-stripe-event]
 verify_jwt = false
 
 # MESITA-5672: Stripe's webhook for Mesita's own account (paid place adds
 # and Upgrade packs). verify_jwt = false: Stripe holds no Supabase JWT; the
 # signature on the raw body with STRIPE_PLATFORM_WEBHOOK_SECRET is the gate
-# (503 not_configured until Pato sets it, MESITA-5691).
+# (503 not_configured only while it is unset, MESITA-5691; the crons stay as
+# the net).
 [functions.webhook-stripe-platform-event]
 verify_jwt = false
 
@@ -619,8 +620,10 @@ verify_jwt = true
 [functions.cron-place-creates-sync]
 verify_jwt = true
 
-# MESITA-5768: partner commissions, every 5 minutes (missed commissions
-# recorded, pending transfers retried, refunded ones voided).
+# MESITA-5768: partner commissions, every 5 minutes (a commission that can
+# still change is read again from its purchase and from Stripe, one whose
+# purchase is void is taken back, a missed one is recorded). It sends no
+# money: staff do, from Admin.
 # Kill switch: select cron.unschedule('sync-partner-transfers');
 [functions.cron-partner-transfers-sync]
 verify_jwt = true
@@ -974,7 +977,8 @@ verify_jwt = true
 # MESITA-3618: how a reservation call ends. ElevenLabs' post-call webhook
 # (post_call_transcription + call_initiation_failure). verify_jwt = false:
 # ElevenLabs holds no Supabase JWT; its HMAC (ElevenLabs-Signature over the
-# raw body, ELEVENLABS_WEBHOOK_SECRET) is the gate, 503 until Pato sets it.
+# raw body, ELEVENLABS_WEBHOOK_SECRET) is the gate, 503 only while no secret
+# is set (that one, or the copy in Vault); the retry cron stays as the net.
 [functions.webhook-elevenlabs-post-call]
 verify_jwt = false
 
