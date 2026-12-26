@@ -39,6 +39,28 @@ Today Special runs on one route: the place is the seller, the charge is on the p
 
 Route C is a third, an idea only: Mesita pays the advance and takes its share outside the guest's charge, settled with the place in one transfer per period. The guest's charge would then carry no application fee, which Stripe has refused from a US platform on a Mexican account. It needs an agreement on how the place pays, and a way to collect when a place does not. Nothing is designed.
 
+## Two lines: Advance and Growth
+
+Set by Pato on 2026-12-26, by voice (MESITA-8049). Today Mesita Capital is one line with one bonus; this makes it two. Nothing here is built.
+
+| | Advance | Growth |
+|---|---|---|
+| Cycle | One week | One year |
+| Mesita buys the place's credit at | 20% off | 50% off |
+| Resold to guests as | A plain voucher | A Special voucher |
+| Guest's bonus, Small and Big | 5% and 10% | 30% and 40% |
+| How it starts | By hand; later one switch | By hand, always |
+
+- **Mesita buys credit, not money.** One purchase is one bag of the place's credit. Small or Big come out of it as guests buy, so nothing is split ahead.
+- **It is a resale.** Mesita is the seller of what it bought, and the place invoices Mesita for the bag. On a voucher the place sells itself, the place is the seller and Mesita takes its 5%. This is route A of [Money](../diagrams/money.md#what-is-proposed), not the route built today. Who must invoice the guest waits on the tax adviser (MESITA-8050).
+- **Advance comes first.** Growth is designed and stays off until Advance has given each place a history.
+- **Each line has its own agreement,** with the owner's personal guarantee; the base Merchant agreement has none. This waits on the lawyer (MESITA-8057).
+- **A guest never reads Advance or Growth.** An Advance's voucher is the place's own voucher to the guest. Only Growth's is called Special.
+
+**What changes in what is built.** `special_config` holds one bonus, 33.33%, and one share for the place: it becomes a bonus for each size, and a price for each line. `special_advances` has no line: each advance needs one, Advance or Growth. The place's capacity is one number, Mesita Capital: it becomes two, Advance capacity and Growth capacity ([the Business console](business-console.md#business)). The sale runs on the place's Stripe account with Mesita's share as the fee: a resale runs on Mesita's.
+
+**Open questions.** Does Growth need a set number of weeks of Advance first? How big is each capacity, and who sets it? What happens to an Advance's unsold credit when the week ends?
+
 ## What already exists
 
 - The tables and functions: `special_advances`, the Special columns of `wallet_purchases`, the give-back, the share owed either way.

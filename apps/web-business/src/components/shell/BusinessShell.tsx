@@ -74,6 +74,7 @@ import {
   ACCOUNT,
   ADD_PLACE,
   CAPABILITY_DEFAULTS,
+  BUSINESS_TABS,
   MONITOR_TABS,
   PLACES,
   capabilitiesAt,
@@ -133,6 +134,10 @@ function menu(
   // Every row of a place page goes through its capability (MESITA-7723): none
   // reads a switch itself, so a row cannot forget it.
   const row = (key: PlaceTab, extra: Partial<Row> = {}): Row[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
+  const business = (extra: Partial<Row>): Row[] => {
+    const first = BUSINESS_TABS.find((k) => tabOn(k, capabilities));
+    return first ? [{ ...lit(first, BUSINESS_TABS), ...PLACE_TAB_META.payments, key: "payments", ...extra }] : [];
+  };
   return {
     switcher,
     // One list, no titles (Pato, 2026-12-16, MESITA-7177: "don't separate
@@ -151,16 +156,14 @@ function menu(
       // Business and Cards since MESITA-8034 (Pato, 2026-12-26); the keys stay.
       // The guests' visits card (MESITA-7708).
       ...row("rewards"),
-      // Payments, one row whether or not the place is onboarded
-      // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
-      // white "Activate" pill while onboarding is unfinished (MESITA-6729),
-      // else Connect Stripe's dot (MESITA-3384).
-      ...row("payments", creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
-      // Card (MESITA-7758): its page says it is not available yet.
+      // Business, one row (MESITA-8037): Payments' pages, Premier and
+      // Settings, lit on all of them. It opens Payments, or the first of the
+      // three whose capability is on. A credit decision's dot (MESITA-5737),
+      // else the white "Activate" pill while onboarding is unfinished
+      // (MESITA-6729), else Connect Stripe's dot (MESITA-3384).
+      ...business(tabOn("payments", capabilities) ? (creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}) : {}),
+      // Cards (MESITA-7758): its page says it is not available yet.
       ...row("card"),
-      ...row("premier"),
-      // Settings (MESITA-7660): the place's team and, for its owner, Place.
-      ...row("settings"),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
       ...(isSuperAdmin ? row("admin") : []),
     ],

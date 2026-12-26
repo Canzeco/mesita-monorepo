@@ -52,13 +52,13 @@ What the place sets once.
 - **Advance capacity.** How much Mesita may pay the place ahead in one weekly cycle.
 - **Growth capacity.** How much Mesita may pay the place ahead for a year.
 
-The three capacities are three numbers, each apart from the others (Pato, 2026-12-26). Advance and Growth are the two lines of Mesita Capital, and both are zero for every place until Mesita Capital opens. What Mesita bought with an Advance it resells as a plain voucher, the same one the place sells. What it bought with Growth it resells as a Special voucher, with a bigger bonus. The guest never sees the word Advance or Growth.
+The three capacities are three numbers, each apart from the others (Pato, 2026-12-26). Advance and Growth are the two lines of Mesita Capital, and both are zero for every place until Mesita Capital opens. What Mesita bought with an Advance it resells as a plain voucher, the same one the place sells. What it bought with Growth it resells as a Special voucher, with a bigger bonus. The guest never sees the word Advance or Growth. The two lines are written out in [Special vouchers](special-vouchers.md#two-lines-advance-and-growth).
 
 Only Advance and Growth are Mesita's money. Prepaid capacity caps what the place owes its own guests.
 
 Both lines start by hand: the place asks, Mesita pays. Growth stays by hand. Advance later gets one switch, send my advance to my card, and then nothing is asked for; while the place still owes its capacity, no more is sent. The advance is taken by the place's Stripe account, never by a card. There is no switch to pause selling and no selling hours: the capacities are the only limits.
 
-**Suggestion:** Premier and today's Settings (the team, and Transfer and Remove) go here too, so the menu stays at five rows.
+Premier and today's Settings (the team, and Transfer and Remove) are here too since MESITA-8037, so the menu is five rows.
 
 ## The prices
 
@@ -99,7 +99,7 @@ Each step is one change that can be undone.
 1. The menu's names and order, and Activity's order. No address changes. Bills keeps its name until step 3 makes it Visits, since Rewards counts visits too.
 2. Commerce account becomes Merchant account, in every app and in the terms.
 3. Visits: one page for the bill, the stamps and the reward.
-4. Premier, Settings and Reservations move inside Business.
+4. Premier and Settings move inside Business: done (MESITA-8037), as one row and one bar, their addresses unchanged. Reservations' settings stay on Profile for now.
 5. Loyalty's pages, with the voucher switches.
 6. One QR: a paid bill gives the stamp.
 7. The story that counts double.

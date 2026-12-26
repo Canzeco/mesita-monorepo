@@ -75,6 +75,11 @@ export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes",
  *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223). */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
 
+/** Business's pages (Pato, 2026-12-26, MESITA-8037): one menu row, Business,
+ *  and one bar over Payments' sub-pages, Premier and Settings'. The addresses
+ *  stay /payments, /premier and /settings. */
+export const BUSINESS_TABS: readonly PlaceTab[] = ["payments", "premier", "settings"];
+
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
   return MONITOR_TABS.includes(tab) ? `${base}/activity/${tab === "reward-events" ? "rewards" : tab}` : `${base}/${tab}`;
