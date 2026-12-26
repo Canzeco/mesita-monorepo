@@ -66,10 +66,12 @@
 //
 // A DICTIONARY, NOT A MODEL (MESITA-2834, Pato 2026-10-26: "Mesita Families
 // (not editable, directly infered with dictionary based on canonic google
-// categories)"): a place's families are every family of its Google
-// categories through this map, derived in the profiles view
-// (place_family_keys → families_for_categories). No model picks them and no
-// editor saves them; the map itself is edited on Categories (catalog_membership).
+// categories)"): this map turns Google categories into families. It no longer
+// decides a Mesita place's families: the Description step's model picks them
+// (MESITA-2891, families-infer.ts), an editor may change them, and readPlaces
+// (place-read.ts) answers the stored list. The map still says which Google
+// types are Mesita places (map-engine.ts), which are Restaurants, what the
+// Description prompt's hint names, and the families of a Google-only card.
 //
 // SCOPE (MESITA-2888 reverses MESITA-2438's OpenTable scope and MESITA-2468's
 // "no spas"): attractions, fun venues, cinemas, casinos, spas and the sights
@@ -94,8 +96,8 @@
 // list of families"). Each Google category has its own emoji, so no family
 // has to stand for it. A row below names a type's families; their order
 // means nothing and every reader gets them in the catalog's family order.
-// A place's families are every family of its categories (`placeFamilies`
-// in sourcing.ts; the profiles view for a Mesita place).
+// A Google-only card's families are every family of its categories
+// (`placeFamilies` in sourcing.ts); a Mesita place's are its stored list.
 //
 // A Google type sits on a family only when that rail is a different trip.
 // A pizzeria is Pizza and Italian; a taqueria is Tacos, Mexican and Quick.
@@ -178,7 +180,7 @@ export const CATALOG_FAMILIES: readonly {
  * section in overview above mesita tags where you call it Mesita Families"):
  * a place's family keys as the chips the box draws, label and emoji from
  * CATALOG_FAMILIES, in family (day-arc) order. Unknown keys and Undefined
- * drop; no families is an empty list (no box). The `profiles` view reads an
+ * drop; no families is an empty list (no box). `readPlaces` answers an
  * empty list as `['undefined']`, so Undefined must drop here (MESITA-2954:
  * "IF NO FAMILIES, THEN DON'T SHOW THE BOX").
  */

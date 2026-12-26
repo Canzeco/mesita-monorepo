@@ -2,10 +2,14 @@
 //
 // Enrichment is not one button. It is a set of subprocesses with very different
 // costs (a Google Place Details refetch is cents; a vision pass over 50 images
-// is dollars), and the events that should provoke them are equally different. A
-// place created for the first time earns the whole pipeline. A guest walking in
-// earns a cheap liveness refresh and nothing else — a visit that costs a dollar
-// would bankrupt the catalog by lunchtime.
+// is dollars), and the events that should provoke them are equally different.
+//
+// Two events read their row here. `on_update` only withholds work: a save
+// skips its re-embed when the cell is off (place-update-apply.ts).
+// `on_reservation_failed` buys the Google refetch (place-call-report.ts).
+// Create (`on_create`) and a guest's view or vote at its threshold
+// (`on_visit`) start the one full Enrich through startEnrichment
+// (enrich-start.ts) and never read their rows. Nothing emits the other two.
 //
 // So the config is a GRID: trigger (row) x subprocess (column), plus a per-row
 // cooldown so a busy place cannot be re-enriched on every event.

@@ -1,10 +1,16 @@
 // THE POST-GOOGLE WIPE — Discovery › General (`discovery_config.general`).
 //
 // Pato, 2026-08-29: "when searching from Google in Discovery, don't show
-// unactive places. Only active places." So this runs on what comes BACK from
-// a Google Places query — Autocomplete, Text Search, Nearby — and on the
-// Mesita rows those results resolve to. EVERY LANE THAT QUERIES GOOGLE reads
-// it: Fast, Deep, Map, and admin's suggest.
+// unactive places. Only active places." So the Name pipeline runs it on what
+// comes BACK from Google — Autocomplete and Text Search — and on the Mesita
+// rows those results resolve to: the guest Search bar and the Business search
+// (clearsGeneralGate, name-pipeline-google.ts), and Memo's name lookup, which
+// keeps Mesita rows only (applyGeneralGateQuery, name-chat-lookup.ts).
+//
+// The Area reads never ask Google. The Map, the Catalog and Memo's area search
+// apply it to Mesita rows as a WHERE clause (applyGeneralGateQuery,
+// area-read.ts); the rank and Deep SQL functions take the same switch as
+// `p_require_active`.
 //
 // NO REVIEWS FLOOR (MESITA-2721): `map.googleMinReviews` (MESITA-2702) is
 // retired, and every other minimum with it (MESITA-7415). A Google

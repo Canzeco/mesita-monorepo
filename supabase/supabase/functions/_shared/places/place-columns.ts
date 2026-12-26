@@ -30,8 +30,8 @@ const COLUMNS: readonly string[] = [
   "google_types",
   "prepay_enabled",
   "payments_enabled",
-  // Stored families (1–5, model-inferred); the profiles view maps the Google
-  // categories while none are stored (MESITA-2827).
+  // The stored Mesita Families; readPlaces (place-read.ts) answers
+  // ["undefined"] while none are stored.
   "family_keys",
   "price_level",
   // ISO 4217 code (default MXN). Every monetary amount on a place —

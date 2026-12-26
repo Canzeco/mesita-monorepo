@@ -96,7 +96,7 @@ export class CatalogReadError extends Error {
   }
 }
 
-/** A fresh `profiles` select of these columns, `state = active`. */
+/** A fresh `readPlaces` select (place-read.ts) of these columns, `state = active`. */
 export type CatalogRead = (columns: string) => PoolBuilder;
 
 /** The gates both passes push down: the families and, on the Map, the

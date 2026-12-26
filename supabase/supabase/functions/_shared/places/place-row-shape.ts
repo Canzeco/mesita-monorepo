@@ -228,5 +228,6 @@ void _assertNoMissingPlaceKeys;
 
 export type PlacePatch = Partial<Pick<PlaceRow, typeof PLACE_PATCH_KEYS[number]>>;
 
-/** The `profiles` view's writable surface — both tables' patch keys at once. */
+/** Everything one writePlace patch may carry: both key sets at once, which
+ *  place-doc.ts splits over the five place tables. */
 export type ProfilePatch = PlaceProfilePatch & PlacePatch;
