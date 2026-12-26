@@ -54,7 +54,9 @@ What the place sets once.
 
 The three capacities are three numbers, each apart from the others (Pato, 2026-12-26). Advance and Growth are the two lines of Mesita Capital, and both are zero for every place until Mesita Capital opens. Mesita resells what it bought as Special vouchers, one kind for the guest whichever line paid for it; the line only changes what Mesita paid and the guest's bonus.
 
-With Advance, one switch: send my advance to my card. Nothing is asked for by hand. While the place still owes its capacity, no more is sent. The advance is taken by the place's Stripe account, never by a card. There is no switch to pause selling and no selling hours: the capacities are the only limits.
+Only Advance and Growth are Mesita's money. Prepaid capacity caps what the place owes its own guests.
+
+Both lines start by hand: the place asks, Mesita pays. Growth stays by hand. Advance later gets one switch, send my advance to my card, and then nothing is asked for; while the place still owes its capacity, no more is sent. The advance is taken by the place's Stripe account, never by a card. There is no switch to pause selling and no selling hours: the capacities are the only limits.
 
 **Suggestion:** Premier and today's Settings (the team, and Transfer and Remove) go here too, so the menu stays at five rows.
 
