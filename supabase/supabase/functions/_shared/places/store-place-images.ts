@@ -49,8 +49,6 @@ export async function storeFirstPlaceImage(
         source: "google",
         source_url: url,
         state: "pending",
-        likes_count: null,
-        caption: null,
         analysis_text: null,
         source_metadata: { via: "create" },
         last_error: null,
