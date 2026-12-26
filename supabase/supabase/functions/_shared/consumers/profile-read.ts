@@ -5,7 +5,7 @@ import { phoneVerified } from "./sign-in-code.ts";
 import { type SocialFacts, socialLevel, socialLock } from "../social/social-level.ts";
 import { failWithRequestId, json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
-import { writeConsumer } from "./consumer-doc.ts";
+import { insertFirstConsumerRow, writeConsumer } from "./consumer-doc.ts";
 import { isCanonicalConsumerCode } from "./consumer-doc-patch.ts";
 import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
@@ -60,31 +60,15 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
     delete (consumer as { deleted_at?: unknown }).deleted_at;
   }
   if (!consumer) {
-    // Generate a code by calling the SQL helper (race-safe via unique
-    // constraint; we retry once on conflict).
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const codeResult = await admin.rpc("consumer_code_generate");
-      if (codeResult.error) {
-        return failWithRequestId("consumer-profile-get", PROFILE_FAILED, codeResult.error.message);
-      }
-      const inserted = await writeConsumer(admin, {
-        mode: "insert",
-        id: userId,
-        patch: { code: codeResult.data as string, phone: user.phone ?? null },
-        select: CONSUMER_PROFILE_SELECT,
-      });
-      if (inserted.ok) {
-        consumer = inserted.row as typeof consumer;
-        break;
-      }
-      // Unique-violation on code → retry. Anything else: bail out.
-      if (inserted.code !== "23505") {
-        return failWithRequestId("consumer-profile-get", PROFILE_FAILED, inserted.error);
-      }
+    const first = await insertFirstConsumerRow(admin, userId, user.phone ?? null, CONSUMER_PROFILE_SELECT);
+    if (!first.ok) {
+      return failWithRequestId(
+        "consumer-profile-get",
+        PROFILE_FAILED,
+        first.conflict ? "Couldn't assign a unique code" : first.error,
+      );
     }
-    if (!consumer) {
-      return failWithRequestId("consumer-profile-get", PROFILE_FAILED, "Couldn't assign a unique code");
-    }
+    consumer = first.row as typeof consumer;
   } else if (!consumer.code || !isCanonicalConsumerCode(consumer.code)) {
     // Missing or legacy alphanumeric code → allocate next sequential 8-digit code.
     const codeResult = await admin.rpc("consumer_code_generate");

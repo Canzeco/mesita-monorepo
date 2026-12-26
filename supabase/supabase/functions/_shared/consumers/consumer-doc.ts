@@ -127,6 +127,42 @@ export async function writeConsumer(
   return { ok: true, row: foldInstagram(data as unknown as Record<string, unknown>, args.select) };
 }
 
+// ── insertFirstConsumerRow — a guest's first row (MESITA-7889) ─────────────
+
+/**
+ * The lazy first insert of consumer-profile-get and consumer-profile-update:
+ * a member code from consumer_code_generate and the Auth phone. A code clash
+ * draws a new code, three attempts in all. A clash on the user id is not a
+ * code clash: a parallel request already made this guest's row, so it answers
+ * `conflict` at once, as three code clashes do. `select`, when given, re-reads
+ * the row. Each caller decides what a conflict means.
+ */
+export async function insertFirstConsumerRow(
+  admin: SupabaseClient,
+  userId: string,
+  phone: string | null,
+  select?: string,
+): Promise<
+  | { ok: true; row: Record<string, unknown> | null }
+  | { ok: false; conflict: true }
+  | { ok: false; conflict: false; error: string }
+> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const codeResult = await admin.rpc("consumer_code_generate");
+    if (codeResult.error) return { ok: false, conflict: false, error: codeResult.error.message };
+    const inserted = await writeConsumer(admin, {
+      mode: "insert",
+      id: userId,
+      patch: { code: codeResult.data as string, phone },
+      select,
+    });
+    if (inserted.ok) return { ok: true, row: inserted.row };
+    if (inserted.code !== "23505") return { ok: false, conflict: false, error: inserted.error };
+    if (inserted.error.includes("consumers_pkey")) break;
+  }
+  return { ok: false, conflict: true };
+}
+
 // ── The Instagram photo cooldown stamp (MESITA-6597) ───────────────────────
 // "Once an hour at most" (MESITA-5342) is one conditional UPDATE, not a read
 // then a write: Postgres re-checks the WHERE after a parallel request's
