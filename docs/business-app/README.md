@@ -20,10 +20,10 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/activity/views` | Activity › Views | team | How often the place is seen, every open, like and share of the place |
 | `/places/<id>/activity/likes` | redirect | team | To the Likes list of Views (MESITA-7474) |
 | `/places/<id>/activity/bookings` | Activity › Reservations | team | Tables guests booked here through Mesita |
-| `/places/<id>/activity/rewards` | Activity › Rewards | team | What happened on the guests' visits cards, where Rewards is on |
-| `/places/<id>/activity/bills` | Activity › Bills | team | Bills and how they were paid; the old `/activity/visits` redirects here |
-| `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff | Vouchers guests bought |
-| `/places/<id>/activity/past-bids` | Activity › Bids | team (viewers cannot Accept) | The live bids to answer, the four numbers and every ended bid (flag `bids`); the old `/places/<id>/bids` redirects here |
+| `/places/<id>/activity/rewards` | redirects to Visits | team | MESITA-8036 |
+| `/places/<id>/activity/bills` | Activity › Visits | team | Bills and how they were paid, then the card's stamps and rewards where Rewards is on; the old `/activity/visits` redirects here |
+| `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff (viewers cannot Accept a bid) | The bids (flag `bids`): the live ones to answer, the four numbers and every ended bid; then the vouchers guests bought |
+| `/places/<id>/activity/past-bids` | redirects to Vouchers | team | MESITA-8036; the old `/places/<id>/bids` lands there too |
 | `/places/<id>/activity/advances` | Activity › Advances | owner, staff | What Mesita paid the place ahead (flag `special_vouchers`) |
 | `/places/<id>/activity/gifts` | Activity › Gifts | owner, editors, staff | Credit guests sent to friends here |
 | `/places/<id>/activity/payouts` | Activity › Payouts | owner, staff | Stripe payouts to the bank |

@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, type Href } from "expo-router";
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { GuestAvatar } from "@/components/badges";
 import { StatGrid } from "@/components/stat-grid";
 import { useSession } from "@/features/auth";
+import { space } from "@/theme";
 
 import { placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
@@ -14,12 +16,12 @@ import { HowBidsWork, LiveBids } from "../bids/live-bids";
 import { csvText, EXPORT_MAX } from "../monitor/export";
 import { ExportFile } from "../monitor/export-button";
 import { count, isoLocal, money, when } from "../monitor/model";
-import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
+import { MonitorCard, MonitorEmpty, TableFoot, TableHead } from "../monitor/monitor-page";
 import { currentPeriod, usePeriod, type MonitorPeriod } from "../monitor/period";
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 import { ACCOUNT_CSV, accountRowLine } from "../monitor/row-account";
 
-// ACTIVITY › BIDS ON A PHONE (MESITA-6782, the web's PastBidsPanel; the live
+// THE BIDS ON A PHONE, inside Activity › Vouchers since MESITA-8036 (MESITA-6782, the web's PastBidsPanel; the live
 // bids joined it in MESITA-7738): the live bids with Not now and Accept
 // (bids/live-bids), four numbers, every ended bid of the period, 50 at a time
 // with Older, then How it works. The live bids stay out of the list: they are
@@ -87,7 +89,10 @@ async function bidsCsv(placeId: string, t: BusinessT): Promise<string> {
 
 type Older = { period: MonitorPeriod; rows: PlaceBid[]; next: BidCursor; loading: boolean; failed: boolean };
 
-export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string; openId?: string }) {
+/** The place's bids, for Activity › Vouchers (MESITA-8036): nothing while
+ *  the flag is off or the server says so. Its own read: the live bids never
+ *  wait on the vouchers. */
+export function BidsPanel({ placeId, openId: openParam }: { placeId: string; openId?: string }) {
   const { guestId } = useSession();
   const flags = useBusinessIdentity().data?.flags;
   const languageOn = flags?.business_language === true;
@@ -98,8 +103,8 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
   const [olderState, setOlder] = useState<Older | null>(null);
   const [openId, setOpenId] = useState<string | null>(openParam ?? null);
 
-  // Off, or the server says so: Customers, the first page without bids.
-  if (read.data === null || (flags && flags.bids !== true)) return <Redirect href={placeHref(placeId, "customers") as Href} />;
+  // Off, or the server says so: the vouchers alone.
+  if (read.data === null || !flags || flags.bids !== true) return null;
 
   const data = read.data ?? null;
   // Older rows belong to the period they were read for.
@@ -120,36 +125,21 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
   }
 
   return (
-    <MonitorPage
-      tab="past-bids"
-      t={t}
-      pending={read.isPending}
-      // A failed re-read keeps the numbers and the list.
-      error={data ? null : read.error}
-      refreshing={read.isRefetching}
-      onRefresh={() => {
-        setOlder(null);
-        void read.refetch();
-      }}
-      action={<ExportFile name="bids" build={() => bidsCsv(placeId, t)} />}
-      // The live bids never wait on the period's read, nor go with it: an
-      // Accept may be out.
-      above={
-        <LiveBids
-          placeId={placeId}
-          t={t}
-          lng={lng}
-          rows={rows}
-          openId={openId}
-          setOpenId={setOpenId}
-          onEnded={() => {
-            // Older reads again from the new first page: its last bid moved.
-            setOlder(null);
-            void read.refetch();
-          }}
-        />
-      }
-    >
+    <View style={styles.gap}>
+      {/* The live bids never wait on the period's read, nor go with it: an Accept may be out. */}
+      <LiveBids
+        placeId={placeId}
+        t={t}
+        lng={lng}
+        rows={rows}
+        openId={openId}
+        setOpenId={setOpenId}
+        onEnded={() => {
+          // Older reads again from the new first page: its last bid moved.
+          setOlder(null);
+          void read.refetch();
+        }}
+      />
       {stats ? (
         <StatGrid
           stats={[
@@ -160,12 +150,26 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
           ]}
         />
       ) : null}
-      <MonitorCard>
-        <TableHead title="Past bids" total={total} />
-        {rows.length === 0 ? <MonitorEmpty text={t("bids.historyEmpty")} /> : <PhoneRows rows={rows} describe={(b) => describe(b, t, lng, data?.accounts)} onOpen={(b) => setOpenId(b.id)} />}
-        <TableFoot t={t} shown={rows.length} total={total} more={next !== null} busy={older?.loading ?? false} error={older?.failed ? t("bids.stale") : null} onOlder={() => void loadOlder()} />
-      </MonitorCard>
-      <HowBidsWork t={t} />
-    </MonitorPage>
+      {data ? (
+        <>
+          <View style={styles.export}>
+            <ExportFile name="bids" build={() => bidsCsv(placeId, t)} />
+          </View>
+          <MonitorCard>
+            <TableHead title="Past bids" total={total} />
+            {rows.length === 0 ? <MonitorEmpty text={t("bids.historyEmpty")} /> : <PhoneRows rows={rows} describe={(b) => describe(b, t, lng, data.accounts)} onOpen={(b) => setOpenId(b.id)} />}
+            <TableFoot t={t} shown={rows.length} total={total} more={next !== null} busy={older?.loading ?? false} error={older?.failed ? t("bids.stale") : null} onOlder={() => void loadOlder()} />
+          </MonitorCard>
+          <HowBidsWork t={t} />
+        </>
+      ) : null}
+    </View>
   );
 }
+
+/** ACTIVITY › BIDS, the old address: the bids are on Vouchers (MESITA-8036), with the ticket it asked to open. */
+export function PastBidsScreen({ placeId, openId }: { placeId: string; openId?: string }) {
+  return <Redirect href={`${placeHref(placeId, "vouchers")}${openId ? `?open=${encodeURIComponent(openId)}` : ""}` as Href} />;
+}
+
+const styles = StyleSheet.create({ gap: { gap: space.lg }, export: { alignItems: "flex-end" } });
