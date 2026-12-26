@@ -118,7 +118,7 @@ export function cleanHandle(handle: string | null | undefined): string | null {
  *  fallback (MESITA-2612; "A member" is retired). */
 export const MEMBER_FALLBACK_NAME = "Mesita member";
 
-/** A row from place_activity_feed / place_activity_people. */
+/** A row from place_activity_feed or place_activity_history_by. */
 export type ActivityRow = {
   consumer_id: string;
   place_id?: string;
@@ -193,8 +193,8 @@ export function toPerson(
       : 0,
     isYou,
     plan: toPlan(row.plan),
-    // place_activity_people (the line under a place) has no flag; a named
-    // row there always has a verified handle.
+    // A named row without the flag reads it off the handle: Instagram when
+    // one shows.
     instagram: row.instagram ?? handle != null,
     instagramVerified: handle != null && row.instagram_verified === true,
     anonymous: false,

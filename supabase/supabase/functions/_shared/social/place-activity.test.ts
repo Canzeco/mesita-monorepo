@@ -201,7 +201,7 @@ Deno.test("a row without a handle is named by first name, with a face but no han
   const chosen = toPerson(row({ anonymous: true, avatar_url: null, plan: null, instagram: null }), "z");
   assertEquals(chosen.avatarUrl, null);
   assertEquals(chosen.instagram, false);
-  // A named row without the flag (place_activity_people) reads it off the handle.
+  // A named row without the flag reads it off the handle.
   assertEquals(toPerson(row({}), "z").instagram, true);
   assertEquals(toPerson(row({ instagram_handle: null }), "z").instagram, false);
   // The guest's own anonymous row still reads as them.

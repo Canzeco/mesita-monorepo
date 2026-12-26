@@ -1,16 +1,16 @@
 -- MESITA-5587 — a place's stored like count stays in step with its likes.
--- place_like_counts holds, per place, the likes that place_recent_likers and
--- place_activity_people show: kind 'saved', not quiet, by a member who is not
--- deleted and not private. A like, an unlike, a like turned quiet, a member
+-- place_like_counts holds, per place, the likes that place_recent_likers
+-- shows: kind 'saved', not quiet, by a member who is not deleted and not
+-- private. A like, an unlike, a like turned quiet, a member
 -- gone private, a closed account and a hard-deleted one each move it by
--- exactly one; the recount repairs a wrong count; both readers answer it.
+-- exactly one; the recount repairs a wrong count; the reader answers it.
 -- (Two likes at once: place_like_counts_concurrent.test.sql.)
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(24);
+select plan(23);
 
 -- The stored count of the probe place (0 when it has no row).
 create function pg_temp.stored(p_place uuid default '00000000-0000-4000-8000-000000015587') returns integer
@@ -71,9 +71,6 @@ select is(pg_temp.stored(), 4, 'a quiet save does not count');
 select is(
   (select max(total)::int from public.place_recent_likers(array['00000000-0000-4000-8000-000000015587']::uuid[])),
   4, 'place_recent_likers answers the stored total, the same number it counted before');
-select is(
-  (select max(total)::int from public.place_activity_people('00000000-0000-4000-8000-000000015587')),
-  4, 'place_activity_people answers the stored total');
 
 -- ━━━ Each change moves it by exactly one ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

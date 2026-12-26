@@ -140,10 +140,8 @@ select ok(
   (select bool_and(instagram_handle is null) and count(*) = 5
      from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
     and (select bool_and(instagram_handle is null) and count(*) = 5
-           from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours'))
-    and (select count(*) = 1 and bool_and(instagram_handle is null and avatar_url is null)
-           from public.place_activity_people('00000000-0000-4000-8000-000000003219')),
-  'no choice recorded: feed, person card and people line hide the handle'
+           from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours')),
+  'no choice recorded: feed and person card hide the handle'
 );
 
 update public.consumer_instagram set instagram_handle_shown = true where consumer_id = '00000000-0000-4000-8000-0000000a3219';
@@ -157,10 +155,8 @@ select ok(
   (select bool_and(instagram_handle = 'probe.3219')
      from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
     and (select bool_and(instagram_handle = 'probe.3219')
-           from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours'))
-    and (select bool_and(instagram_handle = 'probe.3219')
-           from public.place_activity_people('00000000-0000-4000-8000-000000003219')),
-  'opted in: feed, person card and people line show the handle'
+           from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours')),
+  'opted in: feed and person card show the handle'
 );
 
 -- MESITA-4850: private and minors never appear, past events included; a Public
@@ -175,9 +171,8 @@ update public.consumers set social_private = true where id = '00000000-0000-4000
 update public.consumer_instagram set instagram_handle_shown = true where consumer_id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
   (select count(*) = 0 from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
-    and (select count(*) = 0 from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours'))
-    and (select count(*) = 0 from public.place_activity_people('00000000-0000-4000-8000-000000003219')),
-  'private: nothing in the feed, the person card or the people line'
+    and (select count(*) = 0 from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours')),
+  'private: nothing in the feed or the person card'
 );
 update public.consumers
    set social_private = false, birth_year = extract(year from now() at time zone 'utc')::int - 18

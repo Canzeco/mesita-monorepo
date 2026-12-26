@@ -1,0 +1,73 @@
+-- MESITA-7874 (backend refactor 2, finding guest-sql-01): drop the unused
+-- function public.place_activity_people(uuid, integer).
+--
+-- It answered the "people line" under a place's title. Its only caller ever
+-- deployed, the Edge Function consumer-web-list-place-likes (renamed
+-- consumer-place-likes-list), left main on 2026-12-05 (c209a9fab4,
+-- MESITA-6157) and is not deployed under either name.
+--
+-- Proof nothing calls it, read on production and on origin/main c947980b7c,
+-- 2026-12-25 (all read-only):
+--   * origin/main outside migrations: no call in supabase/, apps/ (apps/mobile
+--     included), packages/, render/, elevenlabs/, scripts/ or .github/. Only
+--     three pgTAP files, three TS comments and one Doc line named it; this
+--     PR removes them.
+--   * the 56 Edge Functions still deployed whose folder left main (the
+--     retired-efs-keep list, bundles of 2026-12-03, plus admin-places-suggest):
+--     source downloaded and searched; only the same two comments in
+--     _shared/social/place-activity.ts.
+--   * production catalog: no other pg_proc.prosrc or SQL-standard body, no
+--     view or materialized view (pg_get_viewdef), no policy (pg_policy, every
+--     schema), no trigger or event trigger, no column default, constraint,
+--     index expression or rule, no cron.job command names it. pg_depend has
+--     no row that refers to it. One overload only.
+--   * pg_stat_user_functions: track_functions = none, so it says nothing.
+--     pg_stat_statements holds one PostgREST call shape for it (service_role,
+--     2,322 calls since 2026-10-22, the old Edge Function); the count did not
+--     move between two reads.
+--
+-- No data is involved. Idempotent: `if exists`. The lock is on the function
+-- alone and lasts the statement.
+--
+-- Rollback: a follow-up migration re-creates it from the definition below,
+-- production's pg_get_functiondef read 2026-12-25, verbatim. Owner: postgres.
+-- ACL: {postgres=X/postgres,service_role=X/postgres}, that is EXECUTE for
+-- service_role only.
+--
+--   CREATE OR REPLACE FUNCTION public.place_activity_people(p_place_id uuid, p_limit integer DEFAULT 5)
+--    RETURNS TABLE(consumer_id uuid, kind text, created_at timestamp with time zone, first_name text, avatar_url text, instagram_handle text, instagram_followers_count integer, plan text, total bigint)
+--    LANGUAGE sql
+--    STABLE SECURITY DEFINER
+--    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+--   AS $function$
+--     with latest as (
+--       select distinct on (a.consumer_id)
+--              a.consumer_id, a.kind, a.created_at
+--         from public.place_activity a
+--         join public.consumers c on c.id = a.consumer_id
+--        where a.place_id = p_place_id
+--          and a.kind = 'saved'
+--          and not a.quiet
+--          and c.deleted_at is null
+--          and public.consumer_social_level(c) <> 'private'
+--        order by a.consumer_id, a.created_at desc
+--     )
+--     select l.consumer_id, l.kind, l.created_at,
+--            c.first_name,
+--            case when public.consumer_social_level(c) = 'instagram' then c.avatar_url end,
+--            public.place_shown_handle(c),
+--            null::integer, c.plan,
+--            coalesce((select k.likes from public.place_like_counts k where k.place_id = p_place_id), 0)::bigint as total
+--       from latest l
+--       join public.consumers c on c.id = l.consumer_id
+--      order by l.created_at desc
+--      limit greatest(p_limit, 1)
+--   $function$
+--
+--   comment on function public.place_activity_people(uuid, integer) is
+--     'The place profile''s people line: the latest like of each Public member, first name, with photo and handle at the instagram level (MESITA-5222), newest first, with the total, read from place_like_counts (MESITA-5587). service_role only.';
+--   alter function public.place_activity_people(uuid, integer) owner to postgres;
+--   revoke all on function public.place_activity_people(uuid, integer) from public, anon, authenticated;
+--   grant execute on function public.place_activity_people(uuid, integer) to service_role;
+
+drop function if exists public.place_activity_people(uuid, integer);
