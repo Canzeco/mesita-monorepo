@@ -19,7 +19,11 @@
 //
 // Only ONE key's stored Price is charged by a Checkout: place_create_cents.
 // The add Checkout (places/place-create-checkout.ts) reads it with
-// readCatalogPrice and charges it as the place line: one payment, in US$.
+// readCatalogPrice and its plain form charges it as the place line: one
+// payment, in US$. Dressed with the place's own words (withCheckoutLook,
+// places/place-create-session.ts) the same line is an inline price_data at
+// the same amount; the stored Price is charged when there is no look or
+// Stripe refuses the dressed body.
 // The two yearly Premier Prices are charged by nothing. Premier is one
 // payment for one year, never a subscription: its Checkout
 // (premier/premier-purchase.ts refillCheckoutParams) and the plan line of the
@@ -57,8 +61,8 @@ export const STRIPE_CATALOG: Record<PlatformPriceKey, CatalogEntry> = {
 
 const STRIPE_PRICES_TABLE = "platform_stripe_prices";
 
-/** One stored catalog price for a key in a mode. Only place_create_cents
- *  is charged by a Checkout (see the header). */
+/** One stored catalog price for a key in a mode. Only the one for
+ *  place_create_cents can be charged by a Checkout (see the header). */
 export type CatalogPrice = {
   priceKey: PlatformPriceKey;
   livemode: boolean;
@@ -215,7 +219,7 @@ export type CatalogRead =
   | { ok: false; status: 503; body: ReturnType<typeof priceNotConfigured>; stale?: CatalogPrice };
 
 /** The stored Price for `key` at the saved `cents`; the add Checkout, its
- *  one caller, charges it for place_create_cents. No
+ *  one caller, reads place_create_cents. No
  *  row, or a row for another amount, is a miss (see CatalogRead). A failed
  *  read throws. */
 export async function readCatalogPrice(
