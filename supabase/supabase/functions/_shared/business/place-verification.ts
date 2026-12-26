@@ -1,7 +1,8 @@
-// "I run this place" (MESITA-3103). Since the Business app signs in with
-// Google only (MESITA-3105), the proof is a review: a short request a
-// super-admin approves or rejects in the Business app's Internal page.
-// (`phone_match` rows from before stay valid until they expire.)
+// "I run this place" (MESITA-3103): the review, for a person who cannot take
+// the claim call. They send a short request with a WhatsApp number; Mesita
+// staff see every request on Admin > Verifications and approve or reject it
+// on the place's Admin page in Mesita Business.
+// (`phone_match` is an older method that nothing writes any more.)
 //
 // Three channels write place_members: the call to the listing phone
 // (`phone_code`, the default: business-place-code-check), this review, and the

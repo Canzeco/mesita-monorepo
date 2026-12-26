@@ -1,8 +1,8 @@
 // MONITOR LISTS (MESITA-4538, Pato: "SIMPLE LISTS … the lists have ids and
 // those ids redirect to other tickets across the Monitor subpages").
-// Shared by business-place-monitor-list, -list-place-customers and
-// -get-place-payouts: request parsing, masking, and the payouts read. Every
-// name a place sees passes maskGuest; the email never leaves the server.
+// Shared by business-place-monitor-list, business-place-customers-list and
+// business-place-payouts-get: request parsing, masking, and the payouts read.
+// Every name a place sees passes maskGuest; the email never leaves the server.
 
 import { maskGuest } from "../wallet/mask-guest.ts";
 import { fromStripeAmount } from "../wallet/money.ts";
