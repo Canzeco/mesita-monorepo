@@ -1,5 +1,5 @@
 # Minutes, not a build: the last builds with this branch's JavaScript, and the
-# flow that opens and screenshots every signed-out screen.
+# flow that screenshots the sign-in, update and onboarding screens.
 name: screens
 
 on:
