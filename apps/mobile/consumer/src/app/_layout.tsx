@@ -4,7 +4,6 @@ import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { headerOptions } from "@/components/header";
 import { ToastLine } from "@/components/toast";
-import { WordsProvider } from "@/components/words";
 import {
   listen,
   noteMember,
@@ -81,13 +80,11 @@ export default function RootLayout() {
   useEffect(() => followTexts(), []);
   return (
     <QueryClientProvider client={queryClient}>
-      <WordsProvider>
-        <LocationProvider>
-          <Live>
-            <Root />
-          </Live>
-        </LocationProvider>
-      </WordsProvider>
+      <LocationProvider>
+        <Live>
+          <Root />
+        </Live>
+      </LocationProvider>
     </QueryClientProvider>
   );
 }
