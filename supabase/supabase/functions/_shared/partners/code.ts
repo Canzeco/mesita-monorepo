@@ -30,19 +30,21 @@
 // the field without a Stripe call. While genesis_partners is off the check
 // answers 404 not_available.
 //
-// Three functions call it: consumer-partner-code-check (the add-a-place card
+// Four functions call it: consumer-partner-code-check (the add-a-place card
 // and the Upgrade page), business-partner-code-check (Business Console ›
-// Premier and Create a place) and, for mesita.ai's Create a place with no
-// sign-in, consumer-place-create-anonymous-get (MESITA-6759). All go through
+// Premier and Create a place) and, with no sign-in, through
+// answerAnonymousPartnerCodeCheck, consumer-place-create-anonymous-get
+// (mesita.ai's Create a place, MESITA-6759) and consumer-premier-anonymous-get
+// (a place's Upgrade page, MESITA-6904). All go through
 // answerPartnerCodeCheck, which takes a slot of the
 // partner_code_checks_per_session limit (MESITA-5708) before any lookup, for
 // the account, or for a keyed hash of the address when nobody is signed in; a
 // malformed string is answered without a lookup and without a slot.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { AuthedUser } from "../core/auth.ts";
+import type { AuthedUser, EFEnv } from "../core/auth.ts";
 import { json } from "../core/http.ts";
-import { type LimitSubject, limitSubjectId, limitTake } from "../core/limits.ts";
+import { callerLimitSubject, type LimitSubject, limitSubjectId, limitTake } from "../core/limits.ts";
 import { isUuid } from "../places/place-id.ts";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -255,6 +257,24 @@ export async function answerPartnerCodeCheck(
     discount_percent: result.discountPercent,
     prices: amounts.map((list) => ({ list_cents: list, charge_cents: partnerPrice(list, okCode).charge_cents })),
   });
+}
+
+/** The check at a door with no sign-in: the caller is a keyed hash of the
+ *  address the edge saw, and a caller with no address is refused (400
+ *  address_unknown) before the flag or the body is read. The door passes only
+ *  the typed code, the list amounts and, when it has one, its place; never
+ *  its whole body, so `probe` is not answered here. */
+export async function answerAnonymousPartnerCodeCheck(
+  req: Request,
+  ctx: { env: EFEnv; admin: SupabaseClient },
+  input: { code: unknown; list_cents: unknown; place_id?: unknown },
+  fnName: string,
+): Promise<Response> {
+  const address = await callerLimitSubject(req, ctx.env, null);
+  if (!address) return json({ ok: false, code: "address_unknown", error: "The code could not be checked" }, 400);
+  const body: Record<string, unknown> = { code: input.code, list_cents: input.list_cents };
+  if ("place_id" in input) body.place_id = input.place_id;
+  return await answerPartnerCodeCheck(ctx.admin, { address }, body, fnName);
 }
 
 function limitRefusal(retryAt: string | null): Response {
