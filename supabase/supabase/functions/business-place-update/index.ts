@@ -21,18 +21,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { applyPlaceUpdate } from "../_shared/places/place-update-apply.ts";
 import type { UpdateBody } from "../_shared/places/place-update.ts";
-import { runInBackground } from "../_shared/core/background.ts";
-import { runReviewsUpdate } from "../_shared/places/reviews-update.ts";
-import { readPlaces } from "../_shared/places/place-read.ts";
-
-/** A place synced less than this long ago is not synced again by a link save. */
-const REVIEWS_COOLDOWN_MS = 10 * 60 * 1000;
-
-function syncedRecently(sourceSync: unknown, now = Date.now()): boolean {
-  if (!sourceSync || typeof sourceSync !== "object") return false;
-  const at = Date.parse(String((sourceSync as Record<string, unknown>).lastSyncedAt ?? ""));
-  return Number.isFinite(at) && now - at < REVIEWS_COOLDOWN_MS;
-}
+import { saveThenUpdateReviewsOnLinkChange } from "../_shared/places/reviews-update.ts";
 
 serveJson("business-place-update", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -48,33 +37,13 @@ serveJson("business-place-update", async (req) => {
   if (access instanceof Response) return access;
   if (!canEdit(access.role)) return viewerRefused();
 
-  // A new Instagram or Facebook link runs Update Reviews (Pato, MESITA-3161:
-  // "sync is triggered each time someone changes the facebook or instagram
-  // link"), after the save answers. Compared with the row before the save.
+  // The save, with the link rule around it: the row is read before the save
+  // and Update Reviews starts after it answers ok.
   const body = bodyRes.body;
-  const linkTouched = "instagram_url" in body || "facebook_url" in body;
-  const { data: before, error: beforeError } = linkTouched
-    ? await readPlaces(admin, "instagram_url, facebook_url, source_sync", { raw: true }).eq("id", placeId).maybeSingle()
-    : { data: null, error: null };
-  if (beforeError) console.error(`[business-place-update] link pre-read failed, no Update Reviews: ${beforeError.message}`);
-
-  const res = await applyPlaceUpdate(admin, body, {
-    actor: access.role === "superadmin" ? "admin" : "owner",
-    userId: user.id,
-    source: "business-place-update",
-  });
-
-  const norm = (v: unknown) => (typeof v === "string" ? v.trim() : "") || null;
-  const changed = linkTouched && !beforeError && res.ok && !syncedRecently(before?.source_sync) && (
-    ("instagram_url" in body && norm(body.instagram_url) !== norm(before?.instagram_url)) ||
-    ("facebook_url" in body && norm(body.facebook_url) !== norm(before?.facebook_url))
-  );
-  if (changed) {
-    runInBackground(
-      runReviewsUpdate(admin, placeId).then((r) => {
-        if (!r.ok) console.error(`[business-place-update] the link change's Update Reviews did not run: ${r.error}`);
-      }),
-    );
-  }
-  return res;
+  return await saveThenUpdateReviewsOnLinkChange(admin, placeId, body, () =>
+    applyPlaceUpdate(admin, body, {
+      actor: access.role === "superadmin" ? "admin" : "owner",
+      userId: user.id,
+      source: "business-place-update",
+    }));
 });
