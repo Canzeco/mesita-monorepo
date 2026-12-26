@@ -21,7 +21,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | [Mesita Line](mesita-line.md), the universal booker | Built, then removed | A faster call, and booking at any restaurant |
 | [Calls to guests](guest-calls.md) | Built, then removed | Guests who miss news in the app, or booking by phone |
 | [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
-| [Mesita Mini](mesita-mini.md), the guest app for one place, and the go-to-market | Designed, not built; credits and Pay Bill on the web are built, switched off | The screens, and what a place pays |
+| [Mesita Mini](mesita-mini.md), the guest app for one place, and the go-to-market | Designed, not built; credits and Pay Bill on the web are built, switched off | The screens |
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
 | [Mesita Stories](mesita-stories.md), credits for a Story | Designed, not built | Nothing: superseded by [the Story stamp](../rewards/story-stamp.md) on the Rewards card, whose build is MESITA-7771; kept for what the removed builds teach |
 | [Loyalty cards](loyalty-cards.md): credits on the Rewards card, and a price to drop the Mesita line | Designed, not built | [Rewards](../rewards/README.md), the visits card, built and switched on first |
