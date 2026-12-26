@@ -52,9 +52,8 @@ Deno.test("cashback: rate on the part, rounded down, capped", () => {
   assertEquals(cashbackCents(CASHBACK_DEFAULTS, "returning", 0), 0);
 });
 
-// MESITA-5134: every reader reads the defaults row for every place, never a
-// place's own (parked) columns.
-Deno.test("readers: every place reads the package row; place_cashback_settings is never read", async () => {
+// MESITA-5134: every reader reads the defaults row for every place.
+Deno.test("readers: every place reads the package row and no other table", async () => {
   const tables: string[] = [];
   const row = { ...CASHBACK_DEFAULTS, big_bonus_bps: 4000 };
   const admin = {

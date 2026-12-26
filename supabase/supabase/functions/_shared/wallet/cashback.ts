@@ -6,9 +6,8 @@
 // like every later one. The rate and the three voucher bonuses live once, in
 // the cashback_defaults row, which Admin › Pricing edits for every place at
 // once (admin-pricing-save); every reader here reads that row
-// for every place. That row is the only source: place_cashback_settings
-// holds no rate (place_id, updated_at, updated_by) and is never read here, so
-// per-place numbers would need columns first. The rate lives in
+// for every place. That row is the only source: the per-place table is gone
+// (MESITA-7897), so per-place numbers would need a new one. The rate lives in
 // `returning_bps` and a new bill's line is
 // "returning" (a renamed key resets live config). VIP is deleted (MESITA-5455): its two rate columns are
 // neither read nor written here. Loyalty Cards (the Offers switch) is
@@ -141,8 +140,7 @@ export function cashbackCents(rates: CashbackRates, line: CashbackLine, earnCent
 }
 
 /** The rates a place gives now: the package, the cashback_defaults row,
- *  for every place (MESITA-5134): the only source, place_cashback_settings
- *  holds no rate. `placeId` is unused; it stays so callers need not change. */
+ *  for every place (MESITA-5134), the only source. `placeId` is unused; it stays so callers need not change. */
 export async function readCashbackRates(admin: SupabaseClient, _placeId: string): Promise<CashbackRates> {
   return await readCashbackDefaults(admin);
 }
