@@ -7,9 +7,7 @@
 // closed), so money paid by a guest who never came back from Checkout shows
 // the next time they look. Settling runs under one 3-second budget: past
 // it the read answers anyway, names the purchases still open (`settling`),
-// and the next read, the receiver or the cron (W2b) finishes them. With
-// `session_id` (Checkout's return) it also says what happened to that one
-// purchase (`outcome`).
+// and the next read, the receiver or the cron (W2b) finishes them.
 //
 // ONE READ FOR THE WALLET (MESITA-3814, Pato: "first load the functions
 // and then display all the wallets"): with `with_cards: true` the answer
@@ -18,7 +16,7 @@
 // still answers). The /wallet page paints once, from this one answer. The
 // Loyalty Card, Activity and Gift reads leave it off and never wait on Stripe.
 //
-// Body: { session_id?: string, with_cards?: boolean, special?: true }
+// Body: { with_cards?: boolean, special?: true }
 //   MESITA-7718, `special`: a client that knows Special vouchers sends
 //   `special: true`. Only then, and only while the flag `special_vouchers`
 //   AND money_config.collect_special_share are on, a Special purchase's entry
@@ -80,7 +78,6 @@
 //             checkout_copy (MESITA-5655): { no_refund: { en, es }, invoice:
 //               { en, es } }, the two legal lines the voucher ticket prints,
 //               from Admin › Translation (defaults where none is saved),
-//             outcome?: "credited" | "already_paid" | "pending" | "expired" | "mismatch" | "none",
 //             settling?: true, pending_purchases?: [purchase ids],
 //             cards?: [{ id, brand, last4, exp_month, exp_year }] | null,
 //             pay_method?: card|apple_pay|google_pay|null (with_cards only,
@@ -98,7 +95,5 @@ serveJson("consumer-wallet-get", async (req) => {
   const userId = user.id;
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
-  const sessionId = typeof body.session_id === "string" ? body.session_id : null;
-
-  return await readWallet(admin, userId, { sessionId, withCards: body.with_cards === true, special: body.special === true });
+  return await readWallet(admin, userId, { withCards: body.with_cards === true, special: body.special === true });
 });
