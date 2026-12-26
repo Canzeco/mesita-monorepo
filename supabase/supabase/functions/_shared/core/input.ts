@@ -8,6 +8,16 @@ export function nonBlank(v: unknown): string | null {
   return s ? s : null;
 }
 
+/** The canonical 8-4-4-4-12 hex UUID shape, any case, the whole string. The
+ *  one copy: every door and helper that checks an id tests this. */
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A canonical 8-4-4-4-12 hex UUID string (any case). No trim: a caller
+ *  that takes padded ids trims first. */
+export function isUuid(v: unknown): v is string {
+  return typeof v === "string" && UUID_RE.test(v);
+}
+
 // The lenient email shape: something@something.something, no spaces.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

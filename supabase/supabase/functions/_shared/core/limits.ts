@@ -26,6 +26,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { bearerToken, type EFEnv, isAnonymousBearer, verifyBearer } from "./auth.ts";
 import { json } from "./http.ts";
+import { UUID_RE } from "./input.ts";
 
 export type LimitInfo = {
   /** What one take is, in the console's words. */
@@ -76,8 +77,6 @@ export function isLimitKey(value: unknown): value is LimitKey {
 declare const limitSubject: unique symbol;
 /** An id or a hash: what app_limit_takes and app_limit_hits may hold. */
 export type LimitSubject = string & { readonly [limitSubject]: true };
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** A row's uuid as a subject (a guest, an account, a place, a checkout). */
 export function limitSubjectId(id: string): LimitSubject {

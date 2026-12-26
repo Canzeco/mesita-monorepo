@@ -16,6 +16,7 @@
 // the call engine is lost, so no ticket is ever left 'idle' with nothing to
 // move it.
 
+import { UUID_RE } from "../core/input.ts";
 import { PASSED_GRACE_MS } from "./reservation-shape.ts";
 import { coerceReservationsCallConfig } from "./reservations-config.ts";
 
@@ -31,8 +32,6 @@ export function bookedInTestMode(reservationsConfig: unknown): boolean {
 export const ALREADY_RESERVED_CODE = "already_reserved";
 export const ALREADY_RESERVED_MESSAGE =
   "You already have a reservation here. Change or cancel it first.";
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The client's request id, or null when absent or not a uuid (older
  *  clients send none; a malformed one must not 500 the insert). */

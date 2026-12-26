@@ -4,6 +4,7 @@
 // before it reaches Postgres. Pure: no I/O.
 
 import { isNullableString } from "../core/doc-schema.ts";
+import { isUuid } from "../core/input.ts";
 import {
   END_REASONS,
   NOTICE_KINDS,
@@ -78,7 +79,6 @@ const CLOSED_SET_FIELDS: ReadonlyArray<
 const REFERENCE_CODE_RE = /^\d{8}$/;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HHMM_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isNonNegativeInt(v: unknown): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= 0;
@@ -229,7 +229,7 @@ export function validateReservationPatch(input: unknown): ReservationValidationR
   }
   if ("request_id" in raw) {
     const v = raw.request_id;
-    if (v !== null && (typeof v !== "string" || !UUID_RE.test(v))) {
+    if (v !== null && !isUuid(v)) {
       return { ok: false, error: "request_id must be a uuid or null" };
     }
     patch.request_id = v as string | null;

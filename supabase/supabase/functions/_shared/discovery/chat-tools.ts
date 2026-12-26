@@ -21,6 +21,7 @@ import { isPlaceProfileReady } from "../places/place-state.ts";
 import { isOpenAt, localClock, placeZone, zonedInstant, zoneDay, zoneTime } from "../core/local-time.ts";
 import { haversineKm } from "../core/geo.ts";
 import { errorMessage } from "../core/errors.ts";
+import { isUuid } from "../core/input.ts";
 import { isListed, isReservable } from "../reservations/place-reservable.ts";
 import { LAST_TABLE_MINUTES, slotInHours } from "../reservations/reservation-hours.ts";
 import { bookingHorizonDay, isBeyondBookingHorizon } from "../reservations/reservation-bounds.ts";
@@ -98,8 +99,7 @@ export type ChatToolState = { places: Map<string, ChatPlaceRow>; proposal: ChatP
 
 export const newToolState = (): ChatToolState => ({ places: new Map(), proposal: null, googleCalls: 0 });
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isPlaceId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+export const isPlaceId = isUuid;
 
 /** How far from a named area a place may be and still be "near" it. */
 const NEAR_AREA_KM = 5;

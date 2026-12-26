@@ -3,6 +3,7 @@
 // the guest pin, read before any Google call.
 
 import { json } from "../core/http.ts";
+import { UUID_RE } from "../core/input.ts";
 
 /**
  * `fast` Autocomplete only (pickers, older clients).
@@ -45,4 +46,5 @@ export function unknownModeResponse(raw: unknown): Response {
 
 /** The longest search text Google sees (MESITA-6175). */
 export const MAX_INPUT_CHARS = 120;
-export const SESSION_TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The client-minted session token: a uuid, any case. */
+export const SESSION_TOKEN_RE = UUID_RE;
