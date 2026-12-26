@@ -14,6 +14,7 @@
 import { numOf } from "../core/parse-utils.ts";
 import { normalizeHandle } from "./instagram-claim.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
+import { hmacSha256Hex } from "../core/hmac-signature.ts";
 
 /** The Graph API version the webhook calls. Bump on purpose, never `latest`. */
 export const META_GRAPH_VERSION = "v25.0";
@@ -111,11 +112,6 @@ export function verifyHandshake(
     : null;
 }
 
-function hex(buf: ArrayBuffer): string {
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 /**
  * Meta signs every POST: `X-Hub-Signature-256: sha256=<hex HMAC-SHA256 of
  * the raw body with the app secret>`. Compared in constant time.
@@ -126,16 +122,7 @@ export async function signatureIsValid(
   appSecret: string,
 ): Promise<boolean> {
   if (!header?.startsWith("sha256=")) return false;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(appSecret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const want = hex(
-    await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody)),
-  );
+  const want = await hmacSha256Hex(appSecret, rawBody);
   const got = header.slice("sha256=".length).toLowerCase();
   return timingSafeEqual(got, want);
 }
