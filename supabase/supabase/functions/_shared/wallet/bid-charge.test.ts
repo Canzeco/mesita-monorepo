@@ -445,3 +445,36 @@ Deno.test("bid charge: collection on carries the stored 5% to Mesita at the char
     }
   }
 });
+
+// MESITA-7978 (money): the cancel of a bid charge that cannot go on, as
+// Stripe and the logs see it.
+Deno.test("bid charge: a decline cancels on the place's account, keyed by the bid; a cancel Stripe refuses is logged, never thrown", async () => {
+  const s = fakeStore(row());
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_2", status: "requires_confirmation" };
+    if (c.path.endsWith("/confirm")) throw new StripeError(c.path, "card_error", "card_declined", 402, "declined");
+    if (c.path.endsWith("/cancel")) throw new StripeError(c.path, "api_error", "", 503, "down");
+    return { id: "pi_2", status: "requires_payment_method", last_payment_error: { decline_code: "insufficient_funds" } };
+  });
+  const logged: unknown[][] = [];
+  const real = console.error;
+  console.error = (...a: unknown[]) => void logged.push(a);
+  let res;
+  try {
+    res = await chargeBidPurchase(s.store, stripe, ARGS);
+  } finally {
+    console.error = real;
+  }
+  assertEquals(res, { outcome: "failed", code: "insufficient_funds" });
+  assertEquals(s.now().status, "failed");
+  assertEquals(calls.filter((c) => c.path.endsWith("/cancel")), [{
+    method: "POST",
+    path: "payment_intents/pi_2/cancel",
+    params: {},
+    opts: { stripeAccount: "acct_place", idempotencyKey: `bid-accept-cancel:${BID}:pi_2` },
+  }]);
+  assertEquals(logged.filter((l) => String(l[0]).includes("cancel_failed")), [
+    ["[bid-charge] cancel_failed", `{"bid_id":"${BID}","code":"api_error"}`],
+  ]);
+});
