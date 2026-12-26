@@ -13,7 +13,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(22);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000a3307', 'maria.lopez@example.com'),
@@ -175,6 +175,47 @@ select is(
 select is((select j -> 'received_share' from c), '{"received": 2, "total": 3}'::jsonb,
   'the bill''s rows are one bill; two of three waiter''s bills ended in Received');
 select ok((select j -> 'rows' -> 1 -> 'confirmed_by' = 'null'::jsonb from s), 'a voucher row has no confirmer');
+
+-- ━━━ The Credits Balance alone (MESITA-7890) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- place_credits_balance is what Business › Payments reads. Each case names its
+-- numbers, and the function it replaces must give the same ones.
+
+-- A second test voucher whose bonus has not landed, and a live one that has.
+insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
+                                     voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id, livemode)
+values ('00000000-0000-4000-8000-0000001d7890', '00000000-0000-4000-8000-0000000b3307',
+        '00000000-0000-4000-8000-000000013307', 20000, 'mxn', 'open', 'acct_test_3307', 'voucher_200', 2000, 1000, 'cs_test_7890a', false),
+       ('00000000-0000-4000-8000-0000002d7890', '00000000-0000-4000-8000-0000000b3307',
+        '00000000-0000-4000-8000-000000013307', 20000, 'mxn', 'open', 'acct_live_3307', 'voucher_200', 2000, 1000, 'cs_live_7890b', true);
+do $$ begin
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000001d7890', 'pi_test_7890a', now() - interval '1 minute', now() + interval '3 hours');
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000002d7890', 'pi_live_7890b', now() - interval '1 minute', now() - interval '1 minute');
+end $$;
+
+create function pg_temp.balance(p_place uuid, p_live boolean) returns text language sql as $$
+  select concat_ws('|', n.j ->> 'available_cents', n.j ->> 'pending_cents',
+                   case when n.j = jsonb_build_object('available_cents', o.j -> 'available_cents', 'pending_cents', o.j -> 'pending_cents')
+                        then 'same' else 'different' end)
+    from (select public.place_credits_balance(p_place, p_live) as j) n,
+         (select public.place_money_summary(p_place, now(), now(), p_live, null, null) as j) o; $$;
+
+select ok(
+  not has_function_privilege('authenticated', 'public.place_credits_balance(uuid, boolean)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.place_credits_balance(uuid, boolean)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.place_credits_balance(uuid, boolean)', 'EXECUTE'),
+  'only the service role reads a place''s Credits Balance');
+select is(pg_temp.balance('00000000-0000-4000-8000-000000013307', false), '42000|2000|same',
+  'Available is what can be spent now; a bonus that has not landed is Pending');
+select is(pg_temp.balance('00000000-0000-4000-8000-000000013307', true), '22000|0|same', 'the live universe answers its own credit only');
+select is(pg_temp.balance('00000000-0000-4000-8000-000000023307', false), '0|0|same', 'another place''s credit never shows');
+select is(pg_temp.balance('00000000-0000-4000-8000-000000099999', false), '0|0|same', 'a place with no Commerce account holds nothing');
+update public.commerce_accounts set status = 'payment_due', terminated_at = now(),
+       terminated_by = '00000000-0000-4000-8000-0000000b3307', terminated_role = 'staff', livemode = false,
+       owed_cents = 44000, owed_currency = 'mxn'
+ where place_id = '00000000-0000-4000-8000-000000013307';
+select is(pg_temp.balance('00000000-0000-4000-8000-000000013307', false), '0|0|same', 'the credit of a terminated account is not counted');
+select is((select sum(amount_cents)::int from public.wallet_entries
+            where place_id = '00000000-0000-4000-8000-000000013307' and not livemode), 44000, 'though its entries are still there');
 
 select * from finish();
 

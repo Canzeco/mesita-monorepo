@@ -72,7 +72,7 @@ returns uuid language sql as $$
 $$;
 
 create temp table old_line as select pg_temp.request('credit-2026-12', 1800000, now() - interval '2 days') as id;
-select public.admin_decide_credit_line((select id from old_line), 'approve', null, '00000000-0000-4000-8000-0000000a5637');
+select public.admin_decide_credit_line((select id from old_line), 'approve', null, '00000000-0000-4000-8000-0000000a5637', 'standard');
 -- MESITA-6751: live once the owner accepts it, at the version accepted.
 select is(
   public.place_credit_line_accept((select id from old_line), '00000000-0000-4000-8000-000000015637', false, 18, current_date, 'ecb',
@@ -85,7 +85,7 @@ select is(
   array['credit-2026-12-2', (select sha256 from public.credit_terms where version = 'credit-2026-12-2')],
   'a new signature stores the new version and its sha256');
 
-select public.admin_decide_credit_line((select id from new_line), 'approve', null, '00000000-0000-4000-8000-0000000a5637');
+select public.admin_decide_credit_line((select id from new_line), 'approve', null, '00000000-0000-4000-8000-0000000a5637', 'standard');
 select is(
   public.place_credit_line_accept((select id from new_line), '00000000-0000-4000-8000-000000015637', false, 18, current_date, 'ecb',
                                  1750000, 'credit-2026-12-2', '00000000-0000-4000-8000-0000000a5637', null, null, null) ->> 'limit_after_cents',

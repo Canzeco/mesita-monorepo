@@ -35,7 +35,7 @@ begin
           'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
           'pending', now() - interval '1 day')
   returning id into v_line;
-  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6767');
+  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6767', 'standard');
   return public.place_credit_line_accept(v_line, p_place, false, 18, current_date, 'ecb', 1000000,
                                          'credit-2026-12-2', '00000000-0000-4000-8000-0000000a6767', null, null, null);
 end
@@ -46,7 +46,7 @@ select pg_temp.line('00000000-0000-4000-8000-000000026767');
 create or replace function pg_temp.send(p_guest text, p_request text) returns uuid language sql as $$
   select (public.wallet_bid_open(p_guest::uuid, p_request::uuid, 20000,
     array['00000000-0000-4000-8000-000000016767'::uuid, '00000000-0000-4000-8000-000000026767'::uuid],
-    'pm_test6767card', false, false) ->> 'bid_id')::uuid
+    'pm_test6767card', false, false, 'mxn') ->> 'bid_id')::uuid
 $$;
 create or replace function pg_temp.ended(p_bid uuid) returns jsonb language sql as $$
   select payload from public.consumer_notifications where kind = 'bid_ended' and payload ->> 'key' = p_bid::text

@@ -45,9 +45,9 @@ begin
   end if;
   return v_id;
 end $$;
--- The decision as deployed callers send it: no kind.
+-- A standard decision, the kind the door sends when its body names none.
 create function pg_temp.decide(p_line uuid, p_action text, p_note text default null) returns jsonb language sql as $$
-  select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a7712') $$;
+  select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a7712', 'standard') $$;
 -- The decision that names its kind.
 create function pg_temp.decide_kind(p_line uuid, p_action text, p_kind text, p_note text default null) returns jsonb language sql as $$
   select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a7712', p_kind) $$;
@@ -100,7 +100,7 @@ select throws_ok($$select pg_temp.request('wholesale', 100000, 0, now())$$, '235
 -- ━━━ A decision lands only on its own kind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(pg_temp.decide((select id from x1), 'approve'), jsonb_build_object('ok', false, 'code', 'kind_mismatch', 'kind', 'special'),
-  'a decision that names no kind is standard: the special line refuses it');
+  'a standard decision: the special line refuses it');
 select is(pg_temp.decide_kind((select id from s1), 'approve', 'special'), jsonb_build_object('ok', false, 'code', 'kind_mismatch', 'kind', 'standard'),
   'a special decision is refused by the standard line');
 select is(pg_temp.decide_kind((select id from s1), 'approve', 'both') ->> 'code', 'bad_request', 'an unknown kind decides nothing');
@@ -134,8 +134,8 @@ select is(pg_temp.line((select id from x1)) || pg_temp.special()::text,
 -- ━━━ Each limit sums only its own live lines ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(public.admin_grant_credit_line('00000000-0000-4000-8000-000000017712', false, 1000, 'Pilot',
-    '00000000-0000-4000-8000-0000000a7712', null) - 'line_id',
-  jsonb_build_object('ok', true, 'limit_before_cents', 0, 'limit_after_cents', 1000), 'a grant that names no kind is balance limit');
+    '00000000-0000-4000-8000-0000000a7712', null, 'standard') - 'line_id',
+  jsonb_build_object('ok', true, 'limit_before_cents', 0, 'limit_after_cents', 1000), 'a standard grant raises the balance limit alone');
 select is(public.admin_grant_credit_line('00000000-0000-4000-8000-000000017712', false, 5000, 'Pilot',
     '00000000-0000-4000-8000-0000000a7712', null, 'special') - 'line_id',
   jsonb_build_object('ok', true, 'limit_before_cents', 1800000, 'limit_after_cents', 1805000), 'a special grant raises Special capacity alone');

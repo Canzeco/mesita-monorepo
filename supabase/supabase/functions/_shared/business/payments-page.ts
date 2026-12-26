@@ -161,7 +161,6 @@ export async function readPaymentsPage(
   // still running then is lost; harmless, the next read writes it again.
   const livemode = paymentsLivemode();
   const key = paymentsStripeKey();
-  const now = new Date().toISOString();
   const stripe = key ? stripeClient(key) : null;
   const readCurrent = () =>
     accountForRead(admin, placeId, stripe, livemode, (err) => {
@@ -264,16 +263,9 @@ export async function readPaymentsPage(
     onboardingP,
     placeP,
     // CREDITS BALANCE (MESITA-3946, Pato: "Credits Balance"): the credit guests
-    // hold here now, Available + Pending, the sum Operations › Money shows. An
-    // empty window keeps place_money_summary to that sum; a failed read is null.
-    admin.rpc("place_money_summary", {
-      p_place_id: placeId,
-      p_from: now,
-      p_to: now,
-      p_livemode: livemode,
-      p_before: null,
-      p_before_id: null,
-    }),
+    // hold here now, Available + Pending, the sum Operations › Money shows. A
+    // failed read is null.
+    admin.rpc("place_credits_balance", { p_place_id: placeId, p_livemode: livemode }),
     // MESITA-5452: an accepted bill waiting for its waiter, cash or a bill
     // the credits cover whole (MESITA-4889).
     admin.from("pay_bills")
@@ -344,7 +336,7 @@ export async function readPaymentsPage(
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   const placeRow = placeRes.place;
   const { data: summary, error: sumErr } = summaryRes;
-  if (sumErr) console.error(`[business-payments-get] place_money_summary: ${sumErr.message}`);
+  if (sumErr) console.error(`[business-payments-get] place_credits_balance: ${sumErr.message}`);
   const sum = (summary ?? null) as { available_cents?: unknown; pending_cents?: unknown } | null;
   const credits_balance = sumErr || !sum
     ? null
