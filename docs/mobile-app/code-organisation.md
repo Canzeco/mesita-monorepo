@@ -78,7 +78,7 @@ A file exists only when it has content; a small feature has `api.ts` and `screen
 | --- | --- |
 | `auth` | Sign-in, the session, my profile read, the gate and `member`, sign-out, the return target, incoming links, share codes; the `update` screen |
 | `identity` | Onboarding and editing my profile |
-| `discovery` | Home's catalog, families, Search, the active location and cities, Liked places, Find your place |
+| `discovery` | Home's catalog, families, Search, the active location and cities, Liked places |
 | `place` | The place screen and its Menu, Contact, Offers, Upgrade and Report pages; Add a place |
 | `reservations` | Reserve, a reservation, Reschedule, the reads behind Me › Reservations, calendar links |
 | `ask` | Memo, the chat at `ask`, closed today (`MEMO_OPEN`) ([Chat agent](../chat-agent/README.md)) |
@@ -96,7 +96,7 @@ Where a route's feature is not obvious:
 | `(tabs)/pay`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/bid`, `tickets/receipt` | `pay` |
 | `wallet/place/[id]`, `wallet/place/[id]/send` | `wallet` |
 | `wallet/send` | `pay`, reading `wallet` through its index |
-| `place/upgrade` (Find your place), `me/saved` | `discovery` |
+| `me/saved` | `discovery` |
 | `tickets` but bid and receipt | `settings`, reading `wallet` and `pay` through their index |
 | `(tabs)/me/reservations` | `settings`, reading `reservations` through its index |
 | `(tabs)/me` | `settings`' Me screen |

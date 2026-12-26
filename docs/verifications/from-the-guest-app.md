@@ -1,6 +1,6 @@
 # Claims from the guest app
 
-Most owners first meet Mesita as guests. The guest surfaces therefore carry a way into the claim: a "Claim this business" row on every place, and the Upgrade page, which sends someone who wants to promote an unowned place through the claim first. All of them land on the same claim screen in Mesita Business ([The claim screens](the-claim-screens.md)); the guest app itself never writes a seat.
+Most owners first meet Mesita as guests. The guest surfaces therefore carry a way into the claim: a "Claim this business" row on every place, and the owner box on the Upgrade page. All of them land on the same claim screen in Mesita Business ([The claim screens](the-claim-screens.md)); the guest app itself never writes a seat.
 
 ## The entry points
 
@@ -13,7 +13,7 @@ Business accepts only an account with a Google identity. On the phone, a guest s
 
 ## Claims that Upgrade starts
 
-Upgrade sells Premier to a place's owner. When a guest asks to upgrade a place nobody owns, `consumer-premier-upgrade-start` answers `next: "claim"` with a fresh `flow_id`, and the phone opens the claim with `?flow=<id>`. The claim then carries that flow:
+Upgrade sells Premier to any signed-in guest, for any place, claimed or not. The server no longer answers `claim`, so no press starts a claim with a flow; the Upgrade screen and installed apps keep the branch, which opens the claim with `?flow=<id>`. A claim that carries a flow records it:
 
 - `business-place-code-call` and `business-verification-request` take `flow_id`. A call that rings (or would ring, in test mode) or a request that is filed writes the step `claim_started` on the flow.
 - The claim that makes the guest the **owner** (a right code, or an approval as owner) writes `claim_verified`. The flow is found by person and place, so the approval writes it even though staff make it days later.

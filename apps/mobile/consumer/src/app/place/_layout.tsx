@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n/useT";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** A place, Create a place and Find your place: a member's, like the whole app. */
+/** A place and Add a place: a member's, like the whole app. */
 export default function Layout() {
   const t = useT();
   return (
@@ -18,8 +18,6 @@ export default function Layout() {
       <Stack.Screen name="add-pay" options={{ title: t("place.label.checkout") }} />
       {/* Back from paying to add a place (MESITA-6289). */}
       <Stack.Screen name="add-done" options={{ title: t("place.label.addAPlace") }} />
-      {/* Home's Upgrade your place (MESITA-6469): find it, then its claim. */}
-      <Stack.Screen name="upgrade" options={{ title: t("place.label.upgradeYourPlace") }} />
     </Stack>
   );
 }

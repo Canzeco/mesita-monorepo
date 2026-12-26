@@ -6,8 +6,6 @@ export { paidPurchases } from "./paid-purchases";
 export { linesTotal, qtyParam } from "./pay-pick";
 export { useCreatedPlaceIds } from "./created";
 export type { CreatedPlaceIds } from "./created";
-export { openPlaceUpgrade } from "./upgrade-door";
-export { refusedKey } from "./premier";
 export { placeDetailKey, placeDetailQuery, usePlaceMoney, usePlaceSpecial } from "./queries";
 export { mergeMoney } from "./money-merge";
 export { PartnerCodeField } from "./components/partner-code-field";

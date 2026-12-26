@@ -712,14 +712,6 @@
       "notYet": "¿Aún no está agregado a Mesita?",
       "cta": "Agregar un lugar"
     },
-    "upgradeFind": {
-      "title": "Encuentra tu lugar",
-      "line": "Búscalo en Mesita. Primero haces Claim y luego eliges qué tan arriba aparece.",
-      "placeholder": "El nombre de tu lugar",
-      "none": "¿Aún no está en Mesita? Agrégalo primero.",
-      "failed": "La búsqueda no cargó. Intenta de nuevo.",
-      "openFailed": "No pudimos abrir la mejora de este lugar. Intenta de nuevo."
-    },
     "label": {
       "addAPlaceToMesita": "Add a place to Mesita",
       "menuAFamilyIsChosen": "Menu, a family is chosen",
@@ -2049,7 +2041,6 @@
       "report": "Report",
       "addAPlace": "Add a place",
       "checkout": "Checkout",
-      "upgradeYourPlace": "Upgrade your place",
       "likedThisPlace": "liked this place",
       "viewedThisPlace": "viewed this place"
     }

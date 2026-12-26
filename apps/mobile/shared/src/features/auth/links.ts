@@ -114,6 +114,8 @@ const LEGACY: Record<string, string> = {
   "/inbox/orders": "/pay",
   "/order": "/pay",
   "/rewards": "/pay",
+  // Find your place left the app (MESITA-7811); without this row `upgrade` reads as a place's id.
+  "/place/upgrade": "/search",
   // Me's retired pages, each on the page that took its place.
   "/profile": "/me/profile",
   "/notifications": "/me/notifications",
