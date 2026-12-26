@@ -34,15 +34,13 @@ select ok(
     and not has_table_privilege('authenticated', 'public.place_members', 'INSERT')
     and not has_table_privilege('authenticated', 'public.place_verification_requests', 'INSERT')
     and not has_table_privilege('authenticated', 'public.place_verification_sends', 'INSERT')
-    and not has_function_privilege('authenticated',
-      'public.place_verification_decide(text, uuid, uuid, uuid, text, text, uuid)', 'EXECUTE')
     and not has_function_privilege('anon',
       'public.place_take_verification_send(uuid, uuid, text)', 'EXECUTE'),
   'client roles hold nothing on ownership; its RPCs are service-role only'
 );
 
--- MESITA-7846: the two functions place_verification_decide splits into keep
--- its ACL.
+-- MESITA-7846: the staff revoke and the staff request decision, one function
+-- each, are service-role only.
 select ok(
   not has_function_privilege('anon', 'public.place_member_revoke(uuid, uuid, text, text, uuid)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_member_revoke(uuid, uuid, text, text, uuid)', 'EXECUTE')

@@ -1,0 +1,153 @@
+-- MESITA-8002 (backend refactor 2, finding business-sql-10), step 3 of 3
+-- (contract) of the split of public.place_verification_decide (MESITA-7846):
+-- drop the old combined function.
+--
+-- Step 1 (#7592, 20270211231400) added public.place_member_revoke and
+-- public.place_verification_request_decide beside it, with the two halves of
+-- its body moved verbatim. Step 2 (#7596, MESITA-8001, merged
+-- 2026-12-26 01:56:18Z) pointed its one caller,
+-- _shared/business/place-managers.ts (decideVerificationRpc, the Edge Function
+-- business-verification-decide), at those two. Nothing calls this one now.
+--
+-- Proof nothing calls it, read on production and on origin/main 5ba1f20ab0,
+-- 2026-12-26 02:03-02:07Z (all read-only):
+--   * origin/main outside migrations: no call in supabase/, apps/ (apps/mobile
+--     included), packages/, render/, scripts/ or docs/. Only one pgTAP
+--     assertion and one pgTAP comment (place_managers.test.sql) named it; this
+--     PR removes both.
+--   * deployed Edge Functions: the six whose bundle holds
+--     _shared/business/place-managers.ts (business-verification-decide,
+--     business-member-remove, business-member-role-set,
+--     business-notifications-set, business-place-get, cron-bid-pushes) all
+--     redeployed after the merge of #7596 (updated_at 02:02:30Z-02:03:36Z);
+--     their deployed source, and the source of the 56 functions still
+--     deployed whose folder left main, was downloaded and searched: no file
+--     names place_verification_decide.
+--   * production catalog: no other function or procedure definition
+--     (pg_get_functiondef), no view or materialized view (pg_get_viewdef), no
+--     policy (pg_policy, every schema), no trigger or event trigger, no column
+--     default, constraint, index expression or rule, no cron.job command names
+--     it. pg_depend has no row that refers to it. One overload only.
+--   * pg_stat_user_functions: track_functions = none, so it says nothing.
+--     pg_stat_statements (reset 2026-07-31) holds no PostgREST call shape for
+--     it, only the DDL of the earlier migrations; two reads three minutes
+--     apart were the same.
+--
+-- No data is involved. Idempotent: `if exists`. The lock is on the function
+-- alone and lasts the statement. place_member_revoke and
+-- place_verification_request_decide are not touched.
+--
+-- Rollback: a follow-up migration re-creates it from the definition below,
+-- production's pg_get_functiondef read 2026-12-26, verbatim, then runs the
+-- revoke, grant and comment under it. Owner: postgres. ACL:
+-- {postgres=X/postgres,service_role=X/postgres}, that is EXECUTE for
+-- service_role only. No Edge Function needs a revert: none calls it.
+--
+--   CREATE OR REPLACE FUNCTION public.place_verification_decide(p_decision text, p_request_id uuid, p_manager_id uuid, p_successor_id uuid, p_reviewer text, p_note text, p_actor uuid)
+--    RETURNS jsonb
+--    LANGUAGE plpgsql
+--    SECURITY DEFINER
+--    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+--   AS $function$
+--   declare
+--     v_req record;
+--     v_mem record;
+--     v_role text;
+--     v_successor uuid;
+--     v_invites integer := 0;
+--     v_grant jsonb;
+--   begin
+--     if p_decision not in ('approve', 'reject', 'revoke') then
+--       raise exception 'place_verification_decide: unknown decision (%)', p_decision;
+--     end if;
+--
+--     if p_decision = 'revoke' then
+--       select place_id into v_mem from public.place_members
+--        where id = p_manager_id and revoked_at is null;
+--       if not found then
+--         return jsonb_build_object('ok', false, 'code', 'not_found');
+--       end if;
+--       perform pg_advisory_xact_lock(hashtext('place_verification:' || v_mem.place_id::text));
+--       -- Read again under the lock: another decision may have revoked it.
+--       select id, place_id, consumer_id, role into v_mem from public.place_members
+--        where id = p_manager_id and revoked_at is null for update;
+--       if not found then
+--         return jsonb_build_object('ok', false, 'code', 'not_found');
+--       end if;
+--
+--       if v_mem.role = 'owner' then
+--         if p_successor_id is not null then
+--           select id into v_successor from public.place_members
+--            where id = p_successor_id and place_id = v_mem.place_id and role in ('editor', 'viewer')
+--              and revoked_at is null and expires_at > now();
+--           if v_successor is null then
+--             return jsonb_build_object('ok', false, 'code', 'bad_successor');
+--           end if;
+--         else
+--           -- The oldest editor, else the oldest viewer (MESITA-6944).
+--           select id into v_successor from public.place_members
+--            where place_id = v_mem.place_id and role in ('editor', 'viewer')
+--              and revoked_at is null and expires_at > now()
+--            order by (role = 'viewer'), created_at, id limit 1;
+--         end if;
+--       end if;
+--
+--       update public.place_members
+--          set revoked_at = now(), revoked_by = p_reviewer, note = coalesce(nullif(btrim(p_note), ''), note), updated_at = now()
+--        where id = v_mem.id;
+--
+--       if v_mem.role = 'owner' then
+--         if v_successor is not null then
+--           update public.place_members set role = 'owner', updated_at = now() where id = v_successor;
+--         end if;
+--         update public.place_invites set revoked_at = now()
+--          where place_id = v_mem.place_id and accepted_at is null and revoked_at is null;
+--         get diagnostics v_invites = row_count;
+--       end if;
+--
+--       insert into public.admin_operator_events (verb, outcome, place_id, actor_user_id, source, detail)
+--       values ('update', 'succeeded', v_mem.place_id, p_actor, 'business-verification-decide',
+--         jsonb_build_object('decision', 'revoke', 'manager_id', v_mem.id, 'consumer_id', v_mem.consumer_id,
+--           'role', v_mem.role, 'successor_id', v_successor, 'invites_revoked', v_invites, 'note', p_note));
+--       return jsonb_build_object('ok', true, 'code', 'ok', 'successor_id', v_successor, 'invites_revoked', v_invites);
+--     end if;
+--
+--     select id, place_id, consumer_id into v_req from public.place_verification_requests
+--      where id = p_request_id and status = 'pending';
+--     if not found then
+--       return jsonb_build_object('ok', false, 'code', 'not_pending');
+--     end if;
+--     perform pg_advisory_xact_lock(hashtext('place_verification:' || v_req.place_id::text));
+--
+--     if p_decision = 'approve' then
+--       -- Closes the request itself; null when another decision got there first.
+--       v_grant := internal.place_verification_grant(
+--         v_req.place_id, v_req.consumer_id, 'review', v_req.id, p_reviewer, p_note);
+--       if not (v_grant ->> 'ok')::boolean then
+--         return jsonb_build_object('ok', false, 'code', 'not_pending');
+--       end if;
+--       v_role := v_grant ->> 'role';
+--     else
+--       update public.place_verification_requests
+--          set status = 'rejected', decided_at = now(), reviewer_email = p_reviewer, decision_note = p_note
+--        where id = v_req.id and status = 'pending';
+--       if not found then
+--         return jsonb_build_object('ok', false, 'code', 'not_pending');
+--       end if;
+--     end if;
+--
+--     insert into public.admin_operator_events (verb, outcome, place_id, actor_user_id, source, detail)
+--     values ('update', 'succeeded', v_req.place_id, p_actor, 'business-verification-decide',
+--       jsonb_build_object('decision', p_decision, 'request_id', v_req.id, 'consumer_id', v_req.consumer_id,
+--         'role', v_role, 'ask', v_grant ->> 'ask', 'note', p_note));
+--     return jsonb_build_object('ok', true, 'code', 'ok', 'role', v_role, 'ask', v_grant ->> 'ask');
+--   end;
+--   $function$
+--
+--   revoke all on function public.place_verification_decide(text, uuid, uuid, uuid, text, text, uuid) from public, anon, authenticated;
+--   grant execute on function public.place_verification_decide(text, uuid, uuid, uuid, text, text, uuid) to service_role;
+--   comment on function public.place_verification_decide(text, uuid, uuid, uuid, text, text, uuid) is
+--     'MESITA-6170: a super-admin approves, rejects or revokes in one transaction under the place verification lock, with the admin_operator_events row. Revoking an owner promotes the named (or oldest) editor and revokes open invites. service_role only.';
+
+-- contract-drop-ok: #7596
+drop function if exists public.place_verification_decide(text, uuid, uuid, uuid, text, text, uuid);
