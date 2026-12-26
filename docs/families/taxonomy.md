@@ -12,7 +12,7 @@ Every word Mesita uses to describe a place comes from a closed list stored in a 
 
 The triggers that hold them (`places_taxonomy` and `place_google_taxonomy`, `20261203070000_places_split.sql`) refuse an unknown category, an unknown tag, an unknown family, Undefined inside a list, or an eighth family. An empty family list is stored as null, which reads as Undefined.
 
-The table `place_categories` survives with a single `undefined` row, the fallback category of a place with no allowed Google type. There are no Mesita categories, and no Edge Function reads that table.
+A place with no allowed Google type has the category `undefined`, a word `places_taxonomy` knows itself: no table holds it (MESITA-7997). There are no Mesita categories.
 
 Google categories are explained in [Google categories](google-categories.md) and families in [Mesita Families](mesita-families.md). The rest of this page is tags.
 

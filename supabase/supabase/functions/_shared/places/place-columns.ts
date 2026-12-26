@@ -23,8 +23,7 @@ const COLUMNS: readonly string[] = [
   // copies it.
   "google_name",
   "category",
-  // Human-friendly category copy (emoji + natural-language label),
-  // derived from category via place_categories.
+  // `category` in words: a trigger writes it from the slug.
   "category_label",
   // Google categories: 1–3, model-inferred, the first is `category`.
   "google_types",

@@ -9,7 +9,7 @@ import { useT } from "@/i18n/useT";
 // categories (Google's canonical list), picked by a model on Create and every
 // Enrich, the shown one first (MESITA-2827). tags is the Mesita tags the same
 // runs pick from place_tags. The Google category shows as its own slug in
-// words (MESITA-6529: the place_categories labels are gone from the read).
+// words (MESITA-6529).
 
 // Google's Table B: generic markers it returns beside the real types
 // (point_of_interest, establishment, food, the address parts). They name no

@@ -6,7 +6,7 @@ A place profile has one editor: the place's page in Mesita Business (`business.m
 
 Staff reach it from Admin › **Places** (`/manage-single`): every place Mesita holds, with a search, and a name opens the place in Business. A place Mesita does not hold yet is created on Multiple Places.
 
-**Reading.** The page reads the profile only through `business-place-get`, whose shared reader is `_shared/places/place-overview.ts`. It answers the place, the stored families (`familyStored`), the family options, the tag catalog, the field limits, the view threshold for auto-enrich and `profile_stats` (how many members viewed and saved the place). It does not read `place_categories`: the Google category line shows the slug in words, so the read never fails on that table.
+**Reading.** The page reads the profile only through `business-place-get`, whose shared reader is `_shared/places/place-overview.ts`. It answers the place, the stored families (`familyStored`), the family options, the tag catalog, the field limits, the view threshold for auto-enrich and `profile_stats` (how many members viewed and saved the place). The Google category line shows the slug in words.
 
 **Saving.** Every save goes through `business-place-update` and the shared save `_shared/places/place-update-apply.ts`. The owner and editors write only the fields a guest reads, a viewer is refused (403 `viewer_only`); a super-admin writes every editable field ([who writes each field](profile-spec.md)). A save that changes the Instagram or Facebook link then runs Update Reviews in the background.
 
