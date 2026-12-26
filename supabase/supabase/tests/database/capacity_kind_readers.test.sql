@@ -33,8 +33,7 @@ insert into reads_both (fn, reason) values
   ('public.place_currency_open', 'an approved line of either kind locks the place''s currency'),
   ('public.catalog_rank_lanes', 'Commerce is active with an accepted line of either kind; guests spend both by paying the bill'),
   ('public.map_rank_lanes', 'Commerce is active with an accepted line of either kind; guests spend both by paying the bill'),
-  ('public.admin_reset_database', 'empties the table whole'),
-  ('internal.commerce_accounts_backfill', 'one-off backfill of commerce_account_id, run before kinds existed');
+  ('public.admin_reset_database', 'empties the table whole');
 
 create temp view readers as
   with bodies as (
