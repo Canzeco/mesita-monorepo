@@ -11,7 +11,6 @@ import {
 
 type ReservationsConfig = {
   testCall: TestCall;
-  /** Testing escape hatch: ignore the monthly reservation cap (reservation-cap.ts). */
   /** Abuse/cost guards — every unit of abuse here is a metered phone call. */
   limits: {
     placeCallsPerPlacePerDay: number;

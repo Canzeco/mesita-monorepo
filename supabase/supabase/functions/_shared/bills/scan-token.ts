@@ -30,7 +30,7 @@ async function mac(secret: string, text: string): Promise<string> {
   return base64Url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
 }
 
-/** The place's current scan epoch: 0 until its owner bumps it. */
+/** The place's current scan epoch: 0 until Mesita staff bump it. */
 export async function readScanEpoch(admin: SupabaseClient, placeId: string): Promise<number> {
   const { data, error } = await admin.from("place_scan_epochs").select("epoch").eq("place_id", placeId).maybeSingle();
   if (error) throw new Error(`place_scan_epochs: ${error.message}`);

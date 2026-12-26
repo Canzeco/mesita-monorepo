@@ -7,11 +7,12 @@
 // place again (Pato, MESITA-7258). Only test bookings (is_test) stay out. It
 // is the one limit on a guest's reservations: no daily one, none per ticket.
 //
-// The number is app_limits' row MONTHLY_LIMIT_KEY, Pato's on Admin › System ›
-// Limits: one number for every guest, whatever their Plan, while Mesita One
-// is off. limit_take never counts this key; reservation_month_used does, for
-// the booking (reservation_insert_capped), the change (reservation_move_take)
-// and the number the guest reads (reservationsThisMonth).
+// The number is app_limits' row MONTHLY_LIMIT_KEY, Pato's on Admin ›
+// Settings › Reservations: one number for every guest, whatever their Plan,
+// while Mesita One is off. limit_take never counts this key;
+// reservation_month_used does, for the booking (reservation_insert_capped),
+// the change (reservation_move_take) and the number the guest reads
+// (reservationsThisMonth).
 // consumers.reservation_cap_override, when set, replaces the number for that
 // one guest; no admin screen sets it.
 //
@@ -43,9 +44,10 @@ export function readCapOverride(v: unknown): number | null {
 }
 
 /** This guest's cap this month: their override, else the number on Admin ›
- *  System › Limits. Null when that limit is switched off or has no row: no
- *  cap, as limit_take reads every other limit. A read that fails throws: a
- *  door that places a paid call never goes past a number it could not read. */
+ *  Settings › Reservations. Null when that limit is switched off or has no
+ *  row: no cap, as limit_take reads every other limit. A read that fails
+ *  throws: a door that places a paid call never goes past a number it could
+ *  not read. */
 export async function monthlyReservationCap(
   admin: SupabaseClient,
   guest: { reservation_cap_override?: unknown } | null | undefined,

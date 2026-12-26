@@ -202,9 +202,10 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   }
 
   // ── Monthly reservation cap (_shared/reservations/reservation-cap.ts) ────────────────
-  // Each reservation is a metered call. The cap is Admin › System › Limits'
-  // number, or the one an operator set for this guest (MESITA-2555). Every
-  // request of the month counts; test bookings stay out of the count.
+  // Each reservation is a metered call. The cap is the number on
+  // Admin › Settings › Reservations, or the one an operator set for this
+  // guest (MESITA-2555). Every request of the month counts; test bookings
+  // stay out of the count.
   const { data: settingsRow } = await admin
     .from("app_config")
     .select("reservations_config")
