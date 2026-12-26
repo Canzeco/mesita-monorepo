@@ -266,6 +266,36 @@ Deno.test("parseAvatarUrl: instagram- names are the server's copies, any case or
   assertEquals(parseAvatarUrl(base + "avatar-1.jpg", USER_ID, SUPABASE_URL).ok, true);
 });
 
+Deno.test("parseAvatarUrl: no spelling of a path leaves the caller's folder (MESITA-8017)", async () => {
+  const base = `${SUPABASE_URL.replace(/\/+$/, "")}/storage/v1/object/public/consumer-avatars/${USER_ID}/`;
+  const refused = [
+    "../other/a.jpg",
+    "%2e%2e/other/a.jpg",
+    "%2E%2E/other/a.jpg",
+    ".%2e/other/a.jpg",
+    "%2e%2e%2fother%2fa.jpg",
+    "%252e%252e/other/a.jpg",
+    "%2e%2e\\other\\a.jpg",
+    ".\t./other/a.jpg",
+    "sub/a.jpg",
+    "a.jpg?x=1",
+    "a.jpg#x",
+    ".",
+    "",
+  ];
+  for (const rest of refused) {
+    const res = parseAvatarUrl(base + rest, USER_ID, SUPABASE_URL);
+    assertEquals(res.ok, false, JSON.stringify(rest));
+    if (!res.ok) assertEquals((await res.response.json()).error, "avatar_url path is invalid");
+    assertEquals(replacedAvatarPath(base + rest, null, USER_ID, SUPABASE_URL), null, JSON.stringify(rest));
+  }
+  // The names the apps upload: a time, a uuid and an image type.
+  for (const ext of ["jpg", "png", "webp"]) {
+    const url = `${base}1766700000000-7b1f0c52-3a53-4d1a-9f55-8d1f3d3b6a11.${ext}`;
+    assertEquals(parseAvatarUrl(url, USER_ID, SUPABASE_URL).ok, true, ext);
+  }
+});
+
 // MESITA-5707: the guest's language. One of the two catalog codes, or null
 // to follow the device again. pt-BR, which older phone builds send, is stored
 // as en (MESITA-7237); nothing else is guessed or normalized.

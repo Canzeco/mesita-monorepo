@@ -89,6 +89,13 @@ function avatarFolderList(folders: AvatarFolders): string[] {
   return (typeof folders === "string" ? [folders] : [...folders]).filter((f): f is string => !!f);
 }
 
+// One plain file name, never "..". An allowlist, because a URL parser also
+// reads "%2e%2e", a backslash or a tab between dots as a step into another
+// guest's folder (MESITA-8017).
+function isPlainFileName(name: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) && !name.includes("..");
+}
+
 // avatar_url must be omitted, null (clear), or a public object URL under
 // one of this caller's folders in consumer-avatars. Blocks arbitrary remote
 // URLs; anything that is not a string is a 400, never a crash.
@@ -118,7 +125,6 @@ export function parseAvatarUrl(
       ),
     };
   }
-  // No query/hash tricks, and the remainder must stay a single object path.
   const rest = trimmed.slice(prefix.length);
   // MESITA-5233: `instagram-…` names are the server's Instagram copies.
   if (isReservedAvatarName(rest)) {
@@ -127,13 +133,7 @@ export function parseAvatarUrl(
       response: json({ ok: false, error: "That photo name is reserved.", code: "avatar_name_reserved" }, 400),
     };
   }
-  if (
-    !rest ||
-    rest.includes("..") ||
-    rest.includes("?") ||
-    rest.includes("#") ||
-    rest.includes("//")
-  ) {
+  if (!isPlainFileName(rest)) {
     return {
       ok: false,
       response: json({ ok: false, error: "avatar_url path is invalid" }, 400),
@@ -159,10 +159,7 @@ export function replacedAvatarPath(
   const path = before.slice(base.length);
   const folder = avatarFolderList(folders).find((f) => path.startsWith(`${f}/`));
   if (!folder) return null;
-  const rest = path.slice(folder.length + 1);
-  if (!rest) return null;
-  if (rest.includes("/") || rest.includes("..") || rest.includes("?") || rest.includes("#") || rest.includes("%")) return null;
-  return path;
+  return isPlainFileName(path.slice(folder.length + 1)) ? path : null;
 }
 
 type ParseNameResult =
