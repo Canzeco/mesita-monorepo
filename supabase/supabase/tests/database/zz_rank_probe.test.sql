@@ -458,7 +458,7 @@ from (values (25.66,-100.31,5,25.61,25.71,-100.36,-100.26),(25.66,-100.31,1,25.6
 create function pg_temp.seed(p_n int) returns void language plpgsql as $f$
 begin
   insert into public.places (id, slug, status, content_status, currency, name)
-  select ('00000000-0000-4000-8000-79990'||lpad(i::text,7,'0'))::uuid, 'm7999-'||i, 'active','ready','MXN','P '||i from generate_series(1,p_n) i;
+  select ('00000000-0000-4000-8000-79990'||lpad(i::text,7,'0'))::uuid, 'm7999-'||i, 'active','ready','MXN','P '||i from generate_series(1,p_n) i on conflict do nothing;
   update public.places p set
     family_keys = (array[array['restaurants','tacos'],array['coffee'],array['restaurants','dinner'],array['brunch']])[1+i%4],
     lat = case when i%97=0 then null else (array[25.66,19.42,20.67])[1+i%3] + (random()-0.5)*0.4 end,
@@ -529,7 +529,7 @@ analyze public.places; analyze public.place_google; analyze public.place_enrichm
 select is(pg_temp.diffs(), 0, 'five places: same answers');
 select pg_temp.bench('n5-warm', 200, false);
 select pg_temp.bench('n5-replan', 60, true);
-delete from public.places where slug like 'm7999-%';
+
 select pg_temp.seed(3000);
 analyze public.places; analyze public.place_google; analyze public.place_enrichment; analyze public.place_foursquare; analyze public.place_settings;
 select is(pg_temp.diffs(), 0, '3000 places: same answers');
