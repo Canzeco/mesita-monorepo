@@ -29,6 +29,12 @@ export async function billStaff(
   return { placeId, keyHash: await staffDeviceHash(key.jti) };
 }
 
+/** The answer of a waiter door when `billStaff` is null: the page signs in
+ *  again by the bill. One sentence for the four `service-bill-*` doors. */
+export function scanNeeded(): Response {
+  return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
+}
+
 /** Whose QR or bill a waiter door acts on: the QR's token hash, the bill, or
  *  the bill's guest already read. */
 type BillGuestBy = { codeHash: string } | { billId: string } | { consumerId: string };
