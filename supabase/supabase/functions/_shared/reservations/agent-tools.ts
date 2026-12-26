@@ -34,7 +34,7 @@ import { guestName, ticketGuestName } from "./reservation-guest-name.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 // The guest display name lives in a leaf (the engine needs it without this
-// module); re-exported for the a1..a4 tools.
+// module); re-exported for the a1 and a3 tools.
 export { guestName };
 
 /**
@@ -149,7 +149,7 @@ export function lineName(places: Array<{ name?: string | null }>): string {
 
 // Spoken es-MX formatting moved to ./es-speak.ts (a leaf — two EFs needed the
 // wording without this module's Supabase client and ticket shapes). Still
-// exported here: `speakable` below is built from them, and the a1..a4 tools
+// exported here: `speakable` below is built from them, and the a1 and a3 tools
 // import them from the module they already use.
 export { esDate, esTime };
 

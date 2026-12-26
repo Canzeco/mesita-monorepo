@@ -19,7 +19,7 @@
 //   declined         the place said no
 //   unreachable      nobody who books was reached after every attempt
 //   unresolved       the call ended without a verdict, or the line was wrong
-//   place_cancelled  the place called Mesita to cancel (eleven-a4)
+//   place_cancelled  the place called Mesita to cancel (eleven-a3)
 //   change_proposed  the place asked to change the time or party size; the
 //                    guest accepts or declines in the app (MESITA-4073)
 //

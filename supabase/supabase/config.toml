@@ -954,7 +954,7 @@ verify_jwt = true
 
 # --- ElevenLabs Reservationist ---
 
-# Pushes the three agents (_shared/reservations/reservationist/) to ElevenLabs.
+# Pushes the two agents, a1 and a3 (_shared/reservations/reservationist/), to ElevenLabs.
 [functions.internal-reservationist-sync]
 verify_jwt = true
 

@@ -12,7 +12,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { launchReservationCall } from "./call-launch.ts";
 import { wrongLineStop } from "./call-launch-gates.ts";
-import { REAP_UNPLACED, reaperTakes } from "./call-outcome-sweep.ts";
+import { REAP_UNPLACED } from "./call-outcome-sweep.ts";
 import { keepOriginalPatch } from "./reservation-change.ts";
 import { offerTakenNoticePatch } from "./reservation-confirm.ts";
 import { guestTellsSettled } from "./reservation-doc.ts";
@@ -216,9 +216,11 @@ function putBackKeptTable(kind = "change_declined", row: Row = {}) {
     { status: "cancelled", cancelled_by: "consumer", outage_retries: 3, ...row },
     { subkind: kind, status: "running", attempts: 2 },
   );
-  const flat = { notice_state: t.db.notice.status, notice_conversation_id: null, claimed_at: null, attempts_state: "cancelled" };
-  assert(reaperTakes(flat));
+  // The notice was claimed and never placed: the state the reaper's notice
+  // rule names (reapUnplacedClaims runs it; pinned in
+  // reservation-call-outcome.test.ts).
   const rule = REAP_UNPLACED.find((r) => r.leg === "notice")!;
+  assert(rule.states.includes(String(t.db.notice.status)));
   assertEquals(rule.patch.notice_state, "scheduled");
   t.db.notice.status = "scheduled";
   return t;

@@ -34,7 +34,7 @@ import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { readPayBillGrace } from "../_shared/wallet/money-config.ts";
 import { liveBillTopic, readBill } from "../_shared/bills/pay-bill.ts";
 import { staffBillView } from "../_shared/bills/pay-bill-view.ts";
-import { billStaff } from "../_shared/bills/pay-bill-staff.ts";
+import { billStaff, scanNeeded } from "../_shared/bills/pay-bill-staff.ts";
 import { awayBill, seeBill } from "../_shared/bills/pay-bill-end.ts";
 
 serveJson("service-bill-get", async (req) => {
@@ -48,7 +48,7 @@ serveJson("service-bill-get", async (req) => {
 
   try {
     const staff = await billStaff(admin, env.serviceKey, body, Date.now());
-    if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
+    if (!staff) return scanNeeded();
     let bill = await readBill(admin, body.bill_id);
     if (!bill || bill.place_id !== staff.placeId) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
     if (body.away === true) return json({ ok: true, away_until: await awayBill(admin, bill.id, "waiter") });

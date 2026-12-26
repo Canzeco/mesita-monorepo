@@ -1,7 +1,7 @@
 // internal-reservationist-sync · mode "fleet".
 //
-// Make the three live agents match _shared/reservations/reservationist/ on EVERY run:
-// upsert the eight tools, then push each agent's name, first message, prompt,
+// Make the two live agents (a1, a3) match _shared/reservations/reservationist/ on EVERY run:
+// upsert the six tools, then push each agent's name, first message, prompt,
 // tools, settings (voice, LLM, ASR, turn, conversation) and guardrails
 // (platform_settings.guardrails, MESITA-4136; platform_settings.overrides,
 // MESITA-7159) onto its Main

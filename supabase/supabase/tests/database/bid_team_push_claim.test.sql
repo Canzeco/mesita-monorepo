@@ -88,8 +88,8 @@ select is(public.wallet_bid_team_stage_due(now(), 10000, 2000, 200, now() + inte
   2::smallint, 'minute 34:59: still stage 2');
 select is(public.wallet_bid_team_stage_due(now(), 10000, 2000, 200, now() + interval '40 minutes', now() + interval '35 minutes'),
   3::smallint, 'minute 35 (5 minutes left): stage 3');
--- An odd start - floor: the half is integer division (bidTeamStageDue's
--- Math.trunc). At 1199.7 s the bonus is 6001: under the 6001 line of floor
+-- An odd start - floor: the half is integer division, rounded toward zero.
+-- At 1199.7 s the bonus is 6001: under the 6001 line of floor
 -- 2001, over the 6000 line of floor 1999.
 select is(public.wallet_bid_team_stage_due(now(), 10000, 2001, 200, now() + interval '40 minutes', now() + interval '1199.7 seconds'),
   2::smallint, 'odd difference (floor 2001): the line is 6001, stage 2 at 60.01%');

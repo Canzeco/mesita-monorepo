@@ -28,7 +28,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readBill } from "../_shared/bills/pay-bill.ts";
-import { billStaff, ownBillRefusal } from "../_shared/bills/pay-bill-staff.ts";
+import { billStaff, ownBillRefusal, scanNeeded } from "../_shared/bills/pay-bill-staff.ts";
 import { cancelWhy, closeBillAction } from "../_shared/bills/close-bill.ts";
 
 serveJson("service-bill-close", async (req) => {
@@ -51,7 +51,7 @@ serveJson("service-bill-close", async (req) => {
 
   try {
     const staff = await billStaff(admin, env.serviceKey, body, Date.now());
-    if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
+    if (!staff) return scanNeeded();
     const bill = await readBill(admin, body.bill_id);
     if (!bill || bill.place_id !== staff.placeId) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
     // MESITA-6774: a guest never Receives (or cancels as the waiter) their own bill.

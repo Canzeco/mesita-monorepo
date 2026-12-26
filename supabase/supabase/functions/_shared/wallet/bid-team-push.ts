@@ -64,8 +64,6 @@ import { bidBonusBps, bidBonusCents } from "./bid-view.ts";
 
 type BidTeamStage = 1 | 2 | 3;
 
-/** Stage 3 starts when this many minutes or fewer are left. */
-export const LAST_MINUTES = 5;
 /** At most this many pushes a tick; the rest wait for the next. */
 export const DUE_PER_TICK = 200;
 /** At most this many bids are worked on at once. */
@@ -87,17 +85,6 @@ export type TeamBid = {
 
 const TEAM_BID_COLUMNS =
   "id, consumer_id, status, currency, amount_cents, start_bps, floor_bps, decay_bps_per_min, expires_at, created_at";
-
-/** The highest stage due at `nowMs`: the twin of SQL
- *  wallet_bid_team_stage_due. Pure. */
-export function bidTeamStageDue(bid: TeamBid, nowMs: number): BidTeamStage {
-  // MESITA-7662: a fixed bid (no fall) is told once, "New bid".
-  if (bid.decay_bps_per_min === 0) return 1;
-  const left = Date.parse(bid.expires_at) - nowMs;
-  if (left <= LAST_MINUTES * 60_000) return 3;
-  const line = bid.start_bps - Math.trunc((bid.start_bps - bid.floor_bps) / 2);
-  return bidBonusBps(bid, nowMs) <= line ? 2 : 1;
-}
 
 /** A bonus in basis points as a whole percent, rounded down: 6000 → "60%". */
 function percentText(bps: number): string {

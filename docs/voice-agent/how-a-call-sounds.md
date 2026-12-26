@@ -1,6 +1,6 @@
 # How a call sounds
 
-The agents should sound like a good host, not a phone tree: a woman's voice that waits for "¿Bueno?", greets once, confirms each fact once, lets the other side cut in, and hangs up without a recap. This page lists the settings and rules that make that happen. All of them are code in `supabase/supabase/functions/_shared/reservations/reservationist/settings.ts` and `closing.ts`, the same for all three agents, and pushed on every sync.
+The agents should sound like a good host, not a phone tree: a woman's voice that waits for "¿Bueno?", greets once, confirms each fact once, lets the other side cut in, and hangs up without a recap. This page lists the settings and rules that make that happen. All of them are code in `supabase/supabase/functions/_shared/reservations/reservationist/settings.ts` and `closing.ts`, the same for both agents, and pushed on every sync.
 
 ## Name and voice
 

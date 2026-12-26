@@ -1,4 +1,4 @@
-// The agent shape and the workflow building blocks the four agent files share.
+// The agent shape and the workflow building blocks the two agent files (a1.ts, a3.ts) share.
 //
 // OpenAPI: AgentWorkflowRequestModel { nodes, edges, prevent_subagent_loops }.
 // Procedures are Alpha and unused; workflows only.

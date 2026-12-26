@@ -4,33 +4,19 @@
 
 import type { ReservationPatch } from "./reservation-shape.ts";
 import { asLog, LOG_FIELD } from "./call-log.ts";
-import {
-  AWAITING,
-  IN_FLIGHT,
-  type Leg,
-  type OutcomeTicket,
-} from "./call-outcome-legs.ts";
+import { AWAITING, type Leg, type OutcomeTicket } from "./call-outcome-legs.ts";
 
 // ── The cron's two nets (cron-reservations-retry) ─────────────────
 
 /** A claim older than this whose call was never placed: its worker is dead
- *  (the edge runtime kills a run at ~400 s) and the reaper steps in. A placed
- *  call does not wait for this: it is read from the first sweep. */
+ *  (the edge runtime kills a run at ~400 s) and the reaper steps in
+ *  (reapUnplacedClaims, reservation-doc.ts); so does a leg in flight with no
+ *  claim time at all, which would otherwise wait forever (MESITA-5564). A
+ *  placed call does not wait for this: it is read from the first sweep. */
 export const STALE_CLAIM_MS = 10 * 60_000;
 /** A placed call still without a final result this long after its claim is
  *  given up (giveUp): a booking call then counts as an unanswered attempt. */
 const GIVE_UP_AFTER_MS = 30 * 60_000;
-
-/** Whether the reaper may take an unplaced claim: it is older than
- *  STALE_CLAIM_MS, or the ticket carries no claim time at all — a leg in
- *  flight with no clock would otherwise wait forever (MESITA-5564). */
-function claimStale(
-  claimedAtIso: string | null | undefined,
-  nowMs: number,
-): boolean {
-  const claimed = claimedAtIso ? Date.parse(claimedAtIso) : NaN;
-  return !Number.isFinite(claimed) || nowMs - claimed >= STALE_CLAIM_MS;
-}
 
 /**
  * The reaper: a stale claim whose call was NEVER PLACED (the worker died
@@ -62,14 +48,6 @@ export const REAP_UNPLACED: ReadonlyArray<{
   },
 ];
 
-/** Whether a reaper rule would take this row (the query's own semantics). */
-export function reaperTakes(row: Record<string, unknown>): boolean {
-  return REAP_UNPLACED.some((r) =>
-    r.states.includes(String(row[r.field])) &&
-    (r.convNull === null || row[r.convNull] == null)
-  );
-}
-
 /** When this leg's call on the line was placed: its row in the leg's log. */
 export function callPlacedAt(t: OutcomeTicket, leg: Leg): string | null {
   const row = t as unknown as Record<string, unknown>;
@@ -99,33 +77,4 @@ export function owedCallStep(
   return !Number.isFinite(since) || nowMs - since >= GIVE_UP_AFTER_MS
     ? "read_or_give_up"
     : "read";
-}
-
-/**
- * What the minute sweep does with a leg that is dialing or on the line, the
- * queries' own semantics (retry-sweep.ts steps 3 and 3b):
- *   read / read_or_give_up   a placed call: its conversation is read
- *   reap                     never placed, claim stale or missing: rescheduled
- *   dialing                  never placed, claim fresh: its worker is alive
- * Null = the leg is not in flight (or is in a shape the engine never writes). Only `dialing` waits, and
- * for at most STALE_CLAIM_MS.
- */
-export function inFlightStep(
-  leg: Leg,
-  t: OutcomeTicket,
-  nowMs: number,
-): "read" | "read_or_give_up" | "reap" | "dialing" | null {
-  const row = t as unknown as Record<string, unknown>;
-  const state = String(row[IN_FLIGHT[leg].field]);
-  if (!IN_FLIGHT[leg].states.includes(state)) return null;
-  const a = AWAITING[leg];
-  if (state === a.state && row[a.conv] != null) {
-    return owedCallStep(t.claimed_at, nowMs, callPlacedAt(t, leg));
-  }
-  const rule = REAP_UNPLACED.find((r) => r.leg === leg);
-  if (
-    !rule || !rule.states.includes(state) ||
-    (rule.convNull !== null && row[rule.convNull] != null)
-  ) return null;
-  return claimStale(t.claimed_at, nowMs) ? "reap" : "dialing";
 }

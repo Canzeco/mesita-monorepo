@@ -1,11 +1,12 @@
-// MESITA-6545: the team's bid pushes. The money rule is pinned in pgTAP
-// (bid_team_push_claim.test.sql); here, the TS twin of the stage rule, the
-// message's numbers, and that nothing reaches Expo without the claim or after
-// the bid stopped being live.
+// MESITA-6545: the team's bid pushes. The money rule and the stage rule
+// (wallet_bid_team_stage_due, SQL only) are pinned in pgTAP
+// (bid_team_push_claim.test.sql, bids.test.sql); here, the message's numbers,
+// and that nothing reaches Expo without the claim or after the bid stopped
+// being live.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { bidRecipientsFrom, bidTeamMessage, bidTeamStageDue, pushBidStage, runBidPushes, teamRecipients, type TeamBid } from "./bid-team-push.ts";
+import { bidRecipientsFrom, bidTeamMessage, pushBidStage, runBidPushes, teamRecipients, type TeamBid } from "./bid-team-push.ts";
 import type { Post } from "../notifications/push.ts";
 
 const T0 = Date.parse("2027-01-01T12:00:00Z");
@@ -26,27 +27,6 @@ function bid(over: Partial<TeamBid> = {}): TeamBid {
     ...over,
   };
 }
-
-Deno.test("stage rule: 1 until minute 20, 2 from minute 20, 3 in the last 5 minutes", () => {
-  assertEquals(bidTeamStageDue(bid(), T0), 1);
-  assertEquals(bidTeamStageDue(bid(), T0 + 19 * MIN), 1);
-  assertEquals(bidTeamStageDue(bid(), T0 + 20 * MIN), 2);
-  assertEquals(bidTeamStageDue(bid(), T0 + 35 * MIN - 1000), 2);
-  assertEquals(bidTeamStageDue(bid(), T0 + 35 * MIN), 3);
-});
-
-Deno.test("stage rule: a fixed bid has one stage, the start, for its whole 10 minutes (MESITA-7662)", () => {
-  const fixed = bid({ amount_cents: 200000, start_bps: 6000, floor_bps: 6000, decay_bps_per_min: 0, expires_at: new Date(T0 + 10 * MIN).toISOString() });
-  assertEquals(bidTeamStageDue(fixed, T0), 1);
-  assertEquals(bidTeamStageDue(fixed, T0 + 5 * MIN), 1);
-  assertEquals(bidTeamStageDue(fixed, T0 + 10 * MIN - 1000), 1, "no reminder in its last minutes");
-});
-
-Deno.test("stage rule: an odd start - floor halves by truncation, as the SQL", () => {
-  // At 1199.7 s the bonus is 6001: the line is 6001 for floor 2001, 6000 for floor 1999.
-  assertEquals(bidTeamStageDue(bid({ floor_bps: 2001 }), T0 + 1_199_700), 2);
-  assertEquals(bidTeamStageDue(bid({ floor_bps: 1999 }), T0 + 1_199_700), 1);
-});
 
 Deno.test("message: the bid's own numbers, the place's name, no amount in data", () => {
   const b = bid();

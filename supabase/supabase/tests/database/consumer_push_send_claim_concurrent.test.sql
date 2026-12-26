@@ -56,8 +56,7 @@ create extension if not exists dblink with schema extensions;
 -- The guest goes, and with them their notification rows and those rows' sends.
 create function pg_temp.sweep() returns void language sql as $$
   delete from public.consumer_push_sends
-   where reservation_id = '00000000-0000-4000-8003-000000005621'
-      or subject_id = '00000000-0000-4000-8003-000000005621';
+   where subject_id = '00000000-0000-4000-8003-000000005621';
   delete from auth.users where id = '00000000-0000-4000-8000-0000000a5621';
 $$;
 
