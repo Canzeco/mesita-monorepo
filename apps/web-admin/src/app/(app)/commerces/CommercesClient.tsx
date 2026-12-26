@@ -1,6 +1,6 @@
 "use client";
 
-// Objects › Commerces (MESITA-7368): one row per Commerce account, in the one
+// Objects › Commerces (MESITA-7368): one row per Merchant account, in the one
 // Objects table. A place that has had two reads twice. Read-only: acting on
 // one is on Revisions › Approvals.
 
@@ -54,7 +54,7 @@ export function CommercesClient({ commerces, loadError }: { commerces: Commerce[
       columns={COLUMNS}
       words={words}
       placeholder="Place, state or Stripe account"
-      empty="No place has a Commerce account yet. A place's first one opens when it connects Stripe."
+      empty="No place has a Merchant account yet. A place's first one opens when it connects Stripe."
       loadError={loadError}
     />
   );

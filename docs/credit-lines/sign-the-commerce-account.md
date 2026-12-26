@@ -1,6 +1,6 @@
-# Sign the Commerce agreement
+# Sign the Merchant agreement
 
-The owner signs the **Commerce agreement** to open the place's [Commerce account](commerce-accounts.md), once per account, before anything else on Payments. The step, its dialog and the signed row all carry that name (Pato, 2026-12-22, MESITA-7661; "Accept the terms" until then); "Commerce account" names the account itself. The agreement is the contract between the place and Mesita: what guests prepay is the place's debt, and refunds and card disputes are carried by the place. **It names no amount:** the [balance limit](README.md) is requested apart, whenever the owner wants (Pato, 2026-12-18, MESITA-7407). In code and tables it keeps its older name, the Loyalty Cards contract.
+The owner signs the **Merchant agreement** to open the place's [Merchant account](commerce-accounts.md), once per account, before anything else on Payments. The step, its dialog and the signed row all carry that name (Pato, 2026-12-22, MESITA-7661; "Accept the terms" until then); "Merchant account" names the account itself. The agreement is the contract between the place and Mesita: what guests prepay is the place's debt, and refunds and card disputes are carried by the place. **It names no amount:** the [balance limit](README.md) is requested apart, whenever the owner wants (Pato, 2026-12-18, MESITA-7407). In code and tables it keeps its older name, the Loyalty Cards contract.
 
 ## Who signs, and when
 
@@ -32,7 +32,7 @@ The three drafts still write a US$10,000 limit into the text; the lawyer is told
 
 The owner confirms **twice** (`AgreementDialog` in `AgreementRow.tsx`, opened by **Read and sign**). The agreement opens in a box that scrolls; **Sign** stays off until the text was scrolled to its end. Then the box asks "Do you sign this agreement?" with **No** and **Yes, I sign**. Only the second one signs. The phone's sheet has one confirm.
 
-`business-loyalty-cards-contract-sign` (`_shared/business/loyalty-cards-contract.ts`) reads the current row, checks its hash, and stores the signature in `loyalty_cards_contracts`: the signer's id, email and role (`owner` or `superadmin`), the version, the hash of the exact text shown, the time, the IP and the user agent. The table is append-only, so a signature is never edited. The row names the Commerce account it was signed for, and each account has at most one live signature: when a new account opens, the place reads as unsigned and the owner signs again.
+`business-loyalty-cards-contract-sign` (`_shared/business/loyalty-cards-contract.ts`) reads the current row, checks its hash, and stores the signature in `loyalty_cards_contracts`: the signer's id, email and role (`owner` or `superadmin`), the version, the hash of the exact text shown, the time, the IP and the user agent. The table is append-only, so a signature is never edited. The row names the Merchant account it was signed for, and each account has at most one live signature: when a new account opens, the place reads as unsigned and the owner signs again.
 
 The in-app signature is the signature. There is no Docusign in the app yet.
 
@@ -44,11 +44,11 @@ Accept sends `currency` with the signature. The door sets `places.currency` firs
 
 ## A new owner
 
-A new owner is not a new Commerce account. The balance limit, and the balance guests hold, are the place's whoever owns it, in the same account. The signature is the owner's (MESITA-7108). `owner_id` on the signature is the place's owner when it was signed, and `owner_current` says whether they still are; a trigger on the owner's seat keeps it.
+A new owner is not a new Merchant account. The balance limit, and the balance guests hold, are the place's whoever owns it, in the same account. The signature is the owner's (MESITA-7108). `owner_id` on the signature is the place's owner when it was signed, and `owner_current` says whether they still are; a trigger on the owner's seat keeps it.
 
 While the live signature is a former owner's, the place sells no credit: `wallet_open_purchase` refuses vouchers and bids, guests can't send it a bid, and `business-bid-accept` answers 409 `needs_agreement`. Credit guests already hold works, and the limit and switches stay as they were.
 
-The Commerce account row reads **New owner** and offers Sign. The dialog says how much credit guests hold at the place. Stripe is the new owner's own step, apart ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)). Signing ends the former owner's row (`end_reason` `new_owner:<version>`), keeps it as the record, and sales resume. The new owner never reads the former owner's email or signature. The database refuses a signature by anyone who is not the owner at that moment.
+The Merchant account row reads **New owner** and offers Sign. The dialog says how much credit guests hold at the place. Stripe is the new owner's own step, apart ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)). Signing ends the former owner's row (`end_reason` `new_owner:<version>`), keeps it as the record, and sales resume. The new owner never reads the former owner's email or signature. The database refuses a signature by anyone who is not the owner at that moment.
 
 ## The guarantor
 

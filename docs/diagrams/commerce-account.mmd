@@ -1,8 +1,8 @@
 ---
-title: "Commerce account"
+title: "Merchant account"
 ---
 stateDiagram-v2
-  accTitle: Commerce account
+  accTitle: Merchant account
   accDescr: The part of a place that sells, from signing the terms to its first sale, what pauses it, and how it ends and another one opens. Terminate, paying the debt and collection are built and off until the contract text is published. Ending the account does not end the place, and the place is removed only after the account is settled.
 
   state "Setting up" as SettingUp
@@ -23,7 +23,7 @@ stateDiagram-v2
   }
 
   [*] --> SettingUp: the owner signs, or connects Stripe, for the first time
-  SettingUp --> Active: Stripe charges, the Commerce account is signed (with a guarantor, once the text asks for one) and Mesita approved a balance limit
+  SettingUp --> Active: Stripe charges, the Merchant account is signed (with a guarantor, once the text asks for one) and Mesita approved a balance limit
   Active --> Paused: a Stripe problem, a new owner, a guarantor still to sign, the owner is taking the place out, or Mesita stops its sales
   Paused --> Active: fixed
   Active --> PaymentDue: the owner or Mesita terminates, guests hold credit

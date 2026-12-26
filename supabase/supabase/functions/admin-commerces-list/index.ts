@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-commerces-list
 //
-// Admin › Objects › Commerces (MESITA-7368): every Commerce account, one row
+// Admin › Objects › Commerces (MESITA-7368): every Merchant account, one row
 // each, newest opening first, with its place, number, state, dates, what it
 // owes and, on a place's newest account, the place's Stripe account in the
 // payments mode now set. Read-only; super-admin only.

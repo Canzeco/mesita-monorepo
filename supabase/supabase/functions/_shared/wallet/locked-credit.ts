@@ -1,4 +1,4 @@
-// The credit a guest held at a place whose Commerce account ended
+// The credit a guest held at a place whose Merchant account ended
 // (MESITA-7124). It spends nowhere, in any state and under any later account
 // of that place: the place owes it, and Mesita pays the guest when the place
 // pays Mesita. It is locked until its Refund's money leaves Mesita

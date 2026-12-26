@@ -1,6 +1,6 @@
-// WHICH ACCOUNT A ROW BELONGS TO (MESITA-7160): the place's Commerce account
+// WHICH ACCOUNT A ROW BELONGS TO (MESITA-7160): the place's Merchant account
 // and its Stripe account on every row of Activity. A place that has had one
-// Commerce account reads it in a row's detail only; one that has had more
+// Merchant account reads it in a row's detail only; one that has had more
 // reads it on every row too, so what an ended account did stays told apart.
 
 import type { Column } from "@/lib/monitor-columns";
@@ -24,7 +24,7 @@ export const STRIPE_ACCOUNT: Column<Named> = {
   text: (r) => r.account?.stripe_account_id ?? "—",
 };
 
-/** A table's columns on screen: the Commerce account joins them, before the
+/** A table's columns on screen: the Merchant account joins them, before the
  *  ID and the status, once the place has had more than one. */
 export function withAccount<R extends Named>(columns: Column<R>[], accounts: number | undefined): Column<R>[] {
   if ((accounts ?? 0) < 2) return columns;

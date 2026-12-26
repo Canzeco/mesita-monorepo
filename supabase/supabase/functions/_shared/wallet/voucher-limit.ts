@@ -29,7 +29,7 @@ export async function readPlaceCreditTerms(
   };
 }
 
-/** Which of these places wait for a signature on the Commerce account: a new
+/** Which of these places wait for a signature on the Merchant account: a new
  *  owner's (MESITA-7108), or the guarantor's when the text the owner signed
  *  asks for one (MESITA-7125). They sell no credit (wallet_open_purchase
  *  refuses it); a place with no signature at all is not one of them. */

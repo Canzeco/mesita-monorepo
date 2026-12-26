@@ -36,7 +36,7 @@ const nowOf = <T,>(read: Read<T>, key: (v: T) => string): Now =>
 const LIFE: Step[] = [
   { key: "live", label: "Live", line: "Guests see it." },
   { key: "owned", label: "Owned", line: "Someone proved they run it." },
-  { key: "signed", label: "Signed", line: "The owner accepted the Commerce terms." },
+  { key: "signed", label: "Signed", line: "The owner accepted the Merchant terms." },
   { key: "stripe", label: "Stripe connected", line: "It takes cards and is paid out." },
   { key: "selling", label: "Selling", line: "Guests buy its vouchers." },
 ];
@@ -66,7 +66,7 @@ const STRIPE_SIDE: Step[] = (["Action needed", "Payouts paused", "Restricted", "
 }));
 
 const COMMERCE: Step[] = [
-  { key: "unsigned", label: "None", line: "No Commerce account: the owner has not signed." },
+  { key: "unsigned", label: "None", line: "No Merchant account: the owner has not signed." },
   { key: "signed", label: "Setup", line: "Signed. Stripe, Prepaid capacity or a voucher is still missing." },
   { key: "selling", label: "Selling", line: "Guests can buy its credit." },
 ];

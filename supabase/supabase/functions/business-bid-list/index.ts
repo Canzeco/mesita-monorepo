@@ -21,7 +21,7 @@
 // Response, scope "live" (the menu badge and the 5 s poll):
 //   { ok: true, scope: "live", can_accept, currency (the place's, lower case: MESITA-6773),
 //     place_credit: { available_cents, limit_cents } | null,
-//     accounts (how many Commerce accounts the place has had, MESITA-7160; 0 with no bid), live: [bid] }
+//     accounts (how many Merchant accounts the place has had, MESITA-7160; 0 with no bid), live: [bid] }
 // Response, scope "full" (the page): the same plus
 //   history: [bid] (ended bids, newest first, 50 a page), next: cursor | null,
 //   stats: { live, sent, ended, accepted, received_cents, credit_cents, bonus_cents }
@@ -29,7 +29,7 @@
 //   bonus_cents, credit_cents, place_cents, fee_cents, give_cents, created_at, expires_at,
 //   seconds_left, accepted_at, bonus_available_at, fits, places_count,
 //   timeline: [{ key: sent | accepted | bonus | ended, at }],
-//   account: { id, number, stripe_account_id } | null (the Commerce account it was sent on),
+//   account: { id, number, stripe_account_id } | null (the Merchant account it was sent on),
 //   guest: { private: true, label } | { private: false, name, avatar_url } }
 // Who is bidding (MESITA-7776): on a live bid, for a caller who can accept and
 // a guest with Show my profile on, guest also carries

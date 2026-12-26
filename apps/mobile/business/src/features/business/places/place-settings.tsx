@@ -25,7 +25,7 @@ import { closingLine, steps, timezone, useReread } from "./my-places";
 // SETTINGS › PLACE (the web's PlaceSettings, MESITA-7660, Pato 2026-12-22;
 // these sat on each row of Places before): every life-cycle action of the
 // place, its owner's, one row each with one line saying what it does
-// (MESITA-7696): Transfer, its Commerce account, Terminate account, Remove.
+// (MESITA-7696): Transfer, its Merchant account, Terminate account, Remove.
 // The Commerce row says the account's state and opens Payments › Account;
 // Terminate opens the sheet that ends it, or says ending is not open yet
 // (MESITA-7751). A place with no account has neither row, and Remove says
@@ -38,7 +38,7 @@ import { closingLine, steps, timezone, useReread } from "./my-places";
 
 type CommerceState = "selling" | "notSelling" | "ended" | null;
 
-/** The Commerce account's state for its row: null with no account (no row).
+/** The Merchant account's state for its row: null with no account (no row).
  *  A place being removed says its account's own status; else a signed
  *  agreement is an account, selling once every step is done. */
 export function commerceState(place: OwnedPlace, signed: boolean | null): CommerceState {

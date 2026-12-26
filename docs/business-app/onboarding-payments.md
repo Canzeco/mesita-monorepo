@@ -1,6 +1,6 @@
 # Onboarding: Payments
 
-Stops 7 to 10 of the owner's path, all on the place's Payments page: sign the Commerce agreement, connect Stripe, request capacity (Mesita approves it), then choose what guests can buy (Small is on from the start, Big is the owner's to turn on). This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md) (the Commerce account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Payments](payments.md).
+Stops 7 to 10 of the owner's path, all on the place's Payments page: sign the Merchant agreement, connect Stripe, request capacity (Mesita approves it), then choose what guests can buy (Small is on from the start, Big is the owner's to turn on). This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md) (the Merchant account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Payments](payments.md).
 
 ## The steps view
 
@@ -18,13 +18,13 @@ One card of three rows, each its circle, its name and one line (Pato, 2026-12-22
 
 A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When Prepaid capacity goes live, Payments draws the Switches in place of this view.
 
-**A fourth row, off today:** when the Commerce account terms in force ask for a guarantor, **Your guarantor signs** joins the card, with **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
+**A fourth row, off today:** when the Merchant account terms in force ask for a guarantor, **Your guarantor signs** joins the card, with **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
 
 Every lock is the server's: a step's state comes from `onboarding` in `business-place-get`, and the server repeats each lock when the step is tried. A step the server could not read offers nothing. After each action the page asks the server again; it never opens the next step on its own guess. In the Stripe sandbox a test band heads the page. Only the owner acts; an editor or a viewer sees the steps under "Only the owner can sign the agreement, connect Stripe or request a limit. You can see where your place stands."
 
-## 7. Sign the Commerce agreement
+## 7. Sign the Merchant agreement
 
-The Commerce agreement is the place's contract with Mesita to sell prepaid balance; it opens the Commerce account. **Read and sign** opens it (`payments/AgreementRow.tsx`), a dialog titled **Commerce agreement**: the text in a box that scrolls, then the restaurant's currency to pick (MXN, USD or CAD, fixed once signed: [The currency](../credit-lines/sign-the-commerce-account.md#the-currency)), then Cancel and **Sign** under a rule. Sign stays off until the text was scrolled to its end and a currency is picked; then one question with **No** and **Yes, I sign**, which signs. No identity check for now: the full contract and Docusign come later ([Sign the Commerce agreement](../credit-lines/sign-the-commerce-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Payments › Account, **Commerce agreement** with **View agreement**.
+The Merchant agreement is the place's contract with Mesita to sell prepaid balance; it opens the Merchant account. **Read and sign** opens it (`payments/AgreementRow.tsx`), a dialog titled **Merchant agreement**: the text in a box that scrolls, then the restaurant's currency to pick (MXN, USD or CAD, fixed once signed: [The currency](../credit-lines/sign-the-commerce-account.md#the-currency)), then Cancel and **Sign** under a rule. Sign stays off until the text was scrolled to its end and a currency is picked; then one question with **No** and **Yes, I sign**, which signs. No identity check for now: the full contract and Docusign come later ([Sign the Merchant agreement](../credit-lines/sign-the-commerce-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Payments › Account, **Merchant agreement** with **View agreement**.
 
 - **Function:** `business-loyalty-cards-contract-sign`. It never asks for Stripe.
 - **The row's states:** Signed with its date and **View agreement** (the text as signed, chosen by the signature's stored hash; a hash Mesita no longer holds reads "not available here", never a newer text); a new version ready to sign, which counts as unsigned; New owner.

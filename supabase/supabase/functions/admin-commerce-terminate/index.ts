@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-commerce-terminate
 //
-// MESITA-7124: staff end a place's Commerce account for good, with a note. The
+// MESITA-7124: staff end a place's Merchant account for good, with a note. The
 // same end as the owner's (business-commerce-terminate), dark behind the same
 // `commerce_terminate` flag.
 //

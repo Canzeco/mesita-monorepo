@@ -1,6 +1,6 @@
 # Refunds
 
-**Revisions › Refunds** (`/refunds`) is the list of items Mesita has to pay (Pato, 2026-12-18, MESITA-7449): the credit consumers held at a place whose Commerce account ended. Nothing is ever paid by itself. It was a tab of Issues; its old addresses redirect. `admin-payouts-get` and `admin-payouts-pay` still take `page: referrals`, and no page sends it.
+**Revisions › Refunds** (`/refunds`) is the list of items Mesita has to pay (Pato, 2026-12-18, MESITA-7449): the credit consumers held at a place whose Merchant account ended. Nothing is ever paid by itself. It was a tab of Issues; its old addresses redirect. `admin-payouts-get` and `admin-payouts-pay` still take `page: referrals`, and no page sends it.
 
 An item is ready when two things are true: the place has paid its whole debt, and the consumer has added a bank account on their Refund ticket. The place's own payment needs no revision: paid by card, it settles the account by itself ([Pay the debt](../credit-lines/pay-the-debt.md)).
 

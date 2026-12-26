@@ -1,5 +1,5 @@
 -- MESITA-3307, MESITA-7890: place_credits_balance, the Credits Balance on
--- Business › Payments, counts one place's open Commerce account in one universe
+-- Business › Payments, counts one place's open Merchant account in one universe
 -- (a live entry never appears under test), splits what can be spent now from
 -- what lands later, and runs for nobody but the service role.
 --
@@ -72,7 +72,7 @@ select is(pg_temp.balance('00000000-0000-4000-8000-000000013307', false), '42000
 select is(pg_temp.balance('00000000-0000-4000-8000-000000013307', true), '22000|0', 'the live universe answers its own credit only');
 select is(pg_temp.balance('00000000-0000-4000-8000-000000023307', false), '0|0',
   'a bill paid by card and cash is not credit, and another place''s credit never shows');
-select is(pg_temp.balance('00000000-0000-4000-8000-000000099999', false), '0|0', 'a place with no Commerce account holds nothing');
+select is(pg_temp.balance('00000000-0000-4000-8000-000000099999', false), '0|0', 'a place with no Merchant account holds nothing');
 
 update public.commerce_accounts set status = 'payment_due', terminated_at = now(),
        terminated_by = '00000000-0000-4000-8000-0000000b3307', terminated_role = 'staff', livemode = false,

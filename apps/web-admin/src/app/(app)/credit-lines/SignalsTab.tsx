@@ -1,12 +1,12 @@
 "use client";
 
 // Revisions › Approvals › Signals (MESITA-7658), one table: the places with a
-// Commerce account that may have shut without telling Mesita, or that refuse
+// Merchant account that may have shut without telling Mesita, or that refuse
 // their guests' credit. Three signals: guests reported it closed, guests
 // reported it refused their credit, Google calls it closed. A signal changes
 // nothing by itself. Review offers what Mesita can already do: stop its
 // voucher sales (Mesita's switch) or dismiss the reports with a note. Ending
-// its Commerce account is Terminate under All places, off for now.
+// its Merchant account is Terminate under All places, off for now.
 
 import { useEffect, useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
@@ -99,7 +99,7 @@ export function SignalsTab() {
         )}
         words={(p) => [p.place_name, signalText(p), commerceText(p)]}
         placeholder="Place or signal"
-        empty="No place with a Commerce account has a signal."
+        empty="No place with a Merchant account has a signal."
         loadError={null}
       />
       {open ? (
@@ -164,8 +164,8 @@ function SignalDialog({
       <p>{`The threshold is ${threshold.guests} ${threshold.guests === 1 ? "guest" : "guests"} in ${threshold.days} days${p.over ? ", and this place is over it" : ""}.`}</p>
       <p>
         {p.currency
-          ? `Its guests hold ${money(p.owed_cents, p.currency)}${p.guests_holding > 0 ? `, ${p.guests_holding} of them` : ""}. Commerce account ${p.commerce_number ?? ""}: ${commerceText(p)}.`
-          : `Commerce account: ${commerceText(p)}.`}
+          ? `Its guests hold ${money(p.owed_cents, p.currency)}${p.guests_holding > 0 ? `, ${p.guests_holding} of them` : ""}. Merchant account ${p.commerce_number ?? ""}: ${commerceText(p)}.`
+          : `Merchant account: ${commerceText(p)}.`}
       </p>
       {p.notice ? (
         <p>
@@ -173,7 +173,7 @@ function SignalDialog({
         </p>
       ) : null}
       {p.google && GOOGLE[p.google] ? <p>Google&apos;s word stays on this list until Google changes it. Dismissing answers the guests&apos; reports only.</p> : null}
-      <p>Ending its Commerce account is Terminate, under All places. It is not open yet, so nothing here ends an account.</p>
+      <p>Ending its Merchant account is Terminate, under All places. It is not open yet, so nothing here ends an account.</p>
       <TextAreaField label="Note (why you stop its sales, or why the reports are dismissed)" rows={2} maxLength={500} value={note} onChange={setNote} />
     </ReviewDialog>
   );

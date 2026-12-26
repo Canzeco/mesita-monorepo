@@ -1,6 +1,6 @@
 // Supabase Edge Function — business-commerce-terminate
 //
-// MESITA-7124: the place's owner ends its Commerce account for good. Dark
+// MESITA-7124: the place's owner ends its Merchant account for good. Dark
 // behind the `commerce_terminate` flag. `preview` says what the place would
 // owe; `terminate` ends it: guests' credit locks, gift links go back to their
 // sender, bids close, and the place owes every guest's credit at face value.

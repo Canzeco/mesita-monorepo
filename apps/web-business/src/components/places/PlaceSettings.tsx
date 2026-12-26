@@ -24,7 +24,7 @@ const ROW = cn("flex flex-wrap items-center gap-x-6 gap-y-3", ROW_PAD);
 /** Settings › Place (MESITA-7660, Pato 2026-12-22; these sat on each row of
  *  Places before): every life-cycle action of the place, its owner's, one row
  *  each with one line saying what it does (MESITA-7696): Transfer, its
- *  Commerce account, Terminate account, Remove. The Commerce row says the
+ *  Merchant account, Terminate account, Remove. The Commerce row says the
  *  account's state and leads to Payments › Account; Terminate opens the page
  *  that ends it (MESITA-7751, Pato 2026-12-23), and leaves once it ended. A
  *  place with no account has neither row. Remove says that account must end first. Transfer (MESITA-7469, MESITA-7477) offers the place to another

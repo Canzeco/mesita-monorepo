@@ -103,14 +103,14 @@ Deno.test("checkout_ok: Mesita's switch off is false; a stored owner Off no long
   assertEquals(ok({}), true);
   // A place that is not active takes no bill, whatever its switches say.
   assertEquals(ok({ cash_payments: true, admin_pay_off: false }, false), false);
-  // MESITA-7240: nor does one with no Commerce account, switches on or never set.
+  // MESITA-7240: nor does one with no Merchant account, switches on or never set.
   assertEquals(ok({ cash_payments: true, admin_pay_off: false }, true, false), false);
   assertEquals(ok(null, true, false), false);
 });
 
 Deno.test("checkout_ok and service-bill-open agree: no place lists as payable that refuses a bill, and none the reverse", async () => {
   // The two reads of the door's gate: the place's switches, and the accepted
-  // lines of its open Commerce account.
+  // lines of its open Merchant account.
   const admin = (row: Record<string, unknown> | null, commerce: boolean) =>
     ({
       from: (table: string) => {

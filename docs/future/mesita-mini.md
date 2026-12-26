@@ -29,7 +29,7 @@ Everything a guest does at one place, on the same infrastructure as Mesita: the 
 
 ## The place
 
-A place is set up once, in Mesita Business, and that one place serves both apps: its profile, its Commerce account and Stripe, its Rewards card. Nothing is configured twice.
+A place is set up once, in Mesita Business, and that one place serves both apps: its profile, its Merchant account and Stripe, its Rewards card. Nothing is configured twice.
 
 **Mesita Capital works in both apps.** Mesita buys food and drinks from the place ahead and resells them to guests, in Mini and in Mesita alike ([Special vouchers](special-vouchers.md)).
 

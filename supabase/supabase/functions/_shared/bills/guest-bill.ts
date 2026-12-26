@@ -44,7 +44,7 @@ export async function answerBill(
       r = out.ok ? { ok: true, outcome: "cancelled" } : { ok: false, code: out.code, tab_id: out.tabId ?? null };
     }
   } else if (action === "accept") {
-    // MESITA-7124: a bill sent before the place's Commerce account ended.
+    // MESITA-7124: a bill sent before the place's Merchant account ended.
     const bill = await readBill(admin, billId);
     if (bill && await commerceEnded(admin, bill.place_id)) return json(COMMERCE_ENDED_GUEST, 409);
     r = await callTabRpc(admin, "pay_bill_accept", {

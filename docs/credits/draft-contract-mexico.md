@@ -2,7 +2,7 @@
 
 **Versión 0.4. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Para el abogado (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). El abogado llena `[____]`; Mesita llena `{llaves}` al firmar. Same clauses in [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built).
 
-## Contrato de Cuenta Commerce de Mesita: México
+## Contrato de Cuenta Merchant de Mesita: México
 
 ### En palabras simples
 
@@ -27,23 +27,23 @@ Si esta sección no coincide con las cláusulas, valen las cláusulas.
 - Identificación verificada: {tipo, país y fecha}
 - Avisos: {correo} · {teléfono}
 - Restaurante: {nombre y dirección en Mesita} · {identificador en Mesita}
-- Cuenta Commerce: Número {1, 2, 3…} de este Restaurante
+- Cuenta Merchant: Número {1, 2, 3…} de este Restaurante
 - Límite: US$10,000, igual a {monto en pesos mexicanos} al tipo de cambio del {fecha} ({fuente})
 - Mesita: Canzeco Inc, sociedad de Delaware, Estados Unidos, con domicilio en `[____]`
 
 ### 1. Qué es este contrato
 
-1.1. Este contrato abre una Cuenta Commerce para el Restaurante. Con ella, el Restaurante vende crédito a sus clientes por medio de Mesita y cobra con su propia cuenta de Stripe.
+1.1. Este contrato abre una Cuenta Merchant para el Restaurante. Con ella, el Restaurante vende crédito a sus clientes por medio de Mesita y cobra con su propia cuenta de Stripe.
 
 1.2. Usted firma **a título personal**. Declara que controla el Restaurante en Mesita y puede tomar estas decisiones por él.
 
-1.3. Cada sucursal tiene su propia Cuenta Commerce y su propio contrato.
+1.3. Cada sucursal tiene su propia Cuenta Merchant y su propio contrato.
 
 ### 2. Palabras que usamos
 
 - **Crédito:** el saldo que un cliente tiene para gastar en el Restaurante. Incluye lo que pagó y el bono.
 - **Bono:** el crédito adicional que se muestra al cliente antes de pagar.
-- **Deuda:** todo el Crédito que los clientes tienen en esta Cuenta Commerce en un momento dado.
+- **Deuda:** todo el Crédito que los clientes tienen en esta Cuenta Merchant en un momento dado.
 - **Registro:** la lista de movimientos que Mesita guarda de esta cuenta.
 
 ### 3. La Deuda es de usted
@@ -106,7 +106,7 @@ Si esta sección no coincide con las cláusulas, valen las cláusulas.
 
 ### 9. Terminar la cuenta
 
-9.1. Usted puede terminar la Cuenta Commerce cuando quiera. Mesita puede terminarla con `[____]` días de aviso, o de inmediato si hay fraude, datos falsos, si se deja de aceptar el Crédito o si la ley lo exige.
+9.1. Usted puede terminar la Cuenta Merchant cuando quiera. Mesita puede terminarla con `[____]` días de aviso, o de inmediato si hay fraude, datos falsos, si se deja de aceptar el Crédito o si la ley lo exige.
 
 9.2. Terminar es definitivo. Ese día se deja de vender y de gastar Crédito, y la Deuda queda fija.
 
@@ -116,7 +116,7 @@ Si esta sección no coincide con las cláusulas, valen las cláusulas.
 
 9.5. Lo que usted le paga a Mesita por la Deuda cuenta como pagado a los clientes. Mesita les paga después de recibirlo y nunca adelanta dinero.
 
-9.6. El Restaurante puede abrir otra Cuenta Commerce cuando la Deuda esté pagada, con un contrato nuevo.
+9.6. El Restaurante puede abrir otra Cuenta Merchant cuando la Deuda esté pagada, con un contrato nuevo.
 
 ### 10. Si no paga a tiempo
 
@@ -128,7 +128,7 @@ Si esta sección no coincide con las cláusulas, valen las cláusulas.
 
 11.1. Vender el Restaurante, dejar de trabajar en él, cerrarlo o borrar su cuenta de Mesita **no borra la Deuda**.
 
-11.2. Antes de entregar el Restaurante, usted termina la Cuenta Commerce y paga la Deuda.
+11.2. Antes de entregar el Restaurante, usted termina la Cuenta Merchant y paga la Deuda.
 
 11.3. Otra persona puede tomar su lugar solo si ella y Mesita firman que asume la Deuda. Hasta entonces, usted sigue respondiendo.
 

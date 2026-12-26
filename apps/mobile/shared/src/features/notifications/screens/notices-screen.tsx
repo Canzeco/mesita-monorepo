@@ -43,7 +43,7 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice, paymentsO
   else if ("visitId" in view) router.push({ pathname: "/tickets/visit", params: { id: view.visitId } });
   // A paid bill with no visit id: Tickets › Visits (MESITA-6292).
   else if ("visits" in view) router.push({ pathname: "/tickets", params: { tab: "visits" } });
-  // A place's Commerce account ended (MESITA-7124): its Payments page.
+  // A place's Merchant account ended (MESITA-7124): its Payments page.
   else if ("commercePlaceId" in view) {
     const path = `/business/place/${encodeURIComponent(view.commercePlaceId)}/payments`;
     void openOtherApp(path, businessWebUrl(path));

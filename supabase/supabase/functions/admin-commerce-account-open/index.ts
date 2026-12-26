@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-commerce-account-open
 //
-// MESITA-7123: staff open a place's next Commerce account. Refused unless the
+// MESITA-7123: staff open a place's next Merchant account. Refused unless the
 // last one is settled, the place is not closed and Google says it is
 // operating. The new account starts empty; the owner confirms Stripe and signs
 // again before it sells. No money moves.

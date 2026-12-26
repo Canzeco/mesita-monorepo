@@ -136,7 +136,7 @@ export type PlacePayments = {
   lines: CreditLineView[];
   creditCatalog: CreditLineCatalog | null;
   timezone: string;
-  /** MESITA-7124: the Commerce account, when it ended or its owner may end
+  /** MESITA-7124: the Merchant account, when it ended or its owner may end
    *  it; else null. */
   commerce: CommerceAccount | null;
   /** MESITA-7726: Mesita Capital and the Special vouchers; null while the

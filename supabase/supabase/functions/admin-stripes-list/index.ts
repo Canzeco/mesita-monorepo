@@ -3,7 +3,7 @@
 // Admin › Objects › Stripes (MESITA-7756): every place's Stripe account in the
 // payments mode now set, one row each, the ones that need someone first, with
 // its place, its state as Stripe last reported it, how many things Stripe asks
-// for, and where the place's newest Commerce account stands. Read-only;
+// for, and where the place's newest Merchant account stands. Read-only;
 // super-admin only.
 //
 // Body: {}

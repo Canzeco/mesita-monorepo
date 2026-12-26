@@ -1,6 +1,6 @@
 # Closing a place
 
-Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. It is about the place, not its [Commerce account](../credit-lines/commerce-accounts.md): the account stays open, with its signature, its lines and its debt. Ending the account is a separate step that cannot be undone ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)), and it does not close the place either: the two end apart ([Signals that a place stopped](signals.md#the-two-endings)). The credit its guests still hold there stays the place's debt to them, at face value.
+Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. It is about the place, not its [Merchant account](../credit-lines/commerce-accounts.md): the account stays open, with its signature, its lines and its debt. Ending the account is a separate step that cannot be undone ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)), and it does not close the place either: the two end apart ([Signals that a place stopped](signals.md#the-two-endings)). The credit its guests still hold there stays the place's debt to them, at face value.
 
 ## Hidden is not closed
 
@@ -27,7 +27,7 @@ A closed place's row shows **Reopen**, with a required note. `admin-place-reopen
 
 `admin-place-closure-statement-get` (`admin_place_closure_statement`) answers, live and in the place's currency:
 
-- what the place's open Commerce account owes: every ledger entry and every open gift link (on the sender's row, `open_gift_cents`);
+- what the place's open Merchant account owes: every ledger entry and every open gift link (on the sender's row, `open_gift_cents`);
 - purchases still being paid, shown apart and not owed;
 - each guest with a non-zero balance.
 
@@ -37,14 +37,14 @@ The rows sum to the total. **Statement** is on every row of All places, with a C
 
 The statement's total: the credit its guests hold there at face value, MX$1 per credit (US$1 for a place that sells in dollars). Purchases still being paid are not part of it.
 
-What the agreement says: the Commerce account's terms make guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the balance limit terms. Neither names closing. What a closing place must do about it is a question for [the lawyer](../credits/for-the-lawyer.md); closing collects nothing and pays nobody back. A closed place whose Commerce account was also terminated still owes that debt, can still [pay it](../credit-lines/pay-the-debt.md), and can be sent [to collection](../credit-lines/collection.md).
+What the agreement says: the Merchant account's terms make guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the balance limit terms. Neither names closing. What a closing place must do about it is a question for [the lawyer](../credits/for-the-lawyer.md); closing collects nothing and pays nobody back. A closed place whose Merchant account was also terminated still owes that debt, can still [pay it](../credit-lines/pay-the-debt.md), and can be sent [to collection](../credit-lines/collection.md).
 
 ## Deleting a closed place
 
 Delete archives a place for good ([Place states](../places/place-states.md)). `place_archive` refuses it twice over:
 
-- 409 `credit_owed` while guests hold live credit in any of its Commerce accounts, or a terminated account is not settled. Test-mode credit never blocks a delete.
-- 409 `credit_account_signed` for a place that ever signed a Commerce account, even after every debt is paid: it is a party to a contract with Mesita and its guests. Admin says "This place signed a Commerce account, so it is never deleted. Close it instead: it is hidden and sells nothing."
+- 409 `credit_owed` while guests hold live credit in any of its Merchant accounts, or a terminated account is not settled. Test-mode credit never blocks a delete.
+- 409 `credit_account_signed` for a place that ever signed a Merchant account, even after every debt is paid: it is a party to a contract with Mesita and its guests. Admin says "This place signed a Merchant account, so it is never deleted. Close it instead: it is hidden and sells nothing."
 
 Such a place stays closed and hidden.
 
@@ -52,4 +52,4 @@ Such a place stays closed and hidden.
 
 1. **Check** that it closed for good ([Finding out](finding-out.md)).
 2. **Close** it, with a note.
-3. **Delete** it, only if it never signed a Commerce account and should leave the records staff search. Otherwise it stays on Closures › Closed places.
+3. **Delete** it, only if it never signed a Merchant account and should leave the records staff search. Otherwise it stays on Closures › Closed places.

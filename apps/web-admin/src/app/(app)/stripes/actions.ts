@@ -19,7 +19,7 @@ export type StripeAccount = {
   payoutsEnabled: boolean;
   country: string | null;
   createdAt: string;
-  /** The place's newest Commerce account; null: it has none. */
+  /** The place's newest Merchant account; null: it has none. */
   commerce: CommerceStatus | null;
 };
 

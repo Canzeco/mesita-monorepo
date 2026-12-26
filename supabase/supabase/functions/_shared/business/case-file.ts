@@ -1,4 +1,4 @@
-// THE CASE FILE of an ended Commerce account (MESITA-7130): what an agency or
+// THE CASE FILE of an ended Merchant account (MESITA-7130): what an agency or
 // a lawyer needs to claim the debt, as one HTML page that opens and prints
 // with nothing else. Pure: commerce_case_file's answer in, the page out.
 //
@@ -15,7 +15,7 @@ export type CaseFileLang = typeof CASE_FILE_LANGS[number];
 
 const EN = {
   title: "Case file",
-  account: "Commerce account",
+  account: "Merchant account",
   made: "Made on",
   times: "Every time is UTC. Amounts are in",
   test: "TEST MODE. No real money is owed.",
@@ -70,7 +70,7 @@ const EN = {
   takenBack: "Taken back by Mesita",
   notRecovered: "Mesita could not recover the money. It is still owed",
   ownerSigned: "The owner's signature",
-  contractNone: "No signature of the Commerce account is on record.",
+  contractNone: "No signature of the Merchant account is on record.",
   signedOn: "Signed on",
   signedAs: "Signed as",
   email: "Email",
@@ -97,7 +97,7 @@ type Words = typeof EN;
 
 const ES: Words = {
   title: "Expediente",
-  account: "Cuenta de Commerce",
+  account: "Cuenta Merchant",
   made: "Hecho el",
   times: "Todas las horas son UTC. Los montos están en",
   test: "MODO DE PRUEBA. No se debe dinero real.",

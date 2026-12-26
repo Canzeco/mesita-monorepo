@@ -17,7 +17,7 @@ Deno.test("blocked_by: the first missing step, in the request's own order", () =
   const ready = { canEdit: true, contractSigned: true, supported: true, pending: false, approvedWaiting: false, fxError: null };
   assertEquals(creditLineBlock(ready), null);
   assertEquals(creditLineBlock({ ...ready, canEdit: false, contractSigned: false }), "not_owner");
-  assertEquals(creditLineBlock({ ...ready, contractSigned: false, supported: false, pending: true, fxError: "fx_stale" }), "needs_contract", "the Commerce account before currency, pending and the rate");
+  assertEquals(creditLineBlock({ ...ready, contractSigned: false, supported: false, pending: true, fxError: "fx_stale" }), "needs_contract", "the Merchant account before currency, pending and the rate");
   assertEquals(creditLineBlock({ ...ready, supported: false, pending: true }), "currency_unsupported");
   assertEquals(creditLineBlock({ ...ready, pending: true, fxError: "fx_stale" }), "pending_exists");
   assertEquals(creditLineBlock({ ...ready, approvedWaiting: true, fxError: "fx_stale" }), "approved_waiting");

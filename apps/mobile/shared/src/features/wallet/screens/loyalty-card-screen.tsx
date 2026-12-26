@@ -223,7 +223,7 @@ function StampsArea({ read }: { read: { data: Stamps | null | undefined; isPendi
 
 function Top({ card, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard; now: number; canSend: boolean; takesBids: boolean; stamps: ReactNode; go: (path: string) => void }) {
   const t = useT();
-  // MESITA-7124: the place's Commerce account ended and its credit locked.
+  // MESITA-7124: the place's Merchant account ended and its credit locked.
   const locked = onlyLocked(card);
   const amount = moneyLabel(locked ? card.lockedCents : Math.max(0, card.availableCents), card.currency);
   const next = locked ? null : nextLanding(card.entries, now);

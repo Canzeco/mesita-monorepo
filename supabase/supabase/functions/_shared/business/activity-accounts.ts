@@ -1,14 +1,14 @@
 // WHICH ACCOUNT (MESITA-7160, Pato: "every row in Activity must carry the
-// Commerce account it belongs to, and its Stripe account"). Each row of a
+// Merchant account it belongs to, and its Stripe account"). Each row of a
 // place's Activity answers `account`, and each list answers `accounts`, how
-// many Commerce accounts the place has had: with one, the apps name it only in
+// many Merchant accounts the place has had: with one, the apps name it only in
 // a row's detail; with more, on every row. place_activity_accounts and
 // place_payout_accounts (20270202600000) hold the rules.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { MonitorKind } from "./monitor.ts";
 
-/** The Commerce account a row happened on (its id and its number at the
+/** The Merchant account a row happened on (its id and its number at the
  *  place, 1 first) and the Stripe account. Either half is null when the place
  *  had none then. */
 export type RowAccount = { id: string | null; number: number | null; stripe_account_id: string | null };

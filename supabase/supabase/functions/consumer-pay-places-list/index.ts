@@ -39,7 +39,7 @@
 //   outside; MESITA-5464: no waiter code needed). An outside-only place
 //   carries no Mesita Payments mark.
 //   MESITA-5732: checkout_ok = Pay Bill is on at the place: it is active,
-//   its Commerce account is too (MESITA-7240) and neither Mesita (`admin_pay_off`) nor the owner (Pay Bill off)
+//   its Merchant account is too (MESITA-7240) and neither Mesita (`admin_pay_off`) nor the owner (Pay Bill off)
 //   switched it off, the rule service-bill-open opens a bill by
 //   (checkoutOk). With door "pay"
 //   every place comes back, those places first (MESITA-7257). A search hit

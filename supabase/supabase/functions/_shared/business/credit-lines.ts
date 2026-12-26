@@ -102,13 +102,13 @@ export type CreditLineErrorCode =
 
 /** The error table (docs/credit-lines/request-a-credit-line.md): code → HTTP status and whether a retry may help. */
 /** The sentence of commerce_account_terminated, for the owner and for staff. */
-export const COMMERCE_ACCOUNT_TERMINATED = "This Commerce account is terminated";
+export const COMMERCE_ACCOUNT_TERMINATED = "This Merchant account is terminated";
 /** The sentence of needs_guarantor, for the owner and for staff (MESITA-7125). */
-export const NEEDS_GUARANTOR = "The guarantor has not signed the Commerce account yet";
+export const NEEDS_GUARANTOR = "The guarantor has not signed the Merchant account yet";
 
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
   stripe_not_charging: { status: 409, retryable: false },
-  // MESITA-5577: the Commerce account is not signed at the current terms version.
+  // MESITA-5577: the Merchant account is not signed at the current terms version.
   needs_contract: { status: 409, retryable: false },
   amount_not_in_catalog: { status: 400, retryable: false },
   // MESITA-7407: US$100,000 asked for by a place not yet at US$10,000;
@@ -137,9 +137,9 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   currency_mismatch: { status: 409, retryable: false },
   note_required: { status: 400, retryable: false },
   bad_amount: { status: 400, retryable: false },
-  // MESITA-7123: the line's (or the place's) Commerce account is terminated.
+  // MESITA-7123: the line's (or the place's) Merchant account is terminated.
   commerce_account_terminated: { status: 409, retryable: false },
-  // MESITA-7125: the Commerce account's terms ask for a guarantor and none has
+  // MESITA-7125: the Merchant account's terms ask for a guarantor and none has
   // signed it beside the owner. No stored text asks for one today.
   needs_guarantor: { status: 409, retryable: false },
   // MESITA-7712: the caller named one kind (none means standard) and the row
@@ -254,7 +254,7 @@ function decisionNotice(row: DecisionRow): CreditDecisionNotice | null {
   };
 }
 
-/** The newest unread decision of the place's open Commerce account in this
+/** The newest unread decision of the place's open Merchant account in this
  *  livemode, or null. Rejects
  *  when the read fails (the caller answers null: no dot, no notice).
  *  MESITA-7712: of one kind, standard unless asked; the notice the owner reads

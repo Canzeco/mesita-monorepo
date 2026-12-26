@@ -19,7 +19,7 @@ export type OwnedPlace = {
   /** Guests reported it and nobody answered yet (MESITA-7658). */
   reported?: { signal: "closed" | "credits"; since: string } | null;
   /** The owner is taking it out. `commerce` (MESITA-7658): the status of the
-   *  Commerce account that must end, or be paid, before the place leaves;
+   *  Merchant account that must end, or be paid, before the place leaves;
    *  null or absent when nothing of it is in the way. */
   closing?: { since: string; owed_cents: number; currency: string | null; commerce?: string | null } | null;
   /** Its owner offered it to this email, who has not answered. `opens_at`:

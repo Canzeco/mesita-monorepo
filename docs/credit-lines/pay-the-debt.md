@@ -1,10 +1,10 @@
 # Pay the debt of an ended account
 
-When a place's [Commerce account](commerce-accounts.md) is [terminated](terminate-a-commerce-account.md), the place owes Mesita what its guests held. It pays the whole debt at once, by card, on Stripe's page. When the money is in Mesita's hands the account becomes Settled by itself, and Mesita can pay the guests.
+When a place's [Merchant account](commerce-accounts.md) is [terminated](terminate-a-commerce-account.md), the place owes Mesita what its guests held. It pays the whole debt at once, by card, on Stripe's page. When the money is in Mesita's hands the account becomes Settled by itself, and Mesita can pay the guests.
 
 **Built, and off,** behind the same flag, `commerce_terminate`. While it is off both doors answer 404 `not_available` and no payment opens. The Stripe webhook and the cron never read the flag, so a payment already taken is always finished.
 
-The states are drawn in [Commerce account](../diagrams/commerce-account.md).
+The states are drawn in [Merchant account](../diagrams/commerce-account.md).
 
 ## What the place pays
 

@@ -546,7 +546,7 @@ export function Panel({
     <>
       {testBand}
 
-      {/* ACCOUNTS (the web's AccountsCard): Stripe account, Commerce account,
+      {/* ACCOUNTS (the web's AccountsCard): Stripe account, Merchant account,
           Balance limit, in that order. */}
       <View
         onLayout={(e) => {

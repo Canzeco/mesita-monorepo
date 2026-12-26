@@ -22,12 +22,12 @@ export const PAGE_FAQS = {
     qa("Where are all of a place's states?", "On its Admin tab in Mesita Business. This table shows only the one state it is in."),
   ],
   commerces: [
-    qa("What is a Commerce account?", "What lets a place sell prepaid balance on Mesita: its accepted terms, its Prepaid capacity, and the prepaid balance guests hold there. The place itself is never replaced; its Commerce account can be."),
+    qa("What is a Merchant account?", "What lets a place sell prepaid balance on Mesita: its accepted terms, its Prepaid capacity, and the prepaid balance guests hold there. The place itself is never replaced; its Merchant account can be."),
     qa("How many can a place have?", "One open at a time. When one ends it stays here as history, and the place may open another."),
     qa("Can I change one here?", "No. This page only lists them. Approving, ending or opening one happens under Revisions."),
   ],
   stripes: [
-    qa("What is on this list?", "Every place's Stripe account, one row a place, the ones that need someone first. A place keeps its Stripe account when it opens another Commerce account."),
+    qa("What is on this list?", "Every place's Stripe account, one row a place, the ones that need someone first. A place keeps its Stripe account when it opens another Merchant account."),
     qa("What do the states mean?", "Onboarding: the owner has not finished Stripe's sign-up. In review: Stripe is checking it. Connected: it works. Action needed: it works, but Stripe asks for more. Payouts paused: it charges cards, but Stripe is not paying out. Restricted: Stripe stopped it. New owner: the place changed hands and the new owner has not confirmed the account."),
     qa("How fresh is it?", "It is what Stripe last told Mesita. This page does not ask Stripe again."),
     qa("Can I fix one here?", "No. The owner finishes or changes it in Mesita Business, under Payments."),
@@ -69,13 +69,13 @@ export const PAGE_FAQS = {
   commerce: [
     qa("What is Prepaid capacity?", "The most prepaid balance a place's guests can hold at one moment. It frees up as they spend it."),
     qa("When does a limit go live?", "When you approved it and the place's Stripe account takes payments, whichever is last. The amount is converted to the place's currency at that day's rate."),
-    qa("Can a limit go down?", "No. It only grows while the Commerce account is open. To slow a place down, switch its sales off under All places."),
+    qa("Can a limit go down?", "No. It only grows while the Merchant account is open. To slow a place down, switch its sales off under All places."),
     qa("What happens when I reject a request?", "The place reads your reason and can ask again. The limit it already has stays."),
     qa("What does Manage do under All places?", "Mesita's own switches over a place's vouchers and Pay Bill: off stops new sales whatever the owner set, and credit already sold stays good. Close place and the statement of what it owes are there too."),
     qa("What is Grant capacity?", "It adds any amount, live at once, for what a request does not cover. It never changes the place's fee."),
     qa("What is Closures for?", "Places guests or Google report as closed. Call the place before you close it: a report alone changes nothing."),
-    qa("What is Signals for?", "Places with a Commerce account that guests reported closed or refusing their credit, or that Google calls closed. A signal changes nothing: call the place, then stop its voucher sales or dismiss the reports with a note."),
-    qa("Does ending the Commerce account close the place?", "No. They end apart: a place whose Commerce account ended stays on Mesita with its profile, Premier and reservations, and closing a place leaves its Commerce account open."),
+    qa("What is Signals for?", "Places with a Merchant account that guests reported closed or refusing their credit, or that Google calls closed. A signal changes nothing: call the place, then stop its voucher sales or dismiss the reports with a note."),
+    qa("Does ending the Merchant account close the place?", "No. They end apart: a place whose Merchant account ended stays on Mesita with its profile, Premier and reservations, and closing a place leaves its Merchant account open."),
   ],
   // Added to `commerce` only while the Special door is on (MESITA-7725).
   commerceSpecial: [
@@ -105,7 +105,7 @@ export const PAGE_FAQS = {
     qa("What are Money issues?", "Payments that got stuck or failed, and what the nightly money check found. Fix them here, never in the database."),
   ],
   refunds: [
-    qa("How does a refund get here?", "A place ends its Commerce account, and the credit its consumers hold there locks. Each of them gets a Refund ticket in the app. The refund shows here once the place paid all it owes and the consumer added a bank account."),
+    qa("How does a refund get here?", "A place ends its Merchant account, and the credit its consumers hold there locks. Each of them gets a Refund ticket in the app. The refund shows here once the place paid all it owes and the consumer added a bank account."),
     qa("Do I approve the place's payment?", "No. The place pays what it owes by card, and its account settles by itself when the money arrives."),
     qa("What do I do here?", "Press Pay. Stripe sends the money to the consumer's bank account, and once sent it can't be taken back."),
     qa("Why is someone missing?", "Their place still owes money, or they have not added a bank account. They see which on their ticket."),

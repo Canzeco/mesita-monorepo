@@ -6,7 +6,7 @@
 
 An organization is a holder of places, like a personal account or a team account on Expo or Vercel. One person, or one business, owns several places. The organization holds them, with one team for all of them: invite a person once and they work on every place.
 
-It holds nothing else. Each place keeps its own Commerce account, Stripe account, balance limit, credits, Premier plan and profile. Guests never see it.
+It holds nothing else. Each place keeps its own Merchant account, Stripe account, balance limit, credits, Premier plan and profile. Guests never see it.
 
 ## The firm decision: no shared credits
 

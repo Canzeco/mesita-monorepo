@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-commerce-case-file
 //
-// MESITA-7130: the case file of an ended Commerce account, for an agency or a
+// MESITA-7130: the case file of an ended Merchant account, for an agency or a
 // lawyer: one HTML page that opens and prints without Mesita. Each download is
 // written in the account's history with who and when. It carries no guest, no
 // amount per guest, no Stripe id and no bank reference

@@ -1,6 +1,6 @@
 # The Refund ticket
 
-A guest gets a **Refund** when a place ends its Commerce account while the guest still holds credit there. The credit locks, and the guest has one ticket that follows the money until it is in their bank account.
+A guest gets a **Refund** when a place ends its Merchant account while the guest still holds credit there. The credit locks, and the guest has one ticket that follows the money until it is in their bank account.
 
 **It is not a refund of the sale.** Mesita sold nothing and makes no refunds ([Disputes and refunds](../disputes-and-refunds/README.md)). When the account ends, its contract makes the place owe Mesita the credit its guests hold. The place pays Mesita that debt, and Mesita passes each guest their part. So Mesita pays when the place pays, never before, and no screen promises a date or a guarantee. When the money cannot be recovered Mesita does not pay it in the place's stead: the ticket says so (MESITA-7180).
 

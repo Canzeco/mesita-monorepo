@@ -1,5 +1,5 @@
 -- MESITA-7131 — the guest's Refund (money): what Mesita owes one guest for
--- credit locked at a place whose Commerce account ended.
+-- credit locked at a place whose Merchant account ended.
 --   · nothing is paid unless the account is settled, the flag is on and the
 --     guest has a bank account, and only the row's own amount;
 --   · a dispute of the restaurant that lands between ready and Pay sends

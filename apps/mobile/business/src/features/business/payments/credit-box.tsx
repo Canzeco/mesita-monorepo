@@ -79,7 +79,7 @@ export function CreditBox({
   /** Setup draws the terms' button or the Prepaid capacity row; null draws the
    *  Accounts card's rows. */
   setup?: "account" | "request" | null;
-  /** The Guarantor row, between the Commerce account and the balance limit. */
+  /** The Guarantor row, between the Merchant account and the balance limit. */
   guarantor?: ReactNode;
 }) {
   const { placeId, canEdit, currency, currencyOpen, contract, limit, lines, catalog } = input;
@@ -260,7 +260,7 @@ export function CreditBox({
         }
         actions={
           <>
-            {/* MESITA-7661 (Pato 2026-12-22): "Commerce agreement · View agreement". */}
+            {/* MESITA-7661 (Pato 2026-12-22): "Merchant agreement · View agreement". */}
             {hasSignature(contract) ? <Pill label={t("commerce.label.viewAgreement")} onPress={() => setViewing(true)} /> : null}
             {contract.signed ? null : <Pill label={t("commerce.label.sign")} primary disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />}
           </>

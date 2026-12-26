@@ -4,7 +4,7 @@ The words every money screen and function uses, on the place's side and on the g
 
 ## The place's side
 
-A guest's credit at a place is the place's debt to that guest. It sits in the place's [Commerce account](../credit-lines/commerce-accounts.md), and every number on this page counts the open one only. Four numbers describe how much a place may still sell:
+A guest's credit at a place is the place's debt to that guest. It sits in the place's [Merchant account](../credit-lines/commerce-accounts.md), and every number on this page counts the open one only. Four numbers describe how much a place may still sell:
 
 - **Face value** is what a voucher puts on the guest's balance: price plus bonus. A MX$2,000 voucher with a +10% bonus has a face value of MX$2,200. The limit counts face value, because the bonus is food the place owes too.
 - **Outstanding** is what counts against the limit: the credit the place owes its guests now (open gift links included), plus purchases still being paid while their hold lasts. One function answers it, `wallet_place_outstanding`. A purchase still being paid counts for capacity but is not owed: the amount a closing place owes leaves it out.
@@ -28,6 +28,6 @@ Credit lives at one place only. It never expires, is never cash and cannot be wi
 
 - **Every amount is whole hundredths** (centavos) in the ledger, even for a currency with no cents: ¥1,000 is stored as 100000, so every screen formats the same way. Stripe wants a zero-decimal currency in whole units, so the amount is converted only at the Stripe boundary (`toStripeAmount`, `fromStripeAmount` in `_shared/wallet/money.ts`).
 - **One money format.** Every screen formats amounts with `moneyLabel` (`_shared/core/money-label.ts`, copied to the apps), and every amount names its currency (MX$, US$, CA$).
-- **Currency codes are lower case on every money table**, as Stripe sends them (`mxn`), under one CHECK `^[a-z]{3}$`: the wallet tables, bills, commissions, credit lines, the signed Commerce accounts and the limit defaults. Only `places.currency` is ISO upper case (`MXN`); it is the place's own attribute, set from its country, and money functions read it through `lower()`. `wallet_place_outstanding` takes the stored case and refuses any other with SQL error 22023 rather than answer 0. Edge Functions answer screens in upper case where they always did.
+- **Currency codes are lower case on every money table**, as Stripe sends them (`mxn`), under one CHECK `^[a-z]{3}$`: the wallet tables, bills, commissions, credit lines, the signed Merchant accounts and the limit defaults. Only `places.currency` is ISO upper case (`MXN`); it is the place's own attribute, set from its country, and money functions read it through `lower()`. `wallet_place_outstanding` takes the stored case and refuses any other with SQL error 22023 rather than answer 0. Edge Functions answer screens in upper case where they always did.
 - **A place sells in its own currency.** Vouchers sell in MXN, USD and CAD only (`VOUCHER_CURRENCY_LIST` in `money.ts`); a place in another currency sells none, and a Stripe account that does not settle in the place's currency is refused (`currency_mismatch`).
 - **Clients never compute money.** Prices, bonuses, fees and sums come from an Edge Function; screens print them.

@@ -4,7 +4,7 @@
 // and nothing else.
 // THREE STEPS (MESITA-7661, Pato 2026-12-22; four since MESITA-7407), one
 // card of rows:
-//   1 Sign the Commerce agreement  always first: the place's contract with
+//   1 Sign the Merchant agreement  always first: the place's contract with
 //                                  Mesita, the legal frame without numbers,
 //                                  where the currency is picked; one box the
 //                                  owner scrolls through and signs twice

@@ -49,7 +49,7 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 - **`visits` of `visits_to_fill`** is the card as it was after the event. `visits_to_fill` is not kept on the event: for the card's cycle of today it is the card's own; for an older one, the count it was given at.
 - **Who:** the guest's first name and one initial, as in Members, with no photo, no number and no link to Customers or Bills. A scan does not record which waiter made it, so no row says one.
 - **Never a bill.** Paying stamps no card, so nothing joins a reward to a bill. Bills are Activity › Bills.
-- **Period, `next` and `total`** work as on the other Activity lists. Rewards needs no Commerce account, so the page is not behind the Payments lock. Off at the place, it answers 404 `not_available`; a switch that cannot be read is 503 `try_again`.
+- **Period, `next` and `total`** work as on the other Activity lists. Rewards needs no Merchant account, so the page is not behind the Payments lock. Off at the place, it answers 404 `not_available`; a switch that cannot be read is 503 `try_again`.
 
 ## Test places in Business
 

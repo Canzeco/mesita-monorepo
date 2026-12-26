@@ -2,7 +2,7 @@
 //
 // MESITA-7750: Business › Activity › Rewards. What happened on the place's
 // visits cards, newest first, 50 a page: joined, visit counted, reward given.
-// Open to the whole team, and no Commerce account is needed. It answers no
+// Open to the whole team, and no Merchant account is needed. It answers no
 // bill and no money: a reward and a bill are two separate records.
 //
 // Body: { place_id: uuid, period?: 7d|30d|90d|all, before?: the last row's id }

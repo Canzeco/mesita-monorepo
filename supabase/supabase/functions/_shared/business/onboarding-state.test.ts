@@ -15,7 +15,7 @@ type Rows = {
   accountError?: Err;
   contract?: { signed_at: string; terms_version: string } | null;
   contractError?: Err;
-  /** The newest stored Commerce account terms version (MESITA-5709); default the seed. */
+  /** The newest stored Merchant account terms version (MESITA-5709); default the seed. */
   terms?: Awaited<ReturnType<typeof storedTerms>>;
   /** Approved, not-ended lines in the place's currency, by livemode. */
   lines?: { livemode: boolean }[];
@@ -82,7 +82,7 @@ function fake(rows: Rows) {
         return {
           select: () => ({
             eq: () => ({
-              // MESITA-7123: the signature of the open Commerce account only.
+              // MESITA-7123: the signature of the open Merchant account only.
               eq: (col: string, status: string) => {
                 if (col !== "commerce_accounts.status" || status !== "open") throw new Error("unexpected filter");
                 return { is: () => ({ maybeSingle: () => Promise.resolve({ data: rows.contract ?? null, error: rows.contractError ?? null }) }) };

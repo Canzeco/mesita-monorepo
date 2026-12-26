@@ -49,7 +49,7 @@ export function useReread() {
 }
 
 /** What a Closing place still waits on, in one line (the web's closingLine):
- *  what its guests hold, then its Commerce account. An open account must end
+ *  what its guests hold, then its Merchant account. An open account must end
  *  first: where, once ending is open in the app (`canEnd`, the
  *  `commerce_terminate` switch), and through support until then (MESITA-7699). */
 export function closingLine(t: BusinessT, closing: NonNullable<OwnedPlace["closing"]>, canEnd: boolean): string {

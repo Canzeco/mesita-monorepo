@@ -37,7 +37,7 @@ export const ME_PAGES: readonly string[] = [
   "instagram",
   "delete",
   "saved",
-  // A guarantor reads the Commerce account and signs it (MESITA-7125).
+  // A guarantor reads the Merchant account and signs it (MESITA-7125).
   "guarantor",
 ];
 

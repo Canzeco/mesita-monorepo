@@ -97,10 +97,10 @@ const EN = {
   "bid.accepted.unnamed": "A place accepted your bid. {amount} in credits now, {bonus} bonus in {wait}.",
   "bid.failed": "Your card was declined, so your bid is closed. Nothing was charged.",
   "bid.expired": "No place accepted your bid. Nothing was charged.",
-  // A Commerce account ended (MESITA-7124): its guests, its team, its guarantor.
+  // A Merchant account ended (MESITA-7124): its guests, its team, its guarantor.
   "commerce.credit_locked": "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
-  "commerce.ended": "Your Commerce account ended. Nothing sells on it anymore.",
-  "commerce.guarantor_debt": "Its Commerce account ended and it owes Mesita. You signed as its guarantor.",
+  "commerce.ended": "Your Merchant account ended. Nothing sells on it anymore.",
+  "commerce.guarantor_debt": "Its Merchant account ended and it owes Mesita. You signed as its guarantor.",
   // A guest's Refund and bank account (MESITA-7131): the place's name is the
   // title of the first three, Mesita of the last.
   "refund.funded": "The restaurant paid. Open your Refund to see what's next.",
@@ -150,8 +150,8 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bid.failed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
     "bid.expired": "Ningún lugar aceptó tu oferta. No se cobró nada.",
     "commerce.credit_locked": "Tu crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
-    "commerce.ended": "Tu cuenta de Commerce terminó. Ya no vende nada.",
-    "commerce.guarantor_debt": "Su cuenta de Commerce terminó y le debe a Mesita. Firmaste como su obligado solidario.",
+    "commerce.ended": "Tu cuenta Merchant terminó. Ya no vende nada.",
+    "commerce.guarantor_debt": "Su cuenta Merchant terminó y le debe a Mesita. Firmaste como su obligado solidario.",
     "refund.funded": "El restaurante pagó. Abre tu Refund para ver qué sigue.",
     "refund.not_recovered": "No pudimos recuperar tu dinero del restaurante, así que no podemos pagar este Refund. Lo sentimos.",
     "refund.paid": "Tu Refund se pagó a tu banco.",

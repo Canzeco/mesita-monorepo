@@ -61,7 +61,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
     filtered,
     fresh,
     timezone: first?.timezone ?? DEFAULT_PLACE_TZ,
-    /** MESITA-7160: how many Commerce accounts the place has had. */
+    /** MESITA-7160: how many Merchant accounts the place has had. */
     accounts: first?.accounts,
     openRow: (row: MonitorRow) => setOpenId(row.id),
     close: () => {

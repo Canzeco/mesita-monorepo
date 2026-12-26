@@ -1,4 +1,4 @@
-// An unpaid Commerce account in collection (MESITA-7130): staff send it to an
+// An unpaid Merchant account in collection (MESITA-7130): staff send it to an
 // agency or a law firm, take it back, say the money could not be recovered
 // (MESITA-7180), write down the notices they gave by hand, and download its
 // case file. Dark behind the `commerce_terminate` flag, which every function
@@ -19,8 +19,8 @@ const REFUSALS: Record<string, [number, string]> = {
   note_required: [400, "Write a note"],
   bad_date: [400, "Pick the day it was given, today or before"],
   not_available: [404, TERMINATE_OFF.error],
-  no_account: [404, "This place has no such Commerce account"],
-  not_ended: [409, "This Commerce account is open"],
+  no_account: [404, "This place has no such Merchant account"],
+  not_ended: [409, "This Merchant account is open"],
   not_payment_due: [409, "Only an account with its payment due goes to collection. Reload the page"],
   not_in_collection: [409, "This account is not in collection. Reload the page"],
   already_not_recovered: [409, "Staff already said this debt could not be recovered. Reload the page"],

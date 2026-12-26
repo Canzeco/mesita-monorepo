@@ -93,7 +93,7 @@ export async function listMonitor(
     // MESITA-5850: the place's currency, for the totals, and each row's own.
     currency,
     rows: withRowCurrency(rows.map(maskMonitorRow), currency).map((r) => ({ ...r, account: accounts.of(r.id) })),
-    // MESITA-7160: how many Commerce accounts the place has had.
+    // MESITA-7160: how many Merchant accounts the place has had.
     accounts: accounts.accounts,
     next: period.cut ? null : (s.next ?? null),
     ...(analytics ? { analytics: analytics.value } : {}),

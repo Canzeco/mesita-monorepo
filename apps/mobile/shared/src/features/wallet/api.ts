@@ -64,7 +64,7 @@ const balanceSchema = z.object({
   pinned: z.boolean().optional().catch(undefined),
   /** The balance's newest movement (or when it was pinned): Pay's order. */
   last_at: z.string().optional().catch(undefined),
-  /** MESITA-7124: credit the place owes since its Commerce account ended. It
+  /** MESITA-7124: credit the place owes since its Merchant account ended. It
    *  spends nowhere and is in no other amount here. */
   locked: z.object({ amount_cents: z.number(), since: z.string().catch(""), refund_ids: z.array(z.string()).catch([]), not_recovered: z.boolean().catch(false) }).nullish().catch(null),
 });
@@ -114,7 +114,7 @@ const purchaseSchema = z.object({
 export type WalletPurchase = z.infer<typeof purchaseSchema>;
 
 /** MESITA-7131: what Mesita owes the guest for credit locked at a place whose
- *  Commerce account ended. `ticket_status` is the catalog's refund key, which
+ *  Merchant account ended. `ticket_status` is the catalog's refund key, which
  *  the server works out; the phone never does. */
 const refundSchema = z.object({
   refund_id: z.string(),
@@ -197,7 +197,7 @@ export type LoyaltyCard = {
   sells: boolean;
   gone: boolean;
   pinned: boolean;
-  /** Credit locked since the place's Commerce account ended (MESITA-7124). */
+  /** Credit locked since the place's Merchant account ended (MESITA-7124). */
   lockedCents: number;
   /** The Refund tickets that locked credit is paid through (MESITA-7131). */
   refundIds: string[];

@@ -174,7 +174,7 @@ type CreditLineCaseInputs = {
   canEdit?: boolean;
 };
 
-const TERMS_LINK = { to: "agreement", label: "Sign the Commerce agreement first" } as const;
+const TERMS_LINK = { to: "agreement", label: "Sign the Merchant agreement first" } as const;
 const LIVE = { label: "Live", tone: "green" } as const;
 const PENDING = { label: "Pending", tone: "amber" } as const;
 const APPROVED = { label: "Approved", tone: "amber" } as const;
