@@ -86,7 +86,7 @@ export function decideNearby(body: Record<string, unknown>): NearbyDecision {
 }
 
 /** Web Search's tell; no Area stub comes back with it (MESITA-2872).
- *  list-places answers nothing without it (MESITA-2337). */
+ *  consumer-places-list answers nothing without it (MESITA-2337). */
 export function wantsGoogleFill(body: Record<string, unknown>): boolean {
   return body.google === true || body.google === "true" ||
     body.nearby === true || body.nearby === "true";

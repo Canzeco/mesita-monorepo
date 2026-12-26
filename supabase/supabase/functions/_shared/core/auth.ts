@@ -78,7 +78,7 @@ export function bearerToken(req: Request): string | null {
 // Auth server round trip (~35 ms) that getUser() costs on every call.
 // decision: the trade-off is that a signed-out or deleted session is still
 // honoured until its token expires (an hour at most); who may do what
-// (super_admins, place_members, suspensions) is still read live per call.
+// (super_admins, place_members) is still read live per call.
 // A token the local check can't settle (unknown key, legacy HS256, any
 // error) falls back to getUser(), so a bad local read never locks anyone out.
 
