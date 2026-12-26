@@ -16,7 +16,7 @@
 //   bill:<channel_key>    one PUBLIC topic per bill (MESITA-5740), see
 //                         billTopic below.
 //   feed:all              one for everyone (MESITA-5798). Any signed-in guest
-//                         may join it; the web app does while a Social feed
+//                         may join it; the phone app does while a Social feed
 //                         is open, and counts "N new posts". The DATABASE
 //                         publishes here, not this file: a trigger on
 //                         place_activity announces { kind: "feed", id:
