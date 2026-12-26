@@ -8,14 +8,16 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   parseRefillStart,
-  purchaseLine,
   REFILL_PACK_CENTS,
   REFILL_PACK_DAYS,
   refillCheckoutParams,
   refillNotice,
+} from "./premier-purchase.ts";
+import {
+  purchaseLine,
   type RefillPurchase,
   settleRefillPurchase,
-} from "./premier-purchase.ts";
+} from "./refill-purchase-rows.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { startRefill } from "./refill-checkout.ts";

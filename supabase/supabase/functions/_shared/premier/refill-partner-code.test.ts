@@ -13,7 +13,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { startOwnerRefill, startRefill } from "./refill-checkout.ts";
-import { parseRefillStart, type RefillPurchase, settleRefillPurchase } from "./premier-purchase.ts";
+import { parseRefillStart } from "./premier-purchase.ts";
+import { type RefillPurchase, settleRefillPurchase } from "./refill-purchase-rows.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000000aa";
 const OWNER = "00000000-0000-4000-8000-00000000d001";
