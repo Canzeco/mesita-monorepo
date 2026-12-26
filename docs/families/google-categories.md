@@ -34,7 +34,7 @@ These sit in no family.
 
 **One rule in code.** Before Create reads the table, the shared check `primaryTypeClearsMapTypes` (`_shared/discovery/map-engine.ts`, used by Create, guest Search and admin discovery) admits a Google type exactly when the code map gives it a guest family (`familiesForGoogleType`, `_shared/discovery/sourcing.ts`); Undefined is not one. Creation has one live switch that skips both type checks; a place created that way with no allowed type lands on Undefined.
 
-**The table and the code must agree.** The weekly pipeline audit (`scripts/pipeline-audit.ts`) compares the cloud allow-list with the code map and reports `PA-MEMBERSHIP-DRIFT` (`:empty`, `:none-enabled`, `:count`, `:gate`) when they differ. So allowing or disallowing a category is one PR that moves the type in `_shared/places/catalog-families-dictionary.ts` (or `catalog-families-excluded.ts`) and inserts or deletes its `catalog_membership` row in a migration.
+**The table and the code must agree.** The weekly pipeline audit (`scripts/pipeline-audit.ts`) compares the cloud allow-list with the code map and reports `PA-MEMBERSHIP-DRIFT` (`:empty`, `:count`, `:gate`) when they differ. So allowing or disallowing a category is one PR that moves the type in `_shared/places/catalog-families-dictionary.ts` (or `catalog-families-excluded.ts`) and inserts or deletes its `catalog_membership` row in a migration.
 
 ## The code map
 

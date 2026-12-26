@@ -45,7 +45,7 @@ begin
           'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
           'pending', now() - interval '1 day')
   returning id into v_line;
-  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6588');
+  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6588', 'standard');
   -- MESITA-6751: a line is live only once the owner accepts it.
   return public.place_credit_line_accept(v_line, p_place, false, 18, current_date, 'ecb', 1000000,
                                          'credit-2026-12-2', '00000000-0000-4000-8000-0000000a6588', null, null, null);
@@ -57,7 +57,7 @@ select pg_temp.line('00000000-0000-4000-8000-000000036588');
 select pg_temp.line('00000000-0000-4000-8000-000000046588');
 
 create or replace function pg_temp.send(p_guest text, p_request text, p_places uuid[]) returns jsonb language sql as $$
-  select public.wallet_bid_open(p_guest::uuid, p_request::uuid, 200000, p_places, 'pm_test6588card', false, false)
+  select public.wallet_bid_open(p_guest::uuid, p_request::uuid, 200000, p_places, 'pm_test6588card', false, false, 'mxn')
 $$;
 create or replace function pg_temp.accept(p_bid uuid, p_place text) returns jsonb language sql as $$
   select public.wallet_bid_accept_open(p_bid, p_place::uuid, 'acct_test_6588')

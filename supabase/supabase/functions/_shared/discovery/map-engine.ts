@@ -13,7 +13,7 @@ import { type EligibilityResult, familiesForGoogleType } from "./sourcing.ts";
  * and hotels fail here. It used to run three paths — the Nearby batteries,
  * the retired category twin and this map — and the twin's
  * ["undefined"] let a guest's open mint "Hello Salon" (MESITA-2962). Categories'
- * switch (`catalog_membership.enabled`, read by Create) must say the same;
+ * allow-list (`catalog_membership`, read by Create) must say the same;
  * the weekly pipeline audit flags them apart (PA-MEMBERSHIP-DRIFT:gate).
  */
 export function primaryTypeClearsMapTypes(

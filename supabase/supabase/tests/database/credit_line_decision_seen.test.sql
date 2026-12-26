@@ -36,7 +36,7 @@ $$;
 
 create or replace function pg_temp.decide(p_line uuid, p_action text, p_note text default null)
 returns jsonb language sql as $$
-  select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a5737')
+  select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a5737', 'standard')
 $$;
 
 -- What business-credit-line-seen writes (markDecisionsSeen).

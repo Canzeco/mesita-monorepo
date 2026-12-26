@@ -61,7 +61,7 @@ select throws_ok(
   $$update public.place_credit_lines set questionnaire = pg_temp.answers() where id = (select id from l0)$$,
   '23514', null, 'a line sent without answers never gains them');
 select is(
-  public.admin_decide_credit_line((select id from l0), 'reject', 'No answers', '00000000-0000-4000-8000-0000000a5598') ->> 'ok',
+  public.admin_decide_credit_line((select id from l0), 'reject', 'No answers', '00000000-0000-4000-8000-0000000a5598', 'standard') ->> 'ok',
   'true', 'a decision still goes through: only the answers are frozen');
 
 -- ━━━ A line with answers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -77,7 +77,7 @@ select throws_ok(
   $$update public.place_credit_lines set questionnaire = null where id = (select id from l1)$$,
   '23514', null, 'nor removed');
 select is(
-  public.admin_decide_credit_line((select id from l1), 'approve', null, '00000000-0000-4000-8000-0000000a5598') ->> 'ok',
+  public.admin_decide_credit_line((select id from l1), 'approve', null, '00000000-0000-4000-8000-0000000a5598', 'standard') ->> 'ok',
   'true', 'a line with answers is decided as any other: the freeze never refuses it');
 
 -- One request_id, inserted a second time in this same transaction: the

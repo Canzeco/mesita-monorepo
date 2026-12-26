@@ -106,9 +106,9 @@ function world() {
     failGithub: {} as Record<string, Got>,
     failFunctions: null as Got | null,
     rulesetBody: null as unknown,
-    // The cloud catalog_membership as `supabase db query --linked -o json` lists it: one enabled row per
+    // The cloud catalog_membership as `supabase db query --linked -o json` lists it: one row per
     // Google type the category gate admits, and no other row (MESITA-2974, MESITA-4576).
-    membership: Object.keys(GOOGLE_TYPE_SUPER).sort().filter((slug) => familiesForGoogleType(slug).length > 0).map((slug) => ({ slug, enabled: true })) as { slug: string; enabled: boolean }[],
+    membership: Object.keys(GOOGLE_TYPE_SUPER).sort().filter((slug) => familiesForGoogleType(slug).length > 0).map((slug) => ({ slug })),
     failSql: null as Got | null,
     // The cloud cashback_defaults row (MESITA-5134), equal to the landing's OFFER_NUMBERS.
     offers: [{ returning_bps: 500, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000, base_mxn: 200, small_price_mult: 1, medium_price_mult: 5, big_price_mult: 10 }] as Record<string, number>[],
@@ -313,13 +313,9 @@ const CASES: [string, (w: World) => void, string][] = [
   ["a bot PR open over 7 days", (w) => (w.openPrs[0].created_at = "2026-10-11T00:00:00Z"), "PA-BOT-PR:2400"],
   // MESITA-2759: an admin Reset emptied the table and Create refused most restaurants.
   ["an empty catalog_membership in the cloud", (w) => (w.membership = []), "PA-MEMBERSHIP-DRIFT:empty"],
-  ["a catalog_membership with nothing enabled", (w) => w.membership.forEach((r) => (r.enabled = false)), "PA-MEMBERSHIP-DRIFT:none-enabled"],
   ["an allowed Google type missing from the cloud", (w) => (w.membership = w.membership.filter((r) => r.slug !== "restaurant")), "PA-MEMBERSHIP-DRIFT:count"],
-  // MESITA-2962/2974: Create reads the switch, Search reads the gate; apart, Search shows what Create refuses.
-  ["an allowed Google type switched off", (w) => w.membership.forEach((r) => r.slug === "bar" && (r.enabled = false)), "PA-MEMBERSHIP-DRIFT:gate"],
-  ["a row for a Google type the gate refuses", (w) => w.membership.push({ slug: "beauty_salon", enabled: true }), "PA-MEMBERSHIP-DRIFT:gate"],
-  // MESITA-4576: the table is the allow-list; a switched-off leftover is not-allowed data again.
-  ["a switched-off row for a type the gate refuses", (w) => w.membership.push({ slug: "hotel", enabled: false }), "PA-MEMBERSHIP-DRIFT:gate"],
+  // MESITA-2962/2974: Create reads the allow-list, Search reads the gate; apart, Search shows what Create refuses.
+  ["a row for a Google type the gate refuses", (w) => w.membership.push({ slug: "beauty_salon" }), "PA-MEMBERSHIP-DRIFT:gate"],
   // MESITA-5134: an Admin save of the package that the landing did not follow.
   ["a live package the landing does not print", (w) => (w.offers[0].big_bonus_bps = 3000), "PA-OFFER-DRIFT:landing"],
   ["no cashback_defaults row in the cloud", (w) => (w.offers = []), "PA-OFFER-DRIFT:missing"],

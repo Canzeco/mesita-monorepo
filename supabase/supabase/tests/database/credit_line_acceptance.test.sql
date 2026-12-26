@@ -71,7 +71,7 @@ select throws_ok(
 
 -- ━━━ Approved, not accepted: no capacity ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is(public.admin_decide_credit_line((select id from l1), 'approve', null, '00000000-0000-4000-8000-0000000a6751') ->> 'limit_after_cents',
+select is(public.admin_decide_credit_line((select id from l1), 'approve', null, '00000000-0000-4000-8000-0000000a6751', 'standard') ->> 'limit_after_cents',
   '0', 'approving adds nothing to the limit');
 select is(pg_temp.limit_cents(), 0::bigint, 'an approved line waiting for the owner is not live');
 select is((select count(*)::int from public.place_credit_line_chain('00000000-0000-4000-8000-000000016751', false)), 0,
@@ -117,7 +117,7 @@ select throws_ok(
 -- ━━━ An ended approval cannot be accepted ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 create temp table l2 as select pg_temp.request(now() - interval '1 day') as id;
-select public.admin_decide_credit_line((select id from l2), 'approve', null, '00000000-0000-4000-8000-0000000a6751');
+select public.admin_decide_credit_line((select id from l2), 'approve', null, '00000000-0000-4000-8000-0000000a6751', 'standard');
 update public.place_credit_lines set ended_at = now(), end_note = 'Terminated' where id = (select id from l2);
 select is(pg_temp.accept((select id from l2), 18, 1800000) ->> 'code', 'not_approved',
   'an approval that ended never goes live');
@@ -133,7 +133,7 @@ select is(
 
 create temp table g as
   select (public.admin_grant_credit_line('00000000-0000-4000-8000-000000016751', false, 500000, 'Pilot',
-                                         '00000000-0000-4000-8000-0000000a6751', null) ->> 'line_id')::uuid as id;
+                                         '00000000-0000-4000-8000-0000000a6751', null, 'standard') ->> 'line_id')::uuid as id;
 select isnt((select accepted_at from public.place_credit_lines where id = (select id from g)), null,
   'a granted line is accepted when it is granted');
 select is(pg_temp.limit_cents(), 2350000::bigint, 'and counts at once');

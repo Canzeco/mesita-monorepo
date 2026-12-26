@@ -90,8 +90,8 @@ export const NO_FAMILY_TYPES = [
  * Reservations and Prepayments need. These Google types are not: the rails
  * that left (Family, Fun, Cinema, Casino, Spa, Tourism) and, below them, the
  * halls, stadiums, shops and stands. Each sits in no family, so Search hides
- * it and Create refuses it (`catalog_membership.enabled` is off for every
- * one, flipped in the same migration). `catalog-families.test.ts` pins it.
+ * it and Create refuses it (`catalog_membership` holds no row for any
+ * one, deleted in the same migration). `catalog-families.test.ts` pins it.
  */
 export const RETIRED_RAIL_TYPES = [
   "movie_theater",
