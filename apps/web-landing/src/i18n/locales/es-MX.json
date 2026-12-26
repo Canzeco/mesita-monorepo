@@ -280,19 +280,12 @@
         },
         "thesis": {
           "eyebrow": "Tesis",
-          "title": "Liquidez que llega con clientes.",
-          "why": {
-            "title": "Por qué",
-            "text": "Un restaurante, café o bar independiente siempre anda corto de efectivo. Su capital más barato son sus propias ventas futuras. Un préstamo del banco no trae clientes y se paga en efectivo, con intereses. Una venta hecha por adelantado trae un cliente, y el lugar la paga con comida y bebida, que le cuestan una fracción de su precio."
-          },
-          "how": {
-            "title": "Cómo",
-            "text": "Las grandes cadenas ya cobran por adelantado a sus propios clientes. Mesita le da ese mismo poder a cada lugar independiente. Un comensal prepaga en un lugar y recibe créditos que valen más de lo que pagó, y entre más prepaga, más grande es el bono, como con un precio de mayoreo. Los créditos solo se gastan en ese lugar, así que el comensal regresa, o se los regala a un amigo que viene por primera vez. El lugar cobra por adelantado de dos formas. Los comensales le prepagan directo a través de Mesita. O, con Mesita Capital Funding, Mesita le prepaga al lugar y revende esos créditos a los comensales."
-          },
-          "what": {
-            "title": "Qué",
-            "text": "Mesita es el marketplace global para descubrir, prepagar y visitar restaurantes, cafés y bares. Los comensales encuentran lugares, les prepagan y pagan la cuenta con sus créditos. A los lugares los descubren y les pagan por adelantado."
-          },
+          "title": "El prepago le gana al préstamo.",
+          "p1": "Un restaurante, café o bar independiente siempre anda corto de efectivo. Cuando pide prestado, el banco no le trae clientes y quiere su efectivo de vuelta, con intereses. Cuando le prepagan, el dinero llega con un cliente, y el lugar lo paga con comida y bebida, que le cuestan una fracción de su precio. El capital más barato de un restaurante son sus propias ventas futuras.",
+          "p2": "Mesita hace que a los lugares les prepaguen de dos formas. La primera es Mesita Consumer Prepayments. Un comensal encuentra un lugar en Mesita, le prepaga y recibe créditos que valen más de lo que pagó: entre más prepaga, más grande es el bono. Los créditos solo se gastan en ese lugar, así que el comensal regresa, o se los regala a un amigo que viene por primera vez.",
+          "p3": "La segunda es Mesita Capital Prepayments. Mesita misma le prepaga al lugar una gran cantidad de comida y bebida, a precio de mayoreo, y revende esos créditos a los comensales en el marketplace. El lugar recibe más efectivo, más pronto: liquidez que llega con clientes.",
+          "p4": "De cualquier forma, el lugar paga con comida y bebida, nunca con efectivo, y cada prepago termina con un cliente en la mesa.",
+          "p5": "Esto es Mesita: el marketplace global para descubrir, prepagar y visitar restaurantes, cafés y bares. Los comensales descubren lugares, les prepagan y pagan la cuenta con sus créditos. A los lugares los descubren y les prepagan, los comensales y Mesita.",
           "photo": "El salón de un restaurante entre la comida y la cena, con todas las mesas puestas y vacías"
         },
         "loyalty": "Visit & Story Rewards",
