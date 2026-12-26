@@ -5,7 +5,6 @@ import { Alert, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button } from "@/components/button";
 import { Pulse } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { openAddPlace } from "@/features/place";
@@ -26,7 +25,7 @@ import { homeChips } from "../families";
 import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
 import type { CatalogPlace, Point } from "../model";
-import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useShareCode } from "../queries";
+import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved } from "../queries";
 import {
   ANCHOR_DROP_KM,
   boundsOf,
@@ -56,7 +55,6 @@ import { km } from "@/lib/geo";
 import { useT } from "@/lib/i18n/useT";
 
 type Nav = {
-  onChooseLocation: () => void;
   onMenu: () => void;
   /** Memo, the chat that finds a place and asks for a table (MESITA-7163). */
   onAsk: () => void;
@@ -73,13 +71,12 @@ const SEARCH_FAILED = "search.failed";
 const SEARCH_UNAVAILABLE = "search.unavailable";
 
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
-export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserve, onOffers, onAdd }: Nav) {
+export function SearchScreen({ onAsk, onMenu, onOpen, onReserve, onOffers, onAdd }: Nav) {
   const t = useT();
   const { location, mapChip, selectMapChip } = useActiveLocation();
-  // Keeps the read of the guest's saved places that Search has always mounted.
+  // Reads the guest's saved places before a place opens: without it an already
+  // liked place shows Like, and a tap says it was added.
   useSaved();
-  // Keeps the read of the member's share code that Search has always mounted.
-  useShareCode();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [term, setTerm] = useState("");
@@ -310,15 +307,6 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   };
 
   if (location === undefined) return <SearchLoading width={screenWidth} insetTop={insets.top} />;
-  if (location === null) {
-    return (
-      <View style={styles.none} testID="empty-state">
-        <View style={styles.gate}>
-          <Button label={t("home.label.chooseLocation")} icon="map-pin" onPress={onChooseLocation} />
-        </View>
-      </View>
-    );
-  }
 
   const zoom = region ? zoomOf(region, size.width) : START_ZOOM;
   const named =
@@ -666,8 +654,6 @@ function stubOf(row: Suggestion, point: Point): CatalogPlace {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.mapWait },
-  none: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: colors.page },
-  gate: { width: "100%", maxWidth: 320 },
   veil: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.mapWait },
   sight: { position: "absolute", left: 0, right: 0, alignItems: "center", justifyContent: "center" },
   // 3 pt white, a whisper of white, a thin dark outline and a soft glow.

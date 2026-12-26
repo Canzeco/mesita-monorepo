@@ -46,7 +46,7 @@ const place = {
 };
 
 const home: HomeState[] = [
-  { kind: "loading" }, { kind: "no-location" }, { kind: "social" }, { kind: "empty" }, homeError, { ...homeError, offline: true },
+  { kind: "loading" }, { kind: "social" }, { kind: "empty" }, homeError, { ...homeError, offline: true },
   { kind: "places", places: [place] },
   { kind: "places", places: [{ ...place, photo: null, googleOnly: true, googleId: "g1" }] },
   { kind: "places", places: [{ ...place, reservable: true, offers: { sell: ["voucher_1000"] } }] },
@@ -114,7 +114,7 @@ test("sign-in and the shared states", async () => {
     <ErrorState key="5" message="No." />,
     <QueryClientProvider key="7" client={queryClient}>
       <LocationProvider>
-        <SearchScreen onChooseLocation={nothing} onAsk={() => undefined} onMenu={nothing} onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
+        <SearchScreen onAsk={() => undefined} onMenu={nothing} onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
       </LocationProvider>
     </QueryClientProvider>,
   ]) {

@@ -6,12 +6,11 @@ import { UUID } from "@/lib/uuid";
 // and neither ever reaches the guest.
 
 /** The product events this app fires. Each is in consumer-event-track's
- *  allowlist (its events.ts); add there first, then here. */
+ *  allowlist (_shared/consumers/event-track.ts); add there first, then here. */
 type AnalyticsEvent =
   | "home_mode_view"
   | "home_card_open"
   | "home_card_save"
-  | "location_gate_chosen"
   | "offer_sheet_opened"
   | "pay_bill_offer_shown"
   | "pay_bill_offer_dismissed"
