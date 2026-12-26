@@ -276,16 +276,18 @@ export function AppListing({ kind }: { kind: Kind }) {
             icon, the product's name, a short line. From md: the pink icon
             (back since MESITA-7458, Pato on D without them: "keep the pink
             icons"), one big word and one sentence, the words in one column
-            (a subgrid). Under 1400px the sentence sits under its word: the
+            (a subgrid). Under 2xl the sentence sits under its word: the
             names are long (MESITA-8008), and beside them it ran to eight
-            lines and pushed the third row off the one screen (MESITA-8014). */}
-        <ul className="md:border-ds-separator flex flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-5 md:border-y min-[1400px]:grid-cols-[auto_minmax(0,max-content)_minmax(11rem,1fr)]">
+            lines and pushed the third row off the one screen (MESITA-8014).
+            Not a min-[…px] breakpoint: Tailwind emits those before md, and
+            md wins (MESITA-8016). */}
+        <ul className="md:border-ds-separator flex flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-5 md:border-y 2xl:grid-cols-[auto_minmax(0,max-content)_minmax(11rem,1fr)]">
           {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
             <li
               key={key}
-              className={`flex gap-3 py-3 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 md:py-5 min-[1400px]:col-span-3 md:[@media(max-height:800px)]:py-4 ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
+              className={`flex gap-3 py-3 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 md:py-5 2xl:col-span-3 md:[@media(max-height:800px)]:py-4 ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
             >
-              <span className="bg-ds-tint text-ds-ink flex size-9 shrink-0 items-center justify-center rounded-(--ds-radius-md) md:row-span-2 md:size-12 md:self-center md:rounded-(--ds-radius-md) min-[1400px]:row-span-1">
+              <span className="bg-ds-tint text-ds-ink flex size-9 shrink-0 items-center justify-center rounded-(--ds-radius-md) md:row-span-2 md:size-12 md:self-center md:rounded-(--ds-radius-md) 2xl:row-span-1">
                 <Icon
                   aria-hidden
                   className="size-[19px] md:size-6"
@@ -318,7 +320,7 @@ export function AppListing({ kind }: { kind: Kind }) {
                   </span>
                 ) : null}
               </span>
-              <span className="text-ds-muted hidden text-[17px] leading-[1.4] md:col-start-2 md:block md:text-pretty min-[1400px]:col-start-auto min-[1400px]:pl-2 min-[1400px]:text-[20px]">
+              <span className="text-ds-muted hidden text-[17px] leading-[1.4] md:col-start-2 md:block md:text-pretty 2xl:col-start-auto 2xl:pl-2 2xl:text-[20px]">
                 {t(`guest.apps.listing.${key}.say`)}
               </span>
             </li>
