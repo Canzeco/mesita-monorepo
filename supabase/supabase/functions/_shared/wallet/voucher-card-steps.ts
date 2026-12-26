@@ -10,7 +10,7 @@ import { purchasePayWindowMs, type PurchaseStore, recordPayWith } from "./purcha
 import type { CardStep } from "../bills/tab-card.ts";
 import { voucherMetadata } from "./voucher-open.ts";
 import { voucherName } from "./vouchers.ts";
-import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
+import { cancelPaymentIntentQuietly, type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { chargeFollowsRows, type FeeRow, intentFollowsRows } from "./fee.ts";
 import { inFlight, threeDSecureFor } from "./voucher-card-gates.ts";
 
@@ -44,15 +44,8 @@ export function logKeyMismatch(err: unknown, purchaseId: string, step: "pi" | "e
   console.error("[voucher-card] key_mismatch", JSON.stringify({ purchase_id: purchaseId, step, path: err instanceof StripeError ? err.path : null }));
 }
 
-export async function cancelQuietly(stripe: StripeCall, account: string, piId: string, purchaseId: string): Promise<void> {
-  try {
-    await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/cancel`, {}, {
-      stripeAccount: account,
-      idempotencyKey: `vouchercard-cancel:${purchaseId}:${piId}`,
-    });
-  } catch (err) {
-    console.error("[voucher-card] cancel_failed", JSON.stringify({ purchase_id: purchaseId, code: stripeErrorCode(err) }));
-  }
+export function cancelQuietly(stripe: StripeCall, account: string, piId: string, purchaseId: string): Promise<void> {
+  return cancelPaymentIntentQuietly(stripe, account, piId, purchaseId, { keyPrefix: "vouchercard-cancel", logTag: "voucher-card", idField: "purchase_id" });
 }
 
 /** The rows one tap pays: the lead, then a basket's followers (MESITA-3841). */
