@@ -317,8 +317,10 @@ export async function adminPricingSave(
   const answer: Record<string, unknown> = { ok: true };
 
   // MESITA-6460: every saved platform price is a Stripe Price first, so the
-  // stored row and the Price the next Checkout charges never disagree. No
-  // key, or Stripe refusing, writes nothing.
+  // stored row and its Stripe Price never disagree. Only place_create_cents'
+  // Price is charged, by the plain Add a place Checkout; the Premier Prices
+  // are charged by nothing (pricing/stripe-catalog.ts). No key, or Stripe
+  // refusing, writes nothing.
   const catalog: CatalogPrice[] = [];
   if (pState && p?.ok && p.changed.length > 0) {
     if (!pay.stripe) {

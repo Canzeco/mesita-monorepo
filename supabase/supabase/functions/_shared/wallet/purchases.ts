@@ -10,7 +10,11 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { FEE_AT_CHARGE, NO_FEE_AT_CHARGE } from "./fee.ts";
 
-/** opening/open → expired (a Checkout Stripe reports expired). */
+/** opening/open → expired. A voucher purchase settles only through a
+ *  PaymentIntent and opens no Checkout (MESITA-7962), so the two callers
+ *  close leftovers: a row naming neither a session nor a PaymentIntent, past
+ *  the Checkout window (wallet.ts settlePurchase), and a row whose session
+ *  Stripe reports expired (connect-event-dispatch.ts). */
 export async function expireOpenPurchase(admin: SupabaseClient, id: string) {
   return await admin
     .from("wallet_purchases")
@@ -19,7 +23,9 @@ export async function expireOpenPurchase(admin: SupabaseClient, id: string) {
     .in("status", ["opening", "open"]);
 }
 
-/** opening → failed with no_session: the row never got its Checkout. */
+/** opening → failed with no_session: the row's start never finished, so it
+ *  never named its PaymentIntent (settle-cron.ts, an `opening` row older
+ *  than 10 minutes). The code keeps its name from the Checkout days. */
 export async function failStaleOpeningPurchase(admin: SupabaseClient, id: string, updatedAt: string) {
   return await admin
     .from("wallet_purchases")

@@ -36,9 +36,10 @@ type ConsumerDoc = {
   // refused (instagram-photo.ts photoAskWaitMinutes).
   instagram_photo_asked_at: string | null;
   // No appear_anonymous: "Public profile" was removed (Pato, MESITA-4690: "all
-  // profiles are public in Mesita"). The column stays, forced false by
-  // consumers_profile_always_public, until the follow-up drops it; a patch
-  // naming it is refused (REMOVED_FIELD_APPEAR_ANONYMOUS).
+  // profiles are public in Mesita"). The column and the trigger that forced
+  // it false (consumers_profile_always_public) are dropped; what remains is
+  // the refusal an old client gets: a patch naming the field is refused
+  // (REMOVED_FIELD_APPEAR_ANONYMOUS).
   // MESITA-4659: may Mesita show the handle to others? null = no choice made =
   // hidden; only true shows it (place_shown_handle). A new handle, Disconnect
   // and account deletion put it back to null.
