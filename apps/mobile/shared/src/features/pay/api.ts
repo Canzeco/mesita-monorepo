@@ -92,7 +92,7 @@ export function readPayBillOn(placeId: string, signal?: AbortSignal): Promise<bo
  *  Feeds) from `offset`, in the door's order,
  *  and where the next page starts (null at the end). `q` (2+ characters)
  *  pages only the places whose name contains it. */
-export function listPayPlacesPage(
+function listPayPlacesPage(
   args: { at: { lat: number; lng: number } | null; door: PayDoor; offset: number; q: string },
   signal?: AbortSignal,
 ): Promise<{ places: PayPlace[]; nextOffset: number | null }> {

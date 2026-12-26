@@ -15,7 +15,7 @@
   },
   "scripts": {
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm export && pnpm install-check",
-    "lint": "eslint shared/src consumer/src business/src --max-warnings 0 && node lint/check-fixture.mjs && node lint/check-top-band.mjs && node scripts/sync-icons.mjs --check && node lint/check-keys.mjs",
+    "lint": "eslint shared/src consumer/src business/src --max-warnings 0 && node lint/check-fixture.mjs && node lint/check-top-band.mjs && node scripts/sync-icons.mjs --check && node lint/check-keys.mjs && node lint/check-exports.mjs",
     "icons": "node scripts/sync-icons.mjs",
     "typecheck": "node scripts/typecheck.mjs",
     "test": "jest && node --test scripts/release-order.test.mjs",
