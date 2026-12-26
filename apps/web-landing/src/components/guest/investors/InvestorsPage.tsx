@@ -9,7 +9,7 @@ import { BID_BONUS, VOUCHERS, pct } from "@/lib/credit-terms";
 import { MESITA_FEE_BPS, usd } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { PhoneMesitaHeader } from "../BrandHeader";
-import { THESIS_PARAGRAPHS, ThesisWords } from "./ThesisEssay";
+import { THESIS_PARTS, ThesisWords } from "./ThesisEssay";
 
 // /investors, MESITA FOR INVESTORS (MESITA-7543, Pato 2026-12-20: "add a
 // third section called for investors, but only visible on web"). The wide top
@@ -26,10 +26,13 @@ import { THESIS_PARAGRAPHS, ThesisWords } from "./ThesisEssay";
 //      photo of a full restaurant fills the right, up to the window's edge.
 //      Below that the photo is a strip under the text.
 //   2. Thesis, white: the photo of empty tables in its box beside the whole
-//      thesis, version 4.0 (MESITA-8007, Pato 2026-12-25: "just write mini
-//      thesis there for investors"): its title, then Why, How and What, one
-//      paragraph each, the same keys /investors/thesis prints. No button to a
-//      longer text, since there is none; the hero's thesis button jumps here.
+//      thesis, version 7.0 (MESITA-8007, Pato 2026-12-25: "just write mini
+//      thesis there for investors"; MESITA-8025): its title, a two-sentence
+//      opening, then Why, How, What and The result, the same keys
+//      /investors/thesis prints. The text is far taller than the photo, so
+//      from 768px the photo starts at the top and stays in view beside it. No
+//      button to a longer text, since there is none; the hero's thesis button
+//      jumps here.
 //   3. For restaurants, soft pink: heading left, four cards right (1280px up).
 //   4. For consumers, grey: four rows under hairlines left, heading right.
 //   5. Mission, wine: three panels, each leading to the next.
@@ -158,13 +161,13 @@ export function InvestorsPage() {
         </div>
       </header>
 
-      {/* 2. THESIS, white: the empty room beside the whole thesis, its title
-          and its five paragraphs. */}
+      {/* 2. THESIS, white: the empty room beside the whole thesis: its title,
+          its opening and its four parts. */}
       <section
         id="thesis"
-        className={`${BAND} flex scroll-mt-16 flex-col gap-8 md:grid md:grid-cols-[6fr_5fr] md:items-center md:gap-[72px]`}
+        className={`${BAND} flex scroll-mt-16 flex-col gap-8 md:grid md:grid-cols-[6fr_5fr] md:items-start md:gap-[72px]`}
       >
-        <div className="rounded-ds-xl bg-ds-fill-strong relative order-2 aspect-[3/2] w-full overflow-hidden md:order-none">
+        <div className="rounded-ds-xl bg-ds-fill-strong relative order-2 aspect-[3/2] w-full overflow-hidden md:sticky md:top-24 md:order-none">
           <Image
             src="/guest/investors-empty-tables.webp"
             alt={t(`${I}.thesis.photo`)}
@@ -178,14 +181,30 @@ export function InvestorsPage() {
             {t(`${I}.thesis.eyebrow`)}
           </p>
           <h2 className={H2}>{t(`${I}.thesis.title`)}</h2>
-          {THESIS_PARAGRAPHS.map((p) => (
-            <p
-              key={p}
-              className="text-ds-muted text-[17px] leading-[26px]"
-              data-thesis-paragraph={p}
+          <p
+            className="text-[17px] leading-[26px] font-semibold"
+            data-thesis-lede
+          >
+            {t(`${I}.thesis.lede`)}
+          </p>
+          {THESIS_PARTS.map(({ part, paragraphs }) => (
+            <div
+              key={part}
+              className="flex flex-col gap-3"
+              data-thesis-part={part}
             >
-              <ThesisWords text={t(`${I}.thesis.${p}`)} />
-            </p>
+              <h3 className="text-[17px] leading-[26px] font-bold">
+                {t(`${I}.thesis.${part}.title`)}
+              </h3>
+              {paragraphs.map((p) => (
+                <p key={p} className="text-ds-muted text-[17px] leading-[26px]">
+                  <ThesisWords
+                    at={`${part}.${p}`}
+                    text={t(`${I}.thesis.${part}.${p}`)}
+                  />
+                </p>
+              ))}
+            </div>
           ))}
         </div>
       </section>

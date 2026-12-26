@@ -1,20 +1,38 @@
-# Mesita Thesis 6.0
+# Mesita Thesis 7.0
 
 **Prepaid beats borrowed.**
 
-The thesis is a title and five paragraphs, with no headings between them: why prepaid beats borrowed, the two ways a place is prepaid, and what Mesita is. mesita.ai prints it at `/investors` and at `/investors/thesis`. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
+The thesis is a title, a two-sentence opening and four parts: why, how, what and the result. mesita.ai prints it at `/investors` and at `/investors/thesis`. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
 ## Text
 
-An independent restaurant, cafe, or bar is always short of cash. When it borrows, the bank brings no customers and wants its cash back, with interest. When it gets prepaid, the money comes with a customer, and the place pays it back in food and drink, which cost it a fraction of their price. A restaurant's cheapest capital is its own future sales.
+A restaurant's cheapest capital is its own future sales. Mesita is the global marketplace where restaurants, cafes, and bars get discovered and get paid in advance, then repay in food and drink instead of cash.
 
-Mesita gets places prepaid in two ways. The first is **Mesita Consumer Prepayments**. A guest finds a place on Mesita, prepays it, and gets credits worth more than they paid: the more they prepay, the bigger the bonus. The credits are spent only at that place, so the guest comes back, or gifts them to a friend who comes for the first time.
+### Why
 
-The second is **Mesita Capital Prepayments**. Mesita itself prepays the place for a large amount of food and drink, at a wholesale price, and resells those credits to guests on the marketplace. The place gets more cash, sooner: liquidity that comes with customers.
+Restaurants, cafes, and bars form one of the world's largest and most fragmented industries, run mostly by independent owners. Their costs are largely fixed: rent and wages are due whether the tables are full or empty, while serving one more guest costs little more than the ingredients. Sales rise and fall but costs do not, so every place has weeks when cash runs short.
 
-Either way, the place pays back in food and drink, never in cash, and every prepayment ends with a customer at the table.
+The usual answer is a bank loan. But a loan brings no customers, and the bank wants its cash back with interest on fixed dates, even in slow weeks. It adds one more fixed cost to a business that already has too many.
 
-This is Mesita: the global marketplace to discover, prepay, and visit restaurants, cafes, and bars. Guests discover places, prepay them, and pay the bill with their credits. Places get discovered and get prepaid, by guests and by Mesita.
+### How
+
+The better answer is to sell future food and drink today. The place pays back in food and drink instead of cash, and food and drink cost it only a fraction of the menu price. And every repayment arrives as a guest at the table, so the capital brings customers with it.
+
+The problem is that no independent place can do this at scale on its own. It needs guests to find it, a way to take their money in advance, and a record of what each guest is owed.
+
+### What
+
+Mesita is the marketplace built for exactly that: it brings the guests, takes their prepayments, and tracks their credits. Places get prepaid in two ways.
+
+The first is **Consumer Prepayments**. A guest finds a place on Mesita, prepays, and receives credits worth more than they paid; the more they prepay, the bigger the bonus. The bonus is the guest's reason to pay early, and the place gives up a little margin in exchange for cash up front. Credits work only at that place, so the guest returns, or gifts them to a friend who comes instead.
+
+The second is **Mesita Capital**. Mesita itself prepays the place for a large amount of food and drink at a wholesale price, then resells those credits to guests on the marketplace. The place gets more cash, sooner, and Mesita keeps sending it customers until the food debt is repaid.
+
+Mesita earns on both. On Consumer Prepayments, the place pays a small fee on each prepayment. On Mesita Capital, Mesita keeps the spread between the wholesale price it pays and the price guests pay.
+
+### The result
+
+Prepaid beats borrowed for two reasons. The place repays in food and drink, which costs it a fraction of the menu price, with no interest and no due date. And every repayment brings a guest to the table. It is capital that comes with customers.
 
 ## Versions
 
@@ -22,6 +40,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 7.0 | 2026-12-26 | Why, How and What come back as headings, with an opening before them and The result after: nine paragraphs. It starts from the industry and its fixed costs, says why a bank loan fails and why no place can get prepaid at scale alone, and says how Mesita earns. The two ways are Consumer Prepayments and Mesita Capital. The last line is "It is capital that comes with customers." |
 | 6.0 | 2026-12-26 | The title is "Prepaid beats borrowed." Five paragraphs joined by connectors, with no Why, How and What. The two ways are Mesita Consumer Prepayments and Mesita Capital Prepayments. "Liquidity that comes with customers." leaves: it is one word from inKind's headline. |
 | 5.0 | 2026-12-26 | Prepayment is the core, not a prepaid card: a guest prepays a place through Mesita and gets credits there. The title is "Liquidity that comes with customers." |
 | 4.2 | 2026-12-26 | The line is three verbs: discover, prepay, and visit. "Presales" leaves it. |
