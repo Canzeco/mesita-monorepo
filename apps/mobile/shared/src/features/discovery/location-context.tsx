@@ -15,7 +15,7 @@ const MOVED_M = 100;
 
 type Value = {
   /** Undefined until the device's storage has answered. */
-  location: ActiveLocation | null | undefined;
+  location: ActiveLocation | undefined;
   choose: (location: ActiveLocation) => void;
   /** Home's top bar: Nearby at first (MESITA-5176). */
   lens: Lens;
@@ -39,7 +39,7 @@ const Context = createContext<Value | null>(null);
 /** Home's choices, provided at the root: Home reads them, the Location and
  *  Categories windows write them. */
 export function LocationProvider({ children }: { children: ReactNode }) {
-  const [location, setLocation] = useState<ActiveLocation | null | undefined>(undefined);
+  const [location, setLocation] = useState<ActiveLocation | undefined>(undefined);
   // HOME ALWAYS OPENS ON NEARBY (Pato, 2026-12-06, MESITA-6251).
   // It rolled Nearby 50%, Popular 25%, Social 25% until then.
   const [lens, setLens] = useState<Lens>("nearby");
@@ -86,7 +86,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     latest.current = location;
   }, [location]);
-  const follow = useEffectEvent(async (from: ActiveLocation | null | undefined) => {
+  const follow = useEffectEvent(async (from: ActiveLocation | undefined) => {
     if (from?.name !== HERE) return;
     try {
       const { granted } = await Location.getForegroundPermissionsAsync();

@@ -183,6 +183,13 @@ export function layers(layout = APP_LAYOUT) {
         "import/no-unresolved": "error",
       },
     },
+    // Links out go through openExternal, which says so when nothing opens them
+    // (docs/mobile-app/screen-states.md). The exempt files say it themselves.
+    {
+      files: all,
+      ignores: ["lib/open-external.ts", "lib/other-app.ts", "features/auth/screens/update-screen.tsx", "features/reservations/screens/keep-in-calendar.tsx"].map((f) => `${src}/${f}`),
+      rules: { "no-restricted-properties": ["error", { object: "Linking", property: "openURL", message: "Open a link with openExternal from @/lib/open-external: it says so when nothing on the phone can open it." }] },
+    },
     {
       files: all,
       ignores: [`${src}/theme.ts`, `${src}/${SHEET}`, ...files(business)],

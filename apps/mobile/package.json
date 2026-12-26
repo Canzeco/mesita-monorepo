@@ -15,7 +15,7 @@
   },
   "scripts": {
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm export && pnpm install-check",
-    "lint": "eslint shared/src consumer/src business/src --max-warnings 0 && node lint/check-fixture.mjs && node lint/check-top-band.mjs && node scripts/sync-icons.mjs --check",
+    "lint": "eslint shared/src consumer/src business/src --max-warnings 0 && node lint/check-fixture.mjs && node lint/check-top-band.mjs && node scripts/sync-icons.mjs --check && node lint/check-keys.mjs && node lint/check-exports.mjs",
     "icons": "node scripts/sync-icons.mjs",
     "typecheck": "node scripts/typecheck.mjs",
     "test": "jest && node --test scripts/release-order.test.mjs",
@@ -25,7 +25,6 @@
     "start:business": "pnpm --dir business start",
     "sim": "node lint/sim.mjs",
     "shot": "node lint/shot.mjs",
-    "pair": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON lint/pair.mjs",
     "step-end": "node scripts/step-end.mjs",
     "screens": "pnpm --dir consumer screens"
   },
@@ -39,7 +38,6 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
-    "playwright-core": "1.66.1",
     "typescript": "~6.0.3"
   },
   "jest": {

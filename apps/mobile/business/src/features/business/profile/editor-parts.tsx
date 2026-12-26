@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
+import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
@@ -38,7 +39,7 @@ export function IconLabel({ icon, label }: { icon: IconName; label: string }) {
 /** "Open": a web address, a phone; a bare host gets https://. */
 export function OpenPill({ href }: { href: string }) {
   const url = /^(https?|tel|mailto|sms):/i.test(href.trim()) ? href.trim() : `https://${href.trim()}`;
-  return <Pill label="Open" hint={`Open ${href}`} onPress={() => void Linking.openURL(url).catch(() => undefined)} />;
+  return <Pill label="Open" hint={`Open ${href}`} onPress={() => void openExternal(url)} />;
 }
 
 /** The number a link earns, on a quiet line under it; nothing with none. */

@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
+import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import type { CreditDecision } from "../access/api";
@@ -95,7 +96,7 @@ export function CreditBox({
   const rowCase = creditLineCase({ limit: limit ?? (setup ? { limit_cents: null, outstanding_cents: 0, fee_bps: null } : null), lines, catalog, currency, canEdit, agreementSigned: contract.signed, formatDay: (iso) => fullDay(iso, lng), t });
   const resign = needsResign(contract);
   // business.mesita.ai's own page, where the request is sent.
-  const request = () => void Linking.openURL(`https://business.mesita.ai/places/${placeId}/payments/setup`);
+  const request = () => void openExternal(`https://business.mesita.ai/places/${placeId}/payments/setup`);
 
   async function agree() {
     setSigning(true);
@@ -225,7 +226,7 @@ export function CreditBox({
         <Pressable
           accessibilityRole="button"
           hitSlop={8}
-          onPress={() => (rowCase.link?.to === "agreement" ? setAgreeing(true) : void Linking.openURL(SUPPORT))}
+          onPress={() => (rowCase.link?.to === "agreement" ? setAgreeing(true) : void openExternal(SUPPORT))}
         >
           <Text role="small" style={styles.link}>
             {rowCase.link.label}

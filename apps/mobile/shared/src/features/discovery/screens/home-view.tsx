@@ -14,7 +14,6 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 
-import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
@@ -64,7 +63,6 @@ export type Nav = {
 
 export type HomeState =
   | { kind: "loading" }
-  | { kind: "no-location" }
   | { kind: "social" }
   | { kind: "empty" }
   | { kind: "error"; offline: boolean }
@@ -118,7 +116,6 @@ type ViewProps = Nav & {
 };
 
 export function HomeView(props: ViewProps) {
-  const t = useT();
   // A TAP ON THE LIT SEGMENT GOES TO THE TOP (Pato, 2026-11-29, MESITA-5183:
   // "if i am in nearby and i click nearby, scroll to the top"); another
   // segment's list already opens at its top (listKey remounts it).
@@ -154,21 +151,6 @@ export function HomeView(props: ViewProps) {
   if (shownFor !== listKey) {
     setShownFor(listKey);
     setFamiliesHidden(false);
-  }
-  // No location: one button on the grey, over the
-  // rows' silhouette.
-  if (props.state.kind === "no-location") {
-    return (
-      <View style={styles.none} testID="empty-state">
-        <View style={styles.gate}>
-          <Button
-            label={t("home.label.chooseLocation")}
-            icon="map-pin"
-            onPress={props.onChooseLocation}
-          />
-        </View>
-      </View>
-    );
   }
   // The strip shows once there is a point (the web hides it before).
   const point = props.location !== null;
@@ -378,15 +360,6 @@ const SEEN_PAIRS = [
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
-  // No location: the grey, 24 in, the button min(320, the width).
-  none: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-    backgroundColor: colors.page,
-  },
-  gate: { width: "100%", maxWidth: 320 },
   list: listPadding,
   // The reload's ring over the old cards (MESITA-5351), a 64 band.
   reloading: { height: 64, alignItems: "center", justifyContent: "center" },

@@ -1,5 +1,4 @@
 import { Modal, Pressable, StyleSheet, View } from "react-native";
-import { useWords } from "@/components/words";
 
 import { colors, radius, space } from "@/theme";
 
@@ -17,13 +16,12 @@ export function RemoveSaved({
   onCancel: () => void;
 }) {
   const t = useT();
-  const words = useWords();
   return (
     <Modal visible={name !== null} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.scrim}>
         <View style={styles.card}>
-          <Text role="heading">{words.removeSavedTitle}</Text>
-          <Text role="small" tone="muted">{name ? words.removeSavedNamed(name) : words.removeSavedPlace}</Text>
+          <Text role="heading">{t("me.saved.removeTitle")}</Text>
+          <Text role="small" tone="muted">{name ? t("me.saved.removeNamed", { name }) : t("me.saved.removePlace")}</Text>
           <View style={styles.row}>
             <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel}>
               <Text role="strong">{t("app.label.cancel")}</Text>

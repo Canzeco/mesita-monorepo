@@ -63,7 +63,6 @@ consumer/src/app/
     report.tsx                                the place did not take my credits (Feedback, about one ticket)
   place/
     add.tsx  add-place.tsx  add-pay.tsx  add-done.tsx  Add a place, its steps and its Checkout return
-    upgrade.tsx                               Find your place
     [id]/ index menu contact offers upgrade report
   reserve/
     _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its guard applies

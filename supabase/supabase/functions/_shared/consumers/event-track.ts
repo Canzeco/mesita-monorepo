@@ -27,9 +27,6 @@ export const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
   "reserve_upgrade_tap",
   // MESITA-4124 — the guest reached a pay step (bill, tip, method, pay).
   "pay_step_view",
-  // MESITA-4542 — Home's location gate: shown, then a location picked.
-  "location_gate_shown",
-  "location_gate_chosen",
   // MESITA-5145 — the Pay Bill offer: the box shown (once per bill id), and
   // its Not now. Each carries place_id, voucher and bill_id; Admin's
   // admin-bill-offer-stats-get counts distinct bill_id. Bought is

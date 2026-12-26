@@ -1,0 +1,19 @@
+{
+  "pay": {
+    "title": "Pagar",
+    "retry": "Reintentar",
+    "limitToday": "Otra vez a las {{time}}",
+    "dead": "Nadie lee esto",
+    "failed": "Falló"
+  },
+  "size": { "small": "Chico", "big": "Grande", "deep": { "er": "Dos pasos abajo" } },
+
+  "dead": "Nadie lee esto",
+  "people_one": "{{count}} persona",
+  "people_many": "{{count}} de personas",
+  "people_other": "{{count}} personas",
+  "too_many": "No es plural",
+  "why": { "minor": { "title": "Todavía no" } },
+  "tested": "Solo una prueba lee esto",
+  "headless": { "title": "Solo lo arma una plantilla sin principio fijo" }
+}

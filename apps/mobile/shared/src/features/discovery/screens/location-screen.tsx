@@ -54,7 +54,7 @@ export function LocationScreen({ onDone, onAdd }: { onDone: () => void; onAdd: (
         if (!granted) return setDevice("denied");
       }
       const { coords } = await findDevice();
-      pick({ lat: coords.latitude, lng: coords.longitude }, HERE, "device");
+      pick({ lat: coords.latitude, lng: coords.longitude }, HERE);
       onDone();
     } catch {
       setDevice("failed");
@@ -107,7 +107,7 @@ export function LocationScreen({ onDone, onAdd }: { onDone: () => void; onAdd: (
         cityId={cityOf(location)?.id ?? null}
         from={location ?? null}
         onPick={(c) => {
-          pick({ lat: c.lat, lng: c.lng }, c.name, "city");
+          pick({ lat: c.lat, lng: c.lng }, c.name);
           onDone();
         }}
       />

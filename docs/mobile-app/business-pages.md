@@ -33,4 +33,4 @@ Each Business page on the phone, the `apps/web-business` page and parts it mirro
 
 ## The kit
 
-`shared/src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each the twin of a web component. `/kit` (`features/business/screens/kit-screen.tsx`) draws them all on one page, in development and simulator builds of Mesita Business. `DataTable` and `OlderButton` are used only there; Monitor pages use phone rows and their own Older.
+`shared/src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each the twin of a web component. `/kit` (`features/business/screens/kit-screen.tsx`) draws them all on one page, in development and simulator builds of Mesita Business. `DataTable` and `OlderButton` are used only there; Monitor pages use phone rows and their own Older.
