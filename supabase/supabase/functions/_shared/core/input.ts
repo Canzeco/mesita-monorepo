@@ -8,6 +8,16 @@ export function nonBlank(v: unknown): string | null {
   return s ? s : null;
 }
 
+// The lenient email shape: something@something.something, no spaces.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** An email trimmed and lowercased, or null when it is not a string or does
+ *  not have the lenient email shape. No length cap. */
+export function readEmail(v: unknown): string | null {
+  const email = (nonBlank(v) ?? "").toLowerCase();
+  return EMAIL_RE.test(email) ? email : null;
+}
+
 /** A string trimmed, or "" when it is not a string. */
 export function trimmedText(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
