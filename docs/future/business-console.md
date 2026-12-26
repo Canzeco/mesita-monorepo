@@ -52,7 +52,7 @@ What the place sets once.
 - **Advance capacity.** How much Mesita may pay the place ahead in one weekly cycle.
 - **Growth capacity.** How much Mesita may pay the place ahead for a year.
 
-The three capacities are three numbers, each apart from the others (Pato, 2026-12-26). Advance and Growth are the two lines of Mesita Capital, and both are zero for every place until Mesita Capital opens. What Mesita bought with an Advance it resells as a plain voucher, the same one the place sells. What it bought with Growth it resells as a Special voucher, with a bigger bonus. The guest never sees the word Advance or Growth.
+The three capacities are three numbers, each apart from the others (Pato, 2026-12-26). Advance and Growth are the two lines of Mesita Capital, and both are zero for every place until Mesita Capital opens. What Mesita bought with an Advance it resells as a plain voucher, the same one the place sells. What it bought with Growth it resells as a Special voucher, with a bigger bonus. The guest never sees the word Advance or Growth. The two lines are written out in [Special vouchers](special-vouchers.md#two-lines-advance-and-growth).
 
 Only Advance and Growth are Mesita's money. Prepaid capacity caps what the place owes its own guests.
 
