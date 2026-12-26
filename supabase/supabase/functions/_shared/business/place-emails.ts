@@ -11,7 +11,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type EmailDeps, sendEmail } from "../integrations/email/email.ts";
-import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "../admin/credit-line-notify.ts";
+import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "./console-email.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { memberEmails } from "./member-emails.ts";
 import { readGuestLocales } from "../consumers/consumer-doc.ts";

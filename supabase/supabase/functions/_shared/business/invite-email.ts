@@ -15,7 +15,7 @@
 // answers `skipped` and the person can still join by signing in.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type EmailDeps, type EmailResult, sendEmail } from "../integrations/email/email.ts";
-import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "../admin/credit-line-notify.ts";
+import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "./console-email.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 export type InviteRole = "editor" | "viewer";

@@ -26,8 +26,7 @@
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyLabel } from "../core/money-label.ts";
 import { type EmailDeps, type EmailResult, sendEmail } from "../integrations/email/email.ts";
-
-export type EmailLanguage = "en" | "es-MX";
+import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "../business/console-email.ts";
 
 /** The fields of a decided line the email reads. */
 type DecidedLine = {
@@ -45,12 +44,6 @@ type DecidedLine = {
   /** MESITA-7712; a row read without it is standard. */
   kind?: string | null;
 };
-
-export const BUSINESS_CONSOLE_ORIGIN = "https://business.mesita.ai";
-
-export function emailLanguage(currency: string): EmailLanguage {
-  return currency.toUpperCase() === "MXN" ? "es-MX" : "en";
-}
 
 type Vars = { amount: string; place: string; note: string; link: string };
 type Texts = { subject: string; text: (v: Vars) => string };
