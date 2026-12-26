@@ -21,4 +21,4 @@ Docs: [How a bill is paid](../pay-bill/pay-is-waiter-led.md) · [The visit ticke
 
 ## A visit with a Rewards part
 
-The ticket drawn here is a visit's **bill** part. With [Rewards](../rewards/README.md), a visit is the umbrella: one guest at one place on one day, with a reward part (a scan counted on the card, or a full card given), a bill part, or both. The reward part has no states of its own to draw: a scan counts or it does not. Nothing above changes, and `pay_bills` is not touched ([The Rewards model](../rewards/model.md)).
+The ticket drawn here is a visit's **bill** part. With [Rewards](../rewards/README.md), a visit is the umbrella: one guest at one place on one day, with a reward part (a scan counted on the card, or a full card given), a bill part, or both. Since One QR (MESITA-8039) a paid bill counts the reward part by itself: Completed also counts the day's visit on the guest's card, after the payment and never in its way. The reward part has no states of its own to draw: a scan counts or it does not. Nothing above changes, and `pay_bills` is not touched ([The Rewards model](../rewards/model.md)).
