@@ -16,8 +16,8 @@
 // Answer: { ok: true }. Refusals: 400 `unknown_event` · `payload_too_big` ·
 // a bill-offer event missing a field (no code); 500 with a request_id.
 //
-// Auth: every instrumented screen sits behind (shell)/layout.tsx's auth
-// wall already, so this requires a session like the rest of consumer-*.
+// Auth: a signed-in guest (requireConsumerRequest). Callers: the phone
+// app's lib/track.ts and features/pay/voucher-api.ts, both fire-and-forget.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";

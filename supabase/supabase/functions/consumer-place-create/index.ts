@@ -22,8 +22,10 @@
 //       create runs only from a paid place_creation_payments row
 //       (_shared/places/place-create-payment.ts).
 //   3. createMinimalPlace (_shared/places/create-place.ts): dedupe → Google spine →
-//      save ready + enriched_at null. Does NOT seed Enricher. Guests vote
-//      on the Enrich tab; the Crenup threshold queues Enricher 1–8.
+//      save `building` with the quick door profile, then start the first
+//      build on Render (MESITA-6926). Afterwards a signed-in guest's view
+//      counts toward the next Enrich run (applyPlaceRequest, called for
+//      consumer-activity-track's `viewed`).
 //   A create that loses the unique-index race answers like step 2.
 // Nothing here runs on a render, a prefetch or a pin tap: the client calls
 // it only from the explicit open. Every open, whatever its outcome, leaves
