@@ -3,42 +3,37 @@
 // Home › Social's feed (MESITA-2442, MESITA-2532): everyone's events, one
 // per row, never collapsed.
 //
-// RANKED (MESITA-6938, Pato: "half distance de 10 y distance exponent de 3
-// sin límite de radio"): the pool is the newest Latest-events events; at a
-// point they are ordered by Recency × Proximity with no radius
-// (activity-feed.ts socialScore, Admin › Discovery's Social row); with no
-// point, newest first; with a city (`radiusKm` beside the city's centre) only
-// places inside its circle, newest first, and no distanceKm. The 15 km
-// circle is gone. The paging below is the place feed's; Home's ranked
-// pages are slices of one read (rankedFeed).
+// RANKED (MESITA-6938, MESITA-7448): the pool is the newest 500 events the
+// viewer may see (POOL_MAX), ordered by Relevance × Distance × Time
+// (activity-feed.ts socialScore, Admin › Discovery › Social), then the feed
+// ends. Relevance is the person's Instagram followers, and counts only for a
+// signed-in viewer. Distance counts only at a point, with no radius. With a
+// city (`radiusKm` beside the city's centre) only places inside its circle
+// count, ranked without distance, and no distanceKm. With no point, ranked
+// without distance. A page is `discovery_config.social.batch` events, a slice
+// of that order (rankedFeed).
 //
 // ONE PAGE AT A TIME (MESITA-3220, Pato: "use pagination loading here in
-// social"): it walks back from `before` SCAN_ROWS events at a time until it
-// holds PAGE_ITEMS near the guest, or has walked MAX_SCANS. `next` is where the
-// following page starts, null at the end of the feed. A page can come back
-// short, or empty, with a `next` when the guest's circle is sparse. The cursor
-// is a place in the feed (the last row held, sealed), never an offset: new
-// events land on top while the guest scrolls.
+// social"): `next` is where the following page starts, null at the end of the
+// feed. The cursor is sealed by the server and shows no time (MESITA-4750,
+// MESITA-6190). Ranked, it holds the pool's time and how many events were
+// delivered, so an event newer than the first page waits for the next refresh.
 //
 // The other Social reads have their own names: one person's events
 // (consumer-person-get) and the guest's saves (consumer-saved-places-list).
 //
 // ONE PLACE (MESITA-3417, Pato: "social is just the notifications for one
 // given place"): with `place_id`, the feed is that place's events alone, the
-// place screen's Social tab, walked a page at a time newest first, with no
-// rank and no city circle (the guest is already looking at the place); a
-// point only fills distanceKm. Who is named is unchanged.
+// place screen's Social tab, newest first, with no rank, no end at 500 and no
+// city circle (the guest is already looking at the place); a point only fills
+// distanceKm. It walks back SCAN_ROWS events at a time until it holds
+// PAGE_ITEMS, or has walked MAX_SCANS, so a page can come back short, or empty,
+// with a `next`; its cursor names the last row held. Who is named is unchanged.
 //
-// ANONYMOUS (MESITA-4246): no session, or the project key, reads one page
-// of the same feed with every person reduced to age, sex and Class
-// (anonymousPerson) and every time to its day (coarseAt). A broken session
-// is a 401, never the anonymous view.
-//
-// THE ALL-PLACES FEED is ranked by the person's followers, the distance and the
-// time (`socialScore`, MESITA-7448), `discovery_config.social.batch` events a
-// load (Admin › Discovery › Social), over the newest 500, then ends. A place's
-// own feed is not ranked. A signed-out visitor's `next` is the same sealed
-// cursor, so no exact time leaves for them (MESITA-4750, MESITA-6190).
+// ANONYMOUS (MESITA-4246): no session, or the project key, reads the same feed
+// with every person reduced to age and sex (anonymousPerson) and every time to
+// its day (coarseAt), paged by the same sealed cursor. A broken session is a
+// 401, never the anonymous view.
 //
 // Body: { lat?, lng?, radiusKm?, before?, place_id?, shown? }
 //   radiusKm counts only with a point and > 0 (capped at 200 km): a city.
