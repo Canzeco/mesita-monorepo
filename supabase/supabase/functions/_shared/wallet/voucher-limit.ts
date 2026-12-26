@@ -10,7 +10,8 @@ import { voucherKindOf } from "./money-state.ts";
 
 /** MESITA-5409: the place's limit (Σ its live credit lines) and Mesita's fee
  *  for it, in one livemode, from place_credit_limit_info. limitCents null =
- *  no such place (the buy refuses); feeBps falls back to the constant. */
+ *  no such place (the buy refuses); feeBps is the constant, 5% for every
+ *  place (fee.ts placeFeeBps), never the rate the line recorded. */
 export async function readPlaceCreditTerms(
   admin: SupabaseClient,
   placeId: string,
@@ -18,11 +19,11 @@ export async function readPlaceCreditTerms(
 ): Promise<{ limitCents: number | null; feeBps: number }> {
   const { data, error } = await admin.rpc("place_credit_limit_info", { p_place_id: placeId, p_livemode: livemode });
   if (error) throw new Error(`place_credit_limit_info: ${error.message}`);
-  const info = (data ?? null) as { limit_cents?: unknown; fee_bps?: unknown } | null;
+  const info = (data ?? null) as { limit_cents?: unknown } | null;
   const limit = info?.limit_cents;
   return {
     limitCents: limit === null || limit === undefined ? null : Number(limit),
-    feeBps: placeFeeBps(info?.fee_bps),
+    feeBps: placeFeeBps(),
   };
 }
 
