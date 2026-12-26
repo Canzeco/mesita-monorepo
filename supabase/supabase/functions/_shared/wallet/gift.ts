@@ -16,6 +16,7 @@ import { isUuid } from "../places/place-id.ts";
 import { MAX_PAYMENT_INPUT_CENTS } from "./money.ts";
 import type { MoneyCode } from "./money-codes.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
+import { sha256Hex } from "../core/hash.ts";
 
 /** At most this many open links per (sender, place). */
 export const GIFT_MAX_OPEN = 10;
@@ -59,9 +60,8 @@ export const GIFT_MISS_CAP = { guest: 10, preview: 300 } as const;
 /** The unsalted SHA-256 every key was stored under before MESITA-6198. A
  *  row still under it is found by it once and moved to the HMAC
  *  (upgradeLegacyGiftHash); no new gift is ever stored under it. */
-export async function legacyGiftHash(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`gift-token:${token}`));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+export function legacyGiftHash(token: string): Promise<string> {
+  return sha256Hex(`gift-token:${token}`);
 }
 
 /** Moves the gift stored under the legacy SHA-256 of `token` onto its HMAC

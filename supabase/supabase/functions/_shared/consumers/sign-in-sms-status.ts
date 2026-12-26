@@ -17,6 +17,7 @@
 // Only the SID, status and error number are kept; the number in "To" never
 // leaves this file.
 
+import { sha256Hex } from "../core/hash.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 
 type DeliveryStatus = "queued" | "sending" | "sent" | "delivered" | "undelivered" | "failed";
@@ -82,11 +83,6 @@ async function hmacSha1B64(key: string, text: string): Promise<string> {
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
   const mac = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(text));
   return btoa(String.fromCharCode(...new Uint8Array(mac)));
-}
-
-async function sha256Hex(text: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** The signature Twilio puts on a request to `url` with this form body
