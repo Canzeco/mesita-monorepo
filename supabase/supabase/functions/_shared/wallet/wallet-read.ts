@@ -26,7 +26,6 @@ import {
   type PurchaseStatusRow,
   readWalletPlaces,
   settleAll,
-  type SettleOutcome,
   ticketStatusesOf,
   withTicketStatus,
 } from "./wallet.ts";
@@ -155,7 +154,7 @@ export async function readShownPurchases(
   return rest.error ? rest : { data: [...newest, ...rest.data], error: null };
 }
 
-/** The Wallet's one answer for `userId`; `sessionId` is Checkout's return.
+/** The Wallet's one answer for `userId`.
  *
  *  THREE WAVES (MESITA-5503: the reads ran one after another, ~11 round
  *  trips, p50 0.8 s): every read that needs only the guest goes in wave 1;
@@ -176,10 +175,8 @@ export function lineVoucher(voucher: string | null | undefined, showSpecial: boo
 export async function readWallet(
   admin: SupabaseClient,
   userId: string,
-  input: { sessionId: string | null; withCards: boolean; special?: boolean },
+  input: { withCards: boolean; special?: boolean },
 ): Promise<Response> {
-  const { sessionId } = input;
-
   const livemode = paymentsLivemode();
   // Started first, awaited last: Stripe's card list runs beside the reads.
   const cardsRead = input.withCards ? readSavedCards(admin, userId, livemode) : null;
@@ -224,7 +221,6 @@ export async function readWallet(
 
   // ── Settle what is still open ──────────────────────────────────────────
   if (openRes.error) return json({ ok: false, error: `purchases: ${openRes.error.message}` }, 500);
-  let outcome: SettleOutcome | "none" | undefined = sessionId ? "none" : undefined;
   let settling: string[] = [];
   const key = paymentsStripeKey();
   const purchases = (openRes.data ?? []) as OpenPurchase[];
@@ -232,10 +228,6 @@ export async function readWallet(
   if (key && purchases.length > 0) {
     const res = await settleAll(admin, stripeClient(key), purchases, Date.now(), SETTLE_BUDGET_MS);
     settling = res.settling;
-    if (sessionId) {
-      const mine = purchases.find((p) => p.stripe_checkout_session_id === sessionId);
-      if (mine) outcome = res.outcomes.get(mine.id) ?? "pending";
-    }
     // Settling credits entries: read the ledger again.
     [entriesRes, sumsRes, refundRes] = await readLedger(admin, userId, livemode);
   }
@@ -302,7 +294,7 @@ export async function readWallet(
   const empty = { data: [], error: null };
 
   // ── Wave 2: what needs the place ids ──────────────────────────────────
-  const [peopleRes, giftEntriesRes, placesRes, charging, settingsRes, doneRes, olderGiftsRes] = await Promise.all([
+  const [peopleRes, giftEntriesRes, placesRes, charging, settingsRes, olderGiftsRes] = await Promise.all([
     // The people and the guest's own ledger lines behind the gifts. A failed
     // read only blanks names and entry links; the money is unaffected.
     giftIds.length === 0 ? empty : admin.from("consumers").select("id, first_name, avatar_url").in("id", giftPeopleIds(gifts)),
@@ -312,14 +304,8 @@ export async function readWallet(
     readWalletPlaces(admin, ids),
     chargesEnabledByPlace(admin, ids, livemode),
     ids.length > 0 ? admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids) : empty,
-    // Settled already (a reload of Checkout's return page).
-    sessionId && outcome === "none"
-      ? admin.from("wallet_purchases").select("status").eq("consumer_id", userId).eq("stripe_checkout_session_id", sessionId).maybeSingle()
-      : null,
     readByIds<{ id: string; status: string }>(admin, "wallet_gifts", "id, status", olderGiftIds),
   ]);
-  if (doneRes?.data?.status === "paid") outcome = "already_paid";
-  else if (doneRes?.data?.status === "expired") outcome = "expired";
 
   if (peopleRes.error) console.error(`[consumer-wallet-get] gift people read: ${peopleRes.error.message}`);
   if (giftEntriesRes.error) console.error(`[consumer-wallet-get] gift entries read: ${giftEntriesRes.error.message}`);
@@ -415,7 +401,6 @@ export async function readWallet(
     // lines Buy Credits prints (consumer-vouchers-list),
     // so a saved wording reaches the ticket at the next read with no deploy.
     checkout_copy: guestCheckoutCopy(checkoutCopy),
-    ...(outcome === undefined ? {} : { outcome }),
     ...(settling.length > 0 ? { settling: true, pending_purchases: settling } : {}),
   });
 }
