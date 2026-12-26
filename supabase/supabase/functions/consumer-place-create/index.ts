@@ -6,8 +6,8 @@
 // `created: false`, before any limit and before any Google spend; a new one
 // runs the shared core and answers 201 with `created: true`:
 //   1. authenticate the consumer; an anonymous session is refused 401
-//      `sign_in` before anything (MESITA-4681: anonymous visitors never add
-//      a place),
+//      `sign_in` by the door (requireConsumerRequest) before anything
+//      (MESITA-4681: anonymous visitors never add a place),
 //   1b. `googlePlaceId` must parse as a Google place id, else 400,
 //   2. look the id up; an existing row opens at once (a paused or archived
 //      one is 409 `place_not_listed`, MESITA-6182),
@@ -46,15 +46,12 @@ import { placeAdded } from "../_shared/places/add-funnel.ts";
 type Body = { googlePlaceId?: string; flow_id?: unknown };
 
 serveJson("consumer-place-create", async (req) => {
-  // Authenticate the consumer.
+  // Authenticate the consumer. The door refuses an anonymous session (401
+  // `sign_in`): anonymous visitors never add a place (MESITA-4681), not even
+  // one Mesita holds, and the app sends them to sign in.
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
-  // Anonymous visitors never add a place (MESITA-4681), not even one Mesita holds:
-  // the app sends them to sign in.
-  if (user.raw?.is_anonymous === true) {
-    return json({ ok: false, code: "sign_in", error: "Sign in to add places to Mesita." }, 401);
-  }
 
   // Parse input.
   const bodyRes = await readJson<Body>(req);
