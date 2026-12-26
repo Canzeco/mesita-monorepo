@@ -1,5 +1,5 @@
 // Timing fixtures (MESITA-5250; Rush now, five periods since MESITA-6217). ONE
-// list, asserted twice: local-time.test.ts runs it through TS
+// list, asserted twice: rush.test.ts runs it through TS
 // `availability()`, and tests/database/catalog_rank_lanes.test.sql asserts
 // the same rows through SQL `discovery_availability` (copied by hand: a
 // change here is a change there). The value is Rush now: the average of five

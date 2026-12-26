@@ -33,7 +33,7 @@ Every list orders its places by one product of five factors; only the numbers of
 
 **Timing = Rush now^the feed's Timing**, applied once at the end. 0 means 1 for every place. It answers "is this a good time to go": a place that is open now and about to be busy rises; one that opens tomorrow sinks.
 
-**Rush now** is the average of five periods, read from this hour on the place's own clock, each worth one fifth (`availability` in `_shared/core/local-time.ts`):
+**Rush now** is the average of five periods, read from this hour on the place's own clock, each worth one fifth (`availability` in `_shared/discovery/rush.ts`):
 
 - **p0, now**: the Rush of this hour if the place is open this minute (the same Open or Closed the card shows), else 0.
 - **p1 to p4**: the average Rush of the next 1, 16, 81 and 256 hours, cycling past the end of the week. The lengths are the fourth powers 1⁴ to 4⁴ (`TIMING_PERIOD_HOURS`; SQL `public.discovery_timing_periods()`), fixed in code; Admin has no card for them.

@@ -1,9 +1,9 @@
 // Timing's periods live in three places (MESITA-5421): the server's
-// local-time.ts, the admin's catalog.ts (Vercel's root is the app, so it
+// rush.ts, the admin's catalog.ts (Vercel's root is the app, so it
 // cannot import this package) and the SQL functions the ranking reads. This
 // pins them equal, so the box in Admin › Discovery shows what ranks.
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { TIMING_PERIOD_HOURS } from "../core/local-time.ts";
+import { TIMING_PERIOD_HOURS } from "./rush.ts";
 import { TIMING_FLOOR } from "./pipeline-signals-score.ts";
 
 function numbers(text: string, start: string, end: string): number[] {
@@ -45,7 +45,7 @@ Deno.test("Timing periods: the admin's copy and the SQL functions match the serv
   assert(sql, "no migration holds the Timing floor");
   const body = periods.slice(periods.indexOf("function public.discovery_timing_periods()"));
   assertEquals(numbers(body, "select array[", "]::int[]"), [...TIMING_PERIOD_HOURS]);
-  // p0 is this hour's Rush when open, like local-time.ts rushAt(0).
+  // p0 is this hour's Rush when open, like rush.ts rushAt(0).
   assert(avail.includes("then p_weights[(h0 % 168) + 1] / rush_normal else 0"));
   // The ranking's floor is the server's.
   // (The live ranking reads its exponents into v_ variables since MESITA-5510.)

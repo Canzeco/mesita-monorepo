@@ -103,7 +103,7 @@ export const DEFAULT_DEEP: DeepConfig = { limit: 5, minSimilarity: 0 };
 
 /** Timing's periods (MESITA-5421), designed with Pato: hours in each period
  *  after this hour, p1 to p4 (the fourth powers 1 to 4); p0 is this hour, read as
- *  open or closed. ADMIN TWIN of local-time.ts TIMING_PERIOD_HOURS and
+ *  open or closed. ADMIN TWIN of rush.ts TIMING_PERIOD_HOURS and
  *  public.discovery_timing_periods(); timing-weights.test.ts pins them
  *  equal. Shown, not edited. */
 export const TIMING_PERIOD_HOURS: readonly number[] = [1, 16, 81, 256];
