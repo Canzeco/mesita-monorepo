@@ -20,7 +20,7 @@ import { readMyPlaces } from "../_shared/my-places/list.ts";
 
 const FN = "consumer-my-places-list";
 
-serveJson(FN, async (req) => {
+serveJson("consumer-my-places-list", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to see your places" });
   if (ctx instanceof Response) return ctx;
   try {

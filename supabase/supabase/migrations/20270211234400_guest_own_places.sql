@@ -8,7 +8,7 @@
 --
 -- A push token may also say it is Mini's.
 --
--- Rollback: drop the two functions once no deployed function calls them;
+-- Rollback: drop the three functions once no deployed function calls them;
 -- delete the 'mini' tokens and put the old CHECK back.
 
 -- The first thing that keeps a place in the list, as the refusal the guest

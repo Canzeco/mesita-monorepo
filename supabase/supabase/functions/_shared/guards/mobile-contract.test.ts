@@ -61,6 +61,22 @@ Deno.test("a lower number is the 426 with both numbers", async () => {
   await assertRefused(await call({ header: "4", min: "5" }), 5, 4);
 });
 
+Deno.test("Mesita Mini is held to its own minimum, and Mesita to Mesita's", async () => {
+  const saved = Deno.env.get("MOBILE_MIN_CONTRACT_MINI");
+  Deno.env.set("MOBILE_MIN_CONTRACT_MINI", "7");
+  try {
+    const mini = { "x-mesita-app": "mini" };
+    const old = await call({ header: "6", min: "5", headers: mini });
+    assertEquals([old.handled, old.res.status], [false, 426]);
+    assertEquals((await old.res.json()).error, "Update Mesita Mini to continue.");
+    await assertServed(await call({ header: "7", min: "9", headers: mini }));
+    await assertServed(await call({ header: "6", min: "5", headers: { "x-mesita-app": "consumer" } }));
+  } finally {
+    if (saved === undefined) Deno.env.delete("MOBILE_MIN_CONTRACT_MINI");
+    else Deno.env.set("MOBILE_MIN_CONTRACT_MINI", saved);
+  }
+});
+
 Deno.test("numbers compare as numbers, not as text", async () => {
   await assertServed(await call({ header: "10", min: "9" }));
 });

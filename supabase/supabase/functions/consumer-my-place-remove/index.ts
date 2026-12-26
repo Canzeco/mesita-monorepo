@@ -32,7 +32,7 @@ const KEPT: Record<string, string> = {
   has_history: "You have used credits or paid here, so this place stays",
 };
 
-serveJson(FN, async (req) => {
+serveJson("consumer-my-place-remove", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to remove a place" });
   if (ctx instanceof Response) return ctx;
   const { env, admin, user } = ctx;

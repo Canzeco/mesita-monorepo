@@ -19,3 +19,4 @@ Every function follows the same life: it **serves** through one wrapper (`serveJ
 - [How a function opens](doors.md)
 - [Shared code](shared-code.md)
 - [How a function deploys and is retired](deploy.md)
+- [A guest's own places](my-places.md)

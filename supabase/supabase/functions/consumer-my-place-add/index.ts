@@ -31,7 +31,7 @@ import { pinLoyaltyCard } from "../_shared/wallet/loyalty-cards.ts";
 
 const FN = "consumer-my-place-add";
 
-serveJson(FN, async (req) => {
+serveJson("consumer-my-place-add", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to add this place" });
   if (ctx instanceof Response) return ctx;
   const { env, admin, user, testGuest } = ctx;
