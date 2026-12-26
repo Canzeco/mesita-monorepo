@@ -126,7 +126,6 @@ async function learnFromPlaceCall(
   const kind = placeCallKind(data.agent_id, {
     a1: agents?.a1?.id?.trim(),
     a3: agents?.a3?.id?.trim(),
-    a4: agents?.a4?.id?.trim(),
   });
   if (!kind) return;
 

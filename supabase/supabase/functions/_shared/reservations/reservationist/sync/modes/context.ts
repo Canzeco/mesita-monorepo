@@ -31,7 +31,7 @@ export type ModeBody = {
   mode?: unknown;
   conversation_id?: unknown;
   limit?: unknown;
-  /** run_tests: run one agent's tests only ("a1" … "a4"). */
+  /** run_tests: run one agent's tests only ("a1" or "a3"). */
   agent?: unknown;
   /** run_tests: only these calls, by label ("never accepts another hour")
    *  or full name. Each costs ElevenLabs credits (MESITA-4134). */
