@@ -22,7 +22,8 @@ import { type CommissionPayoutDeps } from "../partners/commission-payout.ts";
 import { readReferralRows, type ReferralRows } from "../partners/commission-ledger.ts";
 import { type PayoutKind, type PayoutMoney, payoutMoney, payoutState } from "../payouts/payout.ts";
 import { readRefunds, type RefundFacts, refundState } from "../refunds/refund.ts";
-import { personName, readAllPages } from "./people.ts";
+import { personName } from "./people.ts";
+import { readAllPages } from "./read-capped.ts";
 
 export type PayoutsPage = "refunds" | "referrals";
 const PAGE_KIND: Record<PayoutsPage, PayoutKind> = { refunds: "refund", referrals: "referral" };

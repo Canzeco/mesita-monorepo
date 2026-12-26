@@ -36,7 +36,7 @@ import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
-import { readAllPages } from "../admin/people.ts";
+import { readAllPages } from "../admin/read-capped.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { boostLivemode, paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { PLATFORM_PRICE_CURRENCY, type PlatformPrices, readPlatformPrices } from "../pricing/platform-prices.ts";

@@ -56,6 +56,21 @@ export async function readKeyset<T>(
   }
 }
 
+type Page<T> = { data: T[] | null; error: { message: string } | null };
+
+/** Every row of an ordered read, a page at a time (PostgREST caps one answer
+ *  at max_rows). Throws on a failed page: a part is never shown as the whole.
+ *  (Moved from the deleted vip-codes.ts, MESITA-5455.) */
+export async function readAllPages<T>(read: (from: number, to: number) => PromiseLike<Page<T>>, page = 500): Promise<T[]> {
+  const out: T[] = [];
+  for (;;) {
+    const { data, error } = await read(out.length, out.length + page - 1);
+    if (error) throw new Error(error.message);
+    out.push(...(data ?? []));
+    if ((data?.length ?? 0) < page) return out;
+  }
+}
+
 type ChunkRead<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
 /** One `in` read over many ids. The list rides in the URL, so it is read
