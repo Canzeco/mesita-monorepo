@@ -51,7 +51,7 @@ select is(pg_temp.holds_place_lock(), true,
 
 select ok(
   pg_get_functiondef('public.wallet_open_purchase(jsonb, jsonb, bigint)'::regprocedure)
-    like '%pg_advisory_xact_lock(hashtextextended(''wallet_purchase_cap:'' || v_place::text, 0))%',
+    like '%  perform internal.place_capacity_lock(v_place);%',
   'wallet_open_purchase''s first-timer check reads under the same lock');
 
 select * from finish();
