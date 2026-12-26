@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { Redirect, useRouter, type Href } from "expo-router";
+import { Redirect, type Href } from "expo-router";
 import { RefreshControl, StyleSheet } from "react-native";
 
 import { FormScroll } from "@/components/form-scroll";
 import { useSession } from "@/features/auth";
 import { businessColors as colors, space } from "@/theme";
 
-import { SETTINGS_VIEWS, settingsHref, TAB_META, type SettingsView } from "../access/menu";
+import { useBusinessBar } from "../access/business-bar";
+import { settingsHref, TAB_META, type SettingsView } from "../access/menu";
 import { useBusinessIdentity, useCapabilities, useFramePlace } from "../access/queries";
 import { useBusinessLng, useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
@@ -35,7 +36,6 @@ import { commerceState, LeaveRow, PlaceSettings } from "../places/place-settings
 
 export function SettingsScreen({ placeId, view }: { placeId: string; view: SettingsView }) {
   const { guestId } = useSession();
-  const router = useRouter();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
   // MESITA-7700: with Payments off the Commerce row is not there.
@@ -44,14 +44,15 @@ export function SettingsScreen({ placeId, view }: { placeId: string; view: Setti
   // TeamCard reads the same key: one read, and pull-to-refresh reads it again.
   const team = useQuery({ queryKey: ["business", "team", guestId, placeId], queryFn: ({ signal }) => getTeam(placeId, signal) });
   const mine = useMyPlaces();
-  const meta = TAB_META.settings;
+  // Settings is inside Business (MESITA-8037): its name and its one bar.
+  const meta = TAB_META.payments;
+  const bar = useBusinessBar(placeId, view, t);
   const frame = useFramePlace(placeId);
   const seat = frame.data?.seat ?? null;
   const owner = seat === "owner";
   // Place is its owner's page: once the seat is read, anyone else gets Team.
   if (view === "place" && frame.data && !owner) return <Redirect href={settingsHref(placeId, "team") as Href} />;
   const place = mine.data?.places.find((p) => p.place_id === placeId) ?? null;
-  const label: Record<SettingsView, string> = { team: t("tabs.label.team"), place: t("common.label.place") };
   const refetch = () => {
     void team.refetch();
     void mine.refetch();
@@ -61,8 +62,8 @@ export function SettingsScreen({ placeId, view }: { placeId: string; view: Setti
     <FormScroll style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={team.isRefetching || mine.isRefetching} onRefresh={refetch} />}>
       <PageHead
         title={meta.label}
-        sub={t(seat === "editor" || seat === "viewer" ? "tabs.settingsTeam" : `tabs.${meta.line}`)}
-        subPages={owner ? { label: meta.label, value: view, items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], line: t(`tabs.line.${k}`) })), onPick: (k) => router.replace(settingsHref(placeId, k) as Href) } : null}
+        sub={t(seat === "editor" || seat === "viewer" ? "tabs.settingsTeam" : "tabs.settings")}
+        subPages={bar}
       />
       {view === "team" ? (
         <>

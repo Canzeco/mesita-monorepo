@@ -7,12 +7,12 @@
 //             (Bids, with its flag, after Vouchers: MESITA-7644) · Bills · Gifts ·
 //             Payouts. Every page has its place from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
-//   Payments  Account · Sell · Google (MESITA-7230, MESITA-7684); Sell and
-//             Google wear a padlock until the place is activated. Ending the account is no sub-page
-//             (MESITA-7260): Account stays lit on it.
+//   Business  Account · Payments · Google · Premier · Team · Place
+//             (MESITA-8037): Payments' three, Premier, and Settings' two,
+//             Place its owner's alone. Payments and Google wear a padlock
+//             until the place is activated. Ending the account is no
+//             sub-page (MESITA-7260): Place stays lit on it.
 //   Rewards   Card · QR (MESITA-7708).
-//   Settings  Team · Place (MESITA-7660), its owner's alone: anyone else has
-//             one page and no bar.
 //   Admin     its sub-pages (MESITA-7260); Lifecycle lights States.
 // A page with none answers null and its header has no bar.
 // Each sub-page carries its one line (MESITA-7690): the header shows the open
@@ -21,7 +21,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCapabilities, usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
 import { useProfileView, profileViews } from "@/lib/profile-view";
-import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, REWARDS_VIEWS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, commerceLanding, placeTabHref, rewardsHref, settingsHref, tabOn, type AdminView, type PlaceTab } from "@/lib/routes";
+import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, BUSINESS_TABS, COMMERCE_VIEWS, MONITOR_TABS, REWARDS_VIEWS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, commerceLanding, placeTabHref, rewardsHref, settingsHref, tabOn, type AdminView, type PlaceTab } from "@/lib/routes";
 import { usePaymentsLocked } from "@/lib/shell-place";
 import { useSubPagesHidden } from "@/lib/sub-pages-hidden";
 import { useT } from "@/i18n/useT";
@@ -66,26 +66,31 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   if (tab === "profile") {
     return { label: t("profile.label.profile"), current: profileView, items: profileViews(capabilities).map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
   }
-  if (tab === "payments") {
-    const asked = COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe);
-    return {
-      label: t("common.label.commerce"),
-      current: asked === "manage" || asked === "google" ? asked : "setup",
-      items: [
+  if (BUSINESS_TABS.includes(tab)) {
+    // One bar for the three (MESITA-8037): Account · Payments · Google, then
+    // Premier, then Team and, for the owner, Place. Each only while its
+    // capability is on.
+    const items: SubPage[] = [];
+    if (tabOn("payments", capabilities)) {
+      items.push(
         { key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup"), line: t("tabs.line.account") },
         { key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.sell") },
         { key: "google", label: t("commerce.label.google"), href: commerceHref(placeId, "google"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.google") },
-      ],
-    };
+      );
+    }
+    if (tabOn("premier", capabilities)) items.push({ key: "premier", label: t("tabs.label.premier"), href: placeTabHref(placeId, "premier"), line: t("tabs.premier") });
+    if (tabOn("settings", capabilities)) {
+      // An editor or a viewer has Team alone: Place is its owner's (MESITA-7699).
+      items.push({ key: "team", label: t("tabs.label.team"), href: settingsHref(placeId, "team"), line: t(who.owner ? "tabs.line.team" : "tabs.settingsTeam") });
+      if (who.owner) items.push({ key: "place", label: t("common.label.place"), href: settingsHref(placeId, "place"), line: t("tabs.line.place") });
+    }
+    const asked = COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe);
+    const current = tab === "premier" ? "premier" : tab === "settings" ? (SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team")) : asked === "manage" || asked === "google" ? asked : "setup";
+    return { label: t("common.label.commerce"), current, items };
   }
   if (tab === "rewards") {
     const word = { card: { label: t("tabs.label.rewardsCard"), line: t("tabs.line.rewardsCard") }, qr: { label: t("tabs.label.rewardsQr"), line: t("tabs.line.rewardsQr") } };
     return { label: t("tabs.label.loyalty"), current: REWARDS_VIEWS.find((v) => v === view) ?? "card", items: REWARDS_VIEWS.map((k) => ({ key: k, ...word[k], href: rewardsHref(placeId, k) })) };
-  }
-  if (tab === "settings") {
-    if (!who.owner) return null;
-    const label: Record<(typeof SETTINGS_VIEWS)[number], string> = { team: t("tabs.label.team"), place: t("common.label.place") };
-    return { label: t("profile.label.settings"), current: SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team"), items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], href: settingsHref(placeId, k), line: t(`tabs.line.${k}`) })) };
   }
   if (tab === "admin") {
     const current = adminPillOf(ADMIN_VIEWS.find((v) => v === view) ?? ADMIN_HOME);
