@@ -18,8 +18,10 @@ import {
   readConversation,
   unreadCallNote,
 } from "./call-result.ts";
-import { type OutcomePlace, type OutcomeTicket } from "./call-outcome-legs.ts";
-import { inFlightStep, owedCallStep, reaperTakes } from "./call-outcome-sweep.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { IN_FLIGHT, type OutcomePlace, type OutcomeTicket } from "./call-outcome-legs.ts";
+import { callPlacedAt, owedCallStep, REAP_UNPLACED } from "./call-outcome-sweep.ts";
+import { reapUnplacedClaims } from "./reservation-doc.ts";
 import { signElevenPayload, verifyElevenSignature } from "./call-signature.ts";
 import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
 import { RETRY_SEED } from "./reservations-config.ts";
@@ -436,15 +438,86 @@ Deno.test("an unread call or nobody who books, with the next try past the line, 
 
 // ── No redial after a placed call ──────────────────────────────────────────
 
-Deno.test("no redial: the reaper never takes a placed call, only one that never dialed", () => {
-  const placed = placedBooking() as unknown as Record<string, unknown>;
-  assertEquals(reaperTakes(placed), false);
-  assertEquals(reaperTakes({ ...placed, last_conversation_id: null }), true);
-  assertEquals(
-    reaperTakes({ notice_state: "running", notice_conversation_id: "x" }),
-    false,
-  );
-  assertEquals(reaperTakes({ notice_state: "running", notice_conversation_id: null }), true);
+/** The database the reaper runs against: one claimed ticket with an old claim
+ *  and one with no claim time. Keeps every filter the reaper sends on its two
+ *  reads and every guard set it writes under (reservation_write judges them
+ *  under the row lock; this fake answers "not applied"). */
+function reaperAdmin() {
+  const callFilters: unknown[][] = [];
+  const ticketFilters: unknown[][] = [];
+  const writes: Array<{ id: unknown; guards: Array<Record<string, unknown>> }> = [];
+  const admin = {
+    from(table: string) {
+      const filters = table === "reservations" ? ticketFilters : callFilters;
+      const data = table === "reservations"
+        ? [{ id: "t_stale", claimed_at: "2026-12-01T00:00:00.000Z" }, { id: "t_clockless", claimed_at: null }]
+        : [{ reservation_id: "t_stale" }, { reservation_id: "t_clockless" }];
+      const keep = (op: string) => (...args: unknown[]) => {
+        filters.push([op, ...args]);
+        return q;
+      };
+      // deno-lint-ignore no-explicit-any
+      const q: any = {
+        select: () => q,
+        order: () => q,
+        range: () => q,
+        eq: keep("eq"),
+        in: keep("in"),
+        is: keep("is"),
+        not: keep("not"),
+        or: keep("or"),
+        then: (ok: (v: unknown) => unknown) => Promise.resolve({ data, error: null }).then(ok),
+      };
+      return q;
+    },
+    rpc(_fn: string, args: Record<string, unknown>) {
+      writes.push({ id: args.p_id, guards: args.p_guards as Array<Record<string, unknown>> });
+      return Promise.resolve({ data: false, error: null });
+    },
+  } as unknown as SupabaseClient;
+  return { admin, callFilters, ticketFilters, writes };
+}
+
+Deno.test("no redial: the reaper never takes a placed call, only one that never dialed", async () => {
+  const stale = "2026-12-05T00:00:00.000Z";
+  for (const rule of REAP_UNPLACED) {
+    const kind = rule.leg === "book" ? "attempt" : "notice";
+    const db = reaperAdmin();
+    await reapUnplacedClaims(db.admin, { ...rule.patch }, rule, stale);
+
+    // It looks only among this leg's running calls with no conversation id…
+    assertEquals(db.callFilters, [
+      ["eq", "kind", kind],
+      ["in", "status", ["running"]],
+      ["is", "conversation_id", null],
+    ]);
+    // …whose claim is stale or missing: a fresh claim's worker is still
+    // dialing, and it waits (MESITA-5564).
+    assert(
+      db.ticketFilters.some((f) => f[0] === "or" && f[1] === `claimed_at.is.null,claimed_at.lt.${stale}`),
+    );
+
+    // …and writes each only while all of that still holds under the row lock:
+    // a call placed since the read is left to be read, never redialed.
+    const unplaced = [
+      { t: kind, c: "status", op: "in", v: ["running"] },
+      { t: kind, c: "conversation_id", op: "is_null", v: null },
+    ];
+    assertEquals(db.writes, [
+      {
+        id: "t_stale",
+        guards: [
+          ...unplaced,
+          { t: "row", c: "claimed_at", op: "not_null", v: null },
+          { t: "row", c: "claimed_at", op: "lt", v: stale },
+        ],
+      },
+      {
+        id: "t_clockless",
+        guards: [...unplaced, { t: "row", c: "claimed_at", op: "is_null", v: null }],
+      },
+    ]);
+  }
 });
 
 Deno.test("unread: a call given up on attempt 1 of 2 goes to attempt 2, with why on the note (MESITA-5561)", async () => {
@@ -970,23 +1043,12 @@ Deno.test("no redial: the cron reads a fresh owed call and gives up only after 3
 Deno.test("no way out: a pending ticket with a running attempt always gets a sweep step", () => {
   const now = Date.now();
   const ago = (min: number) => new Date(now - min * 60_000).toISOString();
-  const running = (over: Partial<OutcomeTicket>) =>
-    inFlightStep("book", placedBooking(over), now);
-
-  // Never placed: reaped once its claim is stale, and at once with no claim
-  // time; only a fresh claim waits, because its worker is still dialing.
-  assertEquals(
-    running({ last_conversation_id: null, claimed_at: ago(1) }),
-    "dialing",
-  );
-  assertEquals(
-    running({ last_conversation_id: null, claimed_at: ago(11) }),
-    "reap",
-  );
-  assertEquals(
-    running({ last_conversation_id: null, claimed_at: null }),
-    "reap",
-  );
+  // What the sweep asks of a placed call it could not read (retry-sweep.ts,
+  // step 3b). A call never placed is the reaper's: the test above.
+  const running = (over: Partial<OutcomeTicket>) => {
+    const t = placedBooking(over);
+    return owedCallStep(t.claimed_at, now, callPlacedAt(t, "book"));
+  };
 
   // Placed: read from the first sweep; given up 30 min after the claim.
   assertEquals(running({ claimed_at: ago(0.5) }), "read");
@@ -1009,22 +1071,13 @@ Deno.test("no way out: a pending ticket with a running attempt always gets a swe
   );
   assertEquals(running({ claimed_at: null, attempts: [] }), "read_or_give_up");
 
-  // Every shape above is a step, never "nothing": no running attempt is left
-  // without a way out. A leg that is not in flight is not the sweep's.
-  assertEquals(
-    inFlightStep("book", placedBooking({ attempts_state: "scheduled" }), now),
-    null,
-  );
 });
 
 Deno.test("no way out: a placed call with no claim time and no readable result is given up, not left running", async () => {
   const stuck = memoryStore(placedBooking({ claimed_at: null, attempts: [] }));
+  const before = stuck.table.row as unknown as OutcomeTicket;
   assertEquals(
-    inFlightStep(
-      "book",
-      stuck.table.row as unknown as OutcomeTicket,
-      Date.now(),
-    ),
+    owedCallStep(before.claimed_at, Date.now(), callPlacedAt(before, "book")),
     "read_or_give_up",
   );
   const res = await applyCallResult(
@@ -1034,14 +1087,8 @@ Deno.test("no way out: a placed call with no claim time and no readable result i
   );
   assertEquals(res.applied && res.state, "scheduled");
   assertEquals(stuck.table.row.attempts_state, "scheduled");
-  assertEquals(
-    inFlightStep(
-      "book",
-      stuck.table.row as unknown as OutcomeTicket,
-      Date.now(),
-    ),
-    null,
-  );
+  // No longer in flight: the sweep has nothing left to read or reap on it.
+  assertEquals(IN_FLIGHT.book.states.includes(String(stuck.table.row.attempts_state)), false);
 });
 
 Deno.test("claim: every finished call releases the claim, on both legs", async () => {
