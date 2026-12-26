@@ -32,7 +32,7 @@ The live tunables (`buying_paused`, `sending_live`, `express_wallets`, the pay w
 
 ## The reads
 
-- `consumer-wallet-get` answers every balance (Available, Pending, held, spendable, from `wallet_balances`), each place's entries with their ticket status, the guest's gifts and open links, and, on request, the saved cards. It first settles the guest's own open purchases with Stripe, under a 3-second budget.
+- `consumer-wallet-get` answers every balance (Available, Pending, held, spendable, from `wallet_balances`), each place's entries with their ticket status, and the guest's gifts and open links. It first settles the guest's own open purchases with Stripe, under a 3-second budget.
 - `consumer-vouchers-list` and `consumer-place-get` answer a place's offer: what sells, why not, the catalog, the guest's balance and the place's available credit ([Offers › The Offers page](../offers/the-offers-page.md)).
 - `business-payments-get` answers the place's Stripe state, agreement, lines, limit, fee, offers and fee breakdown. `business-place-get` answers the onboarding state (`readOnboardingState` in `_shared/business/onboarding-state.ts`); a step whose read failed is unknown, never a false no.
 

@@ -98,23 +98,6 @@ export async function readPayMethod(admin: SupabaseClient, consumerId: string): 
   return payMethodOf((data as { pay_method?: unknown } | null)?.pay_method);
 }
 
-/** The guest's saved cards for the Wallet's one read (MESITA-3814,
- *  consumer-wallet-get `with_cards`): [] with no customer yet, null when
- *  Stripe is off or failed (the Wallet says the cards couldn't load and
- *  still shows the money). Never throws. */
-export async function readSavedCards(admin: SupabaseClient, consumerId: string, livemode: boolean): Promise<SavedCard[] | null> {
-  try {
-    const customer = await readCustomer(admin, consumerId, livemode);
-    if (!customer) return [];
-    const key = paymentsStripeKey();
-    if (!key) return null;
-    return await listCards(stripeClient(key), customer);
-  } catch (err) {
-    console.error("[readSavedCards]", JSON.stringify({ error: errorMessage(err) }));
-    return null;
-  }
-}
-
 /** Whether one more card may be saved (MESITA-3749: three). The app checks
  *  this before it asks for a SetupIntent; the add-card EF answers 409
  *  `too_many` from the same rule. */
