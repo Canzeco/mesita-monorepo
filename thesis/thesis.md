@@ -1,20 +1,20 @@
-# Mesita Thesis 4.2
+# Mesita Thesis 5.0
 
-**The prepaid card that turns future sales into capital.**
+**Liquidity that comes with customers.**
 
 The thesis is a title and three paragraphs: why Mesita should exist, how it works, and what it is. mesita.ai prints it at `/investors` and at `/investors/thesis`. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
 ## Why
 
-An independent restaurant, café or bar is always short of cash. Its cheapest capital is its own future sales. A bank loan brings no customers and is paid back in cash, with interest. A sale made ahead brings a customer, and the place pays it back in food and drink, which cost it a fraction of their price.
+An independent restaurant, cafe, or bar is always short of cash. Its cheapest capital is its own future sales. A bank loan brings no customers and is paid back in cash, with interest. A sale made ahead brings a customer, and the place pays it back in food and drink, which cost it a fraction of their price.
 
 ## How
 
-Large chains already sell ahead with their own prepaid cards. Mesita lets every independent place issue one. A guest pays ahead and gets a bonus, and the more they pay, the bigger the bonus, as with a wholesale price. The balance is spent only at that place, so the guest comes back, or gifts it to a friend who comes for the first time. The place is prepaid in two ways. With Consumer Prepaid Cards, guests pay the place directly. With Mesita Capital Funding, Mesita pays the place up front, and that credit is then resold to guests in the Mesita app.
+Large chains already get paid ahead by their own guests. Mesita gives every independent place the same power. A guest prepays a place and gets credits worth more than they paid, and the more they prepay, the bigger the bonus, as with a wholesale price. The credits are spent only at that place, so the guest comes back, or gifts them to a friend who comes for the first time. The place is prepaid in two ways. Guests prepay it directly through Mesita. Or, with Mesita Capital Funding, Mesita prepays the place and resells those credits to guests.
 
 ## What
 
-Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars. Guests find places, buy credits and pay the bill with them. Places get discovered and get paid before the visit.
+Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars. Guests find places, prepay them, and pay the bill with their credits. Places get discovered and get prepaid.
 
 ## Versions
 
@@ -22,6 +22,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 5.0 | 2026-12-26 | Prepayment is the core, not a prepaid card: a guest prepays a place through Mesita and gets credits there. The title is "Liquidity that comes with customers." |
 | 4.2 | 2026-12-26 | The line is three verbs: discover, prepay, and visit. "Presales" leaves it. |
 | 4.1 | 2026-12-25 | The place is prepaid in two ways, not paid. The second way is Mesita Capital Funding: there is one kind of prepaid card, the consumer's. |
 | 4.0 | 2026-12-25 | Rewritten as a title and three paragraphs. The prepaid card is the core: a place's cheapest capital is its own future sales. The empty-table argument, the break-even shares, the section on what would prove it wrong and every figure leave. |

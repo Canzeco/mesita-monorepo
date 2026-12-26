@@ -280,18 +280,18 @@
         },
         "thesis": {
           "eyebrow": "Tesis",
-          "title": "La tarjeta prepagada que convierte ventas futuras en capital.",
+          "title": "Liquidez que llega con clientes.",
           "why": {
             "title": "Por qué",
             "text": "Un restaurante, café o bar independiente siempre anda corto de efectivo. Su capital más barato son sus propias ventas futuras. Un préstamo del banco no trae clientes y se paga en efectivo, con intereses. Una venta hecha por adelantado trae un cliente, y el lugar la paga con comida y bebida, que le cuestan una fracción de su precio."
           },
           "how": {
             "title": "Cómo",
-            "text": "Las grandes cadenas ya venden por adelantado con sus propias tarjetas prepagadas. Mesita deja que cada lugar independiente emita la suya. Un comensal paga por adelantado y recibe un bono, y entre más paga, más grande es el bono, como con un precio de mayoreo. El saldo solo se gasta en ese lugar, así que el comensal regresa, o se lo regala a un amigo que viene por primera vez. El lugar cobra por adelantado de dos formas. Con Consumer Prepaid Cards, los comensales le pagan directo al lugar. Con Mesita Capital Funding, Mesita le paga al lugar por adelantado, y ese crédito después se revende a los comensales en la app de Mesita."
+            "text": "Las grandes cadenas ya cobran por adelantado a sus propios clientes. Mesita le da ese mismo poder a cada lugar independiente. Un comensal prepaga en un lugar y recibe créditos que valen más de lo que pagó, y entre más prepaga, más grande es el bono, como con un precio de mayoreo. Los créditos solo se gastan en ese lugar, así que el comensal regresa, o se los regala a un amigo que viene por primera vez. El lugar cobra por adelantado de dos formas. Los comensales le prepagan directo a través de Mesita. O, con Mesita Capital Funding, Mesita le prepaga al lugar y revende esos créditos a los comensales."
           },
           "what": {
             "title": "Qué",
-            "text": "Mesita es el marketplace global para descubrir, prepagar y visitar restaurantes, cafés y bares. Los comensales encuentran lugares, compran créditos y pagan la cuenta con ellos. A los lugares los descubren y les pagan antes de la visita."
+            "text": "Mesita es el marketplace global para descubrir, prepagar y visitar restaurantes, cafés y bares. Los comensales encuentran lugares, les prepagan y pagan la cuenta con sus créditos. A los lugares los descubren y les pagan por adelantado."
           },
           "photo": "El salón de un restaurante entre la comida y la cena, con todas las mesas puestas y vacías"
         },
