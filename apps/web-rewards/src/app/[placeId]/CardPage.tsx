@@ -8,6 +8,7 @@ import type { Card, CardAnswer } from "@/lib/card";
 import type { Missing } from "@/lib/enter";
 import type { Wallet } from "@/lib/wallet";
 import { type Note, NOTE_WORDS } from "@/lib/notes";
+import { Credits } from "./Credits";
 import { Details } from "./Details";
 import { SignIn, useGoogle } from "./SignIn";
 import { useCard } from "./useCard";
@@ -175,6 +176,7 @@ export function CardPage(p: Props) {
           {t("button.back")}
         </button>
       )}
+      {answer.signedIn && <Credits placeId={p.placeId} pay />}
       {phoneOnly && !p.embedded && note !== "linked" && <ConnectGoogle placeId={p.placeId} />}
       {card.card.powered_by && <p className="foot">{t("card.powered")}</p>}
       <div className="row">

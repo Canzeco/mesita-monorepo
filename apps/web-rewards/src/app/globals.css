@@ -773,3 +773,108 @@ button {
 .ask .go.second {
   background: var(--ds-paper);
 }
+
+/* Pay Bill (docs/rewards/pay-page.md). */
+a.go {
+  text-decoration: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+}
+
+.qr.big svg,
+.bone {
+  display: block;
+  width: min(260px, 70vw);
+  height: min(260px, 70vw);
+}
+
+.bone {
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-fill);
+}
+
+.amount {
+  font-size: var(--ds-text-money-large);
+  line-height: var(--ds-text-money-large--line-height);
+  font-weight: var(--ds-text-money-large--font-weight);
+  letter-spacing: var(--ds-text-money-large--letter-spacing);
+}
+
+.lines {
+  width: 100%;
+  margin: 0;
+  padding: var(--ds-space-sm) var(--ds-space-lg);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-fill);
+}
+
+.lines > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-md);
+  min-height: var(--ds-size-row);
+}
+
+.lines dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lines .total {
+  border-top: 1px solid var(--ds-border);
+  font-weight: 600;
+}
+
+.lines .total dd {
+  font-size: var(--ds-text-money-title);
+  line-height: var(--ds-text-money-title--line-height);
+  font-weight: var(--ds-text-money-title--font-weight);
+}
+
+.use {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-md);
+  min-height: var(--ds-size-row);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The system's Switch: 51 by 31, tint when on. */
+.use input {
+  appearance: none;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  padding: 2px;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-switch-off);
+}
+
+.use input::before {
+  content: "";
+  display: block;
+  width: 27px;
+  height: 27px;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-paper);
+  box-shadow: var(--ds-shadow-segment);
+}
+
+.use input:checked {
+  background: var(--ds-tint);
+}
+
+.use input:checked::before {
+  transform: translateX(20px);
+}
+
+.use input:disabled {
+  opacity: var(--ds-opacity-disabled);
+}

@@ -143,6 +143,14 @@ export const FLAGS = {
     reader:
       "business-credit-line-request (_shared/business/credit-line-send.ts specialRequestOff): off, a request with kind special answers 404 not_available after the body parses and before any read or write of lines; a standard request never reads the flag. The credit-line admin doors (admin-credit-line-decide, admin-credit-line-grant, admin-credit-lines-list) do not read it: a staff grant is how a pilot starts (MESITA-7712). specialGate (_shared/wallet/special.ts), with money_config.collect_special_share: consumer-voucher-buy and consumer-express-pay-setup refuse a Special voucher with special_off unless both are on; consumer-vouchers-list, consumer-voucher-purchase-get, consumer-wallet-get and business-payments-get answer Special rows only to a client that sends special: true while both are on. Alone: admin-special-advances-list, admin-special-advance-record, admin-special-advance-status and admin-special-share-settle (_shared/admin/special-advances.ts) answer 409 special_off while the flag is off (MESITA-7718), and business-place-advances-list answers 404 not_available (MESITA-7762)",
   },
+  // MESITA-8030: the one-place web app, rewards.mesita.ai/<place id>, shows
+  // the guest's credits at that place and pays its bills. Turning it on is
+  // Pato's. docs/rewards/pay-page.md.
+  place_web_pay: {
+    about: "One-place web app: a guest with a place's visits card sees their credits there and uses Pay Bill in the browser. Off, the page is the visits card alone.",
+    reader:
+      "consumer-pay-place-name-get: web_pay is true only with the flag on and Pay Bill on at the place (checkout_ok); apps/web-rewards shows the credits and the Pay Bill button, and makes a new QR, only then. The money doors do not read it, so a bill already open goes on to its end (MESITA-8030)",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;
