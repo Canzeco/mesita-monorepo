@@ -25,6 +25,7 @@ import { runInBackground } from "../core/background.ts";
 import { errorMessage } from "../core/errors.ts";
 import { flagOn } from "../core/flags.ts";
 import { json } from "../core/http.ts";
+import { EMAIL_RE } from "../core/input.ts";
 import { isAllowedReturnUrl, paymentsLivemode, payoutsStripeKey, StripeError } from "../integrations/stripe/stripe.ts";
 import { type StripeV2Call, stripeV2Client } from "../integrations/stripe/stripe-v2.ts";
 import { sendRefundNotices } from "../refunds/refund-notices.ts";
@@ -197,8 +198,6 @@ async function ensureRecipient(deps: PayoutDeps, stripe: StripeV2Call, payee: Pa
   if (!stored?.stripe_recipient_id) throw new Error(`payee ${payee.id}: the recipient could not be stored`);
   return stored;
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function notAvailable(): Response {
   return json({ ok: false, code: "not_available", error: "Not available" }, 404);
