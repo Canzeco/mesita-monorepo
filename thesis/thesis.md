@@ -10,7 +10,7 @@ An independent restaurant, cafe, or bar is always short of cash. When it borrows
 
 Mesita gets places prepaid in two ways. The first is **Mesita Consumer Prepayments**. A guest finds a place on Mesita, prepays it, and gets credits worth more than they paid: the more they prepay, the bigger the bonus. The credits are spent only at that place, so the guest comes back, or gifts them to a friend who comes for the first time.
 
-The second is **Mesita Capital Prepayments**. Mesita itself prepays the place for a large amount of food and drink, at a wholesale price, and resells those credits to guests on the marketplace. The place gets more cash, sooner.
+The second is **Mesita Capital Prepayments**. Mesita itself prepays the place for a large amount of food and drink, at a wholesale price, and resells those credits to guests on the marketplace. The place gets more cash, sooner: liquidity that comes with customers.
 
 Either way, the place pays back in food and drink, never in cash, and every prepayment ends with a customer at the table.
 
