@@ -1,9 +1,9 @@
 {
-  "none": "No funding yet. When Mesita buys some of your future sales, what it paid you shows here.",
+  "none": "No advances yet. When Mesita buys some of your future sales, what it paid you shows here.",
   "bank": "Mesita pays this straight to your bank. It doesn't pass through Stripe, so Payouts doesn't include it.",
   "recordedOn": "Recorded {{date}}",
   "label": {
-    "advances": "Funding",
+    "advances": "Advances",
     "forwardSale": "Mesita Capital",
     "paidFor": "Paid for",
     "recorded": "Recorded",

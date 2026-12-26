@@ -19,7 +19,7 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
 - **Bills** (Visits until MESITA-7750; the server's kind is still `visits`): bills, linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which count. Columns: When · Outside Mesita · In Mesita (Card · Credit) · Tip · Total · ID · Status. Outside Mesita is cash or the place's own terminal; Mesita never knows which (MESITA-7272). A payment never mixes the two.
 - **Vouchers**: each voucher a guest bought, linked to the credit it added. While [Special](payments.md#special) is on, each row names its kind, Standard, Special or Bid (the server's `voucher_kind`), and a Special row's ticket reads **Your share**, **Mesita's share** (`place_share_cents`, `mesita_share_cents`) and "Mesita Capital credit sold".
 - **Gifts**: every gift link at the place: From, To ("Not taken yet" while open), the amount and its status (Received, Waiting, Taken back).
-- **Funding** (Pato, 2026-12-23, MESITA-7764; key `advances`; owner and staff): what Mesita [paid the place ahead](../vouchers/special.md#what-the-place-sees). No Export or period.
+- **Advances** (read Funding from MESITA-7764 to MESITA-8034; key `advances`; owner and staff): what Mesita [paid the place ahead](../vouchers/special.md#what-the-place-sees). No Export or period.
 - **Payouts**: payouts to the bank, read live from Stripe on the place's account and the owner's earlier ones; when one does not answer, a line says so. Columns: Bank ••last4 · Started (the place's time) · Arrives (Stripe's date, UTC) · Amount · Status, with the failure message in the row's modal. **Open Stripe** joins the header when an account is connected.
 - **Card payments**: Stripe card charges only (When · Amount · Status · Bill); cash and credit live on Bills. A payment's amount is the card part plus the tip.
 
@@ -65,7 +65,7 @@ The words, formats and links every list shares are `lib/monitor.ts` and the `mon
 
 ## The row modal
 
-Any row but a Rewards or Funding one opens `RowModal`, a native `dialog`, centred on a computer, a bottom sheet on a phone; Esc, ✕, the backdrop and Back close it; and the open row is `?open=<id>`. Rows carry no links: names, chips and linked cells are the modal's buttons (the customer card, all of a guest's records, the related bill, payment or voucher, the other guest on a gift). Bills shows the breakdown; Customers the guest's figures with buttons to their Bills, Vouchers, Opens, Gifts and Payments, and **Report guest**; Payouts its status, dates and failure reason. Report guest swaps the figures for one field, "What happened?", and Send (`business-guest-report`, up to 1,000 characters): only Mesita reads it, on Admin › [Reports](../admins/reports.md), and the guest is not told. There is no Refund on any row. A closed account reads "Deleted guest": closing an account keeps its bookings, bills, credits, gifts and payments as history and clears the person's details.
+Any row but a Rewards or Advances one opens `RowModal`, a native `dialog`, centred on a computer, a bottom sheet on a phone; Esc, ✕, the backdrop and Back close it; and the open row is `?open=<id>`. Rows carry no links: names, chips and linked cells are the modal's buttons (the customer card, all of a guest's records, the related bill, payment or voucher, the other guest on a gift). Bills shows the breakdown; Customers the guest's figures with buttons to their Bills, Vouchers, Opens, Gifts and Payments, and **Report guest**; Payouts its status, dates and failure reason. Report guest swaps the figures for one field, "What happened?", and Send (`business-guest-report`, up to 1,000 characters): only Mesita reads it, on Admin › [Reports](../admins/reports.md), and the guest is not told. There is no Refund on any row. A closed account reads "Deleted guest": closing an account keeps its bookings, bills, credits, gifts and payments as history and clears the person's details.
 
 ## Export
 
@@ -81,7 +81,7 @@ Export (top right of the page, `components/place-manage/ExportButton.tsx`) write
 | `business-place-reservations-list` | Reservations |
 | `business-place-monitor-list` | Bills (`visits`), Vouchers, Gifts, Card payments (`kind`), each row with the ids it relates to |
 | `business-rewards-events-list` | Rewards |
-| `business-place-advances-list` | Funding |
+| `business-place-advances-list` | Advances |
 | `business-place-payouts-get` | Payouts, live from Stripe; a missing account or a Stripe failure is an answer, never a 500 |
 | `business-bid-list` | Bids |
 

@@ -62,7 +62,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   customers: { get label() { return word("common.label.customers"); }, icon: UsersThreeIcon },
   profile: { get label() { return word("tabs.label.profile"); }, icon: StorefrontIcon },
   // The guests' visits card (MESITA-7708).
-  rewards: { get label() { return word("tabs.label.rewards"); }, icon: SealCheckIcon },
+  rewards: { get label() { return word("tabs.label.loyalty"); }, icon: SealCheckIcon },
   premier: { get label() { return word("tabs.label.premier"); }, icon: MegaphoneIcon },
   // Payments again (Pato, 2026-12-22, MESITA-7711); the page read Commerce
   // from MESITA-7111 on, and the catalog key keeps that name. Was Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one

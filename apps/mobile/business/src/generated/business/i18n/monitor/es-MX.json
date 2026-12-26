@@ -58,7 +58,7 @@
   "reservationsEmpty": "Todavía no hay reservaciones por Mesita.",
   "giftTo": "{{from}} a {{to}}",
   "lockedTitle": "Primero activa Payments",
-  "lockedBody": "Bills, Vouchers, Gifts y Payouts empiezan cuando tu lugar vende con Mesita. Termina los pasos en Payments para usar esta página.",
+  "lockedBody": "Bills, Vouchers, Gifts y Payouts empiezan cuando tu lugar vende con Mesita. Termina los pasos en Business para usar esta página.",
   "lockedCta": "Activar Payments",
   "viewerOnlyTitle": "Los lectores no ven esto.",
   "viewerOnlyBody": "Pide al dueño que te haga editor.",
