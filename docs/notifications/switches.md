@@ -16,7 +16,7 @@ One switch per event type (`PUSH_EVENTS` in `_shared/notifications/policy.ts`). 
 | `reservation_needs_answer` | A counter-offer or a proposed change the guest must answer |
 | `bid_team` | A place's team hears about a new bid, once |
 | `bid_guest` | The guest hears how their bid ended (accepted, failed on a declined card, expired) |
-| `commerce_ended` | A place's Commerce account ended: its guests' credit is locked, and its team and its guarantor are told |
+| `commerce_ended` | A place's Merchant account ended: its guests' credit is locked, and its team and its guarantor are told |
 | `guest_payouts` | A guest's Refund moved (the restaurant paid, it was paid, it came back), or the bank account Mesita pays changed |
 
 Every type is on by default. The stored value is `app_config.notifications_config`, `{ "<event type>": true | false }`; a key that is missing or not a boolean reads its default, and a failed read reads every default, so the important pushes keep going. A sender asks `pushAllowed` before each push, with no cache, so a stored switch decides the very next push. The column is empty today, so every event is on.

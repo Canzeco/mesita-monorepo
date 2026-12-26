@@ -239,7 +239,7 @@ export async function readWallet(
     totals.set(key, { available_cents: r.available_cents, pending_cents: r.pending_cents });
   }
   const entries = (entriesRes.data ?? []) as Entry[];
-  // MESITA-7123: the sums are the open Commerce account's. A line of an older
+  // MESITA-7123: the sums are the open Merchant account's. A line of an older
   // account is history: its place holds nothing, rather than that line's sum.
   for (const e of entries) {
     const k = balanceKey(e.place_id, e.currency);

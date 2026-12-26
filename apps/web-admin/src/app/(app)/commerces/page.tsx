@@ -11,10 +11,10 @@ export default async function CommercesPage() {
     <ConfigPageLayout
       faqs={PAGE_FAQS.commerces}
       title="Commerces"
-      description="Every Commerce account: what lets a place sell credit."
+      description="Every Merchant account: what lets a place sell credit."
       right={res.ok && res.testMode ? <Chip tone="warning">Stripe test mode</Chip> : undefined}
     >
-      <CommercesClient commerces={res.ok ? res.commerces : []} loadError={res.ok ? null : `Couldn't load the Commerce accounts: ${res.error}`} />
+      <CommercesClient commerces={res.ok ? res.commerces : []} loadError={res.ok ? null : `Couldn't load the Merchant accounts: ${res.error}`} />
     </ConfigPageLayout>
   );
 }

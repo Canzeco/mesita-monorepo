@@ -6,9 +6,9 @@
 //   credit_locked   a guest with credit there: "{Place} · Your credit is
 //                   locked. Mesita pays you when the restaurant pays Mesita."
 //   commerce_ended  the place's owner and editors, not whoever ended it:
-//                   "{Place} · Your Commerce account ended. Credit sales are off."
+//                   "{Place} · Your Merchant account ended. Credit sales are off."
 //   guarantor_debt  who signed to answer for it, when it owes (MESITA-7130):
-//                   "{Place} · Its Commerce account ended and it owes Mesita.
+//                   "{Place} · Its Merchant account ended and it owes Mesita.
 //                   You signed as its guarantor."
 //
 // No amount and no date: the app shows the amount, and nobody knows the date.

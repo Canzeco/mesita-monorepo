@@ -1,7 +1,7 @@
 "use client";
 
-// The guarantor of the place's Commerce account (MESITA-7125): the person who
-// signs the Commerce account beside the owner, when its text asks for one
+// The guarantor of the place's Merchant account (MESITA-7125): the person who
+// signs the Merchant account beside the owner, when its text asks for one
 // (`guarantor` is null until then, and nothing here shows). One link, made by
 // the owner and sent by the owner: the server answers it once and keeps only
 // its hash, so the dialog says to copy it now, and a new link kills the last.
@@ -101,7 +101,7 @@ export function GuarantorDialogs({ flow }: { flow: ReturnType<typeof useGuaranto
   );
 }
 
-/** Accounts' row, between the Commerce account and the Balance limit. */
+/** Accounts' row, between the Merchant account and the Balance limit. */
 export function GuarantorRow({ guarantor, canEdit, flow }: { guarantor: Guarantor; canEdit: boolean; flow: ReturnType<typeof useGuarantorLink> }) {
   const t = useT();
   const { language } = useLanguage();

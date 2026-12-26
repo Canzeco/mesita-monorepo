@@ -40,7 +40,7 @@ One rule reads a bid's bonus, in two twins: `wallet_bid_bonus_bps` in SQL and `b
 
 ## Bids left
 
-Bids have no cap of their own: they share the room vouchers use. A place's room is its balance limit less its outstanding credit (`wallet_bid_place_room`; 0 for a place that is closing or whose Commerce account waits for a signature). Its bids left for a size is the room divided by that size's full credit, price plus bonus, rounded down (`bidsLeftBySize` in `_shared/wallet/bids.ts`): a room of MX$10,000 holds 38 Small or 3 Big. With none left of a size the place cannot be picked for it: `consumer-bids-list` gives each place its `bids_left` `{ small, big }`, `wallet_bid_open` refuses it, and Accept checks the room again (`place_cap`).
+Bids have no cap of their own: they share the room vouchers use. A place's room is its balance limit less its outstanding credit (`wallet_bid_place_room`; 0 for a place that is closing or whose Merchant account waits for a signature). Its bids left for a size is the room divided by that size's full credit, price plus bonus, rounded down (`bidsLeftBySize` in `_shared/wallet/bids.ts`): a room of MX$10,000 holds 38 Small or 3 Big. With none left of a size the place cannot be picked for it: `consumer-bids-list` gives each place its `bids_left` `{ small, big }`, `wallet_bid_open` refuses it, and Accept checks the room again (`place_cap`).
 
 ## Changing the card
 
@@ -67,7 +67,7 @@ The pg_cron job `expire-bids` runs `wallet_bids_expire()` every minute. In order
 4. an `accepting` bid whose purchase was paid becomes `accepted`, and its place's answer reads `accepted`;
 5. an `accepting` bid whose purchase the guest's card failed loses that place only: back to `live` for the places that have not answered, `failed` when none is left or its time is up ([When the card is refused](accepting.md#when-the-card-is-refused)).
 
-Outside the cron, ending a place's Commerce account takes the place out of every live bid at once; a bid sent only there becomes `expired` ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)).
+Outside the cron, ending a place's Merchant account takes the place out of every live bid at once; a bid sent only there becomes `expired` ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)).
 
 ## The doors and tables
 

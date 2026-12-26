@@ -7,7 +7,7 @@ import i18n from "@/lib/i18n/config";
 import { catalogStatus, type CatalogTicketStatus } from "@/lib/ticket-status";
 
 // THE REFUND TICKET (MESITA-7131): what Mesita owes a guest because the
-// Commerce account of a place ended with their credit in it. The restaurant
+// Merchant account of a place ended with their credit in it. The restaurant
 // pays Mesita, then Mesita pays the guest's bank account. Where it stands is
 // the server's `ticket_status`; nothing here works it out. No date is said
 // before the restaurant paid.

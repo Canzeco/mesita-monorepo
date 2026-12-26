@@ -6,7 +6,7 @@ import { efInvoke } from "@/lib/supabase-ef";
 
 export type CommerceStatus = "open" | "payment_due" | "in_collection" | "clearing" | "settled";
 
-/** One Commerce account as admin-commerces-list returns it. */
+/** One Merchant account as admin-commerces-list returns it. */
 export type Commerce = {
   id: string;
   placeId: string;
@@ -22,7 +22,7 @@ export type Commerce = {
   notRecoveredAt: string | null;
   owedCents: number | null;
   owedCurrency: string | null;
-  /** The place's Stripe account, on its newest Commerce account only. */
+  /** The place's Stripe account, on its newest Merchant account only. */
   stripe: { accountId: string; chargesEnabled: boolean; payoutsEnabled: boolean; detailsSubmitted: boolean } | null;
 };
 

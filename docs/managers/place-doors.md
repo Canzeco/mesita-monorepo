@@ -4,7 +4,7 @@ The calls behind a place's team and [Joining, transferring, removing](joining-an
 
 Every answer is `{ ok: true, … }` or `{ ok: false, code, error }`, where `error` is the sentence a person can read. A malformed id is a 400 with no code, except where the table says so. A 500 carries a `request_id` that finds its line in the function's log, never the database's words.
 
-One word each: an owner **transfers** a place (to another person, who accepts) or **removes** it (it leaves Mesita Business with nobody); a place whose Commerce account is still open or owes is **Closing** until that account is settled. Mesita staff **hand over** a place to a member of its team at once.
+One word each: an owner **transfers** a place (to another person, who accepts) or **removes** it (it leaves Mesita Business with nobody); a place whose Merchant account is still open or owes is **Closing** until that account is settled. Mesita staff **hand over** a place to a member of its team at once.
 
 ## Transfer
 
@@ -35,7 +35,7 @@ One word each: an owner **transfers** a place (to another person, who accepts) o
 
 ## Remove
 
-**`business-place-remove`** with `{ place_id, action }`, where `action` is `close` or `cancel`, the owner or Mesita staff. The SQL is `place_close`; the body `_shared/business/place-remove.ts`. It answers `outcome`: `removed`, `closing` (with `owed_cents`, `currency` and `commerce`, the Commerce account's status that holds it: Commerce ends first, MESITA-7658) or `open` (a `cancel` put it back).
+**`business-place-remove`** with `{ place_id, action }`, where `action` is `close` or `cancel`, the owner or Mesita staff. The SQL is `place_close`; the body `_shared/business/place-remove.ts`. It answers `outcome`: `removed`, `closing` (with `owed_cents`, `currency` and `commerce`, the Merchant account's status that holds it: Commerce ends first, MESITA-7658) or `open` (a `cancel` put it back).
 
 | Code | Status | When | What the page does next |
 |---|---|---|---|

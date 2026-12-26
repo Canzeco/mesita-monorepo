@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { callBusiness } from "@/lib/edge";
 
-// The place's Commerce account (MESITA-7124; web lib/commerce-account and
+// The place's Merchant account (MESITA-7124; web lib/commerce-account and
 // lib/api/commerce): what it owes, its end, and the payment of what it owes
 // (MESITA-7128). The server lets only the place's owner through, and answers
 // not_available while its flag is off.

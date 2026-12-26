@@ -1,4 +1,4 @@
-// Signing the Commerce account. MESITA-7260: the signature comes before Stripe,
+// Signing the Merchant account. MESITA-7260: the signature comes before Stripe,
 // so the door never reads it. MESITA-7407: it brings no amount either. Legal
 // gate, so pinned at the door.
 // MESITA-5709: the version and sha256 stored are the newest stored text's.
@@ -38,7 +38,7 @@ function fake(start: Contract, currencyOpen = true) {
       if (table === "credit_account_terms") return termsRead(() => state.terms).chain;
       if (table === "loyalty_cards_contracts") {
         return {
-          // MESITA-7123: the signature of the open Commerce account only.
+          // MESITA-7123: the signature of the open Merchant account only.
           select: () => ({ eq: () => ({ eq: (col: string, status: string) => {
             if (col !== "commerce_accounts.status" || status !== "open") throw new Error("unexpected filter");
             return { is: () => ({ maybeSingle: () => Promise.resolve({ data: state.contract, error: null }) }) };

@@ -144,7 +144,7 @@ export const PREMIER_VALUES: StateValue[] = [
 ];
 
 export const COMMERCE_VALUES: StateValue[] = [
-  { key: "none", label: "None", line: "No Commerce account: the owner has not signed." },
+  { key: "none", label: "None", line: "No Merchant account: the owner has not signed." },
   { key: "setup", label: "Setup", line: "Signed. Stripe, Prepaid capacity or a voucher is still missing." },
   { key: "selling", label: "Selling", line: "Guests can buy its credit." },
   { key: "blocked", label: "Blocked", line: "It is set up and something stops the sale." },
@@ -175,7 +175,7 @@ export const VOUCHERS_STOPPED: Record<string, string> = {
   paused: "Mesita paused voucher sales for every place.",
   no_line: "Switched on, but the place has no Prepaid capacity yet.",
   limit: "Switched on, but its Prepaid capacity is full.",
-  new_owner: "Switched on, but the new owner has not accepted the Commerce terms.",
+  new_owner: "Switched on, but the new owner has not accepted the Merchant terms.",
   guarantor: "Switched on, but Mesita is waiting for the guarantor.",
 };
 
@@ -423,7 +423,7 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
         kind: "fact",
         chip: String(read(signed ? (signedOn ?? "Signed") : "Not signed")),
         on: signed,
-        detail: line(signed ? "The owner accepted the Commerce terms." : "The owner has not accepted the Commerce terms."),
+        detail: line(signed ? "The owner accepted the Merchant terms." : "The owner has not accepted the Merchant terms."),
       },
       {
         key: "stripe",

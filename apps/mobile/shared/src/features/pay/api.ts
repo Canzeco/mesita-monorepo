@@ -62,7 +62,7 @@ export type Credit = {
   availableCents: number;
   pendingCents: number;
   spendableCents: number;
-  /** Locked since the place's Commerce account ended (MESITA-7124). */
+  /** Locked since the place's Merchant account ended (MESITA-7124). */
   lockedCents: number;
   gone: boolean;
   canGift: boolean;

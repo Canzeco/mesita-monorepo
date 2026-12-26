@@ -1,6 +1,6 @@
 "use client";
 
-// The owner pays what the ended Commerce account owes (MESITA-7128): the
+// The owner pays what the ended Merchant account owes (MESITA-7128): the
 // card fee on its own line, the total, and one button to Stripe's page. The
 // server works out every amount again when the button is pressed.
 

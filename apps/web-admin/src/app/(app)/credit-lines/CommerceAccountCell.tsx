@@ -1,6 +1,6 @@
 "use client";
 
-// Approvals › All places, a place's Commerce account (MESITA-7124): what it
+// Approvals › All places, a place's Merchant account (MESITA-7124): what it
 // is, what it owes once it ended, and staff's Terminate, behind a confirm that
 // reads the amount from the server, needs a note, and cannot be undone. The
 // server refuses amount_changed when the amount moved since it was read.
@@ -83,7 +83,7 @@ export function CommerceAccountCell({
   return (
     <div className="order-last flex w-full flex-col items-start gap-ds-sm md:order-none md:w-auto">
       <div className="text-ds-muted text-ds-caption-1 md:max-w-[260px]">
-        <div className="text-ds-ink font-semibold">{`Commerce account ${account.number}: ${account.not_recovered_at ? "Not recovered" : STATUS[account.status]}`}</div>
+        <div className="text-ds-ink font-semibold">{`Merchant account ${account.number}: ${account.not_recovered_at ? "Not recovered" : STATUS[account.status]}`}</div>
         {account.terminated_at ? <div>{`Ended ${formatShortDate(account.terminated_at)}`}</div> : null}
         {account.owed_cents != null ? (
           <div>{`${account.status === "settled" ? "Owed" : "Owes"} ${money(account.owed_cents, account.owed_currency ?? place.currency)}`}</div>
@@ -132,7 +132,7 @@ function TerminateCommerce({ placeId, placeName, onChanged }: { placeId: string;
         return setError(r.code === "amount_changed" ? "The amount changed while you read it. Check the new one." : (r.code && WAITS[r.code]) || r.error);
       }
       setAsking(false);
-      await onChanged(`${placeName}'s Commerce account ended. It owes ${money(end.owed_cents, end.currency)}.`);
+      await onChanged(`${placeName}'s Merchant account ended. It owes ${money(end.owed_cents, end.currency)}.`);
     } finally {
       setBusy(false);
     }
@@ -146,7 +146,7 @@ function TerminateCommerce({ placeId, placeName, onChanged }: { placeId: string;
         busy={busy}
         error={error}
         danger
-        title={`End ${placeName}'s Commerce account?`}
+        title={`End ${placeName}'s Merchant account?`}
         body={
           <div className="flex flex-col gap-ds-sm text-ds-subhead">
             <p>The place stops selling and taking payments in Mesita at once, and its guests&apos; credit locks. Its owner and guests are told. This can&apos;t be undone.</p>
@@ -215,7 +215,7 @@ function RecordTransfer({
       const r = await recordDebtTransfer(placeId, accountId, cents, reference.trim(), note.trim());
       if (!r.ok) return setError(r.code === "amount_mismatch" ? "That is not what the place owes now. Only the whole debt can be recorded." : r.error);
       setAsking(false);
-      await onChanged(`${placeName}'s transfer is recorded. Its Commerce account is settled.`);
+      await onChanged(`${placeName}'s transfer is recorded. Its Merchant account is settled.`);
     } finally {
       setBusy(false);
     }

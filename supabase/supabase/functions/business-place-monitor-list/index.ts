@@ -32,8 +32,8 @@
 // Response: { ok, test_mode, kind, timezone, rows, next, accounts, analytics?, refund_note?, invoice_note? }
 //
 // MESITA-7160: every row carries `account` = { id, number, stripe_account_id }
-// or null, the Commerce account and the Stripe account it happened on, and
-// `accounts` is how many Commerce accounts the place has had (0 with no row).
+// or null, the Merchant account and the Stripe account it happened on, and
+// `accounts` is how many Merchant accounts the place has had (0 with no row).
 //
 // MESITA-5649: a Vouchers page carries `refund_note` = { en, es }, the line
 // the console draws where a refund would be (nobody refunds a voucher

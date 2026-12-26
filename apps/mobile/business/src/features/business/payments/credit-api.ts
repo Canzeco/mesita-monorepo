@@ -6,7 +6,7 @@ import { callBusiness } from "@/lib/edge";
 // signLoyaltyCardsContract; lib/api/credit.ts withdrawCreditLine,
 // markCreditDecisionSeen). A request is sent from the web console.
 
-/** The Commerce account; `signed` only at the current terms version. */
+/** The Merchant account; `signed` only at the current terms version. */
 export type LoyaltyCardsContract = {
   signed: boolean;
   outdated?: boolean;

@@ -4,7 +4,7 @@
 
 ## Credits are a switch the place turns on later
 
-The same card can later hold credits: prepayments with a bonus, as [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md) are today. The place turns that on through its Commerce account, in the three steps every place takes: **Sign agreement · Connect Stripe · Request capacity** ([Commerce accounts](../credit-lines/commerce-accounts.md)).
+The same card can later hold credits: prepayments with a bonus, as [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md) are today. The place turns that on through its Merchant account, in the three steps every place takes: **Sign agreement · Connect Stripe · Request capacity** ([Merchant accounts](../credit-lines/commerce-accounts.md)).
 
 The first pitch to a place does not promise the money layer. It offers a free visits card and nothing else. The switch is there when the place asks what more the card can do.
 
@@ -51,4 +51,4 @@ On the design canvas in Claude, boards "Wallet pass" and "Loyalty pass". They ar
 
 ## Where the detail lives
 
-[Rewards](../rewards/README.md) · [Pay bill](../pay-bill/README.md) · [Credits](../credits/README.md) · [Vouchers](../vouchers/README.md) · [Commerce accounts](../credit-lines/commerce-accounts.md) · [Express Website](express-website.md) · [Billing](billing.md).
+[Rewards](../rewards/README.md) · [Pay bill](../pay-bill/README.md) · [Credits](../credits/README.md) · [Vouchers](../vouchers/README.md) · [Merchant accounts](../credit-lines/commerce-accounts.md) · [Express Website](express-website.md) · [Billing](billing.md).

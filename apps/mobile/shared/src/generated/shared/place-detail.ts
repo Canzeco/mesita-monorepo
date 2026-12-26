@@ -150,7 +150,7 @@ export type PlaceDetail = {
    *  with the `bids` flag on and the place taking bids (place_settings.bids).
    *  Absent (an older EF, a Google-only card) or false hides Bid. True is
    *  NOT enough to draw a Bid button (MESITA-7775): a bid also needs Stripe
-   *  charging, a signed Commerce account and a bid left, which only the bids
+   *  charging, a signed Merchant account and a bid left, which only the bids
    *  read (consumer-bids-list) knows. */
   bids?: boolean;
   /** The bonus a bid starts at, in whole percent (MESITA-7659), sent only

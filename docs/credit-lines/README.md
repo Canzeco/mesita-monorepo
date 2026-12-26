@@ -19,7 +19,7 @@ A place cannot ask for Mesita Capital yet: the flag `special_vouchers` is off, a
 
 On Business › Payments, the owner:
 
-1. **Signs the Commerce agreement**, which opens the [Commerce account](commerce-accounts.md), always first. The text names no amount ([Sign the Commerce agreement](sign-the-commerce-account.md)).
+1. **Signs the Merchant agreement**, which opens the [Merchant account](commerce-accounts.md), always first. The text names no amount ([Sign the Merchant agreement](sign-the-commerce-account.md)).
 2. **Connects Stripe** ([Stripe Connect](../stripe-connect/README.md)).
 3. **Requests capacity**, in two rows: Prepaid capacity, required, US$1,000 or US$10,000 in one click ([Request a balance limit](request-a-credit-line.md)), then waits inside the same step while Mesita approves it on Admin › Approvals ([Approvals](staff-decision.md)). Mesita Capital is the second row, optional, only while its flag is on. Steps 2 and 3 go in either order. Until 2026-12-22 the wait was a fourth step (MESITA-7661).
 
@@ -27,18 +27,18 @@ The limit is **live** once Mesita approved it and Stripe takes payments, whichev
 
 ## It only grows
 
-While the Commerce account is open, a limit never goes down: not by the owner, not by staff. A place with a live limit can ask for a higher one, up to US$100,000. It ends only with the account, and the next account starts from zero. To slow a place down, Mesita or the owner switches its selling off ([Turning offers on](../offers/turning-offers-on.md)).
+While the Merchant account is open, a limit never goes down: not by the owner, not by staff. A place with a live limit can ask for a higher one, up to US$100,000. It ends only with the account, and the next account starts from zero. To slow a place down, Mesita or the owner switches its selling off ([Turning offers on](../offers/turning-offers-on.md)).
 
-Everything lives in the open Commerce account: the acceptance, the limit and the balance guests hold. Each branch is its own place with its own limit. Every line and purchase belongs to one Stripe mode, test or live, and the two never mix.
+Everything lives in the open Merchant account: the acceptance, the limit and the balance guests hold. Each branch is its own place with its own limit. Every line and purchase belongs to one Stripe mode, test or live, and the two never mix.
 
 ## Topics
 
-- [Commerce accounts](commerce-accounts.md)
-- [Sign the Commerce agreement](sign-the-commerce-account.md)
+- [Merchant accounts](commerce-accounts.md)
+- [Sign the Merchant agreement](sign-the-commerce-account.md)
 - [Request a balance limit](request-a-credit-line.md)
 - [Approvals](staff-decision.md)
 - [Capacity](capacity.md)
 - [The guarantor](the-guarantor.md)
-- [Terminate a Commerce account](terminate-a-commerce-account.md)
+- [Terminate a Merchant account](terminate-a-commerce-account.md)
 - [Pay the debt of an ended account](pay-the-debt.md)
 - [In collection](collection.md)

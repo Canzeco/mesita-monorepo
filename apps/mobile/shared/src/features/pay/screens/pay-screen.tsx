@@ -320,7 +320,7 @@ function LiveBidRow({ time, size, pct, onPress }: { time: string; size: "small" 
  *  Mesita says to ask support and opens nothing. */
 function CreditRow({ row, now, onOpen, onGift }: { row: Credit; now: number; onOpen: () => void; onGift: () => void }) {
   const t = useT();
-  // MESITA-7124: a place whose Commerce account ended shows what is locked.
+  // MESITA-7124: a place whose Merchant account ended shows what is locked.
   const locked = onlyLocked(row);
   const amount = locked ? t("pay.row.locked", { amount: moneyLabel(row.lockedCents, row.currency) }) : moneyLabel(row.availableCents, row.currency);
   const next = nextLanding(row.pending, now);

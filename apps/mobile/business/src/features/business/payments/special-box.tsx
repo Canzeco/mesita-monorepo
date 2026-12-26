@@ -45,7 +45,7 @@ export function SpecialBox({
   /** Reads the page again; false when the read failed. */
   refetch: () => Promise<boolean>;
   onError: (message: string | null) => void;
-  /** Opens the Commerce agreement's row (the terms come first). */
+  /** Opens the Merchant agreement's row (the terms come first). */
   onSign: () => void;
   t: BusinessT;
   lng: string;

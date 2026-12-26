@@ -11,7 +11,7 @@
 export const MONEY_CODES = [
   // The place or the account
   "no_account",
-  // The place's Commerce account ended (MESITA-7124): its credit is locked
+  // The place's Merchant account ended (MESITA-7124): its credit is locked
   "commerce_account_terminated",
   "currency_mismatch",
   "paused",

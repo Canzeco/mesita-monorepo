@@ -1,7 +1,7 @@
 // Admin › Payouts (MESITA-7133): the two lists behind admin-payouts-get, one
 // row per thing staff can pay or must wait for, each in one section.
 //
-//   refunds     one guest's Refund, under the Commerce account that ended.
+//   refunds     one guest's Refund, under the Merchant account that ended.
 //   referrals   one person and currency: everything that can be paid added
 //               up, what they owe back taken off (referral_ledger). What was
 //               already sent is one row per payout.

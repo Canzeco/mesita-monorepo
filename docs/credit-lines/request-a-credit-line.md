@@ -5,8 +5,8 @@ The owner asks Mesita for a [balance limit](README.md) from Business › Payment
 ## Who and when
 
 - The owner, or Mesita staff. An editor reads that the owner can ask.
-- The Commerce account must be accepted at the current version (`needs_contract`). Stripe is not needed: the request can come before or after it.
-- One at a time per Commerce account, Stripe mode and kind: a request waiting for Mesita (`pending_exists`), or an approved limit waiting for Stripe (`approved_waiting`). **Withdraw** (`business-credit-line-withdraw`, behind a confirm) takes back a request Mesita has not decided.
+- The Merchant account must be accepted at the current version (`needs_contract`). Stripe is not needed: the request can come before or after it.
+- One at a time per Merchant account, Stripe mode and kind: a request waiting for Mesita (`pending_exists`), or an approved limit waiting for Stripe (`approved_waiting`). **Withdraw** (`business-credit-line-withdraw`, behind a confirm) takes back a request Mesita has not decided.
 
 ## The kind
 
@@ -56,7 +56,7 @@ At most a monthly number per place, set in Admin › Limits (`credit_requests_pe
 
 ## States
 
-In the table a row is `pending`, `approved`, `rejected` or `withdrawn`. Screens read six states: Waiting (`pending`), Approved (waiting for Stripe, `accepted_at` empty), Live, Rejected, Withdrawn and Ended (its Commerce account ended, `ended_at` set).
+In the table a row is `pending`, `approved`, `rejected` or `withdrawn`. Screens read six states: Waiting (`pending`), Approved (waiting for Stripe, `accepted_at` empty), Live, Rejected, Withdrawn and Ended (its Merchant account ended, `ended_at` set).
 
 ## Refusals
 

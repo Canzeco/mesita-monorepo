@@ -1,10 +1,10 @@
 # In collection
 
-A restaurant whose [Commerce account](commerce-accounts.md) ended and who does not [pay its debt](pay-the-debt.md) can be sent to an agency or a law firm. Staff decide it, by hand, and write down who and why. If it cannot be recovered, staff say so and the guests are told. Mesita sends the agency nothing: staff download a **case file** and hand it over themselves.
+A restaurant whose [Merchant account](commerce-accounts.md) ended and who does not [pay its debt](pay-the-debt.md) can be sent to an agency or a law firm. Staff decide it, by hand, and write down who and why. If it cannot be recovered, staff say so and the guests are told. Mesita sends the agency nothing: staff download a **case file** and hand it over themselves.
 
 **Built, and off,** behind the flag `commerce_terminate`. While it is off every door answers 404 `not_available`.
 
-No account goes to collection by itself, and no number of days is set. The states are drawn in [Commerce account](../diagrams/commerce-account.md).
+No account goes to collection by itself, and no number of days is set. The states are drawn in [Merchant account](../diagrams/commerce-account.md).
 
 ## Send, and take back
 
@@ -25,7 +25,7 @@ All go through `admin-commerce-collection` (`action`: `send`, `take_back` or `no
 The agency or the lawyer says there is no way to get the money. **Mesita does not pay it in the restaurant's place. It tells the guests the truth** (Pato, 2026-12-16, MESITA-7180). A super admin presses **Could not be recovered** and writes why.
 
 - **The guests are told at once,** each with a notice and a push, once: Mesita couldn't recover their money and can't pay it. Their [Refund](../tickets/refund.md) reads Not recovered. A guest already paid, or whose money is on its way, hears nothing.
-- **The debt is not forgiven.** The account stays In collection with `not_recovered_at` set; it is a mark, not another state. The owner and the guarantor see the same debt and the same Pay button, and the place cannot open another Commerce account. If the money arrives after all, the account moves on and the guests are paid as usual.
+- **The debt is not forgiven.** The account stays In collection with `not_recovered_at` set; it is a mark, not another state. The owner and the guarantor see the same debt and the same Pay button, and the place cannot open another Merchant account. If the money arrives after all, the account moves on and the guests are paid as usual.
 - **Take back from collection undoes it.** Any move out of In collection clears the mark; the history keeps the line.
 - **Nothing does it by itself,** and no number of days is set. It is refused while a payment of the debt is under review (`payment_in_review`): that money is already with Mesita.
 
@@ -56,7 +56,7 @@ One web page in one file (HTML), in Spanish or in English. It opens in any brows
 
 | Part | What it says |
 | --- | --- |
-| The account | The restaurant, its address, the number of its Commerce account, its state, when it opened and ended, and who ended it |
+| The account | The restaurant, its address, the number of its Merchant account, its state, when it opened and ended, and who ended it |
 | The company | Legal name, tax id, who signs and their phone, as the owner wrote them in an older request that still asked. Requests ask nothing since MESITA-7407, so it is empty for newer places. Mesita has not checked them |
 | The contract | The whole text as signed, its version and SHA-256, with the signer's email and role, the time, the IP address and the device |
 | The guarantor | Legal name, phone, email, the text they signed and the same evidence; or that nobody signed |

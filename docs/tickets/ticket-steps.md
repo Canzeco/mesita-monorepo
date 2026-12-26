@@ -59,7 +59,7 @@ A gift is credit sent to a friend ([Gifts](../gifts/README.md)). It is read from
 
 ## Refund (`/tickets/refund?id=`)
 
-What Mesita owes the guest for credit locked at a place whose Commerce account ended, with the bank account it is paid to: [The Refund ticket](refund.md).
+What Mesita owes the guest for credit locked at a place whose Merchant account ended, with the bank account it is paid to: [The Refund ticket](refund.md).
 
 ## Reservation (`/reservations/<id>`)
 

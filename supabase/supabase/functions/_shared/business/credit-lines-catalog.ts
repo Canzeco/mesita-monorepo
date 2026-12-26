@@ -100,7 +100,7 @@ export function inCatalog(usdCents: number): boolean {
 }
 
 // ── Which sizes are open (MESITA-7407) ─────────────────────────────────────
-// The limit only grows while the Commerce account is open, so a size is open
+// The limit only grows while the Merchant account is open, so a size is open
 // when it is above the one live today. US$1,000 and US$10,000 are open to a
 // first request; US$100,000 only to a place already at US$10,000. A limit
 // staff granted or carried over names no US$ size and opens nothing. The

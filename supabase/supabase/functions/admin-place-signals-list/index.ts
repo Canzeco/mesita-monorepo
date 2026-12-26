@@ -1,7 +1,7 @@
 // Supabase Edge Function — admin-place-signals-list
 //
 // MESITA-7658: Admin › Approvals › Signals, in this server's Stripe mode. The
-// places with a Commerce account that may have shut without telling Mesita,
+// places with a Merchant account that may have shut without telling Mesita,
 // or that refuse their guests' credit. A signal changes nothing by itself:
 // staff look, then pause sales (admin-place-offers-set) or dismiss the
 // reports with a note (admin-closed-reports-dismiss).

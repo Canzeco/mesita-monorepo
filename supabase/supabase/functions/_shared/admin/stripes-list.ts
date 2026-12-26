@@ -1,7 +1,7 @@
 // Admin › Objects › Stripes (MESITA-7756), served by admin-stripes-list: every
 // place's Stripe account in the payments mode now set, one row each. The
-// account is the place's, not its Commerce account's, so a place reads once
-// however many Commerce accounts it has had. Read-only.
+// account is the place's, not its Merchant account's, so a place reads once
+// however many Merchant accounts it has had. Read-only.
 //
 // The rows are what Stripe last reported (place_payment_accounts is a mirror);
 // this door never asks Stripe.
@@ -65,7 +65,7 @@ export function stripeRows(
         payoutsEnabled: a.payouts_enabled,
         country: a.account_country,
         createdAt: a.created_at,
-        // The state of the place's newest Commerce account; null: it has none.
+        // The state of the place's newest Merchant account; null: it has none.
         commerce: commerce.get(a.place_id) ?? null,
       };
     })

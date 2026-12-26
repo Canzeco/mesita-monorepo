@@ -1,5 +1,5 @@
 // The guest's Refund (MESITA-7131): what Mesita owes one guest because the
-// Commerce account of a place ended with their credit in it. It is not a
+// Merchant account of a place ended with their credit in it. It is not a
 // refund of the sale: the place owes Mesita a debt by contract, and Mesita
 // passes it on once the place paid. One commerce_refunds row per guest per
 // ended account.

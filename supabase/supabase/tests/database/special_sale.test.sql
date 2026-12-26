@@ -16,7 +16,7 @@ select plan(52);
 
 -- ── The Special fixture ────────────────────────────────────────────────────
 -- The same block opens every special_*.test.sql (pgTAP files share nothing,
--- so it is repeated, not included): a place with an open Commerce account, a
+-- so it is repeated, not included): a place with an open Merchant account, a
 -- live special line and, through pg_temp.advance, a selling advance.
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -50,7 +50,7 @@ create function pg_temp.line(p_place uuid, p_kind text, p_cents bigint, p_ago in
           'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved',
           now() - p_ago, now() - p_ago)
   returning id; $$;
--- Place n, in pesos, with an open Commerce account and its lines. The special
+-- Place n, in pesos, with an open Merchant account and its lines. The special
 -- line is the older one unless p_standard_first.
 create function pg_temp.special_place(n int, p_standard_cents bigint, p_special_cents bigint, p_standard_first boolean default false)
  returns uuid language plpgsql as $$

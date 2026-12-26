@@ -23,12 +23,12 @@ The checks:
 
 | Check | What it finds |
 | --- | --- |
-| `negative_balance` | A guest's balance in one Commerce account of a place below zero |
+| `negative_balance` | A guest's balance in one Merchant account of a place below zero |
 | `purchase_credit_sum` | A paid purchase whose ledger entries do not add up to price plus bonus |
 | `duplicate_intent` | One PaymentIntent on two rows |
 | `refund_over_charge` | Refunded more than was charged |
 | `stripe_event_unfinished` | A Stripe event received but never finished |
-| `commerce_late_money` | Credit moved in a terminated Commerce account after the place paid its debt; written when the ledger line lands, not by the nightly run ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)) |
+| `commerce_late_money` | Credit moved in a terminated Merchant account after the place paid its debt; written when the ledger line lands, not by the nightly run ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)) |
 | `commerce_debt_review` | A payment of a Commerce debt that does not settle it: refund it in Stripe. Written when Stripe's word lands, as are the next two ([Pay the debt](../credit-lines/pay-the-debt.md#what-stripe-says)) |
 | `commerce_debt_overpaid` | A payment that settled a Commerce debt with money to spare |
 | `commerce_debt_disputed` | The bank took back the payment of a Commerce debt; the account owes again |

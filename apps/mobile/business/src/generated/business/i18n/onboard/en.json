@@ -1,6 +1,6 @@
 {
   "unread": "Couldn't check this step. Reload the page.",
-  "ownerOnly": "Only the owner can sign the Commerce agreement, connect Stripe or request capacity. You can see where your place stands.",
+  "ownerOnly": "Only the owner can sign the Merchant agreement, connect Stripe or request capacity. You can see where your place stands.",
   "termsOpen": "Your place's contract with Mesita. You pick your currency in it.",
   "termsDone": "Signed.",
   "stripeOpen": "Guest payments land in your own Stripe account the moment they pay.",

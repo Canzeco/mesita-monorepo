@@ -14,11 +14,11 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/manage-reservations` | — | `next.config.ts` | redirect | to `/tickets?tab=reservations` |
 | `/credit-lines` | Approvals (Revisions, with a count) | `(app)/credit-lines` | page | Balance limit requests in one table: approve, reject, grant; places and closures |
 | `/consumers` | Consumers (Objects) | `(app)/consumers` | page | Every guest on Mesita, newest first |
-| `/commerces` | Commerces (Objects) | `(app)/commerces` | page | Every Commerce account, one row each, with its place, state and Stripe account |
+| `/commerces` | Commerces (Objects) | `(app)/commerces` | page | Every Merchant account, one row each, with its place, state and Stripe account |
 | `/stripes` | Stripes (Objects) | `(app)/stripes` | page | Every place's Stripe account, one row a place, the ones that need someone first |
 | `/managers` | Managers (Objects) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one row per place |
 | `/verifications` | Verifications (Revisions, with a count) | `(app)/verifications` | page | Requests to run a place, waiting and decided, in one table |
-| `/refunds` | Refunds (Revisions) | `(app)/refunds` | page | What Mesita has to pay consumers whose place closed its Commerce account |
+| `/refunds` | Refunds (Revisions) | `(app)/refunds` | page | What Mesita has to pay consumers whose place closed its Merchant account |
 | `/reports` | Reports (Revisions) | `(app)/reports` | page | What consumers and places report to Mesita, one list |
 | `/admin-config` | Admins (Objects) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
 | `/families` | Places (Settings) | `(app)/families` | page | Categories, Creation, Updation and Edition as four sections with one Save; `/enricher-config/*` and `/edition-config` forward here |
@@ -75,7 +75,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/activity/money` | Activity › Card payments (no pill; from Customers) | `(console)/places/[id]/activity/money` | page | Card payments through Stripe |
 | `/places/[id]/profile` | Profile | `(console)/places/[id]/profile` | page | What guests read about the place: the editor, its preview, Google reviews |
 | `/places/[id]/premier` | Premier | `(console)/places/[id]/premier` | page | Ad spots on Home and the Map, with a Premier tag: the plan and its price |
-| `/places/[id]/payments` | Payments | `(console)/places/[id]/payments` | page | Stripe, the Commerce account and its balance limit, Buy Credits, Pay Bill and Bids; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
+| `/places/[id]/payments` | Payments | `(console)/places/[id]/payments` | page | Stripe, the Merchant account and its balance limit, Buy Credits, Pay Bill and Bids; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
 | `/places/[id]/payments/[view]` | Payments › Account · Sell · Google | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can pay |
 | `/places/[id]/general` | — | `next.config.ts` | redirect | to `profile#reservations`; the page is gone (MESITA-7443) |
 | `/places/[id]/admin` | Admin (menu, Mesita staff only) | `(console)/places/[id]/admin` | page | Staff tools for one place; 404 for anyone else |
@@ -83,8 +83,8 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Payments |
 | `/places/[id]/credits` | — | `(console)/places/[id]/credits` | redirect | to `payments/setup#credits-account` |
 | `/places/[id]/reservations` | — | `next.config.ts` | redirect | to `profile#reservations` |
-| `/places/[id]/settings/[view]` | Settings › Team · Place | `(console)/places/[id]/settings/[view]` | page | The place's team, and Leave this place for an editor or a viewer; for its owner, Transfer this place, Commerce account, Terminate account and Remove this place (MESITA-7660, MESITA-7696) |
-| `/places/[id]/settings/terminate` | Settings › Place › Terminate account | `(console)/places/[id]/settings/terminate` | page | Its owner's: how ending the Commerce account works, and the button (MESITA-7751) |
+| `/places/[id]/settings/[view]` | Settings › Team · Place | `(console)/places/[id]/settings/[view]` | page | The place's team, and Leave this place for an editor or a viewer; for its owner, Transfer this place, Merchant account, Terminate account and Remove this place (MESITA-7660, MESITA-7696) |
+| `/places/[id]/settings/terminate` | Settings › Place › Terminate account | `(console)/places/[id]/settings/terminate` | page | Its owner's: how ending the Merchant account works, and the button (MESITA-7751) |
 | `/places/[id]/settings`, `/places/[id]/team` | — | `next.config.ts` | redirect | to `settings/team` |
 | `/places/[id]/reviews` | — | `(console)/places/[id]/reviews` | redirect | to `profile#reviews` |
 | `/places/[id]/inbox` | — | `(console)/places/[id]/inbox` | redirect | to the place's first page, for old links |

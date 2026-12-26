@@ -1,6 +1,6 @@
 import type { CommerceStatus } from "./actions";
 
-/** The words and tone of a Commerce account's state, on Objects › Commerces
+/** The words and tone of a Merchant account's state, on Objects › Commerces
  *  and Objects › Stripes. */
 export const COMMERCE_STATE: Record<CommerceStatus, { label: string; tone: "success" | "warning" | "neutral" }> = {
   open: { label: "Open", tone: "success" },

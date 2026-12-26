@@ -78,7 +78,7 @@ export const awaitingStripe = (l: Pick<AdminCreditLine, "status" | "ended_at" | 
 /**
  * What was decided about a request, in order (MESITA-5690): the decision
  * (approved, rejected, withdrawn, granted or carried over), when it went live,
- * and its end with the Commerce account. Each entry holds what is stored: one
+ * and its end with the Merchant account. Each entry holds what is stored: one
  * decided before the decider was kept, or by an account that is gone, has no
  * name. A pending request has none.
  */
@@ -141,7 +141,7 @@ export function noteRefusal(action: "approve" | "reject", note: string): string 
   return null;
 }
 
-/** A request of a Commerce account that is not open is over (MESITA-7123). */
+/** A request of a Merchant account that is not open is over (MESITA-7123). */
 const past = (l: Pick<AdminCreditLine, "commerce_account_status">) => (l.commerce_account_status ?? "open") !== "open";
 
 /** The State column: one word for where a request stands. */

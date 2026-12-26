@@ -66,7 +66,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   premier: { get label() { return word("tabs.label.premier"); }, icon: MegaphoneIcon },
   // Payments again (Pato, 2026-12-22, MESITA-7711); the page read Commerce
   // from MESITA-7111 on, and the catalog key keeps that name. Was Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
-  // page called Payments"): Stripe, the Commerce account and its lines, and the
+  // page called Payments"): Stripe, the Merchant account and its lines, and the
   // offers. Was Offers (MESITA-4530); /payments is where Stripe returns.
   payments: { get label() { return word("common.label.commerce"); }, icon: CurrencyDollarIcon },
   // The place's own Mesita card (MESITA-7758): not available yet, its page says so.

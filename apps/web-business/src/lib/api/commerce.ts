@@ -1,6 +1,6 @@
 "use server";
 
-// The end of a place's Commerce account (MESITA-7124): what it would owe, and
+// The end of a place's Merchant account (MESITA-7124): what it would owe, and
 // the end itself. Server actions over business-commerce-terminate, which lets
 // only the place's owner through and answers 404 not_available while the
 // `commerce_terminate` flag is off. And the payment of what it owes

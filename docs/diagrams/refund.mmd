@@ -3,7 +3,7 @@ title: "Refund"
 ---
 stateDiagram-v2
   accTitle: Refund
-  accDescr: What Mesita owes one guest after a place's Commerce account ended with their credit in it, from the locked card to the money in their bank. Nothing is paid by itself: staff press Pay.
+  accDescr: What Mesita owes one guest after a place's Merchant account ended with their credit in it, from the locked card to the money in their bank. Nothing is paid by itself: staff press Pay.
 
   state "Pending: the place has not paid Mesita" as waiting
   state "Not recovered: Mesita could not get the money" as not_recovered
@@ -14,7 +14,7 @@ stateDiagram-v2
   state "Completed: in the guest's bank" as paid
   state "In review: Mesita fixes it" as problem
 
-  [*] --> waiting: the Commerce account ends and the guest's credit locks
+  [*] --> waiting: the Merchant account ends and the guest's credit locks
   waiting --> not_recovered: staff say the debt could not be recovered
   not_recovered --> waiting: staff take the debt back from collection
   not_recovered --> clearing: the place pays after all

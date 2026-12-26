@@ -46,7 +46,7 @@ The place's Loyalty Card, the one card a guest holds there. It carries the stamp
 
 What the place sets once.
 
-- **Merchant account.** Today's Commerce account, renamed.
+- **Merchant account.** Today's Merchant account, renamed.
 - **Stripe account.**
 - **Prepaid capacity.** How much prepaid credit guests may hold at the place. Today's balance limit.
 - **Advance capacity.** How much Mesita may pay the place ahead in one weekly cycle.
@@ -97,7 +97,7 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 Each step is one change that can be undone.
 
 1. The menu's names and order, and Activity's order. No address changes. Bills keeps its name until step 3 makes it Visits, since Rewards counts visits too.
-2. Commerce account becomes Merchant account, in every app and in the terms.
+2. Merchant account becomes Merchant account, in every app and in the terms.
 3. Visits: one page for the bill, the stamps and the reward.
 4. Premier and Settings move inside Business: done (MESITA-8037), as one row and one bar, their addresses unchanged. Reservations' settings stay on Profile for now.
 5. Loyalty's pages, with the voucher switches.

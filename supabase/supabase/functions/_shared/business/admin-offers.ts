@@ -40,8 +40,8 @@ export function isPlaceClosedError(message: string | null | undefined): boolean 
 }
 
 /** MESITA-7124: what the same guard's other refusal says: the place's last
- *  Commerce account ended. */
-const COMMERCE_ENDED_ERROR = "This place's Commerce account ended. Open a new one before turning its sales on.";
+ *  Merchant account ended. */
+const COMMERCE_ENDED_ERROR = "This place's Merchant account ended. Open a new one before turning its sales on.";
 
 /** The two switches and their stamp, as the admin console reads them. */
 type AdminOffersView = {

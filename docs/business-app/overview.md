@@ -22,7 +22,7 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
 
 ## The console grows with the place
 
-No single giant onboarding (MESITA-6729). Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments turned on** means the place finished the three steps on Payments once: the Commerce agreement, Stripe, and Prepaid capacity (requested, then approved by Mesita) (`placeOnboarded` in `lib/onboarding.ts`, from `onboarding.ever_approved_line`; an unread answer counts as on). It is one fact: the blue Activate box, the steps view on Payments and the padlocks all read it.
+No single giant onboarding (MESITA-6729). Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments turned on** means the place finished the three steps on Payments once: the Merchant agreement, Stripe, and Prepaid capacity (requested, then approved by Mesita) (`placeOnboarded` in `lib/onboarding.ts`, from `onboarding.ever_approved_line`; an unread answer counts as on). It is one fact: the blue Activate box, the steps view on Payments and the padlocks all read it.
 
 - **Day one:** Activity with Customers, Views and Reservations (Pato, 2026-12-17, MESITA-7223), Profile, Premier and Payments open as soon as the place is claimed. Premier stays open: the owner pays for it, apart from the place's payments.
 - **Locked until payments are turned on:** Activity's Bids and money lists: Bills, Vouchers, Bids, Advances, Gifts, Card payments and Payouts (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`; MESITA-7102, MESITA-7223). Their tabs stay visible and still open, with no mark (MESITA-7228, MESITA-7634). Each of these pages shows only one **Activate Payments first** panel with an **Activate Payments** button to Payments (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
@@ -41,9 +41,9 @@ The two accounts are independent: either can go off alone, and neither takes the
 | Credits guests already hold | Still spend: they are the place's debt | Still spend, for the same reason |
 | Payouts to the bank | Stripe decides | Keep going |
 | Activity | Stays open | Stays open |
-| What Payments shows | "Connect Stripe" dot on the row, the fix on Account | "No Prepaid capacity" above the switches, the Commerce account on Account |
+| What Payments shows | "Connect Stripe" dot on the row, the fix on Account | "No Prepaid capacity" above the switches, the Merchant account on Account |
 
-A new version of the Commerce account terms is neither: offers already on stay on, and the Commerce account row offers the new one to sign ([Sign the Commerce account](../credit-lines/sign-the-commerce-account.md)).
+A new version of the Merchant account terms is neither: offers already on stay on, and the Merchant account row offers the new one to sign ([Sign the Merchant account](../credit-lines/sign-the-commerce-account.md)).
 
 The menu is the design system's ink, its two boxes one step lighter, with white words and monochrome Phosphor icons. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 280 px wide. On a short window the rows scroll; the two boxes stay pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 

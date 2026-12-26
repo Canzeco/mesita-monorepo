@@ -30,7 +30,7 @@ export type MonitorRow = {
   currency: string;
   payload: Record<string, unknown>;
   links: MonitorLink[];
-  /** The Commerce account and the Stripe account it happened on (MESITA-7160). */
+  /** The Merchant account and the Stripe account it happened on (MESITA-7160). */
   account?: RowAccount | null;
 };
 
@@ -119,7 +119,7 @@ export type MonitorPage = {
   currency: string;
   rows: MonitorRow[];
   next: MonitorCursor;
-  /** How many Commerce accounts the place has had (MESITA-7160). */
+  /** How many Merchant accounts the place has had (MESITA-7160). */
   accounts?: number;
   /** Visits, Vouchers and Gifts, first unfiltered page only. */
   analytics?: VisitsAnalytics | VouchersAnalytics | GiftsAnalytics;

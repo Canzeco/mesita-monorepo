@@ -63,7 +63,7 @@ export const HISTORY = [
   // MESITA-7132: a referrer. A commission earned and not paid yet is owed to
   // this person, and it is their row here that says who they are.
   ["partners", "consumer_id"],
-  // MESITA-7124: what a restaurant whose Commerce account ended owes them.
+  // MESITA-7124: what a restaurant whose Merchant account ended owes them.
   ["commerce_refunds", "consumer_id"],
   // MESITA-7583: an Apple or Google in-app purchase (Add a place, Premier).
   ["store_transactions", "consumer_id"],

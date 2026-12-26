@@ -6,7 +6,7 @@
 // takes payments, else as soon as it does (_shared/business/credit-line-go-live.ts),
 // at that day's rate. Reject needs a note, the reason the place reads
 // (MESITA-5550); the limit the place already has stays. Nobody ends a limit:
-// it only grows until the Commerce account is terminated. super_admins only.
+// it only grows until the Merchant account is terminated. super_admins only.
 //
 // Both then email the owner (MESITA-6621, _shared/admin/credit-line-notify.ts):
 // dormant until EMAIL_API_KEY and EMAIL_FROM are set, and a failed send never

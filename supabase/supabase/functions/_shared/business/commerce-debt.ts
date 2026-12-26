@@ -1,4 +1,4 @@
-// Paying what an ended Commerce account owes Mesita (MESITA-7128): the one
+// Paying what an ended Merchant account owes Mesita (MESITA-7128): the one
 // start of its Stripe Checkout, the transfer staff record, and the debt as a
 // screen reads it. Dark behind the `commerce_terminate` flag; what Stripe says
 // afterwards is commerce-debt-sync.ts, which never reads the flag.
@@ -37,8 +37,8 @@ const REFUSALS: Record<string, [number, string]> = {
   note_required: [400, "Write a note saying how you saw the money"],
   owner_only: [403, "Only the place's owner can do this"],
   not_available: [404, TERMINATE_OFF.error],
-  no_account: [404, "This place has no such Commerce account"],
-  not_ended: [409, "This Commerce account is open, so it owes nothing yet"],
+  no_account: [404, "This place has no such Merchant account"],
+  not_ended: [409, "This Merchant account is open, so it owes nothing yet"],
   other_mode: [409, "This account is in Stripe's other mode"],
   already_paid: [409, "This debt is already paid"],
   payment_in_review: [409, "Mesita is checking a payment for this debt. Nothing more to pay now"],

@@ -846,7 +846,7 @@ verify_jwt = true
 [functions.admin-closed-reports-dismiss]
 verify_jwt = true
 
-# MESITA-7658: the places with a Commerce account and a signal (reported
+# MESITA-7658: the places with a Merchant account and a signal (reported
 # closed, refusing credit, or closed on Google), and the owner's "we are open".
 [functions.admin-place-signals-list]
 verify_jwt = true
@@ -859,12 +859,12 @@ verify_jwt = true
 [functions.admin-place-reopen]
 verify_jwt = true
 
-# MESITA-7123: staff open a place's next Commerce account, only when the last
+# MESITA-7123: staff open a place's next Merchant account, only when the last
 # one is settled and Google says the place is operating. super_admins only.
 [functions.admin-commerce-account-open]
 verify_jwt = true
 
-# MESITA-7124: a place's Commerce account ends for good: staff with a note,
+# MESITA-7124: a place's Merchant account ends for good: staff with a note,
 # or its owner (business-commerce-terminate). Dark behind commerce_terminate.
 [functions.admin-commerce-terminate]
 verify_jwt = true

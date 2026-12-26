@@ -11,7 +11,7 @@
 // MESITA-5732: `checkout_ok`, the Pay list's flag for ONE place. A search
 // hit on Pay Bill is not in the loaded list, so the list asks here before it
 // shows Pay. The rule is the list's (checkoutOk): the place is active, its
-// Commerce account is too (MESITA-7240) and Pay Bill is on. A failed switch read answers 500,
+// Merchant account is too (MESITA-7240) and Pay Bill is on. A failed switch read answers 500,
 // never a flag on an unknown switch.
 //
 // Body: { place_id: uuid }

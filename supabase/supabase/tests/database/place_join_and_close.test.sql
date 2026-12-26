@@ -1,7 +1,7 @@
 -- MESITA-7447, MESITA-7469, MESITA-7554 — a second proof asks and never takes
 -- a seat, a place moves to another person only when they accept, and a place
 -- leaves only once its guests hold no credit there. A team is one place's.
--- MESITA-7658: Commerce first. A place whose signed Commerce account is open
+-- MESITA-7658: Commerce first. A place whose signed Merchant account is open
 -- does not leave, even owing nothing; it leaves once that account is settled.
 
 begin;
@@ -142,7 +142,7 @@ select is(public.place_member_leave(pg_temp.place(1), pg_temp.who('a')), 'take_o
 select pg_temp.close(1, 'a', 'cancel');
 select ok(not internal.place_closing(pg_temp.place(1)), 'the owner can cancel');
 
--- Commerce first (MESITA-7658): place 2 signs a Commerce account and sells nothing.
+-- Commerce first (MESITA-7658): place 2 signs a Merchant account and sells nothing.
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values (pg_temp.place(2), 'acct_test_7447_two', false, true);
 select public.loyalty_cards_contract_resign(pg_temp.place(2), 'mxn', pg_temp.who('d'), 'd@7447.test', 'owner',
@@ -151,7 +151,7 @@ select public.loyalty_cards_contract_resign(pg_temp.place(2), 'mxn', pg_temp.who
 select is(
   pg_temp.close(2, 'd') - 'ok',
   '{"code": "closing", "owed_cents": 0, "currency": "mxn", "commerce": "open"}'::jsonb,
-  'a place whose signed Commerce account is open does not leave, even owing nothing'
+  'a place whose signed Merchant account is open does not leave, even owing nothing'
 );
 select is(pg_temp.seats('d'), '2:owner', 'its owner keeps it until the account ends');
 update public.app_config set feature_flags = coalesce(feature_flags, '{}'::jsonb) || '{"commerce_terminate": true}'::jsonb where id = 1;
@@ -159,7 +159,7 @@ do $$ begin
   perform public.commerce_account_terminate(pg_temp.place(2),
     (select id from public.commerce_accounts where place_id = pg_temp.place(2)), 0, false, pg_temp.who('d'), 'owner', null);
 end $$;
-select is((select status from public.commerce_accounts where place_id = pg_temp.place(2)), 'settled', 'its Commerce account ends owing nothing: settled');
+select is((select status from public.commerce_accounts where place_id = pg_temp.place(2)), 'settled', 'its Merchant account ends owing nothing: settled');
 select is(pg_temp.close(2, 'd') ->> 'code', 'removed', 'and once it is settled the owner takes the place out');
 select is(pg_temp.seats('a') || pg_temp.seats('b') || pg_temp.seats('c') || pg_temp.seats('d'), '1:owner1:editor1:viewer', 'and every seat there goes');
 select ok(not exists (select 1 from public.place_handovers), 'and nothing waits on any place');

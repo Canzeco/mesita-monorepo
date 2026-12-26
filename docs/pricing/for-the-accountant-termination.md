@@ -4,7 +4,7 @@ The second part of [For the accountant](for-the-accountant.md) (MESITA-6701), se
 
 ## The planned change (not live)
 
-- **Terminate.** The owner or Mesita staff can end a restaurant's Commerce account, the account that lets it sell on Mesita. The credit its guests hold is then a debt the restaurant owes to Mesita.
+- **Terminate.** The owner or Mesita staff can end a restaurant's Merchant account, the account that lets it sell on Mesita. The credit its guests hold is then a debt the restaurant owes to Mesita.
 - **The restaurant pays Mesita** the whole amount, plus Stripe's fee. Paying late costs more, and collection charges can be added. No number is set.
 - **Mesita pays the guests** what it received, after the restaurant has paid and only to guests who added a bank account. Example: guests hold MX$3,000 of credit at a restaurant that terminates. The restaurant pays Mesita MX$3,000 plus Stripe's fee. Mesita pays each guest their share of the MX$3,000.
 - **Currency.** The restaurant pays in pesos, Mesita's Stripe account holds US dollars, and guests are paid in pesos.

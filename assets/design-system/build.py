@@ -616,7 +616,7 @@ comp("SectionCard", "Rows", 220, BTN + f"""
 .words b{{display:block;font-size:17px;line-height:22px;font-weight:600}}
 .words span{{display:block;font-size:13px;line-height:18px;color:var(--muted)}}
 .card p{{margin:0;font-size:15px;line-height:20px}}
-""", f"""<div class="phone"><div class="card"><div class="head"><span class="chipi">{icon('wallet', 20, 2.25)}</span><div class="words"><b>Commerce account</b><span>Take payments and sell credits</span></div><button class="btn tinted small">Set up</button></div><p>Accept the terms and connect Stripe. It takes about five minutes.</p></div></div>""", """
+""", f"""<div class="phone"><div class="card"><div class="head"><span class="chipi">{icon('wallet', 20, 2.25)}</span><div class="words"><b>Merchant account</b><span>Take payments and sell credits</span></div><button class="btn tinted small">Set up</button></div><p>Accept the terms and connect Stripe. It takes about five minutes.</p></div></div>""", """
 A titled box: a 22px-corner white card with a 40px icon chip, a 17px semibold title, a one-line 13px subtitle, a right slot, then its body.
 
 - 20px padding, 16px between head and body.

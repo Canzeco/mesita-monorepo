@@ -1,5 +1,5 @@
 // MESITA-7160: a place that changed its Stripe account keeps every payout on
-// its Payouts page (data loss), each under the Commerce account it belongs to.
+// its Payouts page (data loss), each under the Merchant account it belongs to.
 import { assertEquals } from "jsr:@std/assert@1";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { type AllPayoutsAnswer, isPayoutCursor, type PayoutAccount, readAllPayouts } from "./payouts-all.ts";
@@ -42,7 +42,7 @@ function ok(r: AllPayoutsAnswer) {
   return r;
 }
 
-Deno.test("every payout of every account is listed once, newest first, and names its Commerce account", async () => {
+Deno.test("every payout of every account is listed once, newest first, and names its Merchant account", async () => {
   const news = book("n", 8, "2026-11-09T12:00:00Z");
   const olds = book("o", 24, "2026-10-25T12:00:00Z");
   const call = stripe({ acct_new: news, acct_old: olds });

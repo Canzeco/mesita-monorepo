@@ -4,9 +4,9 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 
 ## Not built
 
-- **Docusign for the Commerce account.** The in-app signature is the signature; Docusign waits on the lawyer's text and a developer account ([the planned order](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built)).
+- **Docusign for the Merchant account.** The in-app signature is the signature; Docusign waits on the lawyer's text and a developer account ([the planned order](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built)).
 - **A monthly fee charge.** None exists. Every fee is taken at the charge instead; `money_config.collect_fee` turns that on and stays off until a live test shows Stripe takes Mesita's application fee on a Mexican account ([The order and the fee](the-order-and-the-fee.md)).
-- **An admin editor for the Commerce account terms.** A new version is one reviewed insert into `credit_account_terms`.
+- **An admin editor for the Merchant account terms.** A new version is one reviewed insert into `credit_account_terms`.
 - **An admin section for the texts of the balance limit decision email.**
 - **Lowering a place's balance limit.** A limit only grows; the brake is switching its selling off ([It only grows](../credit-lines/README.md#it-only-grows)).
 - **A per-place fee.** The fee is the same at every place and on every sale: 5% on vouchers, card bills and bids.

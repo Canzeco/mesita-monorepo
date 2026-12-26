@@ -43,7 +43,7 @@ export function readOnboarding(v: unknown): OnboardingState {
 export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected";
 
 export type OnboardSteps = {
-  /** Sign the Commerce agreement. */
+  /** Sign the Merchant agreement. */
   account: StepStatus;
   /** Connect Stripe. */
   stripe: StepStatus;

@@ -92,7 +92,7 @@ select is((select kind from public.place_credit_lines where id = (select id from
 create temp table x1 as select pg_temp.request('special', 100000, 0, now() - interval '3 days') as id;
 select is((select kind from public.place_credit_lines where id = (select id from x1)), 'special', 'a special request waits beside the standard one');
 select is((select count(*) from public.place_credit_lines
-            where place_id = '00000000-0000-4000-8000-000000017712' and status = 'pending'), 2::bigint, 'both are pending on the one Commerce account');
+            where place_id = '00000000-0000-4000-8000-000000017712' and status = 'pending'), 2::bigint, 'both are pending on the one Merchant account');
 select throws_ok($$select pg_temp.request('standard', 100000, 0, now())$$, '23505', null, 'a second standard request is refused');
 select throws_ok($$select pg_temp.request('special', 100000, 0, now())$$, '23505', null, 'and a second special one');
 select throws_ok($$select pg_temp.request('wholesale', 100000, 0, now())$$, '23514', null, 'there is no third kind');

@@ -86,7 +86,7 @@ export function Line({
   );
 }
 
-/** The Commerce account and the Stripe account the row belongs to
+/** The Merchant account and the Stripe account the row belongs to
  *  (MESITA-7160), under its details; nothing for a row with neither. */
 export function AccountLines({ account }: { account?: RowAccount | null }) {
   const lines = [COMMERCE_ACCOUNT, STRIPE_ACCOUNT].map((c) => [c.label, c.text({ account }, "")]).filter(([, v]) => v !== "—");

@@ -1,5 +1,5 @@
 // Admin › Objects › Commerces (MESITA-7368), served by admin-commerces-list:
-// every Commerce account, one row each, whatever its state. A place has one
+// every Merchant account, one row each, whatever its state. A place has one
 // open at a time and keeps the ended ones, so a place with three accounts is
 // three rows. Read-only.
 //
