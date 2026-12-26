@@ -6,18 +6,38 @@ import { useT } from "@/i18n/useT";
 import { PhoneMesitaHeader } from "../BrandHeader";
 
 // /investors/thesis, THE MESITA THESIS (MESITA-7553). It is the text of
-// thesis/thesis.md, version 4.0 (MESITA-8007, Pato, 2026-12-25: "save that as
-// new thesis", "just write mini thesis there for investors"): the title, then
-// Why, How and What, one paragraph each. The Thesis section of /investors
-// prints the same keys (thesis.title and thesis.<part>.{title,text}), so the
-// two pages cannot say different things. The text names no number, so it
+// thesis/thesis.md, version 6.0 (MESITA-8023, Pato, 2026-12-26: "that must be
+// the new thesis"): the title, then five paragraphs with no headings between
+// them. The Thesis section of /investors prints the same keys (thesis.title
+// and thesis.p1 to thesis.p5), so the two pages cannot say different things. The text names no number, so it
 // reads no price twin, and it has no diagram.
 
 const I = "guest.apps.investors";
 const E = `${I}.essay`;
 
-/** The thesis's three paragraphs, in order; /investors draws them too. */
-export const THESIS_PARTS = ["why", "how", "what"] as const;
+/** The thesis's five paragraphs, in order; /investors draws them too. */
+export const THESIS_PARAGRAPHS = ["p1", "p2", "p3", "p4", "p5"] as const;
+
+// The two ways a place is prepaid are names, the same in both languages.
+const NAMES = /(Mesita Consumer Prepayments|Mesita Capital Prepayments)/;
+
+/** One paragraph's words, with the two prepayment names in bold. The text is
+ *  plain, so an admin override stays plain; the page makes the names bold. */
+export function ThesisWords({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(NAMES).map((piece, i) =>
+        i % 2 === 1 ? (
+          <strong key={i} className="text-ds-ink font-semibold">
+            {piece}
+          </strong>
+        ) : (
+          piece
+        ),
+      )}
+    </>
+  );
+}
 
 export function ThesisEssay() {
   const t = useT();
@@ -42,16 +62,17 @@ export function ThesisEssay() {
           {t(`${I}.thesis.title`)}
         </h1>
 
-        {THESIS_PARTS.map((part) => (
-          <section key={part} className="mt-12" data-thesis-part={part}>
-            <h2 className="text-ds-ink text-[26px] leading-[1.1] font-bold tracking-[-0.03em] text-balance md:text-[30px]">
-              {t(`${I}.thesis.${part}.title`)}
-            </h2>
-            <p className="text-ds-muted mt-6 text-[17px] leading-[1.65] text-pretty">
-              {t(`${I}.thesis.${part}.text`)}
+        <div className="mt-10 flex flex-col gap-6">
+          {THESIS_PARAGRAPHS.map((p) => (
+            <p
+              key={p}
+              className="text-ds-muted text-[17px] leading-[1.65] text-pretty"
+              data-thesis-paragraph={p}
+            >
+              <ThesisWords text={t(`${I}.thesis.${p}`)} />
             </p>
-          </section>
-        ))}
+          ))}
+        </div>
       </article>
     </main>
   );

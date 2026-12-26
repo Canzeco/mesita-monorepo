@@ -9,7 +9,7 @@ import { BID_BONUS, VOUCHERS, pct } from "@/lib/credit-terms";
 import { MESITA_FEE_BPS, usd } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { PhoneMesitaHeader } from "../BrandHeader";
-import { THESIS_PARTS } from "./ThesisEssay";
+import { THESIS_PARAGRAPHS, ThesisWords } from "./ThesisEssay";
 
 // /investors, MESITA FOR INVESTORS (MESITA-7543, Pato 2026-12-20: "add a
 // third section called for investors, but only visible on web"). The wide top
@@ -158,7 +158,7 @@ export function InvestorsPage() {
       </header>
 
       {/* 2. THESIS, white: the empty room beside the whole thesis, its title
-          and its three paragraphs. */}
+          and its five paragraphs. */}
       <section
         id="thesis"
         className={`${BAND} flex scroll-mt-16 flex-col gap-8 md:grid md:grid-cols-[6fr_5fr] md:items-center md:gap-[72px]`}
@@ -177,19 +177,14 @@ export function InvestorsPage() {
             {t(`${I}.thesis.eyebrow`)}
           </p>
           <h2 className={H2}>{t(`${I}.thesis.title`)}</h2>
-          {THESIS_PARTS.map((part) => (
-            <div
-              key={part}
-              className="flex flex-col gap-1"
-              data-thesis-part={part}
+          {THESIS_PARAGRAPHS.map((p) => (
+            <p
+              key={p}
+              className="text-ds-muted text-[17px] leading-[26px]"
+              data-thesis-paragraph={p}
             >
-              <h3 className="text-[17px] leading-[26px] font-bold">
-                {t(`${I}.thesis.${part}.title`)}
-              </h3>
-              <p className="text-ds-muted text-[17px] leading-[26px]">
-                {t(`${I}.thesis.${part}.text`)}
-              </p>
-            </div>
+              <ThesisWords text={t(`${I}.thesis.${p}`)} />
+            </p>
           ))}
         </div>
       </section>
