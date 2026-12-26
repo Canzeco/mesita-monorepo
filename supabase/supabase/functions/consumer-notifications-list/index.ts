@@ -7,7 +7,7 @@
 // turns Available (MESITA-3293), and the credit_arrived row wallet_credit_purchase
 // writes once per voucher purchase (MESITA-5757), and the bill_paid row pay_bill_pay
 // writes once per paid bill (MESITA-5809), plus ticket_ended and the rest: the kinds are
-// CONSUMER_NOTIFICATION_KINDS (_shared/reservations/reservation-notification.ts),
+// CONSUMER_NOTIFICATION_KINDS (_shared/notifications/consumer-notification.ts),
 // which names each one's writer. The EF's name predates the screen.
 //
 // Body: { limit?: number }  // optional; a number is cut to a whole 1..100, anything else is 100
@@ -16,7 +16,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { CONSUMER_NOTIFICATION_KINDS } from "../_shared/reservations/reservation-notification.ts";
+import { CONSUMER_NOTIFICATION_KINDS } from "../_shared/notifications/consumer-notification.ts";
 
 type Body = {
   limit?: number;

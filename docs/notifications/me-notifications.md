@@ -4,7 +4,7 @@ Me › Notifications is the list of everything Mesita told a person, newest firs
 
 ## Reading the list
 
-The screen calls `consumer-notifications-list` with `limit: 40` (the function cuts any limit to 1–100 and defaults to 100). It answers the caller's own rows of the kinds Me › Notifications renders (`CONSUMER_NOTIFICATION_KINDS` in `_shared/reservations/reservation-notification.ts`), newest first. The app keeps only the kinds it knows how to draw, so a kind the server adds before the app learns it is skipped.
+The screen calls `consumer-notifications-list` with `limit: 40` (the function cuts any limit to 1–100 and defaults to 100). It answers the caller's own rows of the kinds Me › Notifications renders (`CONSUMER_NOTIFICATION_KINDS` in `_shared/notifications/consumer-notification.ts`), newest first. The app keeps only the kinds it knows how to draw, so a kind the server adds before the app learns it is skipped.
 
 **The words are the app's.** A row stores facts (`kind` and a `payload`: the place's name and photo, an outcome, an amount in cents and its currency, ids), never a sentence. The phone writes the sentence when it draws the row (`noticeSentence` in `copy.ts`), from its own catalogue in the app's language, so switching language in Settings rewrites every row without a reload. The push carries its own copy of the sentence, from the server's catalogue ([Notifications and push](notifications-and-push.md)).
 

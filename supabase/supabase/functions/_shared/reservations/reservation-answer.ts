@@ -7,7 +7,8 @@ import {
   matchesOffer,
   normalizeAlternatives,
 } from "./reservation-alternatives.ts";
-import { fireCancelNotice, placeLocalDate } from "./agent-tools.ts";
+import { placeLocalDate } from "./agent-tools.ts";
+import { fireCancelNotice } from "./reservation-cancel.ts";
 import { readTicket, writeReservation } from "./reservation-doc.ts";
 import {
   offerTakenNoticePatch,

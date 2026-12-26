@@ -5,7 +5,7 @@
 // verdict sends the place_cancel notice).
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { cancelGate } from "./agent-tools.ts";
+import { cancelGate } from "./reservation-cancel.ts";
 import { type GuestCancelRow, guestCancelUntil } from "./reservation-guest-cancel.ts";
 import { withTicketStatus } from "./reservation-list.ts";
 

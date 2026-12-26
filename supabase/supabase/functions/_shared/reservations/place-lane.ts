@@ -6,13 +6,9 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import {
-  cancelGate,
-  cancelRefusalReply,
-  cancelTicket,
   cleanNote,
   esDate,
   esTime,
-  fireCancelNotice,
   lineName,
   phoneTail,
   placeOwnsTicket,
@@ -22,6 +18,7 @@ import {
   ticketsOfPlace,
   type TicketRow,
 } from "./agent-tools.ts";
+import { cancelGate, cancelRefusalReply, cancelTicket, fireCancelNotice } from "./reservation-cancel.ts";
 import { placeZone } from "../core/local-time.ts";
 import { writeReservation } from "./reservation-doc.ts";
 import { judgeProposal, proposePatch } from "./reservation-change.ts";
