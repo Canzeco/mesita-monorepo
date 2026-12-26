@@ -17,11 +17,16 @@
 //     when Stripe answers canceled (the bid goes back to live); succeeded
 //     credits as always; processing waits, and is never given up while
 //     Stripe still says processing; a card error is the only `failed`
-//   an `opening` row older than 10 minutes never got its Checkout: failed
+//   an `opening` row older than 10 minutes is failed `no_session`: its
+//     start never finished (a voucher purchase opens no Checkout,
+//     MESITA-7962: its start ends by naming a PaymentIntent)
 //   a payment with a PaymentIntent and no session (an in-app card part,
 //     MESITA-3568) is read by its PI: succeeded settles; unfinished after
 //     10 minutes is cancelled first, released only when Stripe says
-//     canceled; a purchase paid with a saved card (MESITA-3552) the same
+//     canceled; a voucher purchase, always a PaymentIntent and never a
+//     session (MESITA-7962), the same past its own pay window (MESITA-5659);
+//     one naming a session is only logged `[wallet] checkout_session_row`
+//     and stays pending until the give-up
 //   a stored expires_at in the past that Stripe reports expired: settled
 //     once (released) and not re-read
 //   wallet_expire_outside expires the held cash-bill rows (outside bills;
@@ -65,8 +70,9 @@ export const SETTLE_DEFAULTS: SettleConfig = {
   settle_give_up_ticks: 48,
 };
 
-/** An `opening` row this old never got its Checkout: the start died
- *  between the hold and Stripe's answer. */
+/** An `opening` row this old never got its Checkout or its PaymentIntent
+ *  (a voucher purchase has only a PaymentIntent, MESITA-7962): the start
+ *  died between the hold and Stripe's answer. */
 export const OPENING_STALE_MS = 10 * 60_000;
 
 /** MESITA-6776: how far back an unpaid `needs_review` purchase is read again
@@ -224,8 +230,10 @@ export async function settleRow(deps: TickDeps, cfg: SettleConfig, row: BatchRow
         stripe_payment_intent_id: pi,
       }, nowMs);
     }
-    // A purchase with no Checkout session may be a voucher bought with a
-    // saved card (MESITA-3552): one read gives its PaymentIntent.
+    // A voucher purchase is paid by a PaymentIntent and names no Checkout
+    // session (MESITA-7962): one read gives its PaymentIntent. A row that
+    // does name a session is not read at Stripe: settlePurchase logs
+    // `[wallet] checkout_session_row` and it stays pending until the give-up.
     let purchasePi: string | null = null;
     if (!row.stripe_checkout_session_id) {
       const { data, error } = await admin.from("wallet_purchases").select("stripe_payment_intent_id").eq("id", row.id).maybeSingle();
@@ -244,7 +252,8 @@ export async function settleRow(deps: TickDeps, cfg: SettleConfig, row: BatchRow
     };
     return await settlePurchase(admin, stripe, purchase, nowMs);
   } catch (err) {
-    // Stripe does not know the session: nothing will ever settle it.
+    // Stripe does not know the payment's session, or the PaymentIntent:
+    // nothing will ever settle it.
     if (err instanceof StripeError && err.httpStatus === 404) {
       await giveUp(admin, row, err.code || "resource_missing");
       return "needs_review";
