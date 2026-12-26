@@ -1454,7 +1454,8 @@
     },
     "openFailed": {
       "title": "Couldn't open the link",
-      "line": "Nothing on this phone could open it. Try again later."
+      "line": "Nothing on this phone could open it. Try again later.",
+      "mail": "Write to {{address}}."
     },
     "label": {
       "delete": "Delete",

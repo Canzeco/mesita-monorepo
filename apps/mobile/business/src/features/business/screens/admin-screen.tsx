@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Alert, Linking, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Alert, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
 import { FormScroll } from "@/components/form-scroll";
 import { ErrorState } from "@/components/error-state";
@@ -15,6 +15,7 @@ import { Text } from "@/components/text";
 import { TwoTapButton } from "@/components/two-tap-button";
 import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
+import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, fontMono, pressedStyle, radius, space } from "@/theme";
 
 import { TAB_META, placeHref } from "../access/menu";
@@ -184,7 +185,7 @@ function Verification({ placeId, lng }: { placeId: string; lng: string }) {
                 {[r.phone, r.instagram_handle ? `@${r.instagram_handle}` : null, r.member_number ? `Member ${r.member_number}` : null].filter(Boolean).join(" · ") || "Unknown guest"}
               </Text>
               {r.contact && r.whatsapp_url ? (
-                <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(r.whatsapp_url ?? "")} style={({ pressed }) => [styles.whatsapp, pressed && pressedStyle]}>
+                <Pressable accessibilityRole="link" onPress={() => void openExternal(r.whatsapp_url ?? "")} style={({ pressed }) => [styles.whatsapp, pressed && pressedStyle]}>
                   <Icon name="message-circle" size={16} />
                   <Text role="label" style={styles.underline}>
                     WhatsApp {r.contact}

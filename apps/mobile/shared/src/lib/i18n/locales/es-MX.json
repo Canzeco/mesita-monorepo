@@ -1464,7 +1464,8 @@
     },
     "openFailed": {
       "title": "No se pudo abrir el enlace",
-      "line": "Nada en este teléfono pudo abrirlo. Inténtalo más tarde."
+      "line": "Nada en este teléfono pudo abrirlo. Inténtalo más tarde.",
+      "mail": "Escribe a {{address}}."
     },
     "label": {
       "delete": "Delete",

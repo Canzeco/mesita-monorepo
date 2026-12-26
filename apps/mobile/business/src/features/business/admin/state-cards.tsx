@@ -1,10 +1,11 @@
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { ReadField } from "@/components/read-field";
 import { SectionCard } from "@/components/section-card";
 import { Text } from "@/components/text";
 import { placeBoxes, STATE_KIND_LABEL, type BoxState, type PlaceBoxesInput } from "@/generated/shared/lib/place-boxes";
 import type { MoneySettings } from "@/generated/shared/money-state";
+import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
 import { isBuilt, type AdminPlace } from "./api";
@@ -59,7 +60,7 @@ export function ScoresCard({ place }: { place: AdminPlace }) {
 
 function OutLink({ href, label }: { href: string; label: string }) {
   return (
-    <Pressable accessibilityRole="link" hitSlop={8} onPress={() => void Linking.openURL(href).catch(() => undefined)} style={({ pressed }) => [styles.link, pressed && pressedStyle]}>
+    <Pressable accessibilityRole="link" hitSlop={8} onPress={() => void openExternal(href)} style={({ pressed }) => [styles.link, pressed && pressedStyle]}>
       <Text role="label" style={styles.underline}>
         {label}
       </Text>
