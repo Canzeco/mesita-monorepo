@@ -33,4 +33,4 @@ Adding a caller is a Mixed issue that edits Rules §2 first.
 
 `consumer-web` · `admin-web` · `business-web` · `visit-web` · `eleven-a1`…`eleven-a4` · `eleven-agent` · `meta-instagram` · `stripe-connect` · `supabase-auth` · `supabase-cron` · `supabase-edgefunc` · `enricher-cron` · `enricher-edgefunc` · `validate-web` · `staff-web` · `gift-web` · `consumer-mcp` · `stripe-webhook` · `consumer-mobile` · `business-mobile` · `reservationist-agent` · `supabase-dbtrigger` · `business-whats` · `twilio-webhook` · `guest-web` · `check-web`.
 
-A few old `consumer-web-*` functions stay deployed for phone builds made before the renames; they are listed in `supabase/scripts/retired-efs-keep.txt` ([deploy](deploy.md)). Nothing else is registered or reserved.
+A retired function that something outside the code still calls stays deployed only while `supabase/scripts/retired-efs-keep.txt` lists it ([deploy](deploy.md)); the list is empty today. Nothing else is registered or reserved.

@@ -23,7 +23,7 @@ Added fields and new kinds never break a screen ([Data](data.md)). An answer a s
 - Only a function that boots can answer 426. The test guest's refusal is 403 `test_guest`, which opens no app-wide screen.
 - Raising the minimum is changing a secret; it needs no deploy. After a raise, two probes prove it: a call with the header set to 0 must answer 426, and a call with the number production runs must not. The second catches a typo that would lock everyone out.
 
-Builds that sent contract 1 call function names that no longer exist; `MOBILE_MIN_CONTRACT=2` sends them to the `update` screen.
+Builds that sent contract 1 (11, 14 and 15, testers only) call function names that no longer exist, so they get errors, not the `update` screen: only a deployed function can answer 426. The way out is to install the current TestFlight build.
 
 ## 4. The backend rule
 
