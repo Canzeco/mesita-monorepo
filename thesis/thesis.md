@@ -1,4 +1,4 @@
-# Mesita Thesis 4.1
+# Mesita Thesis 4.2
 
 **The prepaid card that turns future sales into capital.**
 
@@ -14,7 +14,7 @@ Large chains already sell ahead with their own prepaid cards. Mesita lets every 
 
 ## What
 
-Mesita is the global discovery and presales marketplace for visiting restaurants, cafés and bars. Guests find places, buy credits and pay the bill with them. Places get discovered and get paid before the visit.
+Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars. Guests find places, buy credits and pay the bill with them. Places get discovered and get paid before the visit.
 
 ## Versions
 
@@ -22,6 +22,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 4.2 | 2026-12-26 | The line is three verbs: discover, prepay, and visit. "Presales" leaves it. |
 | 4.1 | 2026-12-25 | The place is prepaid in two ways, not paid. The second way is Mesita Capital Funding: there is one kind of prepaid card, the consumer's. |
 | 4.0 | 2026-12-25 | Rewritten as a title and three paragraphs. The prepaid card is the core: a place's cheapest capital is its own future sales. The empty-table argument, the break-even shares, the section on what would prove it wrong and every figure leave. |
 | 3.1 | 2026-12-25 | The bonus follows who buys: a voucher is cash ahead from a regular, a bid wins a new guest. Cannibalizing gets break-even shares. Discovery starts with each place's regulars. A last section says what would prove it wrong. The jobs figure leaves. |
