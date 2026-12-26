@@ -1,5 +1,5 @@
 // consumer-event-track's allowlist and payload rules, pure (tested by
-// events.test.ts).
+// event-track.test.ts).
 
 // Add a new event here before a client ships it.
 export const ALLOWED_EVENTS: ReadonlySet<string> = new Set([

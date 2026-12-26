@@ -23,12 +23,12 @@
 //       row_id }] (at most 100, newest first), total } | null }
 //   A half that failed to read answers null; the other still loads.
 // Errors: 401 signed out · 403 not a super-admin (nothing is read).
-// The work is ./funnel.ts.
+// The work is _shared/pricing/funnel.ts.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { jsonOk, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { pricingFunnel } from "./funnel.ts";
+import { pricingFunnel } from "../_shared/pricing/funnel.ts";
 
 serveJson("admin-pricing-funnel", async (req) => {
   const ctx = await requireAdminRequest(req);

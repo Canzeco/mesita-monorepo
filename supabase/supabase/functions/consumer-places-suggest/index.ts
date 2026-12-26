@@ -41,7 +41,7 @@ import { readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { classifyCaller } from "../_shared/core/auth.ts";
 import { runConsumerNamePipeline } from "../_shared/discovery/name-pipeline.ts";
-import { runAddressSearch, runLocationAnchor, runPlacePreview } from "./handlers.ts";
+import { runAddressSearch, runLocationAnchor, runPlacePreview } from "../_shared/discovery/suggest-handlers.ts";
 import { callerLimitRefusal, callerLimitSubject } from "../_shared/core/limits.ts";
 
 type Body = {

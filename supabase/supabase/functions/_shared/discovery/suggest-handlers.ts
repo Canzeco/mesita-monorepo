@@ -5,10 +5,10 @@
 // (MESITA-6914) is the saved-address search: one Autocomplete call per request.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../_shared/core/http.ts";
-import { loadEnrichmentConfigStrict } from "../_shared/enrich/enrichment-config.ts";
-import { previewAddVerdict } from "../_shared/places/consumer-create-verdict.ts";
-import { consumePreviewQuota } from "../_shared/places/create-quota.ts";
+import { json } from "../core/http.ts";
+import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
+import { previewAddVerdict } from "../places/consumer-create-verdict.ts";
+import { consumePreviewQuota } from "../places/create-quota.ts";
 import {
   classifyGoogleError,
   fetchLocationAnchor,
@@ -17,9 +17,9 @@ import {
   GOOGLE_PLACES_AUTOCOMPLETE_URL,
   readGooglePlacesKey,
   stripPlacesPrefix,
-} from "../_shared/integrations/google/google-places.ts";
-import { googleFetch } from "../_shared/integrations/google/google-fetch.ts";
-import { applyPlacesAutocompleteRegion } from "../_shared/discovery/sourcing.ts";
+} from "../integrations/google/google-places.ts";
+import { googleFetch } from "../integrations/google/google-fetch.ts";
+import { applyPlacesAutocompleteRegion } from "./sourcing.ts";
 
 /**
  * Selection-time anchor read for a picked Location (consumed by the map

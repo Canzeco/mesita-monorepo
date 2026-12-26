@@ -4,7 +4,7 @@
 // Read-only: computed on every load from raw rows (Rules §2), never stored.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { readPlaces } from "../_shared/places/place-read.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 export const WINDOW_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -11,7 +11,7 @@
 //
 // Body: { event, payload? }. `event` is checked against a fixed allowlist
 // so a typo or a rename on the client can't silently start writing a
-// second, uncounted name — add here first (events.ts), then use it.
+// second, uncounted name — add here first (_shared/consumers/event-track.ts), then use it.
 // `payload` keeps scalar values only (strings cut to 256), at most 2 KB.
 // Answer: { ok: true }. Refusals: 400 `unknown_event` · `payload_too_big` ·
 // a bill-offer event missing a field (no code); 500 with a request_id.
@@ -23,7 +23,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 
-import { ALLOWED_EVENTS, missingBillOfferField, payloadTooBig, storedPayload } from "./events.ts";
+import { ALLOWED_EVENTS, missingBillOfferField, payloadTooBig, storedPayload } from "../_shared/consumers/event-track.ts";
 
 type Body = { event?: unknown; payload?: unknown };
 
