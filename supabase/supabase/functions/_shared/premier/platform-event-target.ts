@@ -5,7 +5,7 @@
 import { isUuid } from "../places/place-id.ts";
 import { placeCreateByPaymentIntent } from "../places/place-create-store.ts";
 import type { PlaceCreateRow } from "../places/place-create-row.ts";
-import { readRefillPurchase, type RefillPurchase } from "./premier-purchase.ts";
+import { readRefillPurchase, type RefillPurchase } from "./refill-purchase-rows.ts";
 import type { PlatformDeps } from "./platform-event-deps.ts";
 
 // ── The row an event names ─────────────────────────────────────────────────

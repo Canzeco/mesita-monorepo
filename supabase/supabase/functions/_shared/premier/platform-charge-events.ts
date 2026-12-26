@@ -8,7 +8,7 @@ import { chargeChanged } from "../partners/commission.ts";
 import type { PartnerPurchaseKind } from "../partners/admin.ts";
 import { logEvent } from "../places/place-create-row.ts";
 import { PLACE_CREATE_STAMP_FROM, stampFromStripe } from "../places/place-create-refunds.ts";
-import { readRefillPurchase, REFILL_STAMP_FROM, stampRefillPurchase } from "./premier-purchase.ts";
+import { readRefillPurchase, REFILL_STAMP_FROM, stampRefillPurchase } from "./refill-purchase-rows.ts";
 import { ignored, type PlatformDeps, type PlatformEvent } from "./platform-event-deps.ts";
 import { idOf, metadataOf, paymentIntentOf, type Target, targetOfCharge } from "./platform-event-target.ts";
 

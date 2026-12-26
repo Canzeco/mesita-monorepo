@@ -70,7 +70,7 @@ import { type EventAnswer, isConnectEvent } from "../wallet/connect-event-shape.
 import { errorMessage } from "../core/errors.ts";
 import { verifyStripeSignature } from "../wallet/connect-event-signature.ts";
 import { advanceForPoll } from "../places/place-create-payment.ts";
-import { settleRefillPurchase } from "./premier-purchase.ts";
+import { settleRefillPurchase } from "./refill-purchase-rows.ts";
 import { failed, ignored, type PlatformDeps, type PlatformEvent } from "./platform-event-deps.ts";
 import { oncePerPlatformEvent } from "./platform-event-once.ts";
 import { metadataOf, targetOfSession } from "./platform-event-target.ts";

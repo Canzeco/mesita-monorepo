@@ -12,7 +12,7 @@ import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.t
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import type { CreatePlaceOutcome } from "../places/create-place.ts";
 import type { PlaceCreateDb, PlaceCreateRow, PlaceDeps, Where } from "../places/place-create-row.ts";
-import type { RefillPurchase } from "./premier-purchase.ts";
+import type { RefillPurchase } from "./refill-purchase-rows.ts";
 import { handlePlatformEvent, receivePlatformEvent } from "./platform-events.ts";
 import type { PlatformDeps, PlatformEvent } from "./platform-event-deps.ts";
 
