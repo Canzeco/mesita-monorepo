@@ -23,7 +23,7 @@ import { type MoneyVoucherKey, SPECIAL_PRICE_OF, type SpecialVoucherKey, type St
 /** Mesita's fee on a voucher purchase, in basis points: 5% of the price,
  *  never of the bonus (Pato, 2026-12-11, MESITA-6725). Taken at the charge
  *  (MESITA-6768). Changing it is a PR, never a knob; cashback_defaults'
- *  voucher fee columns hold the same number under a CHECK. */
+ *  voucher fee column holds the same number under a CHECK. */
 export const MESITA_FEE_BPS_VOUCHER = 500;
 
 /** Mesita's fee on a bill paid by card through Mesita, in basis points: 5%
