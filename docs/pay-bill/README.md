@@ -16,6 +16,7 @@ Key words: **Pay** (the guest's accept; at the table its button is I paid), **Re
 - [The visit ticket](visit-ticket.md)
 - [Visit cancel reasons](visit-cancel-reasons.md)
 - [The phone's Pay tab](mobile-pay-tab.md)
+- [Pay Bill on the web, at one place](../rewards/pay-page.md), built and switched off
 
 ## Hidden by Capabilities
 
