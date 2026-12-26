@@ -1,0 +1,89 @@
+# Mesita Business, the new structure
+
+**State: designed, not built.** What Mesita Business is today is in [Business app](../business-app/README.md). This file is where it is going (Pato, 2026-12-26, MESITA-8033), so that one place set up once serves both guest apps, Mesita and [Mesita Mini](mesita-mini.md).
+
+Where this plan and the backend refactor disagree, this plan wins (Pato, the same day): it is the product a person sees.
+
+## The menu
+
+Five rows, in this order: **Activity · Profile · Loyalty · Business · Cards.**
+
+Today's menu is Activity · Profile · Rewards · Payments · Card · Premier · Settings. Rewards becomes Loyalty, Payments becomes Business, Card becomes Cards.
+
+## Activity
+
+What happened at the place. Records, nothing to set. Nine pages, in this order:
+
+1. **Customers.** Who the place's guests are.
+2. **Notifications.** What was sent to them: each one, how many it reached.
+3. **Views.** Who saw the place, and from where: Mesita Mini or Mesita's discovery, with likes and profile opens.
+4. **Reservations.**
+5. **Vouchers.** Every prepayment sold. A voucher has one of three kinds: standard (the place sold it), Mesita (Mesita bought it ahead and resold it) and bid. Bids live inside this page.
+6. **Visits.** One row a visit, holding everything that happened on it: the bill and how it was paid (credits, card, or outside the app), the stamps it gave, its story, and a reward given. It replaces today's Bills and Rewards pages.
+7. **Gifts.** Credits that moved from one guest to a friend.
+8. **Advances.** What Mesita paid the place ahead, through Mesita Capital. Today's Funding.
+9. **Payouts.** Money sent to the place, to its bank or to its card.
+
+There is no Payments page: money in is on Vouchers and Visits, money out on Payouts.
+
+## Profile
+
+What a guest sees of the place, the same in Mesita and in Mesita Mini: today's Basics, Photos, Location, Hours, Links and Reviews, with Preview.
+
+**Suggestion:** Reservations (the table requests switch and the booking phone) moves to Business, since it is a setting and not something a guest sees.
+
+## Loyalty
+
+The place's Loyalty Card, the one card a guest holds there. It carries the stamps, the rewards and the guest's prepaid credits.
+
+- **Preview.** The card as the guest sees it.
+- **Design.**
+- **Stamps.** How many fill the card, and the reward.
+- **Vouchers.** What the place sells, and the bonus.
+- **Notifications.** Where the place writes and sends them. Activity only lists what was sent.
+
+## Business
+
+What the place sets once.
+
+- **Merchant account.** Today's Commerce account, renamed.
+- **Stripe account.**
+- **Balance limit.** How much prepaid credit guests may hold at the place.
+- **Mesita Capital.** A limit, and one switch: send my advance to my card every day. Nothing is asked for by hand. While the place still owes its limit, no more is sent. The advance is taken by the place's Stripe account, never by a card.
+
+**Suggestion:** Premier and today's Settings (the team, and Transfer and Remove) go here too, so the menu stays at five rows.
+
+## Cards
+
+The place's Mesita cards: one or more per place, since a place can have several owners. A card receives payouts, and what is spent with it is the card's own activity. A place may send its advances to one card and its prepayments to another; one card is the default.
+
+It is not built, and it needs a company that issues cards. Pato named Pomelo as the one to talk to.
+
+## Rules that change with it
+
+- **One QR.** A guest shows one QR, never two. A paid bill gives the visit's stamp by itself, whether it was paid with credits, by card, or outside the app with the waiter's I received. Today the bill and the visits card are two QRs, and paying never adds a stamp ([Rewards](../rewards/README.md)).
+- **A story counts double.** After a visit the guest has a set time to post an Instagram Story that tags the place and Mesita. A visit with a story gives two stamps. There is one card and one kind of stamp. A story with no visit gives nothing. This replaces the plan in [the Story stamp](../rewards/story-stamp.md).
+- **The bonus.** A small bonus on every prepayment, to bring the guest back; the more a guest prepays, the better. The number is not set: 5% and 10% were both said.
+- **Gifts open the app they came from.** A gift sent from Mesita Mini opens in Mesita Mini, one sent from Mesita opens in Mesita.
+
+## Open questions
+
+- **How many stamps fill a card.** 5 and 7 were both said; 7 came last, with the story counting double.
+- **How long the guest has to post the story,** and how Mesita reads it from a private Instagram account.
+- **Who issues the cards,** and whether a card can be funded from the place's Stripe balance the same day.
+- **What Mesita pays for a Mesita Capital purchase.** "Almost half the menu price" was said. It is Mesita's risk, and it is not in the MVP.
+
+## The order it is built in
+
+Each step is one change that can be undone.
+
+1. The menu's names and order, and Activity's order. No address changes.
+2. Commerce account becomes Merchant account, in every app and in the terms.
+3. Visits: one page for the bill, the stamps and the reward.
+4. Premier, Settings and Reservations move inside Business.
+5. Loyalty's pages, with the voucher switches.
+6. One QR: a paid bill gives the stamp.
+7. The story that counts double.
+8. Notifications: sending from Loyalty, the list in Activity.
+9. Mesita Capital's limit and daily switch. Waits on Mesita Capital.
+10. Cards. Waits on an issuer.
