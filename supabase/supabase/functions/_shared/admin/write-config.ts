@@ -1,16 +1,24 @@
 // _shared/admin/write-config.ts
 //
 // THE app_config door. Every read and every write of the settings singleton
-// that the admin console drives goes through these two functions, so there is
-// exactly one `.from("app_config")` chain behind the whole config surface and
-// the write-surface ratchet has one name to allow.
+// that the admin console drives goes through these two functions, so the
+// config surface has one `.from("app_config")` read chain and one write chain,
+// and the write-surface ratchet has one name to allow.
 //
-// Its callers are admin-config-get and admin-config-update, which dispatch
-// through _shared/admin/config-sections.ts.
+// writeAppConfig is called by the sections of admin-config-update, which
+// dispatches through _shared/admin/config-sections.ts. readAppConfig is called
+// by those sections, by admin-config-get's Crenup payload
+// (_shared/admin/config-crenup.ts), and by the readers outside the console
+// that want one column of the row: wallet/money-config.ts, wallet/special.ts,
+// places/create-place-gates.ts, admin/retry-settle.ts, admin-families-get and
+// cron-wallet-settle. The runtime readers of one domain's config
+// (discovery-config.ts, reservations-config.ts, core/flags.ts and their like)
+// keep their own read, with their own defaults and cache; none of them writes.
 //
-// Both helpers take the column list verbatim so a section can select or patch
-// whatever it owns — the enricher touches two columns, models wants no
-// updated_at. Neither adds `updated_by`: the caller owns the patch.
+// Both helpers take the column list verbatim so a caller can select or patch
+// whatever it owns — the enricher touches two columns, a section's read adds
+// updated_at, a money reader wants one column and no stamp. Neither adds
+// `updated_by`: the caller owns the patch.
 //
 // The one writer of public.app_config (MESITA-5448): besides the door, the
 // raw agents_config write internal-reservationist-sync runs lives
