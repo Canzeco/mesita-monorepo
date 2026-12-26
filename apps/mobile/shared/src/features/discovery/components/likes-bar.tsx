@@ -13,7 +13,7 @@ import type { PlaceLikes } from "../model";
 const FACE = 24;
 
 /**
- * The deleted web guest app's HomeLikesBar (MESITA-5687; the phone's MESITA-5717):
+ * The likes bar on a Home card (MESITA-5687; the phone's MESITA-5717):
  *
  *   (●)(●)(AM)  Ana and 7,012 others like this
  *

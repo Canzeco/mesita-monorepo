@@ -29,7 +29,7 @@ type Value = {
    *  too. Switching the lens keeps it. */
   chip: ChipKey;
   selectChip: (chip: ChipKey) => void;
-  /** Search keeps its own chip (the web's map filters), Popular at first. */
+  /** Search keeps its own chip (the web's map filters), All at first. */
   mapChip: ChipKey;
   selectMapChip: (chip: ChipKey) => void;
 };
@@ -40,8 +40,8 @@ const Context = createContext<Value | null>(null);
  *  Categories windows write them. */
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState<ActiveLocation | null | undefined>(undefined);
-  // HOME ALWAYS OPENS ON NEARBY (Pato, 2026-12-06, MESITA-6251, the web's
-  // homePath). It rolled Nearby 50%, Popular 25%, Social 25% until then.
+  // HOME ALWAYS OPENS ON NEARBY (Pato, 2026-12-06, MESITA-6251).
+  // It rolled Nearby 50%, Popular 25%, Social 25% until then.
   const [lens, setLens] = useState<Lens>("nearby");
   const [rankLens, setRankLens] = useState<RankLens>("nearby");
   const [chip, setChip] = useState<ChipKey>("all");
@@ -51,7 +51,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     setLens(next);
     if (next !== "social") setRankLens(next);
   }, []);
-  // GO HOME RESETS FIRST (MESITA-5436, MESITA-6251, the deleted web guest app's homePath):
+  // GO HOME RESETS FIRST (MESITA-5436, MESITA-6251):
   // set before Home shows, so it never paints the old lens. The web's Home
   // opens fresh on every family, so this does too.
   const openHome = useCallback(() => {

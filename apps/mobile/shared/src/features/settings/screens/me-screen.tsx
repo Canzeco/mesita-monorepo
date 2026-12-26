@@ -94,8 +94,8 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   // which opens nothing, says the credits.
   const paymentsOn = useCapabilities().payments;
   const tables = useReservationHalf("upcoming");
-  // The newest page of visits; only a visit Tickets shows counts (the web's
-  // isTicketVisit, applied in listTickets, MESITA-6292).
+  // The newest page of visits; only a visit Tickets shows counts
+  // (applied in listTickets, MESITA-6292).
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
   const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn });
   const held = useQuery({ ...walletQuery(heldByCurrency), enabled: !paymentsOn });

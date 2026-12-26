@@ -5,7 +5,7 @@ import { AddDoneScreen } from "@/features/place/screens/add-done-screen";
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 /** Back from paying to add a place: ?place_create=<row>, &cancel=1 when the
- *  guest backed out (MESITA-6289, the web's /search/add/done). */
+ *  guest backed out (MESITA-6289). */
 export default function Route() {
   const router = useRouter();
   const { place_create, cancel, gid } = useLocalSearchParams<{ place_create?: string; cancel?: string; gid?: string }>();

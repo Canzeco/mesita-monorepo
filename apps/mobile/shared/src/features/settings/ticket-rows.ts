@@ -160,8 +160,8 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
   });
 }
 
-/** A reservation: the place and its people, its time and its people, the table's day where
- *  the others put their amount (MESITA-6795). */
+/** A reservation: the place, its time and its people, and the table's day where the others
+ *  put their amount (MESITA-6795). */
 export function reservationTicketRows(rows: readonly Reservation[], nowMs: number): TicketRow[] {
   return rows.map((r) => {
     const status = reservationStatus(r, nowMs);

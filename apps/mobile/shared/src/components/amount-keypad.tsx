@@ -7,8 +7,8 @@ import { Text } from "@/components/text";
 import { radius, space, weight } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
-// THE AMOUNT KEYPAD (the deleted web guest app's AmountKeypad, MESITA-4333): twelve keys, no
-// phone keyboard. `pressKey` is the web's lib/pay-keypad rule: digits after
+// THE AMOUNT KEYPAD (MESITA-4333): twelve keys, no
+// phone keyboard. `pressKey` is the typing rule: digits after
 // a dot stop at two, a leading zero gives way, the whole stops at 7 digits.
 // It wears the design system's AmountKeypad (MESITA-7523): 56pt keys, digits
 // 28pt regular in ink on paper, a pressed key shows `fill`, delete a 24pt icon.

@@ -1,5 +1,5 @@
-// The guest's one Realtime channel, for every screen (MESITA-5814, the web's
-// RealtimeProvider of MESITA-5731). The root layout mounts it with the
+// The guest's one Realtime channel, for every screen (MESITA-5814,
+// MESITA-5731). The root layout mounts it with the
 // signed-in member's id and the server's `realtime` flag (consumer-profile-get
 // answers it beside the row). Off, signed out, or not yet a member: no
 // socket, no channel, and every screen reads as it did before Realtime.

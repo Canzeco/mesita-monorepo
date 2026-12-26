@@ -60,7 +60,7 @@ export function needsGuest(bill: GuestBill | null): bill is GuestBill {
   return !!bill && (bill.state === "sent" || bill.state === "accepted" || bill.state === "confirming");
 }
 
-// THE TEN-MINUTE TICKET (MESITA-5236), the web's pay-bill.ts helpers.
+// THE TEN-MINUTE TICKET (MESITA-5236).
 
 /** Still running: the clock counts and a poll can end it. */
 export function isLive(bill: GuestBill | null): bill is GuestBill {
@@ -77,7 +77,7 @@ export function isEnded(bill: GuestBill | null): bill is GuestBill {
   return !!bill && (bill.state === "cancelled" || bill.state === "expired");
 }
 
-/** THE RED SCREEN'S REASON (MESITA-5780), the deleted web guest app's ticketEndedSentence: the
+/** THE RED SCREEN'S REASON (MESITA-5780): the
  *  stored reason in the guest's words (VISIT_CANCEL_GUEST), English or
  *  Spanish; a read without one is derived from who ended it. */
 export function endedSentence(bill: Pick<GuestBill, "state" | "endedBy" | "leftBy" | "notMine" | "cancelReason">, language: string | null | undefined): string {

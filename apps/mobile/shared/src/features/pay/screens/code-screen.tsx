@@ -36,7 +36,7 @@ import { PrepayLine } from "./prepay-line";
 import { awayCountdown, canCancel, clockSkew, codePhase, connectionLine, endedSentence, hidePayable, isEnded, isLive, maybePaidAtTable, quoteWith, ranOut, ticketClock } from "../visit";
 import i18n from "@/lib/i18n/config";
 
-// TEN MINUTES (MESITA-5236), the deleted web guest app's PayCodeScreen: every ticket step (open,
+// TEN MINUTES (MESITA-5236): every ticket step (open,
 // sent, declined, accepted) shows "9:41 left" from the server's deadline and
 // its clock, never the phone's alone; the header's Cancel ends the ticket for both
 // sides after a confirm. Back only navigates.
@@ -118,7 +118,7 @@ export function CodeScreen({
   const paying = useRef(false);
   // YOUR CREDITS UNDER THE QR (MESITA-5194): Pay Bill opens with no place.
   // Opened from a place, the same read names its credits over the QR
-  // (MESITA-6292, the deleted web guest app's PayCodeScreen `here`).
+  // (MESITA-6292).
   const places = useQuery({ queryKey: ["pay-places", null, null], queryFn: ({ signal }) => listPayPlaces(null, signal) });
   const here = placeId ? (places.data?.find((p) => p.place_id === placeId) ?? null) : null;
   const seen = useRef("");

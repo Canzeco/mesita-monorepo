@@ -16,7 +16,7 @@ import ts from "typescript";
 /** A route file under consumer/src/app → the file under shared/src whose top band pads the
  *  status bar. Null: the page has no top band at all. */
 const OWN_TOP_BAND = {
-  // The tabs' first pages: each draws Home's band.
+  // The tabs' first pages: Home draws its band; Search and Pay draw their own.
   "(tabs)/(home)/index.tsx": "features/discovery/components/home-header.tsx",
   "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
   "(tabs)/pay/index.tsx": "features/pay/screens/pay-screen.tsx",
@@ -42,10 +42,11 @@ const OWN_TOP_BAND = {
   // The floating windows.
   "categories.tsx": "components/window.tsx",
   "add-card.tsx": "components/window.tsx",
-  // A place and its Offers; the Reserve steps.
+  // A place; the Reserve steps.
   "place/[id]/index.tsx": "features/place/screens/place-screen.tsx",
   "reserve/[placeId].tsx": "components/task-header.tsx",
-  // Centred pages, and a redirect: nothing at the top.
+  // A centred page and a redirect: nothing at the top. A reservation and its
+  // reschedule: the task header.
   "update.tsx": null,
   "reservations/index.tsx": null,
   "reservations/[id]/index.tsx": "components/task-header.tsx",

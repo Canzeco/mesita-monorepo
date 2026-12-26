@@ -4,8 +4,10 @@ import { BRAND_BETA_TAG, BRAND_TYPE } from "@/generated/brand";
 import { DS } from "@/generated/design-system";
 
 // THE PHONE WEARS THE DESIGN SYSTEM (Rules §2, docs/design/design-system.md,
-// MESITA-7505). Every value below is a token of assets/design-system/,
-// generated into DS by `deno task sync-design`; nothing is typed here by hand.
+// MESITA-7505). Colours, type sizes, spacing, radii and shadows are tokens of
+// assets/design-system/, generated into DS by `deno task sync-design`; the few
+// phone-only values (leading and tracking, press scales, spinner sizes, icon
+// stroke, motion, veils) are written here.
 // The role names stay the screens' own; each takes the token of its meaning:
 // pink is the brand tint, green only vouchers and Buy Credits, blue only Bid
 // Credits, purple only Gift Credits, paying is the dark capsule, and another

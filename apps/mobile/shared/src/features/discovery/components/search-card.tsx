@@ -15,7 +15,7 @@ const STEP = 8;
 /** The card name's line: base at leading-snug. */
 const NAME_LINE = text.base.fontSize * leading.snug;
 /** EVERY MAP CARD ONE HEIGHT (Pato, 2026-12-08, MESITA-6319): a card with
- *  Reserve and the bonus strip under it (MESITA-7659): padding, the name and
+ *  Reserve and the bonus button under it (MESITA-7659): padding, the name and
  *  two fact lines, then two button rows, whether or not the place has them,
  *  so a place with neither never shrinks the rail. */
 const MAP_CARD_HEIGHT = 1 + STEP + NAME_LINE + 2 + text.sm.lineHeight * 2 + 2 + STEP + BUTTON + STEP + BUTTON + STEP + 1;
@@ -34,9 +34,7 @@ const nothing = () => undefined;
 
 /** One card on Search's rail: THE HOME CARD, ON THE MAP (Pato, 2026-11-29,
  *  MESITA-5171, his sketch and pick E): the web's RailCard. Photo 5 to info 8
- *  (MESITA-5175); name with its Premier pill, facts, Reserve; under the row the bonus strip (MESITA-7659).
- *  It was a black Premier · Reserve · Prepay band over a 134 pt card
- *  (MESITA-5094 to MESITA-5145) with the credit chip on the photo. */
+ *  (MESITA-5175); name with its Premier pill, facts, Reserve; under Reserve the bonus button (MESITA-7659). */
 export function SearchCard({ place, width, onOpen, onReserve, onPrepay }: Props) {
   return (
     <View style={[styles.frame, styles.fill, { width }]}>
@@ -193,7 +191,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.addGlass,
     boxShadow: shadow.elev,
   },
-  // The web's h-full min-h-0 py-3.
+  // Fills the card's height, 12 above and below.
   addFill: { flex: 1, paddingVertical: 12 },
   addHead: { ...text.base, lineHeight: text.sm.lineHeight, fontWeight: weight.semibold, letterSpacing: text.base.fontSize * tracking.tight, color: colors.ink, textAlign: "center" },
   // Home's banner is flat: no shadow on Home (Pato, MESITA-6970: "shadows

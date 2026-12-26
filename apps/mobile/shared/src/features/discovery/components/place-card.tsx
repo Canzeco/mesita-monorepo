@@ -22,7 +22,7 @@ type Props = {
   onOpen: () => void;
   onSave: () => void;
   onShare: () => void;
-  /** A Google-only place: one Generate Profile button instead of Save and Share. */
+  /** A Google-only place: one Add button instead of Like and Share. */
   onGenerate?: () => void;
   onReserve?: () => void;
   /** Buy Bonus's tap: the place's buy page; the place opens when absent. */
@@ -88,7 +88,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   const placeholder = placeholderOf(place);
   // SOCIAL PROOF ON TOP, ALWAYS (MESITA-5348, the web's): over Reserve.
   const likes = likesBar && !map && !google ? (place.likes ?? null) : null;
-  // An ad slot opened is a tap (MESITA-4460, the deleted web guest app's openCard); once per launch.
+  // An ad slot opened is a tap (MESITA-4460); once per launch.
   const open = () => {
     if (ad) notePremierAd(place.id, "tap");
     (google ? onGenerate : onOpen)?.();
@@ -273,8 +273,7 @@ function bonusButton(name: string, bonus: CardBonus, onPress: () => void) {
 
 type ButtonProps = { icon: IconName; label: string; spoken: string; onPress: () => void; on?: boolean };
 
-/** The deleted web guest app's CardActions button on Home: white with a hairline (MESITA-4432).
- *  `on`: Saved, black with white words (the web's, MESITA-5310). */
+/** A card's Like or Share: the small grey capsule (MESITA-4432). `on`: liked, ink with white words (MESITA-5310). */
 function CardButton({ icon, label, spoken, onPress, on = false }: ButtonProps) {
   return (
     <Pressable
@@ -333,9 +332,9 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   premier: { flexShrink: 0, height: 20, marginTop: 2, justifyContent: "center", paddingHorizontal: space.sm, borderRadius: radius.full, backgroundColor: colors.reserve },
   premierWord: { ...text.xs, fontWeight: weight.semibold, color: colors.ink },
-  // 3 in, so the mark and "Descuentos" share the half.
+  // 3 in on each side.
   snug: { paddingHorizontal: 3 },
-  // The system's info box: 16 in, 12 between its parts.
+  // The system's info box: 8 in, 8 between its parts.
   info: { flex: 1, gap: space.sm, padding: space.sm },
   infoMap: { gap: STEP, padding: STEP + 1 },
   words: { gap: space.xs },

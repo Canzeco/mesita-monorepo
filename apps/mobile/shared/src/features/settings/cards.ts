@@ -5,15 +5,15 @@ import { readSavedCards } from "@/lib/saved-cards";
 
 type SavedCard = { id: string; brand: string; last4: string; exp: string; expired: boolean };
 
-/** The guest's default way to pay (consumers.pay_method, MESITA-4502/4526):
- *  the web's PayMethod. Null: never chosen, which reads as the saved card. */
+/** The guest's default way to pay (consumers.pay_method, MESITA-4502/4526).
+ *  Null: never chosen, which reads as the saved card. */
 export type PayMethod = "card" | "apple_pay" | "google_pay";
 
 function payMethodOf(value: unknown): PayMethod | null {
   return value === "card" || value === "apple_pay" || value === "google_pay" ? value : null;
 }
 
-/** How many cards a guest may save (the deleted web guest app's MAX_SAVED_CARDS, MESITA-4590);
+/** How many cards a guest may save (MESITA-4590);
  *  the too_many refusal line reads it as {{max}} (MESITA-5999). */
 export const MAX_SAVED_CARDS = 3;
 
@@ -44,7 +44,7 @@ export function setPayMethod(payMethod: PayMethod): Promise<void> {
   );
 }
 
-/** A SetupIntent for one new card (the deleted web guest app's apiStartCardSetup, MESITA-4065):
+/** A SetupIntent for one new card (MESITA-4065):
  *  the add-card screen confirms it in Stripe's card sheet. Refusals
  *  arrive as EdgeError with a code from CARD_REFUSAL (too_many, setup_failed,
  *  payments_unavailable, update_app). */
@@ -61,8 +61,7 @@ export function startCardSetup(): Promise<{ clientSecret: string; publishableKey
   ).then((answer) => ({ clientSecret: answer.client_secret, publishableKey: answer.publishable_key, testMode: answer.test_mode }));
 }
 
-/** The server's refusal line for a failed add-card or set-default call, the
- *  deleted web guest app's CARD_REFUSAL (lib/api/cards.ts). */
+/** The server's refusal line for a failed add-card or set-default call. */
 // Catalog keys (MESITA-5833); the screen reads them with t().
 export const CARD_REFUSAL: Record<string, string> = {
   sign_in: "me.methods.refusal.sign_in",

@@ -56,11 +56,9 @@ export function wasSaved(profile: Profile, d: Details): boolean {
   );
 }
 
-// ─── Sign-up (MESITA-6256, MESITA-6333): name · sex · year of birth ──
-// The year alone (Pato 2026-12-07: "not exact birthday, just year of birth /
-// don't ask month nor day"; MESITA-6277's full date is gone), picked from
-// birthYears(), so the floor is the server's: current year − year >= MIN_AGE.
-// First and last name (Pato, 2026-12-17, MESITA-7256), so Reserve asks neither.
+// ─── Sign-up (MESITA-6256, MESITA-6333, MESITA-7256): both names · sex · year of birth ──
+// The year alone, picked from birthYears(), so the floor is the server's:
+// current year − year >= MIN_AGE. First and last name, so Reserve asks neither.
 
 export type SignUpDraft = { firstName: string; lastName: string; sex: string; birthYear: string };
 type SignUpErrors = Partial<Record<keyof SignUpDraft, string>>;

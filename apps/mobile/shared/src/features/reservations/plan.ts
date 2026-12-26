@@ -2,8 +2,7 @@ import { z } from "zod";
 
 import { callEdge, EdgeError } from "@/lib/edge";
 
-// BUYING MESITA ONE (MESITA-6289, the deleted web guest app's lib/start-upgrade.ts and
-// lib/api/plan.ts). Me › Plan and the reserve flow's Mesita One step both
+// BUYING MESITA ONE (MESITA-6289). Me › Plan and the reserve flow's Mesita One step both
 // start Checkout here, each with its own return address (/me/plan, or the
 // reserve screen with ?pro=1). consumer-plan-start decides everything; this
 // only maps its replies. Stripe appends `plan={CHECKOUT_SESSION_ID}` on

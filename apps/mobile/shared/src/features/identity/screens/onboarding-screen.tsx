@@ -17,8 +17,8 @@ import { birthYears, checkSignUp, googleNameOf, SEXES, signUpDraftOf, type Sex, 
 import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
-// FOUR STEPS, FOUR PAGES (Pato, 2026-12-06, MESITA-6256), the web's
-// OnboardForm: Name (first and last) · Sex · Year of birth · Instagram, one question per
+// FOUR STEPS, FOUR PAGES (Pato, 2026-12-06, MESITA-6256):
+// Name (first and last) · Sex · Year of birth · Instagram, one question per
 // screen, in MESITA-5299's Typeform shell: a thin progress line, a number
 // badge, a big title and nothing under it (Pato, 2026-12-17: "remove subtitles,
 // keep screen clean"), underline answers, A/B/C rows for sex,

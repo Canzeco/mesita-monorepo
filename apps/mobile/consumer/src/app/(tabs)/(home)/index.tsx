@@ -8,7 +8,7 @@ import { FeedScreen } from "@/features/social/screens/feed-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** The lenses a link can ask (the web's /home/nearby, /home/popular, /home/social). */
+/** The lenses a link can ask (/home/nearby, /home/popular, /home/social). */
 const LENSES = new Set(["nearby", "popular", "social"] as const);
 type LinkLens = typeof LENSES extends Set<infer L> ? L : never;
 const isLens = (v: unknown): v is LinkLens => typeof v === "string" && LENSES.has(v as LinkLens);

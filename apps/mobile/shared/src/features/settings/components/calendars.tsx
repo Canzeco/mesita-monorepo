@@ -15,8 +15,8 @@ import { CALENDARS_KEY, CalendarMark, type Feed, type Kind, loadCalendars, ROWS,
 import { openExternal } from "@/lib/open-external";
 
 /** Google, Apple and Outlook, on Reservations › Calendar and Integrations (MESITA-6795). A
- *  calendar that has read its link switches on and off. */
-/** `onPaper`: shown on a white page, so the group wears its hairline. */
+ *  calendar that has read its link switches on and off. `onPaper`: shown on a white page, so
+ *  the group wears its hairline. */
 export function Calendars({ onPaper = false }: { onPaper?: boolean } = {}) {
   const t = useT();
   const query = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal) });

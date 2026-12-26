@@ -6,8 +6,8 @@ import { catalogStatus, statusFrom } from "@/lib/ticket-status";
 
 import { availableIn, entryDate, entryPath, landsIn, type GuestVisit, type LoyaltyCard, type WalletEntry, type WalletGift } from "./api";
 
-// THIS PLACE'S TICKETS (MESITA-6292, the deleted web guest app's TicketsBoard scoped to a
-// place on the Loyalty Card, MESITA-4279; rows from lib/ticket-rows.ts):
+// THIS PLACE'S TICKETS (MESITA-6292, on the Loyalty Card,
+// MESITA-4279):
 // Vouchers · Bids · Visits · Gifts, one row per thing done here (the bids
 // come from features/pay, which this feature cannot read). A voucher carries
 // its bonus; a payment that paid a visit is written on that visit (one meal,
@@ -18,7 +18,7 @@ export type PlaceTicketTab = "vouchers" | "bids" | "visits" | "gifts";
 
 export type PlaceTicketRow = {
   key: string;
-  /** What the row is (the deleted web guest app's SCOPED_TITLE): the place is the page's. */
+  /** What the row is: the place is the page's. */
   title: string;
   big: string;
   sign: "+" | "−" | null;
@@ -41,7 +41,7 @@ const BOUGHT_KINDS = new Set(["prepay", "voucher"]);
 const join = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(" · ");
 const newestFirst = (a: PlaceTicketRow, b: PlaceTicketRow) => b.at.localeCompare(a.at);
 
-/** A voucher's one status (the deleted web guest app's voucherStatus): the server's
+/** A voucher's one status: the server's
  *  `ticket_status`, else the catalog's mapper on what the lines say. */
 function voucherStatus(e: WalletEntry, refunded: boolean, bonus: WalletEntry | null, now: number): TicketStatus {
   return statusFrom("voucher", e.ticket_status, () => {
@@ -94,8 +94,8 @@ export function voucherRows(card: LoyaltyCard, now: number): PlaceTicketRow[] {
   return out.sort(newestFirst);
 }
 
-/** Visits: this place's visits, then each payment that paid none (the web's
- *  paymentRow). `cutoff`: while older visits are unread, no payment older
+/** Visits: this place's visits, then each payment that paid none.
+ *  `cutoff`: while older visits are unread, no payment older
  *  than the oldest visit held shows. */
 export function visitRows(card: LoyaltyCard, visits: GuestVisit[], cutoff: number | null): PlaceTicketRow[] {
   const out: PlaceTicketRow[] = visits.map((v) => {
@@ -150,7 +150,7 @@ function giftTitle(g: WalletGift): string {
 }
 
 /** Gifts: waiting ones first, then the rest, each in the read's order
- *  (newest first, the deleted web guest app's giftOrder); a row opens its gift ticket. */
+ *  (newest first); a row opens its gift ticket. */
 export function giftRows(gifts: WalletGift[]): PlaceTicketRow[] {
   const ordered = [...gifts.filter((g) => g.status === "open"), ...gifts.filter((g) => g.status !== "open")];
   return ordered.map((g) => {

@@ -18,8 +18,8 @@ type Props = {
   onPress: () => void;
 };
 
-/** The white band (Pato, MESITA-6967: "make header white"; it was ink
- *  from MESITA-6503): paper from the top of the screen (the safe area too) to the
+/** The white band (Pato, MESITA-6967: "make header white"):
+ *  paper from the top of the screen (the safe area too) to the
  *  row's foot, the word Mesita and its Beta tag in ink, where Home looks from
  *  in its light grey box, a light hairline under it. Home's index says
  *  `statusBarStyle: "dark"` ((home)/_layout.tsx). */
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     backgroundColor: colors.fill,
   },
-  // The web's loading frame: h-8 w-36 rounded-full where the box goes.
+  // The loading frame: 144 × 32, fully round, where the box goes.
   waiting: { width: 144, height: 32, marginLeft: "auto", borderRadius: radius.full },
   name: { flexShrink: 1 },
 });

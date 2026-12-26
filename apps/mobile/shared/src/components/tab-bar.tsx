@@ -15,9 +15,10 @@ import { colors, radius, space } from "@/theme";
 // bubble menu (Pato, 2026-11-28, MESITA-5102): the translucent `bar` with a
 // `separator` hairline on top; four items, each a 24pt icon (stroke 2) over
 // an 11/13 semibold label (caption-2). Resting items are grey, the icon
-// `faint` and the word `muted`; the lit item is pink `tint-text`, icon and
-// word. Me wears the guest's photo (24pt, ringed in `tint-text` when lit) and
-// the count bubble on its top right. The bar pads the bottom safe area.
+// `faint` at 24pt and the word `muted`; the lit item is a white 20pt icon on
+// the tint capsule, its word in `tint-text`. Me wears the guest's photo
+// (24pt, ringed in `tint-text` when lit) and the count bubble on its top
+// right. The bar pads the bottom safe area.
 
 export type TabItem = {
   /** The tab's route name in the (tabs) navigator. */

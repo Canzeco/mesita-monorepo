@@ -31,12 +31,12 @@ type VoucherBuy = {
   creditCents: number;
 };
 
-/** Buys 1 to 5 of a voucher with a saved card. The same request id never charges
- *  twice (consumer-voucher-buy). `origin` "pay_bill" marks the bill's
- *  offer; the Offers page sends none (MESITA-5430). */
 /** MESITA-5906: the card a resumed purchase is charged on. */
 export type ChargedCard = { brand: string; last4: string };
 
+/** Buys 1 to 5 of a voucher with a saved card. The same request id never charges
+ *  twice (consumer-voucher-buy). `origin` "pay_bill" marks the bill's
+ *  offer; the Offers page sends none (MESITA-5430). */
 export function buyVoucher(
   args: VoucherBuy & { origin?: "pay_bill" },
 ): Promise<VoucherBuyAnswer> {
@@ -195,7 +195,7 @@ type CardStepCode =
   | "wallet_declined"
   | "failed";
 
-/** The deleted web guest app's BUY_REFUSAL: what a refused buy says. Its codes are the
+/** What a refused buy says. Its codes are the
  *  generated MONEY_CODES' (or a card step's), so a code the server stopped
  *  sending fails to compile here. */
 const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {

@@ -50,7 +50,7 @@ export async function suggestPlaces(
 ): Promise<{ placeId: string; mainText: string; secondaryText?: string | null }[]> {
   const answer = await callEdge(
     "consumer-places-suggest",
-    // Biased to the map's point Search opened Add from (the web's /search/add?lat&lng).
+    // Biased to the map's point Search opened Add from.
     { input, sessionToken, mode: "fast", ...(near ? { lat: near.lat, lng: near.lng } : {}) },
     z.object({ predictions: z.array(suggestionSchema) }),
     { noAccount: true },
@@ -104,7 +104,7 @@ export async function waitPlaceBuilt(googlePlaceId: string, alive: () => boolean
 
 const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** THE PLACE WAS OPENED (MESITA-5525, the deleted web guest app's usePlaceActivity): one view
+/** THE PLACE WAS OPENED (MESITA-5525): one view
  *  for Business Views, the Stats box and Social. Mesita places only: a
  *  Google-only card ("g:…") is not a row yet. The server counts a reopen
  *  inside 30 minutes as the same view, so sending it again is safe. */
@@ -124,8 +124,8 @@ export async function recordView(
   await callEdge("consumer-activity-track", body, z.object({}).passthrough(), { mutation: true });
 }
 
-/** The place's offer and the guest's credit there, read fresh (the web's
- *  usePlaceVouchers, consumer-vouchers-list): the place read may be old and
+/** The place's offer and the guest's credit there, read fresh
+ *  (consumer-vouchers-list): the place read may be old and
  *  the guest's credit changes. Undefined when the place sells nothing.
  *  `special: true` (MESITA-7727) says this app knows Special vouchers: the
  *  server adds `money.special` only while its gate is on, and changes

@@ -8,8 +8,7 @@ import { getPlan, getReservation, listReservations, type Reservation, type Reser
 import { awaitingPlace } from "./notes";
 import { isOver, reservationStatus } from "./status";
 
-// THE READS (the deleted web guest app's MeLists useReservations, useLiveReservations and
-// useReservationById). Every key starts with "reservations", so the live
+// THE READS. Every key starts with "reservations", so the live
 // listener (live.ts) and a write's invalidate reach all of them at once.
 
 /** What one half's read brings at most; the EF has no next page. */
@@ -58,7 +57,7 @@ export function usePlaceTables(placeId: string) {
       !live && (q.state.data ?? []).some((r) => r.placeId === placeId && awaitingPlace(r, Date.now())) ? BOOKING_POLL_MS : false,
   });
   const rows = useMemo(() => (query.data ?? []).filter((r) => r.placeId === placeId), [query.data, placeId]);
-  // The first read is still out (the web's `checking`, MESITA-6292): Reserve
+  // The first read is still out (MESITA-6292): Reserve
   // waits, so a live table here is never missed. A disabled read (signed
   // out) is not loading.
   return { rows, query, loading: query.isLoading };

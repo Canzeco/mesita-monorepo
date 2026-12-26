@@ -1,7 +1,7 @@
 import { defaultCardId } from "./last-card";
 import i18n from "@/lib/i18n/config";
 
-// THE DEFAULT WAY TO PAY (MESITA-6289, the web's lib/pay-wallet defaultMethod,
+// THE DEFAULT WAY TO PAY (MESITA-6289,
 // MESITA-4526). One answer for Pay's Payment Method card, Me › Method and the
 // buy screen:
 //

@@ -26,7 +26,7 @@ type PlacePreview = {
   values: Record<string, string | number>;
 };
 
-/** The guest's line for a verdict (the deleted web guest app's verdictLine): its catalog key
+/** The guest's line for a verdict: its catalog key
  *  and values, the server's own words when this build does not know it. */
 export function verdictLine(
   t: (key: string, values: Record<string, unknown>) => string,

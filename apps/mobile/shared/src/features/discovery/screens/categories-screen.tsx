@@ -8,8 +8,8 @@ import { chipsFor, homeChips, isSpecial, type Chip, type ChipKey } from "../fami
 import { useActiveLocation } from "../location-context";
 import { useT } from "@/lib/i18n/useT";
 
-/** Every family, five across, under the specials (the web's
- *  CategoriesModal). No Saved here (MESITA-5463): it is Me › Saved. */
+/** Every family, five across, under the specials.
+ *  No Saved here (MESITA-5463): it is Me › Saved. */
 export function CategoriesScreen({
   onClose,
   home = true,
@@ -27,7 +27,7 @@ export function CategoriesScreen({
   // families (MESITA-5199).
   const chips = home ? homeChips() : chipsFor();
   const families = chips.filter((c) => !isSpecial(c.key));
-  // Rows of five equal columns, 2 apart: the web's grid-cols-5 gap-x-0.5.
+  // Rows of five equal columns, 2 apart.
   const rows = Array.from({ length: Math.ceil(families.length / 5) }, (_, i) => families.slice(i * 5, i * 5 + 5));
   const pick = (key: ChipKey) => {
     selectChip(key);

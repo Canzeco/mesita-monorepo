@@ -12,7 +12,7 @@ import i18n from "@/lib/i18n/config";
 
 import { visitStatus } from "./hub";
 
-/** What a visit's status does not say (the deleted web guest app's VisitSummary): the waiter's
+/** What a visit's status does not say: the waiter's
  *  signature still missing, the bill's step, or why a Cancelled one ended
  *  (the catalog's sentence for the guest, in the app's language,
  *  MESITA-5642; an older answer carries no reason). The step is the
@@ -35,7 +35,7 @@ export function visitNote(
 export type VisitPart = { id: string; part: string | null; status: string; paidAt: string | null; createdAt: string | null; amountCents: number; paidWith: string | null };
 
 /** A part's state in words, and whether it reads grey; null words when it
- *  is simply Paid on a paid bill (the deleted web guest app's partState, MESITA-6292). Nothing
+ *  is simply Paid on a paid bill (MESITA-6292). Nothing
  *  reads red. Status words stay English (glossary). */
 export function partState(p: VisitPart | undefined, guestTab: boolean, tabPaid: boolean): { words: string | null; grey: boolean } {
   if (!p) return { words: i18n.t("tickets.visit.notCharged"), grey: true };
@@ -122,7 +122,7 @@ type Visit = {
   updatedAt: string | null;
   expiresAt: string | null;
   cancelReason: string | null;
-  /** What paid the bill, in cents (the deleted web guest app's VisitSummary, MESITA-6292). */
+  /** What paid the bill, in cents (MESITA-6292). */
   totalCents: number;
   cardBillCents: number;
   cashBillCents: number;
@@ -130,7 +130,7 @@ type Visit = {
   parts: VisitPart[];
 };
 
-/** Where a bill read by its id stands (the deleted web guest app's GuestTabView): `live` is
+/** Where a bill read by its id stands: `live` is
  *  still the waiter's, so Pay Bill's QR screen shows it; `confirming` while
  *  the waiter's Confirm runs; `paid` once confirmed; `ended` cancelled or
  *  expired, nothing paid by Mesita. Only the server's status decides. */
@@ -142,7 +142,7 @@ export function visitPhase(v: { statusKey: string; signing: boolean }): VisitPha
   return v.signing ? "confirming" : "live";
 }
 
-/** How often a bill still moving is read (the web's POLL_MS). */
+/** How often a bill still moving is read. */
 export const VISIT_READ_MS = 2_000;
 
 /** One visit, the same read the web ticket uses. */

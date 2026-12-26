@@ -6,7 +6,7 @@ import { Text } from "@/components/text";
 import { buttonHeight, colors, disabledOpacity, radius, space } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
-/** The web's Use-your-Instagram-photo ask (MESITA-5342): what happens, then
+/** The Use-your-Instagram-photo ask (MESITA-5342): what happens, then
  *  the guest ticks that the account is theirs; Use photo waits for the tick.
  *  Every word is the catalogs' me.instagram (MESITA-5941). */
 const ASK_POINTS = ["me.instagram.ask.0", "me.instagram.ask.1", "me.instagram.ask.2", "me.instagram.ask.3"] as const;

@@ -1,5 +1,4 @@
-// The reserve flow's plan rules (MESITA-5383, porting the deleted web guest app's
-// lib/reserve-plan.ts + lib/plan-perks.ts + lib/reset-day.ts, MESITA-4393):
+// The reserve flow's plan rules (MESITA-5383, MESITA-4393):
 // how many reservations are left this month and when the cap blocks. Pure,
 // so the gate is tested without the screen (reserve-plan.test.ts). Mesita
 // One is sold in the app (MESITA-6289): offerPro, the way back from
@@ -61,15 +60,15 @@ export function blocked(view: GuestPlanView | null): boolean {
   return capShown(view) && left(view!) === 0;
 }
 
-/** Mesita One would unblock this guest: offer it. The web also asks that
- *  `used` is under Mesita One's cap; consumer-plan-get sends only the guest's
- *  own cap, so that check is the server's (create refuses past the cap). */
 /** MESITA ONE IS OFF AT LAUNCH (MESITA-6959, Pato 2026-12-14: "remove it").
  *  Every guest gets the one number on Admin › System › Limits, nothing offers
  *  the upgrade, and Me has no Plan tile. The code stays: to sell it again,
  *  turn this on and give it a number of its own there. */
 export const MESITA_ONE_ON = false;
 
+/** Mesita One would unblock this guest: offer it. consumer-plan-get sends only
+ *  the guest's own cap, so the check that `used` is under Mesita One's cap is
+ *  the server's (create refuses past the cap). */
 export function offerPro(view: GuestPlanView | null, on: boolean = MESITA_ONE_ON): boolean {
   return on && blocked(view) && view!.plan === "free" && view!.cap_override === false;
 }
@@ -90,7 +89,7 @@ type ReturnOutcome =
   /** Back with the marker but Mesita One no longer helps: the form. */
   | { kind: "form" };
 
-/** The reserve flow's way back from Checkout (the deleted web guest app's returnOutcome). */
+/** The reserve flow's way back from Checkout. */
 export function returnOutcome(args: {
   hasProMarker: boolean;
   sessionId: string | null;
@@ -130,7 +129,7 @@ export const PENDING_RECHECK_MS = 4_000;
 export const PENDING_RECHECKS = 15;
 
 /** "More on {resetDay()}." — the next calendar month's start, in Mesita's
- *  timezone (as the deleted web guest app's reset-day.ts). `locale` writes it in
+ *  timezone. `locale` writes it in
  *  the guest's language ("1 dic", MESITA-5833); English by default. */
 export function resetDay(locale = "en"): string {
   const parts = new Intl.DateTimeFormat("en-US", {

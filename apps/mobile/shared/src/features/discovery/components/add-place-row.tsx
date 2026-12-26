@@ -9,7 +9,7 @@ import { AddCard } from "./search-card";
 
 /** The slim row in Search's results panel (MESITA-5257): the map's
  *  see-through white with the black button every Add a place wears (Pato,
- *  MESITA-7137; it was black with a white button). It always
+ *  MESITA-7137). It always
  *  opens the app's own Add screen (MESITA-5885). */
 export function AddPlaceRow({ onPress }: { onPress: () => void }) {
   const t = useT();
@@ -54,8 +54,7 @@ function HalfPlaceCardHeight() {
 /** The one banner that closes each Home batch (MESITA-6533): Search's Add
  *  card (Pato, 2026-12-14, MESITA-6956: "just like this, but use word add")
  *  at HALF a place card's height (MESITA-6959), compact: "Not on Mesita yet?"
- *  beside Add a place (MESITA-6964). Search keeps the full-size card.
- *  The Earn 50% referrals tile is gone from Home; Me › Referrals stays. */
+ *  beside Add a place (MESITA-6964). Search keeps the full-size card. */
 export function HomeBanner({ onPlace }: { onPlace: () => void }) {
   return (
     <View testID="home-banner">

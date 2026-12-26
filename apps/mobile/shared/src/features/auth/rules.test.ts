@@ -129,7 +129,7 @@ describe("links", () => {
   ])("%s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
   });
-  // THE WEB'S LEGACY TABLE (MESITA-6292, its lib/legacy-redirects.ts): the
+  // THE WEB'S OLD ADDRESSES (MESITA-6292): the
   // guest web is gone, so every old address lands on its native screen;
   // a wrong row is a dead end.
   const UUID = "0b8f6c1e-2f3a-4d5b-9c7e-1a2b3c4d5e6f";

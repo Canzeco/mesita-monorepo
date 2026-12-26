@@ -84,7 +84,7 @@ export function NoticesScreen() {
       />
     );
   }
-  // THE WEB'S LAST ME › NOTIFICATIONS (MESITA-6345, its NotificationsList on
+  // ME › NOTIFICATIONS (MESITA-6345,
   // a white page): empty is Liked's page (MESITA-6344), Allow above it; rows run edge
   // to edge, a hairline under each, every row one size with a grey View.
   const rows = shown(query.data);

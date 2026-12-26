@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { callEdge } from "@/lib/edge";
 
-// What the app reports about itself (the deleted web guest app's lib/analytics/track.ts and
-// lib/premier-ads.ts). Both are fire-and-forget: a dropped report is nothing,
+// What the app reports about itself: its events, and the Premier ads it
+// showed (the web's lib/premier-ads.ts). Both are fire-and-forget: a dropped report is nothing,
 // and neither ever reaches the guest.
 
 /** The product events this app fires. Each is in consumer-event-track's

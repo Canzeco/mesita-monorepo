@@ -135,10 +135,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   // MESITA-7728: what the server said is true about an undecided purchase.
   // `cardId`: the saved card the purchase was sent with, null for a wallet.
   const [truth, setTruth] = useState<{ purchaseId: string; key: string; requestId: string; charged: ChargedCard | null; cardId: string | null; check: PayCheck } | null>(null);
-  // One request id per place, voucher, quantity, card and price (buy-attempt.ts): a
-  // retry after an unknown outcome, or while the purchase is undecided,
-  // carries the same one, so it never charges twice. It is not the screen's:
-  // leaving and coming back sends the same id.
   const paying = useRef(false);
   // MESITA-5848: the status reads stop when the screen goes away; nothing
   // navigates or sets state from a screen the guest already left.
@@ -369,6 +365,10 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     const buy = isSpecial ? next?.row : line;
     if (!buy || !cardId) return;
     paying.current = true;
+    // One request id per place, voucher, quantity, card and price (buy-attempt.ts): a
+    // retry after an unknown outcome, or while the purchase is undecided,
+    // carries the same one, so it never charges twice. It is not the screen's:
+    // leaving and coming back sends the same id.
     const key = isSpecial ? specialAttemptKey({ guestId, placeId, voucher }) : buyAttemptKey({ guestId, placeId, voucher, qty, cardId, priceCents: buy.price_cents });
     const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
     const firstTry = attempt.tries === 1;

@@ -88,11 +88,11 @@ export function readPayPlaceName(placeId: string, signal?: AbortSignal): Promise
   );
 }
 
+type SignGift = { claimed: boolean; amountCents: number; currency: string; placeName: string | null };
+
 /** A friend's gift link before sign-in (MESITA-4229), for the sign-in
  *  headline: open or claimed, its amount and place; null for any other
  *  status (a taken-back link answers with no amount, MESITA-6455). */
-type SignGift = { claimed: boolean; amountCents: number; currency: string; placeName: string | null };
-
 export function readGiftPreview(token: string, signal?: AbortSignal): Promise<SignGift | null> {
   return callEdge(
     "consumer-gift-preview-get",
@@ -118,15 +118,15 @@ export function readGiftPreview(token: string, signal?: AbortSignal): Promise<Si
   });
 }
 
-/** A mutation with no request id: an account already closed answers 410. */
-/** `confirmed`: the guest read what Mesita still has to pay them (unpaidRefund). */
+/** A mutation with no request id: an account already closed answers 410.
+ *  `confirmed`: the guest read what Mesita still has to pay them (unpaidRefund). */
 export async function deleteMyAccount(confirmed = false): Promise<void> {
   await callEdge("consumer-account-delete", confirmed ? { confirm_unpaid_refund: true } : {}, z.object({}), { mutation: true });
 }
 
 /** MESITA-7124: the refusal that says Mesita still has to pay this guest for
- *  locked credit, as "MX$190", and the Refund tickets it is paid through; null for every other failure. The screen says
- *  so and asks again. */
+ *  locked credit, as "MX$190", and the Refund tickets it is paid through;
+ *  null for every other failure. The screen says so and asks again. */
 export function unpaidRefund(err: unknown): { amount: string; refundIds: string[] } | null {
   if (!(err instanceof EdgeError) || err.code !== "unpaid_refund") return null;
   const read = z.array(z.object({ currency: z.string(), amount_cents: z.number() })).safeParse(err.body.refunds);

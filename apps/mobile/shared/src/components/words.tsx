@@ -1,9 +1,10 @@
 import { createContext, useContext, type ReactNode } from "react";
 
-/** The few sentences shared components say on their own (MESITA-5833).
- *  components/ reads no catalog (it imports only components and theme), so
- *  the root layout passes them in, read from the catalogs in the guest's
- *  language; English until it does. */
+/** The few sentences shared components say on their own (MESITA-5833). The
+ *  root layout reads them from the catalogs in the guest's language and
+ *  passes them in through WordsProvider. A component drawn outside the
+ *  provider, such as the root error page when the root layout itself throws,
+ *  says them in English. */
 export type ComponentWords = {
   somethingWrong: string;
   noConnection: string;

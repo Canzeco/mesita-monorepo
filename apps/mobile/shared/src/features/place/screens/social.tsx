@@ -18,7 +18,7 @@ import { colors, disabledOpacity, pressedSoft, radius, space, weight } from "@/t
 import { listPlaceActivity, type PlaceActivity, type PlaceActivityPage } from "../api";
 import { EmptyScreen } from "./menu-panel";
 
-/** The web's home.social.blocked lines, title then description, as one
+/** The home.social.blocked lines, title then description, as one
  *  sentence pair (MESITA-5833). */
 const BLOCKED = {
   private: "home.social.blocked.private",
@@ -31,7 +31,7 @@ const DID = { saved: "place.label.likedThisPlace", viewed: "place.label.viewedTh
 
 /** Who viewed and liked this place. The links live on Contact.
  *
- *  NEW POSTS COUNT LIVE (MESITA-6363, the deleted web guest app's PlaceSocialList, MESITA-5798):
+ *  NEW POSTS COUNT LIVE (MESITA-6363, MESITA-5798):
  *  while the tab is on screen, each like of this place on the shared feed:all
  *  channel raises "N new posts" as the card's first row; a tap reads the list
  *  again from the newest page, so they land on top. The list never moves by
@@ -109,7 +109,7 @@ export function Social({ placeId }: { placeId: string }) {
       empty
     );
   }
-  // The deleted web guest app's PlaceSocialList: the face, the name bold, "liked this place",
+  // Each row: the face, the name bold, "liked this place",
   // a clock and how long ago under it; a hairline between rows.
   return (
     <View style={styles.card}>
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0 },
   name: { fontWeight: weight.semibold },
   when: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 2 },
-  // "N new posts": the card's first row, 36pt on the grey fill (the web's h-9 bg-muted).
+  // "N new posts": the card's first row, 36pt on the grey fill.
   newPosts: { height: 36, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   stack: { gap: space.lg },
   more: { height: 44, alignItems: "center", justifyContent: "center" },

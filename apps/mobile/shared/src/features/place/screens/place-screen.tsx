@@ -157,9 +157,9 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
     <View style={styles.screen}>
       {/* THE TOP BAR, drawn, never the system's (MESITA-5102): 56pt, the
           name left-aligned next to the chevron (MESITA-5111). The dots
-          open a small menu: Claim this business, Upgrade (MESITA-6568), Cancel (the web's PlaceMoreMenu,
-          MESITA-4621; Report left, MESITA-6254; back, MESITA-6292). A
-          Google-only place has nothing to claim or upgrade: no dots. */}
+          open a small menu: Claim this business, Upgrade (MESITA-6568),
+          Report (MESITA-7392), Cancel (MESITA-4621). A Google-only place
+          has nothing to claim or upgrade: no dots. */}
       <TopBar title={place.name} onBack={onBack}>
         {claimable ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t("place.claim.more", { place: place.name })} onPress={() => setMoreOpen(true)} style={styles.iconBtn} testID="place-more">
@@ -304,7 +304,7 @@ function TopBar({ title, onBack, loading = false, children }: { title: string; o
 /** While the place loads, block for block the web's skeleton.tsx: the bar
  *  (a working Back, a bone for the name), the white band (the photo; per
  *  count a 24pt mark over a 16×48 number; five facts 144/80/128/96/64 wide;
- *  the four 52pt tiles), the pinned row (two tiles) over the real tab strip,
+ *  the five 52pt tiles), the pinned row (two tiles) over the real tab strip,
  *  inert with Overview selected, then Overview's cards: Photos,
  *  Presentation, Location, Hours, Links, Tags (MESITA-6373). */
 function PlaceSkeleton({ onBack }: { onBack: () => void }) {

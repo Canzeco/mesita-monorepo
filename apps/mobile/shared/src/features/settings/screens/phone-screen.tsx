@@ -26,13 +26,13 @@ import { savePhone } from "@/features/identity";
 import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
-// ME › PHONE, ITS OWN PAGE (MESITA-5349), the deleted web guest app's PhonePage + PhoneCard +
-// PhoneVerify (MESITA-5295/5307/5346). MESITA-6959: a centred hero (the
+// ME › PHONE, ITS OWN PAGE (MESITA-5349,
+// MESITA-5295/5307/5346). MESITA-6959: a centred hero (the
 // phone in a grey circle, the number or "No phone yet", the optional line),
 // then Add phone, or one card of rows: Verify (until verified), Change,
 // Remove. Optional, and never shown to other guests.
 
-/** A catalog key (MESITA-5833), the web's. */
+/** A catalog key (MESITA-5833). */
 const LINE = "me.phone.line";
 const OTP_LENGTH = 6;
 
@@ -180,7 +180,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
   );
 }
 
-/** The web's pill: green Verified, amber Not verified. */
+/** The pill: green Verified, amber Not verified. */
 function PhonePill({ verified }: { verified: boolean }) {
   const t = useT();
   return <StatusBox status={verified ? { label: t("settings.label.verified"), tone: "green" } : { label: t("settings.label.notVerified"), tone: "amber" }} />;

@@ -11,7 +11,7 @@ const DAY = 24 * 60 * 60 * 1000;
 declare module "@tanstack/react-query" {
   interface Register {
     /** persist: kept on the device for this guest, at most a day. The
-     *  allowlist: my profile, the wallet, my reservations. */
+     *  allowlist: my profile (features/auth/queries.ts). */
     queryMeta: { persist?: boolean };
   }
 }

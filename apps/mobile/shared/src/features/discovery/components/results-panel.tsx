@@ -22,7 +22,7 @@ type Props = {
   onAction: (row: Suggestion) => void;
   onRetry: () => void;
   onClear: () => void;
-  /** The black Add a place row, always the last once a search settles (MESITA-5258). */
+  /** The Add a place row, always the last once a search settles (MESITA-5258). */
   onAddPlace?: () => void;
 };
 
@@ -78,7 +78,7 @@ export function ResultsPanel(props: Props) {
   );
 }
 
-/** The deleted web guest app's locationTypeLabel. */
+/** A Google location type's name, from the catalog. */
 function locationTypeLabel(type: string | null): string {
   switch (type) {
     case "locality":
@@ -100,7 +100,7 @@ function locationTypeLabel(type: string | null): string {
   }
 }
 
-/** One result: the deleted web guest app's PlaceActionRow. A place has Open or Generate on its right. */
+/** One result. A place has Open or Generate on its right. */
 function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolean; onPick: () => void; onAction: () => void }) {
   const t = useT();
   const pt = usePlaceT();

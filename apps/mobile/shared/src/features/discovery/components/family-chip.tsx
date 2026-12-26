@@ -7,7 +7,7 @@ import { colors, radius } from "@/theme";
 import type { Chip } from "../families";
 
 /** In the Categories window: a special is 64 wide, a family one of five
- *  columns less its share of the four 2 pt gaps (the web's grid-cols-5 gap-x-0.5). */
+ *  columns less its share of the four 2 pt gaps. */
 type Props = { chip: Chip; on: boolean; onPress: () => void; wide?: "special" | "grid" };
 
 /** A family's picture in a 44 pt circle, its name under. The circle wears the
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
   chip: { minWidth: 56, alignItems: "center", gap: 2, paddingBottom: 4 },
   special: { width: 64, alignItems: "center", gap: 2, paddingBottom: 4 },
   grid: { flex: 1, alignItems: "center", gap: 2, paddingBottom: 4 },
-  /** The web's active:scale-[0.96] on every chip. */
+  /** Every chip shrinks to 0.96 while pressed. */
   pressed: { transform: [{ scale: 0.96 }] },
   circle: {
     width: 44,

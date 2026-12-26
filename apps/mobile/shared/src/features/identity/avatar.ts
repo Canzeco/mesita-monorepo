@@ -17,7 +17,7 @@ import i18n from "@/lib/i18n/config";
 // bucket the web writes (consumer-avatars), then patches avatar_url through
 // consumer-profile-update — the EF itself refuses any URL that isn't a
 // public object this account just uploaded (update-profile-fields.ts).
-// Ported from the deleted web guest app's avatar-upload, use-avatar-upload and image-resize (MESITA-6289).
+// Ported to the phone in MESITA-6289.
 
 const AVATAR_BUCKET = "consumer-avatars";
 const AVATAR_EDGE = 512;
@@ -63,7 +63,7 @@ function pickSource(): Promise<"camera" | "library" | null> {
   });
 }
 
-/** Shrinks to a 512px square JPEG (the web's image-resize.ts), matching the
+/** Shrinks to a 512px square JPEG, matching the
  *  consumer-avatars bucket's own cap (supabase/migrations/…consumer_avatars_bucket.sql). */
 async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<{ bytes: Uint8Array; ext: "jpg" }> {
   const result = await ImageManipulator.manipulateAsync(
@@ -95,7 +95,7 @@ async function uploadAvatar(userId: string, shrunk: { bytes: Uint8Array; ext: "j
 
 /** Me hub's avatar (MESITA-5382): one tap opens the native picker, the photo
  *  shows at once, and Storage + the profile follow — a failure puts the old
- *  one back and says why, same as the deleted web guest app's useAvatarUpload. */
+ *  one back and says why. */
 export function useAvatarUpload() {
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);

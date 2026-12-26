@@ -1,6 +1,6 @@
 import type { Href } from "expo-router";
 
-// THE OLD PAY ADDRESSES (MESITA-6292, the deleted web guest app's legacy-redirects.ts rows for
+// THE OLD PAY ADDRESSES (MESITA-6292; the old links to
 // /pay and /wallet, MESITA-5443): a link that still carries one of these
 // query words opens the screen it meant, over Pay.
 //
@@ -16,7 +16,7 @@ const GIFT_TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 type LegacyPayParams = { gift?: string; place?: string; payment?: string; tab?: string };
 
 /** Where an old Pay address goes, or null when it carries none (or a
- *  malformed id: the web's rows matched only a row id or a token). */
+ *  malformed id: only a row id or a token matches). */
 export function legacyPayTarget(p: LegacyPayParams): Href | null {
   if (p.gift && GIFT_TOKEN.test(p.gift)) return { pathname: "/pay/gift/[token]", params: { token: p.gift } };
   if (p.place && ROW_ID.test(p.place)) return { pathname: "/wallet/place/[id]", params: { id: p.place } };

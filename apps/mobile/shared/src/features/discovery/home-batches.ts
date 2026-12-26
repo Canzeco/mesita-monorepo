@@ -30,8 +30,8 @@ export function promosOf(
   return promos;
 }
 
-/** Whether row `i` closes a batch round (MESITA-5429, the web's
- *  closesBatch): the next row sits in a later round, or it is the last row
+/** Whether row `i` closes a batch round (MESITA-5429):
+ *  the next row sits in a later round, or it is the last row
  *  loaded. An older EF with no rounds: every PAGE rows, and the last row
  *  once nothing is left. */
 function closesBatch(

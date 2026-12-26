@@ -4,9 +4,9 @@ import { Text } from "@/components/text";
 import { businessColors as colors, pressedOpacity, space } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
-/** A Monitor list's next page: "Older", "Loading…" while it reads, and the
- *  failure sentence above it. "Older" is the system's plain button
- *  (MESITA-7507): pink words that dim when pressed. */
+/** A list's next page: "Older", "Loading…" while it reads, and the failure
+ *  sentence above it. "Older" is the system's plain button (MESITA-7507):
+ *  pink words that dim when pressed. Drawn only on /kit today. */
 export function OlderButton({ loading, error, onPress }: { loading: boolean; error?: string | null; onPress: () => void }) {
   const t = useT();
   return (

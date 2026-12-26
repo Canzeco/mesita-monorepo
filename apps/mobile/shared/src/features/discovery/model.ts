@@ -199,8 +199,7 @@ export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Pla
 /** THE CARD'S BONUS BUTTON (MESITA-7659, Pato 2026-12-22): Buy Bonus, the
  *  shared rule's (cardBonuses): the highest voucher bonus on sale here. No
  *  Bid button (MESITA-7775: Bid is a choice inside Buy Credits), no Pay
- *  box. None for a Google-only row. It was one "Discounts" cell
- *  (MESITA-5145, MESITA-6547). */
+ *  box. None for a Google-only row. */
 export function cardBonusesOf(p: Pick<CatalogPlace, "offers" | "googleOnly">): CardBonus[] {
   return cardBonuses(p.googleOnly ? null : p.offers);
 }

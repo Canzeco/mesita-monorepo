@@ -99,8 +99,8 @@ export function listFeed(
   }));
 }
 
-/** Place cards fetched at a time (MESITA-5389, matching the deleted web guest
- *  app's HISTORY_BATCH in SocialFeed.tsx): `getPerson` asks the server for
+/** Place cards fetched at a time (MESITA-5389):
+ *  `getPerson` asks the server for
  *  this many places of each verb up front; `getPersonCards` asks for this
  *  many more by id once the guest taps "Show more". */
 export const HISTORY_BATCH = 12;

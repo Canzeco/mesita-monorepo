@@ -67,7 +67,7 @@ type Nav = {
   onOffers: (placeId: string) => void;
   onChooseLocation: () => void;
   onMenu: () => void;
-  /** Add a place, leaning to the active location (the web's /search/add?lat&lng). */
+  /** Add a place, leaning to the active location. */
   onAdd: (at: Point | null) => void;
   /** The Categories window is up (Menu wears its open state). */
   menuOpen?: boolean;
@@ -142,7 +142,7 @@ export function HomeScreen(nav: Nav) {
         chips={homeChips()}
         chip={chip}
         onChip={(key) => {
-          // Measured (the web's home_mode_view): a family asked.
+          // Measured (home_mode_view): a family asked.
           if (key !== chip || onSocial) trackEvent("home_mode_view", { mode: homeChips().find((c) => c.key === key)?.label ?? key });
           selectChip(key);
         }}
@@ -203,7 +203,6 @@ type ViewProps = Nav & {
   chips: readonly Chip[];
   chip: ChipKey;
   onChip: (key: ChipKey) => void;
-  /** The top bar's segment (MESITA-5176). */
   /** The bar's segments: Places · Social with a city, Nearby · Popular ·
    *  Social with a point (MESITA-6945). */
   segments: readonly Segment[];
@@ -251,9 +250,9 @@ export function HomeView(props: ViewProps) {
   };
   // SCROLLING DOWN HIDES THE FAMILIES (Pato, 2026-12-11, MESITA-6684: "when
   // i scroll, the categories must be hidden, only leave the sections"): the
-  // row folds away while the cards go down, Nearby · Popular · Social stay;
-  // a scroll back up, or the top, brings it back. Supersedes MESITA-5351's
-  // families pinned. The row stays mounted, so it keeps its own x.
+  // row folds away while the cards go down, the bar's segments stay;
+  // a scroll back up, or the top, brings it back. The row stays mounted, so
+  // it keeps its own x.
   const [familiesHidden, setFamiliesHidden] = useState(false);
   const lastY = useRef(0);
   const hideFamilies = (hide: boolean) => {
@@ -276,7 +275,7 @@ export function HomeView(props: ViewProps) {
     setShownFor(listKey);
     setFamiliesHidden(false);
   }
-  // No location: the deleted web guest app's LocationGate, one button on the grey, over the
+  // No location: one button on the grey, over the
   // rows' silhouette.
   if (props.state.kind === "no-location") {
     return (
@@ -307,17 +306,13 @@ export function HomeView(props: ViewProps) {
         onScrollX={keepStripX}
       />
     ) : null;
-  // THE FAMILIES ARE PINNED UNDER THE TOP BAR, ONE HEADER (Pato, 2026-11-30,
-  // MESITA-5351: "the menu of categories is not scrollable, it is a box below
-  // sections … Only between categories and places"): only the cards scroll,
-  // and a pull opens its gap under the families. MESITA-5182 had made the row
-  // the list's header, scrolling away.
+  // The family row sits outside the list, under the bar: only the cards scroll.
   return (
     <View style={styles.page}>
       <HomeHeader location={props.location} onPress={props.onChooseLocation} />
       {point ? (
         <>
-          {/* Nearby · Popular · Social over the family row (Pato, MESITA-5176). */}
+          {/* The bar's segments over the family row (Pato, MESITA-5176). */}
           <LensBar segments={props.segments} chosen={props.lens} onSelect={onLens} />
           {strip ? (
             <View
@@ -477,7 +472,7 @@ function Body({
           {/* A BANNER CLOSES EACH BATCH (MESITA-5257, MESITA-5283, the
             web's CatalogRails): after every page of ranked places, before
             the next loads, and after the last row once nothing is left.
-            One banner, Your place beside Referrals (MESITA-6533). */}
+            One banner: Add a place (MESITA-6533). */}
           {promos.has(index) ? (
             <View style={styles.addRow}>
               <HomeBanner onPlace={() => props.onAdd(null)} />
@@ -501,13 +496,13 @@ const SEEN_PAIRS = [
   },
 ];
 
-/** A card's facts for the Home events (the deleted web guest app's tileFacts). */
+/** A card's facts for the Home events. */
 function tileFacts(place: CatalogPlace, rank: number) {
   return { source: place.googleOnly ? "google" : "mesita", rank, final: place.area?.final ?? null };
 }
 
 /** Each Google card Mesita has since created is its Mesita place, where it
- *  stood (the deleted web guest app's withCreatedPlaces): the list keeps its order and facts;
+ *  stood: the list keeps its order and facts;
  *  a place already in the list is never drawn twice. */
 function withCreated(places: CatalogPlace[], made: CreatedPlaceIds): CatalogPlace[] {
   if (made.size === 0) return places;
@@ -529,7 +524,7 @@ function withCreated(places: CatalogPlace[], made: CreatedPlaceIds): CatalogPlac
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
-  // The deleted web guest app's LocationGate: the grey, 24 in, the button min(320, the width).
+  // No location: the grey, 24 in, the button min(320, the width).
   none: {
     flex: 1,
     justifyContent: "center",
@@ -542,7 +537,7 @@ const styles = StyleSheet.create({
   // The reload's ring over the old cards (MESITA-5351), the web's 64 band.
   reloading: { height: 64, alignItems: "center", justifyContent: "center" },
   addRow: { marginTop: 8 },
-  // The top bar's silhouette: one 36-high band, 8 in, 8 above.
+  // The top bar's silhouette: a 56-high band, 8 in at each side, holding a 40-high bar.
   lensSkeleton: {
     height: 56,
     justifyContent: "center",

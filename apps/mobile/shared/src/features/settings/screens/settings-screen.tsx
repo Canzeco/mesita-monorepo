@@ -25,14 +25,13 @@ type SettingsNav = {
   onDelete: () => void;
 };
 
-/** The web Settings page: Account (Integrations as Calendar), Help (FAQs
+/** The Settings page: Account (Integrations as Calendar), Help (FAQs
  *  inside), Legal, then Sign out. */
 export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   const t = useT();
   const profile = useMyProfile().data;
   // HOW THE GUEST SIGNS IN, one row that opens nothing (Pato, MESITA-7216): the
-  // verified phone, else Google or Email with the address. A number is never
-  // added inside the app.
+  // verified phone, else Google or Email with the address.
   const phone = (profile?.phoneVerified && profile.phone?.trim()) || null;
   const account = useSignInAccount(!!profile && !phone);
   const [faqsOpen, setFaqsOpen] = useState(false);

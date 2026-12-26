@@ -1,7 +1,5 @@
-// THE 24 CITIES, the phone's and mesita.ai's (21 since Pato, 2026-12-16, MESITA-7137:
-// "there are a ton of cities … fewer"; the phone had 31 and the web 56).
-// Austin, Seattle and Boston joined on 2026-12-19 (Pato, MESITA-7467: "Add all
-// three"). apps/web-landing/src/lib/cities.ts holds the same list: change both.
+// THE 24 CITIES, the phone's and mesita.ai's (MESITA-7137, MESITA-7467).
+// apps/web-landing/src/lib/cities.ts holds the same list: change both.
 
 import { HERE } from "./device";
 import { DISTRITO_TEC, type ActiveLocation } from "./model";
@@ -182,7 +180,7 @@ const MONTERREY_CHOICE: ActiveLocation = { lat: MONTERREY.lat, lng: MONTERREY.ln
  *  - Current location, a city or a saved address (MESITA-6914): kept.
  *  - A renamed city (MESITA-6940): its new name, the same point.
  *  - Distrito Tec (the default): its point is kept and it reads "Monterrey",
- *    the web's LocationPicker rule, so ranking does not move.
+ *    so ranking does not move.
  *  - Anything else (a saved pin, an old autocomplete pick): Monterrey at once,
  *    and `upgrade` asks the caller to try Current location when Location is
  *    already allowed (never asked on launch).

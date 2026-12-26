@@ -24,8 +24,8 @@ export function saveLanguage(locale: AppLanguage | null): Promise<Profile> {
 export const money = (cents: number | null, currency: string) => (cents == null ? null : moneyLabel(cents, currency));
 
 /** One row of Tickets › Visits: a visit (`kind` "visit", its id the tab's),
- *  or a wallet payment that paid no visit (`kind` "payment", MESITA-6292,
- *  the web's paymentRow), which opens its receipt (`paymentId`), else its
+ *  or a wallet payment that paid no visit (`kind` "payment", MESITA-6292),
+ *  which opens its receipt (`paymentId`), else its
  *  place's Loyalty Card. `at` orders the list; `paymentIds` are a visit's
  *  parts, so its payments are never a second row (one meal, one ticket). */
 export type Ticket = {
@@ -44,8 +44,8 @@ export type Ticket = {
   paymentIds: string[];
 };
 
-/** A visit is a ticket once money moved (the deleted web guest app's isTicketVisit,
- *  MESITA-3997): Completed, and signed when the guest paid it themselves;
+/** A visit is a ticket once money moved (MESITA-3997):
+ *  Completed, and signed when the guest paid it themselves;
  *  a waiter's bill still open too. A cancelled or expired bill, and the
  *  guest's own bill waiting for the signature, are not tickets. */
 function isTicketVisit(v: { ticket_status?: string | null; state?: string | null; origin?: string | null; verified_at?: string | null }): boolean {
@@ -54,15 +54,15 @@ function isTicketVisit(v: { ticket_status?: string | null; state?: string | null
   return key === "in_progress" && v.origin !== "guest";
 }
 
-/** A visit's one status, from the catalog (MESITA-5580), the web's
- *  visitStatus: the server's `ticket_status`, else the catalog's mapper on
+/** A visit's one status, from the catalog (MESITA-5580):
+ *  the server's `ticket_status`, else the catalog's mapper on
  *  the handshake step (`state`); never the older tab word (MESITA-5804). */
 export function visitStatus(v: { ticket_status?: string | null; state?: string | null }): CatalogTicketStatus<"visit"> {
   return statusFrom("visit", v.ticket_status, () => visitTicketStatus({ status: v.state ?? "" }) ?? "in_progress");
 }
 
-/** A voucher line's one status, from the catalog, the deleted web guest app's voucherStatus
- *  (ticket-rows.ts): the server's `ticket_status`, else the catalog's mapper
+/** A voucher line's one status, from the catalog:
+ *  the server's `ticket_status`, else the catalog's mapper
  *  on what the wallet lines say: refunded, its card still going through, its
  *  bonus still on hold. */
 export function voucherStatus(
@@ -77,13 +77,13 @@ export function voucherStatus(
 }
 
 /** The stored gift status a gift's ledger line implies, when the read holds
- *  no gift for it (the deleted web guest app's LINE_AS_GIFT). */
+ *  no gift for it. */
 const LINE_AS_GIFT: Record<string, string> = { gift_in: "claimed", gift_back: "taken_back", gift_out: "open" };
 
 const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
 
-/** A credit line's one status on its page, the row's, from the catalog (the
- *  web's CreditEntry statusOfEntry): a gift line wears its gift's status
+/** A credit line's one status on its page, the row's, from the catalog:
+ *  a gift line wears its gift's status
  *  (else the line's own `ticket_status`, else what its kind implies), a
  *  refund reads Refunded, every other line its purchase's voucher status. */
 export function creditEntryStatus(
@@ -150,7 +150,7 @@ export function listTicketsPage(before: string | null, signal?: AbortSignal): Pr
       (min, row) => (row.created_at && (min === null || row.created_at < min) ? row.created_at : min),
       null,
     );
-    // Only a visit that is a ticket shows (the deleted web guest app's isTicketVisit, MESITA-6292).
+    // Only a visit that is a ticket shows (MESITA-6292).
     const tickets = answer.visits.filter(isTicketVisit).map((row): Ticket => {
       const tip = row.tip_cents ?? 0;
       const total = row.bill_cents == null ? null : (row.bill_cents + tip);
@@ -179,7 +179,7 @@ export function listTicketsPage(before: string | null, signal?: AbortSignal): Pr
 
 type PayEntry = Pick<WalletEntry, "kind" | "amount_cents" | "at" | "pending">;
 
-/** One wallet payment as a Visits row (the web's paymentRow, MESITA-4001):
+/** One wallet payment as a Visits row (MESITA-4001):
  *  credits spent read "−MX$X"; with no spend line it reads "Payment", no
  *  sign. Credit taken back or given back on it is words on its line. A
  *  payment is a paid bill: Completed. */
@@ -218,7 +218,7 @@ function paymentTicket(
   };
 }
 
-/** Every wallet payment, one row each (the deleted web guest app's walletRows payments): a
+/** Every wallet payment, one row each: a
  *  payment's spends, reversals and refunds grouped by its id; a spend from
  *  before payments had ids is its own row with no receipt. */
 export function paymentTickets(answer: Pick<WalletRead, "balances">): Ticket[] {
@@ -237,7 +237,7 @@ export function paymentTickets(answer: Pick<WalletRead, "balances">): Ticket[] {
   return out;
 }
 
-/** Tickets › Visits (the deleted web guest app's MeLists, MESITA-6292): the visits, then every
+/** Tickets › Visits (MESITA-6292): the visits, then every
  *  payment that paid none of them. While older visits are unread (`cutoff`,
  *  the oldest visit held), nothing older shows, so a fetched page never
  *  lands among rows already on screen. In progress first, soonest first;

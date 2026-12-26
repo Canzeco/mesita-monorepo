@@ -1,4 +1,4 @@
-// A PLACE'S LINKS COME FROM PLACE DATA (the web's member-place-actions
+// A PLACE'S LINKS COME FROM PLACE DATA (the web's
 // onOpenLink and MapsLeaveModal), so only safe kinds open: tel: and mailto:
 // hand off to the phone, http(s) opens, a Google Maps address asks first
 // (MESITA-4448), and every other scheme (javascript:, data:, intent:, …)

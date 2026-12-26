@@ -8,7 +8,7 @@ import { colors, radius, space } from "@/theme";
 
 import type { GuestPlanView } from "../reserve-plan";
 
-// THE MESITA ONE CARD (MESITA-6289, the deleted web guest app's ProOffer), shared by Me › Plan
+// THE MESITA ONE CARD (MESITA-6289), shared by Me › Plan
 // and the reserve flow's Mesita One step: a pink band with the name and the
 // server's price a month, one row per perk, then the action the caller
 // needs (`children`). The reservations-a-month row shows only when Mesita
@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   // Current: a paper capsule with ink words on the pink band (the system's Badge, MESITA-7621).
   currentPill: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.paper },
-  // The web's quiet Soon pill: paper on the perks' grey.
+  // The quiet Soon pill: paper on the perks' grey.
   soon: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.paper },
 });

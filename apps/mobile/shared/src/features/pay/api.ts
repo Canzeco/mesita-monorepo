@@ -51,7 +51,7 @@ const placeSchema = z
     }),
   );
 
-/** One Loyalty Card row on Pay (the deleted web guest app's WalletSection row): the balance
+/** One Loyalty Card row on Pay: the balance
  *  is the server's Available; `pendingCents` still landing; `gone` the place
  *  left Mesita (the row says ask support and opens nothing). */
 export type Credit = {
@@ -114,9 +114,9 @@ export function listPayPlacesPage(
   }));
 }
 
-/** THE GIFT BUTTON ON PAY (MESITA-4520/5112, the deleted web guest app's PlaceActionRow
- *  giftHref): a black box beside a credit row, Send Gift's door, live only
- *  while the wallet can send and that card has something to send. */
+/** Pay's credit rows from the wallet read. `canGift` (MESITA-4520/5112) is
+ *  the row's Send Gift door: live only while the wallet can send and that
+ *  card has something to send. */
 function creditsFrom(answer: WalletRead): Credit[] {
   return answer.balances.map((row) => {
     const gone = row.place === null;
@@ -137,13 +137,13 @@ function creditsFrom(answer: WalletRead): Credit[] {
 }
 
 /** Pay's credit rows and whether a purchase is still being confirmed
- *  (`settling`, the deleted web guest app's WalletSection line). Only the cards that show, in
+ *  (`settling`). Only the cards that show, in
  *  the web's order (shownBalances, MESITA-6292). */
 export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean; canSend: boolean } {
   return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true, canSend: answer.can_send };
 }
 
-// ── Pay's Payment Method card (MESITA-6212, the deleted web guest app's PayMethodCard) ────────
+// ── Pay's Payment Method card (MESITA-6212) ────────
 
 type PayMethodRead = { stored: unknown; cards: MethodCard[]; testMode: boolean };
 
@@ -241,8 +241,8 @@ const typingSchema = z
   .catch(null);
 
 export type PayCode = { url: string; expiresAt: string };
-/** `serverTime` and `readAt` (this phone's clock mid-read) give the ticket clock's skew. */
-/** `checkoutLimit` (MESITA-5762): a waiter's scan was refused in the last two
+/** `serverTime` and `readAt` (this phone's clock mid-read) give the ticket clock's skew.
+ *  `checkoutLimit` (MESITA-5762): a waiter's scan was refused in the last two
  *  minutes for the guest's hourly checkout limit, and no bill runs. */
 export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; serverTime: string | null; readAt: number; checkoutLimit: boolean };
 
@@ -316,7 +316,7 @@ export function payBillByCard(billId: string, version: number, cardPmId: string,
   ).then((r) => ({ status: r.status ?? null, card: r.card ?? null }));
 }
 
-/** A payment's proof (consumer-payment-get, the deleted web guest app's PayProof). Every
+/** A payment's proof (consumer-payment-get). Every
  *  amount is the server's cents; the screen only formats them. */
 type Receipt = {
   id: string;

@@ -50,9 +50,6 @@ const turnsOf = (lines: readonly Line[]): AskTurn[] =>
     ...(l.state.kind === "sent" ? [{ role: "user" as const, content: "(I tapped the button on that card. It was sent.)" }] : []),
   ]);
 
-/** MEMO (MESITA-7163): the guest writes, Memo finds a place, checks a time
- *  and puts a table on a card; only the card's button sends it. Its look is
- *  the web's MemoPanel (MESITA-7184). */
 type AskNav = {
   onPlace: (id: string) => void;
   onReserve: (id: string) => void;
@@ -64,6 +61,8 @@ export function AskScreen(nav: AskNav) {
   return MEMO_OPEN ? <AskOpen {...nav} /> : <Redirect href="/search" />;
 }
 
+/** MEMO (MESITA-7163, MESITA-7184): the guest writes, Memo finds a place,
+ *  checks a time and puts a table on a card; only the card's button sends it. */
 function AskOpen({ onPlace, onReserve, onReservation }: AskNav) {
   const t = useT();
   const { location } = useActiveLocation();

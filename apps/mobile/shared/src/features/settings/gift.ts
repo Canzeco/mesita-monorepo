@@ -109,7 +109,7 @@ export function giftView(gift: Gift, now: number = Date.now()): GiftView {
   };
 }
 
-/** A refused Take back, as catalog keys (MESITA-5833), the web's
+/** A refused Take back, as catalog keys (MESITA-5833),
  *  pay.giftRefusal; anything else reads pay.send.takeBackFailed. */
 export const GIFT_REFUSAL: Record<string, string> = {
   claimed: "pay.giftRefusal.claimed",

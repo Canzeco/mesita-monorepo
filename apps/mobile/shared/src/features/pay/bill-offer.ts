@@ -18,7 +18,7 @@ export function billLeftCents(bill: { billCents: number | null; quote: { creditC
   return Math.max(0, (bill.billCents ?? 0) - (bill.quote?.creditCents ?? 0));
 }
 
-/** The bonus wait as the web's pay.offer.bonus* lines, the shared rule's
+/** The bonus wait as the pay.offer.bonus* lines, the shared rule's
  *  bonusWaitWords cut (now, whole hours, else minutes). */
 function bonusWhen(sec: number | null | undefined): string {
   const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));

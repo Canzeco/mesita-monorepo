@@ -70,7 +70,7 @@ export class EdgeError extends Error {
 export type Refusal =
   | { code: "update_app" }
   | { code: "session" }
-  // A business-* door takes only an account with a Google identity
+  // A business-* door takes only an account with a Google or an email-code identity
   // (MESITA-3105); the Business side's door hears it (docs/mobile-app/business-side.md).
   | { code: "google_only" }
   // A product Mesita switched off (MESITA-7724): what is on is read again.

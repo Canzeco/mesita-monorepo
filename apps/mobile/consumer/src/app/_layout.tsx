@@ -40,7 +40,8 @@ void SplashScreen.preventAutoHideAsync();
 
 // A PAGE SLIDES IN FROM THE RIGHT (Pato, MESITA-7135: "eso tiene que ser un
 // estándar en toda la app"): the stack's own push, so no page here sets a
-// presentation or an animation. Only a small window over the screen fades.
+// presentation or an animation, but two: a small window over the screen and
+// sign-in fade.
 // The web's floating window over the dimmed screen: no ground of its own, or the
 // page behind it goes blank (MESITA-7181).
 const WINDOW = { headerShown: false, presentation: "transparentModal", animation: "fade", contentStyle: { backgroundColor: "transparent" } } as const;
@@ -64,7 +65,7 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   pay: { headerShown: false },
   tickets: { headerShown: false },
   // The step wizard draws its own header (back, the place, the step
-  // progress) — the deleted web guest app's ReserveStepNav, not a plain title bar.
+  // progress), not a plain title bar.
   reserve: { headerShown: false },
   reservations: { headerShown: false },
   social: { headerShown: false },
@@ -135,7 +136,7 @@ function Root() {
   const { gate, member, signedIn } = useGate();
   const router = useRouter();
   const segments = useSegments() as string[];
-  // Home's header row is ink (MESITA-6503): its status bar is light too.
+  // On Home the (tabs) screen is handed a light status bar (MESITA-6503).
   const onHome = segments[0] === "(tabs)" && (segments[1] === undefined || segments[1] === "(home)");
   const said = useToast();
   // The guest's language (MESITA-5827): saved, else the phone's, behind guest_language.

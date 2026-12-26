@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/features/auth";
 import { supabase } from "@/lib/supabase";
 
-/** How a guest with no phone signs in (the deleted web guest app's PhoneRow, MESITA-3777;
+/** How a guest with no phone signs in (MESITA-3777;
  *  ported MESITA-6292): Google or an email code, with that address, read
  *  from the session on this phone (no network). Null without an email. */
 type SignInAccount = { email: string; via: "Google" | "Email" };

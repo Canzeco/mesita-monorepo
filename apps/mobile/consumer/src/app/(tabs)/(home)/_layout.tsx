@@ -9,7 +9,7 @@ export default function HomeLayout() {
   const t = useT();
   return (
     <Stack screenOptions={headerOptions}>
-      {/* Light status bar over Home's dark header row (MESITA-6503). */}
+      {/* Dark status bar over Home's white band (MESITA-6967). */}
       <Stack.Screen name="index" options={{ title: t("app.label.home"), headerShown: false, statusBarStyle: "dark" }} />
     </Stack>
   );

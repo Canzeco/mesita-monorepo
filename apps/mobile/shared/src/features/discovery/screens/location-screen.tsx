@@ -75,7 +75,7 @@ export function LocationScreen({ onDone, onAdd }: { onDone: () => void; onAdd: (
   }, []);
 
   const here = location?.name === HERE;
-  // "Current location" names its area under the fix, as the deleted web guest app's useHere.
+  // "Current location" names its area under the fix.
   const hereName = useHereName(here ? location : null);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.content, { paddingBottom: space.xl + insets.bottom }]}>

@@ -209,8 +209,7 @@ function appConfig(own) {
         },
       ],
       // MESITA-5382: the Me hub's avatar picker. cameraPermission is left to
-      // the camera string above (Stripe's own plugin isn't used, so nothing
-      // else sets it).
+      // the camera string above.
       [
         "expo-image-picker",
         {
@@ -219,7 +218,8 @@ function appConfig(own) {
             : "Mesita uses your photos to set your profile picture.",
         },
       ],
-      // Source maps are uploaded by the pipeline (1d), which holds the token.
+      // Source maps are not uploaded by the build: every eas.json profile sets
+      // SENTRY_DISABLE_AUTO_UPLOAD.
       ["@sentry/react-native/expo", { organization: "canzeco", project: "mesita-mobile" }],
       ["react-native-maps", mapsKeys],
     ],

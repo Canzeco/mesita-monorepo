@@ -15,7 +15,7 @@ function cents(payload: Record<string, unknown> | null): number | null {
   return num(payload, "amount_cents");
 }
 
-/** How long until a bonus lands, the deleted web guest app's bonusWait (notification-row.tsx). */
+/** How long until a bonus lands. */
 function bonusWait(minutes: number | null): string {
   if (minutes === null) return i18n.t("me.notifications.wait.soon");
   if (minutes <= 0) return i18n.t("me.notifications.wait.now");
@@ -96,7 +96,7 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   }
   if (kind === "bill_paid") {
     // MESITA-5809: it opens the visit's ticket (the visit is the bill).
-    // Without one, Tickets › Visits (the web's notification-row, MESITA-6292).
+    // Without one, Tickets › Visits (MESITA-6292).
     const visitId = routeId(payload, "key");
     return visitId ? { visitId } : { visits: true };
   }
@@ -106,7 +106,7 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   return reservationId ? { reservationId } : null;
 }
 
-/** The sentence Me › Notifications shows, the same words as the web's
+/** The sentence Me › Notifications shows, the catalog's
  *  me.notifications lines (MESITA-5833). Read when the row is drawn
  *  (MESITA-5941), so a language switch in Settings rewrites every row
  *  without a refetch. */
@@ -134,7 +134,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     }
   }
   if (kind === "credit_arrived") {
-    // MESITA-5757, the deleted web guest app's creditArrivedWords: "MX$1,000 in credits at
+    // MESITA-5757: "MX$1,000 in credits at
     // {place}. Bonus of MX$150 in 3 hours."
     const amount = cents(payload);
     const bonus = num(payload, "bonus_cents");
@@ -144,7 +144,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     return `${arrived}${extra}`;
   }
   if (kind === "bill_paid") {
-    // MESITA-5809, the web's bill_paid row: "{place} · MX$1,150 paid." in the
+    // MESITA-5809: "{place} · MX$1,150 paid." in the
     // app's language.
     const amount = cents(payload);
     const currency = text(payload, "currency");
@@ -166,7 +166,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   if (kind === "place_reported") return `${place} · ${i18n.t(text(payload, "signal") === "credits" ? "notifications.reportedCredits" : "notifications.reportedClosed")}`;
   if (kind === "guarantor_debt") return `${place} · ${i18n.t("notifications.guarantorDebt")}`;
   if (kind === "ticket_ended") {
-    // MESITA-5236, the deleted web guest app's ticketEndedReason: "Your ticket at {place} ended:
+    // MESITA-5236: "Your ticket at {place} ended:
     // …". Rows from before it carry only `left`.
     const ended = text(payload, "ended");
     const why = ended === "waiter" ? "waiter" : ended === "timer" ? "timer" : text(payload, "left") === "guest" ? "guestLeft" : "waiterLeft";
@@ -175,7 +175,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   const outcome = text(payload, "outcome");
   const key = outcome && OUTCOMES.has(outcome) ? outcome : "other";
   // No place name: "The place confirmed your table.", the push's own
-  // `.unnamed` sentence (the deleted web guest app's notification-row.tsx), never "Mesita" in
+  // `.unnamed` sentence, never "Mesita" in
   // the place's slot.
   if (!text(payload, "place_name")) return i18n.t(`me.notifications.outcomeUnnamed.${key}`);
   return say(`me.notifications.outcome.${key}`, { place });

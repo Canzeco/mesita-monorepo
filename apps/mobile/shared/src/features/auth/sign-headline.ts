@@ -10,7 +10,7 @@ import { readGiftPreview, readPayPlaceName } from "./api";
 import { useSession } from "./store";
 import { peekTarget } from "./target";
 
-// THE SIGN-IN HEADLINE FOLLOWS THE LINK (the deleted web guest app's SignPanel, MESITA-3526
+// THE SIGN-IN HEADLINE FOLLOWS THE LINK (MESITA-3526
 // and MESITA-4229; native since MESITA-6289). A guest who came from a
 // table's Pay QR reads "Pay at <place>"; from a friend's gift link, "Credit
 // from a friend" and what it holds. Any failed or slow read keeps the plain

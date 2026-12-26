@@ -141,7 +141,7 @@ export const placeSchema = z
       lat: orNull(p.lat),
       lng: orNull(p.lng),
       googleOnly: googleOnly(p),
-      // The deleted web guest app's googlePlaceIdOf: the Google id, else the slug.
+      // The Google id, else the slug.
       googleId: (p.google_place_id ?? p.slug)?.trim() || null,
       offers: p.offers && typeof p.vouchers_on_sale === "boolean" ? { ...p.offers, vouchers_on_sale: p.vouchers_on_sale } : p.offers,
       area: p.area,
@@ -326,7 +326,7 @@ export type Suggestion = {
   kind: string | null;
   /** The Mesita place it is, when it is one. */
   mesitaId: string | null;
-  /** The deleted web guest app's predictionOnMesita: a Mesita id or slug, or any state but not-in-Mesita. */
+  /** A Mesita id or slug, or any state but not-in-Mesita. */
   onMesita: boolean;
   premier: boolean;
   point: Point | null;
@@ -351,7 +351,7 @@ export async function suggestPlaces(
   sessionToken: string,
   origin: Point | null,
   signal?: AbortSignal,
-  /** "fast" for Pay's search, as the deleted web guest app's PayPick asked (MESITA-6293). */
+  /** "fast" for Pay's search (MESITA-6293). */
   mode: "deep" | "fast" = "deep",
 ): Promise<SuggestAnswer> {
   const answer = await callEdge(
@@ -401,7 +401,7 @@ export async function resolveLocation(placeId: string, sessionToken?: string): P
 }
 
 /** The neighbourhood the guest stands in, for "Current location · Distrito
- *  Tec" (the deleted web guest app's apiReverseGeocode/useHere). Null when Google has no name
+ *  Tec". Null when Google has no name
  *  there (the server's `no_area_name`), a final answer. */
 export async function reverseGeocodeHere(point: Point, signal?: AbortSignal): Promise<string | null> {
   try {

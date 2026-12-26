@@ -1,9 +1,9 @@
 import { FAMILY_PICTURES } from "@/components/family-pictures";
 import i18n from "@/lib/i18n/config";
 
-// The chips, in the web's order. The keys are the backend's and are never
-// renamed; the pictures are Fluent Emoji Flat. Nearby and Popular stay
-// Search's chips; Home asks them from its top bar (Pato, MESITA-5176).
+// The chips. The keys are the backend's and are never renamed; the pictures
+// are Fluent Emoji Flat. Nearby and Popular are asked from Home's top bar
+// (Pato, MESITA-5176); no chip row shows them (MESITA-5199).
 
 const CHIPS = [
   { key: "near", get label() { return i18n.t("home.label.nearby"); }, picture: FAMILY_PICTURES.near },
@@ -121,7 +121,7 @@ export function cityQuestionOf(radiusKm: number, key: ChipKey): Question {
   return { rankMode: "city", familyKeys: familiesOf(key), radiusKm };
 }
 
-/** One list per question, the deleted web guest app's modeKey: the family is in it for both
+/** One list per question: the family is in it for both
  *  lenses, so Nearby·Tacos and Popular·Tacos never share a seed (MESITA-5176). */
 export function questionKey(q: Question): string {
   return `${q.rankMode}:${q.familyKeys.join(",")}`;

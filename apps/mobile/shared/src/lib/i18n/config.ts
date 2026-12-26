@@ -1,9 +1,5 @@
-// THE SYSTEM (MESITA-5148: "pick a translation library, add an es-MX
-// catalog, and start with these two labels"). i18next + react-i18next: the
-// same isomorphic choice the deleted web guest app made, since
-// neither Next.js nor Expo/React Native needs a framework-specific i18n
-// package for it. This app keeps its own instance and its own catalog
-// files — nothing crosses the network boundary between the two apps.
+// THE SYSTEM (MESITA-5148): i18next + react-i18next, the phone's own instance
+// and its own catalog files.
 //
 // TWO CATALOGS (MESITA-5827): en and es-MX. The instance starts in
 // English, the base and the fallback for a missing key. While the

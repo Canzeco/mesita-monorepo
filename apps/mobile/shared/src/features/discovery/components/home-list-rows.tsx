@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingBottom: 8,
   },
-  // Room for the next batch (MESITA-5289, the web's aspect-[4/1] sentinel):
+  // Room for the next batch (MESITA-5289):
   // half a place card under the last row while places are left.
   sentinel: { aspectRatio: 4, alignItems: "center", justifyContent: "center" },
 });

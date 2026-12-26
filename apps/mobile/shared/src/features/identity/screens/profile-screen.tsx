@@ -22,11 +22,9 @@ import { useSaveDetails } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 
-// ME › PROFILE IS THE WEB'S LAST PROFILE (MESITA-6342; the web's
-// EditProfileSheet, deleted in MESITA-6289). Pato, 2026-12-07: "this must
-// look like the lastest version of the web consumer profile code".
+// ME › PROFILE (MESITA-6342).
 //
-//   a white page (the deleted web guest app's MeScreen, MESITA-4000)
+//   a white page (MESITA-4000)
 //   the 96px photo in a hairline ring, the camera badge, "Change photo"
 //   ONE CARD OF ROWS (MESITA-4345): label left, value right, hairlines
 //     First name · Last name   typed in the row itself
@@ -39,12 +37,10 @@ import i18n from "@/lib/i18n/config";
 //   Save, full width and round under the card: grey and off until a field
 //     changes, "Saving…", then "Saved" for two seconds (MESITA-4052)
 //
-// Until MESITA-6342 the phone drew a grey page of separate white fields, Sex
-// as three pills, and a picker 2% opaque laid over Year of birth's label, so
-// the year showed twice. The writes are the same: consumer-profile-update,
-// the year of birth only (MESITA-6333), never a full birthday.
+// The writes: consumer-profile-update, the year of birth only
+// (MESITA-6333), never a full birthday.
 
-// `sub` is a catalog key (MESITA-5833), the web's me.privacy.<level>; the
+// `sub` is a catalog key (MESITA-5833), me.privacy.<level>; the
 // level's name stays English. TWO CHOICES (the web's MESITA-6264, ported
 // MESITA-6292): Private or Public; a stored "instagram" level reads as
 // Public, and "instagram" is never written.
@@ -358,7 +354,7 @@ function Choice(props: { title: string; sub?: string; icon?: IconName; on: boole
   );
 }
 
-/** The web's Save: full width, 48 tall, round; off, it is grey. */
+/** Save: full width, 50 tall (buttonHeight.main), round; off, it is grey. */
 function SaveButton(props: { label: string; off: boolean; busy?: boolean; done?: boolean; onPress: () => void }) {
   const { label, off, busy = false, done = false, onPress } = props;
   const grey = off && !busy;
@@ -397,8 +393,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   avatarScrim: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", backgroundColor: colors.scrim },
-  /** The camera badge says the photo is a button (the web's MESITA-4345):
-   *  32px, ink, ringed in the page's white. */
+  /** The camera badge says the photo is a button (MESITA-4345): 36px, ink,
+   *  ringed in the page's white. */
   avatarBadge: {
     position: "absolute",
     right: -4,
@@ -432,7 +428,7 @@ const styles = StyleSheet.create({
     marginTop: -1,
   },
   rowPressed: { backgroundColor: colors.fill },
-  /** The web's w-28 label column. */
+  /** The label column, 112 wide. */
   rowLabel: { width: 112 },
   rowValue: { flex: 1 },
   /** No lineHeight: on iOS a TextInput's lineHeight pushes the text below
@@ -459,7 +455,7 @@ const styles = StyleSheet.create({
   choices: { paddingVertical: space.xs },
   choice: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.card, paddingVertical: space.md },
   choiceWords: { flex: 1, gap: 2 },
-  /** The deleted web guest app's IconChip: a 36px rounded grey box. */
+  /** A 36px rounded grey box. */
   chip: { width: 36, height: 36, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   yearBody: { paddingHorizontal: 20, paddingBottom: space.lg, gap: space.md },
   wheel: { height: 216 },

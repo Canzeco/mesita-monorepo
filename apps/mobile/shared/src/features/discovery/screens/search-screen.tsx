@@ -76,7 +76,6 @@ const SEARCH_UNAVAILABLE = "search.unavailable";
 export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserve, onOffers, onAdd }: Nav) {
   const t = useT();
   const { location, mapChip, selectMapChip } = useActiveLocation();
-  // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
   // Keeps the read of the guest's saved places that Search has always mounted.
   useSaved();
   // Keeps the read of the member's share code that Search has always mounted.
@@ -124,7 +123,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
 
   const answer = map.data ?? (map.isError ? kept : undefined);
   const raw = answer?.places ?? [];
-  // A bar pick is card one (the deleted web guest app's prependAnchorPlace); outside the set, its own card.
+  // A bar pick is card one; outside the set, its own card.
   const anchored = anchor ? (raw.find((p) => p.id === anchor.id) ?? anchor.card ?? undefined) : undefined;
   const places = anchored ? [anchored, ...raw.filter((p) => p.id !== anchored.id)] : raw;
   // While typing, the results' pins replace the catalog's; a row with no
@@ -557,7 +556,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
                 setTerm("");
                 renew();
               }}
-              // The black Add row, always last (MESITA-5258), with the typed text.
+              // The Add a place row, always last (MESITA-5258), with the typed text.
               onAddPlace={() => {
                 const at = loadAt?.point ?? null;
                 onAdd(at, term.trim());
@@ -649,7 +648,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   );
 }
 
-/** A pick the server sent no card for: the deleted web guest app's anchorPlaceFromPrediction stub. */
+/** A stub card for a pick the server sent no card for. */
 function stubOf(row: Suggestion, point: Point): CatalogPlace {
   return {
     id: row.mesitaId ?? row.placeId,

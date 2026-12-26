@@ -6,7 +6,7 @@ import { colors, radius, space } from "@/theme";
 import { Text } from "./text";
 import { useT } from "@/lib/i18n/useT";
 
-/** Asks before a hearted place leaves Saved. Saving itself stays immediate. */
+/** Asks before a hearted place leaves Liked. Liking itself stays immediate. */
 export function RemoveSaved({
   name,
   onConfirm,

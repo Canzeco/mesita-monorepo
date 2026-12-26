@@ -39,7 +39,7 @@ const FIRST: PageParam = { page: 0, rank: null };
 /** The pull spinner shows at least this long, so a fast answer still reads. */
 const PULL_MIN_MS = 400;
 
-/** `on` is false on Saved and Social, which ask no rank. */
+/** `on` is false on Social, which asks no rank. */
 export function useCatalog(location: ActiveLocation | null, question: Question, on: boolean) {
   const chip = questionKey(question);
   const client = useQueryClient();
@@ -212,8 +212,8 @@ export function usePlaceSearch(input: string, sessionToken: string, member: bool
   // is never searched again, as on the web.
   const [rested, setRested] = useState({ term, token: sessionToken });
   const rest = useEffectEvent(() => setRested({ term, token: sessionToken }));
-  // A pick, a clear or a term under 2 ends the search at once (the web's
-  // setPredictions([])): adjusted during render, React's documented pattern.
+  // A pick, a clear or a term under 2 ends the search at once:
+  // adjusted during render, React's documented pattern.
   if (term.length < 2 && rested.term !== "") setRested({ term: "", token: sessionToken });
   useEffect(() => {
     const id = setTimeout(rest, idleMs);

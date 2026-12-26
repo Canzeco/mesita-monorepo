@@ -16,10 +16,10 @@ import { useSharePlace } from "../share-place";
 import { openAddPlace } from "@/features/place";
 import { useT } from "@/lib/i18n/useT";
 
-// ME › SAVED, ITS OWN PAGE (the web's /me/saved, SavedPage, MESITA-5373;
+// ME › SAVED, ITS OWN PAGE (MESITA-5373;
 // mobile MESITA-5431). The same list Home's Saved filter drew: the hearts,
 // newest first, as Home's cards, with no rank, no ad and no score. Removing
-// asks first (MESITA-4676). As on Home (the deleted web guest app's SavedPage, MESITA-6292):
+// asks first (MESITA-4676). As on Home (MESITA-6292):
 // a Google-only heart opens its Add page, and a card with the guest's
 // live table there says so on its Reserve.
 

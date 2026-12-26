@@ -24,7 +24,7 @@ import { listFeed, type FeedItem, type FeedPage } from "../api";
 import { countsAsNew } from "../new-posts";
 import i18n from "@/lib/i18n/config";
 
-// The title and body are catalog keys (MESITA-5833), the web's
+// The title and body are catalog keys (MESITA-5833),
 // home.social.blocked.<reason>; the button stays English.
 const BLOCKED: Record<string, { title: string; body: string; fix: string | null }> = {
   private: {
@@ -44,8 +44,8 @@ const BLOCKED: Record<string, { title: string; body: string; fix: string | null 
 const WHO = "\ue000";
 const PLACE = "\ue001";
 
-/** "Ana liked Cosmo" in the guest's language (MESITA-5833, the web's
- *  SocialRowSentence): one catalog sentence, `home.social.row.<kind>`, whose
+/** "Ana liked Cosmo" in the guest's language (MESITA-5833):
+ *  one catalog sentence, `home.social.row.<kind>`, whose
  *  two marked words are the name and the place, in the language's order ("A
  *  Ana le gustó Cosmo"). The names go in after the sentence is split, so a
  *  name is only ever text. */
@@ -80,12 +80,12 @@ function Face({ item }: { item: FeedItem }) {
   );
 }
 
-/** The web's live re-read (SocialFeed's LIVE_MS): only while the feed's
+/** The live re-read: only while the feed's
  *  Realtime channel is not joined (MESITA-5814). Joined, a new post is
  *  counted from its event and nothing asks on a timer. */
 const LIVE_MS = 30_000;
 
-/** The deleted web guest app's SocialStrip (MESITA-5204): one thin grey line between Home's top
+/** The strip (MESITA-5204): one thin grey line between Home's top
  *  bar and the first event, "Checking for new events" with a spinner while a
  *  read runs, else "Up to date". "N new posts" (MESITA-5814, the web's
  *  MESITA-5798) while the feed's channel has counted posts not loaded yet. A

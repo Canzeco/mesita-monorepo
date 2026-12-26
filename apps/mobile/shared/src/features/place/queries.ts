@@ -84,11 +84,9 @@ export function usePlaceSpecial(placeId: string, on = true): { rows: SpecialOffe
   return { rows, pending: enabled && query.isPending, failed: enabled && query.isError && query.data === undefined, reread };
 }
 
-/** What adding a new place costs now (MESITA-5180), or null while it is
- *  unknown (loading, or a failed read: a member's free Add, and a 402 from
- *  the create turns the add paid). */
 /** Google's facts for a place not on Mesita yet, read once per place: the
- *  guest's previews of a day are counted (create-quota.ts). */
+ *  guest's previews of a day are counted (by the server,
+ *  _shared/places/create-quota.ts). */
 export function useAddPreview(gid: string) {
   return useQuery({
     queryKey: ["place-preview", gid],
@@ -99,6 +97,9 @@ export function useAddPreview(gid: string) {
   });
 }
 
+/** What adding a new place costs now (MESITA-5180), or null while it is
+ *  unknown (loading, or a failed read: a member's free Add, and a 402 from
+ *  the create turns the add paid). */
 export function useAddPricing(): PlaceCreatePricing | null {
   // MESITA-6405: one price in every country, so one read serves every place.
   const pricing = useQuery({

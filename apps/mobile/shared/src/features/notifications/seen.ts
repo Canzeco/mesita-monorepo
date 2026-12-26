@@ -119,7 +119,7 @@ export function useMarkSeen(rows: readonly Notice[] | undefined, area?: NewsArea
   const newest = rows?.reduce<string | null>((max, row) => (max === null || row.when > max ? row.when : max), null) ?? null;
   useEffect(() => {
     if (!newest || !guestId) return;
-    // Never move the mark backwards (the deleted web guest app's notifications-seen.ts).
+    // Never move the mark backwards.
     const seen = client.getQueryData<string | null>(seenKey(guestId, area));
     if (seen && !isUnseen(newest, seen)) return;
     void plain.set(keyOf(guestId, area), newest).then(() => client.setQueryData(seenKey(guestId, area), newest));

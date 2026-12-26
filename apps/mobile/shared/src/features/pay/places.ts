@@ -41,7 +41,7 @@ export function placeFar(p: Pick<PayPlace, "distance_m">): string | null {
   return m < 1000 ? `${Math.round(m)} m` : `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
 }
 
-/** Where it is, one line (the deleted web guest app's placeWhere, MESITA-5256): "350 m · Av.
+/** Where it is, one line (MESITA-5256): "350 m · Av.
  *  Garza Sada 2501"; the distance alone, the address alone, or null. */
 export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string | null {
   const far = placeFar(p);
@@ -59,8 +59,8 @@ function bonusPct(offers: PayOffers | null | undefined, key: string): number {
   return offers ? voucherPct(offers, key) : 0;
 }
 
-/** The bonus in each Prepay column for this guest (the web's
- *  prepayBonuses): each voucher's own where the place sells it to this
+/** The bonus in each Prepay column for this guest:
+ *  each voucher's own where the place sells it to this
  *  guest; null where nothing is on sale (a dash). */
 export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">): (number | null)[] {
   const o = p.offers;
@@ -73,14 +73,14 @@ export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">):
 }
 
 
-/** NO CHECKOUT, NO PAY (Pato, 2026-12-04, MESITA-5782, the web's
- *  checkoutOn): Pay only where the server's `checkout_ok` says Pay Bill is
+/** NO CHECKOUT, NO PAY (Pato, 2026-12-04, MESITA-5782):
+ *  Pay only where the server's `checkout_ok` says Pay Bill is
  *  on; an older server without it: `outside_ok`; missing both = payable. */
 export function checkoutOn(p: Pick<PayPlace, "checkout_ok" | "outside_ok">): boolean {
   return typeof p.checkout_ok === "boolean" ? p.checkout_ok : p.outside_ok !== false;
 }
 
-/** The tile that opened the list (the deleted web guest app's PayModal). */
+/** The tile that opened the list. */
 export type PayDoor = "prepay" | "pay";
 
 /** The guest holds credits here: the server's spendable amount, above 0. */

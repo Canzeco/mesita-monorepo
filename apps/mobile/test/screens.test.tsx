@@ -1,6 +1,8 @@
 // A render smoke test of the screens listed here (Home, Me, Update, sign-in,
-// Search and the shared states): each state renders. Never its layout or copy;
-// money logic is tested at the function level.
+// Search, Referrals and the shared states): each state renders. Never its
+// layout or copy; the Referrals cases also pin which money buttons show (bank
+// payouts closed offers nothing to tap). Money logic is tested at the function
+// level.
 
 import { render } from "@testing-library/react-native";
 import * as Updates from "expo-updates";

@@ -2,7 +2,7 @@
 // MESITA-5731; spec L1, rule 10).
 //
 // One private Broadcast topic per signed-in guest, `user:<auth user id>`. The
-// server side is MESITA-5700 (supabase/functions/_shared/core/realtime.ts
+// server side is MESITA-5700 (supabase/supabase/functions/_shared/core/realtime.ts
 // publishes; a policy on realtime.messages admits only that guest). This
 // folder is the ONLY place in the phone app that opens a channel: a screen
 // listens through useLiveEvent(kind, handler), so a guest holds one socket
