@@ -254,7 +254,7 @@
           "say": "First, more customers: guests nearby see your place when they pick where to go."
         },
         "prepaid": {
-          "title": "Prepaid & Wholesale Sales",
+          "title": "Presales",
           "line": "Then regulars pay you today and spend it with you later. No bank, no loan.",
           "say": "Then guests buy credit today and spend it at your tables later."
         },
@@ -273,7 +273,7 @@
         "headerLine": "How Mesita works and earns.",
         "hero": {
           "eyebrow": "For investors",
-          "title": "Mesita is the global discovery and presales marketplace for visiting restaurants, cafés and bars.",
+          "title": "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars.",
           "contact": "Get in Touch",
           "thesis": "Read the Thesis",
           "photo": "A full restaurant at night, every table taken, guests eating and talking under warm lights"
@@ -291,7 +291,7 @@
           },
           "what": {
             "title": "What",
-            "text": "Mesita is the global discovery and presales marketplace for visiting restaurants, cafés and bars. Guests find places, buy credits and pay the bill with them. Places get discovered and get paid before the visit."
+            "text": "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars. Guests find places, buy credits and pay the bill with them. Places get discovered and get paid before the visit."
           },
           "photo": "A restaurant dining room between lunch and dinner, every table set and empty"
         },
