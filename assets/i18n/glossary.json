@@ -255,6 +255,12 @@
       "key": "guest.apps.investors.guests.prepaid",
       "term": "Pay",
       "reason": "A verb in a sentence (pay before the visit), not the Pay tab or button (MESITA-7794)."
+    },
+    {
+      "file": "apps/web-landing/src/i18n/locales/es-MX.json",
+      "key": "guest.apps.investors.thesis.what.p2",
+      "term": "Credits",
+      "reason": "The noun at the start of a sentence (credits work only at that place), not the Credits tab (MESITA-8025)."
     }
   ]
 }

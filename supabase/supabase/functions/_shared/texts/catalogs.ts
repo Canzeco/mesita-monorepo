@@ -9241,5 +9241,10 @@ export const GLOSSARY_EXCEPTIONS: readonly { app: string; key: string; term: str
   "app": "web",
   "key": "guest.apps.investors.guests.prepaid",
   "term": "Pay"
+ },
+ {
+  "app": "web",
+  "key": "guest.apps.investors.thesis.what.p2",
+  "term": "Credits"
  }
 ];
