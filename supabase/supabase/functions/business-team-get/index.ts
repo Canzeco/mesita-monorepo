@@ -16,12 +16,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { INVITE_DAYS } from "../_shared/business/place-invites.ts";
-import { memberEmails } from "../_shared/business/member-emails.ts";
-import { canManage, MANAGER_COLUMNS, type ManagerRow, requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { shapeOwners } from "../_shared/business/place-owners.ts";
-
-const ROLE_ORDER: Record<string, number> = { owner: 0, editor: 1, viewer: 2 };
+import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { readTeam } from "../_shared/business/team-read.ts";
 
 serveJson("business-team-get", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -36,41 +32,8 @@ serveJson("business-team-get", async (req) => {
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
 
-  const rows = await admin.from("place_members").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null)
-    .order("verified_at", { ascending: true });
-  if (rows.error) return json({ ok: false, error: rows.error.message }, 500);
-  const managers = (rows.data ?? []) as ManagerRow[];
-  const { owners } = await shapeOwners(admin, managers, []);
+  const team = await readTeam(admin, placeId, { userId: user.id, withInvites: canManage(access.role) });
+  if ("error" in team) return json({ ok: false, error: team.error }, 500);
 
-  // Google emails come from auth (consumers rows carry none).
-  let emails: Map<string, string | null>;
-  try {
-    emails = await memberEmails(admin, managers.map((m) => m.consumer_id));
-  } catch (err) {
-    return json({ ok: false, error: err instanceof Error ? err.message : "member_email" }, 500);
-  }
-
-  let invites: Array<{ id: string; email: string; role: "editor" | "viewer"; created_at: string }> = [];
-  if (canManage(access.role)) {
-    const inv = await admin.from("place_invites").select("id, email, role, created_at").eq("place_id", placeId)
-      .is("accepted_at", null).is("revoked_at", null)
-      .gt("created_at", new Date(Date.now() - INVITE_DAYS * 86_400_000).toISOString()).order("created_at", { ascending: true });
-    if (inv.error) return json({ ok: false, error: inv.error.message }, 500);
-    invites = (inv.data ?? []) as typeof invites;
-  }
-
-  const members = owners
-    .map((o) => ({
-      id: o.id,
-      name: o.name,
-      email: emails.get(o.consumer_id) ?? null,
-      role: o.role,
-      live: o.live,
-      expires_at: o.expires_at,
-      me: o.consumer_id === user.id,
-    }))
-    // The owner, then editors, then viewers; each group oldest first.
-    .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
-
-  return json({ ok: true, role: access.role, members, invites });
+  return json({ ok: true, role: access.role, members: team.members, invites: team.invites });
 });
