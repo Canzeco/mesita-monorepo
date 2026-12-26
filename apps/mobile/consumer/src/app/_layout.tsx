@@ -92,13 +92,12 @@ export default function RootLayout() {
   );
 }
 
-const screens = (names: readonly RootRoute[], light: boolean = false) =>
+const screens = (names: readonly RootRoute[]) =>
   names.map((name) => (
     <Stack.Screen
       key={name}
       name={name}
-      // The tab bar hands its status bar to this screen, not to the tab's.
-      options={name === "(tabs)" ? { ...OPTIONS[name], statusBarStyle: light ? "light" : "dark" } : OPTIONS[name]}
+      options={OPTIONS[name]}
     />
   ));
 
@@ -119,8 +118,6 @@ function Root() {
   const { gate, member, signedIn } = useGate();
   const router = useRouter();
   const segments = useSegments() as string[];
-  // On Home the (tabs) screen is handed a light status bar (MESITA-6503).
-  const onHome = segments[0] === "(tabs)" && (segments[1] === undefined || segments[1] === "(home)");
   const said = useToast();
   // The guest's language (MESITA-5827): saved, else the phone's, behind guest_language.
   useFollowLanguage();
@@ -169,7 +166,7 @@ function Root() {
       <Stack.Protected guard={open && !signedIn}>{screens(ROUTE_GROUPS.signedOut)}</Stack.Protected>
       <Stack.Protected guard={onboarding}>{screens(ROUTE_GROUPS.onboarding)}</Stack.Protected>
       <Stack.Protected guard={open && member} redirectTo={wall}>
-        {screens(ROUTE_GROUPS.member, onHome)}
+        {screens(ROUTE_GROUPS.member)}
       </Stack.Protected>
     </Stack>
     {/* The passing line (lib/toast.ts): "Reservation cancelled.", "Liked". */}
