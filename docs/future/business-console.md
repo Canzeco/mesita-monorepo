@@ -62,7 +62,7 @@ Premier and today's Settings (the team, and Transfer and Remove) are here too si
 
 ## The prices
 
-Set by Pato on 2026-12-26 (MESITA-8044). They are the plan's numbers: the bonus guests get today is still 10% and 20% ([Vouchers](../vouchers/README.md)).
+Set by Pato on 2026-12-26 (MESITA-8044). The first row is live since MESITA-8046: the two vouchers a place sells give 5% and 10% today ([Vouchers](../vouchers/README.md)). The other two rows are the plan's numbers.
 
 | | Guest's bonus, Small | Guest's bonus, Big | Mesita buys at |
 |---|---|---|---|

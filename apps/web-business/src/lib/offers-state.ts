@@ -30,9 +30,9 @@ export function vouchersLive(p: PlacePayments): boolean {
  *  basis points; what the Offers table shows when the server sent none. */
 export const PACKAGE_SEED = {
   returning_bps: 500,
-  small_bonus_bps: 1000,
-  medium_bonus_bps: 2000,
-  big_bonus_bps: 2000,
+  small_bonus_bps: 500,
+  medium_bonus_bps: 1000,
+  big_bonus_bps: 1000,
 } as const;
 
 /** THE PAY BILL SWITCH (MESITA-5605, Pato 2026-12-04: "Pay Bill is

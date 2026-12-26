@@ -10,7 +10,7 @@ import { useCapabilities } from "@/lib/use-capabilities";
 import { cn } from "@/lib/utils";
 
 // WHAT A CARD OFFERS (MESITA-7659, Pato 2026-12-22): one bonus button,
-// "+20% Buy Bonus", under Reserve (search/SearchRowButtons). The number is
+// "+10% Buy Bonus", under Reserve (search/SearchRowButtons). The number is
 // the shared rule's (cardBonuses): the highest voucher bonus on sale here.
 // The blue Bid Bonus beside it went (MESITA-7775): Bid is a choice inside
 // Buy Credits. No Pay Bill on a card. The Discounts cell and the gold

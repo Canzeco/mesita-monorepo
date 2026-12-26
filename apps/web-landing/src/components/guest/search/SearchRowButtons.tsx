@@ -19,7 +19,7 @@ import { Skeleton } from "../home/Skeleton";
 // - THE BONUS BUTTON, directly under Reserve, with its width, height,
 //   corner and gap: Buy Bonus, green with dark words, the column's full
 //   width. A big percent and a smaller label on one baseline, centred, in
-//   Reserve's font: "+20% Buy Bonus"; where the button is too narrow for the
+//   Reserve's font: "+10% Buy Bonus"; where the button is too narrow for the
 //   label it says "Buy" alone. It shows the highest bonus among the vouchers
 //   the place sells; no vouchers, no button. The blue Bid Bonus that shared
 //   the row went (Pato, 2026-12-23, MESITA-7775): Bid is a choice inside Buy

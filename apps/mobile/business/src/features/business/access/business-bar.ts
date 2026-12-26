@@ -7,7 +7,7 @@ import type { BusinessT } from "./words";
 
 /** Business's sub-pages (the web's place-sub-pages, MESITA-8037): Payments'
  *  two, Premier, and Settings' Team and Place. */
-export type BusinessKey = "setup" | "manage" | "premier" | "team" | "place";
+type BusinessKey = "setup" | "manage" | "premier" | "team" | "place";
 
 function hrefOf(placeId: string, key: BusinessKey): string {
   if (key === "setup" || key === "manage") return commerceHref(placeId, key);

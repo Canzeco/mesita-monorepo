@@ -241,8 +241,8 @@
         },
         "save": {
           "title": "Discounts",
-          "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo.",
-          "say": "Paga por adelantado y recibe hasta 20% extra para gastar."
+          "line": "Paga por adelantado en un lugar y recibe hasta 10% más para gastar ahí, o regálalo a un amigo.",
+          "say": "Paga por adelantado y recibe hasta 10% extra para gastar."
         },
         "gift": {
           "title": "Gift Credits",

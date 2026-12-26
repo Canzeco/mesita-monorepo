@@ -1,7 +1,8 @@
 // MESITA-5134 — one package for every place. Its numbers live in the
 // cashback_defaults row (seeded by 20261128230000_offers_one_package.sql,
 // Medium moved to +20 % by 20270130140100_medium_bonus_20.sql, MESITA-6652,
-// Big to +20 % by 20270131020000_two_vouchers_small_and_big.sql, MESITA-6667),
+// Big to +20 % by 20270131020000_two_vouchers_small_and_big.sql, MESITA-6667,
+// Small +5 %, Medium and Big +10 % by 20270211234200_voucher_bonus_5_10.sql, MESITA-8046),
 // fall back to OFFER_PACKAGE in money.ts, and are printed by the landing from
 // apps/web-landing/src/lib/offer-numbers.ts. MESITA-5145: Cashback is off in
 // the MVP, so the landing prints no cashback number; the seed keeps 5 %. A promise on the landing is a
@@ -17,6 +18,7 @@ const MIGRATIONS = [
   "20261128230000_offers_one_package.sql",
   "20270130140100_medium_bonus_20.sql",
   "20270131020000_two_vouchers_small_and_big.sql",
+  "20270211234200_voucher_bonus_5_10.sql",
 ].map((name) => new URL(`../../../migrations/${name}`, import.meta.url));
 
 /** The landing's OFFER_NUMBERS, parsed from its source (never imported or edited here). */
@@ -54,7 +56,7 @@ Deno.test("the landing's numbers equal the cashback_defaults seed and the code's
   };
   assertEquals(asSeed, vouchers, "landing vs migration seed");
   assertEquals(seed, { ...OFFER_PACKAGE }, "migration seed vs money.ts OFFER_PACKAGE");
-  assertEquals(seed, { returning_bps: 500, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000 });
+  assertEquals(seed, { returning_bps: 500, small_bonus_bps: 500, medium_bonus_bps: 1000, big_bonus_bps: 1000 });
 });
 
 Deno.test("the landing's voucher prices equal the code's seed prices (MESITA-5551, MESITA-6129)", async () => {
