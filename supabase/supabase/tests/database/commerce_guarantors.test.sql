@@ -44,13 +44,13 @@ create function pg_temp.request() returns uuid language sql as $$
   returning id $$;
 create function pg_temp.answer(p jsonb) returns text language sql as $$ select coalesce(p ->> 'code', 'ok') $$;
 create function pg_temp.approve(p_line uuid) returns text language sql as $$
-  select pg_temp.answer(public.admin_decide_credit_line(p_line, 'approve', null, '00000000-0000-4000-8000-0000000a7125')) $$;
+  select pg_temp.answer(public.admin_decide_credit_line(p_line, 'approve', null, '00000000-0000-4000-8000-0000000a7125', 'standard')) $$;
 create function pg_temp.accept(p_line uuid) returns text language sql as $$
   select pg_temp.answer(public.place_credit_line_accept(p_line, '00000000-0000-4000-8000-000000007125', false, 18, current_date,
     'ecb', 1800000, 'credit-2026-12-2', '00000000-0000-4000-8000-0000000a7125', 'owner-7125@mesita.test', '203.0.113.7', 'probe/1.0')) $$;
 create function pg_temp.grant_line() returns text language sql as $$
   select pg_temp.answer(public.admin_grant_credit_line('00000000-0000-4000-8000-000000007125', false, 5000, 'probe',
-    '00000000-0000-4000-8000-0000000a7125', 'staff@mesita.test')) $$;
+    '00000000-0000-4000-8000-0000000a7125', 'staff@mesita.test', 'standard')) $$;
 create function pg_temp.invite(p_by uuid, p_key text) returns text language sql as $$
   select pg_temp.answer(public.commerce_guarantor_invite('00000000-0000-4000-8000-000000007125', p_by, 'Ana Owner', pg_temp.hash(p_key))) $$;
 create function pg_temp.sign(p_key text, p_by uuid, p_name text default 'Gabriel  Garante Ruiz', p_email text default null, p_terms text default null)

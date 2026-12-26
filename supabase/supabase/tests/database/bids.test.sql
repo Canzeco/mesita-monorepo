@@ -49,7 +49,7 @@ begin
           'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
           'pending', now() - interval '1 day')
   returning id into v_line;
-  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6542');
+  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6542', 'standard');
   -- MESITA-6751: a line is live only once the owner accepts it.
   return public.place_credit_line_accept(v_line, p_place, false, 18, current_date, 'ecb', 1000000,
                                          'credit-2026-12-2', '00000000-0000-4000-8000-0000000a6542', null, null, null);
@@ -66,7 +66,7 @@ values ('00000000-0000-4000-8000-0000000b6542', '00000000-0000-4000-8000-0000000
         'acct_test_6542a', 'voucher_1000', 0, 0);
 
 create or replace function pg_temp.send(p_guest text, p_request text, p_amount int, p_places uuid[]) returns jsonb language sql as $$
-  select public.wallet_bid_open(p_guest::uuid, p_request::uuid, p_amount, p_places, 'pm_test6542card', true, false)
+  select public.wallet_bid_open(p_guest::uuid, p_request::uuid, p_amount, p_places, 'pm_test6542card', true, false, 'mxn')
 $$;
 create or replace function pg_temp.accept(p_bid uuid, p_place text) returns jsonb language sql as $$
   select public.wallet_bid_accept_open(p_bid, p_place::uuid, 'acct_test_6542')
@@ -91,7 +91,7 @@ select ok(
     where oid in ('public.wallet_bids'::regclass, 'public.wallet_bid_places'::regclass, 'public.bid_config'::regclass)),
   'RLS is on for all three');
 select ok(
-  not has_function_privilege('authenticated', 'public.wallet_bid_open(uuid, uuid, integer, uuid[], text, boolean, boolean)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.wallet_bid_open(uuid, uuid, integer, uuid[], text, boolean, boolean, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_bid_accept_open(uuid, uuid, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_bid_accept_close(uuid, text, text, uuid)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_bid_cancel(uuid, uuid)', 'EXECUTE')

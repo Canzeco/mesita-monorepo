@@ -142,7 +142,7 @@ select is(
 select throws_like($$select pg_temp.credit(gen_random_uuid(), pg_temp.ana(), pg_temp.p1())$$,
   'commerce_account_terminated%', 'no new money row is born on it');
 select is(
-  (select public.admin_grant_credit_line(pg_temp.p1(), false, 1800000, 'a note', pg_temp.staff(), 'staff@example.com') ->> 'code'),
+  (select public.admin_grant_credit_line(pg_temp.p1(), false, 1800000, 'a note', pg_temp.staff(), 'staff@example.com', 'standard') ->> 'code'),
   'commerce_account_terminated', 'and it gets no line');
 update public.commerce_accounts set status = 'in_collection' where id = pg_temp.account(pg_temp.p1(), 1);
 select is(pg_temp.open(pg_temp.p1()), 'not_settled', 'in collection: no new account');
