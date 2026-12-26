@@ -7,7 +7,7 @@ import { json } from "../core/http.ts";
 import { readBoostPlace } from "../premier/boost.ts";
 import { type ViewsSummaryRow, viewsAnalytics } from "./views-analytics.ts";
 import { periodSince, type MonitorPeriod } from "./monitor-period.ts";
-import { DEFAULT_ZONE } from "../core/local-time.ts";
+import { zoneOr } from "../core/local-time.ts";
 
 /** The chart's days: the period's own, 30 for all time, this week or this month
  *  (MESITA-7542; it was 30 for every period). */
@@ -17,22 +17,12 @@ export function chartDays(period: MonitorPeriod): number {
 
 const SOURCES = ["home", "search", "memo", "social"] as const;
 type DayRow = { day: string; views: number; likes: number; shares: number };
-/** The place's timezone when the runtime knows it. A bad value would fail the SQL. */
-export function usableTimezone(timezone: string | null | undefined): string {
-  if (!timezone) return DEFAULT_ZONE;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
-    return timezone;
-  } catch {
-    return DEFAULT_ZONE;
-  }
-}
-
 /** Business › Views for one place the caller may read. */
 export async function readPlaceViews(admin: SupabaseClient, placeId: string, period: MonitorPeriod = "all"): Promise<Response> {
   const placeRes = await readBoostPlace(admin, placeId);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
-  const timezone = usableTimezone(placeRes.place?.timezone);
+  // The place's timezone when the runtime knows it: a bad value would fail the SQL.
+  const timezone = zoneOr(placeRes.place?.timezone);
   // MESITA-6754: the totals and the analytics follow the period.
   const chart = chartDays(period);
   const since = periodSince(period, timezone, new Date())?.toISOString() ?? null;
