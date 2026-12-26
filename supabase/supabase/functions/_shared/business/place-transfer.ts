@@ -13,7 +13,7 @@ import { readOutcome } from "../core/rpc-outcome.ts";
 import type { EmailDeps } from "../integrations/email/email.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { isUuid } from "../places/place-id.ts";
-import { ensureConsumer } from "./business-request.ts";
+import { ensureConsumer } from "../consumers/ensure-consumer.ts";
 import { sendMoveAnswerEmails, sendMoveOfferEmails } from "./place-emails.ts";
 import { recordTeamChange } from "./team-audit.ts";
 

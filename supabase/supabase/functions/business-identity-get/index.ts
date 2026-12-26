@@ -36,7 +36,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { callerIdentity } from "../_shared/core/identity.ts";
-import { ensureConsumer } from "../_shared/business/business-request.ts";
+import { ensureConsumer } from "../_shared/consumers/ensure-consumer.ts";
 import { listBusinessPlaces } from "../_shared/business/identity.ts";
 import { placeOffers } from "../_shared/business/my-places.ts";
 import { CAPABILITY_DEFAULTS, readSwitches } from "../_shared/core/capabilities.ts";

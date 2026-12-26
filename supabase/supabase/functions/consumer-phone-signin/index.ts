@@ -12,7 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { ensureConsumer } from "../_shared/business/business-request.ts";
+import { ensureConsumer } from "../_shared/consumers/ensure-consumer.ts";
 import { creditShareSignup, readShareClaim } from "../_shared/social/share-codes.ts";
 import { handleSignin, type SigninRow } from "./signin.ts";
 

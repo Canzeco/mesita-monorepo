@@ -229,7 +229,7 @@ const CONSUMER_READ_ALLOWLIST = [
   // web-business (MESITA-3103): the owner's row, created on first sign-in
   // through writeConsumer; names, phone, handle and member number of owners
   // and requesters for the super-admin review queue. Read-only, error checked.
-  "_shared/business/business-request.ts",
+  "_shared/consumers/ensure-consumer.ts",
   "_shared/business/place-owners.ts",
   // MESITA-4823: the waiter's screen shows the guest's photo, first name, age
   // and sex ("Is this your guest?"). Read-only, error logged.
