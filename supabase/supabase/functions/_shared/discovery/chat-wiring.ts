@@ -6,6 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { zoneDay, zoneTime, localClock, mexicoZone } from "../core/local-time.ts";
 import { capabilityOn } from "../core/capabilities.ts";
 import { errorMessage } from "../core/errors.ts";
+import { isUuid } from "../core/input.ts";
 import { readConsumerName } from "../consumers/consumer-doc.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { listGuestReservations } from "../reservations/reservation-list.ts";
@@ -17,7 +18,6 @@ import {
   type ChatTicket,
   type ChatToolDeps,
   type ChatToolState,
-  isPlaceId,
   placeFacts,
   type Point,
 } from "./chat-tools.ts";
@@ -115,7 +115,7 @@ export async function chatToolDeps(
 /** The place ids the app sent back, checked. The rows behind them are read
  *  guest-visible, so an id grants nothing. */
 export function seenPlaceIds(raw: unknown): string[] {
-  return Array.isArray(raw) ? [...new Set(raw.filter(isPlaceId))].slice(-SEEN_MAX) : [];
+  return Array.isArray(raw) ? [...new Set(raw.filter(isUuid))].slice(-SEEN_MAX) : [];
 }
 
 /** What the model knows before it looks anything up: the clock, the guest's

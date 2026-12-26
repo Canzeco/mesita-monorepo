@@ -1,14 +1,15 @@
 // THE PAY TAB'S LIST (MESITA-3457): the places a signed-in guest can pay at
 // now. The union of places where they hold credit (any switch: credit is the
 // place's debt, MESITA-3408), places where the bill can be paid outside
-// (`outside_ok`, MESITA-3545: Cash Payments and a place code) and places with
-// offers (`offers_ok`). Credit places first, then by distance.
+// (`outside_ok`, MESITA-3545: Cash Payments on at an active place) and places
+// with offers (`offers_ok`). Credit places first, then by distance.
 //
 // MESITA-4986: an active Mesita place is listed too (`on_mesita`), with or
 // without an offer. All places means every place, and a missing offer is 0%.
 //
-// MESITA-4708: no card part for a bill, so no `card_ok` and no
-// `card_min_cents` (the card places of MESITA-3457 are gone).
+// No `card_ok` and no `card_min_cents` (the card places of MESITA-3457 went
+// with MESITA-4708). A bill's card part is back behind the place's pay_cards
+// (MESITA-6653, bill-card.ts), but this list does not say so.
 //
 // While fewer than OPEN_ALL_BELOW places take a bill paid outside, every one
 // of them is listed, nearest first (the /autoplan gate d3a of 2026-11-08: an
@@ -93,8 +94,9 @@ export type PayPlaceInput = {
   /** Spendable now: Available minus held (wallet_balances.spendable_cents). */
   available_cents: number;
   pending_cents: number;
-  /** A place code is set: the waiter's charge can open here, so the guest
-   *  can pay outside (MESITA-3545). */
+  /** Cash Payments is on, Mesita has not paused Pay Bill and the place is
+   *  active: the guest can pay the bill outside (MESITA-3545;
+   *  pay-places-read.ts). */
   outside_ok: boolean;
   /** MESITA-5732: Pay Bill is on here (checkoutOk): the list shows Pay. */
   checkout_ok: boolean;

@@ -19,9 +19,10 @@
 //   Stripe could not be read, so the app keeps the id and asks again.
 //   cap / used: the guest's requests allowed and made this calendar month,
 //   cancelled, declined and unanswered ones included, test ones not
-//   (MESITA-7158). cap is Admin › System › Limits' number, or their override.
+//   (MESITA-7158). cap is the number on Admin › Settings › Reservations,
+//   or their override.
 //   cap_lifted / cap_override (MESITA-4393, _shared/reservations/plan-flags.ts) are left
-//   out when the settings read fails; the web form then fails open.
+//   out when the settings read fails; the reserve form then fails open.
 //   test_call (MESITA-5000): true while Who the agent calls is Test number
 //   or Guest's phone. The reserve form adds its Test step only then.
 

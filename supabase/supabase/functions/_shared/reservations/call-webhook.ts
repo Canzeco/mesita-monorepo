@@ -28,7 +28,7 @@ import { POST_CALL_DOOR_VERSION } from "./reservationist/post-call-webhook.ts";
 import { AGENT_SECRET, readAgentSecret } from "../core/agent-secrets.ts";
 import { phoneTail, placesByCallerLine } from "./agent-tools.ts";
 import { callerNumber, placeCallKind, updatePlaceNotes } from "../places/place-notes.ts";
-import { rowPlaceId } from "../places/place-id.ts";
+import { rowPlaceId } from "./place-id-remap.ts";
 
 const FN = "webhook-elevenlabs-post-call";
 

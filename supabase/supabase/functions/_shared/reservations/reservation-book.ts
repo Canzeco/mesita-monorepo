@@ -25,7 +25,7 @@ import {
   PLACE_CLOSED_MESSAGE,
   slotInHours,
 } from "./reservation-hours.ts";
-import { fromPlaceIdRow } from "../places/place-id.ts";
+import { fromPlaceIdRow } from "./place-id-remap.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "../consumers/delete-history-free.ts";
 import { isPlaceProfileReady } from "../places/place-state.ts";
 import {
@@ -202,9 +202,10 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   }
 
   // ── Monthly reservation cap (_shared/reservations/reservation-cap.ts) ────────────────
-  // Each reservation is a metered call. The cap is Admin › System › Limits'
-  // number, or the one an operator set for this guest (MESITA-2555). Every
-  // request of the month counts; test bookings stay out of the count.
+  // Each reservation is a metered call. The cap is the number on
+  // Admin › Settings › Reservations, or the one an operator set for this
+  // guest (MESITA-2555). Every request of the month counts; test bookings
+  // stay out of the count.
   const { data: settingsRow } = await admin
     .from("app_config")
     .select("reservations_config")

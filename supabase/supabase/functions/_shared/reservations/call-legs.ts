@@ -68,7 +68,7 @@ export async function runIntents(input: {
   /** The slot — the first call must ring at least 30 min before it. */
   reservedAtIso: string;
   businessNumber: string;
-  bookerAgentId: string; // eleven-a1 (fallback: the original agent)
+  bookerAgentId: string; // a1 (fallback: the original agent)
   legVars: ReservationLegVars;
   runId: string;
   projectId: string;

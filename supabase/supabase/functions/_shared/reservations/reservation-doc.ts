@@ -99,7 +99,7 @@ import {
   remapPlaceIdIdent,
   remapPlaceIdSelect,
   toPlaceIdPatch,
-} from "../places/place-id.ts";
+} from "./place-id-remap.ts";
 import { publishToPlace, publishToUser } from "../core/realtime.ts";
 import { runInBackground } from "../core/background.ts";
 import {

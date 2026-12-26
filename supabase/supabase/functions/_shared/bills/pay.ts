@@ -4,8 +4,10 @@
 //   service-proof-get         readProof   → proofView
 //   service-proof-seen-mark   markProofSeen
 //
-// MESITA-5239: the guest-led start and outside payment doors are gone; no
-// Stripe here: a bill has no card part (MESITA-4708).
+// MESITA-5239: the guest-led start and outside payment doors are gone.
+// No Stripe call here: a bill's card part (MESITA-6653, behind the place's
+// pay_cards) is charged by bill-card.ts, which writes its row through
+// markBillCardFeeAtCharge and attachBillCardIntent below.
 
 import { FEE_AT_CHARGE } from "../wallet/fee.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -212,9 +214,6 @@ export async function setPaymentCard(admin: SupabaseClient, id: string, card: { 
   return await admin.from("wallet_payments").update({ card_brand: card.brand, card_last4: card.last4 }).eq("id", id).is("card_last4", null);
 }
 
-/** MESITA-6653: names a card bill's PaymentIntent on its open card row, once
- *  (only while it names none), so only a row that names a PaymentIntent can
- *  be paid by it. The caller reads the row back to know it took. */
 /** MESITA-6768: the card bill's charge about to be created carries Mesita's
  *  fee (fee.ts): fee_collected = FEE_AT_CHARGE on the card row, only while it
  *  is open and names no PaymentIntent, the twin of purchases.ts
@@ -227,6 +226,9 @@ export async function markBillCardFeeAtCharge(admin: SupabaseClient, id: string)
     .select("id");
 }
 
+/** MESITA-6653: names a card bill's PaymentIntent on its open card row, once
+ *  (only while it names none), so only a row that names a PaymentIntent can
+ *  be paid by it. The caller reads the row back to know it took. */
 export async function attachBillCardIntent(admin: SupabaseClient, id: string, pi: string) {
   return await admin.from("wallet_payments")
     .update({ stripe_payment_intent_id: pi })
