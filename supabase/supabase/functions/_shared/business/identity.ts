@@ -13,7 +13,7 @@ import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "./place-access.ts";
 import { readPlaces } from "../places/place-read.ts";
-import { paymentsLivemode, type ReadEnv } from "../integrations/stripe/stripe.ts";
+import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { everApprovedLineByPlace } from "./onboarding-state.ts";
 
 type PlaceState = "owner" | "expired" | "pending" | "rejected";
@@ -55,8 +55,7 @@ async function joinAsks(admin: SupabaseClient, userId: string): Promise<Map<stri
 export async function listBusinessPlaces(
   admin: SupabaseClient,
   user: AuthedUser,
-  consumerId: string | null,
-  env?: ReadEnv,
+  consumerId: string,
 ): Promise<Response | { places: BusinessPlace[]; inviteError: string | null }> {
   const places: Array<{
     place_id: string;
@@ -72,7 +71,7 @@ export async function listBusinessPlaces(
   // MESITA-6171: a failed acceptance is logged and reported (the caller's
   // `invite_error`), never silent; the places below still answer.
   let inviteError: string | null = null;
-  if (consumerId && user.emailLower) {
+  if (user.emailLower) {
     const accepted = await admin.rpc("place_invite_accept", { p_email: user.emailLower, p_consumer_id: consumerId });
     if (accepted.error) {
       console.error("[business-identity-get] place_invite_accept:", accepted.error.message);
@@ -80,61 +79,59 @@ export async function listBusinessPlaces(
     }
   }
 
-  if (consumerId) {
-    const [rows, reqs, joins] = await Promise.all([
-      admin.from("place_members").select(MANAGER_COLUMNS).eq("consumer_id", user.id).is("revoked_at", null),
-      admin.from("place_verification_requests")
-        .select("place_id, status, decision_note, created_at, decided_at")
-        .eq("consumer_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(50),
-      // A failed read hides their request, never their places.
-      joinAsks(admin, user.id).catch((err) => {
-        console.error("[business-identity-get] join requests:", err instanceof Error ? err.message : err);
-        return new Map<string, JoinAsk>();
-      }),
-    ]);
-    if (rows.error) return json({ ok: false, error: rows.error.message }, 500);
-    if (reqs.error) return json({ ok: false, error: reqs.error.message }, 500);
-    const seen = new Set<string>();
-    for (const r of (rows.data ?? []) as ManagerRow[]) {
-      seen.add(r.place_id);
-      places.push({
-        place_id: r.place_id,
-        state: isLiveManager(r) ? "owner" : "expired",
-        role: r.role,
-        method: r.method,
-        expires_at: r.expires_at,
-        decision_note: null,
-        at: r.verified_at,
-      });
-    }
-    const askedFor = (placeId: string, join: JoinAsk) => {
-      seen.add(placeId);
-      places.push({
-        place_id: placeId, state: join.status === "waiting" ? "pending" : "rejected", role: null, method: null, expires_at: null,
-        decision_note: null, join, at: join.asked_at,
-      });
-    };
-    for (const [id, join] of joins) if (join.status === "waiting" && !seen.has(id)) askedFor(id, join);
-    for (const r of (reqs.data ?? []) as Array<{ place_id: string; status: string; decision_note: string | null; created_at: string; decided_at: string | null }>) {
-      if (seen.has(r.place_id)) continue;
-      seen.add(r.place_id);
-      // MESITA-6171: the newest request decides; an approved one is the
-      // membership (gone if they left), never an older rejection.
-      if (r.status === "approved") continue;
-      places.push({
-        place_id: r.place_id,
-        state: r.status === "pending" ? "pending" : "rejected",
-        role: null,
-        method: null,
-        expires_at: null,
-        decision_note: r.decision_note,
-        at: r.decided_at ?? r.created_at,
-      });
-    }
-    for (const [id, join] of joins) if (join.status !== "waiting" && !places.some((p) => p.place_id === id)) askedFor(id, join);
+  const [rows, reqs, joins] = await Promise.all([
+    admin.from("place_members").select(MANAGER_COLUMNS).eq("consumer_id", user.id).is("revoked_at", null),
+    admin.from("place_verification_requests")
+      .select("place_id, status, decision_note, created_at, decided_at")
+      .eq("consumer_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    // A failed read hides their request, never their places.
+    joinAsks(admin, user.id).catch((err) => {
+      console.error("[business-identity-get] join requests:", err instanceof Error ? err.message : err);
+      return new Map<string, JoinAsk>();
+    }),
+  ]);
+  if (rows.error) return json({ ok: false, error: rows.error.message }, 500);
+  if (reqs.error) return json({ ok: false, error: reqs.error.message }, 500);
+  const seen = new Set<string>();
+  for (const r of (rows.data ?? []) as ManagerRow[]) {
+    seen.add(r.place_id);
+    places.push({
+      place_id: r.place_id,
+      state: isLiveManager(r) ? "owner" : "expired",
+      role: r.role,
+      method: r.method,
+      expires_at: r.expires_at,
+      decision_note: null,
+      at: r.verified_at,
+    });
   }
+  const askedFor = (placeId: string, join: JoinAsk) => {
+    seen.add(placeId);
+    places.push({
+      place_id: placeId, state: join.status === "waiting" ? "pending" : "rejected", role: null, method: null, expires_at: null,
+      decision_note: null, join, at: join.asked_at,
+    });
+  };
+  for (const [id, join] of joins) if (join.status === "waiting" && !seen.has(id)) askedFor(id, join);
+  for (const r of (reqs.data ?? []) as Array<{ place_id: string; status: string; decision_note: string | null; created_at: string; decided_at: string | null }>) {
+    if (seen.has(r.place_id)) continue;
+    seen.add(r.place_id);
+    // MESITA-6171: the newest request decides; an approved one is the
+    // membership (gone if they left), never an older rejection.
+    if (r.status === "approved") continue;
+    places.push({
+      place_id: r.place_id,
+      state: r.status === "pending" ? "pending" : "rejected",
+      role: null,
+      method: null,
+      expires_at: null,
+      decision_note: r.decision_note,
+      at: r.decided_at ?? r.created_at,
+    });
+  }
+  for (const [id, join] of joins) if (join.status !== "waiting" && !places.some((p) => p.place_id === id)) askedFor(id, join);
 
   const names = new Map<string, { name: string | null; photo: string | null }>();
   let everApproved: Map<string, boolean> | null = new Map();
@@ -142,7 +139,7 @@ export async function listBusinessPlaces(
     const ids = places.map((p) => p.place_id);
     const [{ data, error }, ever] = await Promise.all([
       readPlaces(admin, "id, name, photos").in("id", ids),
-      everApprovedLineByPlace(admin, ids, paymentsLivemode(env)).catch((err) => {
+      everApprovedLineByPlace(admin, ids, paymentsLivemode()).catch((err) => {
         console.error(`[business-identity-get] approved lines: ${err instanceof Error ? err.message : String(err)}`);
         return null;
       }),

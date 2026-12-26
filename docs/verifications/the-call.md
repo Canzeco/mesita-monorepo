@@ -11,7 +11,7 @@ Both need a Business session (Google). The code, the hash, the call and the voic
 
 ## Calling
 
-`business-place-code-call` makes sure the caller has a guest account (else 400 `no_account`, "Sign in again to claim a place"), then, in order:
+`business-place-code-call` makes sure the caller has a guest account, then, in order:
 
 1. **The place.** It must exist and be `active` or `paused`, else 404 `not_found`.
 2. **The phone.** The listing phone must start with `+` and hold 10 to 15 digits (`toE164`), else 400 `no_phone`, "This place has no phone to call".

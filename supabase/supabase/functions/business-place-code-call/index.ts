@@ -16,7 +16,7 @@
 //   claim_started on it (_shared/premier/upgrade-funnel.ts). Another user's
 //   flow, or one for another place, writes nothing; the call goes on.
 // Response: { ok: true, outcome: "calling", masked_phone, minutes, test } | { ok: true, outcome: "already_owner" | "asked" }
-//         | { ok: false, code: "no_account" | "no_phone" | "claimed" | "join_declined" | "too_many_calls" | "call_failed" | "invalid" | "not_found", error }
+//         | { ok: false, code: "no_phone" | "claimed" | "join_declined" | "too_many_calls" | "call_failed" | "invalid" | "not_found", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -38,9 +38,6 @@ serveJson("business-place-code-call", async (req) => {
 
   const consumer = await ensureConsumer(admin, user);
   if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
-  if (!consumer.consumerId) {
-    return json({ ok: false, code: "no_account", error: "Sign in again to claim a place" }, 400);
-  }
 
   const res = await callPlaceCode(admin, user, placeId, bodyRes.body.join === true);
   return await afterClaimStart(upgradeFunnel(admin), res, { sentFlowId: bodyRes.body.flow_id, userId: user.id, placeId, started: ["calling"] });
