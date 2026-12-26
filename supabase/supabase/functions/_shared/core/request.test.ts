@@ -8,7 +8,8 @@
 // (GET /rest/v1/super_admins) answer from here.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { isBusinessAccount, isGoogleAccount, requireAdminRequest, requireBusinessRequest, type UserRequest } from "./request.ts";
+import { isBusinessAccount } from "./auth-super-admin.ts";
+import { requireAdminRequest, requireBusinessRequest, type UserRequest } from "./request.ts";
 
 const ENV = {
   SUPABASE_URL: "https://stub.supabase.co",
@@ -184,22 +185,6 @@ Deno.test("a super-admin gets env, the service-role client and the user", async 
   });
 });
 
-// ─── business-*: Google accounts only (MESITA-3105) ─────────────
-
-// deno-lint-ignore no-explicit-any
-const u = (emailLower: string | null, app_metadata: Record<string, unknown>) => ({ emailLower, raw: { app_metadata } as any });
-
-Deno.test("a Google sign-in with an email is let in", () => {
-  assertEquals(isGoogleAccount(u("ana@gmail.com", { provider: "google", providers: ["google"] })), true);
-  assertEquals(isGoogleAccount(u("ana@canzeco.com", { provider: "phone", providers: ["phone", "google"] })), true);
-});
-
-Deno.test("a phone session, an email-only session or no email is refused", () => {
-  assertEquals(isGoogleAccount(u(null, { provider: "phone", providers: ["phone"] })), false);
-  assertEquals(isGoogleAccount(u("ana@gmail.com", { provider: "email", providers: ["email"] })), false);
-  assertEquals(isGoogleAccount(u(null, { provider: "google", providers: ["google"] })), false);
-});
-
 // ─── business-*: Google or an email code (MESITA-6592, MESITA-7565) ─
 //
 // The Business door reads the account's identities from the Auth server.
@@ -265,6 +250,13 @@ Deno.test("requireBusinessRequest: an unconfirmed email account is the 403 googl
     await expectReply(await requireBusinessRequest(post()), 403, GOOGLE_ONLY);
     // fresh: the Auth server is asked even with JWKS set.
     assertEquals(calls, ["/auth/v1/user"]);
+  });
+});
+
+Deno.test("requireBusinessRequest: a phone-only guest with no email is the 403 google_only", async () => {
+  const user = { ...bizUser(["phone"], [{ provider: "phone", identity_data: {} }], "", null), phone: "5215500000000" };
+  await withStubs({ session: "valid", user }, ENV, async () => {
+    await expectReply(await requireBusinessRequest(post()), 403, GOOGLE_ONLY);
   });
 });
 
