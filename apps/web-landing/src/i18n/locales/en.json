@@ -230,7 +230,7 @@
         "businessHeader": "Web, iPhone and Android.",
         "businessWeb": "Web, iPhone and Android.",
         "find": {
-          "title": "Global Discovery",
+          "title": "Places & Social Discovery",
           "line": "Restaurants, cafés and bars near you, with photos and reviews.",
           "say": "Restaurants, cafés and bars around you, on one map."
         },
@@ -240,7 +240,7 @@
           "say": "Our AI calls the place and gets your table."
         },
         "save": {
-          "title": "Prepaid Discounts",
+          "title": "Prepaid & Wholesale Discounts",
           "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend.",
           "say": "Buy ahead and get up to 20% extra to spend."
         },
@@ -254,7 +254,7 @@
           "say": "First, more customers: guests nearby see your place when they pick where to go."
         },
         "prepaid": {
-          "title": "Prepaid Sales",
+          "title": "Prepaid & Wholesale Sales",
           "line": "Then regulars pay you today and spend it with you later. No bank, no loan.",
           "say": "Then guests buy credit today and spend it at your tables later."
         },
@@ -273,7 +273,7 @@
         "headerLine": "How Mesita works and earns.",
         "hero": {
           "eyebrow": "For investors",
-          "title": "Mesita is the global discovery and presales marketplace for visiting restaurants and cafés.",
+          "title": "Mesita is the global discovery and presales marketplace for visiting restaurants, cafés and bars.",
           "contact": "Get in Touch",
           "thesis": "Read the Thesis",
           "photo": "A full restaurant at night, every table taken, guests eating and talking under warm lights"
@@ -287,7 +287,7 @@
           },
           "how": {
             "title": "How",
-            "text": "Large chains already sell ahead with their own prepaid cards. Mesita lets every independent place issue one. A guest pays ahead and gets a bonus, and the more they pay, the bigger the bonus, as with a wholesale price. The balance is spent only at that place, so the guest comes back, or gifts it to a friend who comes for the first time. The place is paid in two ways. With Consumer Prepaid Cards, guests pay the place directly. With Mesita Capital Prepaid Cards, Mesita pays the place up front, and that credit is then resold to guests in the Mesita app."
+            "text": "Large chains already sell ahead with their own prepaid cards. Mesita lets every independent place issue one. A guest pays ahead and gets a bonus, and the more they pay, the bigger the bonus, as with a wholesale price. The balance is spent only at that place, so the guest comes back, or gifts it to a friend who comes for the first time. The place is prepaid in two ways. With Consumer Prepaid Cards, guests pay the place directly. With Mesita Capital Funding, Mesita pays the place up front, and that credit is then resold to guests in the Mesita app."
           },
           "what": {
             "title": "What",
@@ -295,7 +295,7 @@
           },
           "photo": "A restaurant dining room between lunch and dinner, every table set and empty"
         },
-        "loyalty": "Loyalty Cards",
+        "loyalty": "Visit & Story Rewards",
         "places": {
           "eyebrow": "For restaurants",
           "title": "Get discovered and get prepaid.",

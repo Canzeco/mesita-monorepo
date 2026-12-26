@@ -89,7 +89,7 @@ const LOOK_WORDS = {
   es: {
     name: (n: string) => `Agrega ${n} a Mesita`,
     page: "Una página completa en Mesita, visible para todos: fotos, horario, reseñas y precios, armada por IA en unos 2 minutos.",
-    found: "Los usuarios de Mesita lo encuentran cuando eligen a dónde ir. El dueño puede hacer Claim y manejar su perfil, Premier y Prepaid Sales en Mesita Business.",
+    found: "Los usuarios de Mesita lo encuentran cuando eligen a dónde ir. El dueño puede hacer Claim y manejar su perfil, Premier y Prepaid & Wholesale Sales en Mesita Business.",
     once: "Un solo pago, sin suscripción.",
     photo: (by: string) => `Foto: ${by}`,
     submit: (n: string) => `${n} estará en Mesita, visible para todos, en unos 2 minutos. Tu recibo llega a tu correo.`,

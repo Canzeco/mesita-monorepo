@@ -53,7 +53,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **reward** → bonus (a voucher's or a bid's extra credit). **Rewards**, capitalised, is the visits card and nothing else ([Rewards](../rewards/README.md)).
 - **Cashback** → nothing. No bill earns credit back.
 - **Welcome** (a voucher) → nothing.
-- **Story · Stories · Story Reward · Post** → nothing.
+- **Story · Stories · Story Reward · Post** → nothing, as a thing a guest does or earns: no story earns a stamp today. The one place the word stands is the solution's name, **Visit & Story Rewards** (Pato, 2026-12-25, MESITA-8008; [Products](products.md)).
 - **App Payments** → Mesita Payments: the place's switch (`pay_cards`) for a guest's bill paid by card through Mesita.
 - **Cash Payments** → Pay Bill.
 - **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits.
