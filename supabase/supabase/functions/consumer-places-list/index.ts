@@ -4,14 +4,12 @@
 // returns places visible to consumers (state 'active'). Self-contained: no
 // calls to other functions.
 //
-// TWO CLIENTS, ON PURPOSE (MESITA-1276). The PLACES query stays on the ANON
-// client because RLS is the single source of truth for what a consumer may
-// see, and routing it through service-role would quietly move that decision
-// out of the database. The CONFIG read uses an admin client because
-// `app_config` is EF-only locked down — anon cannot read it, and
-// `loadDiscoveryConfig` swallows read errors and returns defaults, so an anon
-// read here would look like it worked while enforcing nothing. A config that
-// silently falls back is not enforced, which is the house definition of a bug.
+// ONE CLIENT (MESITA-6247, MESITA-7819). The door's service-role client reads
+// everything: the places, through `readPlaces(…, { guestVisible: true })`,
+// the filter that keeps a guest to the places a guest may see (the cards embed
+// EF-only tables the anon role cannot read), and the config, because
+// `app_config` is EF-only locked down. A missing EF env is the door's 500
+// (`openRequest`), never a quiet answer on defaults.
 //
 // ONE REQUEST SHAPE — POST { google: true, lat, lng, bounds, familyKeys }:
 // web Search, THE MAP PIPELINE (Area, MESITA-2302; split from the Catalog by
@@ -61,7 +59,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { anonClient } from "../_shared/core/auth.ts";
 import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
 import { decideNearby, wantsGoogleFill } from "../_shared/core/geo.ts";
 import { type ListBody, listMapPlaces } from "../_shared/discovery/map-list.ts";
@@ -71,10 +68,6 @@ import { type ListBody, listMapPlaces } from "../_shared/discovery/map-list.ts";
 serveJson("consumer-places-list", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
-
-  // The anon client is the fallback only: the Map reads its cards through the
-  // service role with the guest-visible filter (MESITA-6247, map-list.ts).
-  const supabase = anonClient(ctx.env);
 
   const body = await readJsonOr<ListBody>(req, {});
   const nearbyDecision = decideNearby(body as Record<string, unknown>);
@@ -99,5 +92,5 @@ serveJson("consumer-places-list", async (req) => {
   }
   const guestSupers = readGuestFamilyKeys(body.familyKeys);
 
-  return await listMapPlaces({ supabase }, { body, nearbyDecision, guestSupers });
+  return await listMapPlaces({ admin: ctx.admin }, { body, nearbyDecision, guestSupers });
 });

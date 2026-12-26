@@ -5,13 +5,12 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { clampIntRange, json } from "../core/http.ts";
-import { adminClient, readEFEnv } from "../core/auth.ts";
 import type { NearbyDecision } from "../core/geo.ts";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
 import type { FamilyKey } from "../places/place-taxonomy.ts";
 import { withVouchersUpTo } from "../business/payments-list-row.ts";
-import { CAPABILITY_DEFAULTS, readCapabilities } from "../core/capabilities.ts";
-import { loadDiscoveryConfig, DISCOVERY_READ_FAILED } from "./discovery-config.ts";
+import { readCapabilities } from "../core/capabilities.ts";
+import { loadDiscoveryConfig } from "./discovery-config.ts";
 import { NO_SCREEN_RADIUS_KM } from "./discovery-map-config.ts";
 import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
 import type { PoolRow } from "./area-pool-shape.ts";
@@ -96,33 +95,19 @@ type CardRow = {
 };
 
 /** web Search's Map answer, once the request is a POST with `google: true`
- *  and a centre. */
+ *  and a centre. `admin` is the door's service-role client. */
 export async function listMapPlaces(
-  ctx: { supabase: SupabaseClient },
+  ctx: { admin: SupabaseClient },
   input: {
     body: ListBody;
     nearbyDecision: Extract<NearbyDecision, { mode: "ok" }>;
     guestSupers: FamilyKey[];
   },
 ): Promise<Response> {
-  const { supabase } = ctx;
+  const { admin } = ctx;
   const { body, nearbyDecision, guestSupers } = input;
 
-  const efEnv = readEFEnv();
-  const admin = efEnv.ok ? adminClient(efEnv.env) : null;
-  // No EF env: the Map still answers on the defaults (a config read must
-  // never empty the guest's screen), but the miss is an error event, not a
-  // silent fallback.
-  if (!efEnv.ok) {
-    console.error(JSON.stringify({
-      fn: "consumer-places-list",
-      event: "config_unavailable",
-      error: "EF env missing: serving DISCOVERY_READ_FAILED defaults",
-    }));
-  }
-  const cfg = admin
-    ? await loadDiscoveryConfig(admin)
-    : DISCOVERY_READ_FAILED;
+  const cfg = await loadDiscoveryConfig(admin);
   const center = { lat: nearbyDecision.lat, lng: nearbyDecision.lng };
   // The screen radius, or the fixed fallback when there is no screen to read.
   const screenKm = screenRadiusKm(body.bounds, center);
@@ -131,20 +116,19 @@ export async function listMapPlaces(
   // Popularity × the Premier factor; the radius only gates (MESITA-2909).
   // Every ready place in the box is ranked in SQL (map_rank_lanes,
   // MESITA-6206), then only the kept cards are read (MESITA-2950).
-  const db = admin ?? supabase;
   let area: Awaited<ReturnType<typeof selectMapPool<PoolRow>>>;
   try {
     area = await selectMapPool<PoolRow>({
       // The cards embed EF-only tables (MESITA-6247): the service role, guest-visible places only.
-      read: (columns) => readPlaces(db, columns, { guestVisible: true }) as unknown as PoolBuilder,
-      rankMap: (args) => db.rpc("map_rank_lanes", args),
+      read: (columns) => readPlaces(admin, columns, { guestVisible: true }) as unknown as PoolBuilder,
+      rankMap: (args) => admin.rpc("map_rank_lanes", args),
       cfg,
       center,
       radiusKm,
       families: guestSupers,
       cardColumns: PLACE_CARD_COLUMNS,
       wire: (rows) => rows as PoolRow[],
-      growthBases: admin ? (args) => admin.rpc("discovery_growth_bases", args) : undefined,
+      growthBases: (args) => admin.rpc("discovery_growth_bases", args),
     });
   } catch (err) {
     if (!(err instanceof CatalogReadError)) throw err;
@@ -187,12 +171,11 @@ export async function listMapPlaces(
   }));
   // The Search card's promo strip (MESITA-3327): `vouchers_up_to_pct` per
   // row, two batched reads for the page, as list-catalog does (MESITA-3312).
-  // No EF env (a local run with no service key): the strip just stays off.
   // Every offer the place sells, whoever looks (MESITA-4292).
   // `wireMapPlace` (stripInternal) already adds `family_keys` and `enriched`.
   return json({
     ok: true,
-    capabilities: admin ? await readCapabilities(admin) : CAPABILITY_DEFAULTS,
+    capabilities: await readCapabilities(admin),
     places: await withVouchersUpTo(
       admin,
       places.map(({ area: a, ad, ...p }) => {
