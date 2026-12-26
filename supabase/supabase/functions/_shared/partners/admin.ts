@@ -21,8 +21,8 @@
 // and so cannot be applied to a new purchase; commissions already recorded
 // stay as they are. A code whose partner left the program is refused the
 // same way, so it reads deactivated here too, from the moment the partner
-// left (partnerCodeOf, MESITA-5894). deactivated_at is the database's clock,
-// never the function's: the code's created_at is the database's, and
+// left (partnerCodeOf in code-life.ts, MESITA-5894). deactivated_at is the
+// database's clock, never the function's: the code's created_at is the database's, and
 // partner_codes_deactivated_after_created_chk compares the two. Nothing turns a code back on: the code's live range ends
 // at deactivated_at (partner_codes_one_live_per_partner), so the partner can
 // create a new code from that moment. Deactivating twice is harmless: the

@@ -6,7 +6,9 @@
 // automatic renewal. Its level, places.premier_tier (0 none, 1 Pro, 2 Max;
 // read as `boost_tier`, its wire name, through readPlaces),
 // comes only from Upgrade days in place_manual_premier: bought for the place
-// (`_shared/premier/premier-purchase.ts`, source `purchase`) by a guest while
+// (source `purchase`: what a sale is lives in
+// `_shared/premier/premier-purchase.ts`, the row and its settle in
+// `_shared/premier/refill-purchase-rows.ts`) by a guest while
 // nobody owns it, or by its owner in the app or, behind genesis_premier_plans,
 // in the Business Console (business-premier-start, MESITA-5733); or given by
 // Mesita (source `admin`). place_premier_recompute keeps premier_tier in step.

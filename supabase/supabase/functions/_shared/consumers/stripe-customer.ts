@@ -1,7 +1,7 @@
 // The guest's Stripe customer (MESITA-2925): one per guest and mode, shared
-// by every guest checkout (the guest Upgrade, Mesita One, place creation,
-// saved cards). Business Premier subscriptions and their pledge writes were
-// removed by MESITA-5423: Mesita never bills a place.
+// by everything a guest pays for (Premier, Mesita One, Add a place, voucher
+// purchases, bids, bills, saved cards). The key below keeps its first name,
+// `premier-customer`: Premier was the first thing it paid for.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";

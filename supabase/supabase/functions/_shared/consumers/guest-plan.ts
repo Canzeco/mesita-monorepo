@@ -266,10 +266,12 @@ export type EndPlanResult =
  *
  *  Every cancel is followed by resumeOtherCollection (MESITA-6498,
  *  keep-collection.ts): Stripe's cancel stops automatic collection of every
- *  open invoice of the customer, and a guest's Mesita One shares its
- *  customer with that person's Premier payments, so a failing Premier
- *  renewal gets its retries back. Best effort: a failure is logged and the
- *  cancel still counts. */
+ *  open invoice of the customer, so each open invoice of ANOTHER
+ *  subscription of the same customer that is still being collected (active,
+ *  past_due or trialing) gets its automatic collection back. Premier is not
+ *  among them: it is one Checkout payment, with no subscription, no invoice
+ *  and no renewal. Best effort: a failure is logged and the cancel still
+ *  counts. */
 async function endSubscription(stripe: StripeCall, id: string): Promise<boolean> {
   const path = `subscriptions/${encodeURIComponent(id)}`;
   try {
