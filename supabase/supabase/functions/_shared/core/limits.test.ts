@@ -7,6 +7,7 @@ import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   callerAddress,
   callerLimitSubject,
+  edgeAddress,
   isLimitKey,
   LIMIT_KEYS,
   limitHashKey,
@@ -18,6 +19,7 @@ import {
   readLimitTake,
 } from "./limits.ts";
 import type { EFEnv } from "./auth.ts";
+import { clientIp } from "../places/place-create-start.ts";
 
 /** What the tables accept (app_limit_takes_subject_shape). */
 const SUBJECT_SHAPE = /^[0-9a-f-]{32,64}$/;
@@ -137,4 +139,27 @@ Deno.test("limitTake calls limit_take with the key and the subject, and a failed
   assertEquals(calls, [["limit_take", { p_key: "voucher_buys_per_guest_day", p_subject: subject }]]);
   const failed = await limitTake(fakeAdmin({ data: null, error: { message: "boom" } }), "voucher_buys_per_guest_day", subject);
   assertEquals(failed, { status: "failed", error: "limit_take: boom" });
+});
+
+// MESITA-7955 (auth/abuse): the address keys a stored rate-limit hash, so the
+// request door, the headers door and the place-creation door (clientIp) must
+// name the same string for the same headers, or a caller changes bucket.
+Deno.test("callerAddress, edgeAddress and clientIp name one address for every header shape", () => {
+  const shapes: Array<[Record<string, string>, string | null]> = [
+    [{ "cf-connecting-ip": "203.0.113.7" }, "203.0.113.7"],
+    [{ "cf-connecting-ip": "203.0.113.7", "x-real-ip": "198.51.100.9" }, "203.0.113.7"],
+    [{ "x-real-ip": "198.51.100.9" }, "198.51.100.9"],
+    [{ "cf-connecting-ip": "  203.0.113.7  " }, "203.0.113.7"],
+    [{ "cf-connecting-ip": "   ", "x-real-ip": " 198.51.100.9 " }, "198.51.100.9"],
+    [{ "cf-connecting-ip": "", "x-real-ip": "" }, null],
+    [{ "cf-connecting-ip": "2001:DB8::Ab" }, "2001:DB8::Ab"],
+    [{ "cf-connecting-ip": "203.0.113.7, 6.6.6.6" }, "203.0.113.7, 6.6.6.6"],
+    [{ "x-forwarded-for": "6.6.6.6, 203.0.113.7" }, null],
+    [{}, null],
+  ];
+  for (const [headers, want] of shapes) {
+    assertEquals(edgeAddress(new Headers(headers)), want);
+    assertEquals(callerAddress(new Request("http://x/", { headers })), want);
+    assertEquals(clientIp(new Headers(headers)), want ?? "unknown");
+  }
 });
