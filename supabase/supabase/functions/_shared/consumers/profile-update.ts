@@ -7,6 +7,11 @@
 // new profile photo (uploaded by the app straight to consumer-avatars, shown
 // nowhere until this save) is read back from the bucket and checked before
 // the row points at it. A refused photo is deleted from the bucket.
+//
+// The row never holds the address the app uploaded to (MESITA-8024): the bytes
+// that were read are stored again as `saved-…`, a name no guest can write, so
+// nobody can put another picture under a saved photo's address once it is
+// deleted.
 
 import { phoneVerified } from "./sign-in-code.ts";
 import { photoAskWaitMinutes, photoYesAllowed } from "../social/instagram-photo.ts";
@@ -61,19 +66,40 @@ function photoTooSoon(wait: number): Response {
   }, 429);
 }
 
-/** The new avatar, read back from the bucket and checked (MESITA-6908). An
- *  object that cannot be read counts as a check that could not run. */
-async function checkUploadedAvatar(
-  admin: UserRequest["admin"],
-  userId: string,
-  path: string,
-  deps: CheckDeps,
-): Promise<CheckVerdict> {
+type UploadedAvatar = { bytes: Uint8Array; mime: string; ext: string };
+
+/** The new avatar's bytes, read back from the bucket; null = unreadable. */
+async function readUploadedAvatar(admin: UserRequest["admin"], path: string): Promise<UploadedAvatar | null> {
   const got = await admin.storage.from(AVATAR_BUCKET).download(path);
-  if (got.error || !got.data) return { outcome: "unavailable", reason: "avatar_unreadable" };
+  if (got.error || !got.data) return null;
   const bytes = new Uint8Array(await got.data.arrayBuffer());
-  const mime = sniffImageType(bytes)?.mime ?? (got.data.type || "image/jpeg");
-  return await checkPhoto(admin, { door: "guest-photo", userId, placeId: null }, { bytes, mime }, deps);
+  const type = sniffImageType(bytes);
+  return { bytes, mime: type?.mime ?? (got.data.type || "image/jpeg"), ext: type?.ext ?? "jpg" };
+}
+
+/** Store the bytes that were read beside the upload, under a name the bucket's
+ *  insert policy refuses to guests (MESITA-8024). Null = the store failed. */
+async function storeSavedAvatar(
+  admin: UserRequest["admin"],
+  uploadPath: string,
+  photo: UploadedAvatar,
+): Promise<string | null> {
+  const folder = uploadPath.slice(0, uploadPath.lastIndexOf("/"));
+  const path = `${folder}/saved-${Date.now()}-${crypto.randomUUID()}.${photo.ext}`;
+  const up = await admin.storage.from(AVATAR_BUCKET).upload(path, photo.bytes, {
+    contentType: photo.mime,
+    upsert: false,
+    cacheControl: "31536000",
+  });
+  if (!up.error) return path;
+  console.error("avatar_store_failed", up.error.message);
+  return null;
+}
+
+/** Delete avatar objects from the public bucket; a failure is logged. */
+async function removeAvatarObjects(admin: UserRequest["admin"], userId: string, paths: string[]): Promise<void> {
+  const rm = await admin.storage.from(AVATAR_BUCKET).remove(paths);
+  if (rm.error) console.error("avatar_cleanup_failed", JSON.stringify({ consumer_id: userId, orphan_path: paths[0] }));
 }
 
 /** The whole update for the signed-in guest; `body` is the parsed JSON. */
@@ -182,9 +208,9 @@ export async function updateProfile(
 
   // MESITA-6908: the typed name, then the new photo, before any write. The
   // settings are read once for both.
-  const newAvatarPath = typeof avatarUrl === "string" && avatarUrl !== existing.data?.avatar_url
-    ? avatarObjectPath(avatarUrl, env.url)
-    : null;
+  const avatarUnchanged = typeof avatarUrl === "string" && avatarUrl === existing.data?.avatar_url;
+  const newAvatarPath = typeof avatarUrl === "string" && !avatarUnchanged ? avatarObjectPath(avatarUrl, env.url) : null;
+  let newAvatar: UploadedAvatar | null = null;
   const typedName = [body.first_name !== undefined ? firstName : null, body.last_name !== undefined ? lastName : null];
   if (newAvatarPath || typedName.some(Boolean)) {
     const edition: CheckDeps = { ...deps.edition, config: await editionConfig() };
@@ -193,15 +219,18 @@ export async function updateProfile(
       await checkText(admin, { door: "guest-text", userId, placeId: null }, typedName, edition),
     );
     if (nameRefused) return nameRefused;
-    if (newAvatarPath && edition.config?.check_photos) {
-      const verdict = await checkUploadedAvatar(admin, userId, newAvatarPath, edition);
+    if (newAvatarPath) {
+      newAvatar = await readUploadedAvatar(admin, newAvatarPath);
+      // An object that cannot be read counts as a check that could not run.
+      const verdict: CheckVerdict = !newAvatar
+        ? { outcome: "unavailable", reason: "avatar_unreadable" }
+        : edition.config?.check_photos
+        ? await checkPhoto(admin, { door: "guest-photo", userId, placeId: null }, newAvatar, edition)
+        : { outcome: "pass" };
       const photoRefused = refusalResponse("photo", verdict);
       if (photoRefused) {
         // A flagged photo leaves the public bucket at once.
-        if (verdict.outcome === "refused") {
-          const rm = await admin.storage.from(AVATAR_BUCKET).remove([newAvatarPath]);
-          if (rm.error) console.error("avatar_cleanup_failed", JSON.stringify({ consumer_id: userId, orphan_path: newAvatarPath }));
-        }
+        if (verdict.outcome === "refused") await removeAvatarObjects(admin, userId, [newAvatarPath]);
         return photoRefused;
       }
     }
@@ -227,6 +256,9 @@ export async function updateProfile(
   });
   if (!built.ok) return built.response;
   const patch = built.patch;
+  // The photo the row already holds is not written again (MESITA-8024): a
+  // parallel save may have cleared and deleted it since the read.
+  if (avatarUnchanged) delete patch.avatar_url;
 
   // A no never takes the current picture down (Pato, 2026-11-18, MESITA-4349):
   // use_instagram_photo is the guest's yes to a copy at the next DM check
@@ -265,7 +297,16 @@ export async function updateProfile(
 
   // A save that failed or threw starts no copy, so it gives its hour back.
   let update: Awaited<ReturnType<typeof writeConsumer>>;
+  let savedPath: string | null = null;
   try {
+    if (newAvatarPath && newAvatar) {
+      savedPath = await storeSavedAvatar(admin, newAvatarPath, newAvatar);
+      if (!savedPath) {
+        if (photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
+        return failWithRequestId("consumer-profile-update", PROFILE_FAILED, "avatar store failed");
+      }
+      patch.avatar_url = admin.storage.from(AVATAR_BUCKET).getPublicUrl(savedPath).data.publicUrl;
+    }
     update = await writeConsumer(admin, {
       mode: "update",
       id: userId,
@@ -277,6 +318,8 @@ export async function updateProfile(
     throw e;
   }
   if (!update.ok && photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
+  // The stored copy stays on a failure: the write may have landed and only its
+  // re-read failed, and then the row already points at it.
   // MESITA-4858: another account verified this handle; a typed one never shows.
   if (!update.ok && update.error.includes("handle_proved_elsewhere")) {
     return json({
@@ -289,8 +332,12 @@ export async function updateProfile(
     return failWithRequestId("consumer-profile-update", PROFILE_FAILED, update.error);
   }
 
-  // A new upload gets the three sizes screens load (MESITA-2966).
-  if (newAvatarPath) runInBackground(savePhotoSizes(admin, env.url, AVATAR_BUCKET, newAvatarPath));
+  // A new photo gets the three sizes screens load (MESITA-2966); the upload it
+  // was stored from is no longer needed.
+  if (newAvatarPath && savedPath) {
+    runInBackground(savePhotoSizes(admin, env.url, AVATAR_BUCKET, savedPath));
+    runInBackground(removeAvatarObjects(admin, userId, [newAvatarPath]));
+  }
 
   // MESITA-6074: a replaced or cleared avatar is deleted from the public
   // bucket (with its three sizes), so the old URL stops downloading. Only an
@@ -300,10 +347,7 @@ export async function updateProfile(
     ? replacedAvatarPath(existing.data?.avatar_url as string | null, savedAvatar, avatarFolders, env.url)
     : null;
   if (oldPath) {
-    runInBackground((async () => {
-      const rm = await admin.storage.from(AVATAR_BUCKET).remove([oldPath, ...PHOTO_WIDTHS.map((w) => sizePath(oldPath, w))]);
-      if (rm.error) console.error("avatar_cleanup_failed", JSON.stringify({ consumer_id: userId, orphan_path: oldPath }));
-    })());
+    runInBackground(removeAvatarObjects(admin, userId, [oldPath, ...PHOTO_WIDTHS.map((w) => sizePath(oldPath, w))]));
   }
 
   // "Use my Instagram photo" copies the picture now, verified or not (Pato,

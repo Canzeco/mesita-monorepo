@@ -19,6 +19,8 @@ function fakeAdmin(rows: Record<string, Row | null> = {}) {
   const writes: string[] = [];
   const removed: string[] = [];
   const refusals: Row[] = [];
+  const uploads: string[] = [];
+  const saved: Row[] = [];
   const from = (table: string) => {
     let wrote = false;
     // deno-lint-ignore no-explicit-any
@@ -42,15 +44,21 @@ function fakeAdmin(rows: Record<string, Row | null> = {}) {
   };
   const admin = {
     from,
-    rpc: (name: string) => (writes.push(`rpc.${name}`), Promise.resolve({ data: 1, error: null })),
+    rpc: (name: string, args?: Row) => {
+      writes.push(`rpc.${name}`);
+      if (name === "consumer_write") saved.push(args?.p_consumer as Row);
+      return Promise.resolve({ data: 1, error: null });
+    },
     storage: {
       from: () => ({
         download: () => Promise.resolve({ data: new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9])]), error: null }),
+        upload: (path: string) => (uploads.push(path), Promise.resolve({ error: null })),
+        getPublicUrl: (path: string) => ({ data: { publicUrl: `${BASE}/storage/v1/object/public/consumer-avatars/${path}` } }),
         remove: (paths: string[]) => (removed.push(...paths), Promise.resolve({ error: null })),
       }),
     },
   } as unknown as SupabaseClient;
-  return { admin, writes, removed, refusals };
+  return { admin, writes, removed, refusals, uploads, saved };
 }
 
 function edition(answer: ModerationResult, config = DEFAULT_EDITION_CONFIG) {
@@ -166,4 +174,32 @@ Deno.test("guest save: a name is cut to Edition's length before it is checked or
   const sent = JSON.stringify(e.calls);
   assertEquals([sent.includes("Abcdefghij"), sent.includes("overflow")], [true, false]);
   await res.body?.cancel();
+});
+
+Deno.test("guest save: the row never holds an address the guest can upload to (MESITA-8024)", async () => {
+  const pass = () => edition({ ok: true, flagged: [] }).deps;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = () => Promise.resolve(new Response(new Uint8Array([1]), { headers: { "content-type": "image/webp" } }));
+  try {
+    // A new photo is stored again under a server-only name; the upload goes.
+    const fresh = fakeAdmin({ consumers: guest });
+    const res = await updateProfile(ctxFor(fresh.admin), { avatar_url: AVATAR }, { edition: pass() });
+    assertEquals(res.status, 200);
+    await res.body?.cancel();
+    assertEquals(/^k1\/saved-\d+-[0-9a-f-]{36}\.jpg$/.test(fresh.uploads[0]), true);
+    assertEquals(fresh.saved[0].avatar_url, `${BASE}/storage/v1/object/public/consumer-avatars/${fresh.uploads[0]}`);
+    assertEquals(fresh.removed.includes("k1/new.jpg"), true);
+
+    // Re-sending the saved photo does not write it: a parallel save may have
+    // deleted it, and writing it back would restore a freed address.
+    const same = fakeAdmin({ consumers: { ...guest, avatar_url: AVATAR } });
+    const again = await updateProfile(ctxFor(same.admin), { first_name: "Eva", avatar_url: AVATAR }, { edition: pass() });
+    assertEquals(again.status, 200);
+    await again.body?.cancel();
+    assertEquals([same.saved, same.uploads, same.removed], [[{ first_name: "Eva" }], [], []]);
+    // The three sizes are saved in the background.
+    while (fresh.uploads.length < 4) await new Promise((r) => setTimeout(r, 1));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
