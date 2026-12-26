@@ -16,10 +16,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { openGate, requireCardSecret } from "../_shared/rewards/gate.ts";
-import { readJoinProfile } from "../_shared/rewards/guests.ts";
-import { passChanged } from "../_shared/rewards/pass-notify.ts";
-import { callRewardRpc, memberView, profileMissing, readMembership } from "../_shared/rewards/rewards.ts";
+import { checkJoin, writeJoin } from "../_shared/rewards/join.ts";
 
 serveJson("consumer-reward-join", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to get your card" });
@@ -29,27 +26,12 @@ serveJson("consumer-reward-join", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const gate = await openGate(admin, placeId);
-  if (gate instanceof Response) return gate;
-  // The test guest holds no card: it would count in a place's Members.
-  if (testGuest) return json({ ok: false, code: "no_card", error: "This place has no card right now." }, 404);
-  // Before any write: a card nobody can sign must not be joined.
-  const secret = requireCardSecret("consumer-reward-join");
-  if (secret instanceof Response) return secret;
-
+  const join = { fnName: "consumer-reward-join", env, admin };
   try {
-    const missing = profileMissing(await readJoinProfile(admin, user.id));
-    if (missing.length) return json({ ok: false, code: "profile_needed", error: "Tell us a little about you first", missing }, 409);
-    const r = await callRewardRpc(admin, "reward_join", { p_place_id: placeId, p_consumer_id: user.id });
-    const outcome = String(r.outcome);
-    console.log("[consumer-reward-join]", JSON.stringify({ outcome, place_id: placeId }));
-    if (outcome === "off") return json({ ok: false, code: "no_card", error: "This place has no card right now." }, 404);
-    if (outcome === "no_guest") return json({ ok: false, code: "profile_needed", error: "Tell us a little about you first", missing: ["first_name", "birth_year"] }, 409);
-    const m = await readMembership(admin, { placeId, consumerId: user.id });
-    if (!m) throw new Error("reward_join: no card after joining");
-    // A card that came back may still be in a wallet, as a left one.
-    if (outcome === "rejoined") passChanged({ fnName: "consumer-reward-join", env, admin }, { id: m.id });
-    return json({ ok: true, outcome, member: await memberView(secret, m) });
+    const secret = await checkJoin(join, { placeId, userId: user.id, testGuest });
+    if (secret instanceof Response) return secret;
+    const joined = await writeJoin(join, secret, { placeId, userId: user.id });
+    return joined instanceof Response ? joined : json({ ok: true, ...joined });
   } catch (err) {
     return failWithRequestId("consumer-reward-join", "Couldn't get your card. Try again.", err);
   }
