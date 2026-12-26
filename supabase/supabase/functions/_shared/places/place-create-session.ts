@@ -81,7 +81,7 @@ const LOOK_WORDS = {
   en: {
     name: (n: string) => `Add ${n} to Mesita`,
     page: "A full page on Mesita, visible to everyone: photos, hours, reviews and prices, built by AI in about 2 minutes.",
-    found: "Mesita users find it when they choose where to go. The owner can claim it and manage its profile, Premier and Presales in Mesita Business.",
+    found: "Mesita users find it when they choose where to go. The owner can claim it and manage its profile, Premier and Prepayments in Mesita Business.",
     once: "One payment, no subscription.",
     photo: (by: string) => `Photo: ${by}`,
     submit: (n: string) => `${n} will be on Mesita, visible to everyone, in about 2 minutes. Your receipt goes to your email.`,
@@ -89,7 +89,7 @@ const LOOK_WORDS = {
   es: {
     name: (n: string) => `Agrega ${n} a Mesita`,
     page: "Una página completa en Mesita, visible para todos: fotos, horario, reseñas y precios, armada por IA en unos 2 minutos.",
-    found: "Los usuarios de Mesita lo encuentran cuando eligen a dónde ir. El dueño puede hacer Claim y manejar su perfil, Premier y Presales en Mesita Business.",
+    found: "Los usuarios de Mesita lo encuentran cuando eligen a dónde ir. El dueño puede hacer Claim y manejar su perfil, Premier y Prepayments en Mesita Business.",
     once: "Un solo pago, sin suscripción.",
     photo: (by: string) => `Foto: ${by}`,
     submit: (n: string) => `${n} estará en Mesita, visible para todos, en unos 2 minutos. Tu recibo llega a tu correo.`,
