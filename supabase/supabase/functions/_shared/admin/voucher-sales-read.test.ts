@@ -3,7 +3,8 @@
 // failure of either still answers the weeks and the disputes with 200 (a
 // list that 500s is a crash a build cannot catch).
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { readVoucherSales, SIDE_CHUNK } from "./voucher-sales-read.ts";
+import { readVoucherSales } from "./voucher-sales-read.ts";
+import { SIDE_CHUNK } from "./place-names.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
 
 const PAID_AT = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();

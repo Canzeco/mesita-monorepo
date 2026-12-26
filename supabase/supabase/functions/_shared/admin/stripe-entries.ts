@@ -23,7 +23,7 @@ import {
   stripeObjectId,
 } from "../integrations/stripe/stripe.ts";
 import { fromStripeAmount } from "../wallet/money.ts";
-import { readPlaceNames } from "./voucher-sales-read.ts";
+import { readPlaceNames } from "./place-names.ts";
 
 const PAGE = 50;
 /** One slow account must not hold the page. */
@@ -186,7 +186,7 @@ async function readSources(admin: SupabaseClient): Promise<EntrySource[]> {
   for (const a of [...(old.data ?? []), ...(current.data ?? [])] as Array<{ stripe_account_id: string | null; place_id: string }>) {
     if (a.stripe_account_id) placeOf.set(a.stripe_account_id, a.place_id);
   }
-  const names = await readPlaceNames(admin, [...placeOf.values()]);
+  const names = await readPlaceNames(admin, "admin-stripe-entries-list", [...placeOf.values()]);
   const stripe = stripeClient(key);
   for (const [account, placeId] of placeOf) {
     sources.push({ key: account, stripe, livemode: paymentsLive, account, name: names.get(placeId) ?? placeId });

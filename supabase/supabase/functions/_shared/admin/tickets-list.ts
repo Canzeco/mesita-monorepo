@@ -14,7 +14,7 @@ import { type BillRow, billTicket } from "../bills/pay-bill.ts";
 import { giftTicketStatus, voucherTicketStatus } from "../tickets/catalog.ts";
 import { isUuid } from "../places/place-id.ts";
 import { maskGuest } from "../wallet/mask-guest.ts";
-import { readBonusTimes, readPlaceNames } from "./voucher-sales-read.ts";
+import { readBonusTimes, readPlaceNames } from "./place-names.ts";
 
 export const TICKET_LISTS = ["views", "likes", "visits", "vouchers", "gifts", "payouts"] as const;
 export type TicketList = (typeof TICKET_LISTS)[number];
@@ -136,7 +136,7 @@ async function readList(admin: SupabaseClient, list: Exclude<TicketList, "payout
       "purchases_read",
       before,
     );
-    const bonusAt = await readBonusTimes(admin, got.rows.map((r) => String(r.id)));
+    const bonusAt = await readBonusTimes(admin, "admin-tickets-list", got.rows.map((r) => String(r.id)));
     shape = (r, name) => ({
       guest: name(r.consumer_id),
       status: voucherTicketStatus({
@@ -166,7 +166,7 @@ async function readList(admin: SupabaseClient, list: Exclude<TicketList, "payout
   }
 
   const [places, name] = await Promise.all([
-    readPlaceNames(admin, got.rows.map((r) => r.place_id)),
+    readPlaceNames(admin, "admin-tickets-list", got.rows.map((r) => r.place_id)),
     guestNames(admin, got.rows.flatMap((r) => [r.consumer_id, r.sender_id, r.recipient_id])),
   ]);
   return {
@@ -203,7 +203,7 @@ async function readPayoutList(admin: SupabaseClient, before: string | null): Pro
   const answer = await readAllPayouts(stripeClient(key), accounts, before);
   if (answer.state === "no_account") return { rows: [], next: null };
   if (answer.state === "stripe_error") throw new Error("Stripe did not answer");
-  const places = await readPlaceNames(admin, [...placeOf.values()]);
+  const places = await readPlaceNames(admin, "admin-tickets-list", [...placeOf.values()]);
   return {
     rows: answer.payouts.map((p) => {
       const placeId = placeOf.get(p.account.stripe_account_id ?? "");
