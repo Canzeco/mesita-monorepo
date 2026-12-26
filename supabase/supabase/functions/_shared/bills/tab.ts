@@ -26,19 +26,6 @@ export function hashTabToken(token: string): Promise<string> {
   return sha256Hex(`tab-token:${token}`);
 }
 
-/** An RPC may raise `guest_refused:<json>` on a refusal (so the
- *  whole call rolls back); this reads it back as the refusal it carries. */
-export function guestRefusal(message: string | undefined): Record<string, unknown> | null {
-  const m = /^guest_refused:(\{.*\})$/s.exec(message ?? "");
-  if (!m) return null;
-  try {
-    const r = JSON.parse(m[1]) as Record<string, unknown>;
-    return { ...r, ok: false };
-  } catch {
-    return { ok: false, code: "refused" };
-  }
-}
-
 // ── What the functions answer ───────────────────────────────────────────────
 
 const REFUSALS: Record<string, [number, string]> = {
@@ -304,9 +291,6 @@ export type Rpc = Pick<SupabaseClient, "rpc">;
 export async function callTabRpc(admin: Rpc, fn: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
   const { data, error } = await admin.rpc(fn, args);
   if (error) {
-    // MESITA-3707: the guest's tap raises its refusal so nothing survives it.
-    const g = guestRefusal(error.message);
-    if (g) return g;
     throw new Error(`${fn}: ${error.message}`);
   }
   const r = (data ?? null) as Record<string, unknown> | null;

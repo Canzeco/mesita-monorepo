@@ -2,7 +2,7 @@
 // that live doors still use (MESITA-5239 removed the guest-led tab doors).
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { callTabRpc, guestTabView, guestRefusal, hashTabToken, rpcRefusal, type TabPartRow, type TabRow, tabMoney } from "./tab.ts";
+import { callTabRpc, guestTabView, hashTabToken, rpcRefusal, type TabPartRow, type TabRow, tabMoney } from "./tab.ts";
 
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUv";
 const TAB = "00000000-0000-4000-8000-000000003562";
@@ -69,19 +69,6 @@ Deno.test("an RPC error that is no refusal throws", async () => {
   assertEquals(threw, true);
 });
 
-// ── Guest pays, waiter verifies (MESITA-3707) ──────────────────────────────
-// Money: a refused guest tap rolls back in SQL and must reach the guest as its
-// refusal (never a 500 or a half-made payment); the typed bill is whole
-// centavos and the tip is never paid by credit.
-
-Deno.test("a guest's refused tap reads back as its refusal", async () => {
-  const msg = 'guest_refused:{"ok": false, "code": "insufficient", "spendable_cents": 7000}';
-  assertEquals(guestRefusal(msg), { ok: false, code: "insufficient", spendable_cents: 7000 });
-  assertEquals(guestRefusal("something else"), null);
-  const rpc = { rpc: () => Promise.resolve({ data: null, error: { message: msg } }) } as unknown as Parameters<typeof callTabRpc>[0];
-  assertEquals((await callTabRpc(rpc, "pay_bill_accept", {})).code, "insufficient");
-});
-
 // ━━━ MESITA-3772: guest tabs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -102,14 +89,9 @@ Deno.test("too_many_open names the open payment", () => {
 // Money: a ticket already paid must reach the guest as its refusal (never a
 // second charge by accident); the guest's own repeat is never overridable.
 
-Deno.test("a ticket already paid reads back as its refusal: another guest's, or the guest's own with its id", async () => {
+Deno.test("an invalid ticket number answers 400", () => {
   assertEquals([rpcRefusal({ ok: false, code: "ticket_invalid" }).status, rpcRefusal({ ok: false, code: "ticket_invalid" }).error],
     [400, "That ticket number isn't valid."]);
-  const fake = (message: string) => ({ rpc: () => Promise.resolve({ data: null, error: { message } }) }) as unknown as Parameters<typeof callTabRpc>[0];
-  const paid = rpcRefusal(await callTabRpc(fake('guest_refused:{"code": "ticket_paid"}'), "pay_bill_accept", {}));
-  assertEquals([paid.status, paid.code, paid.error, paid.detail], [409, "ticket_paid", "This ticket already has a payment.", undefined]);
-  const mine = rpcRefusal(await callTabRpc(fake(`guest_refused:{"code": "ticket_paid_by_you", "paid_tab_id": "${TAB}"}`), "pay_bill_accept", {}));
-  assertEquals([mine.status, mine.code, mine.error, mine.detail?.paid_tab_id], [409, "ticket_paid_by_you", "You already paid this ticket.", TAB]);
 });
 
 Deno.test("guest view: each part says what it charged, and the timeline is there (MESITA-3780)", () => {
