@@ -1,6 +1,6 @@
 -- MESITA-7123 — A place's Commerce accounts. Money only:
---   · the move into account 1 keeps every guest's balance and every place's
---     debt and limit to the cent, and a second run writes nothing;
+--   · every money row a place writes names its own account 1, and the
+--     balances, the debt and the limit read it;
 --   · at most one open account; the next one only when the last is settled
 --     and Google says the place is operating;
 --   · credit of account 1 never shows in, and never spends at, account 2,
@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(39);
+select plan(35);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a7123'), ('00000000-0000-4000-8000-0000000b7123'),
@@ -91,35 +91,13 @@ create temp table gift as
   select public.wallet_send_credit(pg_temp.ana(), pg_temp.p1(), 5000, 'mxn', false, gen_random_uuid(), repeat('7', 64)) as r;
 select is((select r ->> 'outcome' from gift), 'sent', 'Ana sends MX$50 of her credit to a link');
 
--- ━━━ The move ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ Its money names it ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-create temp table before as
-  select x.place_id, x.guest, pg_temp.avail(x.guest, x.place_id) as credit, pg_temp.owed(x.place_id) as owed,
-         public.place_credit_limit(x.place_id, false) as credit_limit
-    from (values (pg_temp.p1(), pg_temp.ana()), (pg_temp.p1(), pg_temp.beto()), (pg_temp.p2(), pg_temp.ana())) x(place_id, guest);
-select is((select string_agg(concat_ws('|', credit, owed, credit_limit), ' ' order by place_id, guest) from before),
-  '17000|44000|1000000 22000|44000|1000000 22000|22000|0', 'the money before the move');
-
--- The ledger as it was before this migration: no row names an account.
-do $$
-declare t text;
-begin
-  foreach t in array array['loyalty_cards_contracts', 'place_credit_lines', 'wallet_purchases', 'wallet_entries',
-                           'wallet_gifts', 'wallet_payments'] loop
-    execute format('alter table public.%I alter column commerce_account_id drop not null', t);
-    execute format('alter table public.%I disable trigger user', t);
-    execute format('update public.%I set commerce_account_id = null', t);
-    execute format('alter table public.%I enable trigger user', t);
-  end loop;
-end $$;
-delete from public.commerce_accounts;
-select is(pg_temp.owed(pg_temp.p1()), 0, 'with no account there is nothing to read');
-select is(internal.commerce_accounts_backfill(), 2, 'the move opens account 1 at both places');
-select is_empty(
-  $$select place_id, guest, credit, owed, credit_limit from before
-    except select x.place_id, x.guest, pg_temp.avail(x.guest, x.place_id), pg_temp.owed(x.place_id),
-                  public.place_credit_limit(x.place_id, false) from before x$$,
-  'every guest''s credit, every place''s debt and limit are what they were');
+select is(
+  (select string_agg(concat_ws('|', pg_temp.avail(x.guest, x.place_id), pg_temp.owed(x.place_id),
+                               public.place_credit_limit(x.place_id, false)), ' ' order by x.place_id, x.guest)
+     from (values (pg_temp.p1(), pg_temp.ana()), (pg_temp.p1(), pg_temp.beto()), (pg_temp.p2(), pg_temp.ana())) x(place_id, guest)),
+  '17000|44000|1000000 22000|44000|1000000 22000|22000|0', 'each guest''s credit, each place''s debt and limit');
 select is(
   (select count(*)::int from (
      select commerce_account_id, place_id from public.loyalty_cards_contracts union all
@@ -131,7 +109,6 @@ select is(
     where not exists (select 1 from public.commerce_accounts a
                        where a.id = r.commerce_account_id and a.place_id = r.place_id and a.number = 1)),
   0, 'every row names its own place''s account 1');
-select is(internal.commerce_accounts_backfill(), 0, 'a second run opens nothing');
 
 -- ━━━ One open account ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

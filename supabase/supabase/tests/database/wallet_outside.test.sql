@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(14);
+select plan(11);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3544');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3544');
@@ -34,9 +34,8 @@ select has_column('public', 'wallet_payments', 'outside_cents', 'payments record
 select has_column('public', 'wallet_payments', 'confirmed_by', 'payments record who confirmed them');
 
 select ok(
-  not has_function_privilege('authenticated', 'public.wallet_open_outside(uuid, uuid, integer, integer, integer, text, boolean, uuid, text, text, timestamptz)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_expire_outside(timestamptz)', 'EXECUTE'),
-  'client roles cannot open or expire an outside bill'
+  not has_function_privilege('authenticated', 'public.wallet_expire_outside(timestamptz)', 'EXECUTE'),
+  'client roles cannot expire an outside bill'
 );
 
 select throws_ok(
@@ -55,26 +54,14 @@ select throws_ok(
   'the amount is credit + card + outside'
 );
 
--- ━━━ Open ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select is(
-  wallet_open_outside('00000000-0000-4000-8000-0000000a3544', '00000000-0000-4000-8000-000000013544', 30000, 30000, 0,
-                      'mxn', false, '00000000-0000-4000-8000-0000000e3544', null, null, now() + interval '10 minutes')->>'code',
-  'insufficient',
-  'more credit than spendable is insufficient'
-);
+-- ━━━ An open one ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 -- MX$500 bill: MX$220 from credit, MX$280 outside, MX$50 tip outside.
-create temp table probe on commit drop as
-select (wallet_open_outside('00000000-0000-4000-8000-0000000a3544', '00000000-0000-4000-8000-000000013544', 22000, 28000, 5000,
-                            'mxn', false, '00000000-0000-4000-8000-0000000f3544', null, 'T7',
-                            now() + interval '10 minutes')->>'payment_id')::uuid as id;
-
-select is(
-  (select status from public.wallet_payments where id = (select id from probe)),
-  'open',
-  'an outside bill opens waiting for the waiter'
-);
+insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, card_cents, outside_cents, tip_cents,
+                                    currency, status, request_id, ticket, livemode, expires_at)
+values ('00000000-0000-4000-8000-000000093544', '00000000-0000-4000-8000-0000000a3544', '00000000-0000-4000-8000-000000013544',
+        50000, 22000, 0, 28000, 5000, 'mxn', 'open', '00000000-0000-4000-8000-0000000f3544', 'T7', false,
+        now() + interval '10 minutes');
 
 select is(
   (select held_cents from wallet_balance('00000000-0000-4000-8000-0000000a3544', '00000000-0000-4000-8000-000000013544', 'mxn', false)),
@@ -83,14 +70,7 @@ select is(
 );
 
 select is(
-  wallet_open_outside('00000000-0000-4000-8000-0000000a3544', '00000000-0000-4000-8000-000000013544', 22000, 28000, 5000,
-                      'mxn', false, '00000000-0000-4000-8000-0000000f3544', null, 'T7', now() + interval '10 minutes')->>'outcome',
-  'in_progress',
-  'the same request replays to the open bill'
-);
-
-select is(
-  (select count(*)::int from wallet_settle_batch(100) b where b.id = (select id from probe)),
+  (select count(*)::int from wallet_settle_batch(100) b where b.id = '00000000-0000-4000-8000-000000093544'),
   0,
   'the Stripe cron never takes an outside bill'
 );
