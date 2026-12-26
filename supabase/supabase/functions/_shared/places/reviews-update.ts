@@ -6,6 +6,9 @@
 // (admin-place-reviews-reload, source "sync"), admin's
 // admin-place-reviews-update and the every-N-views trigger
 // (consumer-activity-track) all run this.
+//
+// A Business profile save that changes the Instagram or Facebook link runs
+// it too (saveThenUpdateReviewsOnLinkChange, MESITA-3161).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { foursquareServiceKey, syncFoursquare } from "../enrich/foursquare-places.ts";
@@ -14,6 +17,8 @@ import { runPlaceSync } from "../enrich/place-sync-run.ts";
 import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
 import { readPlaces } from "./place-read.ts";
 import { isPlaceDeleted } from "./place-state.ts";
+import { runInBackground } from "../core/background.ts";
+import type { UpdateBody } from "./place-update.ts";
 
 type ReviewsUpdateResult =
   | { ok: true; synced: Awaited<ReturnType<typeof runPlaceSync>> }
@@ -47,4 +52,51 @@ export async function runReviewsUpdate(admin: SupabaseClient, placeId: string): 
   const visiting = await buildVisitingHours(admin, placeId, { popularTimes: popularTimes ?? null, allowModel: true });
   console.log(`[visiting-hours] ${placeId} source=${visiting}`);
   return { ok: true, synced };
+}
+
+/** A place synced less than this long ago is not synced again by a link save. */
+const REVIEWS_COOLDOWN_MS = 10 * 60 * 1000;
+
+function syncedRecently(sourceSync: unknown, now = Date.now()): boolean {
+  if (!sourceSync || typeof sourceSync !== "object") return false;
+  const at = Date.parse(String((sourceSync as Record<string, unknown>).lastSyncedAt ?? ""));
+  return Number.isFinite(at) && now - at < REVIEWS_COOLDOWN_MS;
+}
+
+/**
+ * business-place-update's save, with its link rule around it. A new Instagram
+ * or Facebook link runs Update Reviews (Pato, MESITA-3161: "sync is triggered
+ * each time someone changes the facebook or instagram link"), after the save
+ * answers. Compared with the row before the save: at most once per place in
+ * ten minutes (source_sync.lastSyncedAt, which every Update Reviews run
+ * writes), and not at all when the row before the save could not be read.
+ * `save` is the door's own write; its answer is returned unchanged.
+ */
+export async function saveThenUpdateReviewsOnLinkChange(
+  admin: SupabaseClient,
+  placeId: string,
+  body: UpdateBody,
+  save: () => Promise<Response>,
+): Promise<Response> {
+  const linkTouched = "instagram_url" in body || "facebook_url" in body;
+  const { data: before, error: beforeError } = linkTouched
+    ? await readPlaces(admin, "instagram_url, facebook_url, source_sync", { raw: true }).eq("id", placeId).maybeSingle()
+    : { data: null, error: null };
+  if (beforeError) console.error(`[business-place-update] link pre-read failed, no Update Reviews: ${beforeError.message}`);
+
+  const res = await save();
+
+  const norm = (v: unknown) => (typeof v === "string" ? v.trim() : "") || null;
+  const changed = linkTouched && !beforeError && res.ok && !syncedRecently(before?.source_sync) && (
+    ("instagram_url" in body && norm(body.instagram_url) !== norm(before?.instagram_url)) ||
+    ("facebook_url" in body && norm(body.facebook_url) !== norm(before?.facebook_url))
+  );
+  if (changed) {
+    runInBackground(
+      runReviewsUpdate(admin, placeId).then((r) => {
+        if (!r.ok) console.error(`[business-place-update] the link change's Update Reviews did not run: ${r.error}`);
+      }),
+    );
+  }
+  return res;
 }
