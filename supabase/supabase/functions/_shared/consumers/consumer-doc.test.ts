@@ -14,7 +14,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { disconnectInstagram, writeConsumer } from "./consumer-doc.ts";
+import { disconnectInstagram, insertFirstConsumerRow, writeConsumer } from "./consumer-doc.ts";
 import { type ConsumerPatch, REMOVED_FIELD_APPEAR_ANONYMOUS, validateConsumerPatch } from "./consumer-doc-patch.ts";
 import { tombstoneDeletedConsumer } from "./delete-history-free.ts";
 import { followerRead } from "./consumer-instagram.ts";
@@ -271,6 +271,48 @@ Deno.test("writeConsumer: surfaces the Postgres error code for a unique-violatio
 });
 
 // ── MESITA-4659: "Show my handle on Mesita" ────────────────────────────────
+
+// ── insertFirstConsumerRow (MESITA-7889) ───────────────────────────────────
+
+/** `consumers` with its two unique constraints; codes are drawn in order. */
+function fakeSignUpDb(rows: Map<string, string>, codes: string[]) {
+  let inserts = 0;
+  const clash = (name: string) => ({
+    data: null,
+    error: { code: "23505", message: `duplicate key value violates unique constraint "${name}"` },
+  });
+  const admin = {
+    rpc(name: string, args?: { p_id: string; p_consumer: { code: string } }) {
+      if (name === "consumer_code_generate") return Promise.resolve({ data: codes.shift(), error: null });
+      inserts += 1;
+      const { p_id, p_consumer } = args!;
+      if (rows.has(p_id)) return Promise.resolve(clash("consumers_pkey"));
+      if ([...rows.values()].includes(p_consumer.code)) return Promise.resolve(clash("consumers_code_key"));
+      rows.set(p_id, p_consumer.code);
+      return Promise.resolve({ data: 1, error: null });
+    },
+  } as unknown as SupabaseClient;
+  return { admin, inserts: () => inserts };
+}
+
+Deno.test("insertFirstConsumerRow: a code clash retries with a new code, three attempts in all", async () => {
+  const rows = new Map([["other", "0000-0001"]]);
+  const db = fakeSignUpDb(rows, ["0000-0001", "0000-0002"]);
+  assertEquals(await insertFirstConsumerRow(db.admin, "guest", null), { ok: true, row: null });
+  assertEquals(rows.get("guest"), "0000-0002");
+
+  const stuck = fakeSignUpDb(new Map([["other", "0000-0001"]]), Array(5).fill("0000-0001"));
+  assertEquals(await insertFirstConsumerRow(stuck.admin, "guest", null), { ok: false, conflict: true });
+  assertEquals(stuck.inserts(), 3);
+});
+
+Deno.test("insertFirstConsumerRow: an existing guest is neither duplicated nor retried", async () => {
+  const rows = new Map([["guest", "0000-0001"]]);
+  const db = fakeSignUpDb(rows, ["0000-0002", "0000-0003"]);
+  assertEquals(await insertFirstConsumerRow(db.admin, "guest", null), { ok: false, conflict: true });
+  assertEquals(db.inserts(), 1);
+  assertEquals([...rows], [["guest", "0000-0001"]]);
+});
 
 Deno.test("validateConsumerPatch: instagram_handle_shown is true, false or null only", () => {
   assert(validateConsumerPatch({ instagram_handle_shown: true }).ok);

@@ -13,7 +13,7 @@ import { photoAskWaitMinutes, photoYesAllowed } from "../social/instagram-photo.
 import { failWithRequestId, json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { optString } from "../core/input.ts";
-import { claimInstagramPhotoAsk, readAvatarKey, releaseInstagramPhotoAsk, writeConsumer } from "./consumer-doc.ts";
+import { claimInstagramPhotoAsk, insertFirstConsumerRow, readAvatarKey, releaseInstagramPhotoAsk, writeConsumer } from "./consumer-doc.ts";
 import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { runInBackground } from "../core/background.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
@@ -207,20 +207,10 @@ export async function updateProfile(
     }
   }
   if (!existing.data) {
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const codeResult = await admin.rpc("consumer_code_generate");
-      if (codeResult.error) {
-        return failWithRequestId("consumer-profile-update", PROFILE_FAILED, codeResult.error.message);
-      }
-      const inserted = await writeConsumer(admin, {
-        mode: "insert",
-        id: userId,
-        patch: { code: codeResult.data as string, phone: user.phone ?? null },
-      });
-      if (inserted.ok) break;
-      if (inserted.code !== "23505") {
-        return failWithRequestId("consumer-profile-update", PROFILE_FAILED, inserted.error);
-      }
+    const first = await insertFirstConsumerRow(admin, userId, user.phone ?? null);
+    // A conflict carries on: the row a parallel request made takes the update.
+    if (!first.ok && !first.conflict) {
+      return failWithRequestId("consumer-profile-update", PROFILE_FAILED, first.error);
     }
   }
 
