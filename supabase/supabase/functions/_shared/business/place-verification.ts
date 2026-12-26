@@ -190,11 +190,6 @@ export async function handleAdminVerificationsList(req: Request): Promise<Respon
   return json({ ok: true, pending: result.pending, more: result.more, decided: decided.decided });
 }
 
-/** The `p_days` the approve RPC range-checks (1 to 730) and ignores: since
- *  MESITA-3179 a row is written with expires_at 'infinity', so ownership never
- *  expires and only revoked_at ends it. */
-export const VERIFICATION_DAYS = 365;
-
 /** The listing phone as a guest may see it before proving anything:
  *  `+52 ••• ••• 12 34`. Null when there is none. */
 export function maskPhone(raw: string | null | undefined): string | null {

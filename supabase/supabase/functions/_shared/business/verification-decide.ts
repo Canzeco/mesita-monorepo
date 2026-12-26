@@ -5,7 +5,6 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
-import { VERIFICATION_DAYS } from "./place-verification.ts";
 import { decideVerificationRpc } from "./place-managers.ts";
 import { sendJoinAskEmail } from "./place-emails.ts";
 import { upgradeFunnel } from "../premier/upgrade-funnel.ts";
@@ -53,7 +52,6 @@ export async function decideVerification(
     reviewer: user.emailLower,
     note: input.note,
     actorUserId: user.id,
-    days: VERIFICATION_DAYS,
   });
   if (error) return json({ ok: false, error: error.message }, 500);
 

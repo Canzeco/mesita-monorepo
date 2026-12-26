@@ -18,7 +18,6 @@ export async function decideVerificationRpc(
     reviewer: string | null;
     note: string | null;
     actorUserId: string;
-    days: number;
   },
 ) {
   return await admin.rpc("place_verification_decide", {
@@ -29,7 +28,6 @@ export async function decideVerificationRpc(
     p_reviewer: a.reviewer,
     p_note: a.note,
     p_actor: a.actorUserId,
-    p_days: a.days,
   });
 }
 
