@@ -140,7 +140,8 @@ export function cashbackCents(rates: CashbackRates, line: CashbackLine, earnCent
 }
 
 /** The rates a place gives now: the package, the cashback_defaults row,
- *  for every place (MESITA-5134), the only source. `placeId` is unused; it stays so callers need not change. */
+ *  for every place (MESITA-5134), the only source. `placeId` is unused; it
+ *  stays so callers need not change. */
 export async function readCashbackRates(admin: SupabaseClient, _placeId: string): Promise<CashbackRates> {
   return await readCashbackDefaults(admin);
 }
