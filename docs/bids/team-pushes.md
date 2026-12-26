@@ -42,7 +42,7 @@ The minutes are the bid's own time left, rounded up. The title is the place's na
 **Once, and never late.**
 
 - `wallet_bid_team_pushes` holds one row per bid, place and stage.
-- `wallet_bid_team_push_claim` takes a try (at most 3; a claim is held 2 minutes) only while the bid is live, before its time, sent to that place, and the stage is the one due now (`wallet_bid_team_stage_due` in SQL, twin `bidTeamStageDue` in `_shared/wallet/bid-team-push.ts`).
+- `wallet_bid_team_push_claim` takes a try (at most 3; a claim is held 2 minutes) only while the bid is live, before its time, sent to that place, and the stage is the one due now (`wallet_bid_team_stage_due`, in SQL only: `runBidPushes` reads the stage from `wallet_bid_team_pushes_due`).
 - `wallet_bid_team_push_done` closes the row `sent`, or `no_device` when nobody on the team could be told (not retried).
 - The bid is read again just before Expo is called, so nothing is pushed once the bid is accepting, accepted, expired, cancelled or failed.
 
