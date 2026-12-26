@@ -1,6 +1,7 @@
-// The two reads every Social Edge Function shares (MESITA-3042 split them out
-// of consumer-activity-list): the place cards behind a list of activity
-// rows, and whether the viewer sees other members' full handles.
+// The three reads every Social Edge Function shares (MESITA-3042 split the
+// first two out of consumer-activity-list): the place cards behind a list of
+// activity rows, whether the viewer sees other members' full handles, and
+// which members proved their Instagram (MESITA-5296).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
