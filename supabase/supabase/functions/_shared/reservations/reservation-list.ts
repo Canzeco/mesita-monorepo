@@ -11,13 +11,13 @@ import { reservationTicketStatus, type TicketStatusKey } from "../tickets/catalo
 import { placeZone } from "../core/local-time.ts";
 import { pendingUntil } from "./reservation-negotiation.ts";
 
-// Everything that ended without a live booking. `passed` is NOT here: it's
-// derived (confirmed + slot behind us), never stored — no cron to keep honest.
 /** The flat columns the guest's list reads (call and change fields come from
  *  reservation_calls / reservation_changes, MESITA-5451). */
 const LIST_COLUMNS =
   "id, reserved_at, party_size, time_window_minutes, state, reference_code, notes, confirmed_at, cancelled_at, created_at, place_id, attempts_state, next_attempt_at, call_attempts, consumer_confirmed_at, alternatives, reported_verdict, guest_first_name, guest_last_name, confirmed_terms, change_state, change_reserved_at, change_party_size, change_note, change_expires_at, cancelled_by, modification_of, end_reason";
 
+// Everything that ended without a live booking. `passed` is NOT here: it's
+// derived (confirmed + slot behind us), never stored — no cron to keep honest.
 const TERMINAL_STATES = [
   "declined",
   "cancelled",
