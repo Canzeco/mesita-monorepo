@@ -55,6 +55,7 @@
   },
   "guest": "Comensal",
   "label": {
+    "changeInStamps": "Cámbiala en Stamps",
     "turnOn": "Turn on Rewards",
     "card": "Card",
     "members": "Members",
@@ -77,5 +78,6 @@
     "joined": "Joined",
     "visit": "Visit counted",
     "given": "Reward given"
-  }
+  },
+  "previewNone": "Tu tarjeta aún no tiene ajustes. Actívala en Stamps para verla aquí."
 }

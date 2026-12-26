@@ -31,7 +31,9 @@
     "adminActions": "What Mesita runs on this place.",
     "adminSources": "The outside listings this place is tied to.",
     "adminTeam": "Who runs this place and who asked to.",
-    "rewardsCard": "Your card, its numbers and its members.",
+    "rewardsPreview": "The card as your guests see it.",
+    "rewardsCard": "How many visits fill the card, the reward, and your members.",
+    "loyaltyVouchers": "What guests can buy from you, and the bonus.",
     "rewardsQr": "The sheet your guests scan."
   },
   "label": {
@@ -75,7 +77,8 @@
     "settingsPage": "Settings page",
     "rewards": "Rewards",
     "loyalty": "Loyalty",
-    "rewardsCard": "Card",
+    "rewardsPreview": "Preview",
+    "rewardsCard": "Stamps",
     "rewardsQr": "QR",
     "card": "Cards"
   },
