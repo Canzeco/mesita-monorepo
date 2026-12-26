@@ -356,7 +356,7 @@ function recordingAdmin(row: Record<string, unknown>) {
 
 Deno.test("disconnectInstagram: the sharing choice goes back to no choice (hidden)", async () => {
   const { admin, updates } = recordingAdmin({ avatar_url: null });
-  const res = await disconnectInstagram(admin, "consumer-1");
+  const res = await disconnectInstagram(admin, "consumer-1", "https://project.supabase.co");
   assert(res.ok);
   assertEquals(updates.length, 1);
   assertEquals(updates[0].consumer_id, "consumer-1");
