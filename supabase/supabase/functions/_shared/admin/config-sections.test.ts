@@ -1,24 +1,25 @@
 // _shared/admin/config-sections.test.ts
 //
-// One round trip per SECTION, all ten, against a stand-in for the one
-// app_config chain _shared/admin/write-config.ts runs. Ten cases, not one case and
-// nine assumptions: the whole point of MESITA-1724's registry is that the
-// sections are NOT the same function ten times, so a test that exercised the
-// generic path and inferred the rest would prove nothing about the four that
-// carry their own validation.
+// One round trip per SECTION, all six, against a stand-in for the one
+// app_config chain _shared/admin/write-config.ts runs. Six cases, not one case and
+// five assumptions: the whole point of MESITA-1724's registry is that the
+// sections are NOT the same function six times, so a test that exercised the
+// generic path and inferred the rest would prove nothing about the sections
+// that carry their own validation.
 //
 // Each section is asserted three ways:
 //   READ    the registry key resolves and hands back a config.
 //   WRITE   a payload today's console actually sends lands, and the response
 //           carries the section's own success shape.
 //   REFUSE  a representative bad payload does not land as sent — either a 4xx
-//           (the four validating sections plus reservations) or the clamp the
-//           coercing sections apply instead. Every section has one; which kind
-//           it is IS the section's contract.
+//           (enricher, reservations, money, edition, capabilities) or the
+//           clamp the coercing section (discovery) applies instead. Every
+//           section has one; which kind it is IS the section's contract.
 //
-// The stale-save 409 (rewards) and the enricher's ranged-knob refusal are
-// pinned here explicitly: they are the two behaviours the collapse was most
-// able to lose, and neither had a test that ran the handler before.
+// The stamp's 409s (a save with no stamp, every section's; a stale one,
+// discovery's) and the enricher's ranged-knob and image-funnel refusals are
+// pinned here explicitly: they are the behaviours the collapse was most able
+// to lose.
 
 import { mergeDiscoveryWrite } from "./config-section-discovery.ts";
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";

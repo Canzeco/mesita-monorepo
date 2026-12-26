@@ -1,6 +1,9 @@
-// Exclusive Google Table A type → one of the eight Mesita families.
-// The GOOGLE side is exclusive: every Table A slug maps to exactly one
-// family. Types outside the seven guest families land on `undefined`.
+// Exclusive Google Table A type → one of eight coarse buckets, the old
+// exclusive families. The GOOGLE side is exclusive: every Table A slug maps
+// to exactly one bucket. Types outside the seven guest buckets land on
+// `undefined`. The twenty-five catalog families are read from the type's own
+// row first and from its bucket only as the fallback
+// (places/catalog-families-dictionary.ts familiesForCatalogSlug).
 // Undefined is a family and not a guest pill: familiesForGoogleType drops
 // it, so hotels, shops, salons and schools stay ineligible for Search and
 // Add (the one gate, map-engine.ts, MESITA-2974).
@@ -19,7 +22,8 @@
 // banned in OUR vocabulary (MESITA-1591) but these must match Google's API
 // literally, so they stay as Google spells them.
 
-/** Coarse exclusive bucket. The guest catalog is the twenty families. */
+/** Coarse exclusive bucket: seven plus `undefined`. The guest catalog is the
+ *  twenty-five families of places/catalog-families.ts, not these. */
 type GuestSuper =
   | "restaurants"
   | "bars_nightlife"
@@ -512,7 +516,7 @@ export const GOOGLE_TYPE_SUPER: Readonly<Record<string, GuestSuper>> = {
 };
 
 /**
- * One of the eight families for a Google Table A slug.
+ * One of the eight coarse buckets for a Google Table A slug.
  * Truncated `*_restaurant` aliases (`fine_dining` → `fine_dining_restaurant`)
  * stay classifiable when a leftover category drops Google's suffix.
  */

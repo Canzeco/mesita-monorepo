@@ -1,6 +1,6 @@
 // The Edition settings (MESITA-6908): the rules for what a person changes by
-// hand. Stored in app_config.edition_config, edited on Admin › Configurations
-// › Edition, read here and nowhere else.
+// hand. Stored in app_config.edition_config, edited on Admin › Settings ›
+// Places, in its Edition section (MESITA-7366), read here and nowhere else.
 //
 //   check_photos        send every hand-uploaded photo to OpenAI's moderation
 //   check_text          the same on hand-typed profile text
