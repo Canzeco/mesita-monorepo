@@ -3,7 +3,7 @@
 //
 // A voucher purchase is one charge on the place's connected account
 // (wallet_purchases.stripe_account_id): a saved-card or express
-// PaymentIntent (purchase-pi.ts; a Checkout on rows before MESITA-4065),
+// PaymentIntent (purchase-pi.ts; never a Stripe Checkout, MESITA-4065),
 // carrying Mesita's fee as the application fee only when
 // money_config.collect_fee is on (fee.ts). Once Stripe says paid,
 // wallet_credit_purchase writes its voucher and
@@ -13,21 +13,17 @@
 // runs when the guest opens the Wallet.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { tellPlace } from "../business/place-live.ts";
-import { runInBackground } from "../core/background.ts";
-import { sendCreditArrivedPush } from "./credit-push.ts";
-import { readCheckoutSession } from "./checkout-session.ts";
 import { BID_BONUS_WAIT_SEC, VOUCHER_CATALOG } from "./money.ts";
-import { purchaseStore, recheckLimitAfterCredit, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
+import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { expireOpenPurchase } from "./purchases.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { giftTicketStatus, type TicketStatusKey, voucherTicketStatus } from "../tickets/catalog.ts";
 
-export { classifySession } from "./checkout-session.ts";
-
-/** Checkout stays open this long (Stripe's minimum is 30 minutes). */
+/** A Stripe Checkout stays open this long (Stripe's minimum is 30 minutes):
+ *  a bill's payment (bills/settle-payment.ts), and how long a purchase that
+ *  names no PaymentIntent stays open before it is closed. */
 export const WALLET_CHECKOUT_TTL_SEC = 31 * 60;
 
 export type SettleOutcome = "credited" | "already_paid" | "pending" | "expired" | "mismatch";
@@ -44,8 +40,8 @@ export type OpenPurchase = {
   /** When the bonus turns Available (MESITA-5145); null: never before now
    *  + 3 hours (the RPC's own default). */
   bonus_available_at?: string | null;
-  /** A voucher bought with a saved card (MESITA-3552) has a PaymentIntent
-   *  and no Checkout session. */
+  /** Every voucher purchase is paid by a PaymentIntent (MESITA-3552,
+   *  MESITA-4065); stripe_checkout_session_id is null on every row. */
   stripe_payment_intent_id?: string | null;
 };
 
@@ -148,35 +144,12 @@ export async function settlePurchase(
     }
     return "pending";
   }
-  const c = await readCheckoutSession(stripe, sessionId, purchase.id, undefined, {
-    stripeAccount: purchase.stripe_account_id,
-    signal: opts?.signal,
-  });
-  if (c.kind === "mismatch") {
-    console.error("[wallet] session_mismatch", JSON.stringify({ purchase_id: purchase.id, session_id: sessionId }));
-    return "mismatch";
-  }
-  if (c.kind === "pending") return "pending";
-  if (c.kind === "expired") {
-    await expirePurchase(admin, purchase.id);
-    return "expired";
-  }
-  const { data, error } = await admin.rpc("wallet_credit_purchase", {
-    p_purchase_id: purchase.id,
-    p_payment_intent: c.paymentIntent,
-    p_available_at: purchase.available_at ?? null,
-    p_bonus_available_at: purchase.bonus_available_at ?? null,
-  });
-  if (error) throw new Error(`wallet_credit: ${error.message}`);
-  const res = data as { ok?: boolean; outcome?: SettleOutcome; code?: string } | null;
-  if (!res?.ok) throw new Error(`wallet_credit: ${res?.code ?? "unknown"}`);
-  if (res.outcome === "already_paid") return "already_paid";
-  // MESITA-5806: the place's open Monitor shows the new voucher.
-  await tellPlace(admin, "voucher", purchase.id);
-  // MESITA-5757: the guest's phone hears that the credit arrived.
-  runInBackground(sendCreditArrivedPush(admin, res));
-  await recheckLimitAfterCredit(admin, purchase.id);
-  return "credited";
+  // MESITA-7962: nothing opens a Stripe Checkout for a voucher (MESITA-4065)
+  // and no row names a session. One that did is neither credited nor expired
+  // here: it stays open and logged, and the cron hands it to a person
+  // (needs_review) once its tries run out.
+  console.error("[wallet] checkout_session_row", JSON.stringify({ purchase_id: purchase.id, session_id: sessionId }));
+  return "pending";
 }
 
 async function expirePurchase(admin: SupabaseClient, id: string): Promise<void> {

@@ -1,10 +1,11 @@
-// MESITA-3097 / MESITA-3302 — the money rules of the Wallet: which Checkout
+// MESITA-3097 / MESITA-3302 — the money rules of the Wallet: which Stripe
 // answer credits a balance, that a purchase is read on its own connected
 // account, and how entries sum into Available and Pending.
 
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { availableAtFor, balancesOf, classifySession, type OpenPurchase, settleAll, settlePurchase, ticketStatusesOf, withTicketStatus } from "./wallet.ts";
+import { availableAtFor, balancesOf, type OpenPurchase, settleAll, settlePurchase, ticketStatusesOf, withTicketStatus } from "./wallet.ts";
+import { classifySession } from "./checkout-session.ts";
+import { fakeAdmin } from "../testing/fake-admin.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 
 const PURCHASE = "00000000-0000-4000-8000-0000000a3097";
@@ -21,36 +22,66 @@ Deno.test("classifySession: only a paid session of THIS purchase credits", () =>
   assertEquals(classifySession({ metadata: meta, status: "expired", payment_status: "unpaid" }, PURCHASE).kind, "expired");
 });
 
-Deno.test("settlePurchase reads the session on the purchase's connected account and credits with its available_at", async () => {
+/** A fake that answers the credit RPC and no purchase row (the settle then
+ *  reads the row as paid by card). */
+function creditingAdmin() {
+  return fakeAdmin({
+    rpc: (name) => ({ data: { ok: true, outcome: name === "wallet_credit_purchase" ? "credited" : undefined } }),
+    table: () => ({ data: null }),
+  });
+}
+
+Deno.test("settlePurchase reads the PaymentIntent on the purchase's connected account and credits with its available_at", async () => {
   const calls: Array<{ path: string; opts?: Record<string, unknown> }> = [];
   const stripe: StripeCall = (_m, path, _p, opts) => {
     calls.push({ path, opts: opts as Record<string, unknown> });
-    return Promise.resolve({ metadata: { purchase_id: PURCHASE }, payment_status: "paid", payment_intent: "pi_1" });
+    return Promise.resolve({ id: "pi_1", status: "succeeded", application_fee_amount: 1000, metadata: { purchase_id: PURCHASE } });
   };
-  const rpcs: Array<{ name: string; args: Record<string, unknown> }> = [];
-  const admin = {
-    rpc: (name: string, args: Record<string, unknown>) => {
-      rpcs.push({ name, args });
-      return Promise.resolve({ data: { ok: true, outcome: "credited" }, error: null });
-    },
-  } as unknown as SupabaseClient;
+  const fake = creditingAdmin();
   const purchase: OpenPurchase = {
     id: PURCHASE,
-    stripe_checkout_session_id: "cs_1",
+    stripe_checkout_session_id: null,
+    stripe_payment_intent_id: "pi_1",
     stripe_account_id: "acct_place",
     created_at: "2026-11-07T00:00:00Z",
     available_at: "2026-11-07T01:00:00Z",
   };
   const signal = new AbortController().signal;
-  assertEquals(await settlePurchase(admin, stripe, purchase, Date.parse("2026-11-07T00:05:00Z"), { signal }), "credited");
+  assertEquals(await settlePurchase(fake.client, stripe, purchase, Date.parse("2026-11-07T00:05:00Z"), { signal }), "credited");
   assertEquals(calls.length, 1);
-  assertEquals(calls[0].path, "checkout/sessions/cs_1");
+  assertEquals(calls[0].path, "payment_intents/pi_1");
   assertEquals(calls[0].opts?.stripeAccount, "acct_place");
   assertEquals(calls[0].opts?.signal, signal);
-  assertEquals(rpcs, [{
+  assertEquals(fake.rpcs.filter((c) => c.name === "wallet_credit_purchase"), [{
     name: "wallet_credit_purchase",
     args: { p_purchase_id: PURCHASE, p_payment_intent: "pi_1", p_available_at: "2026-11-07T01:00:00Z", p_bonus_available_at: null },
   }]);
+});
+
+// MESITA-7962: no voucher purchase holds a Checkout session (MESITA-4065).
+Deno.test("settlePurchase: a row that names a Checkout session is never credited and never expired, however old; Stripe is not asked", async () => {
+  const fake = fakeAdmin();
+  const stripe: StripeCall = () => Promise.reject(new Error("not asked"));
+  const seen: string[] = [];
+  const { error } = console;
+  console.error = (...a: unknown[]) => void seen.push(a.join(" "));
+  try {
+    for (const pi of [null, "pi_1"]) {
+      const purchase: OpenPurchase = {
+        id: PURCHASE,
+        stripe_checkout_session_id: "cs_1",
+        stripe_payment_intent_id: pi,
+        stripe_account_id: "acct_place",
+        created_at: "2026-11-07T00:00:00Z",
+      };
+      assertEquals(await settlePurchase(fake.client, stripe, purchase, Date.parse("2026-11-09T00:00:00Z")), "pending");
+    }
+  } finally {
+    console.error = error;
+  }
+  assertEquals(fake.rpcs, []);
+  assertEquals(fake.ops, []);
+  assertEquals(seen.filter((l) => l.includes("checkout_session_row") && l.includes(PURCHASE)).length, 2);
 });
 
 Deno.test("balancesOf: one balance per place, newest first, Pending split from Available", () => {
@@ -95,33 +126,28 @@ Deno.test("settleAll: a Stripe that never answers is cut by the budget; the read
   // the first.
   let hung = 0;
   const stripe: StripeCall = (_m, path, _p, opts) => {
-    if (path === "checkout/sessions/cs_ok") {
-      return Promise.resolve({ metadata: { purchase_id: "p_ok" }, payment_status: "paid", payment_intent: "pi_ok" });
+    if (path === "payment_intents/pi_ok") {
+      return Promise.resolve({ id: "pi_ok", status: "succeeded", application_fee_amount: 1000, metadata: { purchase_id: "p_ok" } });
     }
     hung++;
     return new Promise((_resolve, reject) => {
       opts?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
     });
   };
-  const rpcs: string[] = [];
-  const admin = {
-    rpc: (name: string, args: Record<string, unknown>) => {
-      rpcs.push(`${name}:${args.p_purchase_id}:${args.p_available_at}:${args.p_bonus_available_at}`);
-      return Promise.resolve({ data: { ok: true, outcome: "credited" }, error: null });
-    },
-  } as unknown as SupabaseClient;
+  const fake = creditingAdmin();
   const now = Date.parse("2026-11-07T00:05:00Z");
-  const mk = (id: string, cs: string): OpenPurchase => ({
+  const mk = (id: string, pi: string): OpenPurchase => ({
     id,
-    stripe_checkout_session_id: cs,
+    stripe_checkout_session_id: null,
+    stripe_payment_intent_id: pi,
     stripe_account_id: "acct_place",
     created_at: "2026-11-07T00:00:00Z",
     voucher: "voucher_200",
   });
   const { outcomes, settling } = await settleAll(
-    admin,
+    fake.client,
     stripe,
-    [mk("p_ok", "cs_ok"), mk("p_slow", "cs_slow"), mk("p_next", "cs_next")],
+    [mk("p_ok", "pi_ok"), mk("p_slow", "pi_slow"), mk("p_next", "pi_next")],
     now,
     50,
   );
@@ -131,7 +157,9 @@ Deno.test("settleAll: a Stripe that never answers is cut by the budget; the read
   assertEquals(settling, ["p_slow", "p_next"]);
   assertEquals(hung, 1);
   // MESITA-5145: settle-on-read sets both times: what was paid now, the bonus 3 hours later.
-  assertEquals(rpcs, ["wallet_credit_purchase:p_ok:2026-11-07T00:05:00.000Z:2026-11-07T03:05:00.000Z"]);
+  const credits = fake.rpcs.filter((c) => c.name === "wallet_credit_purchase")
+    .map((c) => `${c.args.p_purchase_id}:${c.args.p_available_at}:${c.args.p_bonus_available_at}`);
+  assertEquals(credits, ["p_ok:2026-11-07T00:05:00.000Z:2026-11-07T03:05:00.000Z"]);
 });
 
 Deno.test("availableAtFor splits paid and bonus: paid at once, bonus 3 hours later; an unknown part throws (MESITA-5145)", () => {

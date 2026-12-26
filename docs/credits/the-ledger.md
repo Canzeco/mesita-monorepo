@@ -44,6 +44,8 @@ Three paths settle a voucher purchase with Stripe, and all write through the sam
 2. `cron-wallet-settle`, every 5 minutes (pg_cron job `settle-wallet`): settles a bounded batch, gives up on rows Stripe will never confirm (`needs_review`), fails stale `opening` rows and writes the "ready to spend" notifications when a bonus lands. It also settles the [payments of Commerce debts](../credit-lines/pay-the-debt.md) whose money Stripe made available.
 3. The Wallet read (`consumer-wallet-get`).
 
+A voucher purchase is paid by one PaymentIntent on the place's account, never by a Stripe Checkout, so the cron and the Wallet read settle it by reading that PaymentIntent (`settlePurchase` in `_shared/wallet/wallet.ts`). A purchase that names neither is closed once it is 31 minutes old. No purchase row names a Checkout session; one that did would be neither credited nor expired by these two paths: it is logged (`checkout_session_row`) and left open until the cron gives up on it (`needs_review`).
+
 `webhook-stripe-platform-event` hears Mesita's own account (place-add payments, Premier, application fees). A purchase the settle paths cannot resolve shows on Admin › Issues › Money issues, where staff can retry the settle (`admin-settle-retry`).
 
 With the `realtime` flag on, database triggers tell the guest's channel when a balance or a purchase changes, and the screens read again ([Realtime](../realtime/README.md)).

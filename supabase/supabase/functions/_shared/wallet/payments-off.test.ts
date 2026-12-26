@@ -242,7 +242,8 @@ Deno.test("Payments off: the Connect receiver still credits a purchase paid at S
 Deno.test("Payments off: the settle cron still credits an open purchase Stripe says is paid", async () => {
   const credited: string[] = [];
   const fake = fakeAdmin({
-    table: switches(false, () => ({ data: null, count: 0 })),
+    // The cron's one read of the purchase: the PaymentIntent it was paid by.
+    table: switches(false, (op) => op.table === "wallet_purchases" && op.kind === "select" ? { data: { stripe_payment_intent_id: "pi_7728" } } : { data: null, count: 0 }),
     rpc: (name, args) => {
       if (name === "wallet_credit_purchase") credited.push(String(args.p_purchase_id));
       return { data: { ok: true, outcome: "credited" } };
@@ -253,7 +254,7 @@ Deno.test("Payments off: the settle cron still credits an open purchase Stripe s
     id: PURCHASE,
     consumer_id: GUEST,
     place_id: PLACE,
-    stripe_checkout_session_id: "cs_7728",
+    stripe_checkout_session_id: null,
     stripe_account_id: ACCT,
     created_at: new Date(T0 - 60_000).toISOString(),
     expires_at: null,
@@ -262,7 +263,10 @@ Deno.test("Payments off: the settle cron still credits an open purchase Stripe s
     voucher: "voucher_200",
     livemode: false,
   };
-  const stripe: StripeCall = () => Promise.resolve({ metadata: { purchase_id: PURCHASE }, payment_status: "paid", payment_intent: "pi_7728" });
+  const stripe: StripeCall = (method, path) => {
+    assertEquals([method, path], ["GET", "payment_intents/pi_7728"]);
+    return Promise.resolve({ id: "pi_7728", status: "succeeded", application_fee_amount: 1000, metadata: { purchase_id: PURCHASE } });
+  };
   assertEquals(await settleRow({ admin: fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, row), "credited");
   assertEquals(credited, [PURCHASE]);
 });
