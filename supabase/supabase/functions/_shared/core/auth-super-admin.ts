@@ -2,7 +2,7 @@
 // auth.ts so env/user/client helpers stay separate from "is this caller an
 // operator?".
 //
-// Re-exported from auth.ts so callers import it from there.
+// Callers import it from this file; auth.ts does not re-export it.
 //
 // The one writer of public.super_admins (MESITA-5448): the grant upsert
 // (admin-admin-grant) and the user_id backfill below both live here.

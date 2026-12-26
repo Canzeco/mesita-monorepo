@@ -250,7 +250,3 @@ export function adminClient(env: EFEnv): SupabaseClient {
 export function anonClient(env: AnonEnv): SupabaseClient {
   return createClient(env.url, env.anonKey);
 }
-
-// ─── Super-admin (re-export — implementation in auth-super-admin.ts) ─
-
-export { checkSuperAdmin, requireSuperAdmin } from "./auth-super-admin.ts";
