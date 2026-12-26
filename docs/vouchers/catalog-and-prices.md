@@ -6,13 +6,13 @@ Every place sells the same two vouchers at the same prices and bonuses; only the
 
 | Size | Key | Guest pays | Bonus | Guest gets | Per basket |
 | --- | --- | --- | --- | --- | --- |
-| Small | `voucher_200` | MX$200 · US$10 · CA$10 | +10% | MX$220 | up to 5 |
-| Big | `voucher_5000` | MX$2,000 · US$100 · CA$100 | +20% | MX$2,400 | 1 |
+| Small | `voucher_200` | MX$200 · US$10 · CA$10 | +5% | MX$210 | up to 5 |
+| Big | `voucher_5000` | MX$2,000 · US$100 · CA$100 | +10% | MX$2,200 | 1 |
 
 - **Small** is a cheap first try. Its bonus lands three hours later, so it is spent on a return visit.
 - **Big** is the default pick on the Offers page and the voucher a place card previews. A charge holding a Big asks the bank for 3-D Secure (`threeDSecureFor` in `_shared/wallet/voucher-card-gates.ts`). A guest who wants more buys again.
 - **The keys keep older amounts in their names** (a renamed key resets live configuration). Every surface reads the size and price from the catalog, never the number in a key's name (`VOUCHER_SIZES` in `_shared/wallet/money.ts`).
-- **No voucher's bonus sits above a bid's** (+30% on a Small Bid, +40% on a Big Bid, [Bids](../bids/README.md)): buying at once never pays more than waiting on a bid. Mesita's package holds this, at +10% and +20%. The package's ceiling does not: it still allows +50%, the number the Commerce terms print, so a voucher bonus above +30% is refused by nobody and must not be set (MESITA-7787).
+- **No voucher's bonus sits above a bid's** (+30% on a Small Bid, +40% on a Big Bid, [Bids](../bids/README.md)): buying at once never pays more than waiting on a bid. Mesita's package holds this, at +5% and +10% (Pato, 2026-12-26, MESITA-8046; +10% and +20% before). The package's ceiling does not: it still allows +50%, the number the Commerce terms print, so a voucher bonus above +30% is refused by nobody and must not be set (MESITA-7787).
 - **The place's balance limit caps the total.** Each voucher draws its face value on it; when the cheapest no longer fits, the place reads "Sold out" ([Balance limit › Capacity](../credit-lines/capacity.md)).
 - **Currencies.** Vouchers sell in MXN, USD and CAD only (`VOUCHER_CURRENCY_LIST`), each place in its own currency. A place in another currency sells none.
 
@@ -35,7 +35,7 @@ Until a place sells, the numbers are a guess: Admin › Pricing shows what sells
 
 ## Off sale and retired keys
 
-- **Medium** (`voucher_1000`, MX$1,000 +20%) is off sale. It stays in the catalog so its numbers keep the ladder CHECKs (Small ≤ Medium ≤ Big). Admin › Pricing has no Medium box: a save of Small or Big moves Medium's price and bonus between theirs (MESITA-7271). `business-payment-set` refuses to turn it on (400 `unknown_switch`) but still takes Off, and `place_payment_points` (the ranking's commerce points) never counts it.
+- **Medium** (`voucher_1000`, MX$1,000 +10%) is off sale. It stays in the catalog so its numbers keep the ladder CHECKs (Small ≤ Medium ≤ Big). Admin › Pricing has no Medium box: a save of Small or Big moves Medium's price and bonus between theirs (MESITA-7271). `business-payment-set` refuses to turn it on (400 `unknown_switch`) but still takes Off, and `place_payment_points` (the ranking's commerce points) never counts it.
 - It is the one key in `OFF_SALE_VOUCHERS` (`_shared/wallet/money-state.ts`, byte-identical in `packages/place-profile/src/money-state.ts`): no list shows it, no preview picks it, and the buy door refuses it whatever a stored switch says.
 - **Welcome, Story and VIP** are deleted: no catalog, switch, price or screen knows them. Their keys are retired (`RETIRED_VOUCHERS` in `voucher-basket.ts`): a buy naming one answers 409 `voucher_retired`. Welcome was deleted for good on 2026-12-19 (MESITA-7490); production never sold one.
 

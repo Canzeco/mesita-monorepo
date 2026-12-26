@@ -29,7 +29,7 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 
 ## Out of the MVP, may come back: the MX$10,000 +50% voucher
 
-Big at MX$10,000 paid +50% (MX$15,000 of credit), and Mesita called it financing: cash for the place today, repaid in food. Pato removed it from the MVP on 2026-12-11 (MESITA-6667) and asked that the reasons stay written down. Buy Credits became Small MX$200 +10% and Big MX$2,000 +20%. Why it left:
+Big at MX$10,000 paid +50% (MX$15,000 of credit), and Mesita called it financing: cash for the place today, repaid in food. Pato removed it from the MVP on 2026-12-11 (MESITA-6667) and asked that the reasons stay written down. Buy Credits became Small MX$200 +10% and Big MX$2,000 +20% (+5% and +10% since 2026-12-26, MESITA-8046). Why it left:
 
 - It can hurt Mesita badly and cannot help it much. Mesita earns only its 5% on a voucher, and a place that sells a few MX$10,000 vouchers, spends the cash and closes leaves guests holding credit they cannot use, bought through Mesita.
 - The owners keenest on MX$10,000 up front are the ones short of cash, so it puts guests' money where it is least safe.

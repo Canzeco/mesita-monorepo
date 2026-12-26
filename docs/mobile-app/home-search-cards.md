@@ -34,7 +34,7 @@ On Home the photo, full height, and the info box sit side by side (`features/dis
 2. **Reserve**, black, or a live table's status. No reservations, no row.
 3. **Like · Share** (a Google-only card: **Add**). Share carries the guest's share code.
 
-**The bonus button** sits under Reserve, with its width, height and corner (MESITA-7673): big percent, smaller label. **Buy Bonus**, green, dark words, "+20% Buy Bonus": the highest voucher bonus on sale; it opens the place's Buy Credits page. No vouchers, no button; no Pay Bill. A card has no Bid Bonus (Pato, 2026-12-23, MESITA-7775): Bid is the third choice inside Buy Credits ([Bids](../bids/mobile-app.md)).
+**The bonus button** sits under Reserve, with its width, height and corner (MESITA-7673): big percent, smaller label. **Buy Bonus**, green, dark words, "+10% Buy Bonus": the highest voucher bonus on sale; it opens the place's Buy Credits page. No vouchers, no button; no Pay Bill. A card has no Bid Bonus (Pato, 2026-12-23, MESITA-7775): Bid is the third choice inside Buy Credits ([Bids](../bids/mobile-app.md)).
 
 The web's wide grid card is a wide-screen layout, not this card ([Guest web](../guest-web/README.md)).
 

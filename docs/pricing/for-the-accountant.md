@@ -18,7 +18,7 @@ The brief Pato sends a Mexican accountant (contador) about invoices (CFDI) and t
 
 ### Flow 1: a MX$1,000 voucher
 
-A guest buys MX$1,000 of credit at a restaurant (five Small vouchers of MX$200, each +10%, [Vouchers](../vouchers/README.md)).
+A guest buys MX$1,000 of credit at a restaurant (five Small vouchers of MX$200, each +5%, [Vouchers](../vouchers/README.md)).
 
 | Line | Amount |
 | --- | --- |
@@ -26,9 +26,9 @@ A guest buys MX$1,000 of credit at a restaurant (five Small vouchers of MX$200, 
 | Mesita's fee (5% of the price) | MX$50 |
 | The restaurant receives at once | MX$950 |
 | Stripe's card fee, paid by Mesita out of its MX$50 | about MX$45 |
-| The guest's credit at the restaurant | MX$1,000 now + MX$100 bonus 3 hours later = MX$1,100 |
+| The guest's credit at the restaurant | MX$1,000 now + MX$50 bonus 3 hours later = MX$1,050 |
 
-Later the guest eats MX$1,100 of food there and pays the bill with that credit; no money moves at that meal and Mesita takes no second fee.
+Later the guest eats MX$1,050 of food there and pays the bill with that credit; no money moves at that meal and Mesita takes no second fee.
 
 ### Flow 2: a MX$500 bill paid by card, plus a MX$50 tip
 
@@ -71,7 +71,7 @@ Any individual can share a referral code ([Referrals](../referrals/README.md)). 
 **A. Who invoices whom**
 
 1. **The guest's CFDI.** The restaurant is the seller. When a guest buys a MX$1,000 voucher, must the restaurant issue a CFDI at the sale, or only when the credit is spent on food? If at the sale, what kind (ingreso, anticipo), and how is it applied when the food is served? Today the checkout says "Need an invoice? Ask the restaurant directly."
-2. **The bonus.** The guest pays MX$1,000 and gets MX$1,100 of food. Is the MX$100 bonus a discount, a gift, or something else for the restaurant's CFDI and its income?
+2. **The bonus.** The guest pays MX$1,000 and gets MX$1,050 of food. Is the MX$50 bonus a discount, a gift, or something else for the restaurant's CFDI and its income?
 3. **The card bill.** On Flow 2, the restaurant invoices MX$500 of food. Is the MX$50 tip outside its CFDI, and does it change anything that it travels on the same card charge?
 4. **Public CFDI.** Most guests ask for no invoice. Is the restaurant's usual daily global CFDI (público en general) enough for these sales?
 
@@ -85,7 +85,7 @@ Any individual can share a referral code ([Referrals](../referrals/README.md)). 
 
 8. **On the fee.** Is Mesita's fee a digital service imported by a Mexican restaurant, so that Mesita must register with the SAT as a foreign digital-services provider and charge 16% IVA on top of the fee? Or does the restaurant self-assess IVA (IVA por importación de servicios)? Should our fee be quoted plus IVA?
 9. **On prepaid credit.** When is IVA due on a voucher or a bid: at the sale (an anticipo) or when the food is served?
-10. **On bonus credit.** Is IVA due on the MX$100 or MX$410 bonus food, which the guest did not pay for?
+10. **On bonus credit.** Is IVA due on the MX$50 or MX$800 bonus food, which the guest did not pay for?
 
 **D. Platform withholdings**
 
