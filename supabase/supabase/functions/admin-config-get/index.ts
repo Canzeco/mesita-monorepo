@@ -13,8 +13,8 @@
 //   { section: "<key>" } one section of public.app_config —
 //                        { ok, config, updatedAt }, per
 //                        _shared/admin/config-sections.ts (discovery, enricher,
-//                        reservations, money, edition; another key
-//                        is 400).
+//                        reservations, money, edition, capabilities;
+//                        another key is 400).
 //
 // Auth: caller's JWT email must be in public.super_admins.
 

@@ -5,10 +5,10 @@
 // default write: every section brings its own.
 //
 // The sections are registered in config-sections.ts (discovery, enricher,
-// models, reservations, flags, money, edition). They are
-// not the same function eight times: most writes carry real per-section
-// validation (the enricher's ranged knobs and image-funnel lock, models'
-// structural rebuild, the per-key merges and the stale-save 409). So a section
+// reservations, money, edition, capabilities). They are not the same function
+// six times: every write carries real per-section validation (the enricher's
+// ranged knobs and image-funnel lock, the per-key merges of money, edition and
+// capabilities, and the stale-save 409). So a section
 // DECLARES its column, its normalizer and its write here and MAY override the
 // read with its own module. Nothing is flattened into an if/else and nothing
 // is dropped because "the generic path covers it".
