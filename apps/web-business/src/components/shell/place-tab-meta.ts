@@ -44,7 +44,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   "reward-events": { get label() { return word("tabs.label.rewards"); }, icon: SealCheckIcon },
   // A receipt, not footprints (Pato, MESITA-4682: "it should express it's
   // financial"): each bill and how it was paid.
-  bills: { get label() { return word("common.label.bills"); }, icon: ReceiptIcon },
+  bills: { get label() { return word("tabs.label.visits"); }, icon: ReceiptIcon },
   vouchers: { get label() { return word("common.label.vouchers"); }, icon: TicketIcon },
   // Activity's Bids (MESITA-6544): guests offer to pay now for credits; the
   // live ones, the numbers and the ended ones (MESITA-7738). A fire (Pato,

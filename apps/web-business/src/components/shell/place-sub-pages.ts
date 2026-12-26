@@ -30,7 +30,9 @@ import type { SubPage } from "./SubPageBar";
 
 // THE ORDER (Pato, 2026-12-26, MESITA-8034): Customers · Views · Reservations ·
 // Vouchers · Bids · Bills · Rewards · Gifts · Advances · Payouts.
-const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "past-bids", "bills", "reward-events", "gifts", "advances", "payouts"];
+// MESITA-8036: Visits is the bills page, with the card's stamps and rewards
+// on it; Bids live inside Vouchers. Neither has a chip of its own any more.
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "bills", "gifts", "advances", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
 /** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */
@@ -55,10 +57,11 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   if (MONITOR_TABS.includes(tab)) {
     // MESITA-7700: a sub-page whose capability is off is not listed.
     // Bids and Funding also wait for their own flag.
-    const base = ACTIVITY.filter((k) => tabOn(k, capabilities) && (k !== "past-bids" || flags.bids) && (k !== "advances" || flags.advances === true));
+    // Visits shows where bills or Rewards is on: a place with the card alone still has its stamps.
+    const base = ACTIVITY.filter((k) => (tabOn(k, capabilities) || (k === "bills" && tabOn("reward-events", capabilities))) && (k !== "advances" || flags.advances === true));
     // Likes lights Views; Card payments has no place of its own, so
     // when a link reached it the bar names it last.
-    const current = tab === "likes" ? "views" : tab;
+    const current = tab === "likes" ? "views" : tab === "reward-events" ? "bills" : tab === "past-bids" ? "vouchers" : tab;
     const tabs = base.includes(current) ? base : [...base, current];
     // Likes keeps its own line under Views' chip.
     return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };
