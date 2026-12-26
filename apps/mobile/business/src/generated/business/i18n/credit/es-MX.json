@@ -92,28 +92,28 @@
   "balanceLimitTerms": "términos de Prepaid capacity",
   "special": {
     "bar": {
-      "title": "Mesita Capital",
+      "title": "Growth capacity",
       "sub": "Cuánto puede pagarte Mesita por adelantado.",
       "left": "{{amount}} libres para una nueva compra de Mesita Capital",
-      "over": "{{amount}} por encima de tu Mesita Capital",
+      "over": "{{amount}} por encima de tu Growth capacity",
       "held": "En uso: {{held}} de {{limit}}. Se libera cuando los comensales gastan el crédito.",
       "heldPartial": "En uso: {{held}} de {{limit}}, más lo que aún puede vender una compra de Mesita Capital pagada a un dueño anterior. Ese monto es suyo, así que no se muestra."
     },
     "requestAbout": "Lo máximo que Mesita puede pagarte por adelantado y tener abierto aquí a la vez. Puede crecer después, nunca bajar.",
-    "raiseAbout": "Elige el nuevo total. Hoy tu Mesita Capital es de {{from}}, y se mantiene mientras Mesita revisa esto.",
-    "notHigher": "Tu Mesita Capital ya es así de alto. Elige uno mayor.",
+    "raiseAbout": "Elige el nuevo total. Hoy tu Growth capacity es de {{from}}, y se mantiene mientras Mesita revisa esto.",
+    "notHigher": "Tu Growth capacity ya es así de alta. Elige una mayor.",
     "sizeClosed": "{{amount}} todavía no está abierto para tu lugar",
-    "sizeOpensOnce": "{{amount}} se abre cuando tu Mesita Capital sea de {{needs}}",
-    "decisionApproved": "Mesita aprobó {{amount}} de Mesita Capital.",
-    "decisionRejected": "Mesita no aprobó {{amount}} de Mesita Capital.",
+    "sizeOpensOnce": "{{amount}} se abre cuando tu Growth capacity sea de {{needs}}",
+    "decisionApproved": "Mesita aprobó {{amount}} de Growth capacity.",
+    "decisionRejected": "Mesita no aprobó {{amount}} de Growth capacity.",
     "row": {
-      "limitUnread": "No se pudo leer tu Mesita Capital.",
-      "currencyUnsupported": "Mesita Capital todavía no está disponible en {{currency}}.",
-      "noLineOwner": "Aún no hay Mesita Capital. Solicítalo para que Mesita te pague por adelantado comida y bebidas.",
-      "noLineEditor": "Aún no hay Mesita Capital. El dueño puede solicitarlo."
+      "limitUnread": "No se pudo leer tu Growth capacity.",
+      "currencyUnsupported": "La Growth capacity todavía no está disponible en {{currency}}.",
+      "noLineOwner": "Aún no hay Growth capacity. Solicítala para que Mesita te pague por adelantado comida y bebidas.",
+      "noLineEditor": "Aún no hay Growth capacity. El dueño puede solicitarla."
     },
     "table": {
-      "title": "Tus solicitudes de Mesita Capital"
+      "title": "Tus solicitudes de Growth capacity"
     },
     "terms": "términos de Mesita Capital"
   }

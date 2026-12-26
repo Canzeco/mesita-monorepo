@@ -34,7 +34,7 @@ export function GrantCard({ places, changed, special = false, specialUnknown = f
     setAsking(false);
     setAmount("");
     setNote("");
-    await changed(`Granted. ${place.place_name}'s ${kind === "special" ? "Mesita Capital" : "Prepaid capacity"} is ${money(r.limit_after_cents, place.currency)}.`);
+    await changed(`Granted. ${place.place_name}'s ${kind === "special" ? "Growth capacity" : "Prepaid capacity"} is ${money(r.limit_after_cents, place.currency)}.`);
   };
 
   return (
@@ -49,7 +49,7 @@ export function GrantCard({ places, changed, special = false, specialUnknown = f
         {showKind ? (
           <SelectField label="Kind" value={picked} onChange={(v) => setPicked(v === "special" ? "special" : "standard")}>
             <option value="standard">Prepaid capacity</option>
-            <option value="special" disabled={!special}>{special ? "Mesita Capital" : "Mesita Capital (off now)"}</option>
+            <option value="special" disabled={!special}>{special ? "Growth capacity" : "Growth capacity (off now)"}</option>
           </SelectField>
         ) : null}
         <TextField label={`Amount${place ? ` (${place.currency})` : ""}`} inputMode="decimal" value={amount} onChange={setAmount} placeholder="10,000" />
@@ -62,12 +62,12 @@ export function GrantCard({ places, changed, special = false, specialUnknown = f
       </div>
       <ConfirmDialog
         open={asking}
-        title={kind === "special" ? "Grant this Mesita Capital?" : "Grant this Prepaid capacity?"}
+        title={kind === "special" ? "Grant this Growth capacity?" : "Grant this Prepaid capacity?"}
         body={
           !place
             ? ""
             : kind === "special"
-            ? `${place.place_name}: ${money(cents, place.currency)} more Mesita Capital, live at once. Prepaid capacity does not move.`
+            ? `${place.place_name}: ${money(cents, place.currency)} more Growth capacity, live at once. Prepaid capacity does not move.`
             : `${place.place_name}: ${money(cents, place.currency)} more, live at once. The limit goes from ${money(place.limit_cents, place.currency)} to ${money((place.limit_cents ?? 0) + cents, place.currency)}. It never changes the place's fee.`
         }
         confirmLabel="Grant"

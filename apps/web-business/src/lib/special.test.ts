@@ -180,7 +180,7 @@ describe("what a Special row says about money and sales", () => {
   });
 });
 
-describe("Mesita Capital on Commerce › Account", () => {
+describe("Growth capacity on Business › Account", () => {
   it("reads its own row, and never a Mesita fee", () => {
     const special = readSpecialPayments(BLOCK)!;
     const c = creditLineCase({
@@ -195,7 +195,7 @@ describe("Mesita Capital on Commerce › Account", () => {
     });
     expect(c.line ?? "").not.toMatch(/fee/i);
     const none = creditLineCase({ limit: null, lines: [], catalog: null, currency: "MXN", agreementSigned: true, formatDay: () => "", t: EN, special: true });
-    expect(none.line).toContain("Mesita Capital");
+    expect(none.line).toContain("Growth capacity");
   });
 });
 

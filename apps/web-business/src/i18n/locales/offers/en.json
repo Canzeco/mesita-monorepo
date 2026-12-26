@@ -77,7 +77,7 @@
   "specialStoppedOwner": "This place has a new owner. None is for sale until the owner signs the Merchant account.",
   "specialStoppedGuarantor": "None is for sale until your guarantor signs the Merchant account.",
   "specialStoppedClosing": "This place is closing, so none is for sale. Credit guests already hold still works.",
-  "specialStoppedCapacity": "This place has no live Mesita Capital, so none is for sale. You can request it in Account.",
+  "specialStoppedCapacity": "This place has no live Growth capacity, so none is for sale. You can request it in Account.",
   "specialStoppedStripe": "Stripe isn't accepting charges for this place, so none is for sale. Credit guests already hold still works.",
   "specialStoppedMesita": "Mesita paused voucher sales, so none is for sale. Credit guests already hold still works.",
   "specialStoppedVouchersOff": "Small Voucher and Big Voucher are both off, and that stops Special too. Turn one of them on and Special can sell.",

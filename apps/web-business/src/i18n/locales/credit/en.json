@@ -92,28 +92,28 @@
   "balanceLimitTerms": "Prepaid capacity terms",
   "special": {
     "bar": {
-      "title": "Mesita Capital",
+      "title": "Growth capacity",
       "sub": "How much Mesita can pay you ahead.",
       "left": "{{amount}} free for a new Mesita Capital purchase",
-      "over": "{{amount}} over your Mesita Capital",
+      "over": "{{amount}} over your Growth capacity",
       "held": "In use: {{held}} of {{limit}}. It frees up as guests spend the credit.",
       "heldPartial": "In use: {{held}} of {{limit}}, plus what a Mesita Capital purchase paid to a former owner can still sell. That amount is theirs, so it isn't shown."
     },
     "requestAbout": "The most Mesita can pay you ahead and have open here at once. It can grow later, never go down.",
-    "raiseAbout": "Pick the new total. Today your Mesita Capital is {{from}}, and it stays while Mesita reviews this.",
-    "notHigher": "Your Mesita Capital is already that high. Pick a higher one.",
+    "raiseAbout": "Pick the new total. Today your Growth capacity is {{from}}, and it stays while Mesita reviews this.",
+    "notHigher": "Your Growth capacity is already that high. Pick a higher one.",
     "sizeClosed": "{{amount}} isn't open to your place yet",
-    "sizeOpensOnce": "{{amount}} opens once your Mesita Capital is {{needs}}",
-    "decisionApproved": "Mesita approved {{amount}} of Mesita Capital.",
-    "decisionRejected": "Mesita didn't approve {{amount}} of Mesita Capital.",
+    "sizeOpensOnce": "{{amount}} opens once your Growth capacity is {{needs}}",
+    "decisionApproved": "Mesita approved {{amount}} of Growth capacity.",
+    "decisionRejected": "Mesita didn't approve {{amount}} of Growth capacity.",
     "row": {
-      "limitUnread": "Couldn't read your Mesita Capital.",
-      "currencyUnsupported": "Mesita Capital isn't available in {{currency}} yet.",
-      "noLineOwner": "No Mesita Capital yet. Request it so Mesita can pay you ahead for food and drinks.",
-      "noLineEditor": "No Mesita Capital yet. The owner can request it."
+      "limitUnread": "Couldn't read your Growth capacity.",
+      "currencyUnsupported": "Growth capacity isn't available in {{currency}} yet.",
+      "noLineOwner": "No Growth capacity yet. Request it so Mesita can pay you ahead for food and drinks.",
+      "noLineEditor": "No Growth capacity yet. The owner can request it."
     },
     "table": {
-      "title": "Your Mesita Capital requests"
+      "title": "Your Growth capacity requests"
     },
     "terms": "Mesita Capital terms"
   }

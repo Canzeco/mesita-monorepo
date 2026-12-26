@@ -14,7 +14,7 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 | 6 | Look over the profile | `/places/<id>/profile` | the owner |
 | 7 | Sign the Merchant agreement | Payments, step 1 | the owner |
 | 8 | Connect Stripe | Payments, step 2 | Stripe |
-| 9 | Request capacity: Prepaid, and Mesita Capital if they want it; Mesita approves each | Payments, step 3 | the owner, then Mesita |
+| 9 | Request capacity: Prepaid, and Growth if they want it; Mesita approves each | Payments, step 3 | the owner, then Mesita |
 | 10 | Turn the vouchers on | Payments › Sell | the owner |
 
 **Two strips.** The claim (stop 5, its dialog and its page) shows one strip of three steps, Sign in · Find your place · Prove it's yours, at the third (`components/claim/OnboardingSteps.tsx`): the done ones grey with a green tick, the current pill ink. Stops 7 to 9 are Payments' own card of three steps: Sign agreement, Connect Stripe, Request capacity ([Onboarding: Payments](onboarding-payments.md)). Between them, the claim's success panel offers **Set up payments**.

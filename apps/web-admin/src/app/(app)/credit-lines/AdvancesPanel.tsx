@@ -78,7 +78,7 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
           <div className="font-semibold">{now.selling ? "Selling: yes" : `Selling: no. ${now.reason}.`}</div>
           {place ? (
             <div className="text-ds-muted tabular-nums">
-              {`Mesita Capital limit ${money(place.limit_cents, cur)} · Open face ${money(place.open_face_cents, cur)} · Room for a new advance ${money(place.max_face_cents, cur)}`}
+              {`Growth capacity limit ${money(place.limit_cents, cur)} · Open face ${money(place.open_face_cents, cur)} · Room for a new advance ${money(place.max_face_cents, cur)}`}
             </div>
           ) : null}
         </div>
