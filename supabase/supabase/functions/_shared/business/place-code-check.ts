@@ -5,7 +5,6 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { VERIFICATION_DAYS } from "./place-verification.ts";
 import { sendJoinAskEmail } from "./place-emails.ts";
 import { callsLive, CODE_TRIES, codeMatches } from "./place-call-code.ts";
 
@@ -48,7 +47,6 @@ export async function checkPlaceCode(
     p_place_id: placeId,
     p_consumer_id: user.id,
     p_code_hash: hash,
-    p_days: VERIFICATION_DAYS,
   });
   if (error) return json({ ok: false, error: error.message }, 500);
   if ((data as { ok?: boolean } | null)?.ok !== true) return json(EXPIRED, 410);
