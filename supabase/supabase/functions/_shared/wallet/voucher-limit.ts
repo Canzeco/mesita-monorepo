@@ -1,6 +1,7 @@
-// The place's Credits Limit, read from the ledger: its live credit lines'
-// limit and fee, its outstanding credit, and the re-check when a voucher
-// settles (MESITA-3947, MESITA-5134, MESITA-5409). Split from vouchers.ts
+// The place's Credits Limit, read from the ledger: the sum of its live credit
+// lines, its outstanding credit, and the re-check when a voucher settles
+// (MESITA-3947, MESITA-5134, MESITA-5409). Mesita's fee travels with the limit
+// but is fee.ts's constant, never read from the lines. Split from vouchers.ts
 // (MESITA-7043).
 
 import { readAccount } from "../business/payments.ts";

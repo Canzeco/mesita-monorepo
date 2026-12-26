@@ -5,16 +5,6 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { pushLocaleOf } from "../notifications/push-text.ts";
 
-/** Upsert one install's token for the guest, keyed by (consumer_id, install_id),
- *  with the phone's language as a catalog's code (MESITA-5826): a tag with no
- *  catalog, or none, stores null, and that device's push reads English unless
- *  the guest saved a language.
- *
- *  A device belongs to the guest signed in on it (MESITA-5987): every other
- *  guest's row with this install or this token goes first, so a guest who
- *  signed out, or whose session expired, before their unregister reached the
- *  server stops getting pushes on this phone the moment someone else signs in
- *  on it. A failed cleanup answers its error and writes nothing. */
 /** Which app registered a token (MESITA-6834): Mesita or Mesita Business. */
 type PushApp = "consumer" | "business";
 
@@ -23,6 +13,16 @@ export function pushAppOf(raw: unknown): PushApp {
   return raw === "business" ? "business" : "consumer";
 }
 
+/** Upsert one install's token for the guest, keyed by (consumer_id, install_id),
+ *  with the phone's language as a catalog's code (MESITA-5826): a tag
+ *  pushLocaleOf does not know, or none, stores null, and that device's push
+ *  reads English unless the guest saved a language.
+ *
+ *  A device belongs to the guest signed in on it (MESITA-5987): every other
+ *  guest's row with this install or this token goes first, so a guest who
+ *  signed out, or whose session expired, before their unregister reached the
+ *  server stops getting pushes on this phone the moment someone else signs in
+ *  on it. A failed cleanup answers its error and writes nothing. */
 export async function savePushToken(
   admin: SupabaseClient,
   consumerId: string,
