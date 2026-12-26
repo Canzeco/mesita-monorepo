@@ -6,7 +6,7 @@ Edit is what staff do to a place already on Mesita besides refreshing it: **Show
 
 `admin-place-listed-set` (Multiple Places) and `business-place-listed-set` (the place's Special actions card, the phone's Business admin) share one body, `_shared/places/place-listed-handler.ts`. Both are super-admin only. Body `{ placeId, listed: boolean }`; answer `{ ok, listed, state, place }`, the place being the admin place read (reviews without reviewer names or photos).
 
-- **Listed means `status = 'active'`**: the guest RLS policy `places_select_public_visible` reads that (with a profile that is ready, generating or failed), so Hide removes the place from browse, search and shared links at once.
+- **Listed means `status = 'active'`**: the guest RLS policy `places_select_public_visible` reads that and nothing else, so Hide removes the place from browse, search and shared links at once.
 - **Hide writes `paused`**, the reversible state, which reads Hidden. Show writes `active`, which reads Live. The buttons read Enable and Disable until MESITA-7698; the doors and the body key `listed` keep their names.
 - A place already where the caller wants it answers success with no write, so a double click is harmless.
 - Showing a deleted (archived) place is refused 409 `deleted`: Show cannot bring it back.
