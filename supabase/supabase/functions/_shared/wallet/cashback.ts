@@ -171,18 +171,10 @@ export async function readCashbackDefaults(admin: SupabaseClient): Promise<Cashb
 export const VOUCHER_PRICE_COLUMNS = "voucher_base_cents, small_price_mult, medium_price_mult, big_price_mult, voucher_prices_cents";
 
 /** The package row's price columns. A failed read THROWS (a buy never falls
- *  back to a price the configuration replaced), except the one case where
- *  the columns are not there yet (42703: this code deployed before its
- *  migration), which answers null: the seed, today's prices. */
+ *  back to a price the configuration replaced), a missing column included. */
 async function readVoucherPriceRow(admin: SupabaseClient): Promise<VoucherPriceRow | null> {
   const { data, error } = await admin.from("cashback_defaults").select(VOUCHER_PRICE_COLUMNS).eq("id", true).maybeSingle();
-  if (error) {
-    if (error.code === "42703") {
-      console.warn("[cashback] voucher_price_columns_missing", error.message);
-      return null;
-    }
-    throw new Error(`cashback_defaults prices: ${error.message}`);
-  }
+  if (error) throw new Error(`cashback_defaults prices: ${error.message}`);
   return data as VoucherPriceRow | null;
 }
 
