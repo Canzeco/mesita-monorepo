@@ -223,8 +223,8 @@ export type DiscoveryPipelineFact = {
   rules: readonly string[];
   /** Who runs it: views, a bar, or the Chat Agent. Never a pipeline. */
   callers: readonly string[];
-  /** False while no guest reaches it (its caller is a Soon screen): the
-   *  admin draws its box as Soon, with no controls. */
+  /** False while no guest reaches it. A statement only: no code outside
+   *  discovery-surface.test.ts reads it, and it switches nothing off. */
   live: boolean;
 };
 
@@ -308,7 +308,8 @@ export const DISCOVERY_PIPELINES: readonly DiscoveryPipelineFact[] = [
       "Only ready profiles with a summary vector can be judged; the rest are left out.",
     ],
     callers: ["Chat (Mesita)"],
-    // Home's Chat pill is a Soon page: no guest reaches Deep (MESITA-2345).
+    // Memo chat is hidden in both guest apps (MEMO_OPEN is false in their
+    // lib/memo-open.ts, MESITA-7217): no guest reaches Deep.
     live: false,
   },
 ];
