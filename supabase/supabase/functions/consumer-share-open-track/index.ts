@@ -9,7 +9,7 @@
 // Body: { code: string, visitor: string, place?: uuid | slug }
 // Response: { ok: true }; 400 a bad code, visitor or place (checked before the
 // limit); 429 code `limit` past share_opens_per_caller_hour; 500 with a
-// requestId when the insert fails. A place that resolves to nothing answers
+// request_id when the insert fails. A place that resolves to nothing answers
 // ok before the limit is counted.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

@@ -11,7 +11,7 @@ import { resolvePlaceRef } from "./share-place-ref.ts";
 
 /** How long an opened link can still credit the account it leads to. */
 const SHARE_WINDOW_DAYS = 30;
-/** An account counts as new when signin-phone sees it this soon after it was made. */
+/** An account counts as new when consumer-phone-signin sees it this soon after it was made. */
 const NEW_ACCOUNT_MINUTES = 60;
 
 // No 0/o, 1/l/i: a code may be read aloud or retyped.
