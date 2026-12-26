@@ -1,15 +1,17 @@
-// The guest Plan, sold (MESITA-3870). Pato, 2026-11-14: "2 Reservations per
-// month is Free. 10 Reservations per month if Pro. thats it. and make it 2
-// dollar per month."
+// The guest Plan: Free, or Mesita One (Pro in code, 'premium' in the row) at
+// PRO_PRICE_CENTS a month. Mesita One is off (MESITA_ONE_ON in the phone app's
+// reserve-plan.ts), and the Plan does not set the reservation cap: every guest
+// has the one monthly number on Admin › Settings › Reservations (app_limits),
+// or their own override (reservations/reservation-cap.ts).
 //
 // Pro is a monthly Stripe subscription on Mesita's own account, in Premier's
 // universe (STRIPE_MODE via boostStripeKey; test until Pato flips it), on the
 // guest's consumer_stripe_customers customer. There is no webhook (the EF name is the
 // ACL): the subscription is read back from Stripe
 //   · on Checkout's return (consumer-plan-get with session_id),
-//   · on every open of Me › Plan (consumer-plan-get),
-//   · when a reservation finds the paid period over
-//     (consumer-reservation-create),
+//   · when consumer-plan-get opens with a subscription on file (its light
+//     read only once the paid period is over),
+//   · when the guest buys or cancels (consumer-plan-start, consumer-plan-cancel),
 // and that read is written to consumers.plan + plan_* columns. A renewal
 // therefore lands the first time any of those runs after Stripe charges.
 //
