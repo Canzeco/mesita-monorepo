@@ -11,13 +11,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { nonBlank } from "../_shared/core/input.ts";
+import { readEmail } from "../_shared/core/input.ts";
 import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
 type Body = { email?: unknown };
-
-// Pragmatic email shape check, the same lenient pattern admin-admin-grant uses.
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 serveJson("admin-admin-revoke", async (req) => {
   const ctx = await requireAdminRequest(req);
@@ -27,8 +24,8 @@ serveJson("admin-admin-revoke", async (req) => {
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
 
-  const email = (nonBlank(bodyRes.body.email) ?? "").toLowerCase();
-  if (!EMAIL_RE.test(email)) {
+  const email = readEmail(bodyRes.body.email);
+  if (email === null) {
     return json({ ok: false, error: "A valid email is required" }, 400);
   }
 
