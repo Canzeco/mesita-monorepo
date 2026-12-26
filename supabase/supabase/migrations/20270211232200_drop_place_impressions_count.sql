@@ -1,0 +1,48 @@
+-- MESITA-8011: drop public.place_impressions_count(uuid, timestamptz).
+-- Step 2 of MESITA-7914 (PR #7638): its only caller,
+-- _shared/business/place-views.ts (business-place-views-get), now sums the
+-- rows of place_impressions_sources instead.
+--
+-- One catalog change, no data touched, no table locked. Idempotent
+-- (`if exists`).
+--
+-- Proved on production, read-only, 2026-12-26 03:36Z, before this drop:
+--   - business-place-views-get is v191, updated 2026-12-26T03:32:11Z, after
+--     #7638 merged (03:25:37Z); its deployed bundle calls
+--     place_impressions_days and place_impressions_sources and names
+--     place_impressions_count only in a comment.
+--   - No Edge Function on main calls it (the one mention is that comment).
+--     Of the 56 retired functions still deployed, only admin-places-suggest
+--     was deployed after the name first existed (2026-12-20); its bundle
+--     does not name it.
+--   - No other function body (prosrc or SQL-standard body), view,
+--     materialized view, policy, trigger, event trigger, column default,
+--     constraint, index, cron.job command or pg_depend row names it.
+--   - track_functions is 'none', so pg_stat_user_functions holds no call
+--     counts: the absence of callers rests on the searches above.
+--
+-- Rollback: a follow-up migration runs the statements below, which are the
+-- live definition (pg_get_functiondef), owner, ACL and comment read that day.
+--
+--   CREATE OR REPLACE FUNCTION public.place_impressions_count(p_place_id uuid, p_since timestamp with time zone DEFAULT NULL::timestamp with time zone)
+--    RETURNS bigint
+--    LANGUAGE sql
+--    STABLE SECURITY DEFINER
+--    SET search_path TO 'public'
+--   AS $function$
+--     select coalesce(sum(i.impressions), 0)::bigint
+--       from public.place_impressions i
+--      where i.place_id = p_place_id
+--        and (p_since is null or i.hour >= date_trunc('hour', p_since))
+--   $function$
+--   ;
+--   -- owner: postgres
+--   alter function public.place_impressions_count(uuid, timestamptz) owner to postgres;
+--   -- proacl: {postgres=X/postgres,service_role=X/postgres}
+--   revoke all on function public.place_impressions_count(uuid, timestamptz) from public;
+--   revoke execute on function public.place_impressions_count(uuid, timestamptz) from anon, authenticated;
+--   grant execute on function public.place_impressions_count(uuid, timestamptz) to service_role;
+--   comment on function public.place_impressions_count(uuid, timestamptz) is
+--     'MESITA-7470: a place''s impressions since an instant (its whole hour), or all. service_role only.';
+
+drop function if exists public.place_impressions_count(uuid, timestamptz);
