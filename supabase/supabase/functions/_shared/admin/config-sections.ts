@@ -27,7 +27,6 @@ import {
   type ConfigSection,
   readSectionColumn,
   type SectionWriteContext,
-  writeSectionColumn,
 } from "./config-section-base.ts";
 import { normalizeDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { readDiscoverySection, writeDiscoverySection } from "./config-section-discovery.ts";
@@ -70,7 +69,7 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
   // The old whole-blob money section left with Manage › Money (MESITA-3842);
   // `money` below is its narrower successor (MESITA-5556).
 
-  // ── Own write: the validation the generic path cannot express ────────────
+  // ── Default read, own write ──────────────────────────────────────────────
   // Flat body, per-key merge, ranged knobs and the image-funnel lock.
   enricher: {
     column: "enrichment_config",
@@ -157,5 +156,5 @@ export function writeConfigSection(
 ): Promise<Response> {
   const section = lookup(key);
   if (!section) return Promise.resolve(unknownSection(key));
-  return (section.write ?? writeSectionColumn)(ctx, section);
+  return section.write(ctx, section);
 }

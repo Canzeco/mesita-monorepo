@@ -1,17 +1,16 @@
 // _shared/admin/config-section-base.ts
 //
-// The contract every admin config section shares, plus the two default
-// behaviours most of them are: read the section's jsonb column and hand back
-// the normalized blob, or normalize the whole blob the console sent and write
-// it back.
+// The contract every admin config section shares, plus the default read: read
+// the section's jsonb column and hand back the normalized blob. There is no
+// default write: every section brings its own.
 //
 // The sections are registered in config-sections.ts (discovery, enricher,
 // models, reservations, flags, money, edition). They are
 // not the same function eight times: most writes carry real per-section
 // validation (the enricher's ranged knobs and image-funnel lock, models'
 // structural rebuild, the per-key merges and the stale-save 409). So a section
-// DECLARES its column and its normalizer here and MAY override read, write, or
-// both with its own module. Nothing is flattened into an if/else and nothing
+// DECLARES its column, its normalizer and its write here and MAY override the
+// read with its own module. Nothing is flattened into an if/else and nothing
 // is dropped because "the generic path covers it".
 //
 // Lives apart from config-sections.ts (the registry) only to keep the imports
@@ -42,8 +41,8 @@ export type ConfigSection = {
     admin: SupabaseClient,
     section: ConfigSection,
   ) => Promise<Response>;
-  /** Whole-section write. Defaults to `writeSectionColumn` below. */
-  write?: (
+  /** The section's write. Required: no section shares a default one. */
+  write: (
     ctx: SectionWriteContext,
     section: ConfigSection,
   ) => Promise<Response>;
@@ -73,42 +72,12 @@ export async function readSectionColumn(
 }
 
 /**
- * The default write: WHOLE-BLOB. Every one of these sections holds a related
- * set of knobs (a ceiling that can never sit below its floor, an ordered list,
- * exponents that only mean anything against each other), so the console sends
- * the complete policy and the normalizer rebuilds it — a per-key merge could
- * persist half a rebalance nobody designed.
- *
- * Like every section's, the write is conditional on the `expectedUpdatedAt`
- * the page loaded: none is 409 `stampRequired()`, a stale one 409
- * `config_conflict`, and nothing is written (MESITA-5979).
- */
-export async function writeSectionColumn(
-  ctx: SectionWriteContext,
-  section: ConfigSection,
-): Promise<Response> {
-  const expected = requireExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
-  if (!expected.ok) return expected.response;
-  const next = section.normalize(ctx.body.config);
-  const res = await writeAppConfig(
-    ctx.admin,
-    { [section.column]: next, updated_by: ctx.userId },
-    `${section.column}, updated_at`,
-    `${section.column}_update`,
-    { expectedUpdatedAt: expected.stamp },
-  );
-  if (!res.ok) return res.response;
-  return jsonOk({
-    config: section.normalize(res.row[section.column]),
-    updatedAt: res.row.updated_at,
-  });
-}
-
-/**
  * The per-key merge the capabilities, edition and money sections save with:
  * `validate` refuses the save or answers the keys to lay over, every other
- * stored key stays, and the write is conditional on `expectedUpdatedAt` as
- * above. The caller shapes its own answer from the saved row.
+ * stored key stays, and the write is conditional on the `expectedUpdatedAt`
+ * the page loaded: none is 409 `stampRequired()`, a stale one 409
+ * `config_conflict`, and nothing is written (MESITA-5979). The caller shapes
+ * its own answer from the saved row.
  */
 export async function mergeSectionColumn(
   ctx: SectionWriteContext,

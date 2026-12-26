@@ -5,7 +5,7 @@
 // fold of the leftover atlas_* scalars), written from the admin console's
 // Crenup → Configuration page. Each field is optional; only the keys present in
 // the body are merged, so the UI can save one control at a time — which is why
-// this section owns its write instead of riding the generic whole-blob path.
+// this section merges per key instead of rebuilding the whole blob.
 // The knobs arrive FLAT on the body, not under `config`.
 //
 //   gatherGoogleImages (1–10)
