@@ -296,7 +296,7 @@ const ONE_WRITER: Record<string, string> = {
   stripe_platform_events: "_shared/premier/platform-event-once.ts",
   wallet_loyalty_cards: "_shared/wallet/loyalty-cards.ts",
   wallet_purchases: "_shared/wallet/purchases.ts",
-  wallet_money_issue_resolutions: "admin-money-issue-resolve/index.ts",
+  wallet_money_issue_resolutions: "_shared/admin/money-issue-resolve.ts",
   cashback_defaults: "_shared/wallet/cashback-save.ts",
   platform_prices: "_shared/pricing/pricing-admin.ts",
   platform_stripe_prices: "_shared/pricing/stripe-catalog.ts",
