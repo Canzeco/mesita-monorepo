@@ -15,11 +15,11 @@ Deno.test("sanitiseAssets dedupes and caps invalid rows", () => {
     { source: "google", source_url: "https://a.example/1.jpg" },
     { source: "bad", source_url: "https://a.example/2.jpg" } as unknown as PlaceImageAssetInput,
     { source: "website", source_url: "data:image/png;base64,abc" },
-    { source: "instagram", source_url: "https://a.example/3.jpg", likes_count: 12.7 },
+    { source: "instagram", source_url: "https://a.example/3.jpg" },
   ]);
   assertEquals(assets.length, 2);
   assertEquals(assets[0].source_url, "https://a.example/1.jpg");
-  assertEquals(assets[1].likes_count, 12);
+  assertEquals(assets[1].source_url, "https://a.example/3.jpg");
 });
 
 Deno.test("sanitiseUrls keeps http(s) only", () => {

@@ -8,8 +8,6 @@ type SourceKind = "google" | "website" | "instagram";
 export type PlaceImageAssetInput = {
   source?: SourceKind;
   source_url?: string;
-  likes_count?: number | null;
-  caption?: string | null;
   analysis?: string | null;
   source_metadata?: Record<string, unknown> | null;
 };
@@ -17,8 +15,6 @@ export type PlaceImageAssetInput = {
 type AssetRow = {
   source: SourceKind;
   source_url: string;
-  likes_count: number | null;
-  caption: string | null;
   analysis_text: string | null;
   source_metadata: Record<string, unknown> | null;
 };
@@ -36,8 +32,6 @@ export function sanitiseAssets(input: PlaceImageAssetInput[] | undefined): Asset
     out.push({
       source,
       source_url: sourceUrl,
-      likes_count: toNullableInt(row.likes_count),
-      caption: optText(row.caption, 2000),
       analysis_text: optText(row.analysis, 4000),
       source_metadata:
         row.source_metadata && typeof row.source_metadata === "object" && !Array.isArray(row.source_metadata)
@@ -64,11 +58,6 @@ export function sanitiseUrls(input: string[]): string[] {
 
 function isSource(v: string): v is SourceKind {
   return v === "google" || v === "website" || v === "instagram";
-}
-
-function toNullableInt(v: unknown): number | null {
-  if (typeof v !== "number" || !Number.isFinite(v)) return null;
-  return Math.max(0, Math.trunc(v));
 }
 
 function optText(v: unknown, max: number): string | null {
