@@ -52,6 +52,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagOn } from "./flags.ts";
+import { isUuid } from "./input.ts";
 
 /** The Broadcast event name every topic carries. */
 export const USER_EVENT = "change";
@@ -68,7 +69,6 @@ export type UserEvent = {
   id?: string;
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KIND = /^[a-z][a-z0-9_]{0,39}$/;
 
 /** The one private topic of a signed-in guest. */
@@ -116,7 +116,7 @@ export function userEventPayload(event: unknown): UserEvent | null {
   const { kind, id } = event as Record<string, unknown>;
   if (typeof kind !== "string" || !KIND.test(kind)) return null;
   if (id === undefined || id === null) return { kind };
-  if (typeof id !== "string" || !UUID.test(id)) return null;
+  if (!isUuid(id)) return null;
   return { kind, id: id.toLowerCase() };
 }
 
@@ -147,7 +147,7 @@ async function publish(
   event: UserEvent,
 ): Promise<boolean> {
   try {
-    if (typeof id !== "string" || !UUID.test(id)) {
+    if (!isUuid(id)) {
       console.error(`[realtime] not published: the ${who} id is not a uuid`);
       return false;
     }

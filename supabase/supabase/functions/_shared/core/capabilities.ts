@@ -41,6 +41,7 @@ import {
   type CapabilityName,
 } from "./capability-names.ts";
 import { json } from "./http.ts";
+import { UUID_RE } from "./input.ts";
 
 export { CAPABILITY_DEFAULTS, CAPABILITY_NAMES, capabilitiesFrom };
 export type { CapabilityName };
@@ -58,7 +59,6 @@ const REFUSALS: Record<CapabilityName, string> = {
 /** Where the list of Rewards test places lives, beside the switches. */
 export const REWARDS_TEST_PLACES = "rewards_test_places";
 export const REWARDS_TEST_PLACES_MAX = 20;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** The stored list: lower-cased place ids, each once. A malformed entry opens
  *  nothing and is logged. */

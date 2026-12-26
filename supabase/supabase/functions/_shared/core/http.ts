@@ -6,6 +6,7 @@
 
 import { CORS } from "./cors.ts";
 import { errorMessage } from "./errors.ts";
+import { isUuid } from "./input.ts";
 
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -275,7 +276,7 @@ export function readPlaceIdAlias(body: {
       const id = v.trim();
       // Not a uuid reads as missing, so each caller's own 400 fires instead
       // of a database cast error answering 500.
-      return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : "";
+      return isUuid(id) ? id : "";
     }
   }
   return "";
