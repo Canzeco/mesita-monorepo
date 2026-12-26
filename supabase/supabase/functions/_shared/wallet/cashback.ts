@@ -92,7 +92,7 @@ export const CASHBACK_DEFAULTS: CashbackRates = {
 };
 
 /** The four numbers Admin › Offers saves. */
-export const PACKAGE_FIELDS = ["returning_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
+const PACKAGE_FIELDS = ["returning_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
 export type PackageField = (typeof PACKAGE_FIELDS)[number];
 type PackageRates = Record<PackageField, number>;
 

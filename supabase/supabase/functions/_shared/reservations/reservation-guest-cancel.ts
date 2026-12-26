@@ -43,7 +43,7 @@ export function guestCancelUntil(row: OfferTicket, zone: string): string {
 
 /** guestCancelUntil for the app's cancel door: only an open
  *  counter-offer needs the place's zone, so only it reads it. */
-export async function guestCancelUntilOf(
+async function guestCancelUntilOf(
   admin: OpenRequest["admin"],
   row: OfferTicket & { place_id: string | null },
 ): Promise<string> {
