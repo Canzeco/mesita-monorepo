@@ -174,7 +174,6 @@ export async function refetchGoogleAfterWrongNumber(
     trigger: "on_reservation_failed",
     seededBy: opts.seededBy,
     subprocesses: opts.subprocesses,
-    entryStage: "first",
     cooldownHours: opts.cooldownHours,
   });
   if (!opened.ok) return { ran: false, reason: "error", error: opened.error };
