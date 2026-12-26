@@ -27,7 +27,7 @@ import { json, readTextCapped, serveJson } from "../_shared/core/http.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { handleConnectEvent } from "../_shared/wallet/connect-events.ts";
 import { isConnectEvent } from "../_shared/wallet/connect-event-shape.ts";
-import { MAX_BODY_BYTES, verifyStripeSignature } from "../_shared/wallet/connect-event-signature.ts";
+import { MAX_BODY_BYTES, receiveStripeEvent } from "../_shared/wallet/connect-event-signature.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("webhook-stripe-event", async (req) => {
@@ -35,6 +35,9 @@ serveJson("webhook-stripe-event", async (req) => {
 
   const envRes = readEFEnv();
   if (!envRes.ok) return envRes.response;
+  // This door answers an unset secret before it reads the body (the other
+  // two Stripe doors answer 413 first), so the check stays here; the shared
+  // gate's own secret check never fires for it.
   const secret = (Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET") ?? "").trim();
   if (!secret) {
     console.error("[webhook-stripe-event] not_configured");
@@ -44,25 +47,20 @@ serveJson("webhook-stripe-event", async (req) => {
   const raw = await readTextCapped(req, MAX_BODY_BYTES);
   if (raw === null) return json({ ok: false, code: "body_too_large", error: "Body over 64 KB" }, 413);
 
-  const verdict = await verifyStripeSignature(raw, req.headers.get("stripe-signature"), secret, Math.floor(Date.now() / 1000));
-  if (!verdict.ok) {
-    console.error(`[webhook-stripe-event] ${verdict.code}`);
-    return json({ ok: false, code: verdict.code, error: verdict.code === "stale_event" ? "Signature older than 5 minutes" : "Bad signature" }, 400);
-  }
-
-  let event: unknown;
-  try {
-    event = JSON.parse(raw);
-  } catch {
-    return json({ ok: false, error: "Invalid JSON" }, 400);
-  }
-  if (!isConnectEvent(event)) return json({ ok: false, error: "Not a Stripe event" }, 400);
-
-  const key = paymentsStripeKey();
-  if (!key) return json({ ok: false, code: "not_configured", error: "Stripe isn't set up on this server" }, 503);
-  const answer = await handleConnectEvent(
-    { admin: adminClient(envRes.env), stripe: stripeClient(key), livemode: paymentsLivemode() },
-    event,
+  const answer = await receiveStripeEvent(
+    { raw, signature: req.headers.get("stripe-signature"), secret, nowSec: Math.floor(Date.now() / 1000) },
+    {
+      secretName: "STRIPE_CONNECT_WEBHOOK_SECRET",
+      logTag: "[webhook-stripe-event]",
+      logNotConfigured: true,
+      isEvent: isConnectEvent,
+      notEventError: "Not a Stripe event",
+    },
+    async (event) => {
+      const key = paymentsStripeKey();
+      if (!key) return { status: 503, body: { ok: false, code: "not_configured", error: "Stripe isn't set up on this server" } };
+      return await handleConnectEvent({ admin: adminClient(envRes.env), stripe: stripeClient(key), livemode: paymentsLivemode() }, event);
+    },
   );
   return json(answer.body, answer.status);
 });

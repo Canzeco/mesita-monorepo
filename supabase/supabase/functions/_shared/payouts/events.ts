@@ -26,7 +26,7 @@ import { ignored } from "../premier/platform-event-deps.ts";
 import { oncePerPlatformEvent } from "../premier/platform-event-once.ts";
 import type { EventAnswer } from "../wallet/connect-event-shape.ts";
 import { sendRefundNotices } from "../refunds/refund-notices.ts";
-import { verifyStripeSignature } from "../wallet/connect-event-signature.ts";
+import { receiveStripeEvent } from "../wallet/connect-event-signature.ts";
 import { type PayoutDeps, readPayeeByRecipient, refreshPayee } from "./payee.ts";
 import { readPayout, readPayoutByStripeId, syncPayout } from "./payout.ts";
 
@@ -49,24 +49,17 @@ function isPayoutEvent(v: unknown): v is PayoutEvent {
 /** Everything before an event is trusted: the secret, the signature over the
  *  raw body, the JSON, the envelope. `run` is the first thing that touches the
  *  database. */
-export async function receivePayoutEvent(
+export function receivePayoutEvent(
   input: { raw: string; signature: string | null; secret: string; nowSec: number },
   run: (event: PayoutEvent) => Promise<EventAnswer>,
 ): Promise<EventAnswer> {
-  if (!input.secret) return { status: 503, body: { ok: false, code: "not_configured", error: "STRIPE_PAYOUTS_WEBHOOK_SECRET is not set" } };
-  const verdict = await verifyStripeSignature(input.raw, input.signature, input.secret, input.nowSec);
-  if (!verdict.ok) {
-    console.error(`[payout-events] ${verdict.code}`);
-    return { status: 400, body: { ok: false, code: verdict.code, error: verdict.code === "stale_event" ? "Signature older than 5 minutes" : "Bad signature" } };
-  }
-  let event: unknown;
-  try {
-    event = JSON.parse(input.raw);
-  } catch {
-    return { status: 400, body: { ok: false, error: "Invalid JSON" } };
-  }
-  if (!isPayoutEvent(event)) return { status: 400, body: { ok: false, error: "Not a Stripe v2 event" } };
-  return await run(event);
+  return receiveStripeEvent(input, {
+    secretName: "STRIPE_PAYOUTS_WEBHOOK_SECRET",
+    logTag: "[payout-events]",
+    logNotConfigured: false,
+    isEvent: isPayoutEvent,
+    notEventError: "Not a Stripe v2 event",
+  }, run);
 }
 
 /** The whole decision for one verified event. */

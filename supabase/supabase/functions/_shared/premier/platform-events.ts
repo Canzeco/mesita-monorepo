@@ -4,8 +4,8 @@
 // door; this module decides what an event means, so platform-events.test.ts
 // runs it with an in-memory ledger and a fake Stripe. The Connect receiver
 // (_shared/wallet/connect-events.ts) is the pattern, and the signature check
-// is its verifyStripeSignature (wallet/connect-event-signature.ts), with this
-// endpoint's own secret.
+// is its gate (receiveStripeEvent, wallet/connect-event-signature.ts), with
+// this endpoint's own secret.
 //
 // Three payments are taken on Mesita's account, each named by
 // metadata.mesita_kind on its Checkout session, PaymentIntent and charge:
@@ -68,7 +68,7 @@
 
 import { type EventAnswer, isConnectEvent } from "../wallet/connect-event-shape.ts";
 import { errorMessage } from "../core/errors.ts";
-import { verifyStripeSignature } from "../wallet/connect-event-signature.ts";
+import { receiveStripeEvent } from "../wallet/connect-event-signature.ts";
 import { advanceForPoll } from "../places/place-create-payment.ts";
 import { settleRefillPurchase } from "./refill-purchase-rows.ts";
 import { failed, ignored, type PlatformDeps, type PlatformEvent } from "./platform-event-deps.ts";
@@ -83,30 +83,17 @@ import { debtEvent, debtPaymentOf } from "./platform-debt-events.ts";
 /** Everything before an event is trusted: the secret, the signature over the
  *  raw body, the JSON, the envelope. Nothing is read or written until all
  *  four pass; `run` is the first thing that touches the database. */
-export async function receivePlatformEvent(
+export function receivePlatformEvent(
   input: { raw: string; signature: string | null; secret: string; nowSec: number },
   run: (event: PlatformEvent) => Promise<EventAnswer>,
 ): Promise<EventAnswer> {
-  if (!input.secret) {
-    console.error("[platform-events] not_configured");
-    return { status: 503, body: { ok: false, code: "not_configured", error: "STRIPE_PLATFORM_WEBHOOK_SECRET is not set" } };
-  }
-  const verdict = await verifyStripeSignature(input.raw, input.signature, input.secret, input.nowSec);
-  if (!verdict.ok) {
-    console.error(`[platform-events] ${verdict.code}`);
-    return {
-      status: 400,
-      body: { ok: false, code: verdict.code, error: verdict.code === "stale_event" ? "Signature older than 5 minutes" : "Bad signature" },
-    };
-  }
-  let event: unknown;
-  try {
-    event = JSON.parse(input.raw);
-  } catch {
-    return { status: 400, body: { ok: false, error: "Invalid JSON" } };
-  }
-  if (!isConnectEvent(event)) return { status: 400, body: { ok: false, error: "Not a Stripe event" } };
-  return await run(event);
+  return receiveStripeEvent(input, {
+    secretName: "STRIPE_PLATFORM_WEBHOOK_SECRET",
+    logTag: "[platform-events]",
+    logNotConfigured: true,
+    isEvent: isConnectEvent,
+    notEventError: "Not a Stripe event",
+  }, run);
 }
 
 // ── The event ──────────────────────────────────────────────────────────────
