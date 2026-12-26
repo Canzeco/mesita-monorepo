@@ -280,6 +280,7 @@ Deno.test("parseAvatarUrl: no spelling of a path leaves the caller's folder (MES
     "sub/a.jpg",
     "a.jpg?x=1",
     "a.jpg#x",
+    `${"a".repeat(125)}.jpg`,
     ".",
     "",
   ];

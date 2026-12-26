@@ -91,9 +91,9 @@ function avatarFolderList(folders: AvatarFolders): string[] {
 
 // One plain file name, never "..". An allowlist, because a URL parser also
 // reads "%2e%2e", a backslash or a tab between dots as a step into another
-// guest's folder (MESITA-8017).
+// guest's folder (MESITA-8017). At most 128 characters (MESITA-8024).
 function isPlainFileName(name: string): boolean {
-  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) && !name.includes("..");
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name) && !name.includes("..");
 }
 
 // avatar_url must be omitted, null (clear), or a public object URL under
