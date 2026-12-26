@@ -18,7 +18,7 @@ Social is six Edge Functions, one job each, plus the Home catalog function that 
 
 In `supabase/supabase/functions/_shared/social/`:
 
-- `place-activity.ts` — the two kinds, the Mesita-place check, the person shape (`toPerson`, `anonymousPerson`), one event per row (`feedEvents`), day-rounding for visitors (`coarseAt`), and `seesHandles`.
+- `place-activity.ts` — the two kinds, the Mesita-place check, the person shape (`toPerson`, `anonymousPerson`), one event per row (`feedEvents`), day-rounding for visitors (`coarseAt`).
 - `place-activity-read.ts` — the reads every Social function shares: place cards for guest-visible places (`readCards`), the viewer's standing (`readViewer`), and the Verified mark (`withInstagramProof`).
 - `social-level.ts` — the privacy rule in TypeScript ([Privacy levels](privacy-levels.md)).
 - `social-blocks.ts`, `social-subject.ts` — blocks both ways, and finding the member behind an event.

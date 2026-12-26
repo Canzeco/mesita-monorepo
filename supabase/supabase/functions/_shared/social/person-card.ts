@@ -53,7 +53,6 @@ export async function readPersonCard(
   if (!seen.ok) return json({ ok: false, error: seen.error }, 500);
   // A private member sees nobody (MESITA-4854).
   if (seen.blocked) return json({ ok: true, person: null, items: [] });
-  const canSee = seen.canSee;
   if (histRes.error) return json({ ok: false, error: `history: ${histRes.error.message}` }, 500);
   // MESITA-5296: Verified or Not verified beside the handle.
   const rows = await withInstagramProof(admin, (histRes.data ?? []) as ActivityRow[]);
@@ -63,8 +62,8 @@ export async function readPersonCard(
   if (!pair.ok) return json({ ok: false, error: pair.error }, 500);
   if (pair.blocked) return json({ ok: true, person: null, items: [] });
   // One member, every row the same: the person comes from the first.
-  const person = toPerson(rows[0], viewerId, canSee);
-  const events = feedEvents(rows, viewerId, canSee);
+  const person = toPerson(rows[0], viewerId);
+  const events = feedEvents(rows, viewerId);
   const first = Number.isInteger(body.first)
     ? Math.min(Math.max(body.first as number, 1), PAGE_MAX)
     : null;

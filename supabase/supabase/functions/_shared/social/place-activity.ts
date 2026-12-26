@@ -8,13 +8,13 @@
 // SQL (the readers) by consumer_social_level: private members never come
 // back, and a name, photo or handle only at the instagram level.
 // This module only
-// shapes what those readers return, and masks handles for a viewer who does
-// not show their own (seesHandles):
+// shapes what those readers return; a handle the SQL returns is sent whole
+// (MESITA-4858, MESITA-7876: a viewer who may not see it gets no rows at all):
 // the feed's events (one row each, newest first, near the guest) and the
 // place profile's line.
 
 import { isUuid } from "../places/place-id.ts";
-import { GUEST_NAME, shownAge, type ShownSex, shownSex, socialBlocked, type SocialFacts } from "./social-level.ts";
+import { GUEST_NAME, shownAge, type ShownSex, shownSex } from "./social-level.ts";
 
 const ACTIVITY_KINDS = ["saved", "viewed"] as const;
 export type ActivityKind = typeof ACTIVITY_KINDS[number];
@@ -41,14 +41,11 @@ export type ActivityPerson = {
   age: number | null;
   avatarUrl: string | null;
   /** The verified Instagram username, without "@" (MESITA-2590 shows it in
-   *  full), or masked to "per***" when handleLocked. Null without a named
-   *  Instagram: an anonymous member never carries one. */
+   *  full). Null without a named Instagram: an anonymous member never
+   *  carries one. */
   handle: string | null;
-  /** The handle is masked because the viewer does not show their own
-   *  (MESITA-2594, Pato: "to see others people instagram, you need to both
-   *  have your instagram connected and have your account in public, else we
-   *  just show the three first letters and the rest is ***"). The full
-   *  handle never left the server; the app offers no Instagram link. */
+  /** Always false: no handle is masked since MESITA-4858 ended MESITA-2594's
+   *  give to get. Kept because the phone app's schema reads it. */
   handleLocked: boolean;
   followers: number;
   isYou: boolean;
@@ -92,22 +89,6 @@ function toPlan(v: unknown): ConsumerPlan {
   return "free";
 }
 
-/** "perdon" → "per***": the first three letters, the rest hidden
- *  (MESITA-2594). Never the length: always three stars. */
-export function maskHandle(handle: string): string {
-  return `${handle.slice(0, 3)}***`;
-}
-
-/** Whether a viewer sees other members' full handles: every member who sees
- *  Social at all (MESITA-4858: "a clickable link wherever Mesita displays the
- *  guest's social profile"; it ends MESITA-2594's give to get). */
-export function seesHandles(
-  viewer: SocialFacts | null,
-  now: Date = new Date(),
-): boolean {
-  return socialBlocked(viewer, now) === null;
-}
-
 /** "@Perdon " → "perdon", or null. */
 export function cleanHandle(handle: string | null | undefined): string | null {
   const h = handle?.trim().replace(/^@/, "").toLowerCase();
@@ -144,7 +125,6 @@ export type ActivityRow = {
 export function toPerson(
   row: ActivityRow,
   viewerId: string,
-  canSeeHandles = true,
 ): ActivityPerson {
   const isYou = row.consumer_id === viewerId;
   // A Public member is their first name ("Sofia"; age and sex are the face,
@@ -177,16 +157,14 @@ export function toPerson(
     };
   }
   const handle = cleanHandle(row.instagram_handle);
-  // Your own handle is never masked to you.
-  const locked = handle != null && !isYou && !canSeeHandles;
   return {
     // The name is the first name; the feed leads with it, never the handle (MESITA-3070).
     name: first,
     sex,
     age,
     avatarUrl: row.avatar_url ?? null,
-    handle: handle && locked ? maskHandle(handle) : handle,
-    handleLocked: locked,
+    handle,
+    handleLocked: false,
     // Your own count only (MESITA-4246, q2a): never shown to anyone else.
     followers: isYou
       ? Math.max(0, Math.trunc(Number(row.instagram_followers_count ?? 0)) || 0)
@@ -220,7 +198,6 @@ export type FeedEvent = {
 export function feedEvents(
   rows: readonly ActivityRow[],
   viewerId: string,
-  canSeeHandles = true,
 ): FeedEvent[] {
   return [...rows]
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
@@ -230,7 +207,7 @@ export function feedEvents(
           placeId: row.place_id,
           kind: row.kind,
           at: row.created_at,
-          person: toPerson(row, viewerId, canSeeHandles),
+          person: toPerson(row, viewerId),
         }]
         : []
     );
