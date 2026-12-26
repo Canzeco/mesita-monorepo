@@ -15,7 +15,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
 import { json } from "../core/http.ts";
 import { requireAdminRequest } from "../core/request.ts";
-import { isLiveManager, managerRow, shapeOwners } from "./place-access.ts";
+import { isLiveManager, managerRow } from "./place-access.ts";
+import { shapeOwners } from "./place-owners.ts";
 import type { PendingRequestView, PendingVerification } from "./pending-verification.ts";
 import { readPlaces } from "../places/place-read.ts";
 

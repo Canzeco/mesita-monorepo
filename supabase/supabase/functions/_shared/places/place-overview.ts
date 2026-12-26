@@ -27,7 +27,7 @@ import { photoAnalysisMap, photoSourceMap } from "../enrich/photo-analysis.ts";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { fetchPlaceProfileStats } from "../social/place-activity-stats.ts";
 import { familyChips } from "./catalog-families.ts";
-import { listPlaceOwners } from "../business/place-access.ts";
+import { listPlaceOwners } from "../business/place-owners.ts";
 import { readPlaceGoogleId } from "./google-id-staff.ts";
 import { readPlaces } from "./place-read.ts";
 
