@@ -1,3 +1,4 @@
+import type { Answered, Here, PayRead } from "./bill";
 import type { CardAnswer } from "./card";
 import type { Missing } from "./enter";
 
@@ -42,3 +43,15 @@ export async function readCardAgain(place: string): Promise<CardAnswer | null> {
     return null;
   }
 }
+
+export const readHereAgain = (place: string) => send<Here>("/api/here", { place });
+export const readPayAgain = (place: string, ask: { mint: boolean; bill: string | null }) => send<PayRead>("/api/pay", { place, ...ask });
+
+/** The page is leaving with a bill open. It outlives the page; nothing waits. */
+export function leavePay(place: string, bill: string, atTable: boolean): void {
+  void fetch("/api/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ place, bill, away: true, at_table: atTable }), keepalive: true }).catch(() => undefined);
+}
+
+export type BillAnswer = { action: "accept"; version: number; use_credits: boolean } | { action: "decline"; version: number } | { action: "not_mine" | "cancel" };
+export const answerBill = async (place: string, bill: string, a: BillAnswer): Promise<Answered> =>
+  (await send<Answered>("/api/pay/answer", { place, bill, ...a })) ?? { ok: false, code: null, lost: true };

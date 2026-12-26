@@ -261,6 +261,8 @@
       "key": "guest.apps.investors.thesis.what.p2",
       "term": "Credits",
       "reason": "The noun at the start of a sentence (credits work only at that place), not the Credits tab (MESITA-8025)."
-    }
+    },
+    { "file": "apps/web-rewards/src/i18n/locales/es-MX.json", "key": "pay.payWaiter", "term": "Pay", "reason": "a verb in a sentence, not the button" },
+    { "file": "apps/web-rewards/src/i18n/locales/es-MX.json", "key": "pay.payAgain", "term": "Pay", "reason": "a verb in a sentence, not the button" }
   ]
 }

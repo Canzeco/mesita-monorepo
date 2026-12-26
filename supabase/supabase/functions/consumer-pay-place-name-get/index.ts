@@ -15,12 +15,15 @@
 // never a flag on an unknown switch.
 //
 // Body: { place_id: uuid }
-// Response: { ok: true, name: string | null, checkout_ok: boolean }
+// Response: { ok: true, name: string | null, checkout_ok: boolean, web_pay: boolean }
+//   web_pay (MESITA-8030): Pay Bill is on here AND the flag place_web_pay is
+//   on, so rewards.mesita.ai shows the guest's credits and makes a QR.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
+import { flagOn } from "../_shared/core/flags.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readPlaces } from "../_shared/places/place-read.ts";
 import { readPayBillClosed } from "../_shared/bills/pay-bill-refusals.ts";
@@ -43,10 +46,10 @@ serveJson("consumer-pay-place-name-get", async (req) => {
   const name = typeof data?.name === "string" && data.name.trim() ? data.name.trim() : null;
   // Only a place the public catalog shows is asked about: a hidden one
   // answers false without a switch read.
-  if (!data) return json({ ok: true, name, checkout_ok: false });
+  if (!data) return json({ ok: true, name, checkout_ok: false, web_pay: false });
   try {
     const checkout_ok = data.state === "active" && (await readPayBillClosed(admin, placeId, paymentsLivemode())) === null;
-    return json({ ok: true, name, checkout_ok });
+    return json({ ok: true, name, checkout_ok, web_pay: checkout_ok && (await flagOn(admin, "place_web_pay")) });
   } catch (err) {
     return failWithRequestId("consumer-pay-place-name-get", "Couldn't read the place. Try again.", err);
   }
