@@ -2,8 +2,8 @@ const ACRONYM_WORDS = new Set(["bbq"]);
 
 /**
  * Split a category display string into leading emoji (if any) + text.
- * Catalog labels are stored as `"🍽️ Fine Dining"` on `place_categories.label`
- * / `places.category_label`. Slugs like `fine_dining` have no emoji prefix.
+ * Catalog labels are stored as `"🍽️ Fine Dining"` on
+ * `places.category_label`. Slugs like `fine_dining` have no emoji prefix.
  *
  * The emoji is dropped for display: only Mesita families wear one
  * (Pato, MESITA-2771, reversing the old "emoji everywhere" rule).

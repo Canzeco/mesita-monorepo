@@ -46,7 +46,7 @@ These hang off a place by `place_id`, each behind its own Edge Functions:
 - **Reports:** `reports` (guests saying it closed, is wrong or refused credits, and what the place reports about a guest) ([Reports](../admins/reports.md)).
 - **Money:** `place_payment_accounts`, `place_payment_accounts_other` (the accounts being set up or replaced) and `stripe_connect_events` ([Stripe Connect](../stripe-connect/README.md)); `place_manual_premier` and `premier_refill_purchases` ([Premier](../premier/README.md)).
 - **Audit:** `admin_operator_events`, one row per staff or owner edit, including the families re-pick's undo rows.
-- **Vocabularies:** `catalog_membership`, `place_families`, `place_tags` and the one-row `place_categories` ([Families](../families/README.md)).
+- **Vocabularies:** `catalog_membership`, `place_families` and `place_tags` ([Families](../families/README.md)).
 
 ## Deletion
 

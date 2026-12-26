@@ -929,11 +929,8 @@ select throws_ok(
   '23514'::char(5), null::text,
   'a switched-off Google category cannot be stored (MESITA-4576)'
 );
-select is(
-  (select array_agg(slug) from public.place_categories),
-  array['undefined']::text[],
-  'place_categories holds only Undefined: the legacy Mesita slugs are gone (MESITA-4576)'
-);
+select hasnt_table('public', 'place_categories',
+  'place_categories is gone: the taxonomy trigger knows the word undefined itself (MESITA-7997)');
 
 select is_empty(
   $$select p.id from public.places p
@@ -987,19 +984,56 @@ select is_empty(
 
 savepoint before_family_write_probe;
 
-select lives_ok(
-  $$insert into public.place_categories (slug, label, section, sort_order)
-    values ('mesita_1857_probe', 'probe', 'Food & Nightlife', 998)$$,
-  'INSERT into place_categories survives without a family list (MESITA-2891)'
+-- MESITA-7997: places_taxonomy runs on every write of a place, so an error in
+-- it stops all place creation. What each category becomes, on insert and on
+-- update: the stored value, or the refusal.
+create function pg_temp.category_on_insert(p_category text) returns text
+language plpgsql as $$
+declare v text;
+begin
+  insert into public.places (slug, status, content_status, currency, name, category)
+  values ('mesita-7997-' || gen_random_uuid(), 'active', 'ready', 'MXN', 'Category Probe', p_category)
+  returning category into v;
+  return v;
+exception when raise_exception then
+  return sqlerrm;
+end $$;
+
+create function pg_temp.category_on_update(p_category text) returns text
+language plpgsql as $$
+declare v text; v_id uuid;
+begin
+  insert into public.places (slug, status, content_status, currency, name, category)
+  values ('mesita-7997-' || gen_random_uuid(), 'active', 'ready', 'MXN', 'Category Probe', 'cafe')
+  returning id into v_id;
+  update public.places set category = p_category where id = v_id returning category into v;
+  return v;
+exception when raise_exception then
+  return sqlerrm;
+end $$;
+
+create temp table category_probe (n int, input text, expected text);
+insert into category_probe values
+  (1, null, 'undefined'),
+  (2, '', 'undefined'),
+  (3, '   ', 'undefined'),
+  (4, 'undefined', 'undefined'),
+  (5, 'mexican_restaurant', 'mexican_restaurant'),
+  (6, 'Undefined', 'unknown category Undefined'),
+  (7, ' undefined ', 'unknown category  undefined '),
+  (8, 'not_a_google_type', 'unknown category not_a_google_type');
+
+select is(
+  (select array_agg(pg_temp.category_on_insert(input) order by n) from category_probe),
+  (select array_agg(expected order by n) from category_probe),
+  'a new place: no category reads undefined, an allowed one is kept, any other is refused (MESITA-7997)'
 );
 
-select throws_ok(
-  $$insert into public.place_categories (slug, label, section, sort_order, family_keys)
-    values ('mesita_1857_probe_bad', 'probe', 'Food & Nightlife', 997, array['dinner'])$$,
-  '42703'::char(5), null::text,
-  'a category can no longer carry families: the column is gone (MESITA-2891)'
+select is(
+  (select array_agg(pg_temp.category_on_update(input) order by n) from category_probe),
+  (select array_agg(expected order by n) from category_probe),
+  'a changed place: no category reads undefined, an allowed one is kept, any other is refused (MESITA-7997)'
 );
-
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-0000000fa111', 'mesita-1857-probe', 'active', 'generating', 'MXN', 'Family Probe');
@@ -1081,7 +1115,7 @@ select has_column(
 );
 
 update public.places
-   set category = 'mesita_1857_probe'
+   set category = 'mexican_restaurant'
  where id = '00000000-0000-4000-8000-0000000fa111';
 
 select is(
@@ -1133,8 +1167,7 @@ select ok(
 -- forgets the other turns Reset into a hard error at the worst moment.
 select is_empty(
   $$select r from unnest(array[
-      'app_config', 'super_admins', 'place_categories', 'place_families',
-      'place_tags'
+      'app_config', 'super_admins', 'place_families', 'place_tags'
     ]) r
     where not exists (
       select 1 from public.admin_reset_preserve p where p.table_name = r

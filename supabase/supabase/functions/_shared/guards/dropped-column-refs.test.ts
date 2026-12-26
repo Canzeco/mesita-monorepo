@@ -44,8 +44,8 @@
 // names what the residue drops take off five tables. Its Edge Function half
 // lands first, so this scan proves no deployed code still names one of them
 // before any DROP applies. It shares the scan, not the counts: the First Stage
-// list above stays the migration's own. Four of its names are live on another
-// table — `state`, `phone`, `email`, `section` — and join LIVE_ELSEWHERE.
+// list above stays the migration's own. Three of its names are live on another
+// table — `state`, `phone`, `email` — and join LIVE_ELSEWHERE.
 // `country` does not: both tables that carry it lose it, and the `profiles`
 // view that projects it loses it with the view rebuild, so it is judged
 // everywhere.
@@ -169,7 +169,6 @@ const LIVE_ELSEWHERE: Record<string, readonly string[]> = {
   claimed_at: ["reservations"], // reservation_tickets until MESITA-5451
   email: ["super_admins"],
   phone: ["consumers", "place_profiles", "profiles"],
-  section: ["place_categories"],
   state: ["places", "profiles"],
   plan: ["consumers"],
   // MESITA-5458: pay_tabs.origin left; a Pay Bill purchase still records it.
@@ -988,7 +987,6 @@ Deno.test("the residue names judge by table where they are live elsewhere", () =
       `await admin.from("super_admins").select("email, phone, user_id").eq("email", e);`,
       `await admin.from("consumers").select("id, phone, country");`,
       `await admin.from("place_tags").select("slug, section");`,
-      `await admin.from("place_categories").select("slug, section").order("section");`,
       `await admin.from("consumer_notifications").select("id, state, resolved_at");`,
       `await admin.from("places").select("id, state").eq("state", "active");`,
       `await admin.from("place_profiles").update({ email: null, phone: "1" }).eq("id", id);`,
@@ -1001,10 +999,10 @@ Deno.test("the residue names judge by table where they are live elsewhere", () =
     `/v/fn/index.ts:2 -> "phone"`,
     `/v/fn/index.ts:3 -> "country"`,
     `/v/fn/index.ts:4 -> "section"`,
-    `/v/fn/index.ts:6 -> "resolved_at"`,
-    `/v/fn/index.ts:6 -> "state"`,
-    `/v/fn/index.ts:8 -> "email"`,
-    `/v/fn/index.ts:9 -> "completed_at"`,
+    `/v/fn/index.ts:5 -> "resolved_at"`,
+    `/v/fn/index.ts:5 -> "state"`,
+    `/v/fn/index.ts:7 -> "email"`,
+    `/v/fn/index.ts:8 -> "completed_at"`,
   ]);
 });
 

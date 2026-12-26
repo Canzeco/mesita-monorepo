@@ -115,6 +115,7 @@ const DROPPED_TABLES = [
   // whole with MESITA-5423: Mesita never bills a place.
   "place_backings",
   "place_cashback_settings", // MESITA-7897: every place reads cashback_defaults
+  "place_categories", // MESITA-7997: one row, `undefined`; the taxonomy trigger knows the word
   "place_charge_tries", // MESITA-7285: the charge throttle, unwritten since place charges left
   // The discount product (MESITA-3202) left whole with MESITA-3299.
   "place_charges",

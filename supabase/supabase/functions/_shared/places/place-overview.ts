@@ -4,8 +4,8 @@
 //
 // One round trip: the place row, its enrichment map, Profile Stats (guests
 // already see those counts, MESITA-3205), and the vocabulary Family resolves
-// against. No place_categories read (MESITA-6529): that table holds only
-// `undefined`, and the Google category paints from its own slug. `internal` adds what only Mesita staff see: the
+// against. The Google category paints from its own slug
+// (MESITA-6529). `internal` adds what only Mesita staff see: the
 // embedding, Google's id, the Enrich ladder and function states, and who runs
 // the place (owners, pending requests). An owner's read never carries them.
 
