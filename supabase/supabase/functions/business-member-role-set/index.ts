@@ -17,7 +17,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { recordTeamChange } from "../_shared/business/team-audit.ts";
-import { setMemberRole } from "../_shared/business/place-managers.ts";
+import { readLiveSeat, setMemberRole } from "../_shared/business/place-managers.ts";
 
 serveJson("business-member-role-set", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -35,8 +35,7 @@ serveJson("business-member-role-set", async (req) => {
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
 
-  const row = await admin.from("place_members").select("id, role").eq("id", managerId).eq("place_id", placeId)
-    .is("revoked_at", null).maybeSingle();
+  const row = await readLiveSeat(admin, managerId, placeId);
   if (row.error) return failWithRequestId("business-member-role-set", "Couldn't change the role. Try again.", row.error, { step: "member_read" });
   if (!row.data) return json({ ok: false, code: "not_found", error: "Member not found" }, 404);
   const from = (row.data as { role: string }).role;
