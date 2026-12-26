@@ -5,7 +5,7 @@ Both proofs end in one SQL function, `internal.place_verification_grant(place, p
 ## Who calls it
 
 - **The call:** `place_code_spend_and_approve`, after the right code, with method `phone_code` ([The call to the place](the-call.md)).
-- **The hand check:** `place_verification_decide` on Approve, with method `review`, the request's id, the reviewer's email and the note ([Reviewing requests](reviewing-requests.md)).
+- **The hand check:** `place_verification_request_decide` on Approve, with method `review`, the request's id, the reviewer's email and the note ([Reviewing requests](reviewing-requests.md)).
 
 Both run with the service role only; no client can call them. The grant itself sits in schema `internal`, which only those SQL functions can reach.
 

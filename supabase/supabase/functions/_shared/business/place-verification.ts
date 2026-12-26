@@ -10,7 +10,7 @@
 //
 // The one writer of place_verification_requests (MESITA-5448); approval
 // closes a request inside internal.place_verification_grant; a staff reject
-// is place_verification_decide's (MESITA-6170).
+// is place_verification_request_decide's (MESITA-6170, MESITA-7846).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";

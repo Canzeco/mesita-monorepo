@@ -26,9 +26,9 @@ The same page holds the Team card with the staff-only Revoke on the owner ([Mana
 
 ## The decision door
 
-`business-verification-decide` is super-admin only (`requireBusinessSuperAdmin`). For a request it takes `{ request_id, decision: "approve" | "reject", note? }`; the note is at most 500 characters. (Its third use, revoking a seat, is [Managers › Changing the team](../managers/changing-the-team.md#mesita-staff-revoke-a-seat).) It calls one SQL function, `place_verification_decide`, through `decideVerificationRpc` (`_shared/business/place-managers.ts`), which under the place lock:
+`business-verification-decide` is super-admin only (`requireBusinessSuperAdmin`). For a request it takes `{ request_id, decision: "approve" | "reject", note? }`; the note is at most 500 characters. (Its third use, revoking a seat, is [Managers › Changing the team](../managers/changing-the-team.md#mesita-staff-revoke-a-seat).) For a request it calls one SQL function, `place_verification_request_decide`, through `decideVerificationRpc` (`_shared/business/place-managers.ts`, which sends a revoke to `place_member_revoke` instead), which under the place lock:
 
-- **Approve:** `place_verification_decide` calls `internal.place_verification_grant` with method `review`, the request's id, the reviewer's email and the note. That closes the request as `approved` and writes the seat ([What an approval writes](approval.md)). The answer is `{ ok: true, role }`, or `{ ok: true, role: null, ask }` when the place already had an owner: they get a request and an email, never a new editor.
+- **Approve:** `place_verification_request_decide` calls `internal.place_verification_grant` with method `review`, the request's id, the reviewer's email and the note. That closes the request as `approved` and writes the seat ([What an approval writes](approval.md)). The answer is `{ ok: true, role }`, or `{ ok: true, role: null, ask }` when the place already had an owner: they get a request and an email, never a new editor.
 - **Reject:** sets the request `rejected` with `decided_at`, the reviewer's email and the note as `decision_note`.
 - **Either:** writes one `admin_operator_events` row in the same transaction (`verb` `update`, `source` `business-verification-decide`, `detail` with the decision, request, person, role and note).
 
