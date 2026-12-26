@@ -8,7 +8,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(49);
+select plan(51);
 
 -- Ana (a) owns places 1 and 2; Beto (b) edits both; Caro (c) proves place 1
 -- too; Dani (d) is a stranger.
@@ -93,11 +93,25 @@ select is(pg_temp.move(2, 'decline', 'd', 'd@7447.test'), 'ok', 'they can declin
 select is(pg_temp.move(2, 'accept', 'd', 'd@7447.test'), 'no_offer', 'and then there is nothing to accept');
 do $$ begin perform pg_temp.move(2, 'offer', 'a', 'd@7447.test'); end $$;
 select pg_temp.age(2, '25 hours');
+-- Pending asks at the place: an open invite and a waiting join request.
+insert into public.place_invites (place_id, email, invited_by) values (pg_temp.place(2), 'late@7447.test', pg_temp.who('a'));
+insert into public.place_join_requests (place_id, consumer_id, method) values (pg_temp.place(2), pg_temp.who('c'), 'review');
 select is(pg_temp.move(2, 'accept', 'd', 'd@7447.test'), 'ok', 'they accept');
 select is(pg_temp.seats('a') || ' / ' || pg_temp.seats('b') || ' / ' || pg_temp.seats('c') || ' / ' || pg_temp.seats('d'),
   '1:owner / 1:editor / 1:viewer / 2:owner', 'the place is theirs and everyone who was there is out');
+select is(
+  (select count(*) from public.place_invites where place_id = pg_temp.place(2) and revoked_at is not null) || '/'
+    || (select count(*) from public.place_join_requests where place_id = pg_temp.place(2) and status = 'expired' and decided_at is not null),
+  '1/1', 'its open invite and its waiting join request end with the move (MESITA-7842)');
 select pg_temp.prove('a', 3);
+-- Pending asks at the place: an open invite and a waiting join request.
+insert into public.place_invites (place_id, email, invited_by) values (pg_temp.place(3), 'late@7447.test', pg_temp.who('a'));
+insert into public.place_join_requests (place_id, consumer_id, method) values (pg_temp.place(3), pg_temp.who('c'), 'review');
 select is(pg_temp.close(3, 'a') ->> 'code', 'removed', 'a place nobody holds credit at leaves at once');
+select is(
+  (select count(*) from public.place_invites where place_id = pg_temp.place(3) and revoked_at is not null) || '/'
+    || (select count(*) from public.place_join_requests where place_id = pg_temp.place(3) and status = 'expired' and decided_at is not null),
+  '1/1', 'and its open invite and waiting join request end with it (MESITA-7842)');
 
 -- Taking a place out.
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
