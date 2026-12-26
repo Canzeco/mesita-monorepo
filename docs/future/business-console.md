@@ -52,13 +52,25 @@ What the place sets once.
 - **Advance capacity.** How much Mesita may pay the place ahead in one weekly cycle.
 - **Growth capacity.** How much Mesita may pay the place ahead for a year.
 
-The three capacities are three numbers, each apart from the others (Pato, 2026-12-26). Advance and Growth are the two lines of Mesita Capital, and both are zero for every place until Mesita Capital opens. Mesita resells what it bought as Special vouchers, one kind for the guest whichever line paid for it; the line only changes what Mesita paid and the guest's bonus.
+The three capacities are three numbers, each apart from the others (Pato, 2026-12-26). Advance and Growth are the two lines of Mesita Capital, and both are zero for every place until Mesita Capital opens. What Mesita bought with an Advance it resells as a plain voucher, the same one the place sells. What it bought with Growth it resells as a Special voucher, with a bigger bonus. The guest never sees the word Advance or Growth.
 
 Only Advance and Growth are Mesita's money. Prepaid capacity caps what the place owes its own guests.
 
 Both lines start by hand: the place asks, Mesita pays. Growth stays by hand. Advance later gets one switch, send my advance to my card, and then nothing is asked for; while the place still owes its capacity, no more is sent. The advance is taken by the place's Stripe account, never by a card. There is no switch to pause selling and no selling hours: the capacities are the only limits.
 
 **Suggestion:** Premier and today's Settings (the team, and Transfer and Remove) go here too, so the menu stays at five rows.
+
+## The prices
+
+Set by Pato on 2026-12-26 (MESITA-8044). They are the plan's numbers: the bonus guests get today is still 10% and 20% ([Vouchers](../vouchers/README.md)).
+
+| | Guest's bonus, Small | Guest's bonus, Big | Mesita buys at |
+|---|---|---|---|
+| Voucher the place sold | 5% | 10% | Nothing: the place sells it |
+| Voucher from an Advance | 5% | 10% | 20% off |
+| Special voucher, from Growth | 30% | 40% | 50% off |
+
+Mesita's 5% fee on each sale does not change. The bonus is small on purpose: the place brings its own guests to Mesita Mini, so a small bonus that brings them back is easy for it to accept. If few guests prepay before they arrive, 10% and 20% is the next thing to try.
 
 ## Cards
 
@@ -70,7 +82,7 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 
 - **One QR.** A guest shows one QR, never two. A paid bill gives the visit's stamp by itself, whether it was paid with credits, by card, or outside the app with the waiter's I received. Today the bill and the visits card are two QRs, and paying never adds a stamp ([Rewards](../rewards/README.md)).
 - **A story counts double.** After a visit the guest has a set time to post an Instagram Story that tags the place and Mesita. A visit with a story gives two stamps. There is one card and one kind of stamp. A story with no visit gives nothing. This replaces the plan in [the Story stamp](../rewards/story-stamp.md).
-- **The bonus.** A small bonus on every prepayment, to bring the guest back; the more a guest prepays, the better. The number is not set: 5% and 10% were both said.
+- **The bonus.** A small bonus on every prepayment, to bring the guest back; the bigger voucher gives double. The numbers are in The prices, above.
 - **Gifts open the app they came from.** A gift sent from Mesita Mini opens in Mesita Mini, one sent from Mesita opens in Mesita.
 
 ## Open questions
@@ -78,7 +90,6 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 - **How many stamps fill a card.** 5 and 7 were both said; 7 came last, with the story counting double.
 - **How long the guest has to post the story,** and how Mesita reads it from a private Instagram account.
 - **Who issues the cards,** and whether a card can be funded from the place's Stripe balance the same day.
-- **What Mesita pays for a Mesita Capital purchase,** line by line. For Growth, almost half the menu price was said. For Advance, a smaller discount: 30% to 40% off, resold with a 20% to 30% bonus, were the examples. It is Mesita's risk, and it is not in the MVP.
 - **Whether Growth opens only to a place with some months of Advance behind it.**
 
 ## The order it is built in
