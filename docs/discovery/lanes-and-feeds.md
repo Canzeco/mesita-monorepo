@@ -72,4 +72,4 @@ With no location, Proximity counts as 1. The phone's in-list search and older bu
 
 ## What it replaced
 
-Until 2026-12-18 ten lane rows (`params.recipes`: an Organic and an Inorganic row per feed) and `params.mix` held these numbers. No Edge Function, admin page or workflow reads or writes either; the two SQL ranks read one number, `params.mix.growthWeightCap`, when it is set. A stored copy is an unknown key: a save keeps it, and only a migration removes it. The old numbers are in [One Home list](one-home-list.md).
+Until 2026-12-18 ten lane rows (`params.recipes`: an Organic and an Inorganic row per feed) and `params.mix` held these numbers. No Edge Function, admin page or workflow reads or writes either, and MESITA-7917 deleted the stored copies. The two SQL ranks still read one number, `params.mix.growthWeightCap`, when it is set; it is not. The old numbers are in [One Home list](one-home-list.md).
