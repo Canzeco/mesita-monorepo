@@ -3,6 +3,7 @@
 // for `no_analytics`, the CSV export's read, MESITA-6026).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { readBoostPlace } from "../premier/boost.ts";
 import { chunked } from "../core/postgrest.ts";
@@ -146,7 +147,7 @@ async function readVoucherMoney(
       bonusAt.push(...((bonus.data ?? []) as Array<{ purchase_id: string | null; available_at: string }>));
     }
   } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) };
+    return { error: errorMessage(err) };
   }
   return { purchases, bonusAt };
 }

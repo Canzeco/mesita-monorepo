@@ -353,12 +353,12 @@ export async function readGuestLocales(
 /** Takes the Instagram off the account: handle, follower count, verified
  *  time, the photo yes (MESITA-5233: a yes belongs to one account), and the
  *  picture when it is an Instagram copy (`{id}/instagram-…`; an upload stays).
- *  With `supabaseUrl`, the copy's stored files are deleted too, best-effort.
+ *  The copy's stored files are deleted too, best-effort.
  *  The proof and a pending code go with the handle (DB trigger). */
 export async function disconnectInstagram(
   admin: SupabaseClient,
   consumerId: string,
-  supabaseUrl?: string,
+  supabaseUrl: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { data, error } = await admin
     .from("consumers")
@@ -367,9 +367,7 @@ export async function disconnectInstagram(
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   const avatar = (data?.avatar_url as string | null) ?? null;
-  const fromInstagram = supabaseUrl
-    ? isInstagramCopy(avatar, consumerId, supabaseUrl, (data?.avatar_key as string | null) ?? null)
-    : !!avatar && avatar.toLowerCase().includes(`${consumerId}/instagram-`);
+  const fromInstagram = isInstagramCopy(avatar, consumerId, supabaseUrl, (data?.avatar_key as string | null) ?? null);
   const written = await writeConsumer(admin, {
     mode: "update",
     id: consumerId,
@@ -384,7 +382,7 @@ export async function disconnectInstagram(
     },
   });
   if (!written.ok) return { ok: false, error: written.error };
-  const path = fromInstagram && avatar && supabaseUrl ? avatarObjectPath(avatar, supabaseUrl) : null;
+  const path = fromInstagram && avatar ? avatarObjectPath(avatar, supabaseUrl) : null;
   if (path) {
     const { error: rmErr } = await admin.storage
       .from(AVATAR_BUCKET)

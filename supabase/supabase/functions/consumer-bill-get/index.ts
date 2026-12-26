@@ -14,13 +14,8 @@
 // MESITA-5452: `tab_id` is the bill the guest accepted (pay_bills, one row
 // from open to paid); it reads as a guest tab (billAsTab). The read moves the
 // ticket on: a live ticket past its clock ends (expired; its hold let go).
-// `remint: true` reissues the bill's QR (the old one works 60 s more).
 // `server_now` lets the countdown run on the server's clock.
-// Body: { tab_id: uuid, remint?: boolean }
-// MESITA-3707: a guest tab's QR lives on the guest's phone; `remint: true`
-// (sent only when the phone lost it) answers `token` and `qr_url` for the
-// guest's own guest tab before its window ends, and the older QR stops
-// working. A plain read never re-mints.
+// Body: { tab_id: uuid }
 // Response: { ok: true, tab: { tab_id, place, ticket_status, cancel_reason,
 //             state, currency, bill_cents,
 //             tip_suggested_cents, bill_version, ticket,
@@ -63,7 +58,7 @@ serveJson("consumer-bill-get", async (req) => {
   if (!isUuid(tabId)) return json({ ok: false, error: "tab_id must be a tab id" }, 400);
 
   try {
-    return await pollGuestTab(admin, user, { tabId, remint: bodyRes.body.remint === true });
+    return await pollGuestTab(admin, user, { tabId });
   } catch (err) {
     return failWithRequestId("consumer-bill-get", "Couldn't read the tab. Try again.", err);
   }

@@ -25,6 +25,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
 import { canManage, ownerOnly, placeAccess } from "../business/place-access.ts";
@@ -83,7 +84,7 @@ export async function readSavedCodeView(
       ? { code: check.code, status: "ok", discount_percent: check.discountPercent }
       : { code, status: check.status };
   } catch (err) {
-    console.error(`[saved-code] ${placeId}: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[saved-code] ${placeId}: ${errorMessage(err)}`);
     return null;
   }
 }
@@ -95,7 +96,7 @@ async function mayKeepCode(admin: SupabaseClient, user: AuthedUser, placeId: str
     const access = await placeAccess(admin, user, placeId);
     return access && canManage(access.role) ? null : ownerOnly();
   } catch (err) {
-    console.error(`[business-partner-code-check] access: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[business-partner-code-check] access: ${errorMessage(err)}`);
     return json({ ok: false, error: "Couldn't check your access. Try again." }, 500);
   }
 }
@@ -133,7 +134,7 @@ export async function answerBusinessPartnerCode(
     try {
       await removeSavedCode(admin, placeId);
     } catch (err) {
-      console.error(`[${fn}] remove: ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`[${fn}] remove: ${errorMessage(err)}`);
       return json({ ok: false, error: "Couldn't remove the code. Try again." }, 500);
     }
     console.log(`[${fn}] saved_code_removed`, JSON.stringify({ place_id: placeId }));
@@ -148,7 +149,7 @@ export async function answerBusinessPartnerCode(
     await saveCode(admin, placeId, answer.partner_code);
   } catch (err) {
     // The code is good; only keeping it failed. The page says it was not saved.
-    console.error(`[${fn}] save: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[${fn}] save: ${errorMessage(err)}`);
     return json({ ...answer, saved: false });
   }
   console.log(`[${fn}] saved_code_saved`, JSON.stringify({ place_id: placeId }));

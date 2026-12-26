@@ -44,6 +44,7 @@
 // first".
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { paymentsLivemode, paymentsStripeKey, type ReadEnv, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { readAccount, refreshAccount } from "./payments.ts";
@@ -155,7 +156,7 @@ export async function readOnboardingState<K extends OnboardingStep = OnboardingS
 ): Promise<Pick<OnboardingState, K>> {
   const livemode = paymentsLivemode(opts.env);
   const unknown = (step: string) => (err: unknown) => {
-    console.error(`[onboarding-state] ${step} (${placeId}): ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[onboarding-state] ${step} (${placeId}): ${errorMessage(err)}`);
     return null;
   };
   const readers: Record<OnboardingStep, () => Promise<boolean | null>> = {

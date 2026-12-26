@@ -7,12 +7,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { GeneralConfig } from "./discovery-config.ts";
 import type { NameConfig } from "./discovery-name-config.ts";
 import type { GoogleHit } from "../places/google-listing.ts";
-import {
-  attachMesitaCards,
-  fetchAutocomplete,
-  fetchTextSearch,
-  stampGoogleAgainstCatalog,
-} from "./name-pipeline-google.ts";
+import { fetchAutocomplete, fetchTextSearch } from "./name-pipeline-google.ts";
+import { attachMesitaCards, stampGoogleAgainstCatalog } from "./name-stamp.ts";
 import { type LaneItem, mergeNameDeepQueries, takeFastLane } from "./name-lane.ts";
 
 export async function runFastSearch(

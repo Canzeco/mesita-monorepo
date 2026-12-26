@@ -9,7 +9,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
-import { cancelAsGuest, cancelGate, cancelTicket } from "./agent-tools.ts";
+import { cancelAsGuest, cancelGate, cancelTicket } from "./reservation-cancel.ts";
 import { cancelForPlaceLine } from "./place-lane.ts";
 import { guestTellsSettled } from "./reservation-doc.ts";
 import type { SqlGuard } from "./reservation-split.ts";

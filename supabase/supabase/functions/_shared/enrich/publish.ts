@@ -6,6 +6,7 @@
 // A place in any other state (active, paused, archived) is left alone.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { writePlace } from "../places/place-doc.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { isPlaceBuilding } from "../places/place-state.ts";
@@ -22,7 +23,7 @@ export async function publishBuiltPlace(admin: SupabaseClient, placeId: string):
     }
     return true;
   } catch (err) {
-    console.error(`[publish] ${placeId}: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[publish] ${placeId}: ${errorMessage(err)}`);
     return false;
   }
 }

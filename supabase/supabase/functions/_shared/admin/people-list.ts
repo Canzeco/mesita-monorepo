@@ -3,6 +3,7 @@
 // index.ts, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { consumerSelect, foldInstagram } from "../consumers/consumer-instagram.ts";
 import { nonBlank } from "../core/input.ts";
@@ -63,7 +64,7 @@ export async function listConsumers(admin: SupabaseClient): Promise<Response> {
       monthlyReservationCap(admin, null),
     ]);
   } catch (err) {
-    return json({ ok: false, error: `list_failed: ${err instanceof Error ? err.message : String(err)}` }, 500);
+    return json({ ok: false, error: `list_failed: ${errorMessage(err)}` }, 500);
   }
 
   // The plan that applies now, not the stored column (MESITA-6203): a lapsed
@@ -126,7 +127,7 @@ export async function listManagers(admin: SupabaseClient): Promise<Response> {
     // Only the managers' accounts: the read stops once each has been found.
     emails = await authEmails(admin, new Set(rows.map((r) => r.consumer_id)));
   } catch (err) {
-    return json({ ok: false, error: `list_failed: ${err instanceof Error ? err.message : String(err)}` }, 500);
+    return json({ ok: false, error: `list_failed: ${errorMessage(err)}` }, 500);
   }
 
   return json({

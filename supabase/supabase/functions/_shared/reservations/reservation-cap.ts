@@ -21,6 +21,7 @@
 // RESERVATION_LIMIT_MESSAGE, so change that copy with this one.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { limitGiveBack, type LimitKey, limitSubjectId } from "../core/limits.ts";
 import { DEFAULT_ZONE, zoneMonthStart } from "../core/local-time.ts";
@@ -91,7 +92,7 @@ export async function takeMove(
     if (take?.code !== RESERVATION_LIMIT_CODE) return failed("unknown answer");
     return { refusal: json({ ok: false, code: RESERVATION_LIMIT_CODE, error: RESERVATION_LIMIT_MESSAGE, limit: take.limit }, 409) };
   } catch (e) {
-    return failed(e instanceof Error ? e.message : String(e));
+    return failed(errorMessage(e));
   }
 }
 
@@ -101,6 +102,6 @@ export async function giveBackMove(admin: SupabaseClient, consumerId: string, re
     const back = await limitGiveBack(admin, MONTHLY_LIMIT_KEY, limitSubjectId(consumerId), ref);
     if (!back.ok) console.error("[consumer-reservation-update]", JSON.stringify({ outcome: "limit_give_back_failed", error: back.error }));
   } catch (e) {
-    console.error("[consumer-reservation-update]", JSON.stringify({ outcome: "limit_give_back_failed", error: e instanceof Error ? e.message : String(e) }));
+    console.error("[consumer-reservation-update]", JSON.stringify({ outcome: "limit_give_back_failed", error: errorMessage(e) }));
   }
 }

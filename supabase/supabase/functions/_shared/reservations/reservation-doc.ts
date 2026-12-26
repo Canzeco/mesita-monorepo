@@ -9,10 +9,12 @@
 // Reservationist agent fleet (a1, a3 on ElevenLabs, elevenlabs/fleet.json)
 // mid-call, not just by form submits.
 //
-// THE WRITE SURFACE: every write of reservations is an insert or an update
-// (no `.delete(`/`.upsert(`), made in this file (MESITA-5448) through
+// THE WRITE SURFACE: every write of reservations is an update by id through
+// SQL reservation_write, made in this file (MESITA-5448) through
 // writeReservation below or validateReservationPatch directly (see below for
-// why some writes don't use writeReservation), plus a closed account's name
+// why some writes don't use writeReservation). Two exceptions: a new booking,
+// inserted by SQL reservation_insert_capped (insertCapped,
+// reservation-book.ts, MESITA-4139), and a closed account's name
 // and phone coming off its bookings (delete-history-free.ts, MESITA-6169).
 // `_shared/guards/write-surface.test.ts` pins the list.
 //
@@ -94,6 +96,7 @@
 // stays here.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import {
   fromPlaceIdRow,
   remapPlaceIdIdent,
@@ -106,7 +109,6 @@ import {
   CALL_FIELDS,
   type FlatGuard,
   matchGuards,
-  MOVED_FIELDS,
   splitGuards,
   type SplitPatch,
   splitPatch,
@@ -138,7 +140,7 @@ export async function readTicket<T = Record<string, unknown>>(
     const [row] = await withLegs<T>(admin, [data as unknown as T], select);
     return { row: row ?? null, error: null };
   } catch (e) {
-    return { row: null, error: e instanceof Error ? e.message : String(e) };
+    return { row: null, error: errorMessage(e) };
   }
 }
 
@@ -175,20 +177,18 @@ export function lostRace(write: ReservationWriteResult): boolean {
   return (!write.ok && write.code === "PGRST116") || (write.ok && !write.row);
 }
 
-type ReservationWriteArgs =
-  | { mode: "insert"; patch: ReservationPatch; select?: string }
-  | {
-    mode: "update";
-    id: string;
-    patch: ReservationPatch;
-    /** Extra equality guards beyond `id` — e.g. {consumer_id}, {run_id},
-     * {state: "pending"}, {notice_state: "running"}: any flat field, on
-     * whichever table holds it. Checked and written as one compare-and-swap. */
-    match?: Record<string, string>;
-    /** Guards equality cannot say (in, neq, lt, …), on flat fields. */
-    guards?: FlatGuard[];
-    select?: string;
-  };
+type ReservationWriteArgs = {
+  mode: "update";
+  id: string;
+  patch: ReservationPatch;
+  /** Extra equality guards beyond `id` — e.g. {consumer_id}, {run_id},
+   * {state: "pending"}, {notice_state: "running"}: any flat field, on
+   * whichever table holds it. Checked and written as one compare-and-swap. */
+  match?: Record<string, string>;
+  /** Guards equality cannot say (in, neq, lt, …), on flat fields. */
+  guards?: FlatGuard[];
+  select?: string;
+};
 
 // ── Telling the guest's screens (MESITA-5800) ───────────────────────────────
 //
@@ -309,7 +309,7 @@ async function applySqlWrite(
     parts = splitPatch(patch);
     sqlGuards = splitGuards(guards, remapPlaceIdIdent);
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    return { ok: false, error: errorMessage(e) };
   }
   const { data, error } = await admin.rpc("reservation_write", {
     p_id: id,
@@ -323,8 +323,8 @@ async function applySqlWrite(
 }
 
 /**
- * THE reservation write door for single-row inserts/updates. Every insert or
- * by-id update of a reservation goes through this — it is the only place a
+ * THE reservation write door for single-row updates. Every by-id update of a
+ * reservation goes through this — it is the only place a
  * patch is checked against the aggregate's shape and closed key sets before
  * Postgres ever sees it. The flat patch is split across reservations,
  * reservation_calls and reservation_changes (MESITA-5451). `select`, when
@@ -340,33 +340,6 @@ export async function writeReservation(
   const validated = validateReservationPatch(args.patch);
   if (!validated.ok) return { ok: false, error: validated.error };
   const patch = validated.patch as Record<string, unknown>;
-
-  if (args.mode === "insert") {
-    let parts: SplitPatch;
-    try {
-      parts = splitPatch(patch);
-    } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) };
-    }
-    const { data, error } = await admin
-      .from("reservations")
-      .insert(toPlaceIdPatch(parts.row))
-      .select("id")
-      .single();
-    if (error) return { ok: false, error: error.message, code: error.code };
-    const id = String((data as { id: string }).id);
-    // The insert trigger made the four call rows; legs the patch set go on them.
-    if (Object.keys(parts.calls).length > 0 || parts.change) {
-      const legs = Object.fromEntries(
-        Object.entries(patch).filter(([k]) => MOVED_FIELDS.has(k)),
-      );
-      const res = await applySqlWrite(admin, id, legs, []);
-      if (!res.ok) return res;
-    }
-    // A new ticket is new on the guest's Bookings: told once, legs and all.
-    tellGuestSoon(admin, id);
-    return await reread(admin, id, args.select);
-  }
 
   const res = await applyWrite(admin, args.id, patch, [...matchGuards(args.match), ...(args.guards ?? [])]);
   if (!res.ok) return res;

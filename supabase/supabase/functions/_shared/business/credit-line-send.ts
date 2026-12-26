@@ -8,6 +8,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
 import { signerIp } from "./loyalty-cards-contract.ts";
@@ -117,7 +118,7 @@ export async function sendCreditLineRequest(
         const back = await limitGiveBack(admin, "credit_requests_per_place_month", limitSubjectId(placeId));
         if (!back.ok) console.error("[business-credit-line-request]", JSON.stringify({ outcome: "limit_give_back_failed", place_id: placeId, error: back.error }));
       } catch (e) {
-        console.error("[business-credit-line-request]", JSON.stringify({ outcome: "limit_give_back_failed", place_id: placeId, error: e instanceof Error ? e.message : String(e) }));
+        console.error("[business-credit-line-request]", JSON.stringify({ outcome: "limit_give_back_failed", place_id: placeId, error: errorMessage(e) }));
       }
     },
     insert: async (row) => {

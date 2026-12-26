@@ -5,6 +5,7 @@
 // (MESITA-6914) is the saved-address search: one Autocomplete call per request.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { previewAddVerdict } from "../places/consumer-create-verdict.ts";
@@ -148,7 +149,7 @@ export async function runAddressSearch(
       .slice(0, 8);
     return json({ ok: true, addresses });
   } catch (err) {
-    console.error("[consumer-places-suggest] address search unreachable:", err instanceof Error ? err.message : String(err));
+    console.error("[consumer-places-suggest] address search unreachable:", errorMessage(err));
     return json({ ok: false, code: "google_unreachable", error: "Search is unavailable right now. Try again." }, 502);
   }
 }

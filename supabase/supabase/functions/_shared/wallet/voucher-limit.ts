@@ -6,6 +6,7 @@
 
 import { readAccount } from "../business/payments.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { placeFeeBps } from "./fee.ts";
 import { voucherKindOf } from "./money-state.ts";
 
@@ -97,7 +98,7 @@ export async function recheckLimitAtSettle(admin: SupabaseClient, purchaseId: st
     }
     return over;
   } catch (err) {
-    console.error("[vouchers] settle_limit_recheck", JSON.stringify({ purchase_id: purchaseId, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[vouchers] settle_limit_recheck", JSON.stringify({ purchase_id: purchaseId, error: errorMessage(err) }));
     return false;
   }
 }

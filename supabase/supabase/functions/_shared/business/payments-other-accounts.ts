@@ -4,6 +4,7 @@
 // database's (place_payment_account_promote), so a place never has two.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { type AccountRow, accountState, snapshotFromStripe, stripeStage } from "./payments.ts";
 
@@ -106,7 +107,7 @@ export async function syncPendingAccount(
     if (pending.owner_id !== ((data as { consumer_id: string } | null)?.consumer_id ?? null)) return none;
     return await checkPendingAccount(admin, stripe, pending, livemode);
   } catch (err) {
-    console.error(`[payments-other-accounts] pending (${placeId}): ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[payments-other-accounts] pending (${placeId}): ${errorMessage(err)}`);
     return none;
   }
 }

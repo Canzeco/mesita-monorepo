@@ -3,6 +3,7 @@
 // of one Rush method (MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { runReviewsUpdate } from "./reviews-update.ts";
 import { buildVisitingHours, modelShares } from "../discovery/visiting-hours-build.ts";
@@ -60,7 +61,7 @@ export async function runDeepUpdateBatch(
       const r = await runReviewsUpdate(admin, id);
       return r.ok ? { id, ok: true as const } : { id, ok: false as const, error: r.error };
     } catch (e) {
-      return { id, ok: false as const, error: e instanceof Error ? e.message : String(e) };
+      return { id, ok: false as const, error: errorMessage(e) };
     }
   }));
 

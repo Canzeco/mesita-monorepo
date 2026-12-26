@@ -16,6 +16,7 @@
 // the `expectedUpdatedAt` the page loaded: none or a stale one is 409 and
 // nothing is written (MESITA-5979).
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
 import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 import {
@@ -75,7 +76,7 @@ export async function readReservationsSection(
       failed,
     );
   } catch (e) {
-    attentionErr = { message: e instanceof Error ? e.message : String(e) };
+    attentionErr = { message: errorMessage(e) };
   }
 
   return jsonOk({

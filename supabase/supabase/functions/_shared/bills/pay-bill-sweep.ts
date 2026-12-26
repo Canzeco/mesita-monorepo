@@ -2,6 +2,7 @@
 // with no phone left to read them end on time (sweep-cron.ts).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { readPayBillGrace } from "../wallet/money-config.ts";
 import { tellPlaces } from "../business/place-live.ts";
 import { BILL_COLUMNS, type BillRow } from "./pay-bill.ts";
@@ -56,7 +57,7 @@ export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean,
       else if (!r.ok && r.code === "try_again") failed++;
     } catch (err) {
       failed++;
-      console.error(`[pay-bill] silent sweep ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`[pay-bill] silent sweep ${b.id}: ${errorMessage(err)}`);
     }
   }
   if (!places) await tellPlaces(admin, "bill", told);
@@ -82,7 +83,7 @@ export async function sweepBills(admin: SupabaseClient, livemode: boolean, nowMs
       else if (!r.ok && r.code === "try_again") failed++;
     } catch (err) {
       failed++;
-      console.error(`[pay-bill] sweep ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`[pay-bill] sweep ${b.id}: ${errorMessage(err)}`);
     }
   }
   if (!places) await tellPlaces(admin, "bill", told);

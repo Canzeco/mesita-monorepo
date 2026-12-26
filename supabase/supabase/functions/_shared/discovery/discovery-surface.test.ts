@@ -77,6 +77,7 @@ Deno.test("every gate pushdown names a source that provides the gate's field", (
 Deno.test("the call sites match the model", async () => {
   const name = await text("functions/_shared/discovery/name-pipeline.ts") +
     await text("functions/_shared/discovery/name-pipeline-google.ts") +
+    await text("functions/_shared/discovery/name-stamp.ts") +
     await text("functions/_shared/discovery/name-lane.ts") +
     await text("functions/_shared/discovery/name-request.ts") +
     await text("functions/_shared/discovery/name-search.ts") +

@@ -3,6 +3,7 @@
 // wakes that hand due errands back to internal-reservation-call-place.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import type { EFEnv } from "../core/auth.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
@@ -168,7 +169,7 @@ export async function sweepReservations(
       );
       if (released) offersReleased++;
     } catch (e) {
-      failed.push({ id: row.id, intent: "offer_release", error: e instanceof Error ? e.message : String(e) });
+      failed.push({ id: row.id, intent: "offer_release", error: errorMessage(e) });
     }
   }
 
@@ -318,7 +319,7 @@ export async function sweepReservations(
         const applied = await applyCallResult(store, conv, result);
         if (applied.applied) owed.applied++;
       } catch (e) {
-        failed.push({ id: row.id, intent: `outcome:${leg}`, error: e instanceof Error ? e.message : String(e) });
+        failed.push({ id: row.id, intent: `outcome:${leg}`, error: errorMessage(e) });
       }
     }
   }
@@ -370,7 +371,7 @@ export async function sweepReservations(
       (q) => q.eq("status", "pending").gte("reserved_at", expiryFloor),
     );
   } catch (e) {
-    return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 500);
+    return json({ ok: false, error: errorMessage(e) }, 500);
   }
   const bookings = { due: bookIds.length, woken: 0 };
   bookings.woken = await wake(bookIds, "book");

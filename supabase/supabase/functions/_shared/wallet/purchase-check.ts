@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { capabilityOn } from "../core/capabilities.ts";
+import { errorMessage } from "../core/errors.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { type PurchaseStatus, storedPurchaseStatus } from "./voucher-purchase.ts";
@@ -78,7 +79,7 @@ export async function checkPurchase(
     });
     return intentTruth(pi.status, row.pay_source);
   } catch (err) {
-    console.error("[voucher-purchase] check_read", JSON.stringify({ purchase_id: row.id, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[voucher-purchase] check_read", JSON.stringify({ purchase_id: row.id, error: errorMessage(err) }));
     return unknown;
   }
 }

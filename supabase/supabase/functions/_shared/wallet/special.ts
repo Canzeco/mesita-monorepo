@@ -24,6 +24,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readAppConfig } from "../admin/write-config.ts";
+import { errorMessage } from "../core/errors.ts";
 import { flagOn } from "../core/flags.ts";
 import { type MoneyConfig, readMoneyConfig } from "./money-config.ts";
 import { SPECIAL_VOUCHER_KEYS, type SpecialVoucherKey, voucherKindOf } from "./money-state.ts";
@@ -110,7 +111,7 @@ export async function readSpecialOfferInput(admin: SupabaseClient, placeId: stri
   const [config, left, former_owner] = await Promise.all([
     readSpecialConfig(admin),
     readSpecialLeftMany(admin, [placeId], livemode).then((m) => m.get(placeId) ?? null).catch((err) => {
-      console.error("[special] left_read", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
+      console.error("[special] left_read", JSON.stringify({ place_id: placeId, error: errorMessage(err) }));
       return null;
     }),
     readFormerOwnerAdvance(admin, placeId, livemode),

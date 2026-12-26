@@ -10,6 +10,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "./place-access.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -140,7 +141,7 @@ export async function listBusinessPlaces(
     const [{ data, error }, ever] = await Promise.all([
       readPlaces(admin, "id, name, photos").in("id", ids),
       everApprovedLineByPlace(admin, ids, paymentsLivemode()).catch((err) => {
-        console.error(`[business-identity-get] approved lines: ${err instanceof Error ? err.message : String(err)}`);
+        console.error(`[business-identity-get] approved lines: ${errorMessage(err)}`);
         return null;
       }),
     ]);

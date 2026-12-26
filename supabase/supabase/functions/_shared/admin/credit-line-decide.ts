@@ -14,6 +14,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
@@ -58,7 +59,7 @@ export async function decideCreditLine(admin: SupabaseClient, user: AuthedUser, 
   // live here does on account.updated or on the next Payments page read.
   const live = action === "approve" && typeof res.place_id === "string" &&
     await putApprovedLimitLive(admin, res.place_id, { kind }).catch((err) => {
-      console.error("[admin-credit-line-decide]", err instanceof Error ? err.message : String(err));
+      console.error("[admin-credit-line-decide]", errorMessage(err));
       return false;
     });
   await notifyCreditLineDecision(admin, lineId).catch(() => undefined);

@@ -24,6 +24,7 @@
 // the capped step: a missing key fails closed, never an uncounted line.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { type LimitSubject, limitHashKey, limitSubjectHash, limitTake, type LimitTake, MissingHashKeyError } from "../core/limits.ts";
 import { DEFAULT_ZONE, zoneDay } from "../core/local-time.ts";
 
@@ -66,7 +67,7 @@ export async function takeInboundCall(
     take = await limitTake(admin, INBOUND_CALL_LIMIT_KEY, await inboundCallSubject(hashKey, tail, at));
   } catch (e) {
     if (e instanceof MissingHashKeyError) throw e;
-    take = { status: "failed", error: e instanceof Error ? e.message : String(e) };
+    take = { status: "failed", error: errorMessage(e) };
   }
   return inboundCallAnswer(take);
 }

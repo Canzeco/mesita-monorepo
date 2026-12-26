@@ -22,6 +22,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord, bool, isIntIn, num } from "../core/config-coerce.ts";
+import { errorMessage } from "../core/errors.ts";
 import { MODERATION_CATEGORIES, type ModerationCategory } from "../integrations/openai/moderation.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 
@@ -156,7 +157,7 @@ export async function loadEditionConfig(admin: SupabaseClient): Promise<EditionC
     }
     return editionConfigFrom((data as { edition_config?: unknown } | null)?.edition_config);
   } catch (e) {
-    console.error(`[edition] settings read threw, defaults used: ${e instanceof Error ? e.message : String(e)}`);
+    console.error(`[edition] settings read threw, defaults used: ${errorMessage(e)}`);
     return editionConfigFrom(null);
   }
 }

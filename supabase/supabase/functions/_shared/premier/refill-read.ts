@@ -21,6 +21,7 @@
 // open Checkout nobody signed in for never reads as someone else's: the start
 // resumes or replaces it, so the pack stays available.
 
+import { errorMessage } from "../core/errors.ts";
 import { premierPackCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
@@ -90,7 +91,7 @@ export async function readRefill(
       .limit(50),
     refillSeats(admin, placeId).then(
       (rows) => ({ rows, error: null }),
-      (err: unknown) => ({ rows: [] as ManagerRow[], error: err instanceof Error ? err.message : String(err) }),
+      (err: unknown) => ({ rows: [] as ManagerRow[], error: errorMessage(err) }),
     ),
     // MESITA-5670: the no-refunds line the Upgrade page prints; never fails.
     readPlaceNoRefund(admin),

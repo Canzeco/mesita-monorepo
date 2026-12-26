@@ -14,6 +14,7 @@
 // {code:"unexpected", correlation_id}. A per-place failure is a row, never a 5xx.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest, requireAdminRequest } from "../_shared/core/request.ts";
 import { requireInternalCaller } from "../_shared/core/internal.ts";
@@ -49,7 +50,7 @@ serveJson("admin-families-repick", async (req) => {
     return json(await runRepick(open.admin, parsed, { openaiKey, source, actor }));
   } catch (e) {
     const correlationId = crypto.randomUUID();
-    console.error("[admin-families-repick]", correlationId, e instanceof Error ? e.message : String(e));
+    console.error("[admin-families-repick]", correlationId, errorMessage(e));
     return json({ ok: false, code: "unexpected", correlation_id: correlationId, error: `Re-pick failed unexpectedly (ref ${correlationId})` }, 500);
   }
 });

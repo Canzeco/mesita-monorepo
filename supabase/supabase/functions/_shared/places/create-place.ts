@@ -49,10 +49,8 @@ import { fetchGoogleBasics } from "../enrich/enrich-google-basics.ts";
 import { deferFoursquare, foursquareServiceKey, syncFoursquare } from "../enrich/foursquare-places.ts";
 import { storeFirstPlaceImage } from "./store-place-images.ts";
 import { savePlaceData } from "./save-place.ts";
-import { runPlaceEmbeddingsOnUpdate } from "./place-embeddings.ts";
-import { synthesizeDoorProfile } from "./create-door-profile.ts";
-import { writePlace } from "./place-doc.ts";
-import { reportCrenupSteps, stepDone, stepFailed } from "../enrich/crenup-report.ts";
+import { writeDoorProfile } from "./create-door-profile.ts";
+import { reportCrenupSteps, stepDone } from "../enrich/crenup-report.ts";
 import { evaluatePlaceForMap } from "../discovery/map-engine.ts";
 import { omitReviewsTileColumns } from "./reviews-state.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
@@ -65,7 +63,6 @@ import { startEnrichment } from "../enrich/enrich-start.ts";
 import { publishBuiltPlace } from "../enrich/publish.ts";
 import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
 import { runInBackground } from "../core/background.ts";
-import { decideReservations } from "../reservations/infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "../enrich/review-sources.ts";
 import { findPlaceByGooglePlaceId, type HeldPlace, placeHeldUnderOldId } from "./google-ids.ts";
 import { BUILDING_STATE, isPlaceOpenable } from "./place-state.ts";
@@ -396,98 +393,21 @@ export async function createMinimalPlace(opts: {
     ),
   });
 
-  // ── 7 DESCRIPTION + 8 EMBEDDING at the door (§8.4 v4, gate D1) ─────────
-  // Best-effort — nothing here ever fails the create.
-  // The Reserve seed (MESITA-3623). Without the door's model read it still
-  // lands from Google and the booking link, so the column's default (on)
-  // never stands in for an answer.
-  const reservationEvidence = {
-    googleReservable: basicsRes.googleReservable,
-    bookingUrl: basicsRes.basics.opentable_url,
-  };
-  let reservationsSeeded = false;
-  try {
-    const openaiKey = Deno.env.get("OPENAI_KEY")?.trim();
-    if (openaiKey) {
-      const door = await synthesizeDoorProfile(admin, openaiKey, {
-        name: saved.name,
-        address: (place.address ?? null) as string | null,
-        zone: (place.zone ?? null) as string | null,
-        city: (place.city ?? null) as string | null,
-        googleTypes,
-        // Google's blurb rides the envelope, not `basics` — it is a
-        // classifier input, not a place column (MESITA-2144).
-        editorialSummary: basicsRes.editorialSummary,
-        priceLevel: typeof place.price_level === "number"
-          ? place.price_level
-          : null,
-      });
-      if (door) {
-        const patch: Record<string, unknown> = {};
-        // Mesita tags (MESITA-2790): the door's slugs, already validated
-        // against place_tags, land in `tags`; every Enrich replaces them.
-        // Categories and families are the trigger's and the view's (MESITA-2836).
-        if (door.description) patch.description = door.description;
-        if (door.tags) patch.tags = door.tags;
-        // Mesita Families (MESITA-2891): the door's 1–5, or none for a
-        // not-enabled main Google category; a useless reply writes nothing.
-        if (door.families !== undefined) patch.family_keys = door.families;
-        // Mesita Zone (MESITA-2937): the door's inference replaces the
-        // Google neighborhood the spine seeded; none keeps the seed.
-        if (door.zone) patch.zone = door.zone;
-        // The seed for a place nobody has answered for yet; an operator's
-        // channel pick supersedes it from then on (MESITA-1737). Google's
-        // answer, then a booking link, then the model; a miss is off
-        // (MESITA-3623).
-        patch.reservations_enabled = decideReservations({
-          ...reservationEvidence,
-          modelSaysLikely: door.reservationsLikely,
-        });
-        if (door.semanticSummary) {
-          patch.embedding_source_text = door.semanticSummary;
-        }
-        const doorWrite = await writePlace(admin, {
-          mode: "update",
-          id: saved.place_id,
-          patch,
-        });
-        reservationsSeeded = doorWrite.ok;
-        await reportCrenupSteps(admin, saved.place_id, {
-          description: doorWrite.ok
-            ? stepDone(
-              `Door Description — ${door.tags?.length ?? 0} Mesita tag(s), ` +
-                `Semantic Summary inferred.`,
-              { via: "create" },
-            )
-            : stepFailed(
-              `Door Description persist failed — ${
-                doorWrite.ok ? "" : doorWrite.error
-              }`,
-            ),
-        });
-      }
-    }
-    if (!reservationsSeeded) {
-      await writePlace(admin, {
-        mode: "update",
-        id: saved.place_id,
-        patch: { reservations_enabled: decideReservations(reservationEvidence) },
-      });
-    }
-    // 8 EMBEDDING — embed-only summary vector of what the door just wrote; the
-    // embedding stamp lands where the vector write is observed
-    // (place-embeddings).
-    await runPlaceEmbeddingsOnUpdate(
-      admin,
-      saved.place_id,
-      Deno.env.get("OPENAI_KEY")?.trim(),
-      `${callerName}/on-create`,
-      "create",
-      "stored",
-    );
-  } catch (err) {
-    console.error(`[${callerName}/on-create] door:`, err);
-  }
+  // ── 7 DESCRIPTION + 8 EMBEDDING at the door (create-door-profile.ts).
+  // Best-effort — nothing there ever fails the create. Awaited: the build
+  // below stamps its version from the finished door profile.
+  await writeDoorProfile(admin, {
+    placeId: saved.place_id,
+    name: saved.name,
+    place,
+    googleTypes,
+    editorialSummary: basicsRes.editorialSummary,
+    reservationEvidence: {
+      googleReservable: basicsRes.googleReservable,
+      bookingUrl: basicsRes.basics.opentable_url,
+    },
+    callerName,
+  });
 
   // ── THE BUILD (MESITA-6926): Create runs the whole pipeline. The door
   // profile above is the fallback a failed build publishes; the Render run

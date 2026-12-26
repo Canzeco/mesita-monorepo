@@ -9,6 +9,7 @@
 // but the lead's. A failed read is logged and the page ships with
 // `likes: null` everywhere: the bar is decoration, never a reason to fail Home.
 
+import { errorMessage } from "../core/errors.ts";
 import { chunked } from "../core/postgrest.ts";
 import { shownAge, type ShownSex, shownSex } from "./social-level.ts";
 
@@ -101,7 +102,7 @@ export async function readRecentLikers(
       fn: "consumer-catalog-list",
       event: "likes_read_failed",
       ...log,
-      message: err instanceof Error ? err.message : String(err),
+      message: errorMessage(err),
     }));
     return null;
   }

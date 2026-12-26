@@ -25,6 +25,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { isLimitKey, LIMIT_KEYS, type LimitInfo, LIMITS, type LimitKey } from "../core/limits.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
@@ -141,7 +142,7 @@ export async function listLimitsForAdmin(admin: SupabaseClient, now: number = Da
     const hits = ((hitsRes.data ?? []) as AdminLimitHit[]).map((h) => ({ key: h.key, at: h.at, subject: h.subject }));
     return json({ ok: true, limits: foldLimits((rowsRes.data ?? []) as LimitRow[], counts), hits, hitsCap: RECENT_HITS });
   } catch (err) {
-    return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
+    return json({ ok: false, error: errorMessage(err) }, 500);
   }
 }
 

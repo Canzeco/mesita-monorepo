@@ -60,6 +60,7 @@ Deno.test("no Create, Enrich or Updation module reaches the check", () => {
     .map((f) => relative(FUNCTIONS, f).replaceAll("\\", "/"))
     .concat([
       "_shared/places/create-place.ts",
+      "_shared/places/create-door-profile.ts",
       "_shared/places/store-place-images.ts",
       "_shared/places/reviews-update.ts",
     ]);

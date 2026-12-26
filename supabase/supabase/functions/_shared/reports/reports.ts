@@ -5,6 +5,7 @@
 // close it.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { EMAIL_RE } from "../core/input.ts";
 
 export const REPORT_CATEGORIES = [
@@ -92,7 +93,7 @@ async function tellOwner(admin: SupabaseClient, report: NewReport): Promise<void
     const { error } = await admin.rpc("place_signal_notice", { p_place_id: report.place_id, p_signal: signal });
     if (error) console.error(`[reports] place_signal_notice: ${error.message}`);
   } catch (err) {
-    console.error(`[reports] place_signal_notice: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[reports] place_signal_notice: ${errorMessage(err)}`);
   }
 }
 

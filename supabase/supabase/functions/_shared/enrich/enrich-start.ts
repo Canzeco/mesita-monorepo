@@ -35,6 +35,7 @@
 // run that finds none keeps them, so Sync and Images still read them.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { RESOLVER_INSTRUCTIONS } from "./enrich-channel-discovery.ts";
 import { loadEnrichConfig, type EnrichConfig } from "./enrich-config.ts";
 import { buildScoutInput, SCOUT_INSTRUCTIONS } from "./enrich-serp.ts";
@@ -291,7 +292,7 @@ async function releaseClaims(admin: SupabaseClient, ids: readonly string[]): Pro
       // A first build that never started publishes the door profile (MESITA-6926).
       await publishBuiltPlace(admin, id);
     } catch (err) {
-      console.error(`[enrich-start] ${id}: claim not released: ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`[enrich-start] ${id}: claim not released: ${errorMessage(err)}`);
     }
   }));
 }
@@ -440,7 +441,7 @@ export async function startEnrichment(
       skippedWhy: unusable.map(({ placeId, reason }) => ({ placeId, reason })),
     };
   } catch (err) {
-    return { ok: false, status: 502, error: `Render did not start the run: ${err instanceof Error ? err.message : String(err)}` };
+    return { ok: false, status: 502, error: `Render did not start the run: ${errorMessage(err)}` };
   } finally {
     if (!handedOver) await releaseClaims(admin, started);
   }

@@ -40,6 +40,7 @@ import {
   CAPABILITY_NAMES,
   type CapabilityName,
 } from "./capability-names.ts";
+import { errorMessage } from "./errors.ts";
 import { json } from "./http.ts";
 import { UUID_RE } from "./input.ts";
 
@@ -94,7 +95,7 @@ export async function readSwitches(admin: SupabaseClient): Promise<Switches | nu
     const raw = (data as { capabilities_config?: unknown } | null)?.capabilities_config;
     return { capabilities: capabilitiesFrom(raw), rewardsTestPlaces: rewardsTestPlacesFrom(raw) };
   } catch (e) {
-    console.error("[capabilities] read threw:", e instanceof Error ? e.message : String(e));
+    console.error("[capabilities] read threw:", errorMessage(e));
     return null;
   }
 }

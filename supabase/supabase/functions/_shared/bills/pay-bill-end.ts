@@ -3,10 +3,11 @@
 // the guest is told.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { AWAY_SECONDS, type PayBillGrace } from "../wallet/money-config.ts";
 import { callTabRpc } from "./tab.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
-import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
+import { insertConsumerNotification } from "../notifications/consumer-notification.ts";
 import type { VisitCancelReason } from "../tickets/catalog.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { type BillRow, type EndBy, type EndedBy, readBill, TICKET_MIN } from "./pay-bill.ts";
@@ -24,7 +25,7 @@ export async function seeBill(admin: SupabaseClient, b: BillRow, side: "guest" |
   try {
     await endTicket(admin, b, by);
   } catch (err) {
-    console.error(`[pay-bill] see ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[pay-bill] see ${b.id}: ${errorMessage(err)}`);
   }
   return (await readBill(admin, b.id)) ?? b;
 }

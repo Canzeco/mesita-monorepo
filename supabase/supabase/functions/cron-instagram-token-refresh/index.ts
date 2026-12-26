@@ -17,6 +17,7 @@
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { isTokenAuthFailure, pickAccessToken, readInstagramDmConfig, readRefreshAnswer } from "../_shared/social/instagram-dm.ts";
@@ -64,7 +65,7 @@ serveJson("cron-instagram-token-refresh", async (req) => {
       detail = (await res.text()).slice(0, 300);
     }
   } catch (err) {
-    detail = err instanceof Error ? err.message : String(err);
+    detail = errorMessage(err);
   }
   if (!answer) {
     const expiresAt = (await admin.from("meta_instagram_token").select("expires_at").maybeSingle()).data?.expires_at ?? null;

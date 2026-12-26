@@ -18,7 +18,7 @@ The count, the one-live-table-per-place check and the insert are one locked data
 
 ## When a cancel lands
 
-A cancel lands only on a live table (pending or confirmed) whose time has not passed. The same gate runs at every door: the app, and a3 on the place's own call (`cancelGate` in `_shared/reservations/agent-tools.ts`):
+A cancel lands only on a live table (pending or confirmed) whose time has not passed. The same gate runs at every door: the app, and a3 on the place's own call (`cancelGate` in `_shared/reservations/reservation-cancel.ts`):
 
 | The ticket | Answer |
 | --- | --- |

@@ -30,6 +30,7 @@
 
 import { readActivityAccounts } from "../business/activity-accounts.ts";
 import { readCustomerVisits } from "../business/customer-list.ts";
+import { errorMessage } from "../core/errors.ts";
 import { cleanHandle } from "../social/place-activity.ts";
 import { isMonitorPeriod, type MonitorPeriod } from "../business/monitor-period.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -216,7 +217,7 @@ async function placeAvailableCents(admin: SupabaseClient, placeId: string, curre
     const limit = terms.limitCents ?? 0;
     return { available_cents: Math.max(0, Math.min(limit, limit - outstanding)), limit_cents: limit };
   } catch (err) {
-    console.error("[business-bid-list] credit_room", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[business-bid-list] credit_room", JSON.stringify({ place_id: placeId, error: errorMessage(err) }));
     return null;
   }
 }

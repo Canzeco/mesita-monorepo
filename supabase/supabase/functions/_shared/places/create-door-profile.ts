@@ -22,6 +22,7 @@ import { loadEnrichmentConfig, stageFieldLimits } from "../enrich/enrichment-con
 import { capPresentation } from "../discovery/presentation-cap.ts";
 import { loadModelsConfig } from "../core/models-config.ts";
 import {
+  decideReservations,
   RESERVATIONS_RULE,
   reservationsLikelyFromInference,
 } from "../reservations/infer-place-reservations.ts";
@@ -38,6 +39,9 @@ import {
 } from "./families-infer.ts";
 import { pickZone, ZONE_RULE } from "./zone-infer.ts";
 import { nonBlank } from "../core/input.ts";
+import { reportCrenupSteps, stepDone, stepFailed } from "../enrich/crenup-report.ts";
+import { writePlace } from "./place-doc.ts";
+import { runPlaceEmbeddingsOnUpdate } from "./place-embeddings.ts";
 
 type DoorProfile = {
   /** Null when the reply carried no tags array: Create then writes none. */
@@ -66,7 +70,7 @@ type DoorSignals = {
 
 const SUMMARY_MAX = 700;
 
-export async function synthesizeDoorProfile(
+async function synthesizeDoorProfile(
   admin: SupabaseClient,
   openaiKey: string,
   signals: DoorSignals,
@@ -159,5 +163,109 @@ export async function synthesizeDoorProfile(
     };
   } catch {
     return null;
+  }
+}
+
+/** The door step of createMinimalPlace: infer the quick profile, write it,
+ *  stamp step 7, seed Reserve, then embed (step 8). Never throws. */
+export async function writeDoorProfile(admin: SupabaseClient, opts: {
+  placeId: string;
+  name: string;
+  /** The place columns Create just saved. */
+  place: Record<string, unknown>;
+  googleTypes: string[];
+  editorialSummary: string | null;
+  reservationEvidence: { googleReservable?: boolean | null; bookingUrl: string | null };
+  /** The product caller's EF name: the log prefix. */
+  callerName: string;
+}): Promise<void> {
+  const { placeId, name, place, googleTypes, editorialSummary, reservationEvidence, callerName } = opts;
+  // ── 7 DESCRIPTION + 8 EMBEDDING at the door (§8.4 v4, gate D1) ─────────
+  // Best-effort — nothing here ever fails the create.
+  // The Reserve seed (MESITA-3623). Without the door's model read it still
+  // lands from Google and the booking link, so the column's default (on)
+  // never stands in for an answer.
+  let reservationsSeeded = false;
+  try {
+    const openaiKey = Deno.env.get("OPENAI_KEY")?.trim();
+    if (openaiKey) {
+      const door = await synthesizeDoorProfile(admin, openaiKey, {
+        name,
+        address: (place.address ?? null) as string | null,
+        zone: (place.zone ?? null) as string | null,
+        city: (place.city ?? null) as string | null,
+        googleTypes,
+        // Google's blurb rides the envelope, not `basics` — it is a
+        // classifier input, not a place column (MESITA-2144).
+        editorialSummary,
+        priceLevel: typeof place.price_level === "number"
+          ? place.price_level
+          : null,
+      });
+      if (door) {
+        const patch: Record<string, unknown> = {};
+        // Mesita tags (MESITA-2790): the door's slugs, already validated
+        // against place_tags, land in `tags`; every Enrich replaces them.
+        // The Google categories are the trigger's (MESITA-2836).
+        if (door.description) patch.description = door.description;
+        if (door.tags) patch.tags = door.tags;
+        // Mesita Families (MESITA-2891): the door's 1–5, or none for a
+        // not-enabled main Google category; a useless reply writes nothing.
+        if (door.families !== undefined) patch.family_keys = door.families;
+        // Mesita Zone (MESITA-2937): the door's inference replaces the
+        // Google neighborhood the spine seeded; none keeps the seed.
+        if (door.zone) patch.zone = door.zone;
+        // The seed for a place nobody has answered for yet; an operator's
+        // channel pick supersedes it from then on (MESITA-1737). Google's
+        // answer, then a booking link, then the model; a miss is off
+        // (MESITA-3623).
+        patch.reservations_enabled = decideReservations({
+          ...reservationEvidence,
+          modelSaysLikely: door.reservationsLikely,
+        });
+        if (door.semanticSummary) {
+          patch.embedding_source_text = door.semanticSummary;
+        }
+        const doorWrite = await writePlace(admin, {
+          mode: "update",
+          id: placeId,
+          patch,
+        });
+        reservationsSeeded = doorWrite.ok;
+        await reportCrenupSteps(admin, placeId, {
+          description: doorWrite.ok
+            ? stepDone(
+              `Door Description — ${door.tags?.length ?? 0} Mesita tag(s), ` +
+                `Semantic Summary inferred.`,
+              { via: "create" },
+            )
+            : stepFailed(
+              `Door Description persist failed — ${
+                doorWrite.ok ? "" : doorWrite.error
+              }`,
+            ),
+        });
+      }
+    }
+    if (!reservationsSeeded) {
+      await writePlace(admin, {
+        mode: "update",
+        id: placeId,
+        patch: { reservations_enabled: decideReservations(reservationEvidence) },
+      });
+    }
+    // 8 EMBEDDING — embed-only summary vector of what the door just wrote; the
+    // embedding stamp lands where the vector write is observed
+    // (place-embeddings).
+    await runPlaceEmbeddingsOnUpdate(
+      admin,
+      placeId,
+      Deno.env.get("OPENAI_KEY")?.trim(),
+      `${callerName}/on-create`,
+      "create",
+      "stored",
+    );
+  } catch (err) {
+    console.error(`[${callerName}/on-create] door:`, err);
   }
 }
