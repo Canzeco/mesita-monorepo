@@ -36,18 +36,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
-import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
+import { boostStripeKey } from "../_shared/integrations/stripe/stripe.ts";
 import { approxPesosPerUsd, placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
 import { callerLimitSubject } from "../_shared/core/limits.ts";
 import { answerPartnerCodeCheck } from "../_shared/partners/code.ts";
-import { advanceForPoll, viewOf } from "../_shared/places/place-create-payment.ts";
+import { NOT_FOUND, pollPlaceCreateRow } from "../_shared/places/place-create-poll.ts";
 import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-store.ts";
-import { logEvent } from "../_shared/places/place-create-row.ts";
 import { openedAnonymously } from "../_shared/places/place-create-session.ts";
-
-const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that payment." };
 
 serveJson("consumer-place-create-anonymous-get", async (req) => {
   const ctx = openRequest(req);
@@ -68,24 +64,11 @@ serveJson("consumer-place-create-anonymous-get", async (req) => {
 
   const db = supabasePlaceCreateDb(admin);
   const places = supabasePlaceDeps(admin);
-  let row = await db.get(body.row_id);
+  const row = await db.get(body.row_id);
   // Only a row the anonymous door opened (its mark): a guest's own row, or a
   // deleted guest's (consumer_id SET NULL, unmarked), answers exactly like none.
   if (!row || !openedAnonymously(row)) return json(NOT_FOUND, 404);
-  const key = boostStripeKey();
-  if (!key) return json(NOT_FOUND, 404);
-  const stripe = stripeClient(key);
-
-  try {
-    row = await advanceForPoll(db, stripe, places, row, {
-      livemode: boostLivemode(),
-      nowMs: Date.now(),
-      cancel: body.cancel === true,
-      background: runInBackground,
-    });
-  } catch (err) {
-    // The visitor sees the row as it stands; the next poll or the cron moves it.
-    logEvent("poll_failed", { row_id: row.id, error: String(err) }, "error");
-  }
-  return json(await viewOf(places, row));
+  // This door alone answers 404 with no Stripe key; the signed ones answer the row.
+  if (!boostStripeKey()) return json(NOT_FOUND, 404);
+  return await pollPlaceCreateRow(db, places, row, { cancel: body.cancel === true });
 });
