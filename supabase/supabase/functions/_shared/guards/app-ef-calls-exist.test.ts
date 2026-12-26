@@ -60,7 +60,7 @@ async function* sourceFiles(dir: URL): AsyncGenerator<URL> {
 /** An app's source folders: the phone apps are one workspace of three,
  *  shared/, consumer/ and business/ (apps/mobile, MESITA-6935). */
 const appSrcDirs = (app: string): URL[] =>
-  (app === "mobile" ? ["shared/src/", "consumer/src/", "business/src/"] : ["src/"])
+  (app === "mobile" ? ["shared/src/", "consumer/src/", "business/src/", "mini/src/"] : ["src/"])
     .map((dir) => new URL(`apps/${app}/${dir}`, REPO_ROOT));
 
 Deno.test("every Edge Function an app names has a folder", async () => {

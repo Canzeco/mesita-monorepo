@@ -13,6 +13,7 @@ const brand: Brand = JSON.parse(await Deno.readTextFile(join(brandDir, "brand.js
 const PHONE = [
   "apps/mobile/business/assets/icon.png",
   "apps/mobile/consumer/assets/icon.png",
+  "apps/mobile/mini/assets/icon.png",
   "apps/mobile/shared/assets/android-foreground.png",
   "apps/mobile/shared/assets/splash.png",
 ];
@@ -76,6 +77,7 @@ Deno.test("a new brand pink without a redraw fails the colour exports, the badge
         "assets/brand/favicon/browser.png",
         "assets/brand/favicon/iphone.png",
         "apps/mobile/consumer/assets/icon.png",
+  "apps/mobile/mini/assets/icon.png",
         "apps/mobile/shared/assets/splash.png",
       ].sort(),
     );

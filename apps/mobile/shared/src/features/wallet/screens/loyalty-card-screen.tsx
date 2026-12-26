@@ -6,21 +6,26 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { creditsHelp } from "@/generated/shared/lib/credits-help";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { TaskHeader } from "@/components/task-header";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
+import { features } from "@/lib/app-features";
 import { EdgeError } from "@/lib/edge";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useLocale, useT } from "@/lib/i18n/useT";
-import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
+import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { canRemoveCard, onlyLocked, refundPath, removeLoyaltyCard, SETTLING_READ_MS, toWallet, WALLET_KEY, walletQuery, type LoyaltyCard } from "../api";
-import { Mark } from "../components/mark";
+import { MyPlaceActions, Round } from "../components/card-actions";
+import { CardFace, CardPanel } from "../components/card-face";
 import { Tickets } from "../components/place-tickets-panel";
 import { landsIn, nextLanding } from "../entries";
+import { PoweredBy } from "../components/powered-by";
 import { giftAction } from "../gifts";
+import { cardOfMine, myPlacesQuery, removeMyPlace, type MyPlace } from "../my-places";
 import type { PlaceTicketRow } from "../place-tickets";
 import { stampsNotReady, stampsQuery, type Stamps } from "../stamps";
 
@@ -50,7 +55,8 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   const router = useRouter();
   const client = useQueryClient();
   const insets = useSafeAreaInsets();
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/pay"));
+  const home = features.discovery ? "/pay" : "/";
+  const back = () => (router.canGoBack() ? router.back() : router.replace(home));
   const frame = [styles.content, { paddingTop: space.md, paddingBottom: insets.bottom + space.sm }];
   // A purchase still confirming: said on
   // the page and read again until the server settles it.
@@ -58,7 +64,11 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
     ...walletQuery(toWallet),
     refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
   });
-  const card = wallet.data?.cards.find((c) => c.placeId === placeId) ?? null;
+  // Mesita Mini (MESITA-8063): the place's own row says what is on there and
+  // whether it can go; a place with only a visits card has no wallet row.
+  const mine = useQuery({ ...myPlacesQuery, enabled: !features.discovery, select: (places) => places.find((p) => p.place_id === placeId) ?? null });
+  const own = mine.data ?? null;
+  const card = wallet.data?.cards.find((c) => c.placeId === placeId) ?? (own ? cardOfMine(own, own.name ?? t("pay.label.aMesitaPlace")) : null);
   // Its own read: the credits never wait for the stamps, nor fail with them.
   const stamps = useQuery(stampsQuery(placeId));
   const settling = wallet.data?.settling === true;
@@ -73,11 +83,11 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   // No card here: Pay. Not while a purchase here is still confirming: a
   // first one brings the card with it (MESITA-3617).
   useEffect(() => {
-    if (wallet.data && !card && !settling) router.replace("/pay");
-  }, [wallet.data, card, settling, router]);
+    if (wallet.data && !card && !settling && !mine.isLoading && !mine.isError) router.replace(home);
+  }, [wallet.data, card, settling, router, home, mine.isLoading, mine.isError]);
 
-  if (wallet.isError && !wallet.data) {
-    const err = wallet.error;
+  if ((wallet.isError && !wallet.data) || (mine.isError && !card)) {
+    const err = wallet.error ?? mine.error;
     return (
       <View style={styles.page}>
         <TaskHeader title={t("app.label.credits")} back={back} />
@@ -85,7 +95,10 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
           title={t("pay.wallet.creditFailed")}
           message={t("pay.checkConnection")}
           offline={err instanceof EdgeError && err.kind === "network"}
-          onRetry={() => void wallet.refetch()}
+          onRetry={() => {
+            void wallet.refetch();
+            if (!features.discovery) void mine.refetch();
+          }}
         />
       </View>
     );
@@ -117,15 +130,16 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
         text: t("app.label.remove"),
         style: "destructive",
         onPress: () =>
-          void removeLoyaltyCard(placeId)
+          void (own ? removeMyPlace(placeId) : removeLoyaltyCard(placeId))
             .then(() => {
               void client.invalidateQueries({ queryKey: WALLET_KEY });
               router.back();
             })
             .catch((err: unknown) => {
-              const kept = err instanceof EdgeError && err.code === "has_credit";
-              Alert.alert(t(kept ? "pay.wallet.hasCredit" : "pay.wallet.removeFailed"));
+              const kept = err instanceof EdgeError && (err.code === "has_credit" || (own !== null && err.kind === "refusal"));
+              Alert.alert(t(!kept ? "pay.wallet.removeFailed" : own ? "pay.mini.removeKept" : "pay.wallet.hasCredit"));
               if (kept) void wallet.refetch();
+              if (own) void mine.refetch();
             }),
       },
     ]);
@@ -134,15 +148,16 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
     <View style={styles.page}>
       <TaskHeader title={card.name} back={back} />
       <ScrollView style={styles.page} contentContainerStyle={frame}>
-        <Top card={card} now={now} canSend={wallet.data.canSend} takesBids={bids?.takesBids === true} stamps={<StampsArea read={stamps} />} go={(path) => router.push(path as Href)} />
+        <Top card={card} own={own} now={now} canSend={wallet.data.canSend} takesBids={bids?.takesBids === true} stamps={<StampsArea read={stamps} />} go={(path) => router.push(path as Href)} />
         {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
         <Tickets card={card} bids={bids?.rows ?? null} gifts={wallet.data.gifts.filter((g) => g.place_id === placeId)} now={now} go={(path) => router.push(path as Href)} />
-        {canRemoveCard(card) ? (
+        {(own ? own.can_remove : canRemoveCard(card)) ? (
           <Pressable accessibilityRole="button" onPress={remove} style={styles.remove}>
             <Text role="small" tone="muted">{t("pay.card.removeLink")}</Text>
           </Pressable>
         ) : null}
         <HowItWorks />
+        {features.discovery ? null : <PoweredBy />}
       </ScrollView>
     </View>
   );
@@ -221,7 +236,7 @@ function StampsArea({ read }: { read: { data: Stamps | null | undefined; isPendi
   );
 }
 
-function Top({ card, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard; now: number; canSend: boolean; takesBids: boolean; stamps: ReactNode; go: (path: string) => void }) {
+function Top({ card, own, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard; own: MyPlace | null; now: number; canSend: boolean; takesBids: boolean; stamps: ReactNode; go: (path: string) => void }) {
   const t = useT();
   // MESITA-7124: the place's Merchant account ended and its credit locked.
   const locked = onlyLocked(card);
@@ -235,41 +250,23 @@ function Top({ card, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard;
   const held = card.spendableCents < card.availableCents;
   const gift = giftAction(canSend, card);
   return (
-    <View style={styles.dark}>
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={`${t(locked ? "pay.card.lockedLabel" : "pay.card.label", { place: card.name, amount })}${coming ? `, ${coming}` : ""}`}
-        style={styles.card}
-      >
-        <View style={styles.cardTop}>
-          <View style={styles.cardPlace}>
-            <Mark card={card} square />
-            <Text role="strong" tone="onInk" numberOfLines={2} style={styles.flex}>{card.name}</Text>
-          </View>
-          <Text role="label" tone="creditCardSoft">Mesita</Text>
-        </View>
-        <View>
-          <Text role="cardAmount" tone="onInk" numberOfLines={1} adjustsFontSizeToFit>{amount}</Text>
-          <View style={styles.cardFoot}>
-            <Text role="button" tone="creditCardSoft" style={styles.creditsWord}>{t("pay.label.credits2")}</Text>
-            {coming ? (
-              <View style={styles.coming}>
-                <Icon name="clock" size={13} strokeWidth={2.25} color={colors.onInk} />
-                <Text role="button" tone="onInk" numberOfLines={1} style={styles.digits}>{coming}</Text>
-              </View>
-            ) : locked ? (
-              <View style={styles.coming}>
-                <Icon name="lock" size={13} strokeWidth={2.25} color={colors.onInk} />
-                <Text role="button" tone="onInk" numberOfLines={1}>{t("pay.card.locked")}</Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-      </View>
+    <CardPanel>
+      <CardFace
+        card={card}
+        amount={amount}
+        pill={coming ? { icon: "clock", text: coming } : locked ? { icon: "lock", text: t("pay.card.locked") } : null}
+        label={`${t(locked ? "pay.card.lockedLabel" : "pay.card.label", { place: card.name, amount })}${coming ? `, ${coming}` : ""}`}
+      />
       {stamps}
       {card.gone ? (
         <Text role="small" tone="onInkSoft">{t("pay.card.gone")}</Text>
+      ) : own ? (
+        <>
+          <MyPlaceActions place={own} go={go} />
+          {own.visits === null || own.visits === undefined ? null : (
+            <Button kind="grey" icon="qr" label={t(own.card_owed ? "pay.mini.useReward" : "pay.mini.countVisit")} onPress={() => go(`/wallet/place/${card.placeId}/visits`)} />
+          )}
+        </>
       ) : (
         <View style={styles.actions}>
           {card.sells || takesBids ? <Round icon="percent" label={t("app.label.buyCredits")} onPress={() => go(`/place/${card.placeId}/offers`)} /> : null}
@@ -279,7 +276,7 @@ function Top({ card, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard;
           ) : gift ? (
             <Round icon="gift" label={t("pay.label.sendGift")} dim onPress={() => Alert.alert(t(gift.blocked))} />
           ) : null}
-          <Round icon="store" label={t("pay.label.viewPlace")} onPress={() => go(`/place/${card.placeId}`)} />
+          {features.discovery ? <Round icon="store" label={t("pay.label.viewPlace")} onPress={() => go(`/place/${card.placeId}`)} /> : null}
         </View>
       )}
       {card.lockedCents > 0 ? (
@@ -299,19 +296,7 @@ function Top({ card, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard;
           {t("pay.card.held")}
         </Text>
       ) : null}
-    </View>
-  );
-}
-
-function Round({ icon, label, onPress, dim = false }: { icon: IconName; label: string; onPress: () => void; dim?: boolean }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.round, dim && styles.dim, pressed && pressedStyle]}>
-      <View style={styles.roundFace}>
-        {icon === "percent" ? <Text role="payTitle">%</Text> : <Icon name={icon} size={22} strokeWidth={2.25} />}
-      </View>
-      {/* Two words, two lines, on every phone. */}
-      <Text role="caption" tone="onInk" style={styles.roundLabel}>{label.replace(" ", "\n")}</Text>
-    </Pressable>
+    </CardPanel>
   );
 }
 
@@ -322,13 +307,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   content: { flexGrow: 1, paddingHorizontal: space.sm, gap: space.sm },
   dark: { backgroundColor: colors.meHero, borderRadius: radius.panel, padding: space.card, gap: space.card },
-  // A bank card's shape, flat pink, as wide as the box: the Gift Card's corner and inset (gift-card-face.tsx).
-  card: { width: "100%", aspectRatio: 1.586, borderRadius: radius.panel, padding: space.lg, justifyContent: "space-between", backgroundColor: colors.creditCard },
-  cardTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: space.sm },
-  cardPlace: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm },
-  cardFoot: { marginTop: space.xs, minHeight: 26, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   creditsWord: { letterSpacing: 1.5 },
-  coming: { flexShrink: 1, minHeight: 26, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, borderRadius: radius.full, backgroundColor: colors.onInkWash },
   // The stamps: a row of rounds that wraps, the filled ones in the card's pink.
   stamps: { gap: space.sm },
   stampsHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
@@ -338,10 +317,6 @@ const styles = StyleSheet.create({
   stampsBone: { height: 64, borderRadius: radius.xl },
   stampsRetry: { minHeight: 44, justifyContent: "center" },
   actions: { flexDirection: "row", gap: 2 },
-  round: { flex: 1, alignItems: "center", gap: space.sm },
-  roundFace: { width: 52, height: 52, borderRadius: radius.full, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
-  roundLabel: { textAlign: "center" },
-  dim: { opacity: disabledOpacity },
   // The system's SectionCard on the grey page: 22 corner, 20 in, no border.
   panel: { backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.card, gap: space.sm },
   remove: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },

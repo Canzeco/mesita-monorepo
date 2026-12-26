@@ -56,3 +56,36 @@ export function stampsQuery(placeId: string) {
     retry: (count: number, err: unknown) => count < 2 && !stampsNotReady(err) && (!(err instanceof EdgeError) || err.retry === "safe"),
   };
 }
+
+/** The guest's own visits card, with the address the staff scans to count a
+ *  visit or give the reward: read when its page opens and never kept
+ *  (Mesita Mini, MESITA-8063). `url` is null in a state with no QR. */
+type VisitsCard = Stamps & { url: string | null };
+
+const cardSchema = schema.extend({
+  member: z
+    .object({ visits: z.number(), visits_to_fill: z.number(), full: z.boolean().catch(false), url: z.string().nullish().catch(null) })
+    .nullish()
+    .catch(null),
+});
+
+export function visitsCardQuery(placeId: string) {
+  return {
+    queryKey: ["visits-card", placeId] as const,
+    queryFn: async ({ signal }: { signal?: AbortSignal }): Promise<VisitsCard | null> => {
+      const read = await callEdge("consumer-reward-card-get", { place_id: placeId }, cardSchema, { signal });
+      const m = read.member;
+      if (!m || m.visits_to_fill < 1 || NOT_HELD.includes(read.state)) return null;
+      return {
+        filled: Math.max(0, Math.min(m.visits, m.visits_to_fill)),
+        total: m.visits_to_fill,
+        full: m.full,
+        paused: read.state === "place_off" || read.state === "paused",
+        reward: read.card?.reward_line?.trim() || null,
+        url: m.url ?? null,
+      };
+    },
+    enabled: placeId !== "",
+    gcTime: 0,
+  };
+}

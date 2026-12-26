@@ -18,6 +18,7 @@ import { BIDS_KEY, readBids } from "@/features/pay";
 import { isOver, reservationStatus, useNow, useReservationHalf } from "@/features/reservations";
 import { heldByCurrency, undecidedPurchases, walletQuery } from "@/features/wallet";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { features } from "@/lib/app-features";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
@@ -80,9 +81,12 @@ function spokenTile(tile: Tile, signal: Signal | undefined, t: ReturnType<typeof
   return [tile.label, fresh, signal?.note].filter(Boolean).join(", ");
 }
 
+/** Mesita Mini knows no place the guest did not add and sells no other app (MESITA-8063). */
+const NOT_IN_MINI = ["onSaved", "onBusiness", "onPartners"] as const;
+
 /** Me: the identity card, the nine cells, then the Referrals box while
  *  Referrals is open (lib/referrals-open.ts). */
-export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
+export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners"> & Partial<Pick<MeNav, "onSaved" | "onPartners">> }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
   const t = useT();
@@ -97,7 +101,7 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   // The newest page of visits; only a visit Tickets shows counts
   // (applied in listTickets, MESITA-6292).
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
-  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn });
+  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn && features.bids });
   const held = useQuery({ ...walletQuery(heldByCurrency), enabled: !paymentsOn });
   const buying = useQuery({ ...walletQuery(undecidedPurchases), enabled: !paymentsOn });
   const state = (): MeState => {
@@ -117,7 +121,7 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
     onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
   const inFlight = open > 0 || (bids.data?.bids.some((b) => b.status === "live") ?? false) || (buying.data ?? 0) > 0;
-  const hidden: (keyof MeNav)[] = paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners"];
+  const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_MINI), ...(paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners" as const])];
   const credits = paymentsOn ? null : (held.data ?? []).filter((c) => c.cents > 0).map((c) => moneyLabel(c.cents, c.currency)).join(" · ") || null;
 
   const onBusiness = () => void WebBrowser.openBrowserAsync("https://mesita.ai/business").catch(() => undefined);

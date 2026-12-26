@@ -425,6 +425,48 @@
       "checking": "Checking your payment…",
       "checkAgain": "Check again",
       "finish": "Finish payment"
+    },
+    "mini": {
+      "title": "Mesita Wallet",
+      "wallet": "Wallet",
+      "poweredBy": "Powered by Mesita",
+      "onlyYours": "Only places you added are here.",
+      "loadFailed": "We could not load your cards.",
+      "creditsSafe": "Your credits are safe.",
+      "emptyTitle": "Scan the restaurant's QR",
+      "emptyLine": "It is on the table or at the counter. Its card goes into your wallet.",
+      "scan": "Scan QR",
+      "otherSignIn": "Already have a card? Try another sign-in",
+      "lastUpdated": "No connection. Last updated {{time}}.",
+      "notAPlace": "That QR is not a Mesita place.",
+      "noCard": "This place has no card yet.",
+      "profileNeeded": "Your name and birth year are needed first.",
+      "addFailed": "We could not add this place. Try again.",
+      "openProfile": "Open my profile",
+      "removeKept": "This place stays: you have something open, owed or paid here.",
+      "useReward": "Use my reward",
+      "countVisit": "Count my visit",
+      "scanTitle": "Scan the place's QR",
+      "scanLine": "It is on the table or at the counter.",
+      "cameraOff": "Camera is off",
+      "cameraOffLine": "Turn it on to scan here, or scan the QR with your phone's own camera.",
+      "allowCamera": "Allow camera",
+      "openSettings": "Open Settings",
+      "lightOn": "Turn light on",
+      "lightOff": "Turn light off",
+      "addCard": "Add this card",
+      "addCardLine": "Its card goes into your wallet.",
+      "visitsFailed": "We could not load your visits card.",
+      "noVisits": "No visits card here",
+      "visitsQr": "Your visits card's QR",
+      "showStaff": "Show this to the staff.",
+      "noPlaces": "Add a place first: scan its QR.",
+      "note": {
+        "bill": "Bill to pay",
+        "reward": "Reward ready",
+        "confirming": "Confirming",
+        "refund": "{{amount}} refund on its way"
+      }
     }
   },
   "settings": {
@@ -2052,6 +2094,11 @@
       "otherWays": "Other ways",
       "updateMesita": "Update Mesita",
       "openTheStore": "Open the store"
+    },
+    "mini": {
+      "headline": "Your restaurant cards in one place.",
+      "line": "Sign in to see your cards and credits.",
+      "cardHeadline": "Your card at {{place}}"
     }
   },
   "upgrade": {

@@ -1,3 +1,4 @@
+import { features } from "@/lib/app-features";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import i18n from "@/lib/i18n/config";
 import { UUID } from "@/lib/uuid";
@@ -65,7 +66,7 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   // MESITA-6767: a bid that ended, and a won bid's credit, open the bid's
   // ticket.
   const bidId = kind === "bid_ended" || kind === "credit_arrived" ? routeId(payload, "bid_id") : null;
-  if (bidId) return { bidId };
+  if (bidId && features.bids) return { bidId };
   // MESITA-7131: locked credit and everything after it open the Refund; a
   // changed bank account, where a guest who did not change it writes.
   const refundId = kind === "credit_locked" ? routeId(payload, "key") : kind in REFUND_LINE ? routeId(payload, "refund_id") : null;

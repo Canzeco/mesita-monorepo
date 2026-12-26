@@ -103,6 +103,24 @@ const BUSINESS_OWN_TOP_BAND = {
   "business/place/[placeId]/index.tsx": "components/top-bar.tsx",
 };
 
+/** The same, for Mesita Mini's tree, mini/src/app (MESITA-8063). */
+const MINI_OWN_TOP_BAND = {
+  "(tabs)/(wallet)/index.tsx": "features/wallet/screens/my-wallet-screen.tsx",
+  "scan.tsx": "features/wallet/screens/scan-screen.tsx",
+  "wallet/place/[id]/visits.tsx": "components/task-header.tsx",
+  "place/[id]/add.tsx": "components/task-header.tsx",
+  // Mesita's own screens, under the same address.
+  ...Object.fromEntries(
+    [
+      "(tabs)/pay/index.tsx", "pay/places.tsx", "pay/code.tsx", "tickets/index.tsx", "wallet/send.tsx",
+      "wallet/place/[id]/index.tsx", "place/[id]/offers.tsx", "tickets/credit.tsx", "tickets/visit.tsx",
+      "tickets/gift.tsx", "tickets/refund.tsx", "(tabs)/me/index.tsx", "sign-in/index.tsx", "sign-in/code.tsx",
+      "add-card.tsx", "reserve/[placeId].tsx", "update.tsx", "reservations/index.tsx",
+      "reservations/[id]/index.tsx", "reservations/[id]/reschedule.tsx",
+    ].map((route) => [route, OWN_TOP_BAND[route]]),
+  ),
+};
+
 const LAYOUT = "_layout.tsx";
 
 /** Every layout under `dir`. */
@@ -246,11 +264,12 @@ if (refused.length !== WRONG.length) failures.push(`fixture: expected ${WRONG.le
 const shared = join(app, "shared/src");
 failures.push(...topBandProblems(join(app, "consumer/src"), OWN_TOP_BAND, [shared]));
 failures.push(...topBandProblems(join(app, "business/src"), BUSINESS_OWN_TOP_BAND, [join(app, "business/src"), shared]));
+failures.push(...topBandProblems(join(app, "mini/src"), MINI_OWN_TOP_BAND, [shared]));
 
 if (failures.length > 0) {
   console.error(failures.join("\n"));
   process.exit(1);
 }
 console.log(
-  `top band: ${Object.keys(OWN_TOP_BAND).length + Object.keys(BUSINESS_OWN_TOP_BAND).length} routes draw their own, each under the status bar; ${WRONG.length} wrong fixtures refused, as designed`,
+  `top band: ${Object.keys(OWN_TOP_BAND).length + Object.keys(BUSINESS_OWN_TOP_BAND).length + Object.keys(MINI_OWN_TOP_BAND).length} routes draw their own, each under the status bar; ${WRONG.length} wrong fixtures refused, as designed`,
 );

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { features } from "@/lib/app-features";
 import { plain } from "@/lib/storage";
 import { supabase } from "@/lib/supabase";
 import { useT } from "@/lib/i18n/useT";
@@ -17,7 +18,7 @@ import { peekTarget } from "./target";
 // headline: sign-in never waits on it.
 
 /** What the link kept for after sign-in asks about. Pure. */
-function signLinkOf(path: string | null): { kind: "gift"; token: string } | { kind: "pay"; placeId: string } | null {
+function signLinkOf(path: string | null): { kind: "gift"; token: string } | { kind: "pay" | "card"; placeId: string } | null {
   if (!path) return null;
   const gift = /^\/pay\/gift\/([^/?#]+)/.exec(path);
   if (gift) {
@@ -27,11 +28,20 @@ function signLinkOf(path: string | null): { kind: "gift"; token: string } | { ki
       return null;
     }
   }
+  // Mini: a place's own link, Add this card (MESITA-8063).
+  const card = /^\/place\/([^/?#]+)\/add$/.exec(path.split("?")[0]);
+  if (card) return { kind: "card", placeId: card[1] };
   if (/^\/pay\/code(\?|$)/.test(path)) {
     const placeId = new URLSearchParams(path.split("?")[1] ?? "").get("placeId");
     if (placeId) return { kind: "pay", placeId };
   }
   return null;
+}
+
+/** A place's name before the guest holds its card (Mesita Mini's Add this card). */
+export function usePlaceName(placeId: string): string | null {
+  const read = useQuery({ queryKey: ["sign-pay-place", placeId], queryFn: ({ signal }) => readPayPlaceName(placeId, signal), enabled: placeId !== "", retry: false, staleTime: Infinity });
+  return read.data ?? null;
 }
 
 /** The headline and the line under it, in the guest's language, or null
@@ -40,9 +50,9 @@ export function useSignHeadline(): { headline: string; line: string } | null {
   const t = useT();
   const [link] = useState(() => signLinkOf(peekTarget()));
   const pay = useQuery({
-    queryKey: ["sign-pay-place", link?.kind === "pay" ? link.placeId : null],
-    queryFn: ({ signal }) => (link?.kind === "pay" ? readPayPlaceName(link.placeId, signal) : null),
-    enabled: link?.kind === "pay",
+    queryKey: ["sign-pay-place", link && link.kind !== "gift" ? link.placeId : null],
+    queryFn: ({ signal }) => (link && link.kind !== "gift" ? readPayPlaceName(link.placeId, signal) : null),
+    enabled: !!link && link.kind !== "gift",
     retry: false,
     staleTime: Infinity,
   });
@@ -53,6 +63,7 @@ export function useSignHeadline(): { headline: string; line: string } | null {
     retry: false,
     staleTime: Infinity,
   });
+  if (pay.data && link?.kind === "card") return { headline: t("signIn.mini.cardHeadline", { place: pay.data }), line: t("signIn.mini.line") };
   if (pay.data) return { headline: t("signIn.payHeadline", { place: pay.data }), line: t("signIn.payTitle", { place: pay.data }) };
   if (gift.data) {
     const g = gift.data;
@@ -60,6 +71,7 @@ export function useSignHeadline(): { headline: string; line: string } | null {
     const key = `signIn.gift.${g.claimed ? "claimed" : "open"}${g.placeName ? "" : "NoPlace"}`;
     return { headline: t("signIn.gift.headline"), line: t(key, { amount, place: g.placeName ?? "" }) };
   }
+  if (!features.discovery) return { headline: t("signIn.mini.headline"), line: t("signIn.mini.line") };
   return null;
 }
 

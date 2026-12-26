@@ -425,6 +425,48 @@
       "checking": "Revisando tu pago…",
       "checkAgain": "Revisar de nuevo",
       "finish": "Terminar pago"
+    },
+    "mini": {
+      "title": "Mesita Wallet",
+      "wallet": "Wallet",
+      "poweredBy": "Con tecnología de Mesita",
+      "onlyYours": "Aquí solo están los lugares que agregaste.",
+      "loadFailed": "No pudimos cargar tus tarjetas.",
+      "creditsSafe": "Tus créditos están seguros.",
+      "emptyTitle": "Escanea el QR del restaurante",
+      "emptyLine": "Está en la mesa o en la caja. Su tarjeta se guarda en tu wallet.",
+      "scan": "Escanear QR",
+      "otherSignIn": "¿Ya tienes una tarjeta? Prueba otra forma de entrar",
+      "lastUpdated": "Sin conexión. Última actualización: {{time}}.",
+      "notAPlace": "Ese QR no es de un lugar de Mesita.",
+      "noCard": "Este lugar aún no tiene tarjeta.",
+      "profileNeeded": "Primero necesitamos tu nombre y tu año de nacimiento.",
+      "addFailed": "No pudimos agregar este lugar. Intenta de nuevo.",
+      "openProfile": "Abrir mi perfil",
+      "removeKept": "Este lugar se queda: tienes algo abierto, pendiente o pagado aquí.",
+      "useReward": "Usar mi recompensa",
+      "countVisit": "Contar mi visita",
+      "scanTitle": "Escanea el QR del lugar",
+      "scanLine": "Está en la mesa o en la caja.",
+      "cameraOff": "La cámara está apagada",
+      "cameraOffLine": "Actívala para escanear aquí, o escanea el QR con la cámara de tu teléfono.",
+      "allowCamera": "Permitir cámara",
+      "openSettings": "Abrir Ajustes",
+      "lightOn": "Encender la luz",
+      "lightOff": "Apagar la luz",
+      "addCard": "Agregar esta tarjeta",
+      "addCardLine": "Su tarjeta se guarda en tu wallet.",
+      "visitsFailed": "No pudimos cargar tu tarjeta de visitas.",
+      "noVisits": "Sin tarjeta de visitas aquí",
+      "visitsQr": "El QR de tu tarjeta de visitas",
+      "showStaff": "Muéstralo al personal.",
+      "noPlaces": "Primero agrega un lugar: escanea su QR.",
+      "note": {
+        "bill": "Cuenta por pagar",
+        "reward": "Recompensa lista",
+        "confirming": "Confirmando",
+        "refund": "Reembolso de {{amount}} en camino"
+      }
     }
   },
   "settings": {
@@ -2064,6 +2106,11 @@
       "otherWays": "Other ways",
       "updateMesita": "Update Mesita",
       "openTheStore": "Open the store"
+    },
+    "mini": {
+      "headline": "Las tarjetas de tus restaurantes en un solo lugar.",
+      "line": "Entra para ver tus tarjetas y créditos.",
+      "cardHeadline": "Tu tarjeta en {{place}}"
     }
   },
   "upgrade": {

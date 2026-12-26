@@ -2,12 +2,13 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import i18n from "@/lib/i18n/config";
+import { readPlaceCode } from "@/lib/place-code";
 
 import { consumerSchema } from "./api";
 import { readLink } from "./links";
 import { COUNTRIES, countryOf } from "./countries";
 import { authMessage, gateOf, phoneOf, SIGNED_OUT, toE164, type Profile, type Session } from "./model";
-import { BUSINESS_ROUTE_GROUPS, isAppPath, ME_PAGES, ROUTE_GROUPS } from "./routes";
+import { BUSINESS_ROUTE_GROUPS, isAppPath, ME_PAGES, MINI_ME_PAGES, MINI_ROUTE_GROUPS, ROUTE_GROUPS } from "./routes";
 
 const ANA: Profile = {
   id: "g1", firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990, phone: null,
@@ -88,6 +89,26 @@ test("the per-number code limit names the server's minutes", () => {
   expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in 1 minute." })).toBe(i18n.t("signIn.tooManyCodes", { count: 1 }));
   expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in an hour." })).toBe(i18n.t("signIn.tooManyCodesLater"));
   expect(authMessage({ status: 429, message: "Request rate limit reached" })).toBe(i18n.t("signIn.otp.tooManyAttempts"));
+});
+
+// Mesita Mini adds a place from a QR with no further question, so only a
+// place's own printed code may be one (MESITA-8063).
+describe("a place's code", () => {
+  const ID = "0b6f7d3a-8c1e-4f52-9a77-2d3c4b5a6978";
+  test.each([`https://rewards.mesita.ai/${ID}`, `https://rewards.mesita.ai/${ID.toUpperCase()}/?src=qr`])("%s is the place", (code) => {
+    expect(readPlaceCode(code)).toBe(ID);
+  });
+  test.each([
+    ID,
+    `http://rewards.mesita.ai/${ID}`,
+    `https://rewards.mesita.ai.evil.com/${ID}`,
+    `https://evil.com/https://rewards.mesita.ai/${ID}`,
+    `https://user@rewards.mesita.ai/${ID}`,
+    `https://rewards.mesita.ai/card/${ID}`,
+    "https://rewards.mesita.ai/",
+  ])("%s is not", (code) => {
+    expect(readPlaceCode(code)).toBeNull();
+  });
 });
 
 describe("links", () => {
@@ -363,6 +384,11 @@ describe("the route groups", () => {
   });
   test("every root route of Mesita Business is in exactly one group", () => {
     expect(Object.values(BUSINESS_ROUTE_GROUPS).flat().sort()).toEqual(names(join(__dirname, "../../../../business/src/app")));
+  });
+  test("every root route of Mesita Mini is in exactly one group, and every Me page behind its guard", () => {
+    const mini = join(__dirname, "../../../../mini/src/app");
+    expect(Object.values(MINI_ROUTE_GROUPS).flat().sort()).toEqual(names(mini));
+    expect([...MINI_ME_PAGES, "index"].sort()).toEqual(names(join(mini, "(tabs)/me")));
   });
   test("every Me page but index is behind Me's guard", () => {
     expect([...ME_PAGES, "index"].sort()).toEqual(names(join(APP, "(tabs)/me")));

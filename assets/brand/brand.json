@@ -471,8 +471,9 @@
     "web-rewards": "#fb2b7b"
   },
   "phoneIcons": {
-    "_": "The two phone apps' tile colours, under the same white table mark (MESITA-7146): Mesita the brand pink, Mesita Business the console's wine. apps/mobile/shared/app-config.js paints Android's adaptive background in the same two.",
+    "_": "The three phone apps' tile colours, under the same white table mark (MESITA-7146): Mesita the brand pink, Mesita Business the console's wine, Mesita Mini the ink (MESITA-8063). apps/mobile/shared/app-config.js paints Android's adaptive background in the same three.",
     "consumer": "#fb2b7b",
-    "business": "#940543"
+    "business": "#940543",
+    "mini": "#1a0708"
   }
 }
