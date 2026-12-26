@@ -59,14 +59,14 @@ const R = `${I}.raise`;
 // is an object; Visit & Story Rewards is this page's own string), the line is this page's.
 const PLACE = [
   { key: "discovery", name: `${L}.discovery.title` },
-  { key: "loyalty", name: `${I}.loyalty` },
   { key: "prepaid", name: `${L}.prepaid.title` },
+  { key: "loyalty", name: `${I}.loyalty` },
   { key: "capital", name: `${L}.advance.title` },
 ] as const;
 const GUEST = [
   { key: "discovery", name: `${L}.find.title` },
-  { key: "loyalty", name: `${I}.loyalty` },
   { key: "prepaid", name: `${L}.save.title` },
+  { key: "loyalty", name: `${I}.loyalty` },
   { key: "agent", name: `${L}.book.title` },
 ] as const;
 const CHAPTERS = [
