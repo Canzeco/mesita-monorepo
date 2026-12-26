@@ -1,7 +1,8 @@
-// consumer-places-suggest' two selection-time Google reads (MESITA-2987,
-// moved out of _shared/discovery/name-pipeline.ts): the Location anchor and the
-// Generate dialog's place preview. One Details call per pick, never per
-// keystroke.
+// consumer-places-suggest's three Google reads. Two are selection-time
+// (MESITA-2987, moved out of _shared/discovery/name-pipeline.ts), one Details
+// call per pick, never per keystroke: runLocationAnchor (the Location anchor)
+// and runPlacePreview (the Generate dialog's place preview). runAddressSearch
+// (MESITA-6914) is the saved-address search: one Autocomplete call per request.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../_shared/core/http.ts";

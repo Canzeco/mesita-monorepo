@@ -12,9 +12,6 @@
 // Answer: 200 { ok: true, place, tags }. Refusals: 400 { ok: false, error }
 // for a missing id/slug or bad JSON; 404 "Place not found" (absent or not
 // guest-visible); 500 { ok: false, error } when the read fails.
-//
-// Caller: consumer. Verb: get. Noun: place. (Per the new <caller>-<verb>-<noun>
-// naming convention.)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
