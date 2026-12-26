@@ -18,7 +18,7 @@
 //              that FLEET no longer has) and drop their key; nothing else
 //              is touched (fleet tools are managed by fleet mode
 //              and never deleted here).
-//   workflows  Commit AgentWorkflowRequestModel for a1–a3 (the whole fleet) from fleetWorkflows()
+//   workflows  Commit AgentWorkflowRequestModel for a1 and a3 (the whole fleet) from fleetWorkflows()
 //              onto each agent's Main branch (?branch_id + version_description).
 //              Workflows only — Procedures stay unused (Alpha).
 //   calls      read-only: the newest conversations ({ limit?: 1..30, default 10 }).
@@ -55,7 +55,7 @@
 //
 // Status: a read-back that fails verification on some agents (workflows,
 // knowledge) is a 502 with "N of M agents failed verification" (M: the
-// agents read back, the 3-agent fleet); a run whose
+// agents read back, the two-agent fleet); a run whose
 // agents_config save failed (fleet, knowledge) is a 500 "config_save: …".
 // Both bodies still carry the full report.
 //

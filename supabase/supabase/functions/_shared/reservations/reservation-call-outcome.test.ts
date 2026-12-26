@@ -231,7 +231,7 @@ Deno.test("apply: a run that moved on (rotated run_id) is not overwritten", asyn
   assertEquals(m.table.row.attempts_state, "running");
 });
 
-Deno.test("apply: an unknown conversation (an inbound a3/a4 call) is ignored", async () => {
+Deno.test("apply: an unknown conversation (an inbound a3 call) is ignored", async () => {
   const { store } = memoryStore(placedBooking());
   assertEquals(await applyCallResult(store, "conv_other", DONE_SUCCESS), {
     applied: false,
