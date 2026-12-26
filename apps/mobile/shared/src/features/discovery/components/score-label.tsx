@@ -61,14 +61,14 @@ export function ScoreLabel({ area, ad, lane, rank }: { area: Area | null; ad: bo
   ];
   return (
     <View style={styles.box} pointerEvents="none" accessibilityLabel="Score breakdown (temporary)">
-      <View style={styles.column}>
+      <View>
         {all.map(([k, , bold], i) => (
           <Text key={`k${i}`} style={[styles.cell, bold && styles.bold]}>
             {k}
           </Text>
         ))}
       </View>
-      <View style={styles.column}>
+      <View>
         {all.map(([, v, bold], i) => (
           <Text key={`v${i}`} style={[styles.cell, styles.right, bold && styles.bold]}>
             {v}
@@ -92,7 +92,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.scoreScrim,
   },
-  column: {},
   // type-label, font-mono, leading-tight (1.25), white, tabular-nums.
   cell: { ...text.label, fontFamily: fontMono, lineHeight: text.label.fontSize * leading.tight, color: colors.onInk, fontVariant: ["tabular-nums"] },
   right: { textAlign: "right" },

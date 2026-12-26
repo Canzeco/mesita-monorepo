@@ -38,8 +38,7 @@ const TABS = [
   { id: "refunds", get label() { return i18n.t("tickets.label.refunds"); }, icon: "rotate-ccw", empty: "tickets.empty.refunds", line: "tickets.empty.refundsLine", action: null },
 ] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string; line: string; action: string | null }[];
 
-export type TicketsTab = (typeof TABS)[number]["id"];
-type Tab = TicketsTab;
+type Tab = (typeof TABS)[number]["id"];
 
 /** The tab a link names, else Vouchers. */
 export function ticketsTab(value: unknown): Tab {

@@ -26,7 +26,7 @@ export type TabItem = {
   icon: IconName;
 };
 
-export type TabRoute = { key: string; name: string };
+type TabRoute = { key: string; name: string };
 
 type Props = {
   items: readonly TabItem[];

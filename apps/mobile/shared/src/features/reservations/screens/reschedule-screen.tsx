@@ -123,7 +123,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       header={<TaskHeader title={title} line={place} back={onDone} />}
       foot={
         <TaskFoot
-          wrong={noneLeft ? t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) }) : error ? t(error) : null}
+          wrong={noneLeft ? t("bookings.reserve.moreOn", { date: resetDay(locale) }) : error ? t(error) : null}
           buttons={[{ label, kind: "reserve", busy, disabled: noneLeft || !date || !time || unchanged, onPress: () => void send() }]}
         />
       }

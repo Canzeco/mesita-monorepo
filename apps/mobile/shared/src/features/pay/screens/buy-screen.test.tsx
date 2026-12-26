@@ -68,7 +68,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   sends = [];
   buy.mockImplementation(() => new Promise((resolve, reject) => sends.push({
-    ok: (s) => resolve({ purchaseId: "p1", card: { status: s, payment_intent_id: "pi" }, earlier: false, chargedCard: null }),
+    ok: (s) => resolve({ purchaseId: "p1", card: { status: s }, earlier: false, chargedCard: null }),
     no: (code, retry = "after-fix") => reject(new EdgeError({ fn: "consumer-voucher-buy", kind: "refusal", retry, code, status: 409, message: code, body: {}, requestId: null })),
   })));
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
@@ -159,7 +159,7 @@ describe("by wallet", () => {
   beforeEach(() => {
     os = jest.replaceProperty(Platform, "OS", "android");
     (walletReady as jest.Mock).mockResolvedValue(true);
-    express.mockResolvedValue({ purchaseId: "w1", earlier: false, step: { status: "requires_payment_method", payment_intent_id: "pi", client_secret: "s", publishable_key: "k", stripe_account: "a", amount_cents: 20000 } });
+    express.mockResolvedValue({ purchaseId: "w1", earlier: false, step: { status: "requires_payment_method", client_secret: "s", publishable_key: "k", stripe_account: "a", amount_cents: 20000 } });
     status.mockResolvedValue("processing");
   });
   afterEach(() => {

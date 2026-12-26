@@ -234,10 +234,6 @@ export class LiveChannel {
     if (channel) removeNow(this.client, channel);
   }
 
-  get isSubscribed(): boolean {
-    return this.subscribed;
-  }
-
   private open() {
     if (this.stopped || this.channel || this.waitingFor) return;
     const channel = this.client.channel(this.topic, { config: { private: true } });

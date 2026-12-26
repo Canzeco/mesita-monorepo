@@ -40,7 +40,7 @@ const RETRY_KEYS = ["voucher_200", "voucher_5000"] as const;
 type Phase = "idle" | "processing" | "bought" | "dismissed" | "card";
 
 /** What the box draws. `offer`'s card is the one Buy charges. */
-export type BillOfferView =
+type BillOfferView =
   | { show: "none" }
   | { show: "loading" }
   | { show: "offer"; offer: BillOffer; card: MethodCard; line: string | null }

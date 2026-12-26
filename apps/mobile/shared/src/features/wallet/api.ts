@@ -40,7 +40,6 @@ const entrySchema = z.object({
   gift_id: z.string().nullish().catch(null),
   ticket_status: z.string().nullish().catch(null),
   refunded_cents: z.number().nullish().catch(null),
-  reason: z.string().nullish().catch(null),
   paid_with: paidWithSchema.nullish().catch(null),
 });
 export type WalletEntry = z.infer<typeof entrySchema>;
@@ -50,10 +49,8 @@ const balanceSchema = z.object({
   place: z
     .object({
       id: z.string().catch(""),
-      slug: z.string().nullish().catch(null),
       name: z.string().nullish().catch(null),
       photo: z.string().nullish().catch(null),
-      timezone: z.string().nullish().catch(null),
       /** The green Mesita Pay mark (MESITA-3514): a $0 card still shows. */
       mesita_pay: z.boolean().nullish().catch(null),
     })
@@ -79,11 +76,10 @@ const sentLinkSchema = z.object({
   gift_id: z.string(),
   place_id: z.string().catch(""),
   amount_cents: z.number().catch(0),
-  currency: z.string().catch("mxn"),
   created_at: z.string().catch(""),
   can_share: z.boolean().optional().catch(undefined),
 });
-export type SentLink = z.infer<typeof sentLinkSchema>;
+type SentLink = z.infer<typeof sentLinkSchema>;
 
 const person = z.object({ name: z.string().catch(""), you: z.boolean().catch(false) }).nullish().catch(null);
 
@@ -94,7 +90,6 @@ const giftSchema = z.object({
   currency: z.string().catch("mxn"),
   status: z.string().catch(""),
   ticket_status: z.string().nullish().catch(null),
-  role: z.string().catch(""),
   created_at: z.string().catch(""),
   claimed_at: z.string().nullish().catch(null),
   taken_back_at: z.string().nullish().catch(null),
@@ -213,7 +208,7 @@ export type LoyaltyCard = {
   entries: WalletEntry[];
 };
 
-export type Wallet = { canSend: boolean; settling: boolean; cards: LoyaltyCard[]; sentLinks: SentLink[]; gifts: WalletGift[] };
+type Wallet = { canSend: boolean; settling: boolean; cards: LoyaltyCard[]; sentLinks: SentLink[]; gifts: WalletGift[] };
 
 /** How often a wallet with a purchase still confirming is read again (the
  *  web's SETTLING_RETRY_MS); the guest's live channel usually beats it. */
@@ -452,7 +447,7 @@ export function entryDate(iso: string): string {
 const visitSchema = z.object({
   tab_id: z.string(),
   place: z
-    .object({ id: z.string().nullish().catch(null), name: z.string().nullish().catch(null), photo_url: z.string().nullish().catch(null) })
+    .object({ id: z.string().nullish().catch(null) })
     .nullish()
     .catch(null),
   ticket_status: z.string().nullish().catch(null),

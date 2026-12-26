@@ -94,9 +94,9 @@ function permissionOf(p: { granted: boolean; canAskAgain?: boolean }): PushPermi
 }
 
 /** Read without asking. A failure reads "ask": the button stays. */
-export async function pushPermission(notifications: Load = load): Promise<PushPermission> {
+export async function pushPermission(): Promise<PushPermission> {
   try {
-    return permissionOf(await (await notifications()).getPermissionsAsync());
+    return permissionOf(await (await load()).getPermissionsAsync());
   } catch {
     return "ask";
   }

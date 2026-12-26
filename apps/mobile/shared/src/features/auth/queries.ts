@@ -8,7 +8,6 @@ import type { Profile } from "./model";
 import { useSession } from "./store";
 
 const profileKeys = {
-  all: ["profile"] as const,
   mine: (guestId: string | null) => ["profile", "mine", guestId] as const,
 };
 

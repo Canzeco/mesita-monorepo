@@ -10,13 +10,6 @@ type Nutrition = {
   fatG: number;
 };
 
-/** The word under a menu's name. */
-function menuKindLabel(kind: MenuKind): string {
-  if (kind === "image") return i18n.t("place.label.image");
-  if (kind === "pdf") return "PDF";
-  return "Google Drive";
-}
-
 /** Kilocalories, then protein, carbs and fat, in the guest's language
  *  (MESITA-5954). A missing estimate prints nothing. */
 export function nutritionLine(n: Nutrition | null | undefined): string | null {
@@ -29,7 +22,7 @@ export function nutritionLine(n: Nutrition | null | undefined): string | null {
 export function menuMeta(kind: MenuKind, pages: number | null): string {
   if (kind === "image") {
     const n = pages && pages > 0 ? pages : 1;
-    return `${menuKindLabel(kind)} · ${n === 1 ? "1 page" : `${n} pages`}`;
+    return `${i18n.t("place.label.image")} · ${n === 1 ? "1 page" : `${n} pages`}`;
   }
   if (kind === "drive") return "Google Drive · reference preview";
   return pages && pages > 0 ? (pages === 1 ? "PDF · 1 page" : `PDF · ${pages} pages`) : "PDF";

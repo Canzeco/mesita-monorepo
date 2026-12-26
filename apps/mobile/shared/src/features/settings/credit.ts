@@ -35,7 +35,7 @@ const LABEL_KEY: Record<string, string> = {
   gift_in: "tickets.entry.giftIn",
 };
 
-export type CreditFact = { label: string; value: string; strong?: boolean };
+type CreditFact = { label: string; value: string; strong?: boolean };
 
 export type Credit = {
   title: string;

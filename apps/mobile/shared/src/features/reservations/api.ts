@@ -41,7 +41,6 @@ export type Reservation = {
   confirmedTerms: string | null;
   /** The name the table is under (MESITA-3607). */
   guestName: string;
-  offers: number;
   changeState: string | null;
   changeExpiresAt: string | null;
   cancelledBy: string | null;
@@ -147,7 +146,6 @@ const rowSchema = z
       callAttempts: row.call_attempts ?? 0,
       confirmedTerms: row.confirmed_terms ?? null,
       guestName: [row.guest_first_name, row.guest_last_name].map((part) => (part ?? "").trim()).filter(Boolean).join(" "),
-      offers: row.alternatives?.length ?? 0,
       changeState: row.change_state ?? null,
       changeExpiresAt: row.change_expires_at ?? null,
       cancelledBy: row.cancelled_by ?? null,
@@ -168,9 +166,9 @@ const rowSchema = z
  *  confirmed, "past" the finished ones, "all" both (the deleted web guest app's apiListReservations). */
 export type ReservationScope = "upcoming" | "past" | "all";
 
-export type ListArgs = { scope?: ReservationScope; limit?: number; id?: string };
+type ListArgs = { scope?: ReservationScope; limit?: number; id?: string };
 
-export function listReservations(args: ListArgs = {}, signal?: AbortSignal): Promise<Reservation[]> {
+export function listReservations(args: ListArgs, signal?: AbortSignal): Promise<Reservation[]> {
   const body = {
     scope: args.scope ?? "all",
     ...(typeof args.limit === "number" ? { limit: args.limit } : {}),
@@ -195,7 +193,7 @@ export async function getReservation(id: string, signal?: AbortSignal): Promise<
 
 export type ReserveWindow = 0 | 30 | 60;
 
-export type ReserveInput = {
+type ReserveInput = {
   placeId: string;
   reservedAt: string;
   partySize: number;
@@ -230,7 +228,7 @@ export async function createReservation(input: ReserveInput): Promise<string> {
 
 /** What a reschedule moves: only what the guest changed (the web's
  *  rescheduleChanges; the note since MESITA-6292). */
-export type RescheduleChanges = { reservedAt?: string; partySize?: number; notes?: string; windowMinutes?: ReserveWindow };
+type RescheduleChanges = { reservedAt?: string; partySize?: number; notes?: string; windowMinutes?: ReserveWindow };
 
 /** The fields that differ from the booked table, or null when nothing does
  *  (the button waits, nothing is sent). A note counts once trimmed. How
@@ -338,7 +336,7 @@ const planSchema = z.object({
 /** The plan read (MESITA-4393/5383, consumer-plan-get), `light` so it skips
  *  Stripe unless a sync is already due. `sessionId` is Checkout's return
  *  (`?plan=cs_…`, MESITA-6289): the answer then carries `confirmed`. */
-export function getPlan(opts: { light?: boolean; sessionId?: string | null; signal?: AbortSignal } = {}): Promise<GuestPlanView> {
+export function getPlan(opts: { light?: boolean; sessionId?: string | null; signal?: AbortSignal }): Promise<GuestPlanView> {
   const body: Record<string, unknown> = {};
   if (opts.light) body.light = true;
   if (opts.sessionId) body.session_id = opts.sessionId;

@@ -23,32 +23,32 @@ const MAP_CARD_HEIGHT = 1 + STEP + NAME_LINE + 2 + text.sm.lineHeight * 2 + 2 + 
 type Props = {
   place: CatalogPlace;
   width: number;
-  saved: boolean;
   onOpen: () => void;
   onReserve: () => void;
   /** Buy Bonus's tap: the place's buy page (MESITA-5171, MESITA-7659). */
   onPrepay?: () => void;
-  onSave: () => void;
-  onShare: () => void;
 };
+
+/** The map card draws no Like and no Share: PlaceCard's two taps have nothing to do here. */
+const nothing = () => undefined;
 
 /** One card on Search's rail: THE HOME CARD, ON THE MAP (Pato, 2026-11-29,
  *  MESITA-5171, his sketch and pick E): the web's RailCard. Photo 5 to info 8
  *  (MESITA-5175); name with its Premier pill, facts, Reserve; under the row the bonus strip (MESITA-7659).
  *  It was a black Premier · Reserve · Prepay band over a 134 pt card
  *  (MESITA-5094 to MESITA-5145) with the credit chip on the photo. */
-export function SearchCard({ place, width, saved, onOpen, onReserve, onPrepay, onSave, onShare }: Props) {
+export function SearchCard({ place, width, onOpen, onReserve, onPrepay }: Props) {
   return (
     <View style={[styles.frame, styles.fill, { width }]}>
       <PlaceCard
         map
         place={place}
-        saved={saved}
+        saved={false}
         onOpen={onOpen}
         onReserve={onReserve}
         onPrepay={onPrepay}
-        onSave={onSave}
-        onShare={onShare}
+        onSave={nothing}
+        onShare={nothing}
         onGenerate={place.googleOnly === true ? onOpen : undefined}
         // An ad slot's open counts (the web's SearchRailCard, isAdPlace).
         ad={place.isAd === true}

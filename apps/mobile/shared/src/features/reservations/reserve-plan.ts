@@ -74,7 +74,7 @@ export function offerPro(view: GuestPlanView | null, on: boolean = MESITA_ONE_ON
   return on && blocked(view) && view!.plan === "free" && view!.cap_override === false;
 }
 
-export type ReturnOutcome =
+type ReturnOutcome =
   /** Not a Checkout return: the form as usual. */
   | { kind: "none" }
   /** Paid: back on the step the guest left, with the new count. */
@@ -109,22 +109,19 @@ export function returnOutcome(args: {
   return offerPro(args.view) ? { kind: "offer" } : { kind: "form" };
 }
 
-/** Me › Plan after a read (the deleted web guest app's PlanModal): the notice or error to
- *  show, as catalog keys, and whether Checkout's id is done with (paid or
- *  failed) so the address drops it. Pending keeps it, to ask again. */
+/** Me › Plan after a read: the notice or error to show, as catalog keys. */
 export function planReturn(view: GuestPlanView, sessionId: string | null): {
   notice: string | null;
   error: string | null;
-  clearSession: boolean;
 } {
-  if (view.confirmed === "paid") return { notice: "bookings.reserve.onMesitaOne", error: null, clearSession: true };
-  if (view.confirmed === "pending") return { notice: "bookings.reserve.paymentProcessing", error: null, clearSession: false };
+  if (view.confirmed === "paid") return { notice: "bookings.reserve.onMesitaOne", error: null };
+  if (view.confirmed === "pending") return { notice: "bookings.reserve.paymentProcessing", error: null };
   if (view.confirmed === "failed") {
     // An old return link on a guest who pays for Mesita One says nothing.
-    return { notice: null, error: view.plan === "free" ? "bookings.reserve.paymentFailed" : null, clearSession: true };
+    return { notice: null, error: view.plan === "free" ? "bookings.reserve.paymentFailed" : null };
   }
-  if (sessionId && view.plan === "free") return { notice: null, error: "me.plan.checkFailed", clearSession: false };
-  return { notice: null, error: null, clearSession: false };
+  if (sessionId && view.plan === "free") return { notice: null, error: "me.plan.checkFailed" };
+  return { notice: null, error: null };
 }
 
 /** A pending payment is read again this often, this many times (about a
@@ -135,12 +132,12 @@ export const PENDING_RECHECKS = 15;
 /** "More on {resetDay()}." — the next calendar month's start, in Mesita's
  *  timezone (as the deleted web guest app's reset-day.ts). `locale` writes it in
  *  the guest's language ("1 dic", MESITA-5833); English by default. */
-export function resetDay(now = new Date(), locale = "en"): string {
+export function resetDay(locale = "en"): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Mexico_City",
     year: "numeric",
     month: "numeric",
-  }).formatToParts(now);
+  }).formatToParts(new Date());
   const y = Number(parts.find((p) => p.type === "year")?.value);
   const m = Number(parts.find((p) => p.type === "month")?.value);
   return new Date(Date.UTC(y, m, 1, 12)).toLocaleDateString(locale === "en" ? "en-US" : locale, {

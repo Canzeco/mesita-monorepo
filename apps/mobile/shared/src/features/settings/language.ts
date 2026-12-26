@@ -28,7 +28,7 @@ import {
 
 import { saveLanguage } from "./hub";
 
-export type GuestLanguage = {
+type GuestLanguage = {
   /** The flag: false hides Settings' Language row. */
   enabled: boolean;
   /** The language the app reads in now. */

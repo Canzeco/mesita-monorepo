@@ -129,7 +129,6 @@ export function AddCardScreen({ onSaved, onClose }: Props) {
           <Text style={styles.center}>{t(phase.line, { max: MAX_SAVED_CARDS })}</Text>
           <Button
             label={t("settings.label.retry")}
-            pill
             onPress={() => {
               setPhase({ kind: "loading" });
               setAttempt((n) => n + 1);

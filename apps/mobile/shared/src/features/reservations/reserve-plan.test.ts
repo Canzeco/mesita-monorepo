@@ -81,11 +81,11 @@ describe("returnOutcome", () => {
 });
 
 describe("planReturn", () => {
-  it("says paid and drops the session", () => {
-    expect(planReturn(view({ confirmed: "paid", plan: "premium" }), "cs_1")).toEqual({ notice: "bookings.reserve.onMesitaOne", error: null, clearSession: true });
+  it("says paid", () => {
+    expect(planReturn(view({ confirmed: "paid", plan: "premium" }), "cs_1")).toEqual({ notice: "bookings.reserve.onMesitaOne", error: null });
   });
-  it("keeps a pending session to ask again", () => {
-    expect(planReturn(view({ confirmed: "pending" }), "cs_1").clearSession).toBe(false);
+  it("a pending payment says processing", () => {
+    expect(planReturn(view({ confirmed: "pending" }), "cs_1").notice).toBe("bookings.reserve.paymentProcessing");
   });
   it("a failed payment errs only for a Free guest", () => {
     expect(planReturn(view({ confirmed: "failed" }), "cs_1").error).toBe("bookings.reserve.paymentFailed");
@@ -93,6 +93,6 @@ describe("planReturn", () => {
   });
   it("no verdict on a Free guest with a session is a failed check", () => {
     expect(planReturn(view(), "cs_1").error).toBe("me.plan.checkFailed");
-    expect(planReturn(view(), null)).toEqual({ notice: null, error: null, clearSession: false });
+    expect(planReturn(view(), null)).toEqual({ notice: null, error: null });
   });
 });

@@ -34,7 +34,7 @@ export function promosOf(
  *  closesBatch): the next row sits in a later round, or it is the last row
  *  loaded. An older EF with no rounds: every PAGE rows, and the last row
  *  once nothing is left. */
-export function closesBatch(
+function closesBatch(
   rank: CatalogRank,
   rounds: ReadonlyMap<string, number>,
   places: readonly CatalogPlace[],

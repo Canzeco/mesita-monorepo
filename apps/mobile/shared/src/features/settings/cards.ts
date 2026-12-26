@@ -3,7 +3,7 @@ import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
 
-export type SavedCard = { id: string; brand: string; last4: string; exp: string; expired: boolean };
+type SavedCard = { id: string; brand: string; last4: string; exp: string; expired: boolean };
 
 /** The guest's default way to pay (consumers.pay_method, MESITA-4502/4526):
  *  the web's PayMethod. Null: never chosen, which reads as the saved card. */
@@ -55,7 +55,6 @@ export function startCardSetup(): Promise<{ clientSecret: string; publishableKey
     z.object({
       client_secret: z.string(),
       publishable_key: z.string(),
-      setup_intent_id: z.string().catch(""),
       test_mode: z.boolean().catch(false),
     }),
     { mutation: true },

@@ -21,7 +21,7 @@ export type FootButton = {
   onPress: () => void;
 };
 
-export type TaskFootProps = {
+type TaskFootProps = {
   /** Pay Bill's buttons (MESITA-7096): grey while closed, with no line over
    *  them. Still capsules: the system has one button shape. */
   box?: boolean;

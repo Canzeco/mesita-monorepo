@@ -21,7 +21,6 @@ export function OfferedTimes({
   row,
   offers,
   picked,
-  deadline,
   now,
   busy,
   onPick,
@@ -29,13 +28,13 @@ export function OfferedTimes({
   row: Reservation;
   offers: readonly ReservationAlternative[];
   picked: ReservationAlternative;
-  /** When the offer ends. */
-  deadline: string | null;
   now: number;
   busy: boolean;
   onPick: (alt: ReservationAlternative) => void;
 }) {
   const t = useT();
+  /** When the offer ends. */
+  const deadline = row.pendingUntil;
   const time = timeLine(deadline, row.timezone);
   const weekday = deadline ? weekdayLine(deadline, row.timezone, now) : null;
   return (

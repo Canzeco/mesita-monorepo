@@ -3,12 +3,8 @@
 import i18n from "@/lib/i18n/config";
 import { prepayOnSale, voucherPct } from "@/generated/shared/lib/offers";
 
-export type VisitLine = "returning" | "returning_vip";
-
-export type PayOffers = {
+type PayOffers = {
   sell: string[];
-  returning_pct?: number | null;
-  returning_vip_pct?: number | null;
   voucher_pct?: Record<string, number>;
   /** What each voucher sold here costs (MESITA-6779). */
   voucher_cents?: Record<string, number>;
@@ -29,8 +25,6 @@ export type PayPlace = {
   available_cents?: number;
   /** MESITA-5134: the server's one Prepay flag; false shows no bonus. */
   vouchers_on_sale?: boolean;
-  credits_ok?: boolean;
-  offers_ok?: boolean;
   /** Cash Payments is on here (MESITA-3545); decides Pay only from an
    *  older server without `checkout_ok`. */
   outside_ok?: boolean;
@@ -38,7 +32,6 @@ export type PayPlace = {
    *  lists the place with Pay Bill marked off (MESITA-7257). */
   checkout_ok?: boolean;
   offers?: PayOffers | null;
-  visit_line?: VisitLine;
 };
 
 /** How far it is: "350 m", "2.4 km", or null with no distance. */

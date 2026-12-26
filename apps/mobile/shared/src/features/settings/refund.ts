@@ -55,7 +55,7 @@ export function refundTickets(answer: Pick<WalletRead, "refunds" | "test_mode">)
   });
 }
 
-export type RefundView = {
+type RefundView = {
   lines: string[];
   events: TicketEvent[];
   /** The bank account card shows: the money has not left yet, and may come. */

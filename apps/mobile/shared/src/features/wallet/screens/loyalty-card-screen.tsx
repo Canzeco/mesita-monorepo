@@ -57,7 +57,7 @@ const TICK_MS = 1_000;
 
 /** This place's bids (features/pay), null while the `bids` flag is off or
  *  they are not read yet. `takesBids`: the place can take one now. */
-export type PlaceBids = { rows: PlaceTicketRow[]; takesBids: boolean } | null;
+type PlaceBids = { rows: PlaceTicketRow[]; takesBids: boolean } | null;
 
 export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: PlaceBids }) {
   const t = useT();
@@ -258,7 +258,7 @@ function Top({ card, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard;
       >
         <View style={styles.cardTop}>
           <View style={styles.cardPlace}>
-            <Mark card={card} size={32} square />
+            <Mark card={card} square />
             <Text role="strong" tone="onInk" numberOfLines={2} style={styles.flex}>{card.name}</Text>
           </View>
           <Text role="label" tone="creditCardSoft">Mesita</Text>
@@ -428,8 +428,8 @@ function Round({ icon, label, onPress, dim = false }: { icon: IconName; label: s
   );
 }
 
-export function Mark({ card, size = 32, square = false }: { card: Pick<LoyaltyCard, "photo" | "name">; size?: number; square?: boolean }) {
-  const box = { width: size, height: size, borderRadius: square ? radius.sm : radius.full };
+export function Mark({ card, square = false }: { card: Pick<LoyaltyCard, "photo" | "name">; square?: boolean }) {
+  const box = { width: 32, height: 32, borderRadius: square ? radius.sm : radius.full };
   if (card.photo) return <Image source={{ uri: card.photo }} style={[styles.mark, box]} contentFit="cover" />;
   return (
     <View style={[styles.mark, box]}>

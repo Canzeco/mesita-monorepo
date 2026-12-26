@@ -4,8 +4,8 @@ import { DISTRITO_TEC, factsOf, PAGE, pageIds, readActiveLocation, uniquePlaces,
 import { withSaved } from "./queries";
 
 const PLACE: CatalogPlace = {
-  id: "a", slug: null, name: "Pinto", category: "Bar", photo: "p1", priceLevel: 2, rating: 4.4, reviews: 2150,
-  hours: null, timezone: null, zone: "Centro", distanceKm: 0.31, isPremier: false, isAd: false, lat: null, lng: null,
+  id: "a", slug: null, name: "Pinto", category: "Bar", photo: "p1", priceLevel: 2,
+  hours: null, timezone: null, distanceKm: 0.31, isPremier: false, isAd: false, lat: null, lng: null,
 };
 
 test("a place keeps only what it can read", () => {
@@ -28,7 +28,7 @@ test("a card prints what it knows and guesses nothing", () => {
   expect(factsOf(PLACE)).toEqual({
     kind: "Bar", price: "$$", open: null, distance: "0.3 km",
   });
-  const bare = { ...PLACE, category: "undefined", priceLevel: null, rating: null, reviews: 0, zone: " ", distanceKm: 0 };
+  const bare = { ...PLACE, category: "undefined", priceLevel: null, distanceKm: 0 };
   expect(Object.values(factsOf(bare)).every((v) => v === null)).toBe(true);
   const all = [{ open: "00:00", close: "24:00" }];
   const hours = Object.fromEntries(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].map((d) => [d, all]));

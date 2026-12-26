@@ -8,7 +8,7 @@ import { callEdge } from "@/lib/edge";
 // are the one Edge Function, consumer-gift-claim: `look: true` only
 // reads it, its absence takes it.
 
-export type GiftLink = {
+type GiftLink = {
   /** "unknown": a status this build does not know. It offers no Take. */
   status: "open" | "claimed" | "taken_back" | "unknown";
   amountCents: number;

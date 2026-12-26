@@ -12,30 +12,25 @@ type Props = {
   header?: ReactNode;
   foot?: ReactNode;
   center?: boolean;
-  /** A formSheet: its scroller must be the route's own root, or the sheet
-   *  measures it as empty on iPhone. */
-  sheet?: boolean;
   /** The page's own colour, for a screen that is all one state (Pay Bill's
    *  red Checkout ended, MESITA-5780). */
   tint?: string;
 };
 
 /** A page: equal insets, scrolls, its footer stays above the keyboard. */
-export function Screen({ children, footer, header, foot, center = false, sheet = false, tint }: Props) {
+export function Screen({ children, footer, header, foot, center = false, tint }: Props) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const body = (
     <ScrollView
-      style={sheet ? null : [styles.page, tint ? { backgroundColor: tint } : null]}
+      style={[styles.page, tint ? { backgroundColor: tint } : null]}
       contentInsetAdjustmentBehavior={header ? "never" : "automatic"}
-      automaticallyAdjustKeyboardInsets={sheet}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={[styles.content, header ? styles.task : null, center && styles.center]}
     >
       {children}
     </ScrollView>
   );
-  if (sheet) return body;
   // A page with a field reaches the bottom of the screen, so the keyboard
   // covers its own height of it. Measuring the page would miss a modal's top.
   const above = keyboard > 0 ? keyboard + (Platform.OS === "android" ? insets.bottom : 0) : 0;

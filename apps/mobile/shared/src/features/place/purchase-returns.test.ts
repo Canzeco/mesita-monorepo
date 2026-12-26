@@ -54,7 +54,7 @@ describe("readStartAnswer", () => {
 });
 
 describe("refillOutcome", () => {
-  const purchase = (status: string) => ({ status, line: "Mesita Pro until Dec 1, 2027", tier: 1, ends_at: null });
+  const purchase = (status: string) => ({ status, line: "Mesita Pro until Dec 1, 2027" });
   it("says granted only on granted", () => {
     expect(refillOutcome(purchase("granted"), 0)).toEqual({ kind: "granted", line: "Mesita Pro until Dec 1, 2027." });
   });

@@ -4,7 +4,7 @@
 // This file imports nothing: lint/pair.mjs applies the same rule to the web.
 
 export const PAIR_STATES = ["main", "loading", "empty", "error", "long"] as const;
-export type PairState = (typeof PAIR_STATES)[number];
+type PairState = (typeof PAIR_STATES)[number];
 
 /** The build-profile constant. Expo inlines the literal, and only the
  *  development and simulator profiles of eas.json set it: in the preview
@@ -16,8 +16,6 @@ const LONG = "Restaurante y Cantina La Muy Noble y Leal Ciudad de Nuestra Señor
 const LONG_KEYS = /(^|_)(name|title|label|headline|address|neighborhood|description)$/i;
 
 let forced: PairState = "main";
-
-export const forcedPairState = (): PairState => forced;
 
 /** Takes ?pairState= off an incoming link. Off, the link is left as it is. */
 export function readPairState(link: string, on: boolean = PAIR_STATES_ON): { link: string; state: PairState } {

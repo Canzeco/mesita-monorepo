@@ -61,9 +61,9 @@ export async function suggestPlaces(
 /** opened: the place is on Mesita (it already was, or charging is off).
  *  paid: adding it costs money: the paid add takes over (place-create.ts,
  *  MESITA-6289). Never a free create. */
-export type CreatePlaceResult =
+type CreatePlaceResult =
   /** `building`: its first build runs, about two minutes (MESITA-6926). */
-  | { kind: "opened"; id: string; name: string; building?: true }
+  | { kind: "opened"; id: string; building?: true }
   | { kind: "paid"; priceCents: number | null };
 
 export async function createPlace(googlePlaceId: string): Promise<CreatePlaceResult> {
@@ -71,13 +71,13 @@ export async function createPlace(googlePlaceId: string): Promise<CreatePlaceRes
     const answer = await callEdge(
       "consumer-place-create",
       { googlePlaceId },
-      z.object({ place: z.object({ id: z.string(), name: z.string().catch(""), state: z.string().nullish().catch(null) }) }),
+      z.object({ place: z.object({ id: z.string(), state: z.string().nullish().catch(null) }) }),
       { mutation: true },
     );
     // The lists that drew its Google card draw the Mesita card from now on.
     rememberCreatedPlace(googlePlaceId, answer.place.id);
     const building = answer.place.state === "building";
-    return { kind: "opened", id: answer.place.id, name: answer.place.name, ...(building ? { building: true as const } : {}) };
+    return { kind: "opened", id: answer.place.id, ...(building ? { building: true as const } : {}) };
   } catch (err) {
     if (err instanceof EdgeError && (err.status === 402 || err.code === "payment_required")) {
       const cents = err.body.price_cents;
@@ -106,12 +106,10 @@ const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 
 /** THE PLACE WAS OPENED (MESITA-5525, the deleted web guest app's usePlaceActivity): one view
  *  for Business Views, the Stats box and Social. Mesita places only: a
- *  Google-only card ("g:…") is not a row yet. Signed out, the view carries
- *  the launch's session id and no person; the server counts a reopen inside
- *  30 minutes as the same view, so sending it again is safe. */
+ *  Google-only card ("g:…") is not a row yet. The server counts a reopen
+ *  inside 30 minutes as the same view, so sending it again is safe. */
 export async function recordView(
   placeId: string,
-  anonymousId: string | null,
   at: { lat: number; lng: number } | null = null,
 ): Promise<void> {
   if (!MESITA_PLACE_ID.test(placeId)) return;
@@ -120,7 +118,6 @@ export async function recordView(
     place_id: placeId,
     // Where the view happened (MESITA-2853): the phone's fix, if it has one.
     ...(at ? { lat: at.lat, lng: at.lng } : {}),
-    ...(anonymousId ? { anonymous_id: anonymousId } : {}),
   };
   // The answer's `enriching` (a Rebuild running) is not read: guests never
   // see a build (MESITA-6926).
@@ -156,7 +153,6 @@ export type PlaceActivity = {
 
 export type PlaceActivityPage = {
   items: PlaceActivity[];
-  next: string | null;
   /** The page after this one (MESITA-5994), or null at the end. */
   cursor: ActivityCursor | null;
   blocked: "private" | "minor" | "no_birth_year" | null;
@@ -211,7 +207,6 @@ export function listPlaceActivity(placeId: string, cursor: ActivityCursor = FIRS
     { signal },
   ).then((answer) => ({
     items: answer.items,
-    next: answer.next ?? null,
     cursor: nextCursor(cursor, answer.next ?? null, answer.items.length),
     blocked: answer.blocked ?? null,
   }));

@@ -107,7 +107,7 @@ export function FailedLine({ text, onRetry }: { text: string; onRetry: () => voi
   return (
     <View style={parts.between}>
       <Text role="small" tone="muted" style={parts.grow}>{text}</Text>
-      <Button kind="secondary" pill label={t("mePartners.retry")} onPress={onRetry} />
+      <Button kind="secondary" label={t("mePartners.retry")} onPress={onRetry} />
     </View>
   );
 }
@@ -118,12 +118,11 @@ export function shareCode(t: ReturnType<typeof useT>, code: PartnerCode): void {
   void Share.share({ message: t("mePartners.shareText", { code: code.code, link: referralLink(code.code) }) }).catch(() => undefined);
 }
 
-/** The live code with Copy and Share: large with how long it works (Setup),
- *  or one compact row (Payouts). Copy sends the code itself; Share sends a
- *  line with the code and its link, mesita.ai/r/<CODE> (MESITA-6283), which
- *  opens Add a place with the code typed in the app, and the code with Copy
- *  code on the web. */
-export function LiveCode({ code, compact = false }: { code: PartnerCode; compact?: boolean }) {
+/** The live code, large, with how long it works, and Copy and Share. Copy
+ *  sends the code itself; Share sends a line with the code and its link,
+ *  mesita.ai/r/<CODE> (MESITA-6283), which opens Add a place with the code
+ *  typed in the app, and the code with Copy code on the web. */
+export function LiveCode({ code }: { code: PartnerCode }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   // Read once when the code shows: the page is not left open across an expiry.
@@ -140,11 +139,11 @@ export function LiveCode({ code, compact = false }: { code: PartnerCode; compact
       () => undefined,
     );
   // In its renewal grace a code still works, but its old end is past: no date.
-  const showExpiry = !compact && Date.parse(code.expires_at) > shownAt;
+  const showExpiry = Date.parse(code.expires_at) > shownAt;
 
   return (
     <>
-      <Text role={compact ? "strong" : "title"} selectable style={parts.code} testID={compact ? "partners-code-row" : "partners-code"}>
+      <Text role="title" selectable style={parts.code} testID="partners-code">
         {displayPartnerCode(code.code)}
       </Text>
       {showExpiry ? (
@@ -152,10 +151,10 @@ export function LiveCode({ code, compact = false }: { code: PartnerCode; compact
       ) : null}
       <View style={parts.pair}>
         <View style={parts.grow}>
-          <Button kind="secondary" pill icon={copied ? "check" : "copy"} label={copied ? t("mePartners.copied") : t("mePartners.copy")} onPress={copy} />
+          <Button kind="secondary" icon={copied ? "check" : "copy"} label={copied ? t("mePartners.copied") : t("mePartners.copy")} onPress={copy} />
         </View>
         <View style={parts.grow}>
-          <Button kind="secondary" pill icon="share-2" label={t("mePartners.share")} onPress={() => shareCode(t, code)} />
+          <Button kind="secondary" icon="share-2" label={t("mePartners.share")} onPress={() => shareCode(t, code)} />
         </View>
       </View>
     </>

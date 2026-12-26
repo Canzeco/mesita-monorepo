@@ -24,7 +24,7 @@ type ChipKey = string;
 // memory only), a pull-to-refresh (`dropAll`), a move past 300 m, or coming
 // back to the app after 30 minutes. The server keeps nothing.
 
-export type Entry = { seed: number; seen: string[]; point: Point; madeAt: number; counted: boolean };
+type Entry = { seed: number; seen: string[]; point: Point; madeAt: number; counted: boolean };
 
 /** A move past this makes a new seed, as on the web (`RESEED_KM`). */
 const RESEED_KM = 0.3;

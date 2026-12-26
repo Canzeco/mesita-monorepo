@@ -17,14 +17,14 @@ import type { PrepayStatus } from "./voucher-api";
 
 /** `held`: a try under this id ended undecided (its status reads ran out, or
  *  the screen was left while they ran), so a purchase may exist under it. */
-export type BuyAttempt = { id: string; tries: number; held: boolean; purchase?: HeldBuy };
+type BuyAttempt = { id: string; tries: number; held: boolean; purchase?: HeldBuy };
 
 /** MESITA-7728: the purchase a held attempt is waiting on, whose it is, and
  *  the buy screen that shows it, so the screen can ask the server about it
  *  when it opens again and a ticket can lead back to it. `cardId`: the saved
  *  card the purchase was sent with, null for Apple Pay or Google Pay; only a
  *  card purchase can be finished from here, by its own request id. */
-export type HeldBuy = { guestId: string | null; purchaseId: string; placeId: string; voucher: string; qty: number; name: string; cardId: string | null };
+type HeldBuy = { guestId: string | null; purchaseId: string; placeId: string; voucher: string; qty: number; name: string; cardId: string | null };
 
 const open = new Map<string, BuyAttempt>();
 
@@ -157,7 +157,7 @@ export function buyAnswerEarlier(resumed: boolean, heldAtTap: boolean): boolean 
 
 /** How a purchase's status reads ended: bought, failed (or expired), still
  *  waiting when the time ran out, or `left`: the screen went away. */
-export type BuyWaitEnd = "bought" | "failed" | "waiting" | "left";
+type BuyWaitEnd = "bought" | "failed" | "waiting" | "left";
 
 /** The buy screen's status reads (MESITA-5848): every `everyMs` for
  *  `forMs`, stopping at once when `alive()` turns false, so a screen the

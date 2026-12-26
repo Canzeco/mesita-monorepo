@@ -158,7 +158,7 @@ export function firstShow(billId: string): boolean {
 /** A bill Prepay sent with no answer (MESITA-6785), by bill and outside the
  *  screen: the next Buy on that bill sends this one again, same request id and
  *  card, before any other is offered. */
-export type LostPrepay = { requestId: string; card: MethodCard; offer: BillOffer };
+type LostPrepay = { requestId: string; card: MethodCard; offer: BillOffer };
 const lostByBill = new Map<string, LostPrepay>();
 export const lostPrepays = {
   get: (billId: string): LostPrepay | null => lostByBill.get(billId) ?? null,

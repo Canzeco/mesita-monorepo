@@ -1,11 +1,10 @@
-import type { ReactNode } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
 import { Text } from "@/components/text";
 import { businessColors as colors, disabledOpacity, maxFontSizeMultiplier, radius, space, text, weight } from "@/theme";
 
-/** A multi-line field (web-business ui/manage TextArea): the label, its
- *  right slot, and "len / max" when `max` is given; typing stops at max.
+/** A multi-line field (web-business ui/manage TextArea): the label and
+ *  "len / max" when `max` is given; typing stops at max.
  *  It wears the system's Field (MESITA-7508): 13px semibold muted label,
  *  white box, 1px `border` edge, 12px corner, 17px text, `faint` placeholder. */
 export function TextArea({
@@ -16,7 +15,6 @@ export function TextArea({
   rows = 4,
   placeholder,
   disabled = false,
-  labelRight,
   bare = false,
 }: {
   label: string;
@@ -26,7 +24,6 @@ export function TextArea({
   rows?: number;
   placeholder?: string;
   disabled?: boolean;
-  labelRight?: ReactNode;
   /** The row around it already says the label and the count. */
   bare?: boolean;
 }) {
@@ -38,7 +35,6 @@ export function TextArea({
           {label}
         </Text>
         <View style={styles.right}>
-          {labelRight}
           {max !== undefined ? (
             <Text role="note" tone="muted" style={styles.count}>
               {`${value.length} / ${max}`}

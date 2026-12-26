@@ -179,8 +179,6 @@ function ActivitySkeleton() {
   );
 }
 
-export type { PlaceActivity };
-
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
   center: { textAlign: "center", padding: space.xl },

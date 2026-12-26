@@ -14,7 +14,7 @@ import i18n from "@/lib/i18n/config";
 
 export type MethodCard = { id: string; brand: string; last4: string };
 
-export type DefaultMethod = { kind: "card"; card: MethodCard } | { kind: "apple_pay" } | { kind: "google_pay" } | null;
+type DefaultMethod = { kind: "card"; card: MethodCard } | { kind: "apple_pay" } | { kind: "google_pay" } | null;
 
 /** The phone's own wallet, when it is ready to pay: Apple Pay on an iPhone
  *  whose build carries the merchant id, Google Pay on Android. */

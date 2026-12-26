@@ -23,9 +23,6 @@ const percent = z.coerce.number().nullish().catch(null);
 const offersSchema = z
   .object({
     sell: z.array(z.string()).catch([]),
-    cashback_pct: percent,
-    cashback_flat: z.boolean().optional().catch(undefined),
-    returning_pct: percent,
     voucher_pct: z.record(z.string(), z.number()).nullish().catch(null),
     // MESITA-5158: Admin › Offers' preview order (previewVoucherOf reads it).
     preview_order: z.array(z.string()).nullish().catch(null),
@@ -75,11 +72,6 @@ export const placeSchema = z
     category_label: text,
     photos: z.array(z.string()).catch([]),
     price_level: number,
-    price_range: text,
-    google_stars_overall: number,
-    google_review_count: number,
-    google_rating: number,
-    google_count: number,
     instagram_followers_count: number,
     facebook_followers: number,
     hours: z.unknown().optional(),
@@ -87,7 +79,6 @@ export const placeSchema = z
     opens_at: text,
     closes_at: text,
     timezone: text,
-    zone: text,
     distance_km: number,
     boost_tier: number,
     ad: z.boolean().optional().catch(false),
@@ -112,8 +103,6 @@ export const placeSchema = z
         faces: z.array(
           z.object({
             avatarUrl: z.string().nullable().catch(null),
-            sex: z.enum(["female", "male", "other"]).nullable().catch(null),
-            age: z.number().nullable().catch(null),
             initials: z.string().nullish().transform((v) => v ?? null).catch(null),
           }),
         ),
@@ -137,9 +126,6 @@ export const placeSchema = z
       // The web keeps https photos only (stripInsecurePhotos).
       photo: googleOnly(p) ? null : (p.photos.find((u) => u.startsWith("https://")) ?? null),
       priceLevel: orNull(p.price_level),
-      priceRange: orNull(p.price_range),
-      rating: p.google_rating ?? orNull(p.google_stars_overall),
-      reviews: p.google_count ?? orNull(p.google_review_count),
       instagramFollowers: orNull(p.instagram_followers_count),
       facebookFollowers: orNull(p.facebook_followers),
       hours: p.hours,
@@ -147,7 +133,6 @@ export const placeSchema = z
       opensAt: orNull(p.opens_at),
       closesAt: orNull(p.closes_at),
       timezone: orNull(p.timezone),
-      zone: orNull(p.zone),
       distanceKm: orNull(p.distance_km),
       // The web's isPremierPlace: tier 1 or 2 only.
       isPremier: isPremierPlace({ boost_tier: p.boost_tier }),
@@ -192,7 +177,7 @@ const ask = (point: Point, question: Question) => ({
 });
 
 /** What a rank holds for one reload (MESITA-5170, `reload.ts`). */
-export type RankEntry = { seed: number; seen: readonly string[]; point: Point };
+type RankEntry = { seed: number; seen: readonly string[]; point: Point };
 
 /** A read: ranks every place from a point; the first page comes with cards.
  *  The reload's seed, its point and its seen list ride along, so every rank
@@ -239,7 +224,7 @@ const mapSchema = z.object({
   reloadMinViewportPct: number,
 });
 
-export type MapDot = { id: string; lat: number; lng: number; premier: boolean };
+type MapDot = { id: string; lat: number; lng: number; premier: boolean };
 /** The web's MapBounds: the visible map's corners. */
 export type MapBounds = { low: Point; high: Point };
 export type MapAnswer = {
@@ -357,7 +342,7 @@ function cardOf(raw: unknown): { place: CatalogPlace; tier: number | null } | nu
   return { place: parsed.data, tier: typeof tier === "number" ? tier : null };
 }
 
-export type SuggestAnswer = { rows: Suggestion[]; idleSec: number | null };
+type SuggestAnswer = { rows: Suggestion[]; idleSec: number | null };
 
 /** Every suggestion the bar can show, a place or a location, biased to the
  *  map's sight (the web's deep search). */

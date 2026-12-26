@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n/useT";
 // 28pt regular in ink on paper, a pressed key shows `fill`, delete a 24pt icon.
 // The page shows the amount above it, `money-huge` with its currency first.
 
-export type Key = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "." | "back";
+type Key = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "." | "back";
 
 const KEYS: readonly Key[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"];
 

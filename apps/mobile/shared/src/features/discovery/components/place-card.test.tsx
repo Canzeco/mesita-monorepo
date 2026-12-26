@@ -6,8 +6,8 @@ import { PlaceCard } from "./place-card";
 import { SearchCard } from "./search-card";
 
 const PLACE: CatalogPlace = {
-  id: "a", slug: null, name: "Pinto", category: "Bar", photo: null, priceLevel: 2, rating: 4.4, reviews: 2150,
-  hours: null, timezone: null, zone: "Centro", distanceKm: 0.31, isPremier: true, isAd: false, lat: null, lng: null,
+  id: "a", slug: null, name: "Pinto", category: "Bar", photo: null, priceLevel: 2,
+  hours: null, timezone: null, distanceKm: 0.31, isPremier: true, isAd: false, lat: null, lng: null,
 };
 const nothing = () => undefined;
 const offers = { sell: ["voucher_5000"], voucher_pct: { voucher_5000: 20 } };
@@ -44,7 +44,7 @@ test("the Home card shows Buy Bonus alone, under a black Reserve (MESITA-7659, M
 
 test("the Search map card offers what the Home card does, with Premier (MESITA-5171)", async () => {
   const view = await render(
-    <SearchCard place={{ ...PLACE, reservable: true, offers: both }} width={360} saved={false} onOpen={nothing} onReserve={nothing} onSave={nothing} onShare={nothing} />,
+    <SearchCard place={{ ...PLACE, reservable: true, offers: both }} width={360} onOpen={nothing} onReserve={nothing} />,
   );
   expect(view.getByText("★ Premier")).toBeTruthy();
   expect(view.getByLabelText("Reserve at Pinto")).toBeTruthy();

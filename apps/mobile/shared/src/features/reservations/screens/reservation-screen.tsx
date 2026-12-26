@@ -31,7 +31,7 @@ import { useNow } from "../use-now";
 import { dayLine, timeLine, whenLine } from "../when";
 import { KeepInCalendar } from "./keep-in-calendar";
 
-export type ReservationDoors = {
+type ReservationDoors = {
   onBack: () => void;
   onReschedule: () => void;
   /** View place: the place's own screen. */
@@ -192,7 +192,7 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
         <TicketCard status={status} big={time} lines={note ? [t(note.key, note.values ?? {})] : []} facts={facts} />
         {awaitingPlace(row, now) && !picked ? <TurnOnPush /> : null}
         {picked ? (
-          <OfferedTimes row={row} offers={offers} picked={picked} deadline={row.pendingUntil} now={now} busy={busy !== null} onPick={setChoice} />
+          <OfferedTimes row={row} offers={offers} picked={picked} now={now} busy={busy !== null} onPick={setChoice} />
         ) : null}
         {change ? <AskedChange row={row} /> : null}
         {picked || change ? null : (

@@ -73,7 +73,6 @@ const bidSchema = z.object({
   bonus_available_at: z.string().nullish().catch(null),
   place_ids: z.array(z.string()).catch([]),
   accepted_place_id: z.string().nullish().catch(null),
-  show_profile: z.boolean().catch(false),
   /** The saved card a place's Accept charges (MESITA-6762). */
   card_pm_id: z.string().nullish().catch(null),
   /** Small or Big (MESITA-7662); null on a bid from before it, and absent
@@ -81,7 +80,7 @@ const bidSchema = z.object({
   size: z.enum(SIZES).nullish().catch(null),
   /** Each place's answer (MESITA-7662); absent from an older server, and
    *  `bidPlaces` then reads the places from `place_ids`. */
-  places: z.array(z.object({ place_id: z.string(), answer: z.enum(ANSWERS).catch("waiting"), answered_at: z.string().nullish().catch(null) })).nullish().catch(null),
+  places: z.array(z.object({ place_id: z.string(), answer: z.enum(ANSWERS).catch("waiting") })).nullish().catch(null),
 });
 export type Bid = z.infer<typeof bidSchema>;
 
@@ -366,11 +365,6 @@ export function liveBid(bids: Bid[]): Bid | null {
 export function secondsLeftAt(b: Pick<Bid, "status" | "seconds_left">, readAt: number, nowMs: number): number {
   if (b.status !== "live") return 0;
   return Math.max(0, b.seconds_left - Math.max(0, nowMs - readAt) / 1000);
-}
-
-/** "70.42%" from basis points. */
-export function pctLabel(bps: number): string {
-  return `${(bps / 100).toFixed(2)}%`;
 }
 
 /** "30%" or "40%": a whole percent without decimals. */

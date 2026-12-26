@@ -111,7 +111,7 @@ export function SaveAddress({ origin, onSaved }: { origin: Point; onSaved: (addr
               {error}
             </Text>
           ) : null}
-          <Button label={t("home.location.saveAndUse")} pill busy={busy} onPress={() => void save()} testID="save-address" />
+          <Button label={t("home.location.saveAndUse")} busy={busy} onPress={() => void save()} testID="save-address" />
         </FormScroll>
       ) : (
         <FormScroll style={styles.results}>

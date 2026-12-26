@@ -35,14 +35,13 @@ export async function saveSocialLevel(level: "private" | "public"): Promise<Prof
   return answer.consumer;
 }
 
-/** Sign-up's Instagram step (MESITA-5222): the handle, saved unverified,
- *  whether it shows in Social, and the photo yes (MESITA-5233). The server
- *  keeps a minor's hidden and their yes false. Throws when the handle saved
- *  but the yes did not, so the guest stays on the step. */
-export async function saveInstagram(handle: string, show: boolean, usePhoto?: boolean): Promise<void> {
+/** Sign-up's Instagram step (MESITA-5222): the handle, saved unverified, and
+ *  whether it shows in Social. The server keeps a minor's hidden. Throws when
+ *  the server answers `photo_saved: false`, so the guest stays on the step. */
+export async function saveInstagram(handle: string, show: boolean): Promise<void> {
   const answer = await callEdge(
     "consumer-instagram-claim",
-    { action: "set", handle, show, ...(usePhoto === undefined ? {} : { usePhoto }) },
+    { action: "set", handle, show },
     z.object({ handle: z.string(), photo_saved: z.boolean().nullish().catch(null) }),
     { mutation: true },
   );

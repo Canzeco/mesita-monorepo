@@ -32,11 +32,10 @@ export type MeState =
   | { kind: "error"; message: string; offline: boolean; requestId: string | null }
   | { kind: "profile"; profile: Profile; lastUpdated: number | null };
 
-export type MeNav = {
+type MeNav = {
   /** The Reservations page (MESITA-6959). */
   onReservations: () => void;
   onProfile: () => void;
-  onPlan: () => void;
   onInstagram: () => void;
   onNotifications: () => void;
   onTickets: () => void;
@@ -71,7 +70,7 @@ const ME_TILES: readonly Tile[] = [
 
 /** A cell's signals (components/count-bubble.tsx): what is new, red; and what
  *  is simply there, quiet words. */
-export type Signal = { fresh?: number; note?: string | null };
+type Signal = { fresh?: number; note?: string | null };
 type Signals = Partial<Record<keyof MeNav, Signal>>;
 
 /** What the screen reader says for a cell: its name, then its signals

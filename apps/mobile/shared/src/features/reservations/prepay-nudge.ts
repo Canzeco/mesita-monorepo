@@ -9,7 +9,7 @@ type Money = NonNullable<PlaceDetail["money"]>;
  *  bonus the guest can buy here (`rowOfferSlides`, MESITA-6374);
  *  `beforeTable` is whether that voucher's bonus lands before the table's
  *  time. Null when the place sells nothing with a bonus: no block. */
-export type PrepayNudge = { pct: number; beforeTable: boolean };
+type PrepayNudge = { pct: number; beforeTable: boolean };
 
 /** The Offers tile's best voucher (MESITA-6384): its bonus and its wait.
  *  One difference from the tile: when every voucher is Sold out the tile

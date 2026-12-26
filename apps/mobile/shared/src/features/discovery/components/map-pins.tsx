@@ -79,7 +79,7 @@ export function PinName({ pin, selected }: { pin: Pin; selected: boolean }) {
       // they take none and float above, as the web's do.
       zIndex={Platform.OS === "ios" ? (selected ? 201 : 12) : 9}
     >
-      <View style={[pinStyles.nameBox, { width, height: 16 }]} pointerEvents="none">
+      <View style={{ width, height: 16 }} pointerEvents="none">
         {HALO.map(([x, y]) => (
           <Text key={`${x}${y}`} numberOfLines={1} style={[pinStyles.pinName, ink, pinStyles.halo, { left: LABEL_LEFT + x, top: y, width: labelWidth(title) }]}>
             {title}
@@ -95,11 +95,8 @@ export function PinName({ pin, selected }: { pin: Pin; selected: boolean }) {
 
 export const pinStyles = StyleSheet.create({
   pad: { alignItems: "center", justifyContent: "center" },
-  // The web strokes on the edge, half out: r 7 + 0.625 and r 3 + 0.5.
+  // The web strokes on the edge, half out: r 7 + 0.625.
   disc: { width: 15.25, height: 15.25, borderRadius: radius.full, borderWidth: 1.25, borderColor: colors.paper },
-  discOn: { width: 22, height: 22, borderRadius: radius.full, borderWidth: 2 },
-  dot: { width: 7, height: 7, borderRadius: radius.full, borderWidth: 1, borderColor: colors.paper },
-  nameBox: {},
   halo: { color: colors.paper },
   // type-label, ink with a white halo (the web strokes 2 px white and shadows 1 px each way).
   pinName: {

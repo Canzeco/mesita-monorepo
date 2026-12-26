@@ -22,7 +22,6 @@ export const consumerSchema = z
     social_lock: text,
     sex: text,
     birth_year: z.number().nullish().catch(null),
-    birthday: text,
     phone: text,
     phone_verified: z.boolean().nullish().catch(null),
     instagram_handle: text,
@@ -43,7 +42,6 @@ export const consumerSchema = z
       socialLock: c.social_lock === "minor" || c.social_lock === "no_birth_year" ? c.social_lock : null,
       sex: c.sex ?? null,
       birthYear: c.birth_year ?? null,
-      birthday: c.birthday ?? null,
       phone: c.phone ?? null,
       phoneVerified: c.phone_verified === true,
       instagramHandle: c.instagram_handle ?? null,
@@ -93,7 +91,7 @@ export function readPayPlaceName(placeId: string, signal?: AbortSignal): Promise
 /** A friend's gift link before sign-in (MESITA-4229), for the sign-in
  *  headline: open or claimed, its amount and place; null for any other
  *  status (a taken-back link answers with no amount, MESITA-6455). */
-export type SignGift = { claimed: boolean; amountCents: number; currency: string; placeName: string | null };
+type SignGift = { claimed: boolean; amountCents: number; currency: string; placeName: string | null };
 
 export function readGiftPreview(token: string, signal?: AbortSignal): Promise<SignGift | null> {
   return callEdge(

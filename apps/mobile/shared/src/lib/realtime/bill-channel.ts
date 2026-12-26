@@ -29,7 +29,7 @@ export const BILL_EVENT = "change";
 /** The waiter page's preview of the digits being typed. */
 export const BILL_TYPING_EVENT = "typing";
 
-export type BillSide = "guest" | "waiter";
+type BillSide = "guest" | "waiter";
 
 /** The digits the waiter is typing, as the waiter's page broadcasts them. */
 export type BillTypingPreview = { billCents: number; tipCents: number; step: "bill" | "tip" };
@@ -134,10 +134,6 @@ export class BillChannel {
     this.channel = null;
     this.setSubscribed(false);
     if (channel) removeNow(this.client, channel);
-  }
-
-  get isSubscribed(): boolean {
-    return this.subscribed;
   }
 
   private open() {

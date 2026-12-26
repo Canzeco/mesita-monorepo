@@ -37,10 +37,9 @@ export function useGuestPlan(session: string | null = null) {
 }
 
 /** One half of Tickets' reservations: RESERVATIONS_PAGE rows of the scope. */
-export function useReservationHalf(scope: "upcoming" | "past", enabled = true) {
+export function useReservationHalf(scope: "upcoming" | "past") {
   return useQuery({
     queryKey: reservationKeys.half(scope),
-    enabled,
     queryFn: ({ signal }) => listReservations({ scope, limit: RESERVATIONS_PAGE }, signal),
   });
 }
@@ -66,7 +65,7 @@ export function usePlaceTables(placeId: string) {
 }
 
 /** A live table as a card or the place screen shows it. */
-export type LiveTable = { id: string; when: string; timezone: string | null; confirmed: boolean; label: string };
+type LiveTable = { id: string; when: string; timezone: string | null; confirmed: boolean; label: string };
 
 /** The guest's live table at each place (one per place, MESITA-3640; the
  *  soonest, were there ever two), never one that is over, by place id: Home's cards wear it, the place screen draws its row. Signed

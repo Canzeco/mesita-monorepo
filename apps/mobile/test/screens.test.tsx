@@ -39,8 +39,8 @@ const nothing = () => undefined;
 const error = { kind: "error" as const, message: "No.", offline: false, requestId: "r1" };
 const homeError = { kind: "error" as const, offline: false };
 const place = {
-  id: "a", slug: null, name: "Pinto", category: "Bar", photo: null, priceLevel: 2, rating: 4.4, reviews: 583,
-  hours: null, timezone: null, zone: null, distanceKm: 0.1, isPremier: true, isAd: true, lat: 25.6, lng: -100.3,
+  id: "a", slug: null, name: "Pinto", category: "Bar", photo: null, priceLevel: 2,
+  hours: null, timezone: null, distanceKm: 0.1, isPremier: true, isAd: true, lat: 25.6, lng: -100.3,
 };
 
 const home: HomeState[] = [
@@ -58,7 +58,7 @@ test.each(home)("Home: $kind", async (state) => {
   expect(view.toJSON()).not.toBeNull();
 });
 
-const profile = { id: "g", firstName: "Ana", lastName: null, sex: null, birthYear: null, birthday: null, phone: null, phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null };
+const profile = { id: "g", firstName: "Ana", lastName: null, sex: null, birthYear: null, phone: null, phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null };
 const me: MeState[] = [
   { kind: "loading" }, error, { ...error, offline: true },
   { kind: "profile", profile, lastUpdated: null }, { kind: "profile", profile, lastUpdated: 1 },
@@ -112,7 +112,7 @@ test("sign-in and the shared states", async () => {
     <ErrorState key="5" message="No." />,
     <QueryClientProvider key="7" client={queryClient}>
       <LocationProvider>
-        <SearchScreen onChooseLocation={nothing} onAsk={() => undefined} onMenu={nothing} onOpen={nothing} />
+        <SearchScreen onChooseLocation={nothing} onAsk={() => undefined} onMenu={nothing} onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
       </LocationProvider>
     </QueryClientProvider>,
   ]) {

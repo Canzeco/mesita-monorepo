@@ -26,7 +26,7 @@ const NOT_HELD = ["preview", "left"];
 
 /** Null: no stamps to show here. The place has no card, Rewards is off, or
  *  the guest holds none. Anything else that fails throws. */
-export async function readStamps(placeId: string, signal?: AbortSignal): Promise<Stamps | null> {
+async function readStamps(placeId: string, signal?: AbortSignal): Promise<Stamps | null> {
   try {
     const read = await callEdge("consumer-reward-card-get", { place_id: placeId, stamps_only: true }, schema, { signal });
     const m = read.member;

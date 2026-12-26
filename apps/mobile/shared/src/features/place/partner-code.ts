@@ -28,7 +28,7 @@ const CHECK = "consumer-partner-code-check";
 export type PartnerCodeRefusal = "not_found" | "expired" | "own_code" | "limit" | "partner_codes_off" | "code_first_only";
 export type PartnerSentence = { en: string; es: string };
 
-export type PartnerCodeAnswer =
+type PartnerCodeAnswer =
   | { status: "ok"; code: string; discountPercent: number; prices: ReadonlyMap<number, number> }
   | { status: PartnerCodeRefusal; message: PartnerSentence | null }
   | { status: "error" };

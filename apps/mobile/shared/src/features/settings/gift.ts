@@ -17,7 +17,6 @@ export type Gift = {
   place: string;
   amountCents: number;
   currency: string;
-  status: string;
   /** The gift's one status, from the catalog (MESITA-5580): the box its row wears. */
   state: CatalogTicketStatus<"gift">;
   testMode: boolean;
@@ -39,7 +38,6 @@ export function giftFrom(answer: Pick<WalletRead, "gifts" | "test_mode">, id: st
     place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
     amountCents: gift.amount_cents,
     currency: gift.currency,
-    status: gift.status,
     state: giftStatus(gift),
     testMode: answer.test_mode,
     createdAt: gift.created_at,
@@ -56,7 +54,7 @@ function nameOf(person: { name: string } | null, none: string): string {
   return person?.name || i18n.t(none);
 }
 
-export type GiftView = {
+type GiftView = {
   big: string;
   lines: string[];
   facts: { label: string; value: string; strong?: boolean }[];

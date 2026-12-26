@@ -27,7 +27,7 @@ const monthFull = (i: number) => i18n.t(`bookings.date.monthFull.${MONTH_KEYS[i]
 type DayKey = (typeof WEEK_KEYS)[number];
 type HourRange = { open: string; close: string };
 export type WeeklyHours = Partial<Record<DayKey, HourRange[]>>;
-export type ReservationSlot = { time: string };
+type ReservationSlot = { time: string };
 
 export type DateOption = {
   iso: string;
@@ -65,7 +65,7 @@ function toHhmm(minutes: number): string {
   return `${pad(Math.floor(wrapped / 60))}:${pad(wrapped % 60)}`;
 }
 
-function horizonIso(tz?: string | null, at: number = Date.now()): string {
+function horizonIso(tz: string | null | undefined, at: number): string {
   const [year, month, day] = placeDateIso(0, tz, at).split("-").map(Number);
   const total = month - 1 + HORIZON_MONTHS;
   const nextYear = year + Math.floor(total / 12);
@@ -74,7 +74,8 @@ function horizonIso(tz?: string | null, at: number = Date.now()): string {
   return `${nextYear}-${pad(nextMonth)}-${pad(Math.min(day, lastDay))}`;
 }
 
-function bookingWindowDays(tz?: string | null, at: number = Date.now()): number {
+function bookingWindowDays(tz?: string | null): number {
+  const at = Date.now();
   const start = Date.parse(`${placeDateIso(0, tz, at)}T00:00:00Z`);
   const end = Date.parse(`${horizonIso(tz, at)}T00:00:00Z`);
   return Math.round((end - start) / DAY_MS) + 1;

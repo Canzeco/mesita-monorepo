@@ -18,7 +18,7 @@ import type { Refund } from "./refund";
 // signed amount and its one status box. Every
 // list of Me › Tickets and Me › Reservations is made of these.
 
-export type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "refunds" | "reservations" | "referrals";
+type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "refunds" | "reservations" | "referrals";
 
 export type TicketRow = {
   key: string;

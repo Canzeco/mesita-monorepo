@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, pressedStyle, radius, shadow, space } from "@/theme";
+import { colors, pressedStyle, radius, shadow } from "@/theme";
 
 /** A PAGE'S OWN TABS, HOME'S BAR (Pato, 2026-12-16, MESITA-7212: "make better
  *  design for this menu"): rounded boxes, the icon beside its word, the open
@@ -68,10 +68,8 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.97 }] },
 });
 
-/** The SegmentedControl's parts, shared with Home's Places · Social bar. */
+/** The SegmentedControl's parts, worn by the loyalty card's Tickets tabs. */
 export const segmented = StyleSheet.create({
-  // The page's band: paper, the page margin each side, a hairline under.
-  bar: { height: HEADER_HEIGHT, justifyContent: "center", paddingHorizontal: space.lg, backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.hairline },
   track: { flexDirection: "row", padding: 2, borderRadius: radius.sm, backgroundColor: colors.fill },
   segment: {
     flexGrow: 1,

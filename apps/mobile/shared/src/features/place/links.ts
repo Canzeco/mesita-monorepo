@@ -27,7 +27,7 @@ function isGoogleMapsUrl(url: string): boolean {
 }
 
 /** What a tap on a place's link does: hand off, ask before Maps, open, or nothing. */
-export type LinkKind = "handoff" | "maps" | "web" | null;
+type LinkKind = "handoff" | "maps" | "web" | null;
 
 export function linkKind(url: string): LinkKind {
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1]?.toLowerCase();

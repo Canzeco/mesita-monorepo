@@ -10,8 +10,8 @@ import { reserveHref, useLiveTables, whenLine } from "@/features/reservations";
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 const stub = (id: string): CatalogPlace => ({
-  id, slug: null, name: "", category: null, photo: null, priceLevel: null, rating: null, reviews: null,
-  hours: null, timezone: null, zone: null, distanceKm: null, isPremier: false, isAd: false, lat: null, lng: null,
+  id, slug: null, name: "", category: null, photo: null, priceLevel: null,
+  hours: null, timezone: null, distanceKm: null, isPremier: false, isAd: false, lat: null, lng: null,
 });
 
 export default function Route() {
@@ -38,7 +38,6 @@ export default function Route() {
       saved={on}
       onSave={() => {
         toggle.mutate({ place: saved.data?.places.find((row) => row.id === placeId) ?? stub(placeId), on: !on });
-        return true;
       }}
       onShare={(place) => void share(place)}
       table={live ? { when: whenLine(live.when, live.timezone), confirmed: live.confirmed, label: live.label } : null}

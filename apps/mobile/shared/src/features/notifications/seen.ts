@@ -18,7 +18,7 @@ const KEY = "mesita.notifications-seen-at";
 /** Whose news a notice is: Me's Reservations and Tickets cells wear their own
  *  count (MESITA-7256), which opening that page clears; opening Notifications
  *  clears every one. */
-export type NewsArea = "reservations" | "tickets";
+type NewsArea = "reservations" | "tickets";
 const AREA: Record<string, NewsArea> = {
   reservation: "reservations",
   booking: "reservations",
@@ -76,14 +76,14 @@ const FOLD_MS = 300;
 const folds = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
 
 /** Re-read the notices once for a burst of events on this client. */
-function foldNoticeRead(client: QueryClient, foldMs: number = FOLD_MS): void {
+function foldNoticeRead(client: QueryClient): void {
   if (folds.has(client)) return;
   folds.set(
     client,
     setTimeout(() => {
       folds.delete(client);
       void client.invalidateQueries({ queryKey: noticesKey });
-    }, foldMs),
+    }, FOLD_MS),
   );
 }
 

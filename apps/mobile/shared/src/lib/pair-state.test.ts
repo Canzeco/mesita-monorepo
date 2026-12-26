@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { forcedFetch, forcedPairState, forcePairState, PAIR_STATES_ON, readPairState } from "@/lib/pair-state";
+import { forcedFetch, forcePairState, PAIR_STATES_ON, readPairState } from "@/lib/pair-state";
 
 const builds = ["consumer", "business"].map(
   (app) => [app, JSON.parse(readFileSync(join(__dirname, `../../../${app}/eas.json`), "utf8")).build] as const,
@@ -23,5 +23,4 @@ test("without the constant nothing can be forced", () => {
     state: "main",
   });
   expect(forcePairState("error")).toBe(false);
-  expect(forcedPairState()).toBe("main");
 });

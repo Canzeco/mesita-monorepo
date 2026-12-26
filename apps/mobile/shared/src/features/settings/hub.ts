@@ -34,7 +34,6 @@ export type Ticket = {
   place: string;
   placeId: string;
   photo: string | null;
-  mark: string;
   headline: string;
   /** One quiet line under the headline; empty when nothing. */
   line: string;
@@ -113,7 +112,7 @@ export function giftStatus(g: { status: string; ticket_status?: string | null })
 /** One page of visits, newest first. `before`: the oldest visit's
  *  created_at the screen already holds (Load more, MESITA-4595); `next` is
  *  the next page's `before`, null when the server says there is no more. */
-export type TicketsPage = { tickets: Ticket[]; next: string | null };
+type TicketsPage = { tickets: Ticket[]; next: string | null };
 
 export function listTicketsPage(before: string | null, signal?: AbortSignal): Promise<TicketsPage> {
   return callEdge(
@@ -159,14 +158,12 @@ export function listTicketsPage(before: string | null, signal?: AbortSignal): Pr
       // a row is open exactly when it reads In progress.
       const state = visitStatus(row);
       const open = state.key === "in_progress";
-      const mark = open ? state.label : "";
       return {
         id: row.tab_id,
         kind: "visit",
         place: row.place?.name ?? i18n.t("pay.code.aPlace"),
         placeId: row.place?.id ?? "",
         photo: row.place?.photo_url ?? null,
-        mark,
         state,
         headline: total == null ? (open ? i18n.t("tickets.row.waitingBill") : "") : (money(total, row.currency) ?? ""),
         line: "",
@@ -204,7 +201,6 @@ function paymentTicket(
     place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
     placeId: balance.place_id || balance.place?.id || "",
     photo: balance.place?.photo ?? null,
-    mark: "",
     state: catalogStatus("visit", "completed"),
     headline: spent ? `−${money(credits, cur)}` : i18n.t("pay.strip.payment"),
     line: [
@@ -270,7 +266,7 @@ export function setInstagramHandle(handle: string): Promise<void> {
   }).then(() => undefined);
 }
 
-export type InstagramChannel = { channel: "dm"; account: string; link: string } | { channel: "off" };
+type InstagramChannel = { channel: "dm"; account: string; link: string } | { channel: "off" };
 
 export function instagramChannel(signal?: AbortSignal): Promise<InstagramChannel> {
   return callEdge(
@@ -292,7 +288,7 @@ export function startInstagramDm(): Promise<InstagramClaim> {
   );
 }
 
-export type InstagramDmStatus = {
+type InstagramDmStatus = {
   status: "pending" | "wrong_account" | "expired" | "none";
   handle: string | null;
   provedAt: string | null;

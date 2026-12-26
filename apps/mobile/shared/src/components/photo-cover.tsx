@@ -5,22 +5,19 @@ import { StyleSheet, View } from "react-native";
 import { BetaTag } from "@/components/beta-tag";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { cardVeil, colors, photoVeil, type as roles } from "@/theme";
+import { colors, photoVeil, type as roles } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 const TERRACE = require("../../assets/auth/terrace.jpg");
 
-type Veil = typeof photoVeil | typeof cardVeil;
+const VEIL = `linear-gradient(to bottom, ${photoVeil.colors.map((c, i) => `${c} ${photoVeil.stops[i]}`).join(", ")})`;
 
-const gradient = (veil: Veil) =>
-  `linear-gradient(to bottom, ${veil.colors.map((c, i) => `${c} ${veil.stops[i]}`).join(", ")})`;
-
-/** The terrace photo under its veil: the sign-in page and the welcome card. */
-export function PhotoCover({ veil = photoVeil, children }: { veil?: Veil; children: ReactNode }) {
+/** The terrace photo under its veil, drawn by the sign-in pages (auth CoverPage). */
+export function PhotoCover({ children }: { children: ReactNode }) {
   return (
     <View style={styles.cover}>
       <Image source={TERRACE} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: "32%", left: "50%" }} />
-      <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: gradient(veil) }]} />
+      <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: VEIL }]} />
       {children}
     </View>
   );

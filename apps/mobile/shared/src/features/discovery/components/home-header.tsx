@@ -15,8 +15,6 @@ import { useT } from "@/lib/i18n/useT";
 type Props = {
   /** The chosen place, its name as Home says it; null while the device's storage answers (the web's loading frame). */
   location: ActiveLocation | null;
-  /** No location at all: the web's red box, MapPinOff, "No location". */
-  missing?: boolean;
   onPress: () => void;
 };
 
@@ -25,10 +23,9 @@ type Props = {
  *  row's foot, the word Mesita and its Beta tag in ink, where Home looks from
  *  in its light grey box, a light hairline under it. Home's index says
  *  `statusBarStyle: "dark"` ((home)/_layout.tsx). */
-export function HomeHeader({ location, missing = false, onPress }: Props) {
+export function HomeHeader({ location, onPress }: Props) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const tint = missing ? colors.danger : colors.ink;
   return (
     <View style={[styles.band, { paddingTop: insets.top }]}>
       <View style={styles.row}>
@@ -39,21 +36,21 @@ export function HomeHeader({ location, missing = false, onPress }: Props) {
           </Text>
           <BetaTag wordmarkSize={roles.wordmark.fontSize} color={colors.ink} />
         </View>
-        {location === null && !missing ? (
+        {location === null ? (
           <Skeleton style={styles.waiting} />
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={missing ? t("home.label.noLocationChooseLocation") : t("home.label.locationChangeLocation", { name: location?.name })}
+            accessibilityLabel={t("home.label.locationChangeLocation", { name: location.name })}
             onPress={onPress}
             testID="location"
-            style={({ pressed }) => [styles.location, missing && styles.missing, pressed && pressedStyle]}
+            style={({ pressed }) => [styles.location, pressed && pressedStyle]}
           >
-            {location ? <LocationMark location={location} /> : <Icon strokeWidth={2.25} name="map-pin-off" size={18} color={tint} />}
-            <Text role="strong" numberOfLines={1} style={[styles.name, { color: tint }]}>
-              {location?.name ?? t("home.label.noLocation")}
+            <LocationMark location={location} />
+            <Text role="strong" numberOfLines={1} style={[styles.name, { color: colors.ink }]}>
+              {location.name}
             </Text>
-            <Icon strokeWidth={2.25} name="chevron-down" size={16} color={missing ? colors.danger : colors.muted} />
+            <Icon strokeWidth={2.25} name="chevron-down" size={16} color={colors.muted} />
           </Pressable>
         )}
       </View>
@@ -81,7 +78,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     backgroundColor: colors.fill,
   },
-  missing: { backgroundColor: colors.dangerSoft },
   // The web's loading frame: h-8 w-36 rounded-full where the box goes.
   waiting: { width: 144, height: 32, marginLeft: "auto", borderRadius: radius.full },
   name: { flexShrink: 1 },

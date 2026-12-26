@@ -15,7 +15,7 @@ const call = callEdge as jest.Mock;
 const reread = rereadMyProfile as jest.Mock;
 
 const ANA = { firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990 } satisfies Details;
-const saved: Profile = { id: "g1", birthday: null, phone: null,
+const saved: Profile = { id: "g1", phone: null,
   phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null, ...ANA };
 const noWait = async () => undefined;
 const failure = (retry: EdgeError["retry"]) =>
@@ -88,6 +88,12 @@ describe("create account", () => {
     byFn(() => Promise.resolve({ handle: "ana", photo_saved: null }));
     reread.mockResolvedValue(saved);
     await createAccount("g1", ANA, IG, noWait);
+    expect(call).toHaveBeenCalledWith(
+      "consumer-instagram-claim",
+      { action: "set", handle: "ana", show: true },
+      expect.anything(),
+      expect.anything(),
+    );
     expect(setMyProfile).toHaveBeenCalledWith(saved);
     expect(setSession).toHaveBeenCalledWith({ onboarded: true });
   });

@@ -42,7 +42,7 @@ export type MenuItem = {
   onPress: (() => void) | null;
 };
 
-export type MenuPlace = { name: string; role: string | null; photo: string | null; hasPlace: boolean; active: boolean; onPress: () => void };
+type MenuPlace = { name: string; role: string | null; photo: string | null; hasPlace: boolean; active: boolean; onPress: () => void };
 
 type Props = {
   open: boolean;

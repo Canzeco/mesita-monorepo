@@ -62,7 +62,7 @@ function businessLink(bare: string): string {
 }
 const GATES = ["update", "onboarding", "open"] as const;
 
-export type Link =
+type Link =
   /** `remember`: where to return after sign-in, when it is not `path`. */
   | { kind: "path"; path: string; remember?: string }
   /** A development or preview link that forces a gate, to screenshot it. */

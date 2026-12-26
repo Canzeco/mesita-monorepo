@@ -1,12 +1,12 @@
 import type { Profile } from "@/features/auth";
 import i18n from "@/lib/i18n/config";
 
-export const MIN_AGE = 14;
+const MIN_AGE = 14;
 
 export const SEXES = [
-  { value: "female", get label() { return i18n.t("me.label.female"); } },
-  { value: "male", get label() { return i18n.t("me.label.male"); } },
-  { value: "other", get label() { return i18n.t("me.label.other"); } },
+  { value: "female" },
+  { value: "male" },
+  { value: "other" },
 ] as const;
 export type Sex = (typeof SEXES)[number]["value"];
 
@@ -14,7 +14,7 @@ export type Sex = (typeof SEXES)[number]["value"];
  *  (MESITA-7256) and the year of birth only (MESITA-6333), no day, no month. */
 export type Details = { firstName: string; lastName: string; sex: Sex; birthYear: number };
 export type Draft = { firstName: string; lastName: string; sex: string; birthYear: string };
-export type DraftErrors = Partial<Record<keyof Draft, string>>;
+type DraftErrors = Partial<Record<keyof Draft, string>>;
 
 export function draftOf(p: Profile | undefined): Draft {
   return {
@@ -63,14 +63,14 @@ export function wasSaved(profile: Profile, d: Details): boolean {
 // First and last name (Pato, 2026-12-17, MESITA-7256), so Reserve asks neither.
 
 export type SignUpDraft = { firstName: string; lastName: string; sex: string; birthYear: string };
-export type SignUpErrors = Partial<Record<keyof SignUpDraft, string>>;
+type SignUpErrors = Partial<Record<keyof SignUpDraft, string>>;
 
 /** A stored profile as the answers each step starts with. */
 export function signUpDraftOf(p: Profile | undefined, google: GoogleName = { first: "", last: "" }): SignUpDraft {
   return { firstName: p?.firstName || google.first, lastName: p?.lastName || google.last, sex: p?.sex ?? "", birthYear: p?.birthYear ? String(p.birthYear) : "" };
 }
 
-export type GoogleName = { first: string; last: string };
+type GoogleName = { first: string; last: string };
 
 /** The Google account's name: given_name and family_name when Google sends
  *  them, else the full name split before its last word. Apple and the phone

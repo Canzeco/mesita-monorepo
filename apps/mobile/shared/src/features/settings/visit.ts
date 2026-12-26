@@ -92,7 +92,7 @@ export function timeLeft(expiresAt: string | null, now: number): string | null {
   return s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : null;
 }
 
-export type Visit = {
+type Visit = {
   id: string;
   placeId: string | null;
   place: string;
@@ -111,41 +111,30 @@ export type Visit = {
   cashCents: number;
   tip: string;
   tipCents: number;
-  suggestedTip: string | null;
-  total: string;
   paidAt: string | null;
   ticket: string | null;
   guestTyped: boolean;
-  verified: boolean;
   testMode: boolean;
   openedAt: string | null;
   billedAt: string | null;
-  payingAt: string | null;
-  /** The handshake's step (open, sent, accepted, confirming, …). */
-  step: string | null;
   /** The waiter's Confirm is running: money is moving. */
   signing: boolean;
   updatedAt: string | null;
   expiresAt: string | null;
   cancelReason: string | null;
-  verifiedAt: string | null;
   /** What paid the bill, in cents (the deleted web guest app's VisitSummary, MESITA-6292). */
   totalCents: number;
-  chosenCents: number;
   cardBillCents: number;
-  cardTipCents: number;
   cashBillCents: number;
-  cashTipCents: number;
   /** Each payment of the bill, oldest first, as the server sends them. */
   parts: VisitPart[];
-  photo: string | null;
 };
 
 /** Where a bill read by its id stands (the deleted web guest app's GuestTabView): `live` is
  *  still the waiter's, so Pay Bill's QR screen shows it; `confirming` while
  *  the waiter's Confirm runs; `paid` once confirmed; `ended` cancelled or
  *  expired, nothing paid by Mesita. Only the server's status decides. */
-export type VisitPhase = "live" | "confirming" | "paid" | "ended";
+type VisitPhase = "live" | "confirming" | "paid" | "ended";
 
 export function visitPhase(v: { statusKey: string; signing: boolean }): VisitPhase {
   if (v.statusKey === "completed") return "paid";
@@ -175,11 +164,9 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
           cash_tip_cents: z.number().catch(0),
           card_bill_cents: z.number().catch(0),
           card_tip_cents: z.number().catch(0),
-          tip_suggested_cents: z.number().nullish().catch(null),
           paid_at: z.string().nullish().catch(null),
           created_at: z.string().nullish().catch(null),
           billed_at: z.string().nullish().catch(null),
-          paying_at: z.string().nullish().catch(null),
           verified_at: z.string().nullish().catch(null),
           ticket: z.string().nullish().catch(null),
           origin: z.string().nullish().catch(null),
@@ -204,7 +191,7 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
             )
             .catch([]),
           place: z
-            .object({ id: z.string().nullish().catch(null), name: z.string().nullish().catch(null), photo_url: z.string().nullish().catch(null) })
+            .object({ id: z.string().nullish().catch(null), name: z.string().nullish().catch(null) })
             .nullish()
             .catch(null),
         })
@@ -240,28 +227,19 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
       cashCents: cash,
       tip: moneyLabel(tip, tab.currency),
       tipCents: tip,
-      suggestedTip: tab.tip_suggested_cents && tab.tip_suggested_cents !== tip ? moneyLabel(tab.tip_suggested_cents, tab.currency) : null,
-      total: moneyLabel(total, tab.currency),
       paidAt: tab.paid_at ?? null,
       ticket: tab.ticket ?? null,
       guestTyped,
-      verified,
       testMode: tab.test_mode,
       openedAt: tab.created_at ?? null,
       billedAt: tab.billed_at ?? null,
-      payingAt: tab.paying_at ?? null,
-      step: tab.state ?? null,
       signing: tab.signing === true,
       updatedAt: tab.updated_at ?? null,
       expiresAt: tab.expires_at ?? null,
       cancelReason: tab.cancel_reason ?? null,
-      verifiedAt: tab.verified_at ?? null,
       totalCents: total,
-      chosenCents: chosen,
       cardBillCents: tab.card_bill_cents,
-      cardTipCents: tab.card_tip_cents,
       cashBillCents: tab.cash_bill_cents,
-      cashTipCents: tab.cash_tip_cents,
       parts: tab.parts.map((p) => ({
         id: p.id,
         part: p.part ?? null,
@@ -271,7 +249,6 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
         amountCents: (p.card_cents ?? 0) + (p.cash_cents ?? 0) + (p.credit_cents ?? 0) + (p.tip_cents ?? 0),
         paidWith: paidWithLabel(p.paid_with),
       })),
-      photo: tab.place?.photo_url ?? null,
     };
   });
 }

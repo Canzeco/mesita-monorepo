@@ -9,7 +9,7 @@ import { callEdge } from "@/lib/edge";
 
 export const CALENDARS_KEY = ["calendars"] as const;
 
-export const feed = z.object({
+const feed = z.object({
   url: z.string().catch(""),
   on: z.boolean().catch(false),
   last_read_at: z.string().nullish().catch(null),

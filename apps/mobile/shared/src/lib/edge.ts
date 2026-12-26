@@ -34,11 +34,11 @@ const OFF_LINES: Record<CapabilityName, string> = {
 // The real fetch, except in a build that can force a state for `pnpm pair`.
 const post = forcedFetch(fetch);
 
-export type EdgeErrorKind = "refusal" | "network" | "unreadable" | "server";
+type EdgeErrorKind = "refusal" | "network" | "unreadable" | "server";
 /** safe: ask again. after-fix: the guest changes something first.
  *  reconcile-first: it may have happened, re-read before asking again.
  *  never: the app cannot get past it. */
-export type EdgeRetry = "safe" | "after-fix" | "reconcile-first" | "never";
+type EdgeRetry = "safe" | "after-fix" | "reconcile-first" | "never";
 
 export class EdgeError extends Error {
   readonly fn: string;
@@ -88,7 +88,7 @@ export function oneOf<const T extends readonly [string, ...string[]]>(...values:
   return z.enum([...values, "unknown"] as [...T, "unknown"]).catch("unknown" as never);
 }
 
-export type CallOptions = {
+type CallOptions = {
   /** A mutation may have happened when its answer is lost. */
   mutation?: boolean;
   signal?: AbortSignal;
@@ -192,7 +192,7 @@ export async function callBusiness<S extends z.ZodType>(
 /** The one `admin-*` door the Business side's Admin page calls (MESITA-6393;
  *  the web-business card calls it too, MESITA-5981). It opens only for
  *  Mesita staff; the phone's law names it, and no other admin door. */
-export type AdminDoor = "admin-place-reviews-reload";
+type AdminDoor = "admin-place-reviews-reload";
 
 /** callBusiness's path for the one named admin door. */
 export async function callAdmin<S extends z.ZodType>(

@@ -153,13 +153,10 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
 }
 
 export function FeedScreen({
-  onPlaces,
   onOpen,
   onOpenPlace,
   onFix,
 }: {
-  /** The old Places | Social row; Home's Social chip passes none (MESITA-4758). */
-  onPlaces?: () => void;
   onOpen: (item: FeedItem) => void;
   onOpenPlace: (placeId: string) => void;
   onFix: () => void;
@@ -233,7 +230,6 @@ export function FeedScreen({
   const notice = blocked ? (BLOCKED[blocked] ?? { title: "home.social.unavailable", body: "", fix: null }) : null;
   return (
     <View style={styles.page}>
-      {onPlaces ? <Switch onPlaces={onPlaces} social /> : null}
       {location === undefined || query.isPending ? <PageLoading /> : null}
       {/* Over a list already on screen, a failed re-read keeps the list. */}
       {query.isError && !query.data ? <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} /> : null}
@@ -292,18 +288,6 @@ export function FeedScreen({
   );
 }
 
-function Switch({ onPlaces, social }: { onPlaces: () => void; social: boolean }) {
-  const t = useT();
-  return (
-    <View style={styles.switch}>
-      <Pressable onPress={onPlaces} accessibilityRole="button" accessibilityLabel={t("app.label.places")}>
-        <Text role="label" tone={social ? "muted" : "ink"}>{t("app.label.places")}</Text>
-      </Pressable>
-      <Text role="label">{t("social.label.social")}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   handle: { flexShrink: 1 },
   page: { flex: 1, backgroundColor: colors.paper },
@@ -344,14 +328,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-  },
-  switch: {
-    flexDirection: "row",
-    gap: space.lg,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    backgroundColor: colors.paper,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
 });

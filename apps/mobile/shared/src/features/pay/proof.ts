@@ -4,7 +4,7 @@ import { EdgeError } from "@/lib/edge";
 // status means on screen. Every amount and state is the server's; this only
 // chooses which words show and whether the screen keeps reading.
 
-export type ProofPhase =
+type ProofPhase =
   /** Open or opening: a bill paid outside, waiting for the place. */
   | "confirming"
   /** Expired or failed: no money moved. */

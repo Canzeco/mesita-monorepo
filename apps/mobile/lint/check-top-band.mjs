@@ -15,7 +15,7 @@ import ts from "typescript";
 
 /** A route file under consumer/src/app → the file under shared/src whose top band pads the
  *  status bar. Null: the page has no top band at all. */
-export const OWN_TOP_BAND = {
+const OWN_TOP_BAND = {
   // The tabs' first pages: each draws Home's band.
   "(tabs)/(home)/index.tsx": "features/discovery/components/home-header.tsx",
   "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
@@ -54,7 +54,7 @@ export const OWN_TOP_BAND = {
 
 /** The same, for Mesita Business's tree, business/src/app: a band file is
  *  business/src's own, else shared/src's (docs/mobile-app/two-apps.md). */
-export const BUSINESS_OWN_TOP_BAND = {
+const BUSINESS_OWN_TOP_BAND = {
   // The Business kit's sample page (MESITA-6350).
   "kit.tsx": "features/business/screens/kit-screen.tsx",
   // Sign in: the wine band pads the status bar.
@@ -183,7 +183,8 @@ function hiddenScreens(file) {
 
 /** What is wrong under `src`, held to `list`; a band file is found under the
  *  first of `bands` that has it. */
-export function topBandProblems(src, list, routes = "app", bands = [src]) {
+function topBandProblems(src, list, bands = [src]) {
+  const routes = "app";
   const appDir = join(src, routes);
   const problems = [];
   const hidden = new Set();
@@ -242,8 +243,8 @@ for (const want of WRONG) {
 if (refused.length !== WRONG.length) failures.push(`fixture: expected ${WRONG.length} refusals, got ${refused.length}:\n  ${refused.join("\n  ")}`);
 
 const shared = join(app, "shared/src");
-failures.push(...topBandProblems(join(app, "consumer/src"), OWN_TOP_BAND, "app", [shared]));
-failures.push(...topBandProblems(join(app, "business/src"), BUSINESS_OWN_TOP_BAND, "app", [join(app, "business/src"), shared]));
+failures.push(...topBandProblems(join(app, "consumer/src"), OWN_TOP_BAND, [shared]));
+failures.push(...topBandProblems(join(app, "business/src"), BUSINESS_OWN_TOP_BAND, [join(app, "business/src"), shared]));
 
 if (failures.length > 0) {
   console.error(failures.join("\n"));

@@ -72,7 +72,7 @@ export const foundNoPurchase = (code: string | null): boolean => code !== null &
 
 /** What checking a known purchase found. `closed`: it ended unpaid. `wait`:
  *  its own status decides. */
-export type HeldCheck =
+type HeldCheck =
   | { end: "bought"; purchaseId: string; charged: ChargedCard | null }
   | { end: "closed"; code: string }
   | { end: "wait"; purchaseId: string; charged: ChargedCard | null };

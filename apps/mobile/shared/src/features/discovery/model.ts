@@ -38,14 +38,11 @@ export type Area = {
 /** Home's likes preview (MESITA-5226; named since MESITA-5687, the phone's
  *  MESITA-5717): the server's three newest likers in its order, the stored
  *  total, and the first name of the first face. A face is the photo, else its
- *  initials. `sex` and `age` still ride the wire; the bar does not draw them.
- *  No id, no other name. */
+ *  initials. No id, no other name. */
 export type PlaceLikes = {
   total: number;
   faces: {
     avatarUrl: string | null;
-    sex: "female" | "male" | "other" | null;
-    age: number | null;
     /** One or two capitals for a face with no photo; null on an older answer. */
     initials: string | null;
   }[];
@@ -62,9 +59,6 @@ export type CatalogPlace = {
   googleType?: string | null;
   photo: string | null;
   priceLevel: number | null;
-  priceRange?: string | null;
-  rating: number | null;
-  reviews: number | null;
   /** The place's followers on each network; absent from an older answer. */
   instagramFollowers?: number | null;
   facebookFollowers?: number | null;
@@ -73,7 +67,6 @@ export type CatalogPlace = {
   opensAt?: string | null;
   closesAt?: string | null;
   timezone: string | null;
-  zone: string | null;
   distanceKm: number | null;
   isPremier: boolean;
   isAd: boolean;
@@ -194,7 +187,7 @@ export function networksOf(p: Pick<CatalogPlace, "instagramFollowers" | "faceboo
   return rows.flatMap(([key, n]) => (typeof n === "number" && n > 0 ? [{ key, count: formatCompactCount(n) }] : []));
 }
 
-export type Placeholder = { kind: "emoji"; emoji: string } | { kind: "initial"; text: string };
+type Placeholder = { kind: "emoji"; emoji: string } | { kind: "initial"; text: string };
 
 /** What a card draws with no photo: the web's placePlaceholder. */
 export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Placeholder {

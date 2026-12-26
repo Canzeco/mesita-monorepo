@@ -4,7 +4,7 @@ import { Text } from "@/components/text";
 import { businessColors as colors, space } from "@/theme";
 
 const TONE = { place: colors.good, mesita: colors.brand, now: colors.good, bonus: colors.prepay } as const;
-export type SplitTone = keyof typeof TONE;
+type SplitTone = keyof typeof TONE;
 export type SplitPart = { label: string; cents: number; amount: string; tone: SplitTone; note?: string };
 
 /** A sum cut in parts (web-business SplitBarView): the title and total, a

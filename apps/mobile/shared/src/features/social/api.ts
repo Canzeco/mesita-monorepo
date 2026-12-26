@@ -17,8 +17,6 @@ export type FeedItem = {
   sex: "female" | "male" | "other" | null;
   /** Public + Instagram only (MESITA-5222); masked handles are dropped. */
   handle: string | null;
-  /** MESITA-5296: the handle's mark, Verified or Not verified. */
-  verified: boolean;
   placeName: string;
   photo: string | null;
   distanceKm: number | null;
@@ -40,7 +38,6 @@ const itemSchema = z
         handleLocked: z.boolean().nullish().catch(null),
         age: z.number().nullish().catch(null),
         sex,
-        instagramVerified: z.boolean().nullish().catch(null),
       })
       .nullish()
       .catch(null),
@@ -65,7 +62,6 @@ const itemSchema = z
       age: row.person?.age ?? null,
       sex: row.person?.sex ?? null,
       handle: row.person?.handle && !row.person.handleLocked ? row.person.handle : null,
-      verified: row.person?.instagramVerified === true,
       placeName: row.place?.name ?? "A place",
       photo: google ? null : (row.place?.photos[0] ?? null),
       distanceKm: row.distanceKm ?? null,
@@ -73,7 +69,7 @@ const itemSchema = z
   });
 
 /** `cursor` is the page after this one (MESITA-5994), or null at the end. */
-export type FeedPage = { items: FeedItem[]; next: string | null; cursor: ActivityCursor | null; blocked: string | null };
+export type FeedPage = { items: FeedItem[]; cursor: ActivityCursor | null; blocked: string | null };
 
 /** `point` is Home's location; a picked city sends its centre and its
  *  circle's `radiusKm`, and the server keeps that circle, newest first
@@ -98,7 +94,6 @@ export function listFeed(
     { signal },
   ).then((answer) => ({
     items: answer.items,
-    next: answer.next ?? null,
     cursor: nextCursor(cursor, answer.next ?? null, answer.items.length),
     blocked: answer.blocked ?? null,
   }));
@@ -115,7 +110,7 @@ export const HISTORY_BATCH = 12;
  *  `first`): the screen asks for it with `getPersonCards`. */
 export type HistoryEvent = { placeId: string; kind: string; at: string; place: CatalogPlace | null };
 
-export type Person = {
+type Person = {
   name: string;
   avatarUrl: string | null;
   age: number | null;

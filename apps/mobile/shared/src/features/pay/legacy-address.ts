@@ -13,7 +13,7 @@ import type { Href } from "expo-router";
 const ROW_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GIFT_TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 
-export type LegacyPayParams = { gift?: string; place?: string; payment?: string; tab?: string };
+type LegacyPayParams = { gift?: string; place?: string; payment?: string; tab?: string };
 
 /** Where an old Pay address goes, or null when it carries none (or a
  *  malformed id: the web's rows matched only a row id or a token). */

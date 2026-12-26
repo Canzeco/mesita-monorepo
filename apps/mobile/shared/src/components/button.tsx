@@ -8,7 +8,7 @@ import { Text } from "@/components/text";
 import { buttonHeight, disabledOpacity, pressedOpacity, radius, space, type Palette } from "@/theme";
 
 // THE ONE BUTTON (assets/design-system Button, MESITA-7507): a capsule 50
-// tall with a 17pt semibold word, 30 tall and 15pt bold when `small`.
+// tall with a 17pt semibold word.
 // primary: pink with dark words · secondary: tinted · grey · quiet: plain pink
 // words · danger: destructive words · dark: paying · buy: Buy Credits green
 // only · bid: Bid Credits blue only. Pressed dims, off is faint.
@@ -25,14 +25,10 @@ type Props = {
   kind?: Kind;
   busy?: boolean;
   disabled?: boolean;
-  /** Every button is a capsule now; kept so callers need not change. */
-  pill?: boolean;
-  /** The 30-tall capsule at the end of a row or a card. */
-  small?: boolean;
   testID?: string;
 };
 
-export function Button({ label, icon, onPress, kind = "primary", busy = false, disabled = false, small = false, testID }: Props) {
+export function Button({ label, icon, onPress, kind = "primary", busy = false, disabled = false, testID }: Props) {
   const palette = usePalette();
   const off = busy || disabled;
   const { fill, words } = looksOf(kind);
@@ -50,7 +46,6 @@ export function Button({ label, icon, onPress, kind = "primary", busy = false, d
       }}
       style={({ pressed }) => [
         styles.box,
-        small && styles.small,
         { backgroundColor: fill ? palette[fill] : "transparent" },
         pressed && styles.pressed,
         disabled && styles.off,
@@ -60,8 +55,8 @@ export function Button({ label, icon, onPress, kind = "primary", busy = false, d
         <Spinner onInk={light} />
       ) : (
         <>
-          {icon ? <Icon name={icon} size={small ? 16 : 18} strokeWidth={2.25} color={palette[words]} /> : null}
-          <Text role={small ? "paySmall" : "heading"} tone={words}>
+          {icon ? <Icon name={icon} size={18} strokeWidth={2.25} color={palette[words]} /> : null}
+          <Text role="heading" tone={words}>
             {label}
           </Text>
         </>
@@ -91,7 +86,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xl,
     borderRadius: radius.full,
   },
-  small: { minHeight: buttonHeight.small, paddingHorizontal: space.lg },
   pressed: { opacity: pressedOpacity },
   off: { opacity: disabledOpacity },
 });

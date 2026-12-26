@@ -8,9 +8,9 @@ import { canMove, reservationTicketStatus, ticketStatus, type TicketStatusKey } 
 // This file defines no status word and no colour. An answer from before the
 // server sent `ticket_status` is read by the catalog's own mapper.
 
-export type ReservationStatusKey = TicketStatusKey<"reservation">;
+type ReservationStatusKey = TicketStatusKey<"reservation">;
 
-export type StatusFacts = {
+type StatusFacts = {
   state: string;
   when: string;
   ticketStatus: string | null;

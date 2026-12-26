@@ -45,7 +45,7 @@ export function useLiveConnected(): boolean {
  * channel was away (a return after `on` was false included). Returns whether
  * that channel is joined: a screen that polls keeps polling while it is false.
  */
-export function useLiveFeed(handler: LiveHandler, on: boolean = true): boolean {
+export function useLiveFeed(handler: LiveHandler, on: boolean): boolean {
   const feed = useContext(LiveFeedContext);
   const latest = useRef(handler);
   useEffect(() => {

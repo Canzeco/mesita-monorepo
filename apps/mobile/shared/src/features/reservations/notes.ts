@@ -10,7 +10,7 @@ import { momentLine, whenLine } from "./when";
 // no status (status.ts reads the catalog).
 
 /** A `bookings.note.*` catalog key and its values: the screen reads it with t(). */
-export type ReservationNote = { key: string; values?: Record<string, string> };
+type ReservationNote = { key: string; values?: Record<string, string> };
 
 const note = (key: string, values?: Record<string, string>): ReservationNote => ({
   key: `bookings.note.${key}`,
@@ -43,7 +43,7 @@ export function changeWaits(r: Reservation, nowMs: number): boolean {
 
 /** The one sentence under the status, or null. */
 export function reservationNote(r: Reservation, nowMs: number): ReservationNote | null {
-  if (offerWaits(r) && r.alternatives.length > 0) return note("offered");
+  if (offerWaits(r)) return note("offered");
   const tz = r.timezone;
   switch (reservationStatus(r, nowMs).key) {
     case "pending": {
@@ -82,7 +82,7 @@ export function reservationNote(r: Reservation, nowMs: number): ReservationNote 
   }
 }
 
-export type ReservationEvent = { key: string; values?: Record<string, string | number>; when?: string | null; /** Still to come, with no time to name: the key of what it says. */ waiting?: string; state?: "done" | "next" | "bad" };
+type ReservationEvent = { key: string; values?: Record<string, string | number>; when?: string | null; /** Still to come, with no time to name: the key of what it says. */ waiting?: string; state?: "done" | "next" | "bad" };
 
 /** WHAT HAPPENED, oldest first, from what the server sent: when it was asked,
  *  confirmed and cancelled, and the next call. A past call has no time here,

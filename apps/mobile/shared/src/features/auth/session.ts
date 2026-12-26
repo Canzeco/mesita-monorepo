@@ -10,7 +10,7 @@ import { followDevice, forgetReads, keepReads } from "@/lib/query";
 import { report } from "@/lib/report";
 import { dropSession, followAppState, storedGuestId, supabase } from "@/lib/supabase";
 
-import { deleteMyAccount, recordSignIn } from "./api";
+import { recordSignIn } from "./api";
 import { cachedCapabilities, rereadMyProfile } from "./queries";
 import { clearShareClaim, readShareClaim } from "./share";
 import { rememberSignWay, type SignWay } from "./sign-headline";
@@ -141,11 +141,6 @@ export function expire(): Promise<void> {
 export async function signOut(): Promise<void> {
   forgetTarget();
   await leaveWithPush(null);
-}
-
-export async function deleteAccount(confirmed = false): Promise<void> {
-  await deleteMyAccount(confirmed);
-  await signOut();
 }
 
 export async function sendCode(phone: string) {

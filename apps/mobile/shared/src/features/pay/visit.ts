@@ -11,12 +11,9 @@ export type BillTyping = {
   deadlineAt: string | null;
 };
 
-export type BillQuote = {
+type BillQuote = {
   outsideCents: number;
   creditCents: number;
-  cashbackBps: number;
-  cashbackCents: number;
-  cashbackCapped?: boolean;
 };
 
 export type GuestBill = {
@@ -26,7 +23,6 @@ export type GuestBill = {
   currency: string;
   billCents: number | null;
   tipCents: number;
-  expiresAt: string;
   attemptId: string | null;
   /** MESITA-5274: a payment past the review cap; Mesita settles it by hand. */
   checking: boolean;
@@ -58,7 +54,7 @@ export type GuestBill = {
   quote: BillQuote | null;
 };
 
-export type CodePhase = "writing" | "qr" | "over" | "declined" | "confirming" | "paid" | "accepted" | "sent";
+type CodePhase = "writing" | "qr" | "over" | "declined" | "confirming" | "paid" | "accepted" | "sent";
 
 export function needsGuest(bill: GuestBill | null): bill is GuestBill {
   return !!bill && (bill.state === "sent" || bill.state === "accepted" || bill.state === "confirming");

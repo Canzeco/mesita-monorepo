@@ -51,13 +51,9 @@ export const colors = {
   voucherSquare: C.ink,
   voucherSquareFaded: C.muted,
   inkFifth: C.fillStrong,
-  bonus60: C.buyCreditsInk,
   bonusInk: C.positive,
-  bonus20: C.buyCreditsWash,
   bonusLow: C.buyCreditsWash,
-  pay10: C.buyCreditsWash,
   payLow: C.buyCreditsWash,
-  creditsYes: C.fill,
   onCredits: C.ink,
   pay: C.ink,
   onPay: C.onDark,
@@ -65,8 +61,6 @@ export const colors = {
   onPayBill: C.onDark,
   bid: C.bidCredits,
   onBid: C.onBidCredits,
-  bidSoft: C.bidCreditsWash,
-  bidSoftInk: C.bidCreditsInk,
   creditCard: C.pink600,
   creditCardSoft: C.pink100,
   bonusPill: C.buyCreditsWash,
@@ -75,27 +69,17 @@ export const colors = {
   onBidSoft: C.bidCreditsWash,
   prepayWash: C.buyCreditsWash,
   prepayInk: C.buyCreditsInk,
-  prepayInkSoft: C.buyCreditsInk,
   bidWash: C.bidCreditsWash,
   bidInk: C.bidCreditsInk,
-  bidInkSoft: C.bidCreditsInk,
   giftWash: C.giftCreditsWash,
   giftInk: C.giftCreditsInk,
-  giftInkSoft: C.giftCreditsInk,
   bidDeep: C.bidCredits,
-  billWash: C.pink100,
-  billInkSoft: C.pink700,
   onBidWash: C.bidCreditsWash,
-  onBidRest: C.onDarkMuted,
   onInkWash: C.pink950,
   ringRest: C.border,
   offInk: C.muted,
   offerBox: C.ink,
   meHero: C.ink,
-  meHeroAvatar: C.pink950,
-  meReferrals: C.pink600,
-  meReferralsSoft: C.pink100,
-  menuMesita: C.pink600,
   paperGlass: C.bar,
   mapGlass: C.bar,
   addGlass: C.bar,
@@ -110,13 +94,9 @@ export const colors = {
   inkRing: C.faint,
   inkTenth: C.fill,
   greenTint: C.buyCreditsWash,
-  priceLine: C.separator,
   onInkSoft: C.onDarkMuted,
   onInkLine: C.muted,
-  percentBox: C.ink,
-  onPremier: C.premierInk,
   scoreScrim: C.scrim,
-  createPage: C.pink50,
   createAi: C.pink50,
   createAiInk: C.pink700,
   createSeen: C.fill,
@@ -149,7 +129,6 @@ export const colors = {
   mastercardYellow: C.markMastercardYellow,
   mastercardOrange: C.markMastercardOrange,
   amex: C.markAmex,
-  signUp: C.pink600,
   photo: C.ink,
   onPhoto: C.onDark,
   onPhotoSoft: C.onDarkMuted,
@@ -168,7 +147,6 @@ export const colors = {
   switchOn: C.tint,
   switchOff: C.switchOff,
   stripe: C.markStripe,
-  stripeSoft: C.fill,
   freshRow: C.tintSoft,
   /** SettingsGroup (MESITA-7516): the row's icon square, its icon, the faint chevron. */
   rowSquare: C.tintSoft,
@@ -176,13 +154,11 @@ export const colors = {
   rowEnd: C.faint,
   cardChip: C.tintSoft,
   cardChipInk: C.tintSoftText,
-  voucherSoft: C.buyCreditsWash,
   menuScrim: C.dim,
   scrim: C.scrim,
   photoWash: C.bar,
   photoShade: C.dim,
   photoShadeLow: C.dim,
-  inkSoft: C.fill,
   faceFemale: C.pink600,
   faceMale: C.ink,
   faceOther: C.muted,
@@ -193,8 +169,6 @@ export const colors = {
   brand: C.pink500,
   lensPill: C.pink50,
   lensPillInk: C.pink700,
-  cardGradientStart: C.pink500,
-  cardGradientEnd: C.pink950,
   giftWineStart: C.giftCreditsInk,
   giftWineEnd: C.ink,
   giftRibbonStart: C.giftCreditsWash,
@@ -204,14 +178,6 @@ export const colors = {
   mesitaOne: C.tint,
   wait: C.statusAmberInk,
   good: C.positive,
-  referralsAccent: C.pink600,
-  referralsBand: C.pink50,
-  referralsBandInk: C.pink700,
-  referralsBandFigure: C.pink700,
-  howPlum: C.pink950,
-  onHowPlum: C.onDark,
-  onHowPlumSoft: C.onDarkMuted,
-  howTileMuted: C.muted,
   statusGreen: C.statusGreen,
   statusGreenInk: C.statusGreenInk,
   statusAmber: C.statusAmber,
@@ -243,7 +209,6 @@ export const colors = {
   mapLabelOn: C.mapPin,
   mapLabelOff: C.mapPinLabelOff,
   tabActive: C.tintText,
-  instagramMark: C.markInstagram,
   facebookMark: C.markFacebook,
   callTile: C.markMessages,
   websiteTile: C.ink,
@@ -375,9 +340,9 @@ export const fontMono = Platform.select({ ios: "Menlo", default: "monospace" });
 
 export const weight = BRAND_TYPE.weight;
 
-export const leading = { tight: 1.25, snug: 1.375, relaxed: 1.625 } as const;
+export const leading = { tight: 1.25, snug: 1.375 } as const;
 
-export const tracking = { tight: -0.025, eyebrow: 0.02 } as const;
+export const tracking = { tight: -0.025 } as const;
 
 /** One system style, in the phone's family. */
 function ds<K extends keyof typeof DS.type>(style: K) {
@@ -447,7 +412,6 @@ export const type = {
   bidClock: { ...ds("largeTitle"), fontWeight: weight.bold, ...tabular },
   planPrice: { ...ds("moneyLarge"), fontWeight: weight.bold, ...tabular },
   bidFigure: { ...ds("title2"), fontWeight: weight.bold, ...tabular },
-  payPct: { ...ds("moneyTitle"), fontWeight: weight.bold, ...tabular },
   tileLabel: { ...ds("caption1"), fontWeight: weight.semibold },
   counter: { ...ds("caption1"), fontWeight: weight.semibold, ...tabular },
   chip: { ...ds("footnote"), fontWeight: weight.semibold },
@@ -458,7 +422,6 @@ export const type = {
   figure: { ...ds("title2"), fontWeight: weight.semibold, ...tabular },
   barTitle: { ...ds("headline"), fontWeight: weight.bold },
   cardTitle: { ...ds("headline"), fontWeight: weight.semibold },
-  tileKicker: { ...ds("caption2"), fontWeight: weight.bold, textTransform: "uppercase", opacity: DS.opacity.pressed },
   rowValue: { ...ds("subhead"), fontWeight: weight.bold, ...tabular },
   tileValue: { ...ds("callout"), fontWeight: weight.bold, ...tabular },
   sheetBody: { ...ds("callout"), fontWeight: weight.normal },
@@ -528,7 +491,7 @@ export const spinner = { sm: { side: 16, ring: 2 }, md: { side: 24, ring: 2 }, l
 /** An icon's stroke when the caller names none. */
 export const iconStroke = 1.75;
 
-export const motion = { fast: 150, slow: 250 } as const;
+export const motion = { fast: 150 } as const;
 
 /** Dynamic Type is on, up to this. */
 export const maxFontSizeMultiplier = 1.3;

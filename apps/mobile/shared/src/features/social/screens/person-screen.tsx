@@ -163,7 +163,7 @@ export function PersonScreen({
               </View>
             )}
             {more ? (
-              <Button label={fill.failed ? t("home.social.moreFailed") : t("social.label.showMore")} kind="grey" pill busy={fill.filling} onPress={loadMore} />
+              <Button label={fill.failed ? t("home.social.moreFailed") : t("social.label.showMore")} kind="grey" busy={fill.filling} onPress={loadMore} />
             ) : null}
           </>
         );

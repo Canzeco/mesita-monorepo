@@ -217,7 +217,7 @@ function FreeBox({ view, locale }: { view: GuestPlanView; locale: string }) {
           <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
         </View>
         <Text role="caption" tone="muted">
-          {t("me.plan.resets", { date: resetDay(undefined, locale) })}
+          {t("me.plan.resets", { date: resetDay(locale) })}
         </Text>
       </View>
     </View>
@@ -276,7 +276,6 @@ function OneBox({ view, children }: { view: GuestPlanView; children?: ReactNode 
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   // White, as every web Me page was (MESITA-4000).
   white: { flex: 1, backgroundColor: colors.paper },
   page: { padding: space.lg, gap: space.lg },
@@ -289,7 +288,6 @@ const styles = StyleSheet.create({
   shadeLow: { position: "absolute", left: 0, right: 0, bottom: 0, height: "75%", backgroundColor: colors.photoShadeLow },
   perk: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 40, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.onPhotoBorder },
   glassPill: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.onPhotoTint },
-  card: { padding: space.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], backgroundColor: colors.paper, gap: space.sm },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
   words: { flex: 1 },
   track: { height: 8, borderRadius: radius.full, backgroundColor: colors.inkTenth, overflow: "hidden" },

@@ -52,8 +52,8 @@ type Nav = {
   onPayBill?: (() => void) | null;
   onBack: () => void;
   saved: boolean;
-  /** Like or unlike; false when it asked for sign-in instead and nothing changed. */
-  onSave: () => boolean;
+  /** Like or unlike. */
+  onSave: () => void;
   /** Share: the system sheet with the place's link and the guest's share
    *  code, recorded once shared (the route hands in discovery's). */
   onShare: (place: { id: string; slug: string | null; name: string }) => void;
@@ -147,9 +147,10 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
   // generated): the point, else the name and address (MESITA-6373). It
   // asks first (MESITA-4448, place-link.tsx).
   const maps = () => openLink(buildDirectionsUrl(place));
-  // A like says so (the web's toast); a signed-out tap opened Sign, nothing liked.
+  // A like says so.
   const like = () => {
-    if (onSave()) toast(t("place.saved.added", { place: place.name }));
+    onSave();
+    toast(t("place.saved.added", { place: place.name }));
   };
 
   return (
@@ -261,7 +262,8 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
         onCancel={() => setDrop(false)}
         onConfirm={() => {
           setDrop(false);
-          if (onSave()) toast(t("place.saved.removed", { place: place.name }));
+          onSave();
+          toast(t("place.saved.removed", { place: place.name }));
         }}
       />
       <MoreSheet
@@ -546,9 +548,6 @@ const styles = StyleSheet.create({
   // The tab's boxes: 16pt sides, 16pt under the strip, 12pt apart
   // (PlaceDetailBody's px-4 gap-3 + the block's mb-1).
   tabBody: { backgroundColor: colors.page, paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.md },
-  hero: { height: 240, backgroundColor: colors.fill },
-  count: { position: "absolute", right: space.md, top: space.md, backgroundColor: colors.scrim, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
-  block: { paddingHorizontal: space.lg, gap: space.xs },
   sheetScrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end", padding: space.lg },
   sheetCard: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
   sheetRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm },

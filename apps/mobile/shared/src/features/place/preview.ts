@@ -9,11 +9,10 @@ import { callEdge } from "@/lib/edge";
 const text = z.string().nullish().catch(null);
 const number = z.coerce.number().nullish().catch(null);
 
-export type PlacePreview = {
+type PlacePreview = {
   name: string;
   address: string | null;
   category: string | null;
-  rating: number | null;
   reviewCount: number | null;
   photoUrl: string | null;
   /** Google requires the photo's author next to it. */
@@ -47,7 +46,6 @@ export async function previewGooglePlace(placeId: string, signal?: AbortSignal):
         name: z.string().catch(""),
         address: text,
         category: text,
-        rating: number,
         reviewCount: number,
         photoUrl: text,
         photoAuthor: text,
@@ -68,7 +66,6 @@ export async function previewGooglePlace(placeId: string, signal?: AbortSignal):
     name: answer.preview.name,
     address: answer.preview.address ?? null,
     category: answer.preview.category ?? null,
-    rating: answer.preview.rating ?? null,
     reviewCount: answer.preview.reviewCount ?? null,
     photoUrl: answer.preview.photoUrl ?? null,
     photoAuthor: answer.preview.photoAuthor ?? null,

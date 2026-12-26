@@ -6,7 +6,6 @@ import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
-import { RemoveSaved } from "@/components/remove-saved";
 import { Pulse } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { openAddPlace } from "@/features/place";
@@ -27,7 +26,7 @@ import { chipsFor, type ChipKey } from "../families";
 import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
 import type { CatalogPlace, Point } from "../model";
-import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useToggleSaved } from "../queries";
+import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useShareCode } from "../queries";
 import {
   ANCHOR_DROP_KM,
   boundsOf,
@@ -54,7 +53,6 @@ import {
   type Box,
   type Region,
 } from "../search-map";
-import { useSharePlace } from "../share-place";
 import { useT } from "@/lib/i18n/useT";
 
 type Nav = {
@@ -63,11 +61,11 @@ type Nav = {
   /** Memo, the chat that finds a place and asks for a table (MESITA-7163). */
   onAsk: () => void;
   onOpen: (placeId: string) => void;
-  onReserve?: (placeId: string) => void;
+  onReserve: (placeId: string) => void;
   /** A card's Prepay: the place's Offers page (MESITA-5171). */
-  onOffers?: (placeId: string) => void;
+  onOffers: (placeId: string) => void;
   /** Add a place, leaning to the map's point. */
-  onAdd?: (at: Point | null, q?: string) => void;
+  onAdd: (at: Point | null, q?: string) => void;
 };
 
 // Catalog keys (MESITA-5833).
@@ -79,14 +77,14 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   const t = useT();
   const { location, mapChip, selectMapChip } = useActiveLocation();
   // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
-  const saved = useSaved();
-  const toggle = useToggleSaved();
-  const share = useSharePlace();
+  // Keeps the read of the guest's saved places that Search has always mounted.
+  useSaved();
+  // Keeps the read of the member's share code that Search has always mounted.
+  useShareCode();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   // No Saved (MESITA-4786), Nearby or Popular (MESITA-5199) on the map: All.
   const shown: ChipKey = mapChip === "near" ? "all" : mapChip;
-  const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [term, setTerm] = useState("");
   const [focused, setFocused] = useState(false);
   // One search session per query, for Google's billing: renewed after a pick or a clear.
@@ -467,13 +465,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
 
   const add = () => {
     const at = loadAt?.point ?? null;
-    onAdd?.(at);
-  };
-
-  const savedIds = saved.data?.ids ?? [];
-  const onSave = (place: CatalogPlace) => {
-    if (savedIds.includes(place.id)) setDrop(place);
-    else toggle.mutate({ place, on: true });
+    onAdd(at);
   };
 
   return (
@@ -568,7 +560,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
               // The black Add row, always last (MESITA-5258), with the typed text.
               onAddPlace={() => {
                 const at = loadAt?.point ?? null;
-                if (onAdd) onAdd(at, term.trim());
+                onAdd(at, term.trim());
               }}
             />
           ) : null}
@@ -584,14 +576,6 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
           ) : null}
         </SearchHeader>
       </View>
-      <RemoveSaved
-        name={drop?.name ?? null}
-        onCancel={() => setDrop(null)}
-        onConfirm={() => {
-          if (drop) toggle.mutate({ place: drop, on: false });
-          setDrop(null);
-        }}
-      />
       {railShown ? (
         <View
           style={styles.rail}
@@ -648,14 +632,11 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
                   <SearchCard
                     place={place}
                     width={card}
-                    saved={savedIds.includes(place.id)}
                     onOpen={() =>
                       place.googleOnly && place.googleId ? openAddPlace({ gid: place.googleId, name: place.name, address: null }) : onOpen(place.id)
                     }
-                    onReserve={() => (onReserve ? onReserve(place.id) : onOpen(place.id))}
-                    onPrepay={() => (onOffers ? onOffers(place.id) : onOpen(place.id))}
-                    onSave={() => onSave(place)}
-                    onShare={() => void share(place)}
+                    onReserve={() => onReserve(place.id)}
+                    onPrepay={() => onOffers(place.id)}
                   />
                 </View>
               ))}
@@ -677,11 +658,8 @@ function stubOf(row: Suggestion, point: Point): CatalogPlace {
     category: null,
     photo: null,
     priceLevel: null,
-    rating: null,
-    reviews: null,
     hours: null,
     timezone: null,
-    zone: null,
     distanceKm: null,
     isPremier: row.premier,
     isAd: false,

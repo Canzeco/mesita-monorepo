@@ -36,7 +36,7 @@ async function listSavedAddresses(signal?: AbortSignal): Promise<SavedAddress[]>
   return (await callEdge("consumer-saved-addresses-list", {}, listSchema, { signal })).addresses;
 }
 
-export type AddressWrite =
+type AddressWrite =
   | { op: "add"; kind: AddressKind; line: string; lat: number; lng: number }
   | { op: "rename"; id: string; kind: AddressKind }
   | { op: "remove"; id: string };

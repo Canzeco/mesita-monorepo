@@ -25,7 +25,7 @@ const TABS = [
   { id: "limits", label: "bookings.list.limits", icon: "gauge" },
 ] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 
-export type ReservationsTab = (typeof TABS)[number]["id"];
+type ReservationsTab = (typeof TABS)[number]["id"];
 
 /** The tab a link names, else Upcoming. */
 export function reservationsTab(value: unknown): ReservationsTab {
@@ -119,7 +119,7 @@ function Limits() {
     <View style={styles.limit}>
       <Text role="payHuge">{left(plan.data)}</Text>
       <Text role="heading" style={styles.limitWords}>{t("bookings.limits.left", { count: left(plan.data) })}</Text>
-      <Text role="body" tone="muted" style={styles.limitWords}>{t("bookings.limits.counts", { cap: plan.data.cap, date: resetDay(undefined, locale) })}</Text>
+      <Text role="body" tone="muted" style={styles.limitWords}>{t("bookings.limits.counts", { cap: plan.data.cap, date: resetDay(locale) })}</Text>
     </View>
   );
 }

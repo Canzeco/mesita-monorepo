@@ -80,7 +80,7 @@ export function CodeScreen({
   const [kept, setKept] = useState<PayCode | null>(null);
   const [misses, setMisses] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState<"accept" | "decline" | "cancel" | "card" | "other_way" | null>(null);
+  const [busy, setBusy] = useState<"accept" | "decline" | "card" | "other_way" | null>(null);
   // HOW THIS BILL IS PAID (MESITA-6785): the pick, the last refusal and a
   // payment with no answer yet, for the bill on screen (pay-choice.ts).
   const [memory, remember] = useReducer(payMemory, "", emptyPay);
@@ -492,7 +492,7 @@ export function CodeScreen({
     await mint();
   };
 
-  const answer = async (action: "accept" | "decline" | "not_mine" | "cancel") => {
+  const answer = async (action: "accept" | "decline" | "not_mine") => {
     if (!bill || busy) return;
     setBusy(action === "not_mine" ? "decline" : action);
     setNote(null);
@@ -595,7 +595,7 @@ export function CodeScreen({
       ];
     }
     if (phase === "sent" && quote && choice && !stale && !unanswered) {
-      const closed = now < armedAt || busy === "decline" || busy === "cancel";
+      const closed = now < armedAt || busy === "decline";
       if (atTable) {
         return [
           { label: t("pay.bill.iPaid"), busy: busy === "accept", disabled: closed, onPress: () => void answer("accept") },

@@ -364,7 +364,7 @@ function Tags({ place }: { place: PlaceDetail }) {
         {place.families.map((row) => {
           const picture = familyPicture(row.key);
           return (
-            <View key={row.key} style={[styles.tag, styles.familyTag]}>
+            <View key={row.key} style={styles.tag}>
               {picture ? <Image source={picture} style={styles.familyPicture} contentFit="contain" accessible={false} /> : null}
               <Text role="chip">{row.label}</Text>
             </View>
@@ -495,7 +495,6 @@ const styles = StyleSheet.create({
   // Tags: outlined chips (PLACE_OUTLINE_CHIP_CLASS), 8pt apart.
   tags: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   tag: { flexDirection: "row", alignItems: "center", gap: space.sm, height: buttonHeight.small, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm },
-  familyTag: {},
   familyPicture: { width: 16, height: 16 },
   // Two equal columns (ChannelChips' grid-cols-2 gap-2).
   links: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },

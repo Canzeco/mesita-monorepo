@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { businessColors as colors, radius } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
-export { StatusBox, type StatusTone, type TicketStatus };
+export { StatusBox, type StatusTone };
 
 const TONE = {
   green: { bg: colors.statusGreen, ink: colors.statusGreenInk },
@@ -73,9 +73,9 @@ export function MethodBadges({ card = false, cash = false, credit = false }: { c
 
 /** A guest's face: the photo or the default figure, and the Instagram disc
  *  at the bottom left when they linked it. */
-export function GuestAvatar({ photo, instagram = false, size = 28, name }: { photo: string | null; instagram?: boolean; size?: number; name?: string }) {
+export function GuestAvatar({ photo, instagram = false, size = 28 }: { photo: string | null; instagram?: boolean; size?: number }) {
   return (
-    <View style={{ width: size, height: size }} accessibilityLabel={name}>
+    <View style={{ width: size, height: size }}>
       {photo ? (
         <Image source={{ uri: photo }} style={[styles.face, { width: size, height: size, borderRadius: size / 2 }]} contentFit="cover" />
       ) : (

@@ -17,12 +17,12 @@ import { openExternal } from "@/lib/open-external";
 const TERMS = "https://landing.mesita.ai/terms";
 const PRIVACY = "https://landing.mesita.ai/privacy";
 
-export type SettingsNav = {
+type SettingsNav = {
   onIntegrations: () => void;
   onContact: () => void;
   /** Share Mesita and Delete account (MESITA-6292). */
-  onShare?: () => void;
-  onDelete?: () => void;
+  onShare: () => void;
+  onDelete: () => void;
 };
 
 /** The web Settings page: Account (Integrations as Calendar), Help (FAQs
@@ -75,7 +75,7 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
           ) : null}
           <SettingsRow icon="message" label={t("app.label.contact")} sub={t("me.settings.contactSub")} onPress={nav.onContact} />
           {/* Share Mesita (MESITA-6292): its page existed with no way in. */}
-          {nav.onShare ? <SettingsRow icon="send" label={t("settings.label.shareMesita")} sub={t("me.settings.shareSub")} onPress={nav.onShare} /> : null}
+          <SettingsRow icon="send" label={t("settings.label.shareMesita")} sub={t("me.settings.shareSub")} onPress={nav.onShare} />
         </SettingsGroup>
       </Section>
       <Section label={t("settings.label.legal")}>
@@ -93,11 +93,9 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
       {/* DELETE ACCOUNT, NEAR SIGN OUT (MESITA-6292): the web dropped it
           (MESITA-3468), but an app that makes accounts must let them be
           deleted in the app (App Store 5.1.1(v)); its page asks first. */}
-      {nav.onDelete ? (
-        <Pressable accessibilityRole="button" testID="delete-account" onPress={nav.onDelete} style={({ pressed }) => [styles.signOut, pressed && pressedStyle]}>
-          <Text role="small" tone="muted">{t("app.label.deleteAccount")}</Text>
-        </Pressable>
-      ) : null}
+      <Pressable accessibilityRole="button" testID="delete-account" onPress={nav.onDelete} style={({ pressed }) => [styles.signOut, pressed && pressedStyle]}>
+        <Text role="small" tone="muted">{t("app.label.deleteAccount")}</Text>
+      </Pressable>
       <Text role="caption" tone="muted" style={styles.version}>{`Mesita · ${CONTRACT}`}</Text>
     </ScrollView>
   );

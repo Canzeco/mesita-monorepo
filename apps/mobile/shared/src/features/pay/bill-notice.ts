@@ -5,7 +5,7 @@
 export type BillNotice = { tone: "amber" | "red" | "grey"; text: string };
 
 /** Everything that could be said now, null for what is not true. */
-export type BillNotices = {
+type BillNotices = {
   /** The phone cannot read the bill: the total on screen may be old. */
   offline: string | null;
   /** The waiter's phone is quiet, with its countdown. */

@@ -37,7 +37,6 @@ const bid = (over: Partial<Bid>): Bid => ({
   bonus_available_at: null,
   place_ids: ["a", "b"],
   accepted_place_id: null,
-  show_profile: false,
   card_pm_id: null,
   size: null,
   places: null,
@@ -132,5 +131,5 @@ test("Send to more places keeps the size and only the places that can still take
 test("an older server's bid without each place's answer still reads: waiting while live, then the winner and the rest", () => {
   expect(bidPlaces(bid({ status: "live" }))).toEqual([{ place_id: "a", answer: "waiting" }, { place_id: "b", answer: "waiting" }]);
   expect(bidPlaces(bid({ status: "paid_bonus_pending", accepted_place_id: "b" }))).toEqual([{ place_id: "a", answer: "no_answer" }, { place_id: "b", answer: "accepted" }]);
-  expect(bidPlaces(bid({ places: [{ place_id: "a", answer: "not_now", answered_at: null }] }))).toEqual([{ place_id: "a", answer: "not_now" }]);
+  expect(bidPlaces(bid({ places: [{ place_id: "a", answer: "not_now" }] }))).toEqual([{ place_id: "a", answer: "not_now" }]);
 });

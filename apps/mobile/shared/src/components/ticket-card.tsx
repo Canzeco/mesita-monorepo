@@ -19,7 +19,7 @@ export type TicketFact = {
   spoken?: string;
 };
 
-export type TicketCardProps = {
+type TicketCardProps = {
   /** The catalog's word and colour (lib/ticket-status.ts), never a screen's
    *  own. Null until the server has said it: grey, with no word. */
   status: TicketStatus | null;

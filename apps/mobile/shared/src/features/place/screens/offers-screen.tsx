@@ -314,7 +314,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
                 {later ? <Text role="voucherLineBold" style={{ color: ink }}>{later}</Text> : null}
                 {/* "75 left" (MESITA-7727): a Special voucher's own count, the server's. */}
                 {left ? <Text role="voucherNote" style={[styles.note, { color: ink }]} testID={`voucher-left-${key}`}>{left}</Text> : null}
-                {note ? <Text role="voucherNote" style={[styles.note, { color: ink }, !shut && styles.noteSoft]}>{note}</Text> : null}
+                {note ? <Text role="voucherNote" style={[styles.note, { color: ink }]}>{note}</Text> : null}
               </View>
               <View
                 style={[
@@ -434,7 +434,6 @@ const styles = StyleSheet.create({
   // The size: 13pt bold capitals, a hair of tracking (the system's .sz).
   sizeWord: { ...DS.type.footnote, fontWeight: "700", letterSpacing: 0.26, marginBottom: space.xs },
   note: { marginTop: space.xs },
-  noteSoft: { opacity: 0.7 },
   square: { width: 88, height: 88, borderRadius: voucherRadius.square, alignItems: "center", justifyContent: "center", gap: 2, flexShrink: 0 },
   squareNarrow: { width: 80, height: 80 },
   tabular: { fontVariant: ["tabular-nums"] },

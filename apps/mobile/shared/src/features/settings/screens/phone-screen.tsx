@@ -163,8 +163,8 @@ function PhoneCard({ profile }: { profile: Profile }) {
                 style={styles.input}
               />
             </View>
-            <Button label={t("settings.label.save")} pill busy={busy} disabled={!typed.trim()} onPress={() => void saveNew()} />
-            <Button label={t("app.label.cancel")} kind="grey" pill disabled={busy} onPress={close} />
+            <Button label={t("settings.label.save")} busy={busy} disabled={!typed.trim()} onPress={() => void saveNew()} />
+            <Button label={t("app.label.cancel")} kind="grey" disabled={busy} onPress={close} />
           </View>
         </SettingsGroup>
       ) : null}
@@ -266,11 +266,10 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
       ) : null}
       {error ? <Text role="small" tone="danger">{error}</Text> : null}
       {confirmed ? (
-        <Button label={t("app.label.tryAgain")} pill busy={loading} onPress={() => void reread()} />
+        <Button label={t("app.label.tryAgain")} busy={loading} onPress={() => void reread()} />
       ) : (
         <Button
           label={sent ? t("settings.label.verify") : t("settings.label.textMeTheCode")}
-          pill
           busy={loading}
           disabled={sent && code.length !== OTP_LENGTH}
           onPress={() => void (sent ? verify() : send())}

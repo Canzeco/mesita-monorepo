@@ -11,19 +11,18 @@ import { callEdge, EdgeError } from "@/lib/edge";
 
 /** consumer-plan-start's refusal codes, in the guest's words (catalog keys). */
 const REFUSED: Record<string, string> = {
-  already_pro: "me.plan.alreadyPro",
   not_subscribed: "me.plan.refused.not_subscribed",
   payment_pending: "me.plan.refused.payment_pending",
   stripe_unavailable: "me.plan.refused.stripe_unavailable",
 };
 
-/** A refusal's catalog key, or `fallback` for anything else. */
-function planRefusalKey(err: unknown, fallback: string): string {
+/** A refusal's catalog key, or the checkout-failed key for anything else. */
+function planRefusalKey(err: unknown): string {
   if (err instanceof EdgeError && err.code && REFUSED[err.code]) return REFUSED[err.code];
-  return fallback;
+  return "me.plan.checkoutFailed";
 }
 
-export type UpgradeResult =
+type UpgradeResult =
   /** Go to Stripe Checkout. */
   | { kind: "checkout"; url: string }
   /** A cancelled Mesita One was turned back on: nothing to pay. */
@@ -46,7 +45,7 @@ export async function startPlan(returnUrl: string): Promise<UpgradeResult> {
     return { kind: "resumed" };
   } catch (err) {
     if (err instanceof EdgeError && err.code === "already_pro") return { kind: "already_pro" };
-    return { kind: "error", key: planRefusalKey(err, "me.plan.checkoutFailed") };
+    return { kind: "error", key: planRefusalKey(err) };
   }
 }
 

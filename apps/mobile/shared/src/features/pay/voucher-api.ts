@@ -13,7 +13,6 @@ export type PrepayStatus = "processing" | "requires_action" | "paid" | "failed" 
 
 export const cardStepSchema = z.object({
   status: z.string().catch("processing"),
-  payment_intent_id: z.string().catch(""),
   client_secret: z.string().nullish().catch(null),
   stripe_account: z.string().nullish().catch(null),
   publishable_key: z.string().nullish().catch(null),
@@ -137,7 +136,6 @@ export function expressSetup(args: { placeId: string; voucher: string; qty: numb
 
 const expressStepSchema = z.object({
   status: z.string().catch("processing"),
-  payment_intent_id: z.string().catch(""),
   client_secret: z.string().nullish().catch(null),
   stripe_account: z.string().nullish().catch(null),
   publishable_key: z.string().nullish().catch(null),
@@ -170,7 +168,7 @@ export function buyVoucherExpress(args: {
   ).then((r) => ({ purchaseId: r.purchase_id, step: r.express, earlier: r.earlier }));
 }
 
-export type PayCard = { id: string; brand: string; last4: string };
+type PayCard = { id: string; brand: string; last4: string };
 
 /** The card a purchase uses: the default card Payment methods shows (the
  *  phone's last pick), else the one in use, else the first unexpired. */

@@ -33,7 +33,7 @@ export function ReportPlaceScreen({ placeId, onDone }: { placeId: string; onDone
       <View style={[styles.page, styles.sent]} accessibilityLiveRegion="polite">
         <Icon name="check" size={40} strokeWidth={2.5} color={colors.placeGreen} />
         <Text role="title" style={styles.center}>{t("place.report.thanks")}</Text>
-        <Button label={t("pay.bill.done")} pill onPress={onDone} />
+        <Button label={t("pay.bill.done")} onPress={onDone} />
       </View>
     );
   }
@@ -77,7 +77,7 @@ export function ReportPlaceScreen({ placeId, onDone }: { placeId: string; onDone
           {failure.offline ? t("pay.checkConnection") : failure.message}
         </Text>
       ) : null}
-      <Button label={t("place.report.send")} pill busy={send.isPending} disabled={!ready} onPress={() => problem && send.mutate(problem)} testID="send-place-report" />
+      <Button label={t("place.report.send")} busy={send.isPending} disabled={!ready} onPress={() => problem && send.mutate(problem)} testID="send-place-report" />
       <Text role="small" tone="muted" style={styles.center}>{t("place.report.checked")}</Text>
     </FormScroll>
   );

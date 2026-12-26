@@ -20,7 +20,7 @@ export function ReserveOne({ view, saved, checking }: { view: GuestPlanView | nu
     <>
       {view ? <View style={styles.top}>
         <Text role="heading" accessibilityRole="header" style={styles.center}>{t("bookings.reserve.usedCap", { cap: view.cap })}</Text>
-        <Text role="body" tone="muted" style={styles.center}>{t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) })}</Text>
+        <Text role="body" tone="muted" style={styles.center}>{t("bookings.reserve.moreOn", { date: resetDay(locale) })}</Text>
       </View> : null}
       {view ? <MesitaOneCard view={view}>{said}</MesitaOneCard> : <Box>{said}</Box>}
       <Box title={t("bookings.reserve.savedHere")} line={saved} />

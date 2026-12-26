@@ -18,13 +18,13 @@ test("a Special buy sends exactly one unit with the Special key, whatever quanti
   expect(buyUnits("special_big", 2)).toBe(1);
   expect(buyUnits("voucher_200", 5)).toBe(5);
 
-  call.mockResolvedValue({ purchase_id: "p1", card: { status: "succeeded", payment_intent_id: "pi" }, earlier: false });
+  call.mockResolvedValue({ purchase_id: "p1", card: { status: "succeeded" }, earlier: false });
   await buyVoucher({ placeId: "pl", requestId: "r1", cardId: "pm", voucher: "special_small", qty: buyUnits("special_small", 5), priceCents: 20000, creditCents: 26666 });
   expect(call).toHaveBeenCalledTimes(1);
   expect(call.mock.calls[0][0]).toBe("consumer-voucher-buy");
   expect(call.mock.calls[0][1].items).toEqual([{ voucher: "special_small", qty: 1, expected_cents: { price_cents: 20000, credit_cents: 26666 } }]);
 
-  call.mockResolvedValue({ purchase_id: "p2", express: { status: "processing", payment_intent_id: "pi" }, earlier: false });
+  call.mockResolvedValue({ purchase_id: "p2", express: { status: "processing" }, earlier: false });
   await buyVoucherExpress({ placeId: "pl", requestId: "r2", voucher: "special_big", qty: buyUnits("special_big", 3), priceCents: 200000, creditCents: 266660 });
   expect(call.mock.calls[1][1].items).toEqual([{ voucher: "special_big", qty: 1, expected_cents: { price_cents: 200000, credit_cents: 266660 } }]);
 });
@@ -43,12 +43,12 @@ const refusal = (code: string, retry: EdgeError["retry"] = "after-fix") =>
 const byCard = { cardId: "pm", purchaseId: "p1", charged: null };
 const answer = (status: string) => ({
   purchaseId: "p1",
-  card: { status, payment_intent_id: "pi", client_secret: "s", stripe_account: "a", publishable_key: "k" },
+  card: { status, client_secret: "s", stripe_account: "a", publishable_key: "k" },
   chargedCard: null,
 });
 
 test("the check sends the held request id and card once, with no price, so the server can only replay or refuse", async () => {
-  call.mockResolvedValue({ purchase_id: "p1", card: { status: "processing", payment_intent_id: "pi" }, earlier: false });
+  call.mockResolvedValue({ purchase_id: "p1", card: { status: "processing" }, earlier: false });
   await checkHeldBuy(byCard, { replay: (cardId) => replayVoucherBuy({ placeId: "pl", requestId: "r1", cardId, voucher: "special_small" }), bankCheck: jest.fn(), cancel: jest.fn() });
   expect(call).toHaveBeenCalledTimes(1);
   expect(call.mock.calls[0].slice(0, 2)).toEqual([

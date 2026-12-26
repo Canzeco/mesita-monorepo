@@ -12,8 +12,6 @@ import { cardStepSchema, type PrepayCardStep } from "./voucher-api";
 const offers = z
   .object({
     sell: z.array(z.string()).catch([]),
-    returning_pct: z.number().nullish().catch(null),
-    returning_vip_pct: z.number().nullish().catch(null),
     voucher_pct: z.record(z.string(), z.number()).optional().catch(undefined),
     // MESITA-6779: each voucher's price here; absent from an older server.
     voucher_cents: z.record(z.string(), z.number()).optional().catch(undefined),
@@ -32,13 +30,10 @@ const placeSchema = z
     currency: z.string().nullish().catch(null),
     available_cents: z.number().catch(0),
     vouchers_on_sale: z.boolean().optional().catch(undefined),
-    credits_ok: z.boolean().optional().catch(undefined),
-    offers_ok: z.boolean().optional().catch(undefined),
     outside_ok: z.boolean().optional().catch(undefined),
     // MESITA-5732/5782: Pay Bill is on here; absent from an older server.
     checkout_ok: z.boolean().optional().catch(undefined),
     offers: offers.nullish().catch(null),
-    visit_line: z.enum(["returning", "returning_vip"]).optional().catch(undefined),
   })
   .transform(
     (row): PayPlace => ({
@@ -50,12 +45,9 @@ const placeSchema = z
       currency: row.currency ?? null,
       available_cents: row.available_cents,
       vouchers_on_sale: row.vouchers_on_sale,
-      credits_ok: row.credits_ok,
       outside_ok: row.outside_ok,
       checkout_ok: row.checkout_ok,
-      offers_ok: row.offers_ok,
       offers: row.offers ?? null,
-      visit_line: row.visit_line,
     }),
   );
 
@@ -153,7 +145,7 @@ export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling
 
 // ── Pay's Payment Method card (MESITA-6212, the deleted web guest app's PayMethodCard) ────────
 
-export type PayMethodRead = { stored: unknown; cards: MethodCard[]; testMode: boolean };
+type PayMethodRead = { stored: unknown; cards: MethodCard[]; testMode: boolean };
 
 /** The saved cards (unexpired) and the guest's stored way to pay. */
 export function readPayMethod(signal?: AbortSignal): Promise<PayMethodRead> {
@@ -168,9 +160,6 @@ const quoteSchema = z
   .object({
     outside_cents: z.number(),
     credit_cents: z.number().catch(0),
-    cashback_bps: z.number().catch(0),
-    cashback_cents: z.number().catch(0),
-    cashback_capped: z.boolean().optional().catch(undefined),
   })
   .nullish()
   .catch(null);
@@ -216,7 +205,6 @@ const billSchema = z
       currency: bill.currency,
       billCents: bill.bill_cents ?? null,
       tipCents: bill.tip_cents,
-      expiresAt: bill.expires_at,
       attemptId: bill.attempt_id ?? null,
       checking: bill.checking === true,
       notReceived: bill.not_received === true,
@@ -236,9 +224,6 @@ const billSchema = z
         ? {
             outsideCents: bill.quote.outside_cents,
             creditCents: bill.quote.credit_cents,
-            cashbackBps: bill.quote.cashback_bps,
-            cashbackCents: bill.quote.cashback_cents,
-            cashbackCapped: bill.quote.cashback_capped,
           }
         : null,
     }),
@@ -297,7 +282,7 @@ export function readPayCode(
  *  and forget. `atTable` (MESITA-7096): the guest is paying their waiter, so
  *  they are excused for the rest of the ticket. */
 export function awayPayBill(billId: string, atTable = false): void {
-  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId, ...(atTable ? { at_table: true } : {}) }, z.object({ away_until: z.string().nullish() }).passthrough(), {}).catch(() => undefined);
+  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId, ...(atTable ? { at_table: true } : {}) }, z.object({}).passthrough(), {}).catch(() => undefined);
 }
 
 export function answerBill(
@@ -333,7 +318,7 @@ export function payBillByCard(billId: string, version: number, cardPmId: string,
 
 /** A payment's proof (consumer-payment-get, the deleted web guest app's PayProof). Every
  *  amount is the server's cents; the screen only formats them. */
-export type Receipt = {
+type Receipt = {
   id: string;
   place: string;
   /** Premier tier (a number) and Mesita Payments, beside the name. */

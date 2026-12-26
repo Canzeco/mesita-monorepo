@@ -3,7 +3,7 @@
 // minimum is the published update's own contract number, and enough installs
 // can receive that update. Anything else holds or refuses.
 
-export const MIN_REACH_SHARE = 0.9;
+const MIN_REACH_SHARE = 0.9;
 
 const HOLD = "Store release 1 has not shipped. MOBILE_MIN_CONTRACT stays unset.";
 

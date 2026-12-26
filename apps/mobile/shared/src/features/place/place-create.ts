@@ -54,7 +54,7 @@ export function placeCreatePrice(amountCents: number): string {
 }
 
 /** The start's answers, one shape each. Checkout only from `checkout`. */
-export type StartAnswer =
+type StartAnswer =
   /** `building`: held, its first build still running (MESITA-6926). */
   | { kind: "exists"; placeId: string; building?: true }
   | { kind: "checkout"; url: string; rowId: string }
@@ -138,7 +138,7 @@ export function refusalWords(code: string, error: string | null): { key: string;
 
 // ── The return ──────────────────────────────────────────────────────────
 
-export type PlaceCreateStatus = "open" | "paid" | "creating" | "created" | "refund_pending" | "refunded" | "expired" | "disputed" | "unknown";
+type PlaceCreateStatus = "open" | "paid" | "creating" | "created" | "refund_pending" | "refunded" | "expired" | "disputed" | "unknown";
 
 export type PlaceCreatePayment = {
   status: PlaceCreateStatus;

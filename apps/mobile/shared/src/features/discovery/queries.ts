@@ -24,11 +24,10 @@ import { dropAll, entryFor, isStale, noteShown } from "./reload";
 import { factsOf, pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
 
 const discoveryKeys = {
-  all: ["discovery"] as const,
   /** One list per question: lens and family (MESITA-5176). */
   catalog: (point: Point | null, question: Question) =>
     ["discovery", "catalog", point?.lat ?? null, point?.lng ?? null, questionKey(question)] as const,
-  map: (point: Point | null, chip: ChipKey, n = 0) =>
+  map: (point: Point | null, chip: ChipKey, n: number) =>
     ["discovery", "map", point?.lat ?? null, point?.lng ?? null, chip, n] as const,
   saved: (guestId: string | null) => ["discovery", "saved", guestId] as const,
 };

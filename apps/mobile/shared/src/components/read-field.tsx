@@ -2,7 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { businessColors as colors, radius, space, weight } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
@@ -12,18 +12,14 @@ import { useT } from "@/lib/i18n/useT";
  *  trailing slot (Open, Copy). */
 export function ReadField({
   label,
-  icon,
   auto = false,
   boxed = true,
-  labelRight,
   trailing,
   children,
 }: {
   label: string;
-  icon?: IconName;
   auto?: boolean;
   boxed?: boolean;
-  labelRight?: ReactNode;
   trailing?: ReactNode;
   children: ReactNode;
 }) {
@@ -32,7 +28,6 @@ export function ReadField({
     <View style={styles.wrap}>
       <View style={styles.head}>
         <View style={styles.labelRow}>
-          {icon ? <Icon name={icon} size={14} color={colors.muted} /> : null}
           <Text role={boxed ? "note" : "tag"} tone="muted" style={boxed ? styles.label : styles.eyebrow}>
             {label}
           </Text>
@@ -45,7 +40,6 @@ export function ReadField({
             </View>
           ) : null}
         </View>
-        {labelRight}
       </View>
       <View style={styles.valueRow}>
         <View style={[styles.value, boxed && styles.boxed]}>{typeof children === "string" ? <Text role="ticketFact">{children}</Text> : children}</View>
@@ -56,9 +50,9 @@ export function ReadField({
 }
 
 /** "Open ↗": a web address, a phone, a mail; a bare host gets https://. */
-export function OpenLink({ href, label: given }: { href: string; label?: string }) {
+export function OpenLink({ href }: { href: string }) {
   const t = useT();
-  const label = given ?? t("app.label.open");
+  const label = t("app.label.open");
   const url = /^(https?:|tel:|mailto:|sms:)/i.test(href) ? href : `https://${href}`;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={`${label} ${href}`} hitSlop={8} onPress={() => void Linking.openURL(url).catch(() => undefined)} style={styles.inline}>
@@ -71,9 +65,9 @@ export function OpenLink({ href, label: given }: { href: string; label?: string 
 }
 
 /** Copy an id; "Copied" for 1.2 s. A refused clipboard says nothing. */
-export function CopyButton({ value, label: given }: { value: string; label?: string }) {
+export function CopyButton({ value }: { value: string }) {
   const t = useT();
-  const label = given ?? t("app.label.copy");
+  const label = t("app.label.copy");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;

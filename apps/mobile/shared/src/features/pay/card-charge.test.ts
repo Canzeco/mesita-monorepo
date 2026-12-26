@@ -5,7 +5,7 @@ import { CARD_REPLAYS, payCardBill } from "./card-charge";
 
 // MESITA-6785 (money): the same Pay is sent again until its answer is known.
 
-const step = (status: string): { card: PrepayCardStep } => ({ card: { status, payment_intent_id: "pi_1", client_secret: "secret", stripe_account: null, publishable_key: null } });
+const step = (status: string): { card: PrepayCardStep } => ({ card: { status, client_secret: "secret", stripe_account: null, publishable_key: null } });
 const err = (kind: "refusal" | "network" | "server", code: string, status: number | null) =>
   new EdgeError({ fn: "consumer-bill-answer", kind, retry: "safe", code, status, message: "said", body: {}, requestId: null });
 const offline = err("network", "network", null);

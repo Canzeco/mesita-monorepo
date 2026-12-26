@@ -13,23 +13,14 @@ import { colors, maxFontSizeMultiplier, radius, space, text, weight } from "@/th
 
 /** `prefix`: a fixed mark inside the field before what is typed, as the
  *  web's Instagram "@" (MESITA-5301). */
-type Props = TextInputProps & { label: string; error?: string | null; prefix?: string };
+type Props = Omit<TextInputProps, "onFocus" | "onBlur"> & { label: string; error?: string | null; prefix?: string };
 
-export function Field({ label, error, prefix, onFocus, onBlur, ...input }: Props) {
+export function Field({ label, error, prefix, ...input }: Props) {
   const palette = usePalette();
   const [focused, setFocused] = useState(false);
   const edge = error ? palette.danger : focused ? palette.tabActive : palette.border;
   const ground = [{ borderColor: edge }, focused && styles.focused];
-  const events = {
-    onFocus: (e: Parameters<NonNullable<TextInputProps["onFocus"]>>[0]) => {
-      setFocused(true);
-      onFocus?.(e);
-    },
-    onBlur: (e: Parameters<NonNullable<TextInputProps["onBlur"]>>[0]) => {
-      setFocused(false);
-      onBlur?.(e);
-    },
-  };
+  const events = { onFocus: () => setFocused(true), onBlur: () => setFocused(false) };
   return (
     <View style={styles.field}>
       <FieldLabel>{label}</FieldLabel>
@@ -63,7 +54,7 @@ export function Field({ label, error, prefix, onFocus, onBlur, ...input }: Props
 }
 
 /** The system's field label: 13px semibold, muted. */
-export function FieldLabel({ children }: { children: string }) {
+function FieldLabel({ children }: { children: string }) {
   return (
     <Text role="note" tone="muted" style={styles.label}>
       {children}

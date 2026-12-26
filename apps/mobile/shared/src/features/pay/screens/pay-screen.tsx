@@ -135,9 +135,6 @@ export function PayScreen({
           <CreditTile
             title={t("app.label.buyCredits")}
             line={t("pay.tile.prepay")}
-            wash={colors.prepayWash}
-            markFill={colors.prepay}
-            soft="prepayInk"
             mark={<Text role="title" style={styles.percent}>%</Text>}
             onPress={() => onList("prepay")}
           />
@@ -145,9 +142,6 @@ export function PayScreen({
             testID="gift-credits"
             title={t("pay.label.giftCredits")}
             line={t("pay.tile.gift")}
-            wash={colors.giftWash}
-            markFill={colors.giftInk}
-            soft="giftInk"
             mark={<Icon strokeWidth={2.25} name="gift" size={24} color={colors.ink} />}
             onPress={onGift}
           />
@@ -239,18 +233,12 @@ export function PayScreen({
 function CreditTile({
   title,
   line,
-  wash,
-  markFill,
-  soft,
   mark,
   onPress,
   testID,
 }: {
   title: string;
   line: string;
-  wash: string;
-  markFill: string;
-  soft: "prepayInk" | "giftInk";
   mark: ReactNode;
   onPress: () => void;
   testID?: string;

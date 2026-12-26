@@ -35,7 +35,7 @@ export function useRecordView(placeId: string): void {
   useEffect(() => {
     if (!settled || !placeId) return;
     void knownFix()
-      .then((at) => recordView(placeId, null, at))
+      .then((at) => recordView(placeId, at))
       .catch(() => undefined);
   }, [placeId, settled, member]);
 }

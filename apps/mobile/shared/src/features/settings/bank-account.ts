@@ -31,7 +31,7 @@ export function readBankAccount(signal?: AbortSignal): Promise<BankAccount> {
 }
 
 /** What an Add bank account tap came to: Stripe's form, a question, or why not. */
-export type BankFormEnd =
+type BankFormEnd =
   | { kind: "url"; url: string }
   /** Bank payouts were switched off mid-session. */
   | { kind: "closed" }

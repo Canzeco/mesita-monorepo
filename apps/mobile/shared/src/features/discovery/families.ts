@@ -5,7 +5,7 @@ import i18n from "@/lib/i18n/config";
 // renamed; the pictures are Fluent Emoji Flat. Nearby and Popular stay
 // Search's chips; Home asks them from its top bar (Pato, MESITA-5176).
 
-export const CHIPS = [
+const CHIPS = [
   { key: "near", get label() { return i18n.t("home.label.nearby"); }, picture: FAMILY_PICTURES.near },
   { key: "all", get label() { return i18n.t("home.label.popular"); }, picture: FAMILY_PICTURES.all },
   { key: "restaurants", get label() { return i18n.t("home.label.restaurants"); }, picture: FAMILY_PICTURES.restaurants },
@@ -54,7 +54,7 @@ export function chipsFor(): readonly Chip[] {
 
 /** Home's top bar, three equal segments (Pato, MESITA-5176): the lens the
  *  family row is read through, or the Social feed. */
-export const LENSES = [
+const LENSES = [
   // AN ICON BEFORE EACH WORD (Pato, 2026-11-29, MESITA-5177): the pin, the
   // star and the face the chips wore.
   { key: "nearby", get label() { return i18n.t("home.label.nearby"); }, picture: FAMILY_PICTURES.near },

@@ -8,7 +8,7 @@ import { callEdge } from "@/lib/edge";
 
 /** The product events this app fires. Each is in consumer-event-track's
  *  allowlist (its events.ts); add there first, then here. */
-export type AnalyticsEvent =
+type AnalyticsEvent =
   | "home_mode_view"
   | "home_card_open"
   | "home_card_save"
