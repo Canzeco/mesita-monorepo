@@ -26,7 +26,7 @@ import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
 import { hashPayCode, readOpenBy } from "../_shared/bills/pay-bill-input.ts";
-import { billStaff, ownBillRefusal } from "../_shared/bills/pay-bill-staff.ts";
+import { billStaff, ownBillRefusal, scanNeeded } from "../_shared/bills/pay-bill-staff.ts";
 import { billRefusal, readPayBillClosed } from "../_shared/bills/pay-bill-refusals.ts";
 import { tellPlace } from "../_shared/business/place-live.ts";
 
@@ -45,7 +45,7 @@ serveJson("service-bill-open", async (req) => {
 
   try {
     const staff = await billStaff(admin, env.serviceKey, bodyRes.body, Date.now());
-    if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
+    if (!staff) return scanNeeded();
     const codeHash = by.kind === "token" ? await hashPayCode(by.token) : null;
     // MESITA-6774: a guest never opens a bill on their own QR.
     const own = await ownBillRefusal(req, env, admin, by.kind === "token" ? { codeHash: codeHash! } : { billId: by.billId });

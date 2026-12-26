@@ -18,7 +18,7 @@ import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-acco
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
 import { readCents } from "../_shared/bills/pay-bill-input.ts";
-import { billStaff, ownBillRefusal } from "../_shared/bills/pay-bill-staff.ts";
+import { billStaff, ownBillRefusal, scanNeeded } from "../_shared/bills/pay-bill-staff.ts";
 import { billRefusal } from "../_shared/bills/pay-bill-refusals.ts";
 
 serveJson("service-bill-send", async (req) => {
@@ -38,7 +38,7 @@ serveJson("service-bill-send", async (req) => {
 
   try {
     const staff = await billStaff(admin, env.serviceKey, body, Date.now());
-    if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
+    if (!staff) return scanNeeded();
     // MESITA-6774: a guest never sends their own bill.
     const own = await ownBillRefusal(req, env, admin, { billId: body.bill_id });
     if (own) return own;
