@@ -18,8 +18,10 @@ export function isUuid(v: unknown): v is string {
   return typeof v === "string" && UUID_RE.test(v);
 }
 
-// The lenient email shape: something@something.something, no spaces.
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** The lenient email shape: something@something.something, no spaces, the
+ *  whole string. The one copy: each caller adds its own trim, case and
+ *  length cap. No g or y flag, so it keeps no state between callers. */
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** An email trimmed and lowercased, or null when it is not a string or does
  *  not have the lenient email shape. No length cap. */

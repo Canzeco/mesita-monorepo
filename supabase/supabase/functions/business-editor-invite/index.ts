@@ -20,6 +20,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { EMAIL_RE } from "../_shared/core/input.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
@@ -27,8 +28,6 @@ import { personName } from "../_shared/business/place-owners.ts";
 import { recordTeamChange } from "../_shared/business/team-audit.ts";
 import { INVITE_DAYS, insertInvite, revokeOpenInviteTo } from "../_shared/business/place-invites.ts";
 import { sendInviteEmail } from "../_shared/business/invite-email.ts";
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 serveJson("business-editor-invite", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -40,7 +39,7 @@ serveJson("business-editor-invite", async (req) => {
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   const email = typeof bodyRes.body.email === "string" ? bodyRes.body.email.trim().toLowerCase() : "";
-  if (!EMAIL.test(email) || email.length > 320) {
+  if (!EMAIL_RE.test(email) || email.length > 320) {
     return json({ ok: false, code: "bad_email", error: "Enter a valid email" }, 400);
   }
   const role = bodyRes.body.role ?? "editor";

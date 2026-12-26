@@ -11,6 +11,8 @@
 // a refused or failed send answers `failed` with the reason, so a caller can
 // log it and go on. The key is a secret, never in the repo or app_config.
 
+import { EMAIL_RE } from "../../core/input.ts";
+
 export const RESEND_URL = "https://api.resend.com/emails";
 const TIMEOUT_MS = 10_000;
 
@@ -34,14 +36,12 @@ export type EmailDeps = {
   fetchFn?: typeof fetch;
 };
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export async function sendEmail(email: Email, deps: EmailDeps = {}): Promise<EmailResult> {
   const env = deps.env ?? ((k: string) => Deno.env.get(k));
   const key = env("EMAIL_API_KEY")?.trim();
   const from = env("EMAIL_FROM")?.trim();
   if (!key || !from) return { status: "skipped", reason: "no_key" };
-  if (!EMAIL.test(email.to)) return { status: "skipped", reason: "no_recipient" };
+  if (!EMAIL_RE.test(email.to)) return { status: "skipped", reason: "no_recipient" };
   const headers: Record<string, string> = {
     Authorization: `Bearer ${key}`,
     "Content-Type": "application/json",
