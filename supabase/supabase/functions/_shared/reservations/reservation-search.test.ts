@@ -6,7 +6,7 @@
 // alone can tell two tables apart.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { nameFit, rankTickets, resolveDay, resolveMinutes } from "./reservation-search.ts";
+import { rankTickets, resolveDay, resolveMinutes } from "./reservation-search.ts";
 
 const ZONE = "America/Mexico_City";
 // Wednesday 2026-11-18, 12:00 in Mexico City (UTC-6).
@@ -22,6 +22,10 @@ const t = (id: string, first: string, last: string, at: string, party: number, s
   state,
 });
 
+/** What a name alone scores on one ticket; undefined = not offered at all. */
+const nameScore = (spoken: string, first: string, last: string) =>
+  rankTickets([t("one", first, last, "2026-11-20T02:00:00Z", 4)], { name: spoken }, ZONE, NOW)[0]?.score;
+
 const book = [
   t("ana", "Ana", "López", "2026-11-20T02:00:00Z", 4), // Thu 19, 20:00 local
   t("javier", "Javier", "Vázquez", "2026-11-21T03:30:00Z", 2), // Fri 20, 21:30 local
@@ -31,7 +35,7 @@ const book = [
 Deno.test("search: a misheard name still finds the table", () => {
   assertEquals(rankTickets(book, { name: "Habier Basques" }, ZONE, NOW)[0].ticket.id, "javier");
   assertEquals(rankTickets(book, { name: "ana lopes" }, ZONE, NOW)[0].ticket.id, "ana");
-  assert(nameFit("Lopez", "Ana López") === 1);
+  assertEquals(nameScore("Lopez", "Ana", "López"), 1);
 });
 
 Deno.test("search: the typed name wins over the profile name", () => {
@@ -104,12 +108,12 @@ Deno.test("search: spoken dates are read", () => {
 
 Deno.test("search: honorifics are not part of the name", () => {
   // Defect 4.
-  assertEquals(nameFit("la señora López", "Ana López"), 1);
-  assertEquals(nameFit("a nombre de don Javier", "Javier Vázquez"), 1);
-  assertEquals(nameFit("Sra. Lozano", "Ana Lozano"), 1);
+  assertEquals(nameScore("la señora López", "Ana", "López"), 1);
+  assertEquals(nameScore("a nombre de don Javier", "Javier", "Vázquez"), 1);
+  assertEquals(nameScore("Sra. Lozano", "Ana", "Lozano"), 1);
   assertEquals(rankTickets(book, { name: "la señora López" }, ZONE, NOW)[0].ticket.id, "ana");
   // "de" stays: it is part of surnames.
-  assertEquals(nameFit("de la Cruz", "María de la Cruz"), 1);
+  assertEquals(nameScore("de la Cruz", "María", "de la Cruz"), 1);
 });
 
 Deno.test("search: 12:30 with no a.m./p.m. also finds a 00:30 table", () => {
@@ -153,8 +157,11 @@ Deno.test("search: a surname alone finds the table", () => {
 });
 
 Deno.test("search: Ana vs Juana stays partial and never outranks an exact Ana", () => {
-  const fit = nameFit("Ana", "Juana Ruiz");
-  assert(fit > 0 && fit < 1, `partial, got ${fit}`);
+  // "Ana" alone is too weak to offer Juana's table; with the right day it is
+  // offered, on more than the day's own share (2 of 5) and less than a full fit.
+  assertEquals(nameScore("Ana", "Juana", "Ruiz"), undefined);
+  const partial = rankTickets([twins[2]], { name: "Ana", date: "sábado" }, ZONE, NOW)[0].score;
+  assert(partial > 0.4 && partial < 1, `partial, got ${partial}`);
   const r = rankTickets(twins, { name: "Ana Ruiz", date: "sábado", time: "ocho y media" }, ZONE, NOW);
   assertEquals(r[0].ticket.id, "anaruiz");
   // Juana fits the hour better, yet only comes after the exact Ana.

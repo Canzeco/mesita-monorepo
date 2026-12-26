@@ -137,8 +137,10 @@ Deno.test("CONSUMER: no new writer of consumers outside the allowlist", async ()
 });
 
 // ── RESERVATION (reservations) ───────────────────────────────────
+// The door (reservation-doc.ts, MESITA-1280) writes through SQL
+// reservation_write and a booking is inserted by reservation_insert_capped, so
+// neither is a direct writer.
 const RESERVATION_ALLOWLIST = [
-  "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation, MESITA-1280) and its one writer (MESITA-5448)
   "_shared/consumers/delete-history-free.ts", // a closed account's name and phone come off its bookings (MESITA-6169)
 ];
 
@@ -200,6 +202,7 @@ Deno.test("DELETION LAW (refusal half): no new hard DELETE on a place/consumer/r
 /** Writers whose table is a value: the tables each one may write. */
 const DISPATCH: Record<string, string[]> = {
   "_shared/places/place-doc.ts": ["place_google", "place_foursquare", "place_enrichment", "place_settings"], // writePlace's 1:1 tables (MESITA-5494)
+  "_shared/reservations/reservation-doc.ts": ["reservations"], // THE reservation door, through SQL reservation_write (MESITA-5451)
   // PERSONAL, SCRUBBED and NULLED (MESITA-6169)
   "_shared/consumers/delete-history-free.ts": [
     "consumer_saved_addresses", "consumer_calendar_feeds", "consumer_notifications", "consumer_push_tokens", "consumer_instagram",

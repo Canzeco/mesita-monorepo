@@ -101,12 +101,6 @@ function wordFits(spoken: string, booked: string): number[] {
   return said.map((s) => Math.max(...words.map((w) => wordFit(s, w))));
 }
 
-/** 0..1: every spoken word against its best word of the booked name, averaged. */
-export function nameFit(spoken: string, booked: string): number {
-  const fits = wordFits(spoken, booked);
-  return fits.length ? fits.reduce((a, b) => a + b, 0) / fits.length : 0;
-}
-
 /**
  * Below this best single-word fit the spoken name is someone else's, and the
  * ticket is never offered, however well the day, hour and party agree

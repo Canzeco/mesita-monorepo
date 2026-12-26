@@ -12,7 +12,7 @@
 //   2. writeReservation — proves the write door actually GATES: an invalid
 //      patch never reaches the mock DB (it would throw if `.from()` were
 //      called), and a valid patch reaches it through exactly the
-//      insert/update shape each caller needs, including the `match` guard
+//      update shape each caller needs, including the `match` guard
 //      cancel/confirm call sites rely on.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
@@ -330,35 +330,28 @@ Deno.test("writeReservation: an invalid patch never reaches the DB", async () =>
 });
 
 // Minimal Supabase mock: `rpc` records every reservation_write call (the
-// update path, MESITA-5451); `from` serves the insert and the re-read.
-function fakeReservationAdmin(opts: { row?: Record<string, unknown>; errorCode?: string; applied?: boolean } = {}): {
+// one write path, MESITA-5451); `from` serves the re-read.
+function fakeReservationAdmin(opts: { row?: Record<string, unknown>; applied?: boolean } = {}): {
   admin: SupabaseClient;
   rpcs: { fn: string; args: Record<string, unknown> }[];
-  inserts: Record<string, unknown>[];
 } {
   const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
-  const inserts: Record<string, unknown>[] = [];
-  const error = opts.errorCode ? { message: "conflict", code: opts.errorCode } : null;
   const reread = {
     eq: () => reread,
     in: () => Promise.resolve({ data: [], error: null }),
     maybeSingle: () => Promise.resolve({ data: opts.row ?? null, error: null }),
   };
   const builder = {
-    insert(value: Record<string, unknown>) {
-      inserts.push(value);
-      return { select: () => ({ single: () => Promise.resolve({ data: error ? null : { id: "res-1" }, error }) }) };
-    },
     select: () => reread,
   };
   const admin = {
     from: () => builder,
     rpc(fn: string, args: Record<string, unknown>) {
       rpcs.push({ fn, args });
-      return Promise.resolve({ data: opts.applied ?? true, error });
+      return Promise.resolve({ data: opts.applied ?? true, error: null });
     },
   } as unknown as SupabaseClient;
-  return { admin, rpcs, inserts };
+  return { admin, rpcs };
 }
 
 Deno.test("writeReservation: update mode sends exactly the validated patch to reservation_write, no select", async () => {
@@ -437,44 +430,4 @@ Deno.test("writeReservation: a lost compare-and-swap with select answers PGRST11
   const bare = await writeReservation(lost.admin, { mode: "update", id: "res-1", patch: { outcome_note: "x" } });
   assert(bare.ok);
   assertEquals(bare.row, null);
-});
-
-Deno.test("writeReservation: insert mode with select returns the re-read row", async () => {
-  const { admin, inserts, rpcs } = fakeReservationAdmin({
-    row: { id: "res-1", reference_code: "12345678", state: "pending" },
-  });
-  const res = await writeReservation(admin, {
-    mode: "insert",
-    patch: {
-      consumer_id: "consumer-1",
-      project_id: "place-1",
-      reserved_at: "2026-09-01T20:00:00.000Z",
-      party_size: 2,
-      reference_code: "12345678",
-      state: "pending",
-      attempts_state: "scheduled",
-    },
-    select: "id, reference_code, state",
-  });
-  assert(res.ok);
-  assertEquals(res.row, { id: "res-1", reference_code: "12345678", state: "pending" });
-  // The ticket row holds no call field; the call goes on the attempt row.
-  assertEquals("attempts_state" in inserts[0], false);
-  assertEquals(rpcs[0].args.p_calls, { attempt: { status: "scheduled" } });
-});
-
-Deno.test("writeReservation: surfaces the Postgres error code for a reference_code collision retry", async () => {
-  const { admin } = fakeReservationAdmin({ errorCode: "23505" });
-  const res = await writeReservation(admin, {
-    mode: "insert",
-    patch: {
-      consumer_id: "consumer-1",
-      project_id: "place-1",
-      reserved_at: "2026-09-01T20:00:00.000Z",
-      party_size: 2,
-      reference_code: "12345678",
-    },
-  });
-  assert(!res.ok);
-  assertEquals(res.code, "23505");
 });
