@@ -6,8 +6,9 @@
 // against the new schema. This fails a PR whose ADDED migrations hold a
 // non-exempt destructive statement whose name the BASE tree's non-test code
 // under supabase/supabase/functions/ still uses. The logic is pure, in
-// supabase/supabase/functions/_shared/guards/contract-drops.ts (tested there); this
-// file only reads git and prints. Rule: supabase/CLAUDE.md#contract-drops.
+// supabase/supabase/functions/_shared/guards/: contract-drops.ts parses,
+// contract-drops-decide.ts decides and renders (tested there); this file only
+// reads git and prints. Rule: supabase/CLAUDE.md#contract-drops.
 //
 // Usage (paths are repo-root relative; every git runs as `git -C <root>`):
 //   cd supabase && deno task contract-drops --base origin/main            # local, before pushing
@@ -26,16 +27,18 @@
 
 import {
   baseDefinitions,
-  decide,
   destructiveAcross,
   namesToLookUp,
   parseMigration,
+} from "../supabase/functions/_shared/guards/contract-drops.ts";
+import {
+  decide,
   render,
   type Result,
   usedBy,
   USAGE,
   usesWord,
-} from "../supabase/functions/_shared/guards/contract-drops.ts";
+} from "../supabase/functions/_shared/guards/contract-drops-decide.ts";
 
 const MIGRATIONS = "supabase/supabase/migrations";
 const FUNCTIONS = "supabase/supabase/functions";

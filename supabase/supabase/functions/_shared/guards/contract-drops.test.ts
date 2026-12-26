@@ -1,17 +1,8 @@
 // contract-drops (MESITA-5427): the parser, the decision, the output, and one
 // run of the CLI against a throwaway git repo.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import {
-  baseDefinitions,
-  decide,
-  type Destructive,
-  destructive,
-  destructiveAcross,
-  render,
-  type Result,
-  usedBy,
-  usesWord,
-} from "./contract-drops.ts";
+import { baseDefinitions, type Destructive, destructive, destructiveAcross } from "./contract-drops.ts";
+import { decide, render, type Result, usedBy, usesWord } from "./contract-drops-decide.ts";
 
 const rows = (sql: string, opts?: Parameters<typeof destructive>[1]) =>
   destructive(sql, opts).map((d) => d.statement);
