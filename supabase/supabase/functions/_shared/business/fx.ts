@@ -12,6 +12,7 @@
 // last ECB day (Friday) without fetching again.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 
 /** USD plus the two-decimal currencies the ECB publishes against USD.
  *  Zero-decimal ones (JPY, HUF, ISK, KRW) and IDR are left out on purpose. */
@@ -136,7 +137,7 @@ export async function usdRate(
   try {
     stored = await store.latest(quote);
   } catch (err) {
-    console.error("[fx] read", JSON.stringify({ quote, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[fx] read", JSON.stringify({ quote, error: errorMessage(err) }));
     return unavailable("Exchange rate unavailable, try again later");
   }
   const expected = expectedRateDate(now);
@@ -154,7 +155,7 @@ export async function usdRate(
       }
       parsed = parseFrankfurter(await res.json(), quote);
     } catch (err) {
-      console.error("[fx] fetch", JSON.stringify({ quote, error: err instanceof Error ? err.message : String(err) }));
+      console.error("[fx] fetch", JSON.stringify({ quote, error: errorMessage(err) }));
       return unavailable("Exchange rate unavailable, try again later");
     }
     if (!parsed) {
@@ -173,7 +174,7 @@ export async function usdRate(
         await store.insert({ rate_date: parsed.rate_date, quote, rate: parsed.rate, source: "ecb" });
         row = (await store.latest(quote)) ?? { ...parsed, quote, source: "ecb" };
       } catch (err) {
-        console.error("[fx] write", JSON.stringify({ quote, error: err instanceof Error ? err.message : String(err) }));
+        console.error("[fx] write", JSON.stringify({ quote, error: errorMessage(err) }));
         return unavailable("Exchange rate unavailable, try again later");
       }
     }

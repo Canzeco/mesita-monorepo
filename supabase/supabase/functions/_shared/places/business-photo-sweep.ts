@@ -12,6 +12,7 @@
 // `<epoch ms>-<id>.<ext>` (photoObjectPath) is never touched.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { readPlaces } from "./place-read.ts";
 import { businessPhotoPrefix } from "./place-media-update.ts";
 
@@ -97,6 +98,6 @@ export async function sweepBusinessPhotos(
     if (rmErr) return { removed: 0, error: rmErr.message };
     return { removed: drop.length };
   } catch (e) {
-    return { removed: 0, error: e instanceof Error ? e.message : String(e) };
+    return { removed: 0, error: errorMessage(e) };
   }
 }

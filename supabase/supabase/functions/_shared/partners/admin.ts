@@ -34,6 +34,7 @@
 // phone's screens (MESITA-7132).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { personName } from "../admin/people.ts";
 import { readAllPages } from "../admin/read-capped.ts";
@@ -242,7 +243,7 @@ export async function listPartnersForAdmin(
       ),
     ]);
   } catch (err) {
-    return json({ ok: false, error: `list_failed: ${err instanceof Error ? err.message : String(err)}` }, 500);
+    return json({ ok: false, error: `list_failed: ${errorMessage(err)}` }, 500);
   }
   const now = opts.now ?? Date.now();
   let renewing: Set<string>;
@@ -250,7 +251,7 @@ export async function listPartnersForAdmin(
   try {
     [renewing, book] = await Promise.all([readRenewingCodes(admin, codes, now), readReferralBook(admin, partners, opts.livemode, now)]);
   } catch (err) {
-    return json({ ok: false, error: `list_failed: ${err instanceof Error ? err.message : String(err)}` }, 500);
+    return json({ ok: false, error: `list_failed: ${errorMessage(err)}` }, 500);
   }
   return json({
     ok: true,

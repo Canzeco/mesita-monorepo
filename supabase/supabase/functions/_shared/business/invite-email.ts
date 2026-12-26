@@ -14,6 +14,7 @@
 // already been written either way. With no EMAIL_API_KEY / EMAIL_FROM it
 // answers `skipped` and the person can still join by signing in.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { type EmailDeps, type EmailResult, sendEmail } from "../integrations/email/email.ts";
 import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage } from "./console-email.ts";
 import { businessEmailHtml, placeFacts } from "./place-emails.ts";
@@ -98,6 +99,6 @@ async function sendInviteEmailOnce(
     // One key per invite row: a Resend makes a new row, so a new email.
     return await sendEmail({ to: a.email, ...mail, idempotencyKey: `place-invite-${a.inviteId}` }, deps);
   } catch (err) {
-    return { status: "failed", error: err instanceof Error ? err.message : String(err) };
+    return { status: "failed", error: errorMessage(err) };
   }
 }

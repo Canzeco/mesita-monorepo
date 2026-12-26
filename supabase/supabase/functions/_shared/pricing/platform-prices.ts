@@ -18,6 +18,7 @@
 // stored purchase keeps its own amount.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 
 /** The currency of the three platform prices. */
@@ -101,7 +102,7 @@ export async function readPlatformPrices(
       .eq("id", true)
       .maybeSingle());
   } catch (err) {
-    error = { message: err instanceof Error ? err.message : String(err) };
+    error = { message: errorMessage(err) };
   }
   if (error) {
     if (opts.strict) throw new Error(`platform_prices: ${error.message}`);

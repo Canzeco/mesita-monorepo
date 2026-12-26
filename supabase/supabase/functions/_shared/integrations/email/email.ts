@@ -11,6 +11,7 @@
 // a refused or failed send answers `failed` with the reason, so a caller can
 // log it and go on. The key is a secret, never in the repo or app_config.
 
+import { errorMessage } from "../../core/errors.ts";
 import { EMAIL_RE } from "../../core/input.ts";
 
 export const RESEND_URL = "https://api.resend.com/emails";
@@ -67,6 +68,6 @@ export async function sendEmail(email: Email, deps: EmailDeps = {}): Promise<Ema
     }
     return { status: "sent", id: typeof body?.id === "string" ? body.id : null };
   } catch (err) {
-    return { status: "failed", error: err instanceof Error ? err.message : String(err) };
+    return { status: "failed", error: errorMessage(err) };
   }
 }

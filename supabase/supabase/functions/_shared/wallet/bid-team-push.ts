@@ -44,6 +44,7 @@
 //     missing a push is not (the try is released and the next tick retries).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { readFlags } from "../core/flags.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { teamSwitchesFrom } from "../business/team-push.ts";
@@ -301,14 +302,14 @@ export async function runBidPushes(admin: SupabaseClient, deps: BidPushDeps): Pr
             else if (outcome === "missed") report.missed += 1;
             else report.skipped += 1;
           } catch (err) {
-            report.errors.push(err instanceof Error ? err.message : String(err));
+            report.errors.push(errorMessage(err));
           }
         }
       }
     };
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
   } catch (err) {
-    report.errors.push(err instanceof Error ? err.message : String(err));
+    report.errors.push(errorMessage(err));
   }
   return report;
 }

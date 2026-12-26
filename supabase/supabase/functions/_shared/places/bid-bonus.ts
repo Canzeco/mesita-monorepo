@@ -6,6 +6,7 @@
 // bid's flow.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { flagOn } from "../core/flags.ts";
 
 /** The bonus a bid starts at, in whole percent, or null: the `bids` flag is
@@ -21,7 +22,7 @@ export async function bidTopPct(admin: SupabaseClient): Promise<number | null> {
     }
     return bidPctFromBps((data as { start_bps?: unknown } | null)?.start_bps);
   } catch (e) {
-    console.error("[bid-bonus] bidTopPct threw; Bid Bonus hidden:", e instanceof Error ? e.message : String(e));
+    console.error("[bid-bonus] bidTopPct threw; Bid Bonus hidden:", errorMessage(e));
     return null;
   }
 }

@@ -2,6 +2,7 @@
 // consumer-bid-card, consumer-bid-cancel and consumer-bids-list (with the
 // places Pick places lists). Split out of bids.ts (MESITA-7035).
 
+import { errorMessage } from "../core/errors.ts";
 import { placesAwaitingSignature } from "./voucher-limit.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -385,7 +386,7 @@ async function readBidPlaceNames(admin: SupabaseClient, ids: string[]): Promise<
     );
     for (const r of rows) out[r.id] = { name: r.name, photo: r.profile_photo ?? null };
   } catch (err) {
-    console.error("[consumer-bids-list] place_names", JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+    console.error("[consumer-bids-list] place_names", JSON.stringify({ error: errorMessage(err) }));
   }
   return out;
 }

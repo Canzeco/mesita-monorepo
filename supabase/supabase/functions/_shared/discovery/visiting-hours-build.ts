@@ -14,6 +14,7 @@
 // A failure keeps the stored table and never throws.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { gatherGoogleMaps } from "../enrich/enrich-google.ts";
 import { openaiChat } from "../enrich/enrich-config.ts";
 import { loadModelsConfig } from "../core/models-config.ts";
@@ -118,7 +119,7 @@ export async function buildVisitingHours(
     });
     return written.ok ? source : "failed";
   } catch (err) {
-    console.error("[visiting-hours] build", placeId, err instanceof Error ? err.message : String(err));
+    console.error("[visiting-hours] build", placeId, errorMessage(err));
     return "failed";
   }
 }

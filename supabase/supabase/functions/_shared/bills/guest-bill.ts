@@ -3,6 +3,7 @@
 // MESITA-5448. The callers checked the body; these throw on a failed read.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { callTabRpc, hashTabToken, mintTabToken } from "./tab.ts";
@@ -98,7 +99,7 @@ async function tellEnded(admin: SupabaseClient, ids: unknown): Promise<void> {
       await tellGuest(admin, bill, "timer");
       await tellPlace(admin, "bill", bill.id, bill.place_id);
     } catch (e) {
-      console.error(`[consumer-bill-answer] ended bill ${id}: ${e instanceof Error ? e.message : String(e)}`);
+      console.error(`[consumer-bill-answer] ended bill ${id}: ${errorMessage(e)}`);
     }
   }
 }

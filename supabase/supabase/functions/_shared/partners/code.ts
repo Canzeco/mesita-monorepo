@@ -43,6 +43,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser, EFEnv } from "../core/auth.ts";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { callerLimitSubject, type LimitSubject, limitSubjectId, limitTake } from "../core/limits.ts";
 import { isUuid } from "../places/place-id.ts";
@@ -213,7 +214,7 @@ export async function answerPartnerCodeCheck(
   try {
     result = await checkPartnerCode(admin, { code: raw, payerId: anonymous ? null : caller.id, placeId: (placeId as string | null) ?? null });
   } catch (err) {
-    console.error(`[${fnName}] ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[${fnName}] ${errorMessage(err)}`);
     return json({ ok: false, error: "The code could not be checked" }, 500);
   }
   if (result.status !== "ok") return refusal(result.status);

@@ -15,6 +15,7 @@
 // voucher-limit.ts.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { MONEY_CURRENCY, type SpecialConfig, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, voucherPriceCents } from "./money.ts";
 import { type PreviewOrderKey, readCashbackRates, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "./cashback.ts";
 import { type MoneyVoucherKey, moneyState, OFF_SALE_VOUCHERS, previewVoucher, SPECIAL_VOUCHER_KEYS, type SpecialVoucherKey, STANDARD_VOUCHER_KEYS, type StandardVoucherKey, type VoucherReason } from "./money-state.ts";
@@ -475,7 +476,7 @@ async function readGuestCredit(admin: SupabaseClient, consumerId: string | null,
     if (!row || row.limit_cents === null || row.limit_cents === undefined) return null;
     return { held_cents: Math.max(Number(row.held_cents ?? 0), 0), limit_cents: Number(row.limit_cents) };
   } catch (err) {
-    console.error("[vouchers] guest_credit_read", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[vouchers] guest_credit_read", JSON.stringify({ place_id: placeId, error: errorMessage(err) }));
     return null;
   }
 }
@@ -491,7 +492,7 @@ async function readCreditRoom(admin: SupabaseClient, placeId: string, currency: 
     ]);
     return { outstandingCents, limitCents: unsigned.has(placeId) ? 0 : terms.limitCents };
   } catch (err) {
-    console.error("[vouchers] credit_room_read", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[vouchers] credit_room_read", JSON.stringify({ place_id: placeId, error: errorMessage(err) }));
     return null;
   }
 }

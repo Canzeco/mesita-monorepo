@@ -46,6 +46,7 @@
 //               read failed. Staff with a seat get theirs (MESITA-6589).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { errorMessage } from "../_shared/core/errors.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
@@ -86,7 +87,7 @@ serveJson("business-place-get", async (req) => {
     readOnboardingState(admin, placeId),
     readStaffScores(admin, placeId, access.role, timer),
     readUnreadDecision(admin, placeId, paymentsLivemode()).catch((err) => {
-      console.error(`[business-place-get] credit_decision: ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`[business-place-get] credit_decision: ${errorMessage(err)}`);
       return null;
     }),
     // MESITA-6552: the caller's own phone notification switches (General ›

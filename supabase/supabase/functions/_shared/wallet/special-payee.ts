@@ -18,6 +18,7 @@
 // unit a guest may buy are answered from the true count.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 
 /** Whether one advance is another owner's: not closed, and paid to anyone
  *  but `ownerId`, the place's owner now (null: none, or unread). Pure. */
@@ -48,7 +49,7 @@ export async function readFormerOwnerAdvance(admin: SupabaseClient, placeId: str
     ]);
     return advances.some((a) => paidToAnotherOwner(a, ownerId));
   } catch (err) {
-    console.error("[special] former_owner_read", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[special] former_owner_read", JSON.stringify({ place_id: placeId, error: errorMessage(err) }));
     return true;
   }
 }

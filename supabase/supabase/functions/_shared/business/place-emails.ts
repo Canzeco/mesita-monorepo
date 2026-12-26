@@ -10,6 +10,7 @@
 // change is already written, and the console shows it too.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { type EmailDeps, sendEmail } from "../integrations/email/email.ts";
 import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "./console-email.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -160,7 +161,7 @@ async function quietly(what: string, run: () => Promise<void>): Promise<void> {
   try {
     await run();
   } catch (err) {
-    console.error(`[place-emails] ${what}: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[place-emails] ${what}: ${errorMessage(err)}`);
   }
 }
 
@@ -210,7 +211,7 @@ async function each(log: MoveLog, sends: { recipient: string; run: () => Promise
       if (!sent) console.error("[place-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, recipient: s.recipient, error: "not sent" }));
       return sent;
     } catch (err) {
-      console.error("[place-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, recipient: s.recipient, error: err instanceof Error ? err.message : String(err) }));
+      console.error("[place-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, recipient: s.recipient, error: errorMessage(err) }));
       return false;
     }
   }));
@@ -229,7 +230,7 @@ export async function sendMoveOfferEmails(
   try {
     [place, saved] = await Promise.all([placeFacts(admin, a.placeId), savedLanguages(admin, [a.ownerId])]);
   } catch (err) {
-    console.error("[place-emails]", JSON.stringify({ request_id: a.requestId, place_id: a.placeId, action: "offer", error: err instanceof Error ? err.message : String(err) }));
+    console.error("[place-emails]", JSON.stringify({ request_id: a.requestId, place_id: a.placeId, action: "offer", error: errorMessage(err) }));
   }
   const [sent] = await each({ requestId: a.requestId, placeId: a.placeId, action: "offer" }, [
     {
@@ -275,6 +276,6 @@ export async function sendMoveAnswerEmails(
       ...a.ended.filter((id) => id !== a.from).map((id) => one(id, "seat_ended", `move-seat-${a.placeId}-${id}-${day}`)),
     ]);
   } catch (err) {
-    console.error("[place-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[place-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, error: errorMessage(err) }));
   }
 }

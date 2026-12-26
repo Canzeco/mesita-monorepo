@@ -16,6 +16,7 @@
 // Adding an event: one entry in TEAM_PUSH_EVENTS with its default.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { saveMemberNotify } from "./place-managers.ts";
 
 /** Every team event with a switch, in the order the card lists them. */
@@ -83,7 +84,7 @@ export async function readTeamSwitches(
   } catch (err) {
     console.error(
       "[team-push] switch read threw:",
-      JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }),
+      JSON.stringify({ place_id: placeId, error: errorMessage(err) }),
     );
     return null;
   }

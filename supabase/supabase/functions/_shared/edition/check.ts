@@ -13,6 +13,7 @@
 // categories, when. Never the photo, never the text.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { moderate, type ModerationCategory, type ModerationInput, type ModerationResult } from "../integrations/openai/moderation.ts";
 import { type EditionConfig, loadEditionConfig } from "./edition-config.ts";
@@ -49,7 +50,7 @@ async function record(admin: SupabaseClient, ctx: CheckContext, kind: CheckKind,
     });
     if (error) console.error(`[edition] refusal not recorded: ${error.message}`);
   } catch (e) {
-    console.error(`[edition] refusal not recorded: ${e instanceof Error ? e.message : String(e)}`);
+    console.error(`[edition] refusal not recorded: ${errorMessage(e)}`);
   }
   console.log("edition_check", JSON.stringify({ ...ctx, kind, ...verdict }));
 }

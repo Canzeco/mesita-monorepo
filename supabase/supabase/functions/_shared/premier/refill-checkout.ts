@@ -55,6 +55,7 @@
 // signed-in guest's open Checkout answers 409 in_progress. The address's
 // start slot is spent before anything is read.
 
+import { errorMessage } from "../core/errors.ts";
 import { placeCheckoutPhoto } from "../places/place-checkout-photo.ts";
 import { premierPackForCharge, PRICES_UNREADABLE } from "../pricing/platform-prices.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
@@ -303,7 +304,7 @@ export async function startRefill(
   if (code && payerOwns && !fromSaved) {
     // Best effort: a failed save never stops the payment.
     await saveCode(admin, start.placeId, code).catch((err: unknown) => {
-      console.error(`[${door}] saved_code_write_failed`, JSON.stringify({ place_id: start.placeId, error: err instanceof Error ? err.message : String(err) }));
+      console.error(`[${door}] saved_code_write_failed`, JSON.stringify({ place_id: start.placeId, error: errorMessage(err) }));
     });
   }
 
@@ -313,7 +314,7 @@ export async function startRefill(
   try {
     pack = await premierPackForCharge(admin);
   } catch (err) {
-    console.error(`[${door}] prices_unavailable`, JSON.stringify({ place_id: start.placeId, error: err instanceof Error ? err.message : String(err) }));
+    console.error(`[${door}] prices_unavailable`, JSON.stringify({ place_id: start.placeId, error: errorMessage(err) }));
     return json(PRICES_UNREADABLE, 503);
   }
 

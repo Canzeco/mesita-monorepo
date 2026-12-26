@@ -7,6 +7,7 @@
 // "guests may add places" switch does not gate it (addDoorConfig).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import type { OpenRequest, UserRequest } from "../core/request.ts";
 import { callerLimitRefusal, callerLimitSubject } from "../core/limits.ts";
@@ -126,7 +127,7 @@ async function chargeSetup(admin: SupabaseClient, logFields: Record<string, unkn
   try {
     ({ prices } = await readPlatformPricesForCharge(admin));
   } catch (err) {
-    console.error("[place-create-checkout] prices_unavailable", JSON.stringify({ ...logFields, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[place-create-checkout] prices_unavailable", JSON.stringify({ ...logFields, error: errorMessage(err) }));
     return json(PRICES_UNREADABLE, 503);
   }
   const [config, plansOn] = await Promise.all([
