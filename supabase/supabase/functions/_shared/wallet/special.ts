@@ -121,20 +121,3 @@ export async function readSpecialOfferInput(admin: SupabaseClient, placeId: stri
   ]);
   return { config, left, former_owner };
 }
-
-// ── Types the next pieces build on (B admin, C Business, D guests) ─────────
-
-export type { SpecialOffer, SpecialOfferRow, SpecialReason } from "./vouchers.ts";
-export type { SpecialAdvancePurchase, SpecialAdvanceRow, SpecialAdvancesList, SpecialAdvanceStatus, SpecialPlaceRow } from "../admin/special-advances.ts";
-export type { SpecialConfig } from "./money.ts";
-export type { SpecialVoucherKey, VoucherKind } from "./money-state.ts";
-
-/** A capacity line's kind (MESITA-7712): the balance limit, or Special
- *  capacity. */
-export type CapacityKind = "standard" | "special";
-
-/** A place's capacity of one kind, in the place's currency's hundredths:
- *  the live limit and what is owed against it. For `special`,
- *  `outstanding_cents` is the credit linked to Special lines plus the face
- *  still open on advances; for `standard`, place_standard_outstanding. */
-export type CapacityInfo = { kind: CapacityKind; limit_cents: number; outstanding_cents: number; available_cents: number };
