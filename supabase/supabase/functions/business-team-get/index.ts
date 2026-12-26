@@ -18,7 +18,8 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { INVITE_DAYS } from "../_shared/business/place-invites.ts";
 import { memberEmails } from "../_shared/business/member-emails.ts";
-import { canManage, MANAGER_COLUMNS, type ManagerRow, requirePlaceAccess, shapeOwners } from "../_shared/business/place-access.ts";
+import { canManage, MANAGER_COLUMNS, type ManagerRow, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { shapeOwners } from "../_shared/business/place-owners.ts";
 
 const ROLE_ORDER: Record<string, number> = { owner: 0, editor: 1, viewer: 2 };
 

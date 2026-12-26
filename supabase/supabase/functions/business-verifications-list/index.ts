@@ -14,7 +14,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessSuperAdmin } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { listPlaceOwners } from "../_shared/business/place-access.ts";
+import { listPlaceOwners } from "../_shared/business/place-owners.ts";
 import { listPendingVerifications, withPlaceNames } from "../_shared/business/place-verification.ts";
 
 serveJson("business-verifications-list", async (req) => {
