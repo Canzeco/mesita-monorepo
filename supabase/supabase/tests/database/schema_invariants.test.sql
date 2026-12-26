@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(192);
+select plan(193);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -1873,6 +1873,18 @@ select is_empty(
       where i.indrelid = 'public.consumers'::regclass and i.indisunique
         and a.attname = 'phone' and i.indnatts = 1 $$,
   'consumers.phone has no unique key (MESITA-7211)');
+
+-- MESITA-7891: MAINTAIN is VACUUM, ANALYZE, REINDEX, CLUSTER, REFRESH and LOCK TABLE.
+select is_empty(
+  $$ select n.nspname, c.relname, a.grantee::regrole
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       cross join lateral aclexplode(c.relacl) a
+      where n.nspname in ('public', 'internal')
+        and c.relkind in ('r', 'p', 'v', 'm', 'f')
+        and a.privilege_type = 'MAINTAIN'
+        and a.grantee in ('anon'::regrole, 'authenticated'::regrole) $$,
+  'no client role can lock, vacuum or reindex a public or internal table (MESITA-7891)');
 
 select * from finish();
 
