@@ -25,7 +25,8 @@
 //   charge_unreadable | fee_unmatched | no_marked_row | no_rows} ·
 //   200 {ok:true, kind, outcome} ·
 //   409 replay_in_progress (the same event is being worked now) ·
-//   500 settle_failed (the event row is deleted, so Stripe retries)
+//   500 settle_failed (the event row stays, unprocessed, with last_error, so
+//   Stripe's retry runs the work again: _shared/premier/platform-event-once.ts)
 //
 // MESITA-7718: application_fee.refunded on a SPECIAL voucher's charge. The fee
 // on that charge is Mesita's share; what Stripe says came back of it (the

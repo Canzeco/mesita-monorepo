@@ -51,8 +51,9 @@
 //
 // Settlement afterwards (a 3-D Secure check finished in the browser) is
 // purchase-pi.ts's: the receiver (payment_intent.* with mesita_kind
-// wallet_voucher), the cron and the Wallet read all settle by PI; ten
-// minutes unfinished → cancel first, then release.
+// wallet_voucher), the cron and the Wallet read all settle by PI; unfinished
+// past the purchase's pay window (purchasePayWindowMs: its pay_window_minutes,
+// ten minutes on a row that stores none) → cancel first, then release.
 
 //
 // The pure rules are voucher-card-gates.ts's; a PaymentIntent's steps and

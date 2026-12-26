@@ -1,5 +1,5 @@
 // The one shape of a pending "I run this place" request (MESITA-5909): what
-// place-access shows on a place, and what admin-verifications-list and
+// place-owners.ts shows on a place, and what admin-verifications-list and
 // business-verifications-list hand the consoles. The admin console imports
 // this type by path (apps/web-admin verifications/actions.ts), so it imports
 // nothing and compiles under Deno and under the app's TypeScript alike.

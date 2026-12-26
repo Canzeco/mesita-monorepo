@@ -6,9 +6,10 @@
 // like every later one. The rate and the three voucher bonuses live once, in
 // the cashback_defaults row, which Admin › Pricing edits for every place at
 // once (admin-pricing-save); every reader here reads that row
-// for every place. The place's own columns (place_cashback_settings) are
-// parked, never read: per-place numbers come back by pointing these readers
-// at them again. The rate lives in `returning_bps` and a new bill's line is
+// for every place. That row is the only source: place_cashback_settings
+// holds no rate (place_id, updated_at, updated_by) and is never read here, so
+// per-place numbers would need columns first. The rate lives in
+// `returning_bps` and a new bill's line is
 // "returning" (a renamed key resets live config). VIP is deleted (MESITA-5455): its two rate columns are
 // neither read nor written here. Loyalty Cards (the Offers switch) is
 // the only off: a rate is never 0. Earned on the part not paid with credit
@@ -91,7 +92,8 @@ export const CASHBACK_DEFAULTS: CashbackRates = {
   big_bonus_bps: OFFER_PACKAGE.big_bonus_bps,
 };
 
-/** The four numbers Admin › Offers saves. */
+/** The package's four numbers: Admin › Pricing saves the three bonuses and
+ *  checks them beside the stored `returning_bps` (pricing-admin.ts). */
 const PACKAGE_FIELDS = ["returning_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
 export type PackageField = (typeof PACKAGE_FIELDS)[number];
 type PackageRates = Record<PackageField, number>;
@@ -138,8 +140,8 @@ export function cashbackCents(rates: CashbackRates, line: CashbackLine, earnCent
 }
 
 /** The rates a place gives now: the package, the cashback_defaults row,
- *  for every place (MESITA-5134). `placeId` stays so per-place numbers can
- *  come back without touching a caller. */
+ *  for every place (MESITA-5134): the only source, place_cashback_settings
+ *  holds no rate. `placeId` is unused; it stays so callers need not change. */
 export async function readCashbackRates(admin: SupabaseClient, _placeId: string): Promise<CashbackRates> {
   return await readCashbackDefaults(admin);
 }
