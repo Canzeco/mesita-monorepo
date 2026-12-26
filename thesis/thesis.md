@@ -1,4 +1,4 @@
-# Mesita Thesis 4.0
+# Mesita Thesis 4.1
 
 **The prepaid card that turns future sales into capital.**
 
@@ -10,7 +10,7 @@ An independent restaurant, café or bar is always short of cash. Its cheapest ca
 
 ## How
 
-Large chains already sell ahead with their own prepaid cards. Mesita lets every independent place issue one. A guest pays ahead and gets a bonus, and the more they pay, the bigger the bonus, as with a wholesale price. The balance is spent only at that place, so the guest comes back, or gifts it to a friend who comes for the first time. The place is paid in two ways. With Consumer Prepaid Cards, guests pay the place directly. With Mesita Capital Prepaid Cards, Mesita pays the place up front, and that credit is then resold to guests in the Mesita app.
+Large chains already sell ahead with their own prepaid cards. Mesita lets every independent place issue one. A guest pays ahead and gets a bonus, and the more they pay, the bigger the bonus, as with a wholesale price. The balance is spent only at that place, so the guest comes back, or gifts it to a friend who comes for the first time. The place is prepaid in two ways. With Consumer Prepaid Cards, guests pay the place directly. With Mesita Capital Funding, Mesita pays the place up front, and that credit is then resold to guests in the Mesita app.
 
 ## What
 
@@ -22,6 +22,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 4.1 | 2026-12-25 | The place is prepaid in two ways, not paid. The second way is Mesita Capital Funding: there is one kind of prepaid card, the consumer's. |
 | 4.0 | 2026-12-25 | Rewritten as a title and three paragraphs. The prepaid card is the core: a place's cheapest capital is its own future sales. The empty-table argument, the break-even shares, the section on what would prove it wrong and every figure leave. |
 | 3.1 | 2026-12-25 | The bonus follows who buys: a voucher is cash ahead from a regular, a bid wins a new guest. Cannibalizing gets break-even shares. Discovery starts with each place's regulars. A last section says what would prove it wrong. The jobs figure leaves. |
 | 3.0 | 2026-12-24 | Rewritten in three rings: Why, How, What. The line names discovery first. Two causes of an empty table. Funding, the path and the wider view leave the text. |

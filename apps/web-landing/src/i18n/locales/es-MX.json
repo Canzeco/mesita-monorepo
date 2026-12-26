@@ -230,7 +230,7 @@
         "businessHeader": "Web, iPhone y Android.",
         "businessWeb": "Web, iPhone y Android.",
         "find": {
-          "title": "Global Discovery",
+          "title": "Places & Social Discovery",
           "line": "Restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
           "say": "Restaurantes, cafés y bares a tu alrededor, en un mapa."
         },
@@ -240,7 +240,7 @@
           "say": "Nuestra IA llama al lugar y consigue tu mesa."
         },
         "save": {
-          "title": "Prepaid Discounts",
+          "title": "Prepaid & Wholesale Discounts",
           "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo.",
           "say": "Paga por adelantado y recibe hasta 20% extra para gastar."
         },
@@ -254,7 +254,7 @@
           "say": "Primero, más clientes: los comensales cercanos ven tu lugar cuando eligen a dónde ir."
         },
         "prepaid": {
-          "title": "Prepaid Sales",
+          "title": "Prepaid & Wholesale Sales",
           "line": "Luego tus clientes frecuentes te pagan hoy y lo gastan contigo después. Sin banco, sin préstamo.",
           "say": "Luego los comensales compran crédito hoy y lo gastan en tus mesas después."
         },
@@ -273,7 +273,7 @@
         "headerLine": "Cómo funciona Mesita y cómo gana.",
         "hero": {
           "eyebrow": "Para inversionistas",
-          "title": "Mesita es el marketplace global de descubrimiento y preventas para visitar restaurantes y cafés.",
+          "title": "Mesita es el marketplace global de descubrimiento y preventas para visitar restaurantes, cafés y bares.",
           "contact": "Contáctanos",
           "thesis": "Lee la tesis",
           "photo": "Un restaurante lleno de noche, con todas las mesas ocupadas y comensales comiendo y platicando bajo luces cálidas"
@@ -287,7 +287,7 @@
           },
           "how": {
             "title": "Cómo",
-            "text": "Las grandes cadenas ya venden por adelantado con sus propias tarjetas prepagadas. Mesita deja que cada lugar independiente emita la suya. Un comensal paga por adelantado y recibe un bono, y entre más paga, más grande es el bono, como con un precio de mayoreo. El saldo solo se gasta en ese lugar, así que el comensal regresa, o se lo regala a un amigo que viene por primera vez. El lugar cobra de dos formas. Con Consumer Prepaid Cards, los comensales le pagan directo al lugar. Con Mesita Capital Prepaid Cards, Mesita le paga al lugar por adelantado, y ese crédito después se revende a los comensales en la app de Mesita."
+            "text": "Las grandes cadenas ya venden por adelantado con sus propias tarjetas prepagadas. Mesita deja que cada lugar independiente emita la suya. Un comensal paga por adelantado y recibe un bono, y entre más paga, más grande es el bono, como con un precio de mayoreo. El saldo solo se gasta en ese lugar, así que el comensal regresa, o se lo regala a un amigo que viene por primera vez. El lugar cobra por adelantado de dos formas. Con Consumer Prepaid Cards, los comensales le pagan directo al lugar. Con Mesita Capital Funding, Mesita le paga al lugar por adelantado, y ese crédito después se revende a los comensales en la app de Mesita."
           },
           "what": {
             "title": "Qué",
@@ -295,7 +295,7 @@
           },
           "photo": "El salón de un restaurante entre la comida y la cena, con todas las mesas puestas y vacías"
         },
-        "loyalty": "Loyalty Cards",
+        "loyalty": "Visit & Story Rewards",
         "places": {
           "eyebrow": "Para restaurantes",
           "title": "Que te descubran y que te paguen por adelantado.",

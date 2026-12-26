@@ -56,7 +56,7 @@ const L = "guest.apps.listing";
 const I = "guest.apps.investors";
 const R = `${I}.raise`;
 // Four products a side: the name is the app listing's `.title` (each listing key
-// is an object; Loyalty Cards is this page's own string), the line is this page's.
+// is an object; Visit & Story Rewards is this page's own string), the line is this page's.
 const PLACE = [
   { key: "discovery", name: `${L}.discovery.title` },
   { key: "loyalty", name: `${I}.loyalty` },
