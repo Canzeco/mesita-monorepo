@@ -1,6 +1,5 @@
 // The signed-in guest's Wallet in one read: settle open purchases, balances,
-// gifts, places, offers and (with_cards) saved cards
-// (consumer-wallet-get, MESITA-5448).
+// gifts, places and offers (consumer-wallet-get, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -29,7 +28,6 @@ import {
   ticketStatusesOf,
   withTicketStatus,
 } from "./wallet.ts";
-import { readPayMethod, readSavedCards } from "./cards.ts";
 import { guestSell } from "./vouchers.ts";
 import { isSpecialVoucher, SPECIAL_PRICE_OF } from "./money-state.ts";
 import { specialShown, withoutSpecial } from "./special.ts";
@@ -175,12 +173,9 @@ export function lineVoucher(voucher: string | null | undefined, showSpecial: boo
 export async function readWallet(
   admin: SupabaseClient,
   userId: string,
-  input: { withCards: boolean; special?: boolean },
+  input: { special?: boolean },
 ): Promise<Response> {
   const livemode = paymentsLivemode();
-  // Started first, awaited last: Stripe's card list runs beside the reads.
-  const cardsRead = input.withCards ? readSavedCards(admin, userId, livemode) : null;
-  const payMethodRead = input.withCards ? readPayMethod(admin, userId) : null;
 
   // ── Wave 1: everything that needs only the guest ──────────────────────
   const [openRes, ledger, pinsRes, giftRes, moneyConfig, previewOrder, cashbackDefaults, refundsRes, checkoutCopy] = await Promise.all([
@@ -361,14 +356,9 @@ export async function readWallet(
     }];
   }));
 
-  const cards = cardsRead ? await cardsRead : undefined;
-  const payMethod = payMethodRead ? await payMethodRead : undefined;
-
   return json({
     ok: true,
     test_mode: !livemode,
-    ...(cards === undefined ? {} : { cards }),
-    ...(payMethod === undefined ? {} : { pay_method: payMethod }),
     balances: balances.map(({ place_id, ...b }) => ({
       place: places.get(place_id) ?? null,
       place_id,

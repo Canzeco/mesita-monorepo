@@ -9,14 +9,7 @@
 // it the read answers anyway, names the purchases still open (`settling`),
 // and the next read, the receiver or the cron (W2b) finishes them.
 //
-// ONE READ FOR THE WALLET (MESITA-3814, Pato: "first load the functions
-// and then display all the wallets"): with `with_cards: true` the answer
-// also carries the guest's saved cards (`cards`, read from Stripe in
-// parallel with everything below; null when Stripe failed, so the money
-// still answers). The /wallet page paints once, from this one answer. The
-// Loyalty Card, Activity and Gift reads leave it off and never wait on Stripe.
-//
-// Body: { with_cards?: boolean, special?: true }
+// Body: { special?: true }
 //   MESITA-7718, `special`: a client that knows Special vouchers sends
 //   `special: true`. Only then, and only while the flag `special_vouchers`
 //   AND money_config.collect_special_share are on, a Special purchase's entry
@@ -27,7 +20,7 @@
 //   is never hidden, and the balance always counts it) and an uncredited
 //   Special purchase is left out. A guest with no Special purchase gets the
 //   same answer either way.
-//   Example request:  { "with_cards": false, "special": true }
+//   Example request:  { "special": true }
 //   Example response: { "ok": true, "test_mode": true, "balances": [{ "place_id": "5b0b7d0e-…", "currency": "mxn",
 //     "balance_cents": 26666, "entries": [{ "id": "…", "kind": "purchase", "amount_cents": 20000,
 //       "voucher": "special_small", "voucher_kind": "special", "ticket_status": "paid_bonus_pending" }] }] }
@@ -78,10 +71,7 @@
 //             checkout_copy (MESITA-5655): { no_refund: { en, es }, invoice:
 //               { en, es } }, the two legal lines the voucher ticket prints,
 //               from Admin › Translation (defaults where none is saved),
-//             settling?: true, pending_purchases?: [purchase ids],
-//             cards?: [{ id, brand, last4, exp_month, exp_year }] | null,
-//             pay_method?: card|apple_pay|google_pay|null (with_cards only,
-//               MESITA-4526: the default the Wallet header shows) }
+//             settling?: true, pending_purchases?: [purchase ids] }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, serveJson } from "../_shared/core/http.ts";
@@ -95,5 +85,5 @@ serveJson("consumer-wallet-get", async (req) => {
   const userId = user.id;
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
-  return await readWallet(admin, userId, { withCards: body.with_cards === true, special: body.special === true });
+  return await readWallet(admin, userId, { special: body.special === true });
 });
