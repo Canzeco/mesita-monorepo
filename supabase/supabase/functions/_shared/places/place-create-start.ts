@@ -6,6 +6,7 @@ import { type PlatformPrices, platformPricesFrom, premierPackCentsFor } from "..
 import { type CatalogPrice, type CatalogRead, keyNotConfigured } from "../pricing/stripe-catalog.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { isPlaceBuilding, isPlaceOpenable } from "./place-state.ts";
+import { edgeAddress } from "../core/limits.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import {
   discountedLines,
@@ -497,7 +498,7 @@ export function paymentRequired(config: { paid: boolean; priceCents: number }): 
 export function clientIp(headers: Headers): string {
   // "unknown" means the edge named no address: callers refuse it instead of
   // sharing one bucket among everyone without one (MESITA-6184).
-  return headers.get("cf-connecting-ip")?.trim() || headers.get("x-real-ip")?.trim() || "unknown";
+  return edgeAddress(headers) ?? "unknown";
 }
 
 /** A keyed hash of the address, so place_create_ip_hits never holds it in clear. */
