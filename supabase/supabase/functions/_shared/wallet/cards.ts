@@ -16,7 +16,7 @@
 // caller's.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { readCustomer } from "../premier/boost.ts";
+import { readCustomer } from "../consumers/stripe-customer.ts";
 import { errorMessage } from "../core/errors.ts";
 import { paymentsStripeKey, type StripeCall, StripeError, stripeClient } from "../integrations/stripe/stripe.ts";
 

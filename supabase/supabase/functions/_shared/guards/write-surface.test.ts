@@ -284,7 +284,7 @@ const ONE_WRITER: Record<string, string> = {
   place_reservation_notes: "_shared/places/place-notes.ts",
   place_open_events: "_shared/places/place-open-events.ts",
   place_media_assets: "_shared/places/store-place-images.ts",
-  consumer_stripe_customers: "_shared/premier/boost-writes.ts",
+  consumer_stripe_customers: "_shared/consumers/stripe-customer.ts",
   premier_refill_purchases: "_shared/premier/premier-purchase.ts",
   consumer_calendar_feeds: "_shared/reservations/calendar-feeds.ts",
   consumer_push_sends: "_shared/notifications/push.ts",

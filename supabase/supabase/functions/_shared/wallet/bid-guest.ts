@@ -8,7 +8,7 @@ import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
 import { isUuid } from "../places/place-id.ts";
 import { isPaymentMethodId, ownCard } from "../bills/tab-card.ts";
-import { readCustomer } from "../premier/boost.ts";
+import { readCustomer } from "../consumers/stripe-customer.ts";
 import { stripeStateOf } from "../business/payments-stripe-state.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient, type StripeCall } from "../integrations/stripe/stripe.ts";
 import { type CardCheck, checkCard } from "./card-check.ts";
