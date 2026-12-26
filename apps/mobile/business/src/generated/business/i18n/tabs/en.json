@@ -72,14 +72,15 @@
     "team": "Team",
     "settingsPage": "Settings page",
     "rewards": "Rewards",
+    "loyalty": "Loyalty",
     "rewardsCard": "Card",
     "rewardsQr": "QR",
-    "card": "Card"
+    "card": "Cards"
   },
   "settings": "Who runs this place, and handing it over or taking it down.",
   "settingsTeam": "Who runs this place, and leaving it.",
-  "rewards": "A card your guests fill with visits, and the reward at the end.",
-  "card": "A Mesita card for your place.",
-  "cardSoonTitle": "Card isn’t available yet",
+  "rewards": "The digital card your guests hold: they fill it with visits, and get the reward at the end.",
+  "card": "Mesita Business cards: physical cards for your place's own money. Not your guests' loyalty card.",
+  "cardSoonTitle": "Cards aren’t available yet",
   "cardSoonBody": "When your place can have one, you’ll set it up here. There is nothing to do for now."
 }

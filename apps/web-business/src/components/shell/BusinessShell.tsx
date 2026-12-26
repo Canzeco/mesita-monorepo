@@ -147,7 +147,8 @@ function menu(
       { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live },
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
-      // Rewards · Payments · Card · Premier · Settings.
+      // Rewards · Payments · Card · Premier · Settings. They read Loyalty,
+      // Business and Cards since MESITA-8034 (Pato, 2026-12-26); the keys stay.
       // The guests' visits card (MESITA-7708).
       ...row("rewards"),
       // Payments, one row whether or not the place is onboarded
