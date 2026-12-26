@@ -2,9 +2,10 @@
 -- reservation-only claim it superseded (dropped, MESITA-7273):
 -- true for the caller that may send; false when the row was sent, is being
 -- sent, has used its three tries, or does not exist. A send now names its
--- event type and subject; a row written before (reservation and outcome only)
+-- event type and subject; a row written before (no event type, no subject)
 -- is still recognised by its notification, so nothing is pushed twice after
--- the deploy. The two-callers-at-once case runs for real in
+-- the deploy. The reservation and outcome columns that older claim wrote are
+-- dropped (MESITA-7878). The two-callers-at-once case runs for real in
 -- consumer_push_send_claim_concurrent.test.sql.
 --
 -- Ids: subjects 00000000-0000-4000-8002-…5723, notifications
@@ -14,7 +15,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(20);
+select plan(19);
 
 select ok(
   not has_function_privilege('anon', 'public.consumer_push_event_claim(uuid, text, uuid)', 'EXECUTE')
@@ -23,9 +24,11 @@ select ok(
   'only the service role takes a try');
 select ok(to_regprocedure('public.consumer_push_send_claim(uuid, uuid, text)') is null,
   'the reservation-only claim is gone (MESITA-7273)');
-select col_is_null('public', 'consumer_push_sends', 'reservation_id',
-  'a send about something else than a reservation has no reservation');
-select col_is_null('public', 'consumer_push_sends', 'outcome', 'nor an outcome');
+select is(
+  (select count(*)::integer from pg_attribute
+    where attrelid = 'public.consumer_push_sends'::regclass
+      and attname in ('reservation_id', 'outcome') and not attisdropped),
+  0, 'and the two columns it wrote are gone (MESITA-7878)');
 
 select ok(to_regprocedure('public.consumer_push_reservation_event(text)') is null,
   'its outcome-to-switch helper is gone too (MESITA-7331)');
@@ -54,11 +57,10 @@ select is(public.consumer_push_event_claim('00000000-0000-4000-8012-000000015723
     'reservation_made', '00000000-0000-4000-8002-000000015723'::uuid), false,
   'a second caller, while the first is sending, takes nothing');
 select is(
-  (select array[event_type, subject_id::text, attempts::text, coalesce(reservation_id::text, 'none'),
-                coalesce(outcome, 'none')]
+  (select array[event_type, subject_id::text, attempts::text]
      from public.consumer_push_sends where notification_id = '00000000-0000-4000-8012-000000015723'),
-  array['reservation_made', '00000000-0000-4000-8002-000000015723', '1', 'none', 'none'],
-  'the send names its event type and subject, one try, and no reservation columns');
+  array['reservation_made', '00000000-0000-4000-8002-000000015723', '1'],
+  'the send names its event type and subject, one try');
 
 -- ━━━ An event that is not a reservation ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -100,18 +102,15 @@ select is(public.consumer_push_event_claim('00000000-0000-4000-8012-000000015723
     '', '00000000-0000-4000-8002-000000015723'::uuid), false, 'nor a send with no event type');
 
 -- ━━━ Rows written before the migration (MESITA-5723 acceptance) ━━━━━━━━━━━━━━
--- As the reservation-only claim left them: reservation and outcome, no event
--- type, no subject.
+-- As the reservation-only claim left them: no event type, no subject.
 
 select pg_temp.notified('00000000-0000-4000-8012-0000000a5723', 'reservation',
   jsonb_build_object('reservation_id', '00000000-0000-4000-8002-0000000a5723', 'outcome', 'confirmed'));
 select pg_temp.notified('00000000-0000-4000-8012-0000000b5723', 'reservation',
   jsonb_build_object('reservation_id', '00000000-0000-4000-8002-0000000b5723', 'outcome', 'declined'));
-insert into public.consumer_push_sends (notification_id, reservation_id, outcome, attempts, sent_at, claimed_at) values
-  ('00000000-0000-4000-8012-0000000a5723', '00000000-0000-4000-8002-0000000a5723', 'confirmed', 1,
-   now() - interval '1 hour', null),
-  ('00000000-0000-4000-8012-0000000b5723', '00000000-0000-4000-8002-0000000b5723', 'declined', 1,
-   null, null);
+insert into public.consumer_push_sends (notification_id, attempts, sent_at, claimed_at) values
+  ('00000000-0000-4000-8012-0000000a5723', 1, now() - interval '1 hour', null),
+  ('00000000-0000-4000-8012-0000000b5723', 1, null, null);
 
 select is(public.consumer_push_event_claim('00000000-0000-4000-8012-0000000a5723'::uuid,
     'reservation_finished', '00000000-0000-4000-8002-0000000a5723'::uuid), false,
