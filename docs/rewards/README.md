@@ -67,6 +67,6 @@ It walks every card under every switch, the order of the staff's checks, a forge
 - [The card in a wallet](wallet-passes.md), built and waiting on Apple's and Google's accounts
 - [The owner's side](business-page.md)
 - [Reading the trial](trial.md)
-- [The Story stamp](story-stamp.md), designed and not built
+- [The Story stamp](story-stamp.md): a visit with a Story counts two stamps; the rule is in the database, the checking is not built
 
 The phone app shows a guest's stamps under their credits on the place's loyalty card, with no QR ([The guest's page](guest-page.md#on-the-phones-loyalty-card)). What is still only a plan, one scan for the visit and the bill and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).
