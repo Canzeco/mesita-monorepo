@@ -90,7 +90,7 @@ Left out of the snapshot: the two sections on the card's outside partners.
 
 ## Mesita Mini
 
-`designs/mini-wallet/` (MESITA-8063): the dark header, the Wallet's stack of white cards, a card opened, Pay, Me.
+`designs/mini-wallet/`: Mini's Wallet, Pay and Me.
 
 ## What stays out
 
