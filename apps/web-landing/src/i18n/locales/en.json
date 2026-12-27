@@ -232,17 +232,20 @@
         "find": {
           "title": "Discovery",
           "line": "Restaurants, cafés and bars near you, with photos and reviews.",
-          "say": "Restaurants, cafés and bars around you, on one map."
+          "say": "Restaurants, cafés and bars around you, on one map.",
+          "short": "Restaurants, cafés and bars near you."
         },
         "book": {
           "title": "Reservations",
           "line": "Skip the phone call. Our AI phones the place and books your table.",
-          "say": "Our AI calls the place and gets your table."
+          "say": "Our AI calls the place and gets your table.",
+          "short": "Our AI calls the place and books it."
         },
         "save": {
           "title": "Discounts",
           "line": "Buy ahead at a place and get up to 10% more to spend there, or gift it to a friend.",
-          "say": "Buy ahead and get up to 10% extra to spend."
+          "say": "Buy ahead and get up to 10% extra to spend.",
+          "short": "Buy ahead, get up to 10% more to spend."
         },
         "gift": {
           "title": "Gift Credits",
@@ -264,7 +267,20 @@
           "line": "Liquidity that comes with customers. For places that already sell with Mesita.",
           "say": "Liquidity that comes with customers. Once you sell here, Mesita pays you today for food and drinks you serve later."
         },
-        "scanShort": "Scan with your phone"
+        "scanShort": "Scan with your phone",
+        "reward": {
+          "title": "Rewards",
+          "line": "A stamp for every visit, and a reward when the card is full.",
+          "short": "A stamp for every visit.",
+          "say": "A stamp for every visit, and a reward when the card is full."
+        },
+        "mini": {
+          "title": "Mesita Mini",
+          "badge": "Not available yet",
+          "line": "One place's own app. Opens from the QR at that place.",
+          "say": "Discounts, Rewards and Reservations at one place. Opens from the QR at that place."
+        },
+        "scanMesita": "Scan to download Mesita"
       },
       "businessIphone": "Mesita Business for iPhone",
       "businessAndroid": "Mesita Business for Android",

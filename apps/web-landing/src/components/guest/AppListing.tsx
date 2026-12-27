@@ -9,6 +9,7 @@ import {
   type LucideIcon,
   MapPin,
   Phone,
+  Stamp,
   Store as Shop,
   Tag,
 } from "lucide-react";
@@ -195,6 +196,7 @@ const FEATURES: Record<
   consumer: [
     { key: "find", Icon: Compass },
     { key: "save", Icon: Tag },
+    { key: "reward", Icon: Stamp },
     { key: "book", Icon: Phone },
   ],
   business: [
@@ -257,13 +259,15 @@ export function AppListing({ kind }: { kind: Kind }) {
       </section>
 
       {/* On a phone the white sheet rounds over the photo's foot (the canvas). */}
-      <div className="bg-ds-paper relative z-10 -mt-6 flex shrink-0 flex-col rounded-t-(--ds-radius-xl) px-5 pt-3 pb-4 md:mt-0 md:justify-center md:gap-8 md:rounded-none md:bg-transparent md:p-0 lg:gap-8 md:[@media(max-height:800px)]:gap-6">
+      <div
+        className={`bg-ds-paper relative z-10 -mt-6 flex shrink-0 flex-col rounded-t-(--ds-radius-xl) px-5 pt-3 pb-4 md:mt-0 md:justify-center md:gap-8 md:rounded-none md:bg-transparent md:p-0 lg:gap-8 ${consumer ? "md:[@media(max-height:800px)]:gap-4" : "md:[@media(max-height:800px)]:gap-6"}`}
+      >
         {/* FROM MD (design D): the slogan as the headline. A phone's photo
             carries it. */}
         <p
           role="heading"
           aria-level={1}
-          className="text-ds-ink hidden text-[44px] leading-none font-bold tracking-[-0.045em] text-balance md:block lg:text-[56px] xl:text-[56px] md:[@media(max-height:800px)]:text-[44px] xl:[@media(max-height:800px)]:text-[56px]"
+          className={`text-ds-ink hidden text-[44px] leading-none font-bold tracking-[-0.045em] text-balance md:block lg:text-[56px] xl:text-[56px] md:[@media(max-height:800px)]:text-[44px] ${consumer ? "" : "xl:[@media(max-height:800px)]:text-[56px]"}`}
         >
           <Accent
             text={t(
@@ -285,7 +289,7 @@ export function AppListing({ kind }: { kind: Kind }) {
           {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
             <li
               key={key}
-              className={`flex gap-3 py-3 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 md:py-5 2xl:col-span-3 md:[@media(max-height:800px)]:py-4 ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
+              className={`flex gap-3 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 2xl:col-span-3 ${consumer ? "py-2.5 md:py-4 [@media(max-height:700px)]:py-2 md:[@media(max-height:800px)]:py-2.5" : "py-3 md:py-5 md:[@media(max-height:800px)]:py-4"} ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
             >
               <span className="bg-ds-tint text-ds-ink flex size-9 shrink-0 items-center justify-center rounded-(--ds-radius-md) md:row-span-2 md:size-12 md:self-center md:rounded-(--ds-radius-md) 2xl:row-span-1">
                 <Icon
@@ -304,7 +308,9 @@ export function AppListing({ kind }: { kind: Kind }) {
                   ) : null}
                 </span>
                 <span className="text-ds-muted text-[13px] leading-[19px]">
-                  {t(`guest.apps.listing.${key}.line`)}
+                  {t(
+                    `guest.apps.listing.${key}.${consumer ? "short" : "line"}`,
+                  )}
                 </span>
               </span>
               {/* The product's name, as a phone prints it (MESITA-7459, Pato:
@@ -368,15 +374,48 @@ export function AppListing({ kind }: { kind: Kind }) {
             under them before). No Terms or Privacy (MESITA-6915). */}
           <div className="hidden shrink-0 items-center gap-3 md:flex">
             <AppQr
-              size={72}
+              size={consumer ? 58 : 72}
               value={consumer ? APP_URL : "https://mesita.ai/business-portal"}
               className="border-ds-separator shrink-0 rounded-(--ds-radius-md) p-2"
             />
             <p className="text-ds-muted max-w-[100px] text-[15px] leading-5">
-              {t("guest.apps.listing.scanShort")}
+              {t(
+                consumer
+                  ? "guest.apps.listing.scanMesita"
+                  : "guest.apps.listing.scanShort",
+              )}
             </p>
           </div>
         </div>
+
+        {/* MESITA MINI (MESITA-8066, Pato 2026-12-26: "show both"): the other
+            guest app, one place's own, said once as a grey row and never as a
+            second pitch: it shares Discounts, Rewards and Reservations with
+            Mesita, and nothing on this page can open it (a guest gets it from
+            the QR at a place). Not built yet, so it wears the capsule; it is
+            text, never a button. */}
+        {consumer ? (
+          <p
+            className="bg-ds-fill text-ds-muted mt-3 rounded-(--ds-radius-md) px-3 py-2.5 text-[13px] leading-[18px] md:mt-0 md:px-4 md:py-3 md:text-[15px] md:leading-[22px]"
+            data-guest-mini
+          >
+            <span className="text-ds-ink mr-2 inline-flex flex-wrap items-center gap-x-2 align-middle text-[15px] leading-5 font-bold md:text-[17px]">
+              {t("guest.apps.listing.mini.title")}
+              <span
+                className="bg-ds-paper text-ds-muted flex h-6 shrink-0 items-center rounded-full px-2 text-[13px] leading-[18px] font-semibold tracking-normal"
+                data-guest-unbuilt
+              >
+                {t("guest.apps.listing.mini.badge")}
+              </span>
+            </span>
+            <span className="block md:hidden">
+              {t("guest.apps.listing.mini.line")}
+            </span>
+            <span className="hidden md:block">
+              {t("guest.apps.listing.mini.say")}
+            </span>
+          </p>
+        ) : null}
       </div>
     </main>
   );

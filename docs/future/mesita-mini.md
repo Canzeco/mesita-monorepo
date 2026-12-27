@@ -45,6 +45,7 @@ A card terminal takes about 3% of a sale; Mesita takes 5%. Pato may still revisi
 - **The visits card**, [Rewards](../rewards/README.md), live: one place's card on `rewards.mesita.ai`, opened from the place's printed QR.
 - **Credits and Pay Bill on that page**, built and switched off (`place_web_pay`, MESITA-8030).
 - **The shared screens** of the phone app, in `apps/mobile/shared`.
+- **One row on mesita.ai › For Consumers** (MESITA-8066): "Mesita Mini", marked Not available yet, with what it is and that it opens from the QR at a place. It links nowhere ([the page](../guest-web/app-and-business.md)).
 
 ## What is missing
 

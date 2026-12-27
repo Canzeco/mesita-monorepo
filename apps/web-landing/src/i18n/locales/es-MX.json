@@ -232,17 +232,20 @@
         "find": {
           "title": "Discovery",
           "line": "Restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
-          "say": "Restaurantes, cafés y bares a tu alrededor, en un mapa."
+          "say": "Restaurantes, cafés y bares a tu alrededor, en un mapa.",
+          "short": "Restaurantes, cafés y bares cerca de ti."
         },
         "book": {
           "title": "Reservations",
           "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa.",
-          "say": "Nuestra IA llama al lugar y consigue tu mesa."
+          "say": "Nuestra IA llama al lugar y consigue tu mesa.",
+          "short": "Nuestra IA llama al lugar y reserva."
         },
         "save": {
           "title": "Discounts",
           "line": "Paga por adelantado en un lugar y recibe hasta 10% más para gastar ahí, o regálalo a un amigo.",
-          "say": "Paga por adelantado y recibe hasta 10% extra para gastar."
+          "say": "Paga por adelantado y recibe hasta 10% extra para gastar.",
+          "short": "Paga antes y recibe hasta 10% más."
         },
         "gift": {
           "title": "Gift Credits",
@@ -264,7 +267,20 @@
           "line": "Liquidez que llega con clientes. Para lugares que ya venden con Mesita.",
           "say": "Liquidez que llega con clientes. Cuando ya vendes aquí, Mesita te paga hoy comida y bebidas que sirves después."
         },
-        "scanShort": "Escanea con tu teléfono"
+        "scanShort": "Escanea con tu teléfono",
+        "reward": {
+          "title": "Rewards",
+          "line": "Un sello por cada visita y una recompensa al llenar la tarjeta.",
+          "short": "Un sello por cada visita.",
+          "say": "Un sello por cada visita y una recompensa al llenar la tarjeta."
+        },
+        "mini": {
+          "title": "Mesita Mini",
+          "badge": "Aún no disponible",
+          "line": "La app de un solo lugar. Se abre con el QR de ese lugar.",
+          "say": "Discounts, Rewards y Reservations en un solo lugar. Se abre con el QR de ese lugar."
+        },
+        "scanMesita": "Escanea para descargar Mesita"
       },
       "businessIphone": "Mesita Business para iPhone",
       "businessAndroid": "Mesita Business para Android",

@@ -42,7 +42,7 @@ Since MESITA-7629 every guest page and the landing kit write their own classes w
 
 ## The app pages
 
-`/app` and `/business` are the Consumers and Businesses pages (`components/guest/AppListing.tsx`), one layout read like an app store listing (Pato, 2026-12-14): on white, a photo with the slogan, the wine Mesita tile and the app's name, a hairline grid of what it does and black store buttons, under the shell's menus.
+`/app` and `/business` are the Consumers and Businesses pages (`components/guest/AppListing.tsx`), one layout read like an app store listing (Pato, 2026-12-14): on white, a photo with the slogan, the wine Mesita tile and the app's name, a hairline grid of what it does and black store buttons, under the shell's menus. Consumers ends in a grey row for Mesita Mini, text with a **Not available yet** capsule ([the pages](../guest-web/app-and-business.md), MESITA-8066).
 
 ## Where the code lives
 
