@@ -428,9 +428,8 @@
     },
     "mini": {
       "title": "Mesita Wallet",
-      "wallet": "Wallet",
       "poweredBy": "Con tecnología de Mesita",
-      "onlyYours": "Aquí solo están los lugares que agregaste.",
+      "allCards": "Todas las tarjetas",
       "loadFailed": "No pudimos cargar tus tarjetas.",
       "creditsSafe": "Tus créditos están seguros.",
       "emptyTitle": "Escanea el QR del restaurante",

@@ -8,5 +8,5 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 export default function PayLayout() {
   // MESITA-7700: Payments off, no Pay; an old link lands on Home.
   if (!useCapabilities().payments) return <Redirect href="/" />;
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <Stack screenOptions={{ headerShown: false, statusBarStyle: "light" }} />;
 }

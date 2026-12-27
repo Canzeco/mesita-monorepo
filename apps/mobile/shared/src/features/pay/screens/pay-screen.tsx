@@ -33,7 +33,6 @@ export function PayScreen({
   onMethod,
   onBid,
   onGift,
-  onAdd,
 }: {
   /** Pay Bill or Buy Credits: that tile's list of places (MESITA-5207). */
   onList: (door: PayDoor) => void;
@@ -47,8 +46,6 @@ export function PayScreen({
   onBid: () => void;
   /** Gift Credits: pick the credit to send. */
   onGift: () => void;
-  /** Add a place: Mesita Mini's scanner. Without it the row only says how. */
-  onAdd?: () => void;
 }) {
   const t = useT();
   const router = useRouter();
@@ -208,7 +205,7 @@ export function PayScreen({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("pay.addPlace")}
-                onPress={onAdd ?? (() => Alert.alert(t("pay.addPlace"), t("pay.addPlaceSay")))}
+                onPress={() => Alert.alert(t("pay.addPlace"), t("pay.addPlaceSay"))}
                 style={({ pressed }) => [styles.row, styles.addRow, pressed && pressedStyle]}
               >
                 <View style={[styles.photo, styles.addPlus]}>

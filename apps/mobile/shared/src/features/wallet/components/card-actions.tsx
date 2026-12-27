@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { Button } from "@/components/button";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
@@ -35,10 +36,59 @@ export function MyPlaceActions({ place, go }: { place: MyPlace; go: (path: strin
   );
 }
 
+type Door = { key: "pay" | "buy" | "gift" | "reserve"; icon: IconName; label: string; path: string };
+
+/** THE SAME, UNDER A CARD OPENED IN MINI'S WALLET: one button for what the
+ *  guest most likely came to do, and the rest as tiles. Paying comes first
+ *  while there are credits to pay with; with none, buying them does. */
+export function PlaceDoors({ place, go }: { place: MyPlace; go: (path: string) => void }) {
+  const t = useT();
+  const id = encodeURIComponent(place.place_id);
+  const all: (Door | false)[] = [
+    place.pay_bill && { key: "pay", icon: "qr", label: t("pay.label.payBill"), path: `/pay/code?placeId=${id}` },
+    place.buy && { key: "buy", icon: "percent", label: t("app.label.buyCredits"), path: `/place/${id}/offers` },
+    place.gift && { key: "gift", icon: "gift", label: t("pay.label.sendGift"), path: `/wallet/place/${id}/send` },
+    place.reserve && { key: "reserve", icon: "calendar-check", label: t("app.label.reserve"), path: `/reserve/${id}` },
+  ];
+  const doors = all.filter((door): door is Door => door !== false);
+  const first = place.credits_cents > 0 ? "pay" : "buy";
+  const main = doors.find((door) => door.key === first) ?? doors.find((door) => door.key === "pay" || door.key === "buy");
+  const rest = doors.filter((door) => door !== main);
+  return (
+    <>
+      {main ? <Button kind={main.key === "buy" ? "buy" : "dark"} icon={main.key === "buy" ? undefined : main.icon} label={main.label} onPress={() => go(main.path)} /> : null}
+      {rest.length > 0 ? (
+        <View style={styles.tiles}>
+          {rest.map((door) => (
+            <Pressable
+              key={door.key}
+              accessibilityRole="button"
+              accessibilityLabel={door.label}
+              onPress={() => go(door.path)}
+              style={({ pressed }) => [styles.tile, door.key === "buy" && styles.buy, door.key === "gift" && styles.gift, pressed && pressedStyle]}
+            >
+              {door.icon === "percent" ? (
+                <Text role="payTitle" tone="prepayInk">%</Text>
+              ) : (
+                <Icon name={door.icon} size={22} strokeWidth={2.25} color={door.key === "gift" ? colors.giftInk : colors.ink} />
+              )}
+              <Text role="tileLabel" tone={door.key === "buy" ? "prepayInk" : door.key === "gift" ? "giftInk" : "ink"} numberOfLines={1} adjustsFontSizeToFit>{door.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 2 },
   round: { flex: 1, alignItems: "center", gap: space.sm },
   face: { width: 52, height: 52, borderRadius: radius.full, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   label: { textAlign: "center" },
   dim: { opacity: disabledOpacity },
+  tiles: { flexDirection: "row", gap: space.sm },
+  tile: { flex: 1, minHeight: 76, alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs, borderRadius: radius.lg, backgroundColor: colors.fill },
+  buy: { backgroundColor: colors.prepayWash },
+  gift: { backgroundColor: colors.giftWash },
 });

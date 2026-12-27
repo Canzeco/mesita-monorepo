@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -40,6 +41,8 @@ type MeNav = {
   onInstagram: () => void;
   onNotifications: () => void;
   onTickets: () => void;
+  /** Payment methods: Mesita Mini, whose Pay page holds only its three doors. */
+  onMethod: () => void;
   onSaved: () => void;
   onSettings: () => void;
   onPartners: () => void;
@@ -63,6 +66,7 @@ const ME_TILES: readonly Tile[] = [
   { key: "onSaved", get label() { return i18n.t("app.label.liked"); }, icon: "heart" },
   { key: "onReservations", get label() { return i18n.t("settings.label.reservations"); }, icon: "calendar-check" },
   { key: "onTickets", get label() { return i18n.t("app.label.tickets"); }, icon: "ticket" },
+  { key: "onMethod", get label() { return i18n.t("pay.label.paymentMethods"); }, icon: "wallet" },
   { key: "onNotifications", get label() { return i18n.t("settings.label.notifications"); }, icon: "bell" },
   { key: "onBusiness", get label() { return i18n.t("settings.label.business"); }, icon: "store" },
   { key: "onFeedback", get label() { return i18n.t("settings.label.feedback"); }, icon: "message-square" },
@@ -86,7 +90,11 @@ const NOT_IN_MINI = ["onSaved", "onBusiness", "onPartners"] as const;
 
 /** Me: the identity card, the nine cells, then the Referrals box while
  *  Referrals is open (lib/referrals-open.ts). */
-export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners"> & Partial<Pick<MeNav, "onSaved" | "onPartners">> }) {
+export function MeScreen({ nav, band }: {
+  nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners" | "onMethod"> & Partial<Pick<MeNav, "onSaved" | "onPartners" | "onMethod">>;
+  /** Mesita Mini's header: it pads the status bar, so the page does not. */
+  band?: ReactNode;
+}) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
   const t = useT();
@@ -121,11 +129,11 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness" | "onSaved" | 
     onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
   const inFlight = open > 0 || (bids.data?.bids.some((b) => b.status === "live") ?? false) || (buying.data ?? 0) > 0;
-  const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_MINI), ...(paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners" as const])];
+  const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_MINI), ...(nav.onMethod && paymentsOn ? [] : ["onMethod" as const]), ...(paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners" as const])];
   const credits = paymentsOn ? null : (held.data ?? []).filter((c) => c.cents > 0).map((c) => moneyLabel(c.cents, c.currency)).join(" · ") || null;
 
   const onBusiness = () => void WebBrowser.openBrowserAsync("https://mesita.ai/business").catch(() => undefined);
-  return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} hidden={hidden} credits={credits} onRetry={() => void profile.refetch()} />;
+  return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} hidden={hidden} credits={credits} band={band} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({
@@ -134,6 +142,7 @@ export function MeView({
   signals = {},
   hidden = [],
   credits = null,
+  band,
   onRetry,
 }: {
   state: MeState;
@@ -143,6 +152,7 @@ export function MeView({
   hidden?: readonly (keyof MeNav)[];
   /** The credits held while Payments is off (MESITA-7724), read only. */
   credits?: string | null;
+  band?: ReactNode;
   onRetry?: () => void;
 }) {
   const t = useT();
@@ -150,8 +160,8 @@ export function MeView({
   const addPhoto = useAvatarUpload();
   const name = state.kind === "profile" ? state.profile.firstName?.trim() || state.profile.fullName?.trim() || t("me.identity.memberFallback") : "";
   const handle = state.kind === "profile" ? state.profile.instagramHandle?.trim() ?? "" : "";
-  return (
-    <ScrollView style={[styles.page, { paddingTop: insets.top }]} contentContainerStyle={styles.content}>
+  const page = (
+    <ScrollView style={[styles.page, band ? null : { paddingTop: insets.top }]} contentContainerStyle={styles.content}>
       {state.kind === "loading" ? <Skeleton style={styles.loading} /> : null}
       {state.kind === "error" ? (
         <ErrorState message={state.message} offline={state.offline} requestId={state.requestId} onRetry={onRetry ?? (() => undefined)} />
@@ -270,6 +280,7 @@ export function MeView({
       ) : null}
     </ScrollView>
   );
+  return band ? <View style={styles.page}>{band}{page}</View> : page;
 }
 
 /** The photo, a large circle. */

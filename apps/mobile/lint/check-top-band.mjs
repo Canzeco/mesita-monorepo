@@ -105,16 +105,19 @@ const BUSINESS_OWN_TOP_BAND = {
 
 /** The same, for Mesita Mini's tree, mini/src/app (MESITA-8063). */
 const MINI_OWN_TOP_BAND = {
-  "(tabs)/(wallet)/index.tsx": "features/wallet/screens/my-wallet-screen.tsx",
+  // The three pages under Mini's own header, which pads the status bar.
+  "(tabs)/(wallet)/index.tsx": "components/mini-header.tsx",
+  "(tabs)/pay/index.tsx": "components/mini-header.tsx",
+  "(tabs)/me/index.tsx": "components/mini-header.tsx",
   "scan.tsx": "features/wallet/screens/scan-screen.tsx",
   "wallet/place/[id]/visits.tsx": "components/task-header.tsx",
   "place/[id]/add.tsx": "components/task-header.tsx",
   // Mesita's own screens, under the same address.
   ...Object.fromEntries(
     [
-      "(tabs)/pay/index.tsx", "pay/places.tsx", "pay/code.tsx", "tickets/index.tsx", "wallet/send.tsx",
+      "pay/places.tsx", "pay/code.tsx", "tickets/index.tsx", "wallet/send.tsx",
       "wallet/place/[id]/index.tsx", "place/[id]/offers.tsx", "tickets/credit.tsx", "tickets/visit.tsx",
-      "tickets/gift.tsx", "tickets/refund.tsx", "(tabs)/me/index.tsx", "sign-in/index.tsx", "sign-in/code.tsx",
+      "tickets/gift.tsx", "tickets/refund.tsx", "sign-in/index.tsx", "sign-in/code.tsx",
       "add-card.tsx", "reserve/[placeId].tsx", "update.tsx", "reservations/index.tsx",
       "reservations/[id]/index.tsx", "reservations/[id]/reschedule.tsx",
     ].map((route) => [route, OWN_TOP_BAND[route]]),

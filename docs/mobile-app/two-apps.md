@@ -34,14 +34,18 @@ Mini is built from Mesita's screens and Mesita Business's pieces (Pato, 2026-12-
 
 - **What an app has** is one table, `shared/src/lib/app-features.ts`: `bids` and `discovery`, both off in Mini. A shared screen that differs asks one of those switches, never the app's name, so Mini's Pay, tickets and Me show no bid, no place page, no Saved, Add a place, Referrals or Share.
 - **Only the guest's own places.** The Wallet, Pay's list and Buy Credits read `consumer-my-places-list` ([a guest's own places](../functions/my-places.md)). A place's name leads to the guest's card there (`placePath`), never to a place page, because Mini has none.
-- **The tabs** are Wallet · Pay · Me. **Wallet** (`my-wallet-screen.tsx`) shows the last used card whole at the top with its actions, and the others as rows. **Scan** and a place's link open **Add this card** (`add-card-link-screen.tsx`); adding is a tap, never the link itself. A place that owes the guest a refund says so on its card.
+- **Three pages, no bottom bar** (Pato, 2026-12-26): Wallet, Pay and Me each wear Mini's header (`components/mini-header.tsx`), a dark band with the wordmark, which opens the Wallet, and two pills, Pay and Me. With Payments off there is no Pay pill.
+- **Wallet** (`my-wallet-screen.tsx`) is the guest's cards in one stack, like a phone's wallet: the last used in front and whole, the others showing their name and credits behind it. A card (`WalletCard`) shows the credits, one note and the visits card's stamps, the last one the reward. A tap opens it alone, over one main button (Pay Bill while there are credits, else Buy Credits), the other actions as tiles and Count my visit; a second tap opens the card's own page, and the cards waiting at the foot bring the stack back. One card alone stands open.
+- **Each place its own look** (`card-look.ts`): the app gives a place one of three grounds, kept wherever its card shows. A place does not choose it yet.
+- **Pay** (`mini-pay-screen.tsx`) is three tiles and nothing else: Pay Bill, Buy Credits, Send Gift. **Me** is Mesita's, with Payment methods as one more cell.
+- **Scan** and a place's link open **Add this card** (`add-card-link-screen.tsx`); adding is a tap, never the link itself. A place that owes the guest a refund says so on its card.
 - **The visits card** (`visits-card-screen.tsx`): the place's name, the picture with its stamps, the QR the staff scan, the count and the reward. A paused card shows no QR. The card is read once; its count is read again every 4 seconds while the page shows.
 - **Offline** the wallet shows the cards it last read, under the time they were read.
 - **Links** (`readMiniLink` in `features/auth/links.ts`): `rewards.mesita.ai/<place id>`, the address of the place's printed QR, opens Add this card; a gift opens its claim; an address Mini has opens itself; anything else opens the Wallet. Never a browser, a store or another app.
 - **It names no other app.** `openOtherApp` does nothing in Mini. Its one mention of the product is "Powered by Mesita" on a card.
 - **The server knows it** by `x-mesita-app: mini`: its own update gate (`MOBILE_MIN_CONTRACT_MINI`, so raising Mesita's never closes Mini), its own push rule ([Notifications and push](../notifications/notifications-and-push.md#mesita-mini)) and its own Stripe return (`app=mini`, `mini-dev`).
 
-What the pieces are: `CardFace` (the wallet's card and row, and Mesita's loyalty card), `RewardPicture` (the stamps, moved from Mesita Business), `QrCode` (the guest QR, the visits card and Business's poster), `CardActions`, `LastUpdated`, `PoweredBy`.
+What the pieces are: `CardFace` (the card on a place's own page, and Mesita's loyalty card), `Mark`, `RewardPicture` (the stamps, moved from Mesita Business), `QrCode` (the guest QR, the visits card and Business's poster), `CardActions`, `LastUpdated`, `PoweredBy`.
 
 ## Mesita Business
 

@@ -30,9 +30,9 @@ export default function MeLayout() {
   const t = useT();
   return (
     <Stack screenOptions={headerOptions}>
-      {/* Me's own page has no title bar: its card starts at the top (Pato,
-          2026-12-16). The title is what Back says out loud. */}
-      <Stack.Screen name="index" options={{ title: t("app.label.me"), headerShown: false }} />
+      {/* Me's own page wears Mini's dark header, not a title bar. The title
+          is what Back says out loud. */}
+      <Stack.Screen name="index" options={{ title: t("app.label.me"), headerShown: false, statusBarStyle: "light" }} />
       {MINI_ME_PAGES.map((name) => (
         <Stack.Screen key={name} name={name} options={{ title: TITLE[name] ?? name }} />
       ))}

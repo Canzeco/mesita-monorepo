@@ -5,3 +5,4 @@ export type { WalletBalance, WalletEntry, WalletPurchase, WalletRead } from "./a
 export type { PlaceTicketRow } from "./place-tickets";
 export { useWalletLive } from "./live";
 export { myPlacesQuery, type MyPlace } from "./my-places";
+export { PoweredBy } from "./components/powered-by";
