@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render } from "@testing-library/react-native";
 
 import { RESEND_SECONDS } from "../model";
@@ -18,7 +19,11 @@ async function settle() {
 
 test("taps while a resend is on the wire send one text; a refusal gives the button back", async () => {
   jest.useFakeTimers();
-  const view = await render(<CodeScreen phone="+525512345678" onWrongNumber={() => undefined} />);
+  const view = await render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CodeScreen phone="+525512345678" onWrongNumber={() => undefined} />
+    </QueryClientProvider>,
+  );
   const resend = () => view.getByText(/Resend code/i);
   for (let s = 0; s < RESEND_SECONDS; s++) await act(() => jest.advanceTimersByTimeAsync(1000));
   expect(resend().props.children).toMatch(/Didn't get it/);

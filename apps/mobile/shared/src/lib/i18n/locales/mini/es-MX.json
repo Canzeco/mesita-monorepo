@@ -63,6 +63,16 @@
     },
     "identity": {
       "memberFallback": "Miembro"
+    },
+    "instagram": {
+      "why": "Si tu perfil es Público, otros usuarios ven tu usuario de Instagram y pueden abrirlo. Si es Privado, no.",
+      "ask": {
+        "0": "Copiamos la foto de perfil pública de @{{handle}} y la hacemos tu foto."
+      }
+    },
+    "privacy": {
+      "minor": "Los perfiles de usuarios menores de 18 siempre son privados. Esto no se puede cambiar.",
+      "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve."
     }
   },
   "app": {

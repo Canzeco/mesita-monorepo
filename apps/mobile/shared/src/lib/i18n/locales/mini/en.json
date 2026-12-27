@@ -63,6 +63,16 @@
     },
     "identity": {
       "memberFallback": "Member"
+    },
+    "instagram": {
+      "why": "If your profile is Public, other guests see your handle and can open your Instagram. If it's Private, they don't.",
+      "ask": {
+        "0": "We copy the public profile picture of @{{handle}} and make it your photo."
+      }
+    },
+    "privacy": {
+      "minor": "Profiles of guests under 18 are always private. This can't be changed.",
+      "noBirthYear": "Save your year of birth to choose who sees you."
     }
   },
   "app": {

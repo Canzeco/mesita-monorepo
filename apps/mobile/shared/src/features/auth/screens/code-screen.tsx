@@ -11,11 +11,13 @@ import { CoverNote, ActionButton } from "../components/cover-controls";
 import { CoverPage } from "../components/cover-page";
 import { authMessage, CODE_LENGTH, RESEND_SECONDS } from "../model";
 import { sendCode, verifyCode } from "../session";
+import { useSignHeadline } from "../sign-headline";
 
 type Props = { phone: string; onWrongNumber: () => void };
 
 export function CodeScreen({ phone, onWrongNumber }: Props) {
   const t = useT();
+  const words = useSignHeadline();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
   };
 
   return (
-    <CoverPage>
+    <CoverPage headline={words?.headline} line={words?.line}>
       <View style={styles.top}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("signIn.label.changeNumber")} onPress={onWrongNumber} style={styles.back}>
           <Icon strokeWidth={2.25} name="arrow-left" size={12} color={colors.onPhotoSoft} />
