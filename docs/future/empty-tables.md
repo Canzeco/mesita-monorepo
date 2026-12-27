@@ -10,9 +10,9 @@ This is the value Mesita must give a place. Mesita does not state it as a fact t
 
 ## What Mesita says today
 
-> **Get discovered and get prepaid.**
+> **Get discovered, get regulars, and get prepaid.**
 
-Pato, 2026-12-23 and 2026-12-24. It is true as the product works: a place is found, and it is paid before the visit. It claims nothing about which table the guest takes, or at what hour. It does not cover Mesita Capital, which he accepts for now ("por el momento está bien").
+Pato, 2026-12-26 ("Get discovered and get prepaid." on 2026-12-23 and 24). It is true as the product works: a place is found, its guests come back for its Rewards card, and it is paid before the visit. It claims nothing about which table the guest takes, or at what hour. It does not cover Mesita Capital, which he accepts for now ("por el momento está bien").
 
 **Liquidity that comes with customers** is Mesita Capital's own line: every peso a place receives ahead comes with a guest who then shows up.
 
