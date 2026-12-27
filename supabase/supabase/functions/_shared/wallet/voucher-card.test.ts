@@ -9,7 +9,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { ownCard } from "../bills/tab-card.ts";
 import { runVoucherCard } from "./voucher-card.ts";
-import { replayStatus, threeDSecureFor, voucherBuyGate } from "./voucher-card-gates.ts";
+import { channelGate, replayStatus, threeDSecureFor, voucherBuyGate } from "./voucher-card-gates.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 
 type Call = { method: string; path: string; params?: Record<string, unknown>; opts?: Record<string, unknown> };
@@ -536,4 +536,95 @@ Deno.test("voucher card: a decline cancels on the place's account, keyed by the 
   assertEquals(logged.filter((l) => String(l[0]).includes("cancel_failed")), [
     ["[voucher-card] cancel_failed", `{"purchase_id":"${PURCHASE}","code":"api_error"}`],
   ]);
+});
+
+// MESITA-8078 (money, auth): a purchase started on the web. The card is typed
+// into Stripe's form in the browser, so the server opens one PaymentIntent it
+// never confirms, with no saved card, always behind the bank's 3-D Secure;
+// and one purchase is not a way to try card after card.
+const WEB_ROW = { voucher: "voucher_200", amount_cents: 20000, bonus_cents: 1000, pay_source: "express", channel: "web" };
+const WEB_ARGS = { ...ARGS, customer: undefined, platformPm: undefined, voucher: "voucher_200" as const };
+
+Deno.test("web buy body: channel is web or absent; web sends no saved card, no express, no origin, and only Small", () => {
+  const small = ["voucher_200"];
+  assertEquals(channelGate({}, ["voucher_5000"]), { ok: true, channel: null });
+  assertEquals(channelGate({ channel: "web" }, small), { ok: true, channel: "web" });
+  const field = (body: Record<string, unknown>, v = small) => {
+    const r = channelGate(body, v);
+    return r.ok ? null : `${r.status}:${r.field}`;
+  };
+  assertEquals(field({ channel: "WEB" }), "400:channel");
+  assertEquals(field({ channel: "app" }), "400:channel");
+  assertEquals(field({ channel: "web", card_pm_id: "pm_1" }), "400:card_pm_id");
+  assertEquals(field({ channel: "web", express: true }), "400:express");
+  assertEquals(field({ channel: "web", express: false }), "400:express");
+  assertEquals(field({ channel: "web", origin: "pay_bill" }), "400:origin");
+  assertEquals(field({ channel: "web" }, ["voucher_200", "voucher_5000"]), "400:items");
+  assertEquals(field({ channel: "web" }, ["special_small"]), "400:items");
+});
+
+Deno.test("web buy: one PaymentIntent, card only, never confirmed by the server, no saved card, 3-D Secure asked even for a Small", async () => {
+  const s = fakeStore(row(WEB_ROW));
+  const { stripe, calls } = fakeStripe(() => ({ id: "pi_w", status: "requires_payment_method", client_secret: "pi_w_secret", amount: 20000 }));
+  const res = await runVoucherCard(s.store, stripe, WEB_ARGS);
+  assert(res.ok && "express" in res);
+  assertEquals(res.express.status, "requires_payment_method");
+  assertEquals(calls.map((c) => `${c.method} ${c.path}`), ["POST payment_intents"]);
+  const create = calls[0].params!;
+  assertEquals(create.payment_method_types, ["card"]);
+  assertEquals(create.payment_method_options, { card: { request_three_d_secure: "any" } });
+  for (const k of ["payment_method", "confirm", "customer", "setup_future_usage"]) assertEquals(k in create, false, k);
+  const meta = create.metadata as Record<string, unknown>;
+  assertEquals([meta.mesita_channel, meta.mesita_pay_with], ["web", "card"]);
+  assertEquals(calls[0].opts?.stripeAccount, "acct_place");
+  assertEquals(s.now().status, "open");
+});
+
+const declined = (charges: number, cancel: () => Record<string, unknown>) =>
+  fakeStripe((c) => {
+    if (c.path === "charges") return { data: Array.from({ length: charges }, () => ({ status: "failed" })) };
+    if (c.path.endsWith("/cancel")) return cancel();
+    return { id: "pi_w", status: "requires_payment_method", client_secret: "pi_w_secret", amount: 20000, last_payment_error: { code: "card_declined", decline_code: "generic_decline" } };
+  });
+
+Deno.test("web buy: a card declined twice may try again; the third decline cancels the purchase and frees its rows", async () => {
+  const two = fakeStore(row({ ...WEB_ROW, status: "open", stripe_payment_intent_id: "pi_w" }));
+  const a = declined(2, () => ({ id: "pi_w", status: "canceled" }));
+  const again = await runVoucherCard(two.store, a.stripe, WEB_ARGS);
+  assert(again.ok && "express" in again);
+  assertEquals(again.express.status, "requires_payment_method");
+  assertEquals(a.calls.some((c) => c.path.endsWith("/cancel")), false);
+  assertEquals(two.now().status, "open");
+
+  const three = fakeStore(row({ ...WEB_ROW, status: "open", stripe_payment_intent_id: "pi_w" }));
+  const b = declined(3, () => ({ id: "pi_w", status: "canceled" }));
+  const stop = await runVoucherCard(three.store, b.stripe, WEB_ARGS);
+  assert(!stop.ok);
+  assertEquals([stop.status, stop.code], [409, "closed"]);
+  assertEquals(b.calls.filter((c) => c.path.endsWith("/cancel")).length, 1);
+  assertEquals(three.now().status, "failed");
+  assertEquals(three.log, ["release:web_declines"]);
+});
+
+Deno.test("web buy: a charge that went through while the third decline was being cancelled is credited, never failed", async () => {
+  const s = fakeStore(row({ ...WEB_ROW, status: "open", stripe_payment_intent_id: "pi_w" }));
+  const { stripe } = declined(3, () => ({ id: "pi_w", status: "succeeded" }));
+  const res = await runVoucherCard(s.store, stripe, WEB_ARGS);
+  assert(res.ok && "express" in res);
+  assertEquals(res.express, { status: "succeeded", payment_intent_id: "pi_w", pay_with: "card" });
+  assertEquals(s.now().status, "paid");
+});
+
+Deno.test("web buy: the decline limit is the web's alone; a wallet purchase is never counted or cancelled by it", async () => {
+  const s = fakeStore(row({ ...WEB_ROW, channel: null, pay_with: "express", status: "open", stripe_payment_intent_id: "pi_w" }));
+  const { stripe, calls } = declined(9, () => ({ id: "pi_w", status: "canceled" }));
+  const res = await runVoucherCard(s.store, stripe, WEB_ARGS);
+  assert(res.ok && "express" in res);
+  assertEquals(calls.some((c) => c.path === "charges" || c.path.endsWith("/cancel")), false);
+  assertEquals("payment_method_options" in ((await (async () => {
+    const fresh = fakeStore(row({ ...WEB_ROW, channel: null, pay_with: "express" }));
+    const f = fakeStripe(() => ({ id: "pi_x", status: "requires_payment_method", client_secret: "x" }));
+    await runVoucherCard(fresh.store, f.stripe, WEB_ARGS);
+    return f.calls[0].params!;
+  })())), false);
 });

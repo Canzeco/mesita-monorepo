@@ -119,6 +119,30 @@
 //   app_config.money_config.express_wallets is []), 409 closed (cancelled or
 //   timed out: start over), 503 payments_unavailable.
 //
+// MESITA-8078: A WEB PURCHASE (`channel: "web"`, the one-place web app at
+// rewards.mesita.ai; docs/vouchers/buy-on-the-web.md). The guest types a card
+// into Stripe's own form in the browser, so the body carries NO `card_pm_id`
+// and NO `express`; no card is saved. It runs express pay's two steps: the
+// rows open with pay_source 'express', pay_with null and channel 'web', and
+// ONE PaymentIntent on the place's account, card only, no payment method, no
+// confirm, ALWAYS asking the bank for 3-D Secure; the browser confirms it,
+// then sends the SAME body again to settle. It never reads
+// money_config.express_wallets (that switch is the wallets'). It sells Small
+// alone, and only where the web is switched on: the flag `place_web_buy` AND
+// the place in app_config.web_places (_shared/core/web-places.ts), checked
+// AFTER the replay, so a purchase already open is answered to its end. A
+// card declined three times on one purchase cancels it at the next read.
+//   Example: { "place_id": "…", "items": [{ "voucher": "voucher_200", "qty": 1,
+//     "expected_cents": { "price_cents": 20000, "credit_cents": 21000 } }],
+//     "request_id": "…", "channel": "web" }
+//   Response: { ok: true, purchase_id, channel: "web", express: { … as express
+//     pay's; once paid { status: succeeded, payment_intent_id, pay_with: card } } }
+//   Refusals beyond the ones above: 400 bad_body field=channel (not "web"),
+//   field=express | card_pm_id | origin (sent with channel web), field=items
+//   (anything but Small) · 404 not_available (the web is not switched on at
+//   this place) · 409 in_progress (the request id is a phone purchase's, or a
+//   phone tap names a web purchase's) · 409 closed (also: too many declines).
+//
 // MESITA-7718: SPECIAL VOUCHERS (`special_small` at Small's price,
 // `special_big` at Big's; docs/vouchers/special.md). Credit a place sells out
 // of a Mesita Capital purchase; the bonus is app_config.special_config's. Sold only
@@ -163,7 +187,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { expressBodyGate, voucherBuyGate } from "../_shared/wallet/voucher-card-gates.ts";
+import { channelGate, expressBodyGate, voucherBuyGate } from "../_shared/wallet/voucher-card-gates.ts";
 import { parseBasket, parseOrigin } from "../_shared/wallet/voucher-basket.ts";
 import { buyVoucher, heldPurchaseDoor } from "../_shared/wallet/voucher-buy.ts";
 
@@ -190,12 +214,17 @@ serveJson("consumer-voucher-buy", async (req) => {
     return json({ ok: false, code: "bad_body", field: "items", error: basket.error }, 400);
   }
   if (!isUuid(requestId)) return json({ ok: false, code: "bad_body", field: "request_id", error: "request_id must be a uuid" }, 400);
+  // MESITA-8078: a web purchase (rewards.mesita.ai) says so, and sends no
+  // saved card, no express and no origin; the browser confirms its card.
+  const chan = channelGate(bodyRes.body, basket.items.map((i) => i.voucher));
+  if (!chan.ok) return json({ ok: false, code: chan.code, field: chan.field, error: chan.error }, chan.status);
+  const web = chan.channel === "web";
   // MESITA-5145: where the buy started, stored on the purchase (Admin's
   // bill-offer counts and the bill's processing lock read it).
   const originRes = parseOrigin(bodyRes.body.origin);
   if (!originRes.ok) return json({ ok: false, code: "bad_body", field: "origin", error: originRes.error }, 400);
   // MESITA-4384: express pay or a saved card, never both.
-  const how = expressBodyGate(bodyRes.body);
+  const how = web ? { ok: true as const, express: true } : expressBodyGate(bodyRes.body);
   if (!how.ok) return json({ ok: false, code: how.code, field: how.field, error: how.error }, how.status);
   const express = how.express;
   // A saved card is required (MESITA-4065) unless the guest pays express.
@@ -206,5 +235,5 @@ serveJson("consumer-voucher-buy", async (req) => {
     cardPmId = gate.cardPmId;
   }
 
-  return await buyVoucher(admin, userId, { placeId, requestId, items: basket.items, origin: originRes.origin, express, cardPmId, heldOnly: door.heldOnly });
+  return await buyVoucher(admin, userId, { placeId, requestId, items: basket.items, origin: originRes.origin, express, cardPmId, heldOnly: door.heldOnly, channel: chan.channel });
 });

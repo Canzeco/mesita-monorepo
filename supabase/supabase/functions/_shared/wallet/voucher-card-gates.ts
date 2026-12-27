@@ -95,5 +95,40 @@ const BIG_PRICED: ReadonlySet<string> = new Set<string>([
  *  the bank; the web finishes the challenge through the requires_action
  *  path. Any other basket asks nothing extra. Pure. */
 export function threeDSecureFor(units: readonly (string | null)[]): { payment_method_options?: { card: { request_three_d_secure: "any" } } } {
-  return units.some((u) => u !== null && BIG_PRICED.has(u)) ? { payment_method_options: { card: { request_three_d_secure: "any" } } } : {};
+  return units.some((u) => u !== null && BIG_PRICED.has(u)) ? THREE_D_SECURE_ANY : {};
+}
+/** The PaymentIntent parameter that asks the card's bank for 3-D Secure. */
+export const THREE_D_SECURE_ANY: { payment_method_options: { card: { request_three_d_secure: "any" } } } = {
+  payment_method_options: { card: { request_three_d_secure: "any" } },
+};
+/** MESITA-8078: where a purchase was started. Absent (null on the row) is
+ *  the phone app; "web" is the one-place web app, rewards.mesita.ai. Stored
+ *  on wallet_purchases.channel, lead and followers alike. It is not `origin`,
+ *  which says the buy came from the Pay Bill offer. */
+export type PurchaseChannel = "web";
+/** The one voucher the web sells (Small). */
+export const WEB_VOUCHER = "voucher_200";
+/** A declined card may be tried again on the same web purchase this many
+ *  times; at the next read the purchase is cancelled (voucher-card-steps.ts). */
+export const WEB_MAX_DECLINES = 3;
+/** MESITA-8078, THE WEB BUY'S BODY. `channel` is "web" or absent; any other
+ *  value is refused, so a typo never buys as the phone does. A web buy types
+ *  its card into Stripe's own form in the browser: it carries no saved card,
+ *  no express pay and no Pay Bill origin, and it sells Small alone. Each is
+ *  refused by name rather than ignored, so the door never charges a saved
+ *  card or opens a wallet sheet for a body that said web. Pure. */
+export function channelGate(
+  body: Record<string, unknown>,
+  vouchers: readonly string[],
+): { ok: true; channel: PurchaseChannel | null } | { ok: false; status: 400; code: "bad_body"; field: "channel" | "express" | "card_pm_id" | "origin" | "items"; error: string } {
+  const c = body.channel;
+  if (c === undefined || c === null) return { ok: true, channel: null };
+  const no = (field: "channel" | "express" | "card_pm_id" | "origin" | "items", error: string) => ({ ok: false as const, status: 400 as const, code: "bad_body" as const, field, error });
+  if (c !== "web") return no("channel", "channel must be web or absent");
+  const sent = (v: unknown) => v !== undefined && v !== null;
+  if (sent(body.express)) return no("express", "A web purchase does not send express");
+  if (sent(body.card_pm_id)) return no("card_pm_id", "A web purchase does not send a saved card");
+  if (sent(body.origin)) return no("origin", "A web purchase does not send origin");
+  if (vouchers.some((v) => v !== WEB_VOUCHER)) return no("items", "Only the Small voucher is sold on the web");
+  return { ok: true, channel: "web" };
 }

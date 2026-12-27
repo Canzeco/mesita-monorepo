@@ -293,6 +293,8 @@ type OpenArgs = {
   requestId: string;
   livemode: boolean;
   paySource?: "card" | "express";
+  /** MESITA-8078: "web" for the one-place web app; kept on every row. */
+  channel?: "web" | null;
   origin?: PurchaseOrigin | null;
   payWindowMinutes?: number;
 };
@@ -309,7 +311,8 @@ function rowBase(args: OpenArgs, k: MoneyVoucherKey, line: VoucherCatalogLine) {
     voucher: k,
     bonus_cents: line.bonus_cents,
     pay_source: args.paySource === "express" ? "express" : "card",
-    pay_with: args.paySource === "express" ? "express" : null,
+    // A web purchase pays with a typed card: no wallet to name (MESITA-8078).
+    pay_with: args.paySource === "express" && args.channel !== "web" ? "express" : null,
   };
 }
 
@@ -318,6 +321,8 @@ function leadExtras(args: OpenArgs) {
   return {
     request_id: args.requestId,
     ...(args.origin ? { origin: args.origin } : {}),
+    // MESITA-8078: wallet_open_purchase writes the lead's channel on every row.
+    ...(args.channel ? { channel: args.channel } : {}),
     // MESITA-5659: the lead's window is every row's (one PaymentIntent).
     ...(args.payWindowMinutes !== undefined ? { pay_window_minutes: args.payWindowMinutes } : {}),
   };
