@@ -32,7 +32,8 @@ const LABEL_KEY: Record<string, string> = {
   gift_in: "tickets.entry.giftIn",
 };
 
-type CreditFact = { label: string; value: string; strong?: boolean };
+/** `copy`: the value is a reference the ticket copies on a tap (MESITA-8051). */
+type CreditFact = { label: string; value: string; strong?: boolean; oneLine?: boolean; copy?: boolean };
 
 export type Credit = {
   title: string;
@@ -155,6 +156,14 @@ function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry
     ...(bought && kind !== "refunded" ? [{ label: t("tickets.visit.youPaid"), value: moneyLabel(paid, cur) }] : []),
     ...(bonus && kind !== "refunded" ? [{ label: t("tickets.look.bonusPct", { pct: share(extra, paid) }), value: moneyLabel(extra, cur) }] : []),
     ...(bought && kind !== "refunded" ? [{ label: t("tickets.look.yourCredits"), value: moneyLabel(paid + extra, cur), strong: true }] : []),
+    // MESITA-8051: who was paid and Stripe's reference of the payment, so the
+    // guest asks the place for the invoice. Only on a purchase that paid.
+    ...(bought?.payment_ref && kind === "ready"
+      ? [
+          { label: t("tickets.look.paidTo"), value: balance.place?.name ?? t("pay.code.aPlace") },
+          { label: t("tickets.look.reference"), value: bought.payment_ref, oneLine: true, copy: true },
+        ]
+      : []),
     ...(refund
       ? [
           { label: t("tickets.look.toCard"), value: moneyLabel(refunded, cur) },

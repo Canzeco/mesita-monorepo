@@ -110,6 +110,8 @@ function breakdown(row: MonitorRow, t: BusinessT): DetailLine[] {
     { label: "Tip", value: part("tip_cents") },
     { label: "Outside Mesita", value: part("outside_cents") },
     { label: "Card in Mesita", value: part("card_cents") },
+    // MESITA-8051: Stripe's id of each card payment, the one the guest's ticket shows.
+    ...(Array.isArray(row.payload.payment_refs) ? row.payload.payment_refs.filter((r): r is string => typeof r === "string" && r.length > 0) : []).map((ref) => ({ label: "Stripe reference", value: ref, muted: true })),
     { label: "Credit in Mesita", value: part("credit_cents") },
     ...cashback,
     { label: "Total", value: billed ? money(collectedCents(row), row.currency) : "—", strong: true, rule: true },

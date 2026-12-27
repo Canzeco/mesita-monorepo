@@ -11,6 +11,7 @@ import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useCapabilities } from "@/features/auth";
+import { copy } from "@/lib/copied";
 import { useT } from "@/lib/i18n/useT";
 import { ticketProgress } from "@/lib/ticket-progress";
 import { space } from "@/theme";
@@ -86,6 +87,7 @@ export function VisitScreen({ id }: { id: string }) {
   // The newest part of each kind decides its method's state.
   const cardPart = visit.parts.filter((p) => p.part === "card").at(-1);
   const cashPart = visit.parts.filter((p) => p.part === "outside").at(-1);
+  const cardRef = visit.parts.filter((p) => p.part === "card" && p.paidAt && p.paymentRef).at(-1)?.paymentRef ?? null;
   const receipt = (part: VisitPart | undefined) => (part?.paidAt ? () => router.push({ pathname: "/tickets/receipt", params: { id: part.id } }) : null);
   const empty = visit.billCents == null && visit.tipCents === 0 && visit.creditCents === 0;
   const wholeCents = visit.billCents == null ? visit.totalCents : visit.billCents + visit.tipCents;
@@ -124,6 +126,15 @@ export function VisitScreen({ id }: { id: string }) {
             : []),
           ...(visit.cashCents > 0 || cashPart
             ? [{ label: t("pay.code.cashOrCard"), value: visit.cash, sub: cashPart ? partState(cashPart, visit.guestTyped, true).words : null, onPress: receipt(cashPart) }]
+            : []),
+          // MESITA-8051: who the card paid and Stripe's reference of that
+          // payment, so the guest asks the place for the invoice. The credits
+          // were paid for on their own voucher tickets.
+          ...(cardRef
+            ? [
+                { label: t("tickets.look.paidTo"), value: visit.place },
+                { label: t("tickets.look.reference"), value: cardRef, oneLine: true, onPress: () => copy(cardRef), spoken: t("tickets.look.copyReference") },
+              ]
             : []),
         ]
       : visit.bill

@@ -175,6 +175,7 @@
     "placeShareAccrued": "Place share (accrued)",
     "mesitaShareAccrued": "Mesita share (accrued)",
     "paymentMethod": "Payment method",
+    "stripeReference": "Stripe reference",
     "date": "Date",
     "purchaseNumber": "Purchase number",
     "guestName": "Guest name",

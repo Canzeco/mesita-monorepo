@@ -39,6 +39,8 @@ const entrySchema = z.object({
   ticket_status: z.string().nullish().catch(null),
   refunded_cents: z.number().nullish().catch(null),
   paid_with: paidWithSchema.nullish().catch(null),
+  /** Stripe's reference of the purchase's payment (MESITA-8051); null from an older server. */
+  payment_ref: z.string().nullish().catch(null),
 });
 export type WalletEntry = z.infer<typeof entrySchema>;
 
