@@ -437,7 +437,7 @@
       "emptyLine": "Está en la mesa o en la caja. Su tarjeta se guarda en tu wallet.",
       "scan": "Escanear QR",
       "otherSignIn": "¿Ya tienes una tarjeta? Prueba otra forma de entrar",
-      "lastUpdated": "Sin conexión. Última actualización: {{time}}.",
+      "lastUpdated": "No se pudo actualizar. Última actualización: {{time}}.",
       "notAPlace": "Ese QR no es de un lugar de Mesita.",
       "noCard": "Este lugar aún no tiene tarjeta.",
       "profileNeeded": "Primero necesitamos tu nombre y tu año de nacimiento.",
@@ -459,13 +459,15 @@
       "visitsFailed": "No pudimos cargar tu tarjeta de visitas.",
       "noVisits": "Sin tarjeta de visitas aquí",
       "visitsQr": "El QR de tu tarjeta de visitas",
+      "visitsPicture": "Tu tarjeta de visitas",
       "showStaff": "Muéstralo al personal.",
       "noPlaces": "Primero agrega un lugar: escanea su QR.",
       "note": {
         "bill": "Cuenta por pagar",
         "reward": "Recompensa lista",
         "confirming": "Confirmando",
-        "refund": "Reembolso de {{amount}} en camino"
+        "refund": "Reembolso de {{amount}} en camino",
+        "refundShort": "{{amount}} de reembolso"
       }
     }
   },

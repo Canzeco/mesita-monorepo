@@ -68,14 +68,27 @@ export function addRefusal(err: unknown): { key: string; retry: boolean; profile
 /** What a card says under its amount, one line, the most pressing first: a
  *  bill to pay, a reward ready, a purchase being confirmed, credits on the
  *  way, a refund on its way. Catalog keys; the amount is the server's. */
-type CardNote = { key: string; cents: number | null };
+type CardNote = {
+  key: string;
+  /** Fewer words, for a row. */
+  short?: string;
+  icon: "receipt" | "gift" | "clock";
+  cents: number | null;
+};
 export function cardNote(place: Pick<MyPlace, "card_owed" | "pending_cents" | "refund_cents">, at: { bill: boolean; confirming: boolean }): CardNote | null {
-  if (at.bill) return { key: "pay.mini.note.bill", cents: null };
-  if (place.card_owed) return { key: "pay.mini.note.reward", cents: null };
-  if (at.confirming) return { key: "pay.mini.note.confirming", cents: null };
-  if (place.pending_cents > 0) return { key: "pay.card.pendingPlus", cents: place.pending_cents };
-  if (place.refund_cents > 0) return { key: "pay.mini.note.refund", cents: place.refund_cents };
+  if (at.bill) return { key: "pay.mini.note.bill", icon: "receipt", cents: null };
+  if (place.card_owed) return { key: "pay.mini.note.reward", icon: "gift", cents: null };
+  if (at.confirming) return { key: "pay.mini.note.confirming", icon: "clock", cents: null };
+  if (place.pending_cents > 0) return { key: "pay.card.pendingPlus", icon: "clock", cents: place.pending_cents };
+  if (place.refund_cents > 0) return { key: "pay.mini.note.refund", short: "pay.mini.note.refundShort", icon: "clock", cents: place.refund_cents };
   return null;
+}
+
+/** What a card's row says at its right: its credits, with the note's icon
+ *  beside them; with no credits the note's own words; else nothing. */
+export function rowSlot(creditsCents: number, note: CardNote | null): { cents: number | null; note: CardNote | null } | null {
+  if (creditsCents > 0) return { cents: creditsCents, note };
+  return note && { cents: null, note };
 }
 
 /** A place with a visits card and no credits yet has no row in the wallet

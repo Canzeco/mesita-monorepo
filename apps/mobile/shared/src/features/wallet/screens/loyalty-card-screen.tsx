@@ -253,6 +253,7 @@ function Top({ card, own, now, canSend, takesBids, stamps, go }: { card: Loyalty
     <CardPanel>
       <CardFace
         card={card}
+        placeId={own ? card.placeId : undefined}
         amount={amount}
         pill={coming ? { icon: "clock", text: coming } : locked ? { icon: "lock", text: t("pay.card.locked") } : null}
         label={`${t(locked ? "pay.card.lockedLabel" : "pay.card.label", { place: card.name, amount })}${coming ? `, ${coming}` : ""}`}

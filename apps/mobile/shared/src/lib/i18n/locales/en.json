@@ -437,7 +437,7 @@
       "emptyLine": "It is on the table or at the counter. Its card goes into your wallet.",
       "scan": "Scan QR",
       "otherSignIn": "Already have a card? Try another sign-in",
-      "lastUpdated": "No connection. Last updated {{time}}.",
+      "lastUpdated": "Couldn't refresh. Last updated {{time}}.",
       "notAPlace": "That QR is not a Mesita place.",
       "noCard": "This place has no card yet.",
       "profileNeeded": "Your name and birth year are needed first.",
@@ -459,13 +459,15 @@
       "visitsFailed": "We could not load your visits card.",
       "noVisits": "No visits card here",
       "visitsQr": "Your visits card's QR",
+      "visitsPicture": "Your visits card",
       "showStaff": "Show this to the staff.",
       "noPlaces": "Add a place first: scan its QR.",
       "note": {
         "bill": "Bill to pay",
         "reward": "Reward ready",
         "confirming": "Confirming",
-        "refund": "{{amount}} refund on its way"
+        "refund": "{{amount}} refund on its way",
+        "refundShort": "{{amount}} refund"
       }
     }
   },

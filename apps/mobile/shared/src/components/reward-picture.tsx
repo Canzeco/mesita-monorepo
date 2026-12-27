@@ -3,12 +3,13 @@ import { useId, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 
-import { businessColors as colors, radius } from "@/theme";
+import { colors, radius } from "@/theme";
 
 const W = 375;
 const H = 144;
 
-/** The guest's card picture (the system's RewardCard, the web's
+/** The guest's visits card as a picture, on Business's Rewards and on the
+ *  guest's own card in Mesita Mini (MESITA-8063) (the system's RewardCard, the web's
  *  RewardPicture), as the server draws it in supabase
  *  `_shared/rewards/card-picture.ts`: the place's photo, darker toward its
  *  foot, and one centred row of circles, white once visited. With no photo,

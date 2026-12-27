@@ -1,9 +1,9 @@
 import { requireOptionalNativeModule } from "expo";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import QRCode from "react-native-qrcode-svg";
 
 import { Button } from "@/components/button";
+import { QrCode } from "@/components/qr-code";
 import { Text } from "@/components/text";
 import { base64ToBytes } from "@/lib/base64";
 import { openExternal } from "@/lib/open-external";
@@ -61,9 +61,7 @@ export function QrView({ placeId, rewards, language, t, onCard }: { placeId: str
       <PlainCard title={t("rewards.sheetTitle")} sub={t("rewards.sheetSub")}>
         <View style={styles.body}>
           <View style={styles.qr}>
-            <View accessible accessibilityRole="image" accessibilityLabel={t("rewards.qrAlt", { name })}>
-              <QRCode value={rewards.card_url} size={208} ecl="Q" color={colors.ink} backgroundColor={colors.paper} />
-            </View>
+            <QrCode value={rewards.card_url} size={208} ecl="Q" label={t("rewards.qrAlt", { name })} />
             <Text role="cardTitle" style={styles.center}>
               {name}
             </Text>

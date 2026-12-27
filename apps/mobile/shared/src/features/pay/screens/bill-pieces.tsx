@@ -1,8 +1,8 @@
 import type { ComponentRef, ReactNode, RefObject } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import QRCode from "react-native-qrcode-svg";
 
 import { Icon } from "@/components/icon";
+import { QrCode } from "@/components/qr-code";
 import { Spinner } from "@/components/spinner";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
@@ -57,9 +57,7 @@ export function QrBox({ code, failed, credits, onRetry }: { code: PayCode | null
       <Text role="payTitle" tone="onPayBill" style={styles.center}>{t("pay.code.showWaiter")}</Text>
       <View style={[styles.qr, { minHeight: size + 32, width: size + 32 }]}>
         {code ? (
-          <View accessible accessibilityRole="image" accessibilityLabel={t("pay.label.yourMesitaQr")}>
-            <QRCode value={code.url} size={size} color={colors.ink} backgroundColor={colors.paper} />
-          </View>
+          <QrCode value={code.url} size={size} label={t("pay.label.yourMesitaQr")} />
         ) : failed ? (
           <Pressable accessibilityRole="button" onPress={onRetry} style={styles.retry}>
             <Text role="payLine">{t("pay.checkoutRetry")}</Text>
