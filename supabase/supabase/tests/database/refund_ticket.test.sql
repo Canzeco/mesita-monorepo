@@ -20,7 +20,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(45);
+select plan(47);
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -106,7 +106,7 @@ create function pg_temp.facts(p_guest uuid) returns text language sql as $$
 select ok(
   not exists (
     select 1 from unnest(array['anon', 'authenticated']) r,
-                  unnest(array['public.commerce_refund_facts(boolean, uuid, uuid, integer, integer)',
+                  unnest(array['public.commerce_refund_facts(boolean, uuid, uuid, integer, integer, uuid)',
                                'public.refund_payout_open(uuid, uuid, boolean, text, uuid[], integer, text, uuid)',
                                'internal.refund_notice(text, uuid, text)']) f
      where has_function_privilege(r, f, 'EXECUTE')),
@@ -152,6 +152,9 @@ select is(pg_temp.told('refund_funded', pg_temp.ana()), 1, 'once');
 select is(pg_temp.facts(pg_temp.ana()), 't|22000|settled|true', 'a guest reads their own refund, and no other');
 select is((select count(*)::int from public.commerce_refund_facts(true)), 0, 'the other mode holds none of it');
 select is((select count(*)::int from public.commerce_refund_facts(false) where commerce_account_id = pg_temp.account()), 2, 'staff read every one');
+-- MESITA-8053: the place's owner reads one account's, and no other account's.
+select is((select count(*)::int from public.commerce_refund_facts(false, p_commerce_account_id => pg_temp.account())), 2, 'one account reads its own two');
+select is((select count(*)::int from public.commerce_refund_facts(false, p_commerce_account_id => '00000000-0000-4000-8000-0000000000ff')), 0, 'and another account reads none of them');
 
 -- ━━━ What refuses ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
