@@ -78,6 +78,8 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
       { key: "preview", label: t("tabs.label.rewardsPreview"), href: rewardsHref(placeId, "preview"), line: t("tabs.line.rewardsPreview") },
       { key: "card", label: t("tabs.label.rewardsCard"), href: rewardsHref(placeId, "card"), line: t("tabs.line.rewardsCard") },
       ...(loyaltyVouchers ? [{ key: "vouchers", label: t("common.label.vouchers"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.loyaltyVouchers") }] : []),
+      // MESITA-8067: behind the flag `place_notices`.
+      ...(flags.notices === true ? [{ key: "notifications", label: t("tabs.label.rewardsNotices"), href: rewardsHref(placeId, "notifications"), line: t("tabs.line.rewardsNotices") }] : []),
       { key: "qr", label: t("tabs.label.rewardsQr"), href: rewardsHref(placeId, "qr"), line: t("tabs.line.rewardsQr") },
     ];
     return { label: t("tabs.label.loyalty"), current: tab === "payments" ? "vouchers" : (REWARDS_VIEWS.find((v) => v === view) ?? "card"), items };

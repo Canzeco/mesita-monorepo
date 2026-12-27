@@ -44,7 +44,8 @@ export type NoticeView =
   | { refundId: string }
   | { contact: true }
   | { sendBid: true }
-  | { reportedPlaceId: string };
+  | { reportedPlaceId: string }
+  | { profilePlaceId: string };
 
 /** MESITA-7131: a Refund's notices, the pushes' own sentences. */
 const REFUND_LINE: Record<string, string> = {
@@ -78,6 +79,11 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   if (kind === "commerce_ended") {
     const commercePlaceId = routeId(payload, "place_id");
     return commercePlaceId ? { commercePlaceId } : null;
+  }
+  // MESITA-8067: a place's own words to its card holders open the place.
+  if (kind === "place_notice") {
+    const profilePlaceId = routeId(payload, "place_id");
+    return profilePlaceId ? { profilePlaceId } : null;
   }
   // MESITA-7658: guests reported the place; its team answers "we're open".
   if (kind === "place_reported") {
@@ -162,6 +168,8 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   if (kind in REFUND_LINE) return `${place} · ${i18n.t(REFUND_LINE[kind])}`;
   if (kind === "bank_changed") return i18n.t("notifications.bankChanged");
   if (kind === "bids_open") return i18n.t("notifications.bidsOpen");
+  // MESITA-8067: the place's own words, as it wrote them.
+  if (kind === "place_notice") return `${place} · ${text(payload, "body") ?? ""}`;
   if (kind === "place_reported") return `${place} · ${i18n.t(text(payload, "signal") === "credits" ? "notifications.reportedCredits" : "notifications.reportedClosed")}`;
   if (kind === "guarantor_debt") return `${place} · ${i18n.t("notifications.guarantorDebt")}`;
   if (kind === "ticket_ended") {

@@ -59,6 +59,7 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice, paymentsO
   else if ("sendBid" in view) router.push("/pay/bid");
   // Guests reported the place (MESITA-7658): Business › Places, where its
   // row says so and holds "We're open".
+  else if ("profilePlaceId" in view) router.push({ pathname: "/place/[id]", params: { id: view.profilePlaceId } });
   else if ("reportedPlaceId" in view) void openOtherApp("/business/places", businessWebUrl("/business/places"));
   else router.push(paymentsOn ? { pathname: "/wallet/place/[id]", params: { id: view.placeId } } : "/tickets");
 }

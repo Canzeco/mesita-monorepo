@@ -97,3 +97,35 @@ export function rewardsError(t: BusinessT, err: unknown): string {
   const code = codeOf(err);
   return t(`rewards.error.${code && KNOWN.includes(code) ? code : "try_again"}`);
 }
+
+// ── Notifications to the card's holders (MESITA-8067) ──────────────────────
+// The web's lib/notices and lib/api/notices over business-notices-*: the
+// server decides who may send, checks the words and keeps the weekly limit.
+
+/** The most characters a notification holds. The server refuses more. */
+export const NOTICE_MAX = 160;
+/** As the server stores it: one line, single spaces. */
+export const noticeText = (raw: string) => raw.replace(/\s+/g, " ").trim();
+/** Characters as the server counts them. */
+export const noticeLength = (raw: string) => [...noticeText(raw)].length;
+
+const noticeRow = z.object({ id: z.string(), at: z.string(), body: z.string(), recipients: z.number() });
+const noticesSchema = z.object({ rows: z.array(noticeRow), next: z.string().nullable(), timezone: z.string() });
+const sentSchema = z.object({ id: z.string(), recipients: z.number(), at: z.string() });
+
+export function listNotices(placeId: string, before: string | null, signal?: AbortSignal) {
+  return callBusiness("business-notices-list", { place_id: placeId, ...(before ? { before } : {}) }, noticesSchema, { signal });
+}
+
+/** `id` is this press's own id: a second press of one Send sends once. */
+export function sendNotice(placeId: string, id: string, body: string) {
+  return callBusiness("business-notices-send", { place_id: placeId, id, body }, sentSchema);
+}
+
+const NOTICE_KNOWN = ["text_refused", "text_check_unavailable", "notice_limit", "no_holders", "off", "bad_text", "viewer_only", "not_available"];
+
+/** A refusal in the owner's language, by the server's code. */
+export function noticeError(t: BusinessT, err: unknown): string {
+  const code = codeOf(err);
+  return t(`rewards.notices.error.${code && NOTICE_KNOWN.includes(code) ? code : "try_again"}`);
+}

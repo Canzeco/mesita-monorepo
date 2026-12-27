@@ -17,12 +17,15 @@ import { PageHead } from "../components/page-head";
 import { getRewards, rewardsError } from "../rewards/api";
 import { CardPreview, CardView, useRewardsForm } from "../rewards/card-view";
 import { membersKey } from "../rewards/members-card";
+import { noticesKey, NoticesView } from "../rewards/notices-view";
 import { QrView } from "../rewards/qr-view";
 
 // REWARDS (web-business places/[id]/rewards/[view], MESITA-7708): the guests'
 // visits card, two sub-pages.
 //   Card   the switch, the numbers, the settings and the members; before the
 //          first save, one panel that turns it on.
+//   Notifications  one line to the card's holders and what was sent
+//          (MESITA-8067), behind the flag `place_notices`.
 //   QR     the sheet the place prints, shared as a PDF.
 // There while Mesita's Rewards switch is on, or at a test place; the frame
 // sends its address to Customers anywhere else. Everyone on the team sees it;
@@ -45,6 +48,7 @@ export function RewardsScreen({ placeId, view }: { placeId: string; view: Reward
   const refetch = () => {
     void read.refetch();
     void client.invalidateQueries({ queryKey: membersKey(guestId, placeId) });
+    void client.invalidateQueries({ queryKey: noticesKey(guestId, placeId) });
   };
   const bar2 = useLoyaltyBar(placeId, view, t);
   const bar = view === "card" && form.saved?.saved && (form.changed.length > 0 || form.busy === "draft" || form.savedNow || form.error?.on === "draft");
@@ -57,6 +61,8 @@ export function RewardsScreen({ placeId, view }: { placeId: string; view: Reward
             <CardPreview rewards={read.data} t={t} onStamps={() => go("card")} />
           ) : view === "card" ? (
             <CardView placeId={placeId} rewards={read.data} form={form} canEdit={canEdit} t={t} lng={lng} onQr={() => go("qr")} />
+          ) : view === "notifications" ? (
+            <NoticesView placeId={placeId} holders={read.data.stats.members} canEdit={canEdit} t={t} lng={lng} />
           ) : (
             <QrView placeId={placeId} rewards={read.data} language={lng.startsWith("es") ? "es" : "en"} t={t} onCard={() => go("card")} />
           )

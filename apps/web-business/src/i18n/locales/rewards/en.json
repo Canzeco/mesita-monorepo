@@ -79,5 +79,30 @@
     "visit": "Visit counted",
     "given": "Reward given"
   },
-  "previewNone": "Your card has no settings yet. Turn it on in Stamps to see it here."
+  "previewNone": "Your card has no settings yet. Turn it on in Stamps to see it here.",
+  "notices": {
+    "title": "Write a notification",
+    "sub": "It goes to the guests who hold your card: {{n}} today. One a week.",
+    "placeholder": "Music this Friday at 9.",
+    "count": "{{n}} of {{max}}",
+    "send": "Send",
+    "confirmTitle": "Send this to {{n}} guests?",
+    "sent": "It went to {{n}} guests.",
+    "sentTitle": "What you sent",
+    "sentSub": "What your place sent, newest first.",
+    "none": "Nothing sent yet.",
+    "listError": "Couldn't load what you sent",
+    "rowMeta": "{{when}} · {{n}} guests",
+    "error": {
+      "text_refused": "Mesita can't send that text. Write it another way.",
+      "text_check_unavailable": "Couldn't check the text. Try again in a moment.",
+      "notice_limit": "You already sent this week's notification.",
+      "no_holders": "Nobody holds your card yet. Share your QR first.",
+      "off": "Turn your card on to send a notification.",
+      "bad_text": "Write up to 160 characters.",
+      "viewer_only": "Only the owner or an editor sends notifications.",
+      "not_available": "Notifications aren't available yet.",
+      "try_again": "That didn't work. Check your connection and try again."
+    }
+  }
 }
