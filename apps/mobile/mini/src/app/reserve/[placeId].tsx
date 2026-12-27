@@ -2,6 +2,7 @@ import * as Crypto from "expo-crypto";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { ReserveScreen } from "@/features/reservations/screens/reserve-screen";
+import { OwnPlaceOnly } from "@/features/wallet";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -31,7 +32,9 @@ export default function Route() {
     party: one(params.party) || "2",
     notes: one(params.notes),
   };
+  // Reserve only at one of the guest's own places (MESITA-8079).
   return (
+    <OwnPlaceOnly placeId={placeId}>
     <ReserveScreen
       draft={draft}
       onChange={(next) => router.setParams(next)}
@@ -41,5 +44,6 @@ export default function Route() {
       onOpenOffers={() => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } })}
       planSession={one(params.plan) || null}
     />
+    </OwnPlaceOnly>
   );
 }

@@ -66,8 +66,10 @@ export function addRefusal(err: unknown): { key: string; retry: boolean; profile
 }
 
 /** What a card says under its amount, one line, the most pressing first: a
- *  bill to pay, a reward ready, a purchase being confirmed, credits on the
- *  way, a refund on its way. Catalog keys; the amount is the server's. */
+ *  bill to pay, a reward ready, a purchase being confirmed, a refund on its
+ *  way, credits on the way. The refund comes before the bonus: the card says a
+ *  bonus still to land in its own pill, so a refund behind it would never be
+ *  said (MESITA-8079). Catalog keys; the amount is the server's. */
 type CardNote = {
   key: string;
   /** Fewer words, for a row. */
@@ -79,8 +81,8 @@ export function cardNote(place: Pick<MyPlace, "card_owed" | "pending_cents" | "r
   if (at.bill) return { key: "pay.mini.note.bill", icon: "receipt", cents: null };
   if (place.card_owed) return { key: "pay.mini.note.reward", icon: "gift", cents: null };
   if (at.confirming) return { key: "pay.mini.note.confirming", icon: "clock", cents: null };
-  if (place.pending_cents > 0) return { key: "pay.card.pendingPlus", icon: "clock", cents: place.pending_cents };
   if (place.refund_cents > 0) return { key: "pay.mini.note.refund", short: "pay.mini.note.refundShort", icon: "clock", cents: place.refund_cents };
+  if (place.pending_cents > 0) return { key: "pay.card.pendingPlus", icon: "clock", cents: place.pending_cents };
   return null;
 }
 

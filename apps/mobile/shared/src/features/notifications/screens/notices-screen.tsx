@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n/useT";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { PageLoading } from "@/components/page-loading";
@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Text } from "@/components/text";
 import { useCapabilities } from "@/features/auth";
+import { placePath } from "@/lib/app-features";
 import { useErrorCopy } from "@/lib/error-copy";
 import { ago } from "@/lib/when";
 import { buttonHeight, colors, radius, space } from "@/theme";
@@ -57,9 +58,11 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice, paymentsO
   else if ("contact" in view) router.push("/me/contact");
   // Bids opened (MESITA-7607): Send a bid.
   else if ("sendBid" in view) router.push("/pay/bid");
+  // A place's own notice: its page, or in Mini the guest's card there, since
+  // Mini has no place page (MESITA-8079).
+  else if ("profilePlaceId" in view) router.push(placePath(view.profilePlaceId) as Href);
   // Guests reported the place (MESITA-7658): Business › Places, where its
   // row says so and holds "We're open".
-  else if ("profilePlaceId" in view) router.push({ pathname: "/place/[id]", params: { id: view.profilePlaceId } });
   else if ("reportedPlaceId" in view) void openOtherApp("/business/places", businessWebUrl("/business/places"));
   else router.push(paymentsOn ? { pathname: "/wallet/place/[id]", params: { id: view.placeId } } : "/tickets");
 }

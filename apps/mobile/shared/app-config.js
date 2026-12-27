@@ -27,18 +27,41 @@
  * writes its own row, and an unknown name stops the build here.
  * @typedef {object} AppTraits
  * @property {boolean} appleSignIn Sign in with Apple: the guest apps. Mesita Business signs in with Google only.
- * @property {boolean} mesitaLinks It opens https://mesita.ai links (APP_LINK_PATHS): Mesita alone.
+ * @property {AppLinks | null} links The https links that open it when it is installed, or null: its own
+ *   host, never another app's.
  * @property {boolean} spanishPrompts Its ./locales hold the permission texts in Spanish.
  * @property {string} tile The icon's ground on Android: brand.json phoneIcons.
  * @property {string} camera
  * @property {string} location
  * @property {string} photos
  */
+/**
+ * The https links that open an app (docs/mobile-app/routing.md, "App links").
+ * @typedef {object} AppLinks
+ * @property {string} host The one host: its site serves the association files that name the app.
+ * @property {string[]} paths The path prefixes, as that site's files list them.
+ * @property {boolean} ios Whether the iOS build declares Associated Domains. It can only where the
+ *   provisioning profile EAS holds was made with that capability.
+ */
 /** @type {Record<OwnConfig["app"], AppTraits>} */
 const APPS = {
   consumer: {
     appleSignIn: true,
-    mesitaLinks: true,
+    // APP LINKS (MESITA-6557): an https://mesita.ai link to a place, a gift
+    // (MESITA-6907), a ticket or Me › Referrals opens Mesita when it is
+    // installed. The same prefixes as the site's association files
+    // (apps/web-landing lib/app-association.ts APP_LINK_PATHS), which mesita.ai
+    // serves since MESITA-6907. A referral link, /r/<CODE>, stays out: it opens
+    // the web (decided).
+    //
+    // iOS does not declare them yet (MESITA-6761, MESITA-6907). Associated
+    // Domains is a capability the provisioning profile must carry, and the one
+    // EAS holds was made before the app ever asked for it; EAS renews a profile
+    // only while signed in to Apple, and a build run with --non-interactive is
+    // not. Declared before that, every iOS build fails at signing. So `ios`
+    // turns true in the same change as the one iOS build Pato signs in to Apple
+    // for (docs/mobile-app/routing.md, "App links").
+    links: { host: "mesita.ai", paths: ["/place/", "/g/", "/me/tickets", "/me/partners", "/me/referrals"], ios: false },
     spanishPrompts: true,
     tile: "#fb2b7b",
     camera: "Mesita uses the camera to scan a payment card or take your profile photo.",
@@ -47,7 +70,7 @@ const APPS = {
   },
   business: {
     appleSignIn: false,
-    mesitaLinks: false,
+    links: null,
     spanishPrompts: false,
     tile: "#940543",
     camera: "Mesita Business uses the camera to take photos of your place.",
@@ -56,7 +79,15 @@ const APPS = {
   },
   mini: {
     appleSignIn: true,
-    mesitaLinks: false,
+    // MINI'S OWN HOST (MESITA-8079): rewards.mesita.ai/<place id>, the address
+    // of a restaurant's printed QR, which Mini reads as Add this card
+    // (readMiniLink). Declared from the first signed build, iOS included: an
+    // app's first provisioning profile is made with the capability, and adding
+    // it later needs a build signed in to Apple (see Mesita's, above). The site
+    // does not serve the association files yet, so until it does the QR still
+    // opens the web: that waits for the pilot, since it changes what the
+    // printed QR opens.
+    links: { host: "rewards.mesita.ai", paths: ["/"], ios: true },
     spanishPrompts: true,
     tile: "#1a0708",
     camera: "Mesita Mini uses the camera to read a restaurant's QR, scan a payment card or take your profile photo.",
@@ -113,25 +144,9 @@ function appConfig(own) {
   // the build carries the Apple Pay entitlement and the app offers Apple Pay.
   const appleMerchantId = process.env.EXPO_PUBLIC_APPLE_MERCHANT_ID?.trim() ?? "";
 
-  // APP LINKS (MESITA-6557): an https://mesita.ai link to a place, a gift
-  // (MESITA-6907), a ticket or Me › Referrals opens this app when it is
-  // installed. The same prefixes as the site's association files
-  // (apps/web-landing lib/app-association.ts APP_LINK_PATHS), which mesita.ai
-  // serves since MESITA-6907. A referral link, /r/<CODE>, stays out: it opens
-  // the web (decided). The store app only: the development client has its own
-  // id, which the files do not name. Takes effect in the next native build.
-  //
-  // iOS does not declare them yet (MESITA-6761, MESITA-6907). Associated
-  // Domains is a capability the provisioning profile must carry, and the one
-  // EAS holds was made before the app ever asked for it; EAS renews a profile
-  // only while signed in to Apple, and a build run with --non-interactive is
-  // not. Declared here before that, every iOS build fails at signing. So the
-  // line `associatedDomains: ["applinks:mesita.ai"]` goes into `ios` (when
-  // `appLinks`) in the same change as the one iOS build Pato signs in to Apple
-  // for (docs/mobile-app/routing.md, "App links").
-  const APP_LINK_HOST = "mesita.ai";
-  const APP_LINK_PATHS = ["/place/", "/g/", "/me/tickets", "/me/partners", "/me/referrals"];
-  const appLinks = traits.mesitaLinks && name !== "development";
+  // The store app only: the development client has its own id, which no
+  // association file names. Takes effect in the next native build.
+  const links = name !== "development" ? traits.links : null;
 
   /** @type {import("expo/config").ExpoConfig} */
   const config = {
@@ -166,6 +181,7 @@ function appConfig(own) {
         // language from the app's ./locales (below), not only the English above.
         CFBundleAllowMixedLocalizations: true,
       },
+      ...(links?.ios ? { associatedDomains: [`applinks:${links.host}`] } : {}),
     },
     // MESITA-5833: the camera, location and photo-library purpose strings in
     // Spanish (every Spanish phone, es-MX's words); English stays the strings above and in the plugins. Android's own
@@ -174,13 +190,13 @@ function appConfig(own) {
     ...(traits.spanishPrompts ? { locales: { es: "./locales/es.json" } } : {}),
     android: {
       package: variant.id,
-      ...(appLinks
+      ...(links
         ? {
             intentFilters: [
               {
                 action: "VIEW",
                 autoVerify: true,
-                data: APP_LINK_PATHS.map((pathPrefix) => ({ scheme: "https", host: APP_LINK_HOST, pathPrefix })),
+                data: links.paths.map((pathPrefix) => ({ scheme: "https", host: links.host, pathPrefix })),
                 category: ["BROWSABLE", "DEFAULT"],
               },
             ],

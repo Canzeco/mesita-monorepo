@@ -148,7 +148,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
     <View style={styles.page}>
       <TaskHeader title={card.name} back={back} />
       <ScrollView style={styles.page} contentContainerStyle={frame}>
-        <Top card={card} own={own} now={now} canSend={wallet.data.canSend} takesBids={bids?.takesBids === true} stamps={<StampsArea read={stamps} />} go={(path) => router.push(path as Href)} />
+        <Top card={card} own={own} paused={stamps.data?.paused === true} now={now} canSend={wallet.data.canSend} takesBids={bids?.takesBids === true} stamps={<StampsArea read={stamps} />} go={(path) => router.push(path as Href)} />
         {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
         <Tickets card={card} bids={bids?.rows ?? null} gifts={wallet.data.gifts.filter((g) => g.place_id === placeId)} now={now} go={(path) => router.push(path as Href)} />
         {(own ? own.can_remove : canRemoveCard(card)) ? (
@@ -236,7 +236,7 @@ function StampsArea({ read }: { read: { data: Stamps | null | undefined; isPendi
   );
 }
 
-function Top({ card, own, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard; own: MyPlace | null; now: number; canSend: boolean; takesBids: boolean; stamps: ReactNode; go: (path: string) => void }) {
+function Top({ card, own, paused, now, canSend, takesBids, stamps, go }: { card: LoyaltyCard; own: MyPlace | null; /** The visits card is off here: nothing to count (MESITA-8079). */ paused: boolean; now: number; canSend: boolean; takesBids: boolean; stamps: ReactNode; go: (path: string) => void }) {
   const t = useT();
   // MESITA-7124: the place's Merchant account ended and its credit locked.
   const locked = onlyLocked(card);
@@ -264,7 +264,7 @@ function Top({ card, own, now, canSend, takesBids, stamps, go }: { card: Loyalty
       ) : own ? (
         <>
           <MyPlaceActions place={own} go={go} />
-          {own.visits === null || own.visits === undefined ? null : (
+          {own.visits === null || own.visits === undefined || paused ? null : (
             <Button kind="grey" icon="qr" label={t(own.card_owed ? "pay.mini.useReward" : "pay.mini.countVisit")} onPress={() => go(`/wallet/place/${card.placeId}/visits`)} />
           )}
         </>

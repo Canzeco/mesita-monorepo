@@ -5,4 +5,6 @@ export type { WalletBalance, WalletEntry, WalletPurchase, WalletRead } from "./a
 export type { PlaceTicketRow } from "./place-tickets";
 export { useWalletLive } from "./live";
 export { myPlacesQuery, type MyPlace } from "./my-places";
+export { LastUpdated, notRefreshed } from "./components/last-updated";
+export { OwnPlaceOnly } from "./components/own-place-only";
 export { PoweredBy } from "./components/powered-by";

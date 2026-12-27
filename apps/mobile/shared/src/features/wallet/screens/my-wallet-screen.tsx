@@ -19,6 +19,7 @@ import { LastUpdated, notRefreshed } from "../components/last-updated";
 import { PoweredBy } from "../components/powered-by";
 import { CARD_PEEK, cardHeight, WalletCard } from "../components/wallet-card";
 import { cardNote, myPlacesQuery, rowSlot, type MyPlace } from "../my-places";
+import { stampsQuery } from "../stamps";
 
 // MESITA MINI'S FIRST PAGE (MESITA-8063; Pato, 2026-12-26: "Wallet just show
 // the cards", "like apple wallet"): the guest's own cards in one stack, the
@@ -51,6 +52,13 @@ export function MyWalletScreen({ billPlaceId, onAdd, onOtherSignIn, go }: {
   // One card has no stack: it stands open.
   const open = rows?.find((place) => place.place_id === picked) ?? (rows?.length === 1 ? rows[0] : null);
   const stacked = open !== null && open !== undefined && (rows?.length ?? 0) > 1;
+  // A PAUSED CARD COUNTS NOTHING (MESITA-8079): the opened card's visits card
+  // is asked whether the place still runs it, and Count my visit goes when it
+  // does not. The list itself does not say; until this answers the button
+  // shows, and its page draws no QR for a paused card either way.
+  const hasVisits = open?.visits !== null && open?.visits !== undefined;
+  const openStamps = useQuery({ ...stampsQuery(open?.place_id ?? ""), enabled: !!open && hasVisits });
+  const paused = openStamps.data?.paused === true;
   // Android's Back closes an opened card before it leaves the app.
   useEffect(() => {
     if (!stacked) return;
@@ -102,7 +110,7 @@ export function MyWalletScreen({ billPlaceId, onAdd, onOtherSignIn, go }: {
               <View style={styles.open}>
                 {cardOf(open, true, () => details(open))}
                 <PlaceDoors place={open} go={go} />
-                {open.visits === null || open.visits === undefined ? null : (
+                {!hasVisits || paused ? null : (
                   <Button
                     kind="grey"
                     icon="qr"
@@ -123,7 +131,7 @@ export function MyWalletScreen({ billPlaceId, onAdd, onOtherSignIn, go }: {
               </View>
             )}
           </View>
-          {stacked ? null : <Button kind="grey" label={t("pay.addPlace")} icon="plus" onPress={onAdd} />}
+          {stacked ? null : <Button kind="grey" label={t("pay.mini.scan")} icon="qr" onPress={onAdd} />}
           <View style={styles.flex} />
           {stacked && width > 0 ? (
             <Pressable

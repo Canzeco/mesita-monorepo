@@ -41,7 +41,8 @@ export function reservationsTab(value: unknown): ReservationsTab {
 export function ReservationsScreen({ initialTab = "upcoming", onReservation, onFind }: {
   initialTab?: ReservationsTab;
   onReservation: (id: string) => void;
-  onFind: () => void;
+  /** Where a guest with no table finds a place; an app with no such page (Mesita Mini) gives none, and the button is not drawn. */
+  onFind?: () => void;
 }) {
   const t = useT();
   const [tab, setTab] = useState<ReservationsTab>(initialTab);
@@ -54,7 +55,7 @@ export function ReservationsScreen({ initialTab = "upcoming", onReservation, onF
   );
 }
 
-function Tables({ tab, onReservation, onFind }: { tab: "past" | "upcoming"; onReservation: (id: string) => void; onFind: () => void }) {
+function Tables({ tab, onReservation, onFind }: { tab: "past" | "upcoming"; onReservation: (id: string) => void; onFind?: () => void }) {
   const t = useT();
   // Two reads, RESERVATIONS_PAGE rows each; live.ts reads them again on a
   // reservation event. A row in both is one row. Every tab needs both: a
@@ -77,7 +78,7 @@ function Tables({ tab, onReservation, onFind }: { tab: "past" | "upcoming"; onRe
   if (rows.length === 0 && failed.length === 0) {
     return tab === "past"
       ? <EmptyState icon="history" title={t("bookings.list.noPast")} message={t("bookings.list.noPastLine")} />
-      : <EmptyState icon="calendar-clock" title={t("bookings.list.noUpcoming")} message={t("bookings.list.emptyUpcomingLine")} action={{ label: t("bookings.list.findPlace"), onPress: onFind }} />;
+      : <EmptyState icon="calendar-clock" title={t("bookings.list.noUpcoming")} message={t("bookings.list.emptyUpcomingLine")} action={onFind ? { label: t("bookings.list.findPlace"), onPress: onFind } : undefined} />;
   }
   return (
     <ScrollView contentContainerStyle={styles.body}>
