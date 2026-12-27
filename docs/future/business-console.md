@@ -98,7 +98,7 @@ Each step is one change that can be undone.
 
 1. The menu's names and order, and Activity's order. No address changes. Bills keeps its name until step 3 makes it Visits, since Rewards counts visits too.
 2. Merchant account becomes Merchant account: done (MESITA-8035), in every app, the server's messages and the Docs. The signed terms text and the stored names keep their words.
-3. Visits: one page for the bill, the stamps and the reward: done as one page with two lists (MESITA-8036); one row a visit is still to build. Bids are inside Vouchers.
+3. Visits: one page for the bill, the stamps and the reward: done, one row a visit (MESITA-8036, MESITA-8065). Bids are inside Vouchers.
 4. Premier and Settings move inside Business: done (MESITA-8037), as one row and one bar, their addresses unchanged. Reservations' settings stay on Profile for now.
 5. Loyalty's pages, with the voucher switches: done (MESITA-8038) as Preview · Stamps · Vouchers · QR, no address changed. Design waits until the card has a look to choose.
 6. One QR: a paid bill gives the stamp: done (MESITA-8039).

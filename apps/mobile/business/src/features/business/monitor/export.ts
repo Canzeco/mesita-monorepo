@@ -14,7 +14,7 @@ import { currentPeriod } from "./period";
 import { getPayouts, listBookings, listCustomers, listMonitor, listViewsLog, type BookingCursor, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList } from "./api";
 import { listRewardEvents, type RewardEventRow } from "../rewards/api";
 import { bookingName, bookingStatus } from "./booking";
-import { cents as n, collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
+import { cardPartText, cents as n, collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { ACCOUNT_CSV } from "./row-account";
 import { voucherKind, voucherName } from "./voucher";
 
@@ -111,11 +111,16 @@ export function exportFileName(name: string, now: Date = new Date()): string {
 }
 
 async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
-  const cols = MONITOR_CSV[kind];
-  const out: string[][] = [[...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
+  let cols = MONITOR_CSV[kind];
+  const out: string[][] = [];
   let before: MonitorCursor = null;
   do {
     const page = await listMonitor(placeId, kind, { ...filter, period: currentPeriod() }, before, true);
+    if (!out.length) {
+      // MESITA-8065: the card part is a column only where the server sent it.
+      if (page.rewards) cols = [...cols, { label: "Stamps", cell: (r) => cardPartText(r) }];
+      out.push([...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]);
+    }
     for (const row of page.rows) {
       out.push([row.guest ?? "Deleted guest", row.customer ? customerLabel(row.customer) : "", ...cols.map((c) => c.cell(row, page.timezone))]);
     }

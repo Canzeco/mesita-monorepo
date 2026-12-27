@@ -50,9 +50,9 @@ values
    '00000000-0000-4000-8000-000000134538', false, now());
 
 select ok(
-  not has_function_privilege('anon', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)', 'execute')
-  and not has_function_privilege('authenticated', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)', 'execute')
-  and has_function_privilege('service_role', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)', 'execute'),
+  not has_function_privilege('anon', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb,boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb,boolean)', 'execute')
+  and has_function_privilege('service_role', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb,boolean)', 'execute'),
   'place_monitor_list is service-role only');
 -- MESITA-7789: one signature, six arguments. A second overload would make the
 -- door's six named arguments ambiguous, and every Activity list a 500.
@@ -61,7 +61,7 @@ select is(
     where n.nspname = 'public' and p.proname = 'place_monitor_list'),
   1, 'there is exactly one place_monitor_list');
 select is(
-  pg_get_function_identity_arguments('public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)'::regprocedure),
+  pg_get_function_identity_arguments('public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb,boolean)'::regprocedure),
   'p_place_id uuid, p_livemode boolean, p_kind text, p_customer text, p_id uuid, p_before jsonb',
   'and it takes the six arguments the door sends');
 select ok(

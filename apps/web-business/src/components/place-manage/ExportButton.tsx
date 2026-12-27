@@ -31,7 +31,7 @@ import { HeaderActions } from "@/components/shell/HeaderActions";
 import { HEADER_BUTTON_CLASS } from "@/components/shell/Page";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
 import { useCapabilities } from "@/lib/place-tab";
-import { customerColumns, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
+import { customerColumns, MONITOR_COLUMNS, csvText, guestText, safeCell, withCardPart } from "@/lib/monitor-columns";
 import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
 import { DEFAULT_PLACE_TZ } from "@mesita/place-profile/lib/place-time";
@@ -58,12 +58,17 @@ export function csv(rows: string[][]): string {
 /** A Monitor list's CSV: the same columns the screen shows (MESITA-4682);
  *  every Monitor kind is a table (MESITA-6038). */
 async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
-  const cols = MONITOR_COLUMNS[kind];
-  const out: string[][] = [[...who(), ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
+  let cols = MONITOR_COLUMNS[kind];
+  const out: string[][] = [];
   let before: MonitorCursor = null;
   do {
     const r = await listMonitor(placeId, kind, filter, before, true);
     if (!r.ok) throw new Error(r.error);
+    if (!out.length) {
+      // MESITA-8065: the file holds the columns the page shows.
+      cols = withCardPart(cols, r.data.rewards);
+      out.push([...who(), ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]);
+    }
     for (const row of r.data.rows) {
       out.push([guestText(row), row.customer ? customerLabel(row.customer) : "", ...cols.map((c) => csvText(c, row, r.data.timezone))]);
     }

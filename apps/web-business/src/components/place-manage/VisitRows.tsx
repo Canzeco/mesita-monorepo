@@ -1,6 +1,9 @@
 "use client";
 
-// Bills (MESITA-4732; its page read Visits until MESITA-7750). Since MESITA-6549 the Monitor pattern's one table:
+// Visits (MESITA-4732; Bills from MESITA-7750 to MESITA-8065). One row a
+// visit: the bill and, where Rewards is on, what the visit did on the guest's
+// card ("4 of 7 · Story"); a stamp on a day with no paid bill is a row of its
+// own. Since MESITA-6549 the Monitor pattern's one table:
 // Guest · When · Bill (Cash · Credit) · Tip · Total · ID · Status, title and
 // count on top, "Showing N of M" and Older at the bottom. A row still opens as
 // a row (MESITA-4732): a click opens its
@@ -14,7 +17,9 @@ import { useState } from "react";
 import { listMonitor } from "@/lib/api/monitor";
 import {
   cancelReason,
+  cardPartText,
   collectedCents,
+  isStampOnly,
   isSplit,
   money,
   payloadNumber,
@@ -39,7 +44,7 @@ import { GuestCell } from "./GuestCell";
 import { rowActions } from "./MonitorRowModal";
 import { serverTotal } from "./MonitorList";
 import { MonitorTable } from "./MonitorTable";
-import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
+import { MONITOR_COLUMNS, withCardPart } from "@/lib/monitor-columns";
 import { VisitBadge } from "./VoucherBadge";
 import { AccountLines, RowModal, useOpenRow } from "./RowModal";
 import { VisitBreakdown } from "./VisitBreakdown";
@@ -53,6 +58,8 @@ import type { TFunction } from "i18next";
 /** The closed row's total: the bill plus the tip, or the shares' sum on a
  *  split bill; nothing yet while the bill is not in. */
 function total(row: MonitorRow, t: TFunction): string {
+  // MESITA-8065: a stamp alone says what it did on the card.
+  if (isStampOnly(row)) return cardPartText(row);
   if (isSplit(row)) return money(payloadNumber(row, "shares_total_cents"), row.currency);
   // Cancelled (MESITA-5275): the bill it was for, said as nothing collected.
   if (cancelReason(row)) return row.payload.bill_cents == null ? t("monitor.noBill") : money(collectedCents(row), row.currency);
@@ -78,7 +85,7 @@ function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row:
       big={total(row, t)}
       strike={why !== null}
       actions={rowActions(placeId, "visits", row)}
-      id={`Bill ${shortId(row.id)}`}
+      id={`${isStampOnly(row) ? t("monitor.label.visit") : "Bill"} ${shortId(row.id)}`}
       onClose={onClose}
     >
       <VisitBreakdown row={row} t={t} />
@@ -125,13 +132,15 @@ export function VisitRows({
     setBusy(false);
     if (!r.ok) return setError(monitorErrorText(t, r));
     // A later page carries no numbers: keep the first page's, for the count.
-    setPage({ ...r.data, analytics: page.analytics, accounts: page.accounts, rows: [...page.rows, ...r.data.rows] });
+    setPage({ ...r.data, analytics: page.analytics, accounts: page.accounts, rewards: page.rewards, rows: [...page.rows, ...r.data.rows] });
   }
 
-  const total = knownTotal(serverTotal("visits", page), page.rows.length, Boolean(page.next));
+  // MESITA-8065: the server's count is of bills; with stamps among the rows
+  // the list counts what it shows.
+  const total = knownTotal(page.rewards ? null : serverTotal("visits", page), page.rows.length, Boolean(page.next));
   return (
     <div className="flex min-w-0 flex-col">
-      <TableHead title={t("common.label.bills")} total={total} />
+      <TableHead title={t(page.rewards ? "common.label.visits" : "common.label.bills")} total={total} />
       {filtered ? (
         <FilterBanner
           text={filter.id ? t("monitor.showingId.visits", { id: shortId(filter.id) }) : t("monitor.showingGuest.visits", { guest })}
@@ -147,7 +156,7 @@ export function VisitRows({
           rowId={(row) => row.id}
           guestLabel="Guest"
           guest={(row, sub) => <GuestCell row={row} sub={sub} />}
-          columns={withAccount(MONITOR_COLUMNS.visits, page.accounts)}
+          columns={withAccount(withCardPart(MONITOR_COLUMNS.visits, page.rewards), page.accounts)}
           timezone={page.timezone}
           onOpen={(row) => modal.open(row.id)}
           fresh={(row) => fresh.has(row.id)}
