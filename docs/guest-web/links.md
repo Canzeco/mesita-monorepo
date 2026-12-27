@@ -60,7 +60,7 @@ Both values are set on the project's production environment (MESITA-6907): the A
 
 ## `/app/return`
 
-`app/app/return/route.ts` is how a hosted page (Stripe Checkout) gets back into the phone app: it answers a page that sends the phone to `mesita://<to>` at once, with an Open Mesita button for a browser that does not follow. `to` must be a plain app path (one leading slash, safe characters, an optional query; no scheme, no second slash), so the page can never send anyone to another site; a bad `to` reads "This link can't be opened. Go back to the Mesita app." `app=dev` picks the development build's `mesita-dev` scheme. It sits outside the guest group, answers in both switch states, and is `noindex`.
+`app/app/return/route.ts` is how a hosted page (Stripe Checkout) gets back into the phone app: it answers a page that sends the phone to `mesita://<to>` at once, with an Open Mesita button for a browser that does not follow. `to` must be a plain app path (one leading slash, safe characters, an optional query; no scheme, no second slash), so the page can never send anyone to another site; a bad `to` reads "This link can't be opened. Go back to the app you paid in." `app=` picks another build's scheme: `dev`, `business`, `business-dev`, `mini`, `mini-dev`, each `mesita-<app>`, and the page names the app it opens. An `app` it does not know opens nothing: it reads "Go back to the app you paid in." It sits outside the guest group, answers in both switch states, and is `noindex`.
 
 ## The switch off
 

@@ -81,7 +81,10 @@ function refuseOldApp(fnName: string, req: Request): Response | null {
   // sb-request-id is Supabase's own id for the call, returned to the caller
   // on every answer, so a screen and this line share one id.
   console.log(`[${fnName}]`, JSON.stringify({ contract: seen, request_id: req.headers.get("sb-request-id") }));
-  const raw = (Deno.env.get("MOBILE_MIN_CONTRACT") ?? "").trim();
+  // Mesita Mini has its own minimum: its builds reach guests on their own days
+  // (MESITA-8062). Any other name is Mesita's, whose older builds send none.
+  const mini = req.headers.get("x-mesita-app") === "mini";
+  const raw = (Deno.env.get(mini ? "MOBILE_MIN_CONTRACT_MINI" : "MOBILE_MIN_CONTRACT") ?? "").trim();
   if (!raw) return null;
   if (!WHOLE_NUMBER.test(raw)) {
     console.error(`[${fnName}]`, JSON.stringify({ code: "min_contract_malformed" }));
@@ -92,7 +95,7 @@ function refuseOldApp(fnName: string, req: Request): Response | null {
   return json({
     ok: false,
     code: "update_app",
-    error: "Update Mesita to continue.",
+    error: mini ? "Update Mesita Mini to continue." : "Update Mesita to continue.",
     min_contract: min,
     seen_contract: seen,
   }, 426);
