@@ -52,12 +52,12 @@
    "page": "two",
    "is_interactive": true
   },
-  "CardsOwn.dc.html": {
+  "CardsMinimal.dc.html": {
    "x": 1880,
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "Each place its own look",
+   "title": "Cards, minimal",
    "page": "two",
    "is_interactive": true
   }
@@ -67,7 +67,7 @@
   "Wallet3Open.dc.html",
   "Pay3.dc.html",
   "Me3.dc.html",
-  "CardsOwn.dc.html"
+  "CardsMinimal.dc.html"
  ],
  "notes": {
   "three": {

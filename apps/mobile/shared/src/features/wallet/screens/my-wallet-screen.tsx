@@ -154,15 +154,21 @@ function Card({ place, height, whole, bill, confirming, onPress }: { place: MyPl
   const note = cardNote(place, { bill, confirming });
   const words = (key: string) => t(key, note?.cents == null ? {} : { amount: moneyLabel(note.cents, place.currency) });
   const stamps = place.visits == null || !place.visits_goal ? null : { filled: Math.max(0, Math.min(place.visits, place.visits_goal)), total: place.visits_goal };
-  const said = [note ? words(note.key) : null, stamps ? `${t("pay.stamps.title")} ${t("pay.stamps.count", stamps)}` : null].filter(Boolean);
+  // A bonus still to land is always said, beside whatever else waits here.
+  const pending = place.pending_cents > 0 ? t("pay.card.pendingPlus", { amount: moneyLabel(place.pending_cents, place.currency) }) : null;
+  const notes = [
+    ...(note && note.key !== "pay.card.pendingPlus" ? [{ icon: note.icon, text: words(note.short ?? note.key) }] : []),
+    ...(pending ? [{ icon: "clock" as const, text: pending, bonus: true }] : []),
+  ];
+  const said = [...notes.map((n) => n.text), stamps ? `${t("pay.stamps.title")} ${t("pay.stamps.count", stamps)}` : null].filter(Boolean);
   const slot = rowSlot(place.credits_cents, note);
   return (
     <WalletCard
-      place={{ id: place.place_id, name, photo: place.photo_url }}
+      place={{ name, photo: place.photo_url }}
       height={height}
       amount={amount}
       peek={slot && { icon: slot.note?.icon ?? null, text: slot.cents == null ? words(slot.note?.short ?? slot.note?.key ?? "") : amount }}
-      note={note ? { icon: note.icon, text: words(note.key) } : null}
+      notes={notes}
       stamps={stamps}
       whole={whole}
       label={[t("pay.card.label", { place: name, amount }), ...said].join(", ")}

@@ -88,9 +88,9 @@ Page two, Life cycles:
 
 Left out of the snapshot: the two sections on the card's outside partners.
 
-## Mesita Mini: Wallet, Pay and Me
+## Mesita Mini
 
-`designs/mini-wallet/` (MESITA-8063, Pato, 2026-12-26). Mini's three pages as built: the dark header with the wordmark and the Pay and Me pills, no bottom bar; the Wallet as a stack of cards, each place in its own look, with its credits and seven stamps; a card opened, over its actions; Pay as three tiles; Me. The Me board draws rows; the app keeps Mesita's Me cells.
+`designs/mini-wallet/` (MESITA-8063): the dark header, the Wallet's stack of white cards, a card opened, Pay, Me.
 
 ## What stays out
 

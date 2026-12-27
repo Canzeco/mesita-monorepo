@@ -6,7 +6,7 @@ import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
-import { lookOf, PLAIN_LOOK } from "./card-look";
+import { MINI_LOOK, PLAIN_LOOK } from "./card-look";
 import { Mark } from "./mark";
 
 /** THE LOYALTY CARD'S FACE, a bank card's shape: the place, Mesita, what the
@@ -18,11 +18,11 @@ export function CardFace({ card, amount, pill, label, placeId }: {
   pill?: { icon: IconName; text: string } | null;
   /** What a screen reader says for the whole card. */
   label: string;
-  /** Mesita Mini: the place's own look (card-look.ts). Without it, the credit card's pink. */
+  /** Mesita Mini: the white card (card-look.ts). Without it, the credit card's pink. */
   placeId?: string;
 }) {
   const t = useT();
-  const look = placeId ? lookOf(placeId) : PLAIN_LOOK;
+  const look = placeId ? MINI_LOOK : PLAIN_LOOK;
   const soft = placeId ? look.tone : "creditCardSoft";
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={[styles.card, { backgroundColor: look.ground, borderColor: look.edge }]}>

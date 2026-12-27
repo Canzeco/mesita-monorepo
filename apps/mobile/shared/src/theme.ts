@@ -65,8 +65,6 @@ export const colors = {
   onBid: C.onBidCredits,
   creditCard: C.pink600,
   creditCardSoft: C.pink100,
-  /** Mesita Mini: one of the grounds a place's card wears (card-look.ts). */
-  cardBlush: C.pink200,
   bonusPill: C.buyCreditsWash,
   bonusPillInk: C.buyCreditsInk,
   onPrepaySoft: C.buyCreditsInk,
