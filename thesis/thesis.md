@@ -1,4 +1,4 @@
-# Mesita Thesis 7.1
+# Mesita Thesis 7.2
 
 **Prepaid beats borrowed.**
 
@@ -6,7 +6,7 @@ The thesis is a title, a two-sentence opening and four parts: why, how, what and
 
 ## Text
 
-A restaurant's cheapest capital is its own future sales. Mesita is the global marketplace where restaurants, cafes, and bars get discovered and get paid in advance, then repay in food and drink instead of cash.
+A restaurant's cheapest capital is its own future sales. Mesita is the global marketplace where restaurants, cafes, and bars get discovered, get regulars, and get prepaid, then repay in food and drink instead of cash.
 
 ### Why
 
@@ -40,6 +40,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 7.2 | 2026-12-26 | The opening says places "get discovered, get regulars, and get prepaid". It said "get discovered and get paid in advance". |
 | 7.1 | 2026-12-26 | How opens on "The better answer is to get paid today for tomorrow's food." It said "sell future food and drink today". |
 | 7.0 | 2026-12-26 | Why, How and What come back as headings, with an opening before them and The result after: nine paragraphs. It starts from the industry and its fixed costs, says why a bank loan fails and why no place can get prepaid at scale alone, and says how Mesita earns. The two ways are Consumer Prepayments and Mesita Capital. The last line is "It is capital that comes with customers." |
 | 6.0 | 2026-12-26 | The title is "Prepaid beats borrowed." Five paragraphs joined by connectors, with no Why, How and What. The two ways are Mesita Consumer Prepayments and Mesita Capital Prepayments. "Liquidity that comes with customers." leaves: it is one word from inKind's headline. |
