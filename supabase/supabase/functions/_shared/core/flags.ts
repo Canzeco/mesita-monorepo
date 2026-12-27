@@ -159,6 +159,13 @@ export const FLAGS = {
     reader:
       "consumer-pay-place-name-get: web_pay is true only with the flag on and Pay Bill on at the place (checkout_ok); apps/web-rewards shows the credits and the Pay Bill button, and makes a new QR, only then. The money doors do not read it, so a bill already open goes on to its end (MESITA-8030)",
   },
+  // MESITA-8062: Mesita Mini's own notifications. Off until Mini's push keys
+  // are in place and it is in guests' hands. docs/notifications/notifications-and-push.md.
+  mini_push: {
+    about: "Mesita Mini: notifications about the guest's own places reach the Mini app too. Off, Mini shows them in Me › Notifications only.",
+    reader:
+      "miniMayHear (_shared/notifications/mini-push.ts), for every guest push: on, a guest's Mini installs get the notices about their own places, never one about a bid, a team or a guarantor; off, they get none. A token is stored either way (MESITA-8062)",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

@@ -10,7 +10,7 @@ Supabase drops an idle isolate a few minutes after it boots, and the next call w
 
 ## 2. The app's contract number
 
-An installed phone app outlives the backend it was built for. The phone sends a whole number in `x-mesita-contract`; the secret `MOBILE_MIN_CONTRACT` is the lowest one still served. On a `consumer-*` function, an app below the minimum gets a 426 with `code: "update_app"` ("Update Mesita to continue."), which the app turns into its update screen. The web sends no number and is never checked; an unset or malformed minimum refuses nobody. This is about compatibility, never access. The phone's side is [Mobile app › Surviving backend changes](../mobile-app/surviving-backend-changes.md).
+An installed phone app outlives the backend it was built for. The phone sends a whole number in `x-mesita-contract`; the secret `MOBILE_MIN_CONTRACT` is the lowest one still served. On a `consumer-*` function, an app below the minimum gets a 426 with `code: "update_app"` ("Update Mesita to continue."), which the app turns into its update screen. The web sends no number and is never checked; an unset or malformed minimum refuses nobody. The phone also names itself in `x-mesita-app`; Mesita Mini (`mini`) has its own minimum, `MOBILE_MIN_CONTRACT_MINI`, and reads "Update Mesita Mini to continue." This is about compatibility, never access. The phone's side is [Mobile app › Surviving backend changes](../mobile-app/surviving-backend-changes.md).
 
 ## 3. Errors as JSON
 

@@ -11,11 +11,18 @@
 
 /** The store builds' link scheme, and the other builds', chosen with `app=`
  *  (apps/mobile app.config.ts): `dev` is Mesita's development build,
- *  business and business-dev are Mesita Business's (MESITA-6832). All
- *  are Mesita's own. */
+ *  business and business-dev are Mesita Business's (MESITA-6832), mini and
+ *  mini-dev Mesita Mini's (MESITA-8062). All are Mesita's own. */
 const APP_SCHEME = "mesita";
 /** The other builds' `app=`, each the scheme mesita-<app>. */
-const OTHER_APP = /^(dev|business|business-dev)$/;
+const OTHER_APP = /^(dev|business|business-dev|mini|mini-dev)$/;
+
+/** The app a return link opens, by its name on the phone. */
+function appName(link: string): string {
+  if (/^mesita-mini(-dev)?:/.test(link)) return "Mesita Mini";
+  if (/^mesita-business(-dev)?:/.test(link)) return "Mesita Business";
+  return "Mesita";
+}
 
 const APP_PATH = /^\/(?!\/)[A-Za-z0-9\-._~%/]*(\?[A-Za-z0-9\-._~%&=+]*)?$/;
 const MAX_LENGTH = 2000;
@@ -26,7 +33,8 @@ export function isAppPath(to: string | null | undefined): to is string {
 }
 
 /** The app link for a return address's query, or null when `to` is not an
- *  app path. Every other parameter rides along after `to`'s own. */
+ *  app path or `app` names an app this page does not know: opening Mesita
+ *  instead would lose a payment made in the other app (MESITA-8062). Every other parameter rides along after `to`'s own. */
 export function appReturnLink(query: URLSearchParams): string | null {
   const to = query.get("to");
   if (!isAppPath(to)) return null;
@@ -39,6 +47,7 @@ export function appReturnLink(query: URLSearchParams): string | null {
   if (rest.length > MAX_LENGTH) return null;
   // mesita://place/1 and mesita:///place/1 are the same address to the app.
   const app = query.get("app") ?? "";
+  if (app && !OTHER_APP.test(app)) return null;
   const scheme = OTHER_APP.test(app) ? `${APP_SCHEME}-${app}` : APP_SCHEME;
   return `${scheme}://${path.slice(1) || "/"}${rest ? `?${rest}` : ""}`;
 }
@@ -65,10 +74,11 @@ function page(title: string, body: string): string {
 export function appReturnPage(link: string): string {
   const href = escapeHtml(link);
   // JSON, with "<" escaped, so the address can never close the script.
+  const name = appName(link);
   const js = JSON.stringify(link).replace(/</g, "\\u003c");
   return page(
-    "Back to Mesita",
-    `<p>Taking you back to Mesita…</p><a href="${href}">Open Mesita</a>` +
+    `Back to ${name}`,
+    `<p>Taking you back to ${name}…</p><a href="${href}">Open ${name}</a>` +
       `<script>window.location.replace(${js});</script>`,
   );
 }
@@ -135,5 +145,5 @@ export function openInAppPage(link: string): string {
 
 /** What a wrong `to` reads: nothing leaves this page. */
 export function appReturnRefusedPage(): string {
-  return page("Mesita", "<p>This link can't be opened. Go back to the Mesita app.</p>");
+  return page("Mesita", "<p>This link can't be opened. Go back to the app you paid in.</p>");
 }

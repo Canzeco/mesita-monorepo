@@ -31,7 +31,7 @@ It is the one notification whose words a place writes (Pato, 2026-12-26). Until 
 4. `place_notice_send` in the database, one transaction: a row in `place_notices` and one `consumer_notifications` row of kind `place_notice` for each holder. Its payload holds the send's id, the place, its name and the words.
 5. In the background, `pushPlaceNotice` pushes each row once.
 
-If the database wrote nothing, the slot goes back. The code is `_shared/business/place-notices.ts`; the migration is `20270211234500_place_notices.sql`.
+If the database wrote nothing, the slot goes back. The code is `_shared/business/place-notices.ts`; the migration is `20270211234600_place_notices.sql`.
 
 | Answer | When |
 | --- | --- |

@@ -37,6 +37,7 @@ const DOORS: Record<Exclude<CapabilityName, "rewards">, readonly string[]> = {
 //   openGate         refuses unless Rewards is on at the place
 //   readRewardsGate  answers a card its guest holds even while it is off
 //   scanCard · redeemCard   scan.ts holds the order, pinned in scan.test.ts
+//   checkJoin        join.ts holds the order: openGate first, pinned below
 //   none             a guest can always leave
 const REWARD_DOORS: Record<string, RegExp | null> = {
   "business-notices-send": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
@@ -46,13 +47,13 @@ const REWARD_DOORS: Record<string, RegExp | null> = {
   "business-rewards-members-list": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-events-list": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-sheet-get": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
-  "consumer-reward-join": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
+  "consumer-reward-join": /const secret = await checkJoin\(join, [^;]+\);\s*if \(secret instanceof Response\) return secret;/,
   "consumer-reward-card-get": /const gate = await readRewardsGate\(admin, placeId\);\s*if \(!gate\) return tryAgainRefusal\(\);/,
   "service-reward-scan": /return await scanCard\(scanDeps\(/,
   "service-reward-redeem": /return await redeemCard\(scanDeps\(/,
   "consumer-reward-leave": null,
 };
-const PRODUCT_WORK = /\.rpc\(|stripe\.\w+\.\w+\(|callRewardRpc\(|read(RewardPlace|RewardSettings|Membership|JoinProfile|BusinessRewards)\(|listMembers\(|listRewardEvents\(/i;
+const PRODUCT_WORK = /\.rpc\(|stripe\.\w+\.\w+\(|callRewardRpc\(|writeJoin\(|read(RewardPlace|RewardSettings|Membership|JoinProfile|BusinessRewards)\(|listMembers\(|listRewardEvents\(/i;
 
 for (const [door, ask] of Object.entries(REWARD_DOORS)) {
   if (!ask) {
@@ -70,10 +71,13 @@ for (const [door, ask] of Object.entries(REWARD_DOORS)) {
   });
 }
 
-Deno.test("a card nobody can sign is not joined: the key is read before the write", async () => {
-  const src = await Deno.readTextFile(new URL("../../consumer-reward-join/index.ts", import.meta.url));
-  const key = src.search(/const secret = requireCardSecret\("consumer-reward-join"\);\s*if \(secret instanceof Response\) return secret;/);
-  assert(key >= 0 && key < src.indexOf("callRewardRpc(admin"), "consumer-reward-join can write before it knows it can sign");
+Deno.test("a card nobody can sign is not joined: checkJoin asks the switch, then the key, and never writes", async () => {
+  const src = await Deno.readTextFile(new URL("../rewards/join.ts", import.meta.url));
+  const check = src.slice(src.indexOf("export async function checkJoin("), src.indexOf("export async function writeJoin("));
+  const gate = check.search(/const gate = await openGate\(admin, input\.placeId\);\s*if \(gate instanceof Response\) return gate;/);
+  const key = check.search(/const secret = requireCardSecret\(ctx\.fnName\);\s*if \(secret instanceof Response\) return secret;/);
+  assert(gate >= 0 && key > gate, "checkJoin does not ask the switch, then the key");
+  assert(!/callRewardRpc\(|\.rpc\(|\.insert\(|\.upsert\(/.test(check), "checkJoin writes");
 });
 
 for (const [name, doors] of Object.entries(DOORS)) {

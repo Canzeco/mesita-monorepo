@@ -2,8 +2,10 @@
 //
 // The signed-in guest's own install. Body: { install_id, token, locale?, app? }
 // `app` is which app registered it (MESITA-6834): "business" for Mesita
-// Business, else "consumer". Guest pushes go to consumer installs, a place
-// team's pushes to business installs.
+// Business, "mini" for Mesita Mini (MESITA-8062), "consumer" or none for
+// Mesita; any other name writes no row and answers { ok: true }. Guest pushes
+// go to consumer installs, and to Mini's while `mini_push` is on, about the
+// guest's own places alone; a place team's pushes go to business installs.
 // `locale` is the phone's language (MESITA-5826): stored as en or
 // es-MX (Portuguese as en), or null when it has no catalog; a push to
 // this device reads in it when the guest saved no language of their own.
@@ -53,6 +55,10 @@ serveJson("consumer-push-register", async (req) => {
   }
   if (!installId || !token || testGuest) return json({ ok: true });
   const app = pushAppOf(bodyRes.body.app);
+  if (!app) {
+    console.error("[consumer-push-register] unknown_app");
+    return json({ ok: true });
+  }
   const { error } = await savePushToken(admin, user.id, installId, token, bodyRes.body.locale, app);
   if (error) return json({ ok: false, error: "unavailable" }, 500);
   const capped = await capPushInstalls(admin, user.id);

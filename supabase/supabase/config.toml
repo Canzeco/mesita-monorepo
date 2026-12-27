@@ -1347,6 +1347,15 @@ verify_jwt = false
 [functions.consumer-reward-join]
 verify_jwt = true
 
+[functions.consumer-my-places-list]
+verify_jwt = true
+
+[functions.consumer-my-place-add]
+verify_jwt = true
+
+[functions.consumer-my-place-remove]
+verify_jwt = true
+
 [functions.consumer-reward-leave]
 verify_jwt = true
 
