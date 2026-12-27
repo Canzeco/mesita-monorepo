@@ -1,10 +1,10 @@
 # Mobile app
 
-**`apps/mobile` builds Mesita's two phone apps for iPhone and Android: Mesita and Mesita Business** ([Two apps](two-apps.md)). Mesita is the guest app a person signs in to (the web signs a guest in only for a [visits card](../rewards/guest-page.md)): guests find places, reserve, buy credits, pay the bill at the table and send gifts. **Mesita Business** is a separate store app where an owner runs their place with the same pages as business.mesita.ai, [the website's twin](business-app-later.md), back in the MVP and catching up before it is released (MESITA-7577); both share one account and one codebase. The browse-only guest web at mesita.ai is a separate app ([Guest web](../guest-web/README.md)).
+**`apps/mobile` builds Mesita's three phone apps for iPhone and Android: Mesita, Mesita Mini and Mesita Business** ([The phone apps](two-apps.md)). Mesita is the guest app a person signs in to (the web signs a guest in only for a [visits card](../rewards/guest-page.md)): guests find places, reserve, buy credits, pay the bill at the table and send gifts. **Mesita Mini** is the same guest app with only the guest's own places, and ships first ([Mesita Mini](two-apps.md#mesita-mini)). **Mesita Business** is a separate store app where an owner runs their place with the same pages as business.mesita.ai, [the website's twin](business-app-later.md), back in the MVP and catching up before it is released (MESITA-7577); all three share one account and one codebase. The browse-only guest web at mesita.ai is a separate app ([Guest web](../guest-web/README.md)).
 
-The mental model: the app is a thin, careful client of one live backend. Every read and write goes to a Supabase Edge Function (`consumer-*` for the guest side, `business-*` for the Business side), never to the database. Amounts are always the server's numbers. The code is split in layers: route files under `consumer/src/app` (Mesita) and `business/src/app` (Mesita Business) render screens from product folders under `shared/src/features`, which use a design system (`shared/src/components`, `shared/src/theme.ts`) and plumbing (`shared/src/lib`). Because an installed app cannot be redeployed with the backend, the app carries a **contract number** the server can refuse (`MOBILE_MIN_CONTRACT`), updates its JavaScript over the air with Expo Update, and reads every answer with tolerant schemas. Builds run in Expo's cloud; testers get TestFlight and Android APKs until store release 1.
+The mental model: the app is a thin, careful client of one live backend. Every read and write goes to a Supabase Edge Function (`consumer-*` for the guest side, `business-*` for the Business side), never to the database. Amounts are always the server's numbers. The code is split in layers: route files under `consumer/src/app` (Mesita), `mini/src/app` (Mesita Mini) and `business/src/app` (Mesita Business) render screens from product folders under `shared/src/features`, which use a design system (`shared/src/components`, `shared/src/theme.ts`) and plumbing (`shared/src/lib`). Because an installed app cannot be redeployed with the backend, the app carries a **contract number** the server can refuse (`MOBILE_MIN_CONTRACT`), updates its JavaScript over the air with Expo Update, and reads every answer with tolerant schemas. Builds run in Expo's cloud; testers get TestFlight and Android APKs until store release 1.
 
-Key words: a **gate** is the app-wide state (starting, update required, onboarding, open); a **member** is a signed-in account past onboarding; the **app** is Mesita or Mesita Business (its folder, `consumer/` or `business/`); the **contract** is the integer in `shared/src/lib/build.ts` sent as `x-mesita-contract`.
+Key words: a **gate** is the app-wide state (starting, update required, onboarding, open); a **member** is a signed-in account past onboarding; the **app** is Mesita, Mesita Mini or Mesita Business (its folder, `consumer/`, `mini/` or `business/`); the **contract** is the integer in `shared/src/lib/build.ts` sent as `x-mesita-contract`.
 
 ## The app at a glance
 
@@ -17,6 +17,7 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 | Over the tabs | The place screen and its Menu, Contact, Offers and Upgrade; Reserve; a reservation; a place's Credits, Buy, Send Gift; a person; Add a place; Location |
 | Windows | Categories, Add card |
 | Gate screens | Sign-in, Onboarding, Update required |
+| **Mesita Mini**, its own app | The Wallet of the guest's own places, Scan, Add this card, the visits card; Pay and Me without bids or discovery |
 | **Mesita Business**, its own app (`/business`) | Sign in with Google or an email code; Places, Add, Claim, Join, Account; per place: Activity (Customers, Views, Likes, Reservations, Rewards, Bills, Vouchers, Bids, Funding, Gifts, Payouts, Card payments), Profile, Rewards, Payments, Card, Premier, Settings, Admin |
 
 ## Topics
@@ -37,7 +38,7 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 - [The place screen](place-screen.md)
 - [Token parity: the phone's place screen against the web's](token-parity.md)
 - [The money screens](buy-and-pay-screens.md)
-- [Two apps: Mesita and Mesita Business](two-apps.md)
+- [The phone apps: Mesita, Mesita Mini and Mesita Business](two-apps.md)
 - [Mesita Business on the phone: the website's twin, catching up](business-app-later.md)
 - [The Business side: Mesita Business](business-side.md)
 - [The Business side, page by page](business-pages.md)

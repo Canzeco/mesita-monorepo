@@ -27,10 +27,10 @@ A state with no QR says why: the place's card is off, or Rewards is paused, and 
 
 ## On the phone's loyalty card
 
-The phone app has no Rewards page. It shows the guest's **stamps** (sellos) on the place's loyalty card, `/wallet/place/<id>`, under their credits there (MESITA-7772): "Stamps", N of M, one round per visit, the reward's line, and "Card full" on a full card. The credits lead: they never wait for the stamps and never fail with them.
+Mesita Mini has the visits card itself, with the QR the staff scan ([Mesita Mini](../mobile-app/two-apps.md#mesita-mini)). Mesita has no Rewards page. It shows the guest's **stamps** (sellos) on the place's loyalty card, `/wallet/place/<id>`, under their credits there (MESITA-7772): "Stamps", N of M, one round per visit, the reward's line, and "Card full" on a full card. The credits lead: they never wait for the stamps and never fail with them.
 
-- **It reads `consumer-reward-card-get` with `stamps_only: true`** (`features/wallet/stamps.ts`), which answers the count with no QR and no picture ([The doors](doors.md#the-guest-rewardsmesitaai)). The phone keeps neither a code nor an address, and draws no QR for a stamp: the place scans the visits card on this page. Paying a bill never adds a stamp, and no QR moved.
-- **Nothing shows** where the door answers `not_available` or `no_card`, or where the guest holds no card (`preview`, `left`). The phone does not join or leave a card.
+- **It reads `consumer-reward-card-get` with `stamps_only: true`** (`features/wallet/stamps.ts`), which answers the count with no QR and no picture ([The doors](doors.md#the-guest-rewardsmesitaai)). Mesita draws no QR for a stamp: the place scans the visits card, on this page or in Mini. Paying a bill never adds a stamp, and no QR moved.
+- **Nothing shows** where the door answers `not_available` or `no_card`, or where the guest holds no card (`preview`, `left`). Mesita does not join or leave a card; Mini does, through [a guest's own places](../functions/my-places.md).
 - **`place_off` and `paused`** show the kept count and "Stamps are paused here. Yours are kept."
 - **Loading** is a grey bone under the credits. **A read that failed** is one line there, "Couldn't load your stamps. Tap to try again."; a 503 `not_ready` from a server older than the option reads "Stamps aren't ready yet. Your credits work as always." and is not asked again.
 - A guest reaches the card only through credits or a pinned card: stamps alone do not put a place on Pay.
