@@ -47,6 +47,7 @@ A card terminal takes about 3% of a sale; Mesita takes 5%. Pato may still revisi
 - **The own places and their three doors**, live on the server, with a separate update gate, push rule (`mini_push`, off) and return from Stripe for the Mini app (MESITA-8062).
 - **The visits card**, [Rewards](../rewards/README.md), live: one place's card on `rewards.mesita.ai`, opened from the place's printed QR. The same QR adds the place to Mini.
 - **Credits and Pay Bill on that page**, built and switched off (`place_web_pay`, MESITA-8030).
+- **One row on mesita.ai › For Consumers** (MESITA-8066): "Mesita Mini", marked Not available yet, with what it is and that a place is added by scanning its QR. It links nowhere ([the page](../guest-web/app-and-business.md)).
 
 ## What is missing
 
