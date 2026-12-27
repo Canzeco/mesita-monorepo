@@ -5,13 +5,24 @@ import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
-import { businessColors as colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
+import {
+  businessColors as colors,
+  maxFontSizeMultiplier,
+  radius,
+  space,
+  type,
+} from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { FreeRow, PlainCard } from "../components/settings-card";
 import { day } from "../monitor/model";
-import { previewCommerceEnd, startDebtPayment, terminateCommerce, type CommerceAccount } from "./commerce";
+import {
+  previewCommerceEnd,
+  startDebtPayment,
+  terminateCommerce,
+  type CommerceAccount,
+} from "./commerce";
 import { attempt } from "./rules";
 
 // THE END OF A COMMERCE ACCOUNT (MESITA-7124; web TerminateCommerce and
@@ -21,14 +32,25 @@ import { attempt } from "./rules";
 
 const WAITS = ["purchase_in_flight", "bill_in_flight", "bid_in_flight"];
 
-export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; onEnded: () => Promise<unknown>; t: BusinessT }) {
+export function TerminateCommerce({
+  placeId,
+  onEnded,
+  t,
+}: {
+  placeId: string;
+  onEnded: () => Promise<unknown>;
+  t: BusinessT;
+}) {
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [account, setAccount] = useState<CommerceAccount | null>(null);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const word = t("commerce.word");
-  const said = (r: { error: string; code?: string | null }) => (r.code && WAITS.includes(r.code) ? t(`commerce.wait_${r.code}`) : r.error || t("commerce.failed"));
+  const said = (r: { error: string; code?: string | null }) =>
+    r.code && WAITS.includes(r.code)
+      ? t(`commerce.wait_${r.code}`)
+      : r.error || t("commerce.failed");
 
   async function read(): Promise<CommerceAccount | null> {
     setBusy(true);
@@ -58,7 +80,13 @@ export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; on
     if (step === 2) return setStep(3);
     if (!account) return;
     setBusy(true);
-    const r = await attempt(terminateCommerce(placeId, account.commerce_account_id, account.owed_cents));
+    const r = await attempt(
+      terminateCommerce(
+        placeId,
+        account.commerce_account_id,
+        account.owed_cents,
+      ),
+    );
     setBusy(false);
     if (r.ok) {
       setStep(0);
@@ -70,7 +98,12 @@ export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; on
     const now = await read();
     setTyped("");
     setStep(2);
-    if (now) setError(t("commerce.changed", { amount: moneyLabel(now.owed_cents, now.currency) }));
+    if (now)
+      setError(
+        t("commerce.changed", {
+          amount: moneyLabel(now.owed_cents, now.currency),
+        }),
+      );
   }
 
   const title =
@@ -78,24 +111,36 @@ export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; on
       ? t("commerce.title3", { word })
       : step === 2 && account
         ? account.owed_cents > 0
-          ? t("commerce.title2", { amount: moneyLabel(account.owed_cents, account.currency) })
+          ? t("commerce.title2", {
+              amount: moneyLabel(account.owed_cents, account.currency),
+            })
           : t("commerce.title2Zero")
         : t("commerce.title1");
   const lines =
     step === 2 && account
       ? [
-          account.guests > 0 ? t("commerce.guests", { count: account.guests }) : null,
-          account.gifts > 0 ? t("commerce.gifts", { count: account.gifts }) : null,
+          account.guests > 0
+            ? t("commerce.guests", { count: account.guests })
+            : null,
+          account.gifts > 0
+            ? t("commerce.gifts", { count: account.gifts })
+            : null,
           account.bids > 0 ? t("commerce.bids", { count: account.bids }) : null,
         ]
       : step === 3
         ? [t("commerce.final")]
         : [t("commerce.does1"), t("commerce.does2"), t("commerce.does3")];
-  const label = busy ? t(step === 3 ? "commerce.busy" : "commerce.reading") : t(step === 3 ? "commerce.confirm" : "commerce.next");
+  const label = busy
+    ? t(step === 3 ? "commerce.busy" : "commerce.reading")
+    : t(step === 3 ? "commerce.confirm" : "commerce.next");
 
   return (
     <>
-      <Pill label={t("commerce.confirm")} hint={t("commerce.terminate")} onPress={() => setStep(1)} />
+      <Pill
+        label={t("commerce.confirm")}
+        hint={t("commerce.terminate")}
+        onPress={() => setStep(1)}
+      />
       <Sheet open={step > 0} onClose={close}>
         <View style={styles.sheet}>
           <Text role="boxTitle" accessibilityRole="header">
@@ -127,8 +172,21 @@ export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; on
             </Text>
           ) : null}
           <View style={styles.foot}>
-            <Pill head label={t("commerce.cancel")} disabled={busy} onPress={close} />
-            <Pill head primary label={label} disabled={busy || (step === 3 && typed.trim().toUpperCase() !== word)} onPress={() => void next()} />
+            <Pill
+              head
+              label={t("commerce.cancel")}
+              disabled={busy}
+              onPress={close}
+            />
+            <Pill
+              head
+              primary
+              label={label}
+              disabled={
+                busy || (step === 3 && typed.trim().toUpperCase() !== word)
+              }
+              onPress={() => void next()}
+            />
           </View>
         </View>
       </Sheet>
@@ -139,19 +197,53 @@ export function TerminateCommerce({ placeId, onEnded, t }: { placeId: string; on
 /** The whole page once the account ended: what is owed and the one way to pay
  *  it, its payment on the way, then settled. Nothing sells, signs or connects
  *  until Mesita opens the next one. */
-export function CommerceEnded({ placeId, account, timezone, onPaid, t, lng }: { placeId: string; account: CommerceAccount; timezone: string; onPaid: () => Promise<unknown>; t: BusinessT; lng: string }) {
+export function CommerceEnded({
+  placeId,
+  account,
+  timezone,
+  onPaid,
+  t,
+  lng,
+}: {
+  placeId: string;
+  account: CommerceAccount;
+  timezone: string;
+  onPaid: () => Promise<unknown>;
+  t: BusinessT;
+  lng: string;
+}) {
   const debt = account.debt ?? null;
   const payment = debt?.payment ?? null;
   const amount = moneyLabel(account.owed_cents, account.currency);
-  const owes = account.status === "payment_due" || account.status === "in_collection";
-  const sentBack = payment?.status === "refunded" || payment?.status === "disputed";
+  const owes =
+    account.status === "payment_due" || account.status === "in_collection";
+  const sentBack =
+    payment?.status === "refunded" || payment?.status === "disputed";
   // A date inside a sentence: a short month may end in its own period.
-  const on = (iso: string, zone: string) => day(iso, zone, lng).replace(/\.$/, "");
+  const on = (iso: string, zone: string) =>
+    day(iso, zone, lng).replace(/\.$/, "");
   // Stripe's day is a UTC day; read in the place's time it would be the one before.
-  const arrives = payment?.available_on ? on(payment.available_on, "UTC") : null;
-  const note = debt?.blocked === "payment_in_review" ? t("commerce.review") : debt?.blocked ? t("commerce.ask") : sentBack ? t("commerce.returned") : null;
+  const arrives = payment?.available_on
+    ? on(payment.available_on, "UTC")
+    : null;
+  const note =
+    debt?.blocked === "payment_in_review"
+      ? t("commerce.review")
+      : debt?.blocked
+        ? t("commerce.ask")
+        : sentBack
+          ? t("commerce.returned")
+          : null;
   const clearing = account.status === "clearing";
-  const line = owes ? t("commerce.owes", { amount }) : clearing ? t("commerce.clearing", { amount: payment ? moneyLabel(payment.total_cents, account.currency) : amount }) : t("commerce.settled");
+  const line = owes
+    ? t("commerce.owes", { amount })
+    : clearing
+      ? t("commerce.clearing", {
+          amount: payment
+            ? moneyLabel(payment.total_cents, account.currency)
+            : amount,
+        })
+      : t("commerce.settled");
   const small = owes
     ? account.guests > 0
       ? t("commerce.owesTo", { count: account.guests })
@@ -160,23 +252,86 @@ export function CommerceEnded({ placeId, account, timezone, onPaid, t, lng }: { 
       ? arrives
         ? t("commerce.arrives", { date: arrives })
         : null
-      : [payment?.paid_at ? t("commerce.paidOn", { date: on(payment.paid_at, timezone) }) : null, t("commerce.reopen")].filter(Boolean).join(" ");
+      : [
+          payment?.paid_at
+            ? t("commerce.paidOn", { date: on(payment.paid_at, timezone) })
+            : null,
+          t("commerce.reopen"),
+        ]
+          .filter(Boolean)
+          .join(" ");
+  const refunds = account.refunds ?? null;
   return (
-    <PlainCard title={t("commerce.endedTitle")} sub={account.terminated_at ? t("commerce.endedOn", { date: day(account.terminated_at, timezone, lng) }) : undefined}>
-      <FreeRow style={styles.said}>
-        <Text role="strong" style={styles.num}>
-          {line}
-        </Text>
-        {small ? (
-          <Text role="small" tone="muted">
-            {small}
+    <>
+      <PlainCard
+        title={t("commerce.endedTitle")}
+        sub={
+          account.terminated_at
+            ? t("commerce.endedOn", {
+                date: day(account.terminated_at, timezone, lng),
+              })
+            : undefined
+        }
+      >
+        <FreeRow style={styles.said}>
+          <Text role="strong" style={styles.num}>
+            {line}
           </Text>
+          {small ? (
+            <Text role="small" tone="muted">
+              {small}
+            </Text>
+          ) : null}
+          {owes && note ? <Text role="small">{note}</Text> : null}
+          {account.status === "in_collection" &&
+          account.can_pay &&
+          debt?.quote ? (
+            <Text role="small">{t("commerce.collection")}</Text>
+          ) : null}
+        </FreeRow>
+        {owes && account.can_pay && debt?.quote ? (
+          <PayDebt
+            placeId={placeId}
+            accountId={account.commerce_account_id}
+            currency={account.currency}
+            quote={debt.quote}
+            onPaid={onPaid}
+            t={t}
+            lng={lng}
+          />
         ) : null}
-        {owes && note ? <Text role="small">{note}</Text> : null}
-        {account.status === "in_collection" && account.can_pay && debt?.quote ? <Text role="small">{t("commerce.collection")}</Text> : null}
-      </FreeRow>
-      {owes && account.can_pay && debt?.quote ? <PayDebt placeId={placeId} accountId={account.commerce_account_id} currency={account.currency} quote={debt.quote} onPaid={onPaid} t={t} lng={lng} /> : null}
-    </PlainCard>
+      </PlainCard>
+      {refunds?.rows.length ? (
+        // MESITA-8053 (web CommerceRefunds): each guest's refund; nothing to press.
+        <PlainCard
+          title={t("commerce.refundsTitle")}
+          sub={t("commerce.refundsSub")}
+        >
+          {refunds.rows.map((r) => (
+            <FreeRow key={r.id} style={styles.refund}>
+              <View style={styles.grow}>
+                <Text role="body" numberOfLines={1}>
+                  {r.guest ?? t("commerce.refundsGuest")}
+                </Text>
+                <Text role="small" tone="muted">
+                  {t(`commerce.refund_${r.status}`)}
+                </Text>
+              </View>
+              <Text role="strong" style={styles.num}>
+                {moneyLabel(r.amount_cents, r.currency)}
+              </Text>
+            </FreeRow>
+          ))}
+          {refunds.more ? (
+            <FreeRow>
+              <Text role="small" tone="muted">
+                {t("commerce.refundsMore", { count: refunds.rows.length })}
+              </Text>
+            </FreeRow>
+          ) : null}
+        </PlainCard>
+      ) : null}
+    </>
   );
 }
 
@@ -206,7 +361,9 @@ function PayDebt({
     setBusy(true);
     setError(null);
     const path = `/business/place/${placeId}/payments`;
-    const r = await attempt(startDebtPayment(placeId, accountId, webReturnUrl(path), lng));
+    const r = await attempt(
+      startDebtPayment(placeId, accountId, webReturnUrl(path), lng),
+    );
     if (r.ok) {
       const end = await openCheckout(r.data, path);
       if (end.kind === "failed") setError(t("commerce.payFailed"));
@@ -218,14 +375,20 @@ function PayDebt({
 
   const rows = [
     { label: t("commerce.fee"), cents: quote.fee_cents, total: false },
-    ...(quote.late_cents > 0 ? [{ label: t("commerce.late"), cents: quote.late_cents, total: false }] : []),
+    ...(quote.late_cents > 0
+      ? [{ label: t("commerce.late"), cents: quote.late_cents, total: false }]
+      : []),
     { label: t("commerce.total"), cents: quote.total_cents, total: true },
   ];
   return (
     <>
       {rows.map((r) => (
         <FreeRow key={r.label} style={styles.amount}>
-          <Text role={r.total ? "strong" : "small"} tone={r.total ? undefined : "muted"} style={styles.grow}>
+          <Text
+            role={r.total ? "strong" : "small"}
+            tone={r.total ? undefined : "muted"}
+            style={styles.grow}
+          >
             {r.label}
           </Text>
           <Text role={r.total ? "strong" : "small"} style={styles.num}>
@@ -234,7 +397,19 @@ function PayDebt({
         </FreeRow>
       ))}
       <FreeRow style={styles.said}>
-        <Pill head primary label={busy ? t("commerce.opening") : t("commerce.pay", { amount: moneyLabel(quote.total_cents, currency) })} disabled={busy} onPress={() => void pay()} />
+        <Pill
+          head
+          primary
+          label={
+            busy
+              ? t("commerce.opening")
+              : t("commerce.pay", {
+                  amount: moneyLabel(quote.total_cents, currency),
+                })
+          }
+          disabled={busy}
+          onPress={() => void pay()}
+        />
         {error ? (
           <Text role="small" tone="danger" accessibilityRole="alert">
             {error}
@@ -248,9 +423,25 @@ function PayDebt({
 const styles = StyleSheet.create({
   num: { fontVariant: ["tabular-nums"] },
   said: { gap: space.xs },
+  refund: { flexDirection: "row", alignItems: "center", gap: space.md },
   amount: { flexDirection: "row", alignItems: "center", gap: space.md },
   grow: { flex: 1 },
   sheet: { gap: space.md, paddingBottom: space.xl },
-  input: { height: 48, paddingHorizontal: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, ...type.body, lineHeight: undefined, color: colors.ink },
-  foot: { flexDirection: "row", justifyContent: "flex-end", gap: space.sm, paddingTop: space.sm },
+  input: {
+    height: 48,
+    paddingHorizontal: space.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.paper,
+    ...type.body,
+    lineHeight: undefined,
+    color: colors.ink,
+  },
+  foot: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: space.sm,
+    paddingTop: space.sm,
+  },
 });

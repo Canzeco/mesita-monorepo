@@ -68,10 +68,10 @@ export function refundSent(r: Pick<RefundFacts, "payout">): boolean {
   return r.payout?.status === "sending" || r.payout?.status === "posted";
 }
 
-type RefundQuery = { livemode: boolean; consumerId?: string; refundId?: string; limit?: number; offset?: number };
+type RefundQuery = { livemode: boolean; consumerId?: string; refundId?: string; /** One ended account's (MESITA-8053). */ accountId?: string; limit?: number; offset?: number };
 
 /** The refunds above zero, newest end first: a guest's own (`consumerId`), one
- *  (`refundId`), or every one for staff, at most 1000 a page. Throws on a
+ *  (`refundId`), one ended account's (`accountId`), or every one for staff, at most 1000 a page. Throws on a
  *  failed read. */
 export async function readRefunds(admin: SupabaseClient, q: RefundQuery): Promise<RefundFacts[]> {
   const { data, error } = await admin.rpc("commerce_refund_facts", {
@@ -80,6 +80,8 @@ export async function readRefunds(admin: SupabaseClient, q: RefundQuery): Promis
     p_refund_id: q.refundId ?? null,
     p_limit: q.limit ?? 500,
     p_offset: q.offset ?? 0,
+    // Named only when asked: every other read sends the five it always sent.
+    ...(q.accountId ? { p_commerce_account_id: q.accountId } : {}),
   });
   if (error) throw new Error(`commerce_refund_facts: ${error.message}`);
   return ((data ?? []) as RefundFacts[]).map((r) => ({ ...r, amount_cents: Number(r.amount_cents) }));

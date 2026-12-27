@@ -12,6 +12,7 @@ import { PaymentsPanel } from "./PaymentsPanel";
 import { GooglePanel } from "./GooglePanel";
 import { OnboardingView } from "./OnboardingView";
 import { CommerceEnded } from "./CommerceEnded";
+import { CommerceRefunds } from "./CommerceRefunds";
 import { CreditBar } from "./CreditBar";
 import { SpecialBar } from "./SpecialBar";
 import { SetupPanel } from "./SetupPanel";
@@ -68,7 +69,11 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
       ) : ended ? (
         // MESITA-7124: the account ended; its debt is paid here, and nothing else
         // works until the next one.
-        <CommerceEnded placeId={id} account={ended} timezone={payments.data.timezone} />
+        <>
+          <CommerceEnded placeId={id} account={ended} timezone={payments.data.timezone} />
+          {/* MESITA-8053: each guest's refund, for the owner; nothing to press. */}
+          {ended.refunds?.rows.length ? <CommerceRefunds refunds={ended.refunds} /> : null}
+        </>
       ) : inSteps ? (
         view === "setup" ? (
           <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />

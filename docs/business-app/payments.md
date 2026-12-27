@@ -42,7 +42,7 @@ The web page is one card, "Terminate your Merchant account", with three rows: **
 - "Terminating isn't open yet", with how to stop selling today, while the `commerce_terminate` flag is off. This is what every place with an account reads today.
 - "You have no Merchant account yet", when nothing was signed and no guest holds credit.
 
-**An ended account** has no pills: every Payments address is `CommerceEnded.tsx`, one card with "This Merchant account ended", the date and what the place owes, with the card fee, the total and **Pay** (`PayDebt.tsx`), one line more while it is [in collection](../credit-lines/collection.md), then the payment on its way with the day it arrives, then Nothing is owed ([Pay the debt](../credit-lines/pay-the-debt.md)). All of it reads `commerce` from `business-payments-get`. The whole system is [Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md).
+**An ended account** has no pills: every Payments address is `CommerceEnded.tsx`, one card with "This Merchant account ended", the date and what the place owes, with the card fee, the total and **Pay** (`PayDebt.tsx`), one line more while [in collection](../credit-lines/collection.md), then the payment on its way with its day, then Nothing is owed ([Pay the debt](../credit-lines/pay-the-debt.md)). Under it the owner reads each guest's refund (`CommerceRefunds.tsx`). All reads `commerce` from `business-payments-get`. See [Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md).
 
 ## Sell and the accounts
 

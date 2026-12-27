@@ -40,6 +40,17 @@ Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was
 - **Nothing sells or spends.** Vouchers, bids and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Merchant account, connecting or confirming Stripe, asking for a balance limit, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
 - **The guest's credit is locked.** It is in no balance and spends nowhere. `consumer-wallet-get` answers it apart, as `locked: { amount_cents, since, refund_ids }` on the place's balance, from the refunds not yet sent. The phone shows the place's card with the amount, a lock, and "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita." **See your Refund** opens [the Refund ticket](../tickets/refund.md).
 - **The place sees what it owes.** Business › Payments becomes one card: "This Merchant account ended", the date, the amount owed, and how to [pay it](pay-the-debt.md).
+- **The owner sees each guest's refund** (MESITA-8053), in a second card under it, "Refunds to your guests": one line a guest with a first name and one initial, the amount, and one of five states. There is no button: the place pays Mesita once and Mesita pays each guest. Editors and staff looking at the place do not get the list.
+
+  | The place reads | When |
+  | --- | --- |
+  | Waiting for your payment | The place has not paid Mesita |
+  | Not recovered | Staff said the money could not be recovered |
+  | With Mesita | The place paid; Mesita has not sent it yet |
+  | On its way to their bank | Sent |
+  | In their bank | Paid |
+
+  The place reads less than the guest and staff do ([Refund](../tickets/refund.md#its-state)). That a guest has no bank account on file, or that a payout failed, is between the guest and Mesita: both read **With Mesita**. A refund no guest can be named for reads "A guest". The list holds the first 100 (`placeRefundRows`, `_shared/refunds/place-refunds.ts`); `commerce_refund_facts` takes the account as a sixth argument for it. If its read fails, the card above is drawn without it.
 - **Staff see it** on All places: the account's number and state, when it ended, what it owes and its payment, with **Record a transfer** and **Collection** ([In collection](collection.md)).
 - **People are told once.** Each guest with a refund gets a Me › Notifications row `credit_locked`; the place's owner and editors, except whoever ended it, get `commerce_ended`; the [guarantor](the-guarantor.md), when something is owed, gets `guarantor_debt` with the amount and the page where they can pay ([What Mesita sends](../notifications/what-mesita-sends.md)).
 
@@ -58,4 +69,4 @@ Only staff open another account, and only once this one is Settled ([Merchant ac
 
 A guest who deletes their account while Mesita still has to pay them is warned first ([Closing an account](../consumers/closing-an-account.md)).
 
-Pinned by `tests/database/commerce_terminate.test.sql` and `_shared/business/commerce-terminate.test.ts`.
+Pinned by `tests/database/commerce_terminate.test.sql`, `_shared/business/commerce-terminate.test.ts` and `_shared/refunds/place-refunds.test.ts`.

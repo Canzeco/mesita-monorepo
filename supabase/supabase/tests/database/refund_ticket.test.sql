@@ -106,7 +106,7 @@ create function pg_temp.facts(p_guest uuid) returns text language sql as $$
 select ok(
   not exists (
     select 1 from unnest(array['anon', 'authenticated']) r,
-                  unnest(array['public.commerce_refund_facts(boolean, uuid, uuid, integer, integer)',
+                  unnest(array['public.commerce_refund_facts(boolean, uuid, uuid, integer, integer, uuid)',
                                'public.refund_payout_open(uuid, uuid, boolean, text, uuid[], integer, text, uuid)',
                                'internal.refund_notice(text, uuid, text)']) f
      where has_function_privilege(r, f, 'EXECUTE')),

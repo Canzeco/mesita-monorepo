@@ -12,6 +12,7 @@ import { googleOfferView, readGoogleOpens } from "./google-offer.ts";
 import { readContract, readCurrentTerms } from "./payments-terms.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
+import { readPlaceRefunds } from "../refunds/place-refunds.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
 import { catalogLines, type VoucherCatalogLine, vouchersOnSale, vouchersLeft } from "../wallet/vouchers.ts";
@@ -123,7 +124,9 @@ export function signerName(meta: unknown): string | null {
  *  `can_terminate` is the owner's alone: Mesita staff end it in Admin.
  *  MESITA-7128: once ended, `debt` is how it is paid and how that payment
  *  stands, read before the account since it may settle it; `can_pay` is the
- *  owner's, while a card payment can open. */
+ *  owner's, while a card payment can open. MESITA-8053: `refunds` is each
+ *  guest's refund, `{ rows, more }`, the owner's alone; null for anyone else,
+ *  at an open account, or when its read failed. */
 async function readCommerce(admin: SupabaseClient, placeId: string, userId: string) {
   const [on, ended] = await Promise.all([terminateOn(admin), commerceEnded(admin, placeId)]);
   if (!on && !ended) return null;
@@ -132,7 +135,15 @@ async function readCommerce(admin: SupabaseClient, placeId: string, userId: stri
   const debt = first.status === "open" ? null : await readDebt(admin, first);
   const state = debt?.payment ? await readCommerceState(admin, placeId) : first;
   if ("code" in state) return null;
-  return { ...state, terminated_note: null, can_terminate: on && owner && state.can_end, debt, can_pay: on && owner && debt?.quote != null };
+  // MESITA-8053: each guest's refund, for the owner of an ended account. A
+  // side read: when it fails the page still says what the place owes.
+  const refunds = owner && state.status !== "open"
+    ? await readPlaceRefunds(admin, state.commerce_account_id, paymentsLivemode()).catch((e) => {
+      console.error(`[payments] refunds place=${placeId} error=${errorMessage(e)}`);
+      return null;
+    })
+    : null;
+  return { ...state, terminated_note: null, can_terminate: on && owner && state.can_end, debt, can_pay: on && owner && debt?.quote != null, refunds };
 }
 
 /** The Payments page for one place the caller may read. `canEdit` is

@@ -14,7 +14,7 @@ A row with no guest is an unclaimed gift whose sender is gone. Staff see it; nob
 
 ## Its state
 
-Worked out on each read by `refundState` (`_shared/refunds/refund.ts`) and never stored. Staff and the guest read the same one.
+Worked out on each read by `refundState` (`_shared/refunds/refund.ts`) and never stored. Staff and the guest read the same one. The place's owner reads a shorter one, with no button ([After the end](../credit-lines/terminate-a-commerce-account.md#after-the-end)).
 
 | Key | The guest reads | When |
 | --- | --- | --- |
