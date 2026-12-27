@@ -118,7 +118,7 @@ export function settingsHref(placeId: string, view: SettingsView): string {
  *  members; and QR, the sheet a place prints. `/rewards` alone opens Stamps
  *  (next.config.ts). Loyalty's bar also holds Vouchers, which is Payments'
  *  `manage` page at its own address (place-sub-pages). */
-export const REWARDS_VIEWS = ["preview", "card", "qr"] as const;
+export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 
 export function rewardsHref(placeId: string, view: RewardsView): string {
@@ -211,7 +211,7 @@ export function returnUrl(path: string): string {
 
 /** The server's flags a place address depends on (business-identity-get),
  *  and its capabilities (MESITA-7700); none sent reads as the defaults. */
-export type PlaceTabFlags = { bids: boolean; advances?: boolean; capabilities?: Capabilities };
+export type PlaceTabFlags = { bids: boolean; advances?: boolean; /** `place_notices`: Loyalty lists Notifications (MESITA-8067). */ notices?: boolean; capabilities?: Capabilities };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
  *  `/places/<id>/activity/<tab>` for Activity's.

@@ -186,6 +186,7 @@ export function BusinessShell({
   offered = false,
   bids = false,
   advances = false,
+  notices = false,
   capabilities: everywhere = CAPABILITY_DEFAULTS,
   rewardsTestPlaces = NO_PLACES,
   person = { name: null, email: null },
@@ -201,6 +202,8 @@ export function BusinessShell({
   bids?: boolean;
   /** The `special_vouchers` flag: Activity lists Funding (MESITA-7762). */
   advances?: boolean;
+  /** The `place_notices` flag: Loyalty lists Notifications (MESITA-8067). */
+  notices?: boolean;
   /** Mesita's capabilities, as the server answered (MESITA-7700). */
   capabilities?: Capabilities;
   /** Where Rewards is open while its switch is off (MESITA-7708). */
@@ -217,7 +220,7 @@ export function BusinessShell({
   const placeId = placeIdFromPathname(pathname) ?? named?.id ?? places[0]?.id ?? null;
   // The open place's capabilities: the menu, the tab and every page read these.
   const capabilities = useMemo(() => capabilitiesAt(everywhere, rewardsTestPlaces, placeId), [everywhere, rewardsTestPlaces, placeId]);
-  const flags = useMemo(() => ({ bids, advances, capabilities }), [bids, advances, capabilities]);
+  const flags = useMemo(() => ({ bids, advances, notices, capabilities }), [bids, advances, notices, capabilities]);
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;

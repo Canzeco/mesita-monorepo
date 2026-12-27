@@ -34,7 +34,8 @@
     "rewardsPreview": "The card as your guests see it.",
     "rewardsCard": "How many visits fill the card, the reward, and your members.",
     "loyaltyVouchers": "What guests can buy from you, and the bonus.",
-    "rewardsQr": "The sheet your guests scan."
+    "rewardsQr": "The sheet your guests scan.",
+    "rewardsNotices": "Write to the guests who hold your card."
   },
   "label": {
     "yourAccount": "Your account",
@@ -80,7 +81,8 @@
     "rewardsPreview": "Preview",
     "rewardsCard": "Stamps",
     "rewardsQr": "QR",
-    "card": "Cards"
+    "card": "Cards",
+    "rewardsNotices": "Notifications"
   },
   "settings": "Who runs this place, and handing it over or taking it down.",
   "settingsTeam": "Who runs this place, and leaving it.",

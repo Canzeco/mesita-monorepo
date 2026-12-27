@@ -11,6 +11,7 @@ The Rewards page of Mesita Business, what it reads and saves, the sheet a place 
 - **Preview** (`/rewards/preview`) is the saved card as a guest sees it, and one link to Stamps. A card never saved says so and offers to turn it on.
 - **Stamps** (`/rewards/card`, Card until MESITA-8038; the address stays) is everything below: the switch, the numbers, the reward, and the members.
 - **Vouchers** is Business's Payments page (`/payments/manage`), the switches for what guests can buy, at its own address. Where the card and Payments are both on, that page wears Loyalty's name and bar, the Loyalty row is lit on it, and Business's bar has no Payments: Business opens on Account. Where the card is off, it stays Business › Payments. It keeps its padlock until the place is activated.
+- **Notifications** (`/rewards/notifications`), only while the flag `place_notices` is on: one line to the guests who hold the card, and what was sent ([A place's notification](../notifications/place-notices.md)).
 - **QR** (`/rewards/qr`) is the sheet the place prints.
 
 There is no Design page yet: the card has nothing to design, since it takes the place's name and photo from Profile. It comes when the card has a look of its own to choose.

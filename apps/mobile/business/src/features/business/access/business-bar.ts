@@ -2,7 +2,7 @@ import { useRouter, type Href } from "expo-router";
 
 import type { SubPages } from "../components/sub-page-bar";
 import { commerceHref, placeHref, rewardsHref, settingsHref, TAB_META, tabOn, type RewardsView } from "./menu";
-import { useCapabilities, useFramePlace } from "./queries";
+import { useBusinessIdentity, useCapabilities, useFramePlace } from "./queries";
 import type { BusinessT } from "./words";
 
 /** Business's sub-pages (the web's place-sub-pages, MESITA-8037): Payments'
@@ -54,10 +54,13 @@ export function useLoyaltyVouchers(placeId: string): boolean {
 export function useLoyaltyBar(placeId: string, value: LoyaltyKey, t: BusinessT, opts: { locked?: boolean } = {}): SubPages<LoyaltyKey> {
   const router = useRouter();
   const vouchers = useLoyaltyVouchers(placeId);
+  const notices = useBusinessIdentity().data?.flags.place_notices === true;
   const items: SubPages<LoyaltyKey>["items"] = [
     { key: "preview" as const, label: t("tabs.label.rewardsPreview"), line: t("tabs.line.rewardsPreview") },
     { key: "card" as const, label: t("tabs.label.rewardsCard"), line: t("tabs.line.rewardsCard") },
     ...(vouchers || value === "vouchers" ? [{ key: "vouchers" as const, label: t("common.label.vouchers"), locked: opts.locked, line: t("tabs.line.loyaltyVouchers") }] : []),
+    // MESITA-8067: behind the flag `place_notices`.
+    ...(notices || value === "notifications" ? [{ key: "notifications" as const, label: t("tabs.label.rewardsNotices"), line: t("tabs.line.rewardsNotices") }] : []),
     { key: "qr" as const, label: t("tabs.label.rewardsQr"), line: t("tabs.line.rewardsQr") },
   ];
   return { label: TAB_META.rewards.label, items, value, onPick: (key) => router.replace((key === "vouchers" ? commerceHref(placeId, "manage") : rewardsHref(placeId, key)) as Href) };

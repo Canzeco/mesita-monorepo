@@ -75,5 +75,30 @@
     "visit": "Visit counted",
     "given": "Reward given"
   },
-  "previewNone": "Tu tarjeta aún no tiene ajustes. Actívala en Stamps para verla aquí."
+  "previewNone": "Tu tarjeta aún no tiene ajustes. Actívala en Stamps para verla aquí.",
+  "notices": {
+    "title": "Escribe una notificación",
+    "sub": "Llega a los comensales que tienen tu tarjeta: {{n}} hoy. Una por semana.",
+    "placeholder": "Música en vivo este viernes a las 9.",
+    "count": "{{n}} de {{max}}",
+    "send": "Enviar",
+    "confirmTitle": "¿Enviar esto a {{n}} comensales?",
+    "sent": "Enviada a {{n}} comensales.",
+    "sentTitle": "Enviadas",
+    "sentSub": "Lo que envió tu lugar, lo más nuevo primero.",
+    "none": "Aún no envías nada.",
+    "listError": "No se pudo cargar lo que enviaste",
+    "rowMeta": "{{when}} · {{n}} comensales",
+    "error": {
+      "text_refused": "Mesita no puede enviar ese texto. Escríbelo de otra forma.",
+      "text_check_unavailable": "No se pudo revisar el texto. Intenta de nuevo en un momento.",
+      "notice_limit": "Ya enviaste la notificación de esta semana.",
+      "no_holders": "Nadie tiene tu tarjeta todavía. Comparte tu QR primero.",
+      "off": "Activa tu tarjeta para enviar una notificación.",
+      "bad_text": "Escribe hasta 160 caracteres.",
+      "viewer_only": "Solo el dueño o un editor envía notificaciones.",
+      "not_available": "Las notificaciones aún no están disponibles.",
+      "try_again": "No funcionó. Revisa tu conexión e intenta de nuevo."
+    }
+  }
 }

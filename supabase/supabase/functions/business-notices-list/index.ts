@@ -5,7 +5,8 @@
 // team: a viewer reads it and sends nothing.
 //
 // Body: { place_id: uuid, before?: the last row's `at` }
-// Response: { ok: true, rows: [{ id, at, body, recipients }], next: string | null }
+// Response: { ok: true, rows: [{ id, at, body, recipients }], next: string | null,
+//             timezone (the place's, for the dates) }
 //   404 not_available | not_found · 503 try_again
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -14,7 +15,9 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { listPlaceNotices } from "../_shared/business/place-notices.ts";
+import { zoneOr } from "../_shared/core/local-time.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
+import { readBoostPlace } from "../_shared/premier/boost.ts";
 import { openGate } from "../_shared/rewards/gate.ts";
 
 serveJson("business-notices-list", async (req) => {
@@ -34,7 +37,9 @@ serveJson("business-notices-list", async (req) => {
   if (access instanceof Response) return access;
 
   try {
-    return json({ ok: true, ...(await listPlaceNotices(admin, placeId, typeof before === "string" ? before : null)) });
+    const place = await readBoostPlace(admin, placeId);
+    if (!place.ok) throw new Error(place.error);
+    return json({ ok: true, ...(await listPlaceNotices(admin, placeId, typeof before === "string" ? before : null)), timezone: zoneOr(place.place?.timezone) });
   } catch (err) {
     return failWithRequestId("business-notices-list", "Couldn't load these. Try again.", err);
   }

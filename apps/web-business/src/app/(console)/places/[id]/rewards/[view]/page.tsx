@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import { QrSheet } from "@/components/rewards/QrSheet";
+import { NoticesCard } from "@/components/rewards/NoticesCard";
 import { CardPreview, RewardsCard } from "@/components/rewards/RewardsCard";
 import { LoadFailed } from "@/components/shell/Page";
 import { getConsoleLanguage, getServerT } from "@/i18n/server";
 import { word } from "@/i18n/word";
+import { listNotices } from "@/lib/api/notices";
 import { getRewards, getRewardSheet, listRewardMembers } from "@/lib/api/rewards";
-import { requireTab } from "@/lib/identity";
+import { flagOn, requireTab } from "@/lib/identity";
 import { getManagePlace } from "@/lib/place-view";
 import { rewardsError } from "@/lib/rewards";
 import { REWARDS_VIEWS, rewardsHref } from "@/lib/routes";
@@ -18,6 +20,8 @@ export const metadata = { get title() { return word("tabs.label.loyalty"); } };
 //   preview  the saved card as a guest sees it.
 //   card   Stamps: the switch, the numbers, the settings and the members; before the
 //          first save, one panel that turns it on.
+//   notifications  one line to the guests who hold the card, and what was
+//          sent (MESITA-8067); behind the flag `place_notices`, a 404 while off.
 //   qr     the sheet the place prints.
 // There while Mesita's Rewards switch is on, or at a test place; a 404
 // anywhere else. Everyone on the team sees it; a viewer changes nothing, and
@@ -34,6 +38,13 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
     const [rewards, sheet, t] = await Promise.all([getRewards(id), getRewardSheet(id, sheetLanguage), getServerT()]);
     if (!rewards.ok) return <LoadFailed title={t("rewards.sheetError")} message={rewardsError(t, rewards.code)} retryHref={rewardsHref(id, "qr")} />;
     return <QrSheet placeId={id} name={rewards.data.place.name} settings={rewards.data.settings} first={sheet} language={sheetLanguage} />;
+  }
+
+  if (known === "notifications") {
+    if (!(await flagOn("place_notices"))) notFound();
+    const [rewards, sent, manage, t] = await Promise.all([getRewards(id), listNotices(id), getManagePlace(id), getServerT()]);
+    if (!rewards.ok) return <LoadFailed title={t("rewards.loadError")} message={rewardsError(t, rewards.code)} retryHref={rewardsHref(id, "notifications")} />;
+    return <NoticesCard placeId={id} holders={rewards.data.stats.members} first={sent} canEdit={manage?.role !== "viewer"} />;
   }
 
   if (known === "preview") {

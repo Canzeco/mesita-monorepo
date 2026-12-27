@@ -34,7 +34,8 @@
     "rewardsPreview": "La tarjeta como la ven tus comensales.",
     "rewardsCard": "Cuántas visitas llenan la tarjeta, la recompensa y tus miembros.",
     "loyaltyVouchers": "Lo que tus comensales pueden comprarte, y el bono.",
-    "rewardsQr": "La hoja que escanean tus comensales."
+    "rewardsQr": "La hoja que escanean tus comensales.",
+    "rewardsNotices": "Escribe a los comensales que tienen tu tarjeta."
   },
   "label": {
     "yourAccount": "Your account",
@@ -80,7 +81,8 @@
     "rewardsPreview": "Preview",
     "rewardsCard": "Stamps",
     "rewardsQr": "QR",
-    "card": "Cards"
+    "card": "Cards",
+    "rewardsNotices": "Notificaciones"
   },
   "settings": "Quién opera este lugar, y cómo transferirlo o quitarlo.",
   "settingsTeam": "Quién opera este lugar, y cómo salir de él.",

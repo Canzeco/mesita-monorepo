@@ -143,10 +143,11 @@ export function settingsHref(placeId: string, view: SettingsView): string {
 
 /** Loyalty's sub-pages (the web's REWARDS_VIEWS, MESITA-7708, MESITA-8038):
  *  Preview, the card as a guest sees it; Stamps, at `card`: its switch,
- *  numbers, settings and members; and QR, the sheet a place prints.
+ *  numbers, settings and members; Notifications, one line to the card's
+ *  holders, behind the flag `place_notices` (MESITA-8067); and QR, the sheet a place prints.
  *  `/rewards` alone opens Stamps. Loyalty's bar also holds Vouchers, which is
  *  Payments' `manage` page at its own address (access/business-bar). */
-export const REWARDS_VIEWS = ["preview", "card", "qr"] as const;
+export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 
 export function rewardsHref(placeId: string, view: RewardsView): string {
