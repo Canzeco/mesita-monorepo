@@ -1,7 +1,7 @@
 import { draftStore } from "../drafts";
 import type { RewardSettings } from "./api";
 
-// The number and the reward as typed, not saved yet (MESITA-7708): one per
+// The reward as typed, not saved yet (MESITA-7708): one per
 // place, kept while the owner moves between menu pages, gone on save or
 // Discard. Leaving the place asks first (profile/leave.ts).
 
@@ -9,7 +9,7 @@ import type { RewardSettings } from "./api";
  *  colleague's save read since still answers `stale`. `dirty`: a save would
  *  change something. A space typed at the end of the line is kept, but it is
  *  no change. */
-export type RewardsDraft = { visits: number; line: string; base: RewardSettings; dirty: boolean };
+export type RewardsDraft = { line: string; base: RewardSettings; dirty: boolean };
 
 export const rewardsDrafts = draftStore<RewardsDraft>();
 

@@ -11,7 +11,7 @@ import { type CardPictureAsk, cardPicture, cardPicturePath, type PictureDeps } f
 const BASE = "https://x.supabase.co";
 const PHOTO = `${BASE}/storage/v1/object/public/place-images/images/a.jpg`;
 const PLACE = "99999999-2222-4333-8444-555555555555";
-const ask = (over: Partial<CardPictureAsk> = {}): CardPictureAsk => ({ place_id: PLACE, photo_url: PHOTO, layout: "apple", filled: 3, total: 5, ...over });
+const ask = (over: Partial<CardPictureAsk> = {}): CardPictureAsk => ({ place_id: PLACE, photo_url: PHOTO, layout: "apple", filled: 3, total: 7, ...over });
 
 function png(width: number, height: number): Uint8Array {
   const b = new Uint8Array(24);
@@ -58,7 +58,7 @@ Deno.test("draw: kept under its own name, the brand card under the brand's, a fa
     return { at, stored, done };
   };
   const path = await cardPicturePath(ask());
-  const brand = "brand/r1/apple-3-of-5.png";
+  const brand = "brand/r1/apple-3-of-7.png";
   assertEquals(await run(() => Promise.resolve({ dataUri: "data:x", width: 1125, height: 432 })), { at: path, stored: [path], done: [[path, path, null]] });
   assertEquals(await run(() => Promise.resolve(null)), { at: brand, stored: [brand], done: [[path, brand, null]] });
   assertEquals(await run(() => Promise.reject(new Error("photo 404"))), { at: "photo 404", stored: [], done: [[path, null, "photo 404"]] });
@@ -93,5 +93,5 @@ Deno.test("renderer: bytes with another hash never run, and are not kept", async
 
 Deno.test("ask: only a state a card can be in", () => {
   assertEquals(readAsk({ ...ask() }), ask());
-  for (const bad of [{ total: 7 }, { filled: 6 }, { filled: -1 }, { filled: 1.5 }, { layout: "x" }, { place_id: "../x" }, { photo_url: 4 }]) assertEquals(readAsk({ ...ask(), ...bad }), null);
+  for (const bad of [{ total: 8 }, { filled: 8 }, { filled: -1 }, { filled: 1.5 }, { layout: "x" }, { place_id: "../x" }, { photo_url: 4 }]) assertEquals(readAsk({ ...ask(), ...bad }), null);
 });

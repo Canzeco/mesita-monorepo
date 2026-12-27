@@ -2,8 +2,8 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { memberName, poweredBy, profileMissing, readRewardPlace, readSettingsInput, settingsFrom, statsFrom } from "./rewards.ts";
 
-Deno.test("settings: a place that never saved reads as off, 5 visits, no line, notice on", () => {
-  assertEquals(settingsFrom(null), { saved: false, enabled: false, visits_to_fill: 5, reward_line: null, nearby_notice: true, updated_at: null });
+Deno.test("settings: a place that never saved reads as off, 7 stamps, no line, notice on", () => {
+  assertEquals(settingsFrom(null), { saved: false, enabled: false, visits_to_fill: 7, reward_line: null, nearby_notice: true, updated_at: null });
 });
 
 // Through the real place reader, which refuses a column name it does not know:
@@ -23,17 +23,17 @@ Deno.test("place: the reader knows every column asked for, and closed or archive
   assertEquals(await read(null), null);
 });
 
-Deno.test("save: only 5, 8 or 10, a real switch, and a line of 60 at most", () => {
+Deno.test("save: no number is read, a real switch, and a line of 60 at most", () => {
   const ok = (b: Record<string, unknown>) => readSettingsInput({ visits_to_fill: 8, enabled: true, ...b });
-  assertEquals(ok({}), { ok: true, input: { visits_to_fill: 8, enabled: true, reward_line: null, nearby_notice: true, expect_updated_at: null } });
+  assertEquals(ok({}), { ok: true, input: { enabled: true, reward_line: null, nearby_notice: true, expect_updated_at: null } });
   assertEquals(ok({ reward_line: "  A free   coffee ", nearby_notice: false }), {
     ok: true,
-    input: { visits_to_fill: 8, enabled: true, reward_line: "A free coffee", nearby_notice: false, expect_updated_at: null },
+    input: { enabled: true, reward_line: "A free coffee", nearby_notice: false, expect_updated_at: null },
   });
   assertEquals(ok({ reward_line: "   " }).ok && (ok({ reward_line: "   " }) as { input: { reward_line: unknown } }).input.reward_line, null);
-  for (const n of [0, 6, 7, 11, "8", null, 8.5]) assertEquals(readSettingsInput({ visits_to_fill: n, enabled: true }).ok, false);
-  assertEquals(readSettingsInput({ visits_to_fill: 5, enabled: "yes" }).ok, false);
-  assertEquals(readSettingsInput({ visits_to_fill: 5 }).ok, false);
+  assertEquals(readSettingsInput({ enabled: true }).ok, true);
+  assertEquals(readSettingsInput({ enabled: "yes" }).ok, false);
+  assertEquals(readSettingsInput({}).ok, false);
   assertEquals(ok({ nearby_notice: 1 }).ok, false);
   assertEquals(ok({ reward_line: 4 }).ok, false);
   assertEquals(ok({ reward_line: "x".repeat(60) }).ok, true);

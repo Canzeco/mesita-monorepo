@@ -44,14 +44,13 @@ The window is the caller's to pass, in hours. It is not a number in the database
 
 - **Story checking, rebuilt.** It was dropped in two steps. The `recheck-stories` job went on 2026-11-22 (`20261122170000_stories_stop.sql`, `20261122180000_stories_backend_gone.sql`). The table `story_mentions`, its functions and the `verify-stories` job went in `20261123230000_vip_back_stories_out.sql`. The table's name is on the dropped-names guard (`_shared/guards/dropped-table-refs.test.ts`), so a new table takes a new name or leaves the guard. It reads Meta's Instagram API: the Story mention webhook on Mesita's account, which `webhook-instagram-message` answers and ignores today.
 - **Which visit a Story belongs to.** The checker has the guest's username, from [sign-up](guest-page.md#getting-the-card), and the place. It gives the stamp to that guest's latest visit there that is still inside the window.
-- **The words.** "Story" is a [banned word](../vocabulary/banned.md) on a screen until this ships. The card must then say "stamps", not "visits": its count, the owner's "Visits to fill the card", and the column `reward_memberships.visits`.
+- **The words.** "Story" is a [banned word](../vocabulary/banned.md) on a screen until this ships. The card must then say "stamps", not "visits": its count, and the column `reward_memberships.visits`.
 - **The lists.** Activity's stamps list and the staff's scan read `reward_events` by kind and do not know `story` yet.
 - **The mentions are personal data.** Closing an account deletes them with the card ([The model](model.md#the-tables)).
 
 ## Not decided
 
 - **How long the guest has to post,** and how long the Story must stay up.
-- **How many stamps fill a card.** 5 and 7 were both said, 7 last. The card takes 5, 8 or 10 today.
 - **A private Instagram account.** Meta tells Mesita about a mention only when it can see the Story.
 - **How the checker knows the place.** Meta says only that @mesita was mentioned. The older build read the picture with an AI model.
 - **The guidelines** a Story must follow, and whether the guest must say the post was rewarded. The second is for the lawyer.
