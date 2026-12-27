@@ -13,8 +13,9 @@
 //   - with Mesita Business's store addresses set (lib/business-app-stores.ts,
 //     the env values web-landing reads): an ink App Store / Google Play
 //     button per live store, each opening its store in a new tab;
-//   - with none: one ink Get the app button to Mesita Business's listing on
-//     mesita.ai (/business-portal), where the store buttons will be.
+//   - with none: the line alone, no button (MESITA-8074, Pato 2026-12-26).
+//     Get the app went to mesita.ai/business-portal, the guest web, whose
+//     one button leads back here; the bar never links to mesita.ai.
 // It has no close mark (MESITA-7678: "no se debería poder cerrar"): it shows
 // always, also on a browser that closed the earlier one. It shows on a
 // phone's browser too: that is where the app would go.
@@ -28,11 +29,7 @@
 import { AppleLogoIcon, DeviceMobileIcon, GooglePlayLogoIcon } from "@phosphor-icons/react/dist/ssr";
 import { useT } from "@/i18n/useT";
 import { BUSINESS_APP_STORE_URL, BUSINESS_PLAY_STORE_URL } from "@/lib/business-app-stores";
-import { CONSUMER_URL } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-
-/** Mesita Business's listing on mesita.ai: where Get the app goes until a store address is set. */
-const LISTING_URL = `${CONSUMER_URL}/business-portal`;
 
 const BUTTON =
   "bg-ds-ink text-ds-on-dark inline-flex h-9 shrink-0 items-center gap-1.5 rounded-ds-full px-3 text-ds-footnote font-semibold whitespace-nowrap transition-opacity hover:opacity-90 sm:px-ds-md";
@@ -56,11 +53,6 @@ export function AppBar({ className }: { className?: string }) {
             <span className="sr-only sm:hidden">{label}</span>
           </a>
         ))}
-        {stores.length === 0 && (
-          <a href={LISTING_URL} target="_blank" rel="noopener noreferrer" className={BUTTON}>
-            {t("appbar.get")}
-          </a>
-        )}
       </div>
     </div>
   );
