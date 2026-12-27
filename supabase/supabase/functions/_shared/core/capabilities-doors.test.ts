@@ -39,6 +39,8 @@ const DOORS: Record<Exclude<CapabilityName, "rewards">, readonly string[]> = {
 //   scanCard · redeemCard   scan.ts holds the order, pinned in scan.test.ts
 //   none             a guest can always leave
 const REWARD_DOORS: Record<string, RegExp | null> = {
+  "business-notices-send": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
+  "business-notices-list": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-get": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-save": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-members-list": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,

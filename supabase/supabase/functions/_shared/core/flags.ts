@@ -113,6 +113,14 @@ export const FLAGS = {
     reader:
       "business-commerce-terminate and admin-commerce-terminate (_shared/business/commerce-terminate.ts): off, both answer 404 not_available before any read; commerce_account_terminate in the database refuses again in its own transaction; business-payments-get (_shared/business/payments-page.ts): on, commerce.can_terminate is true for the owner and Commerce shows Terminate; admin-credit-lines-list (_shared/admin/credit-lines-list.ts): on, can_terminate is true and All places shows Terminate. business-commerce-debt-start and admin-commerce-debt-transfer (_shared/business/commerce-debt.ts, MESITA-7128): off, both answer 404 not_available, no debt payment opens and no transfer is recorded, and the database refuses again. What an account that already ended shows, and the webhook and cron that finish a debt payment already taken, do not read the flag",
   },
+  // MESITA-8041: a place writes a short notification and sends it to the
+  // guests who hold its Loyalty Card. Turning it on is Pato's: no guest gets
+  // a place's own words before he says so. docs/notifications/place-notices.md.
+  place_notices: {
+    about: "A place sends a short notification to the guests who hold its Loyalty Card, and reads the list of what it sent.",
+    reader:
+      "business-notices-send and business-notices-list: off, each answers 404 not_available before the body is read, so nothing is checked, counted, written or pushed.",
+  },
   // MESITA-7658: tell a place's owner when guests report it closed or not
   // taking their credit. Turning it on is Pato's: no real owner is messaged
   // before he says so. docs/closure/finding-out.md.

@@ -41,6 +41,8 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "bids_open",
   // MESITA-7658: guests reported the place closed or not taking their credit.
   "place_reported",
+  // MESITA-8041: a place's own words to the guests who hold its Loyalty Card; place_notice_send.
+  "place_notice",
 ] as const;
 
 /** One Me › Notifications row, as given; answers PostgREST's { error }. */
