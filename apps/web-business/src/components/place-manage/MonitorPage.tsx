@@ -2,6 +2,7 @@
 // server with the URL's filters (?id= one row, ?customer= one guest), in one
 // card. The server is the door: an editor gets the owner-only card. Live
 // (MESITA-5806): an event on the place's channel re-reads it in place.
+import type { ReactNode } from "react";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
@@ -27,12 +28,15 @@ export async function MonitorPage({
   kind,
   page,
   searchParams,
+  afterPeriod,
 }: {
   placeId: string;
   kind: MonitorKind;
   /** The URL segment, for Show all. */
   page: PlaceTab;
   searchParams: SearchParams;
+  /** Drawn under the period and over this list's numbers (MESITA-8036: Vouchers' bids). */
+  afterPeriod?: ReactNode;
 }) {
   const t = await getServerT();
   const sp = await searchParams;
@@ -50,6 +54,7 @@ export async function MonitorPage({
     return (
       <div className="flex flex-col gap-4 sm:gap-6">
         <LiveRefresh />
+        {afterPeriod}
         <CapabilityOff placeId={placeId} off={off} columns={columns} />
       </div>
     );
@@ -70,6 +75,7 @@ export async function MonitorPage({
       {off ? <CapabilityNote placeId={placeId} off={off} /> : null}
       {/* MESITA-6728: the period over the numbers and the list. */}
       <PeriodPicker value={period} />
+      {afterPeriod}
       {analytics ? <MonitorAnalytics analytics={analytics} currency={r.data.currency} /> : null}
       <MonitorCard>
         <MonitorList

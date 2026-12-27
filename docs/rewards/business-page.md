@@ -2,11 +2,18 @@
 
 > Part of [Rewards](README.md).
 
-The Rewards page of Mesita Business, what it reads and saves, the sheet a place prints, and the list of what happened, Activity › Rewards. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins.
+The Rewards page of Mesita Business, what it reads and saves, the sheet a place prints, and the list of what happened, on Activity › Visits. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins.
 
 ## The page
 
-**Rewards** is a row of the menu after Profile, while Mesita's switch is on or at a [test place](doors.md#test-places). Anywhere else there is no row, the web's address is a 404 and the phone's opens Customers. It has two sub-pages, **Card** and **QR**. `/rewards` alone opens Card.
+**Rewards** is a row of the menu after Profile, while Mesita's switch is on or at a [test place](doors.md#test-places). Anywhere else there is no row, the web's address is a 404 and the phone's opens Customers. Its bar reads **Preview · Stamps · Vouchers · QR** (MESITA-8038). `/rewards` alone opens Stamps.
+
+- **Preview** (`/rewards/preview`) is the saved card as a guest sees it, and one link to Stamps. A card never saved says so and offers to turn it on.
+- **Stamps** (`/rewards/card`, Card until MESITA-8038; the address stays) is everything below: the switch, the numbers, how many visits fill the card, the reward, and the members.
+- **Vouchers** is Business's Payments page (`/payments/manage`), the switches for what guests can buy, at its own address. Where the card and Payments are both on, that page wears Loyalty's name and bar, the Loyalty row is lit on it, and Business's bar has no Payments: Business opens on Account. Where the card is off, it stays Business › Payments. It keeps its padlock until the place is activated.
+- **QR** (`/rewards/qr`) is the sheet the place prints.
+
+There is no Design page yet: the card has nothing to design, since it takes the place's name and photo from Profile. It comes when the card has a look of its own to choose.
 
 **Card, before the first save:** one panel. The card as guests see it, 5 · 8 · 10 (starting on 5), the optional reward with its count of 60 characters, and one button, Turn on Rewards. After it, the page says to print the QR and links to it.
 
@@ -39,7 +46,7 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 
 ## What happened, in Activity
 
-**Activity › Rewards** lists what happened on the cards, one row an event, newest first (Pato, 2026-12-23, MESITA-7750). `business-rewards-events-list` answers it to anyone on the place's team, 50 a page:
+**Activity › Visits** lists, under the bills, what happened on the cards (**Stamps and rewards**; a page of its own, Activity › Rewards, until MESITA-8036, whose address redirects), one row an event, newest first (Pato, 2026-12-23, MESITA-7750). `business-rewards-events-list` answers it to anyone on the place's team, 50 a page:
 
 ```
 { "id": 812, "at": "…", "name": "Ana L.", "event": "visit", "visits": 4, "visits_to_fill": 10 }
@@ -48,7 +55,7 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 - **`event`** is `joined`, `visit` (counted) or `given`. A card that fills is the row of its last visit, 10 of 10, and a guest who leaves is not listed.
 - **`visits` of `visits_to_fill`** is the card as it was after the event. `visits_to_fill` is not kept on the event: for the card's cycle of today it is the card's own; for an older one, the count it was given at.
 - **Who:** the guest's first name and one initial, as in Members, with no photo, no number and no link to Customers or Bills. A scan does not record which waiter made it, so no row says one.
-- **Never a bill.** Paying stamps no card, so nothing joins a reward to a bill. Bills are Activity › Bills.
+- **Not a bill's row.** A paid bill counts the visit ([One QR](README.md#the-card)), and its row here is the visit's own; the bill is in the list above it.
 - **Period, `next` and `total`** work as on the other Activity lists. Rewards needs no Merchant account, so the page is not behind the Payments lock. Off at the place, it answers 404 `not_available`; a switch that cannot be read is 503 `try_again`.
 
 ## Test places in Business

@@ -227,6 +227,23 @@ function Columns({ preview, children, className }: { preview: React.ReactNode; c
   );
 }
 
+/** Loyalty › Preview (MESITA-8038): the saved card as a guest sees it, with
+ *  the way to change it. A card never saved has nothing to show yet. */
+export function CardPreview({ placeId, rewards }: { placeId: string; rewards: Rewards }) {
+  const t = useT();
+  const { place, settings } = rewards;
+  return (
+    <Card>
+      <div className="gap-ds-lg flex flex-col items-center">
+        {settings.saved ? <Preview name={place.name} photo={place.photo} total={settings.visits_to_fill} line={settings.reward_line} /> : <p className="text-ds-muted text-ds-subhead text-center">{t("rewards.previewNone")}</p>}
+        <Link href={rewardsHref(placeId, "card")} className={cn(QUIET_PILL_CLASS, "bg-ds-paper")}>
+          {t(settings.saved ? "rewards.label.changeInStamps" : "rewards.label.turnOn")}
+        </Link>
+      </div>
+    </Card>
+  );
+}
+
 function Preview({ name, photo, total, line }: { name: string; photo: string | null; total: number; line: string | null }) {
   const t = useT();
   return (

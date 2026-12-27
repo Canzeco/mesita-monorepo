@@ -10,5 +10,5 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 // another bid opens its own.
 export default function Route() {
   const { placeId, open } = useLocalSearchParams<{ placeId: string; open?: string }>();
-  return <PastBidsScreen key={open ?? ""} placeId={placeId} openId={open} />;
+  return <PastBidsScreen placeId={placeId} openId={open} />;
 }

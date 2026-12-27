@@ -30,7 +30,9 @@ import type { SubPage } from "./SubPageBar";
 
 // THE ORDER (Pato, 2026-12-26, MESITA-8034): Customers · Views · Reservations ·
 // Vouchers · Bids · Bills · Rewards · Gifts · Advances · Payouts.
-const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "past-bids", "bills", "reward-events", "gifts", "advances", "payouts"];
+// MESITA-8036: Visits is the bills page, with the card's stamps and rewards
+// on it; Bids live inside Vouchers. Neither has a chip of its own any more.
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "bills", "gifts", "advances", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
 /** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */
@@ -55,16 +57,30 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   if (MONITOR_TABS.includes(tab)) {
     // MESITA-7700: a sub-page whose capability is off is not listed.
     // Bids and Funding also wait for their own flag.
-    const base = ACTIVITY.filter((k) => tabOn(k, capabilities) && (k !== "past-bids" || flags.bids) && (k !== "advances" || flags.advances === true));
+    // Visits shows where bills or Rewards is on: a place with the card alone still has its stamps.
+    const base = ACTIVITY.filter((k) => (tabOn(k, capabilities) || (k === "bills" && tabOn("reward-events", capabilities))) && (k !== "advances" || flags.advances === true));
     // Likes lights Views; Card payments has no place of its own, so
     // when a link reached it the bar names it last.
-    const current = tab === "likes" ? "views" : tab;
+    const current = tab === "likes" ? "views" : tab === "reward-events" ? "bills" : tab === "past-bids" ? "vouchers" : tab;
     const tabs = base.includes(current) ? base : [...base, current];
     // Likes keeps its own line under Views' chip.
     return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };
   }
   if (tab === "profile") {
     return { label: t("profile.label.profile"), current: profileView, items: profileViews(capabilities).map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
+  }
+  // MESITA-8038: where the card is on, what the place sells is Loyalty's:
+  // Payments' `manage` page keeps its address and wears Loyalty's bar.
+  const loyaltyVouchers = tabOn("rewards", capabilities) && tabOn("payments", capabilities);
+  const commerceView = tab === "payments" ? (COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe)) : null;
+  if (tab === "rewards" || (loyaltyVouchers && commerceView === "manage")) {
+    const items: SubPage[] = [
+      { key: "preview", label: t("tabs.label.rewardsPreview"), href: rewardsHref(placeId, "preview"), line: t("tabs.line.rewardsPreview") },
+      { key: "card", label: t("tabs.label.rewardsCard"), href: rewardsHref(placeId, "card"), line: t("tabs.line.rewardsCard") },
+      ...(loyaltyVouchers ? [{ key: "vouchers", label: t("common.label.vouchers"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.loyaltyVouchers") }] : []),
+      { key: "qr", label: t("tabs.label.rewardsQr"), href: rewardsHref(placeId, "qr"), line: t("tabs.line.rewardsQr") },
+    ];
+    return { label: t("tabs.label.loyalty"), current: tab === "payments" ? "vouchers" : (REWARDS_VIEWS.find((v) => v === view) ?? "card"), items };
   }
   if (BUSINESS_TABS.includes(tab)) {
     // One bar for the three (MESITA-8037): Account · Payments · Google, then
@@ -74,7 +90,8 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     if (tabOn("payments", capabilities)) {
       items.push(
         { key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup"), line: t("tabs.line.account") },
-        { key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.sell") },
+        // Loyalty › Vouchers where the card is on (MESITA-8038).
+        ...(loyaltyVouchers ? [] : [{ key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.sell") }]),
         { key: "google", label: t("commerce.label.google"), href: commerceHref(placeId, "google"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.google") },
       );
     }
@@ -87,10 +104,6 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     const asked = COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe);
     const current = tab === "premier" ? "premier" : tab === "settings" ? (SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team")) : asked === "manage" || asked === "google" ? asked : "setup";
     return { label: t("common.label.commerce"), current, items };
-  }
-  if (tab === "rewards") {
-    const word = { card: { label: t("tabs.label.rewardsCard"), line: t("tabs.line.rewardsCard") }, qr: { label: t("tabs.label.rewardsQr"), line: t("tabs.line.rewardsQr") } };
-    return { label: t("tabs.label.loyalty"), current: REWARDS_VIEWS.find((v) => v === view) ?? "card", items: REWARDS_VIEWS.map((k) => ({ key: k, ...word[k], href: rewardsHref(placeId, k) })) };
   }
   if (tab === "admin") {
     const current = adminPillOf(ADMIN_VIEWS.find((v) => v === view) ?? ADMIN_HOME);

@@ -1,7 +1,10 @@
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { listMonitor } from "@/lib/api/monitor";
-import { placeTabHref } from "@/lib/routes";
+import { notFound } from "next/navigation";
+import { listRewardEvents } from "@/lib/api/rewards";
+import { placeTabHref, tabOn } from "@/lib/routes";
+import { RewardEventsList } from "../rewards/RewardEventsList";
 import { customerParam, monitorPageHref, uuidParam } from "@/lib/monitor";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { MonitorAnalytics } from "@/components/place-manage/MonitorAnalytics";
@@ -10,47 +13,57 @@ import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { VisitRows } from "@/components/place-manage/VisitRows";
 import { LiveRefresh } from "@/lib/realtime/live-page";
 import { word } from "@/i18n/word";
-import { requireTab } from "@/lib/identity";
+import { getCapabilities } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
-export const metadata = { get title() { return word("common.label.bills"); } };
+export const metadata = { get title() { return word("tabs.label.visits"); } };
 
-// Bills (Visits until MESITA-7750; MESITA-4538): every bill, one list, each linked to the payments that
-// paid it. Rows, not a table (MESITA-4732); a
-// row opens its modal (MESITA-5379). A failed read is the Monitor frame's
-// error card, an empty list its empty state. No off state: Mesita Credits are
-// always accepted.
+// Visits (MESITA-8036; Bills since MESITA-7750, Visits before): what happened
+// on each visit, on one page. The bills, each linked to the payments that paid
+// it, then the card's stamps and rewards. Rewards had a page of its own; its
+// address redirects here. Rows, not a table (MESITA-4732); a bill's row opens
+// its modal (MESITA-5379). The address stays /activity/bills.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
-  // MESITA-7700: with the capability off this address is a 404, like any unknown one.
-  await requireTab("bills");
+  // MESITA-7700: a 404 where neither part exists. Rewards may be on at this
+  // place alone (a test place), so the read takes its id.
+  const capabilities = await getCapabilities(id);
+  const billsOn = tabOn("bills", capabilities);
+  const stampsOn = tabOn("reward-events", capabilities);
+  if (!billsOn && !stampsOn) notFound();
   const sp = await searchParams;
   // MESITA-6728: the period rides with the filter, so later pages and the export follow it.
   const period = await pagePeriod(sp);
   const filter = { id: uuidParam(sp.id), customer: customerParam(sp.customer), period };
-  const r = await listMonitor(id, "visits", filter);
-  if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "bills", filter)} />;
+  // A link to one bill or one guest's bills shows the bills alone.
+  const filtered = Boolean(filter.id || filter.customer);
+  const [r, stamps] = await Promise.all([billsOn ? listMonitor(id, "visits", filter) : null, stampsOn && !filtered ? listRewardEvents(id, period) : null]);
+  if (r && !r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "bills", filter)} />;
   // Analytics on top (MESITA-4677): first, unfiltered page only.
-  const analytics = r.data.analytics ? ({ kind: "visits" as const, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"]) : null;
+  const analytics = r?.data.analytics ? ({ kind: "visits" as const, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"]) : null;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}
       <LiveRefresh />
       <MonitorToolbar>
-        <ExportButton placeId={id} kind="visits" filter={filter} name="bills" />
+        {r ? <ExportButton placeId={id} kind="visits" filter={filter} name="bills" /> : null}
+        {stamps?.ok ? <ExportButton placeId={id} kind="reward-events" filter={{ period }} name="rewards" /> : null}
       </MonitorToolbar>
-      {/* MESITA-6728: the period over the numbers and the list. */}
+      {/* MESITA-6728: the period over the numbers and the lists. */}
       <PeriodPicker value={period} />
-      {analytics ? <MonitorAnalytics analytics={analytics} currency={r.data.currency} /> : null}
-      <MonitorCard>
-        <VisitRows
-          key={`${filter.id ?? ""}|${filter.customer ?? ""}|${period}`}
-          placeId={id}
-          initial={r.data}
-          filter={filter}
-          clearHref={placeTabHref(id, "bills")}
-        />
-      </MonitorCard>
+      {analytics && r ? <MonitorAnalytics analytics={analytics} currency={r.data.currency} /> : null}
+      {r ? (
+        <MonitorCard>
+          <VisitRows
+            key={`${filter.id ?? ""}|${filter.customer ?? ""}|${period}`}
+            placeId={id}
+            initial={r.data}
+            filter={filter}
+            clearHref={placeTabHref(id, "bills")}
+          />
+        </MonitorCard>
+      ) : null}
+      {stamps ? stamps.ok ? <RewardEventsList key={period} placeId={id} period={period} initial={stamps.data} /> : <MonitorError code={stamps.code} error={stamps.error} retryHref={monitorPageHref(id, "bills", filter)} /> : null}
     </div>
   );
 }

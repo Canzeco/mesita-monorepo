@@ -35,6 +35,8 @@ function importers(target: RegExp): string[] {
  *  person's own Business face (MESITA-7576). */
 const HAND_EDIT_DOORS = [
   "_shared/business/business-profile.ts",
+  // MESITA-8041: a place's notification to its card holders.
+  "_shared/business/place-notices.ts",
   "_shared/consumers/profile-update.ts",
   "_shared/places/business-photo-store.ts",
   "_shared/places/place-update-apply.ts",

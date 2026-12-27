@@ -78,6 +78,7 @@ import {
   MONITOR_TABS,
   PLACES,
   capabilitiesAt,
+  commerceHref,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
@@ -134,9 +135,16 @@ function menu(
   // Every row of a place page goes through its capability (MESITA-7723): none
   // reads a switch itself, so a row cannot forget it.
   const row = (key: PlaceTab, extra: Partial<Row> = {}): Row[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
+  // MESITA-8038: where the card is on, what the place sells is Loyalty ›
+  // Vouchers, at Payments' `manage` address: Loyalty is lit there, Business is
+  // not, and Business opens on Account.
+  const loyaltyVouchers = !!placeId && tabOn("rewards", capabilities) && tabOn("payments", capabilities);
+  const onVouchers = loyaltyVouchers && !!placeId && under(commerceHref(placeId, "manage"));
   const business = (extra: Partial<Row>): Row[] => {
     const first = BUSINESS_TABS.find((k) => tabOn(k, capabilities));
-    return first ? [{ ...lit(first, BUSINESS_TABS), ...PLACE_TAB_META.payments, key: "payments", ...extra }] : [];
+    if (!first) return [];
+    const row = { ...lit(first, BUSINESS_TABS), ...PLACE_TAB_META.payments, key: "payments" as const, ...extra };
+    return [{ ...row, href: loyaltyVouchers && first === "payments" && placeId ? commerceHref(placeId, "setup") : row.href, active: row.active && !onVouchers }];
   };
   return {
     switcher,
@@ -155,7 +163,7 @@ function menu(
       // Rewards · Payments · Card · Premier · Settings. They read Loyalty,
       // Business and Cards since MESITA-8034 (Pato, 2026-12-26); the keys stay.
       // The guests' visits card (MESITA-7708).
-      ...row("rewards"),
+      ...row("rewards", onVouchers ? { active: true } : {}),
       // Business, one row (MESITA-8037): Payments' pages, Premier and
       // Settings, lit on all of them. It opens Payments, or the first of the
       // three whose capability is on. A credit decision's dot (MESITA-5737),

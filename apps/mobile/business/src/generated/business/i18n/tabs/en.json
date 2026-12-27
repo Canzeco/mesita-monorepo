@@ -4,7 +4,7 @@
   "bookings": "Tables guests booked here through Mesita.",
   "reward-events": "Joins, visits counted and rewards given.",
   "advances": "What Mesita paid you ahead for credit you'll sell.",
-  "bills": "Bills guests paid, in Mesita or outside it.",
+  "bills": "Each visit: the bill and how it was paid, and the stamps and rewards on the card.",
   "vouchers": "Credit guests bought ahead to spend here.",
   "gifts": "Credit guests sent each other to spend here.",
   "money": "Card payments through Stripe.",
@@ -31,7 +31,9 @@
     "adminActions": "What Mesita runs on this place.",
     "adminSources": "The outside listings this place is tied to.",
     "adminTeam": "Who runs this place and who asked to.",
-    "rewardsCard": "Your card, its numbers and its members.",
+    "rewardsPreview": "The card as your guests see it.",
+    "rewardsCard": "How many visits fill the card, the reward, and your members.",
+    "loyaltyVouchers": "What guests can buy from you, and the bonus.",
     "rewardsQr": "The sheet your guests scan."
   },
   "label": {
@@ -62,6 +64,8 @@
     "likes": "Likes",
     "reservations": "Reservations",
     "bids": "Bids",
+    "visits": "Visits",
+    "stamps": "Stamps and rewards",
     "payouts": "Payouts",
     "profile": "Profile",
     "premier": "Premier",
@@ -73,7 +77,8 @@
     "settingsPage": "Settings page",
     "rewards": "Rewards",
     "loyalty": "Loyalty",
-    "rewardsCard": "Card",
+    "rewardsPreview": "Preview",
+    "rewardsCard": "Stamps",
     "rewardsQr": "QR",
     "card": "Cards"
   },

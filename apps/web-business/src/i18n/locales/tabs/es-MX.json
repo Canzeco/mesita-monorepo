@@ -4,7 +4,7 @@
   "bookings": "Mesas que tus clientes reservaron aquí por Mesita.",
   "reward-events": "Quién se unió, visitas y recompensas.",
   "advances": "Lo que Mesita te pagó por adelantado por crédito que vas a vender.",
-  "bills": "Cuentas que pagaron los clientes, en Mesita o fuera.",
+  "bills": "Cada visita: la cuenta y cómo se pagó, y los sellos y recompensas de la tarjeta.",
   "vouchers": "Crédito que los clientes compraron por adelantado para gastar aquí.",
   "gifts": "Crédito que los clientes se enviaron entre sí para gastar aquí.",
   "money": "Pagos con tarjeta a través de Stripe.",
@@ -31,7 +31,9 @@
     "adminActions": "Lo que Mesita ejecuta en este lugar.",
     "adminSources": "Los listados externos a los que está ligado este lugar.",
     "adminTeam": "Quién opera este lugar y quién pidió hacerlo.",
-    "rewardsCard": "Tu tarjeta, sus números y sus miembros.",
+    "rewardsPreview": "La tarjeta como la ven tus comensales.",
+    "rewardsCard": "Cuántas visitas llenan la tarjeta, la recompensa y tus miembros.",
+    "loyaltyVouchers": "Lo que tus comensales pueden comprarte, y el bono.",
     "rewardsQr": "La hoja que escanean tus comensales."
   },
   "label": {
@@ -62,6 +64,8 @@
     "likes": "Likes",
     "reservations": "Reservations",
     "bids": "Bids",
+    "visits": "Visits",
+    "stamps": "Sellos y recompensas",
     "payouts": "Payouts",
     "profile": "Profile",
     "premier": "Premier",
@@ -73,7 +77,8 @@
     "settingsPage": "Página de Settings",
     "rewards": "Rewards",
     "loyalty": "Loyalty",
-    "rewardsCard": "Card",
+    "rewardsPreview": "Preview",
+    "rewardsCard": "Stamps",
     "rewardsQr": "QR",
     "card": "Cards"
   },

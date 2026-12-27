@@ -1319,6 +1319,12 @@ verify_jwt = true
 [functions.business-rewards-events-list]
 verify_jwt = true
 
+[functions.business-notices-send]
+verify_jwt = true
+
+[functions.business-notices-list]
+verify_jwt = true
+
 [functions.business-rewards-sheet-get]
 verify_jwt = true
 
@@ -1339,6 +1345,15 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.consumer-reward-join]
+verify_jwt = true
+
+[functions.consumer-my-places-list]
+verify_jwt = true
+
+[functions.consumer-my-place-add]
+verify_jwt = true
+
+[functions.consumer-my-place-remove]
 verify_jwt = true
 
 [functions.consumer-reward-leave]

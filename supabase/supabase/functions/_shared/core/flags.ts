@@ -113,6 +113,14 @@ export const FLAGS = {
     reader:
       "business-commerce-terminate and admin-commerce-terminate (_shared/business/commerce-terminate.ts): off, both answer 404 not_available before any read; commerce_account_terminate in the database refuses again in its own transaction; business-payments-get (_shared/business/payments-page.ts): on, commerce.can_terminate is true for the owner and Commerce shows Terminate; admin-credit-lines-list (_shared/admin/credit-lines-list.ts): on, can_terminate is true and All places shows Terminate. business-commerce-debt-start and admin-commerce-debt-transfer (_shared/business/commerce-debt.ts, MESITA-7128): off, both answer 404 not_available, no debt payment opens and no transfer is recorded, and the database refuses again. What an account that already ended shows, and the webhook and cron that finish a debt payment already taken, do not read the flag",
   },
+  // MESITA-8041: a place writes a short notification and sends it to the
+  // guests who hold its Loyalty Card. Turning it on is Pato's: no guest gets
+  // a place's own words before he says so. docs/notifications/place-notices.md.
+  place_notices: {
+    about: "A place sends a short notification to the guests who hold its Loyalty Card, and reads the list of what it sent.",
+    reader:
+      "business-notices-send and business-notices-list: off, each answers 404 not_available before the body is read, so nothing is checked, counted, written or pushed.",
+  },
   // MESITA-7658: tell a place's owner when guests report it closed or not
   // taking their credit. Turning it on is Pato's: no real owner is messaged
   // before he says so. docs/closure/finding-out.md.
@@ -150,6 +158,13 @@ export const FLAGS = {
     about: "One-place web app: a guest with a place's visits card sees their credits there and uses Pay Bill in the browser. Off, the page is the visits card alone.",
     reader:
       "consumer-pay-place-name-get: web_pay is true only with the flag on and Pay Bill on at the place (checkout_ok); apps/web-rewards shows the credits and the Pay Bill button, and makes a new QR, only then. The money doors do not read it, so a bill already open goes on to its end (MESITA-8030)",
+  },
+  // MESITA-8062: Mesita Mini's own notifications. Off until Mini's push keys
+  // are in place and it is in guests' hands. docs/notifications/notifications-and-push.md.
+  mini_push: {
+    about: "Mesita Mini: notifications about the guest's own places reach the Mini app too. Off, Mini shows them in Me › Notifications only.",
+    reader:
+      "miniMayHear (_shared/notifications/mini-push.ts), for every guest push: on, a guest's Mini installs get the notices about their own places, never one about a bid, a team or a guarantor; off, they get none. A token is stored either way (MESITA-8062)",
   },
 } as const satisfies Record<string, FlagInfo>;
 

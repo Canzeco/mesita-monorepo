@@ -37,7 +37,7 @@ What a guest sees of the place, the same in Mesita and in Mesita Mini: today's B
 The place's Loyalty Card, the one card a guest holds there. It carries the stamps, the rewards and the guest's prepaid credits.
 
 - **Preview.** The card as the guest sees it.
-- **Design.**
+- **Design.** Not built: the card has nothing to design yet.
 - **Stamps.** How many fill the card, and the reward.
 - **Vouchers.** What the place sells, and the bonus.
 - **Notifications.** Where the place writes and sends them. Activity only lists what was sent.
@@ -81,7 +81,7 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 ## Rules that change with it
 
 - **One QR.** A guest shows one QR, never two. A paid bill gives the visit's stamp by itself, whether it was paid with credits, by card, or outside the app with the waiter's I received. Built (MESITA-8039): [Rewards](../rewards/README.md) says how.
-- **A story counts double.** After a visit the guest has a set time to post an Instagram Story that tags the place and Mesita. A visit with a story gives two stamps. There is one card and one kind of stamp. A story with no visit gives nothing. This replaces the plan in [the Story stamp](../rewards/story-stamp.md).
+- **A story counts double.** After a visit the guest has a set time to post an Instagram Story that tags the place and Mesita. A visit with a story gives two stamps. There is one card and one kind of stamp. A story with no visit gives nothing. [The Story stamp](../rewards/story-stamp.md) says what is built.
 - **The bonus.** A small bonus on every prepayment, to bring the guest back; the bigger voucher gives double. The numbers are in The prices, above.
 - **Gifts open the app they came from.** A gift sent from Mesita Mini opens in Mesita Mini, one sent from Mesita opens in Mesita.
 
@@ -98,11 +98,11 @@ Each step is one change that can be undone.
 
 1. The menu's names and order, and Activity's order. No address changes. Bills keeps its name until step 3 makes it Visits, since Rewards counts visits too.
 2. Merchant account becomes Merchant account: done (MESITA-8035), in every app, the server's messages and the Docs. The signed terms text and the stored names keep their words.
-3. Visits: one page for the bill, the stamps and the reward.
+3. Visits: one page for the bill, the stamps and the reward: done as one page with two lists (MESITA-8036); one row a visit is still to build. Bids are inside Vouchers.
 4. Premier and Settings move inside Business: done (MESITA-8037), as one row and one bar, their addresses unchanged. Reservations' settings stay on Profile for now.
-5. Loyalty's pages, with the voucher switches.
+5. Loyalty's pages, with the voucher switches: done (MESITA-8038) as Preview · Stamps · Vouchers · QR, no address changed. Design waits until the card has a look to choose.
 6. One QR: a paid bill gives the stamp: done (MESITA-8039).
-7. The story that counts double.
-8. Notifications: sending from Loyalty, the list in Activity.
+7. The story that counts double: the rule is in the database (MESITA-8040), called by nothing; checking a Story on Instagram is still to build.
+8. Notifications: the server is built and off (MESITA-8041, [A place's notification](../notifications/place-notices.md)); the pages, sending from Loyalty and the list in Activity, are MESITA-8067.
 9. Mesita Capital's two capacities and the Advance switch. Waits on Mesita Capital. The words are in since MESITA-8056: the built limit reads Growth capacity; Advance capacity shows nowhere until its line exists.
 10. Cards. Waits on an issuer.

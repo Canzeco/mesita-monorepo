@@ -28,7 +28,7 @@ There is no "how often" to notify. A wallet tells the guest only when the card r
 
 A **visit** is one fact: this guest came to this place on this day and was scanned. It has up to two parts. The **reward** part is what the scan did to the card: a visit counted, or a full card given. The **bill** part is money paid through Mesita that day ([Pay bill](../pay-bill/README.md)). Nothing is ever called a payment event.
 
-Business › Activity shows the two apart (Pato, 2026-12-23, MESITA-7750): [Rewards](business-page.md#what-happened-in-activity), one row for each guest who joined, visit counted or reward given, and **Bills**, one row a bill. No row carries both. The visit ticket of Pay Bill and its status words do not change.
+Business › Activity › Visits shows the two on one page (MESITA-8036; two pages since MESITA-7750): the bills, one row a bill, then [Stamps and rewards](business-page.md#what-happened-in-activity), one row for each guest who joined, visit counted or reward given. No row carries both yet. The visit ticket of Pay Bill and its status words do not change.
 
 ## What the owner reads
 
@@ -67,6 +67,6 @@ It walks every card under every switch, the order of the staff's checks, a forge
 - [The card in a wallet](wallet-passes.md), built and waiting on Apple's and Google's accounts
 - [The owner's side](business-page.md)
 - [Reading the trial](trial.md)
-- [The Story stamp](story-stamp.md), designed and not built
+- [The Story stamp](story-stamp.md): a visit with a Story counts two stamps; the rule is in the database, the checking is not built
 
 The phone app shows a guest's stamps under their credits on the place's loyalty card, with no QR ([The guest's page](guest-page.md#on-the-phones-loyalty-card)). What is still only a plan, one scan for the visit and the bill and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).
