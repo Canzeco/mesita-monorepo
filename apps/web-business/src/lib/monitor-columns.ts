@@ -19,6 +19,7 @@ import {
   type CustomerRow,
   type MonitorKind,
   type MonitorRow,
+  cardPartText,
 } from "@/lib/monitor";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
@@ -40,6 +41,8 @@ export type Column<R> = {
   tone?: (row: R) => StatusColor | null;
   /** In the CSV export only, never on screen (MESITA-6549). */
   csvOnly?: true;
+  /** A visit's card part (MESITA-8065): only in a list that carries it (`withCardPart`). */
+  card?: true;
   /** Columns that share this name sit under one header above them. */
   group?: string;
   /** The CSV's value when it differs from the screen's: a date column writes
@@ -75,6 +78,11 @@ const dash = (cents: number, currency: string) => (cents > 0 ? money(cents, curr
 /** The Status cell of a ticket table: the catalog's colour for the row. */
 const tone = (kind: MonitorKind) => (row: MonitorRow) => rowTicket(kind, row)?.color ?? null;
 
+/** The columns of a list: the card part only where the server sent it (MESITA-8065). */
+export function withCardPart<R>(columns: Column<R>[], on: boolean | undefined): Column<R>[] {
+  return on === true ? columns : columns.filter((c) => !c.card);
+}
+
 /** The guest cell's words, for the CSV (the screen draws face and name). */
 export function guestText(row: MonitorRow): string {
   return row.guest ?? word("monitor.label.deletedGuest");
@@ -109,6 +117,8 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     // modal shows it only on a visit that earned one (MESITA-6065).
     { get label() { return word("monitor.label.cashback"); }, numeric: true, csvOnly: true, text: (r) => dash(payloadNumber(r, "cashback_cents"), r.currency) },
     { get label() { return word("monitor.label.ticket2"); }, csvOnly: true, text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
+    // MESITA-8065: what the visit did on the guest's card, "4 of 7 · Story".
+    { card: true, get label() { return word("monitor.label.stamps"); }, text: (r) => cardPartText(r) },
     { id: "id", get label() { return word("monitor.label.id"); }, text: (r) => shortId(r.id) },
     // The one status box, at the right of every table (MESITA-6549).
     { id: "status", get label() { return word("common.label.status"); }, text: (r) => (isSplit(r) ? word("monitor.label.split", { shares: payloadNumber(r, "shares") }) : rowStatus("visits", r)), tone: tone("visits") },

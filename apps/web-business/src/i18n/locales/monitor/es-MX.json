@@ -203,6 +203,14 @@
     "voucherSpecial": "Special",
     "voucherSpecialSmall": "Special · Small",
     "voucherSpecialBig": "Special · Big",
-    "voucherBid": "Bid"
+    "voucherBid": "Bid",
+    "stamps": "Sellos",
+    "visit": "Visita"
+  },
+  "card": {
+    "count": "{{n}} de {{total}}",
+    "story": "Historia",
+    "given": "Recompensa entregada",
+    "full": "Tarjeta llena"
   }
 }

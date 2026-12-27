@@ -47,7 +47,9 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 
 ## What happened, in Activity
 
-**Activity › Visits** lists, under the bills, what happened on the cards (**Stamps and rewards**; a page of its own, Activity › Rewards, until MESITA-8036, whose address redirects), one row an event, newest first (Pato, 2026-12-23, MESITA-7750). `business-rewards-events-list` answers it to anyone on the place's team, 50 a page:
+**Activity › Visits** is one row a visit (MESITA-8065). Where Rewards is on, each row says what the visit did on the guest's card: the count it reached of the number that fills it, **Story** when a story gave a second stamp, and **Reward given** or **Card full**. A stamp on a day the guest paid no bill is a row of its own, status **No bill**. The page's count is then of the rows shown, since the server's number counts bills. A guest who joined is not a visit and has no row; the second export on the page (Rewards) still holds every card event. A place with Rewards and no bills sees the card's own list instead.
+
+`business-rewards-events-list` answers that list and that export to anyone on the place's team, one row an event, newest first, 50 a page:
 
 ```
 { "id": 812, "at": "…", "name": "Ana L.", "event": "visit", "visits": 4, "visits_to_fill": 7 }
@@ -56,7 +58,6 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 - **`event`** is `joined`, `visit` (counted) or `given`. A card that fills is the row of its last visit, 7 of 7, and a guest who leaves is not listed.
 - **`visits` of `visits_to_fill`** is the card as it was after the event. `visits_to_fill` is not kept on the event: for the card's cycle of today it is the card's own; for an older one, the count it was given at.
 - **Who:** the guest's first name and one initial, as in Members, with no photo, no number and no link to Customers or Bills. A scan does not record which waiter made it, so no row says one.
-- **Not a bill's row.** A paid bill counts the visit ([One QR](README.md#the-card)), and its row here is the visit's own; the bill is in the list above it.
 - **Period, `next` and `total`** work as on the other Activity lists. Rewards needs no Merchant account, so the page is not behind the Payments lock. Off at the place, it answers 404 `not_available`; a switch that cannot be read is 503 `try_again`.
 
 ## Test places in Business

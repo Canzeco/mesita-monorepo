@@ -9,6 +9,7 @@ import { readBoostPlace } from "../premier/boost.ts";
 import { chunked } from "../core/postgrest.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { guestCheckoutCopy } from "../wallet/checkout-copy.ts";
+import { readRewardsGate, tryAgainRefusal } from "../rewards/gate.ts";
 import { readCheckoutCopy } from "../wallet/checkout-copy-read.ts";
 import { maskMonitorRow, type MonitorKind, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVisitRefs, withVoucherBreakdown, withVoucherKind } from "./monitor.ts";
 import { specialShown } from "../wallet/special.ts";
@@ -32,6 +33,8 @@ type MonitorListInput = {
   period?: MonitorPeriod;
   /** MESITA-7726: the client sent `special: true`. */
   special?: boolean;
+  /** MESITA-8065: the client draws a visit's card part (`rewards: true`). */
+  rewards?: boolean;
 };
 
 /** One page of `b.kind` at the place; `before` already checked by the door. */
@@ -47,6 +50,11 @@ export async function listMonitor(
   const currency = placeCurrency(placeRes.place);
   // MESITA-6728: the period's first instant on the place's calendar.
   const since = periodSince(b.period ?? "all", zoneOr(placeRes.place?.timezone), new Date());
+  // MESITA-8065: only a client that asks, and only where Rewards is on. A
+  // switch that cannot be read is a retry, never a list missing its stamps.
+  const gate = b.kind === "visits" && b.rewards === true ? await readRewardsGate(admin, b.place_id) : { on: false };
+  if (!gate) return tryAgainRefusal();
+  const rewards = gate.on;
   const wantsAnalytics = !b.no_analytics && !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
   const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts", since) : null;
   const { data, error } = await admin.rpc("place_monitor_list", {
@@ -56,6 +64,8 @@ export async function listMonitor(
     p_customer: b.customer ?? null,
     p_id: b.id ?? null,
     p_before: before ? { rank: Number(before.rank), at: before.at, id: before.id } : null,
+    // Named only when on: a caller that never asks sends the six it always sent.
+    ...(rewards ? { p_rewards: true } : {}),
   });
   if (error) {
     console.error(`[monitor] kind=${b.kind} place=${b.place_id} error=${error.message}`);
@@ -104,6 +114,8 @@ export async function listMonitor(
     // MESITA-7160: how many Merchant accounts the place has had.
     accounts: accounts.accounts,
     next: period.cut ? null : (s.next ?? null),
+    // MESITA-8065: each row's payload carries `reward`, the visit's card part or null.
+    ...(rewards ? { rewards: true } : {}),
     ...(analytics ? { analytics: analytics.value } : {}),
     // MESITA-5649: a voucher row has no refund; this line says who makes one.
     // MESITA-5876: and the ticket's invoice line, the guest's own (Admin ›
