@@ -23,6 +23,7 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     mini_push: false,
     place_notices: false,
     place_signal_notice: false,
+    place_web_buy: false,
     place_web_pay: false,
     realtime: false,
     special_vouchers: false,
