@@ -3,15 +3,21 @@ import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
 import { PageLoading } from "@/components/page-loading";
 import { TaskHeader } from "@/components/task-header";
+import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
 import { colors } from "@/theme";
 
+import { notRefreshed } from "../components/last-updated";
 import { addMyPlace, addRefusal, MY_PLACES_KEY, myPlacesQuery } from "../my-places";
 
 /** A PLACE'S LINK, OPENED IN MESITA MINI (MESITA-8063): a link never acts, so
- *  the card is added by one tap here. A place already in the wallet opens. */
+ *  the card is added by one tap here. A place already in the wallet opens.
+ *  The header is drawn in every state, so there is always a way back, and a
+ *  wallet that could not be read says so (offline it waits and never fails)
+ *  instead of spinning (MESITA-8079). */
 export function AddCardLinkScreen({ placeId, name, onBack, onAdded, onProfile }: {
   placeId: string;
   /** The place's name (features/auth reads it); null while unknown. */
@@ -34,23 +40,36 @@ export function AddCardLinkScreen({ placeId, name, onBack, onAdded, onProfile }:
   useEffect(() => {
     if (held) onAdded(placeId);
   }, [held, onAdded, placeId]);
-  if (mine.isPending || held) return <PageLoading />;
+  const unread = mine.data === undefined;
   const no = add.isError ? addRefusal(add.error) : null;
   return (
     <View style={styles.page}>
       <TaskHeader title={t("pay.mini.addCard")} back={onBack} />
-      <EmptyState
-        icon="wallet"
-        title={name ?? t("pay.label.aMesitaPlace")}
-        message={t(no?.key ?? "pay.mini.addCardLine")}
-        action={
-          no?.profile
-            ? { label: t("pay.mini.openProfile"), onPress: onProfile }
-            : no && !no.retry
-              ? undefined
-              : { label: t(no ? "app.label.tryAgain" : "pay.mini.addCard"), onPress: () => (add.isPending ? undefined : add.mutate()) }
-        }
-      />
+      {unread && notRefreshed(mine) ? (
+        <ErrorState
+          title={t("pay.mini.loadFailed")}
+          message={t("pay.checkConnection")}
+          offline={mine.fetchStatus === "paused" || (mine.error instanceof EdgeError && mine.error.kind === "network")}
+          onRetry={() => void mine.refetch()}
+        />
+      ) : unread || held ? (
+        <PageLoading />
+      ) : no?.key === "app.error.noConnection" ? (
+        <ErrorState message="" offline onRetry={() => add.mutate()} />
+      ) : (
+        <EmptyState
+          icon="wallet"
+          title={name ?? t("pay.label.aMesitaPlace")}
+          message={t(no?.key ?? "pay.mini.addCardLine")}
+          action={
+            no?.profile
+              ? { label: t("pay.mini.openProfile"), onPress: onProfile }
+              : no && !no.retry
+                ? undefined
+                : { label: t(no ? "app.label.tryAgain" : "pay.mini.addCard"), onPress: () => (add.isPending ? undefined : add.mutate()) }
+          }
+        />
+      )}
     </View>
   );
 }

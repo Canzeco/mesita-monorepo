@@ -1,0 +1,117 @@
+{
+  "pay": {
+    "code": {
+      "aPlace": "Un restaurante",
+      "checking": "Estamos revisando este pago. No pagues de nuevo: verás el resultado aquí."
+    },
+    "label": {
+      "aMesitaPlace": "Un restaurante",
+      "yourMesitaQr": "Tu QR"
+    },
+    "bill": {
+      "timeOut": "Se acabaron los 10 minutos. No se cobró nada.",
+      "timeOutBack": "Se acabaron los 10 minutos. No se cobró nada y tus {{amount}} de créditos están de vuelta."
+    },
+    "truth": {
+      "chargedLine": "Se hizo el cargo a tu tarjeta. Tus Credits se están agregando. No necesitas hacer nada, y no debes pagar otra vez.",
+      "unknownTitle": "Revisando tu pago",
+      "unknownLine": "Estamos revisando este pago con el banco. No pagues otra vez: esta página dirá qué pasó."
+    },
+    "card": {
+      "gone": "Tu crédito aquí sigue siendo tuyo; pide ayuda a soporte para usarlo."
+    },
+    "row": {
+      "askSupport": "Pide ayuda a soporte para usarla."
+    },
+    "send": {
+      "placeLeft": "Este lugar ya no está aquí, así que su crédito no se puede enviar."
+    }
+  },
+  "me": {
+    "feedback": {
+      "line": "Nuestro equipo los lee todos.",
+      "creditsLine": "Tus créditos siguen siendo tuyos. Alguien de nuestro equipo lo lee y habla con el lugar."
+    },
+    "notifications": {
+      "off": "Las notificaciones de esta app están apagadas. Actívalas en la Configuración de tu teléfono.",
+      "outcome": {
+        "unreachable": "<place>{{place}}</place> no contestó la llamada."
+      },
+      "outcomeUnnamed": {
+        "unreachable": "El lugar no contestó la llamada."
+      }
+    },
+    "photo": {
+      "permissionTitle": "Se necesita permiso"
+    },
+    "profile": {
+      "ageNote": "Confirma que tienes la edad necesaria. En un perfil público, los demás ven tu edad.",
+      "tooYoung": "Debes tener al menos {{age}} años."
+    },
+    "onboarding": {
+      "ageTooYoung": "Esta app es para mayores de {{age}} años."
+    },
+    "methods": {
+      "refusal": {
+        "update_app": "Actualiza la app para agregar una tarjeta."
+      },
+      "savedOn": "Guardada en tu cuenta. Stripe guarda el número de la tarjeta; nosotros solo vemos los últimos cuatro dígitos.",
+      "explain": "El marcado es el que se usa cuando pagas. Stripe guarda el número de la tarjeta; nosotros solo vemos los últimos cuatro dígitos."
+    },
+    "phone": {
+      "line": "Opcional. Solo tú y nuestro equipo lo ven."
+    },
+    "identity": {
+      "memberFallback": "Miembro"
+    },
+    "instagram": {
+      "why": "Si tu perfil es Público, otros usuarios ven tu usuario de Instagram y pueden abrirlo. Si es Privado, no.",
+      "ask": {
+        "0": "Copiamos la foto de perfil pública de @{{handle}} y la hacemos tu foto."
+      }
+    },
+    "privacy": {
+      "minor": "Los perfiles de usuarios menores de 18 siempre son privados. Esto no se puede cambiar.",
+      "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve."
+    }
+  },
+  "app": {
+    "error": {
+      "newerVersion": "Esta pantalla necesita la versión más nueva de la app."
+    }
+  },
+  "signIn": {
+    "otp": {
+      "phoneExists": "Este número pertenece a otra cuenta."
+    },
+    "label": {
+      "updateMesita": "Actualiza la app"
+    }
+  },
+  "tickets": {
+    "empty": {
+      "visitsLine": "Cada cuenta de comida y bebida que pagas llega aquí.",
+      "vouchersAction": "Buy Credits"
+    }
+  },
+  "bookings": {
+    "reserve": {
+      "callsPlace": "Estamos llamando a {{place}} ahora."
+    },
+    "detail": {
+      "changeKept": "Conservaste tu mesa. Nosotros le avisamos al lugar."
+    },
+    "reschedule": {
+      "explain": "Elige un nuevo horario y volvemos a llamar a {{place}} para confirmarlo. Tu mesa no se mueve hasta que digan que sí. Un cambio cuenta como una de tus reservas del mes.",
+      "sent": "Nuevo horario enviado. Estamos llamando al lugar ahora."
+    },
+    "calendar": {
+      "turnOffBody": "Tus mesas se quitan de {{app}} en su próxima sincronización."
+    },
+    "note": {
+      "end": {
+        "closed": "Este lugar no está recibiendo reservaciones aquí por ahora.\nNo tienes mesa."
+      }
+    }
+  }
+}

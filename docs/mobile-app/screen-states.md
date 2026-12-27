@@ -44,6 +44,18 @@ Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step
 
 The receipt shows its date and time in the phone's own time zone, because `consumer-payment-get` sends no place time zone. Every status and the Paid/Refunded lines come from the catalog, never the raw server word. What Pay Bill is and how the handshake works is [Pay bill](../pay-bill/README.md).
 
+## Mesita Mini's own screens
+
+| Screen | State | What the guest sees |
+| --- | --- | --- |
+| Wallet | No connection, nothing read yet | Mini's header, then No connection and Try again; never an empty wallet, which would read as lost money |
+| Wallet | No connection, cards read before | The cards, under "Couldn't refresh. Last updated" and the time |
+| Pay Bill, Buy Credits and Send Gift lists | The same two | The page's header with Back, then the same |
+| Add this card | The wallet could not be read | The header with Back, then what failed and Try again |
+| Add this card | Tapped with no connection | No connection and Try again, which adds the card |
+| Add this card | Refused | The place's name and why: not a restaurant's card, no card yet, or the profile is missing a name or birth year, with Open my profile |
+| A card, opened | Its visits card is paused | No Count my visit |
+
 ## Small behaviours worth knowing
 
 - **Reserve waits for the hours.** Until the place's hours are read, the date and time step shows a spinner and its button says Checking…: it never offers a time from no hours, nor says No times left too early (MESITA-7143).

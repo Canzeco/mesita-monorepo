@@ -1,0 +1,117 @@
+{
+  "pay": {
+    "code": {
+      "aPlace": "A restaurant",
+      "checking": "We are checking this payment. Don't pay again: you'll see the result here."
+    },
+    "label": {
+      "aMesitaPlace": "A restaurant",
+      "yourMesitaQr": "Your QR"
+    },
+    "bill": {
+      "timeOut": "The 10 minutes ran out. Nothing was charged.",
+      "timeOutBack": "The 10 minutes ran out. Nothing was charged and your {{amount}} of credits are back."
+    },
+    "truth": {
+      "chargedLine": "Your card was charged. Your Credits are being added now. You don't need to do anything, and you should not pay again.",
+      "unknownTitle": "Checking your payment",
+      "unknownLine": "We are checking this payment with the bank. Don't pay again: this page will say what happened."
+    },
+    "card": {
+      "gone": "Your credit here stays yours; ask support to use it."
+    },
+    "row": {
+      "askSupport": "Ask support to use it."
+    },
+    "send": {
+      "placeLeft": "This place is no longer here, so its credit can't be sent."
+    }
+  },
+  "me": {
+    "feedback": {
+      "line": "Our team reads every one.",
+      "creditsLine": "Your credits stay yours. Someone on our team reads this and talks to the place."
+    },
+    "notifications": {
+      "off": "Notifications are off for this app. Turn them on in your phone's Settings.",
+      "outcome": {
+        "unreachable": "<place>{{place}}</place> didn't answer the call."
+      },
+      "outcomeUnnamed": {
+        "unreachable": "The place didn't answer the call."
+      }
+    },
+    "photo": {
+      "permissionTitle": "Permission needed"
+    },
+    "profile": {
+      "ageNote": "It confirms you're old enough. On a public profile, guests see your age.",
+      "tooYoung": "You must be at least {{age}}."
+    },
+    "onboarding": {
+      "ageTooYoung": "This app is for {{age}} and over."
+    },
+    "methods": {
+      "refusal": {
+        "update_app": "Update the app to add a card."
+      },
+      "savedOn": "Saved on your account. Stripe keeps the card number; we only see the last four digits.",
+      "explain": "The checked one is used when you pay. Stripe keeps the card number; we only see the last four digits."
+    },
+    "phone": {
+      "line": "Optional. Only you and our team see it."
+    },
+    "identity": {
+      "memberFallback": "Member"
+    },
+    "instagram": {
+      "why": "If your profile is Public, other guests see your handle and can open your Instagram. If it's Private, they don't.",
+      "ask": {
+        "0": "We copy the public profile picture of @{{handle}} and make it your photo."
+      }
+    },
+    "privacy": {
+      "minor": "Profiles of guests under 18 are always private. This can't be changed.",
+      "noBirthYear": "Save your year of birth to choose who sees you."
+    }
+  },
+  "app": {
+    "error": {
+      "newerVersion": "This screen needs the newer version of the app."
+    }
+  },
+  "signIn": {
+    "otp": {
+      "phoneExists": "This number belongs to another account."
+    },
+    "label": {
+      "updateMesita": "Update the app"
+    }
+  },
+  "tickets": {
+    "empty": {
+      "visitsLine": "Every bill for food and drinks you pay lands here.",
+      "vouchersAction": "Buy Credits"
+    }
+  },
+  "bookings": {
+    "reserve": {
+      "callsPlace": "We are calling {{place}} now."
+    },
+    "detail": {
+      "changeKept": "You kept your table. We tell the place."
+    },
+    "reschedule": {
+      "explain": "Pick a new slot and we call {{place}} again to confirm it. Your table isn't moved until they say yes. A change counts as one of this month's reservations.",
+      "sent": "New time sent. We are calling the place now."
+    },
+    "calendar": {
+      "turnOffBody": "Your tables are removed from {{app}} on its next sync."
+    },
+    "note": {
+      "end": {
+        "closed": "This place isn't taking reservations here now.\nYou have no table."
+      }
+    }
+  }
+}

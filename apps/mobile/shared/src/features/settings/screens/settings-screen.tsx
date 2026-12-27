@@ -6,6 +6,7 @@ import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Text } from "@/components/text";
 import { useCapabilities, useMyProfile, signOut } from "@/features/auth";
 import { CREDITS_FAQS } from "@/generated/shared/lib/credits-help";
+import { features } from "@/lib/app-features";
 import { CONTRACT } from "@/lib/build";
 import { colors, pressedStyle, space } from "@/theme";
 
@@ -95,7 +96,7 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
       <Pressable accessibilityRole="button" testID="delete-account" onPress={nav.onDelete} style={({ pressed }) => [styles.signOut, pressed && pressedStyle]}>
         <Text role="small" tone="muted">{t("app.label.deleteAccount")}</Text>
       </Pressable>
-      <Text role="caption" tone="muted" style={styles.version}>{`Mesita · ${CONTRACT}`}</Text>
+      <Text role="caption" tone="muted" style={styles.version}>{`${features.discovery ? "Mesita" : t("pay.mini.poweredBy")} · ${CONTRACT}`}</Text>
     </ScrollView>
   );
 }

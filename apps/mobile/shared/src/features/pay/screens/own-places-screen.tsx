@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { PageLoading } from "@/components/page-loading";
 import { TaskHeader } from "@/components/task-header";
-import { myPlacesQuery, type MyPlace } from "@/features/wallet";
+import { LastUpdated, myPlacesQuery, notRefreshed, type MyPlace } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
 import { colors, space } from "@/theme";
@@ -30,8 +30,14 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd }: { door: OwnDoor
     <View style={styles.page}>
       <TaskHeader title={name} back={onBack} />
       {!rows ? (
-        read.isError ? (
-          <ErrorState title={t("pay.mini.loadFailed")} message={t("pay.mini.creditsSafe")} offline={read.error instanceof EdgeError && read.error.kind === "network"} onRetry={() => void read.refetch()} />
+        // Offline a read waits and never fails: that is said too, not spun on (MESITA-8079).
+        notRefreshed(read) ? (
+          <ErrorState
+            title={t("pay.mini.loadFailed")}
+            message={t("pay.mini.creditsSafe")}
+            offline={read.fetchStatus === "paused" || (read.error instanceof EdgeError && read.error.kind === "network")}
+            onRetry={() => void read.refetch()}
+          />
         ) : (
           <PageLoading />
         )
@@ -43,6 +49,8 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd }: { door: OwnDoor
           data={[...rows.filter(isOn), ...rows.filter((place) => !isOn(place))]}
           keyExtractor={(place) => place.place_id}
           contentContainerStyle={[placeListStyles.list, { paddingBottom: insets.bottom + space.lg }]}
+          // The list last read, and that it is: the amounts may be old.
+          ListHeaderComponent={notRefreshed(read) ? <LastUpdated at={read.dataUpdatedAt} /> : undefined}
           renderItem={({ item }) => {
             const place = item.name ?? t("pay.label.aMesitaPlace");
             return (

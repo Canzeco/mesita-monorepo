@@ -40,7 +40,8 @@ type Door = { key: "pay" | "buy" | "gift" | "reserve"; icon: IconName; label: st
 
 /** THE SAME, UNDER A CARD OPENED IN MINI'S WALLET: one button for what the
  *  guest most likely came to do, and the rest as tiles. Paying comes first
- *  while there are credits to pay with; with none, buying them does. */
+ *  while there are credits to pay with now; with none, buying them does.
+ *  Credits still on their way pay nothing yet (MESITA-8079). */
 export function PlaceDoors({ place, go }: { place: MyPlace; go: (path: string) => void }) {
   const t = useT();
   const id = encodeURIComponent(place.place_id);
@@ -51,7 +52,7 @@ export function PlaceDoors({ place, go }: { place: MyPlace; go: (path: string) =
     place.reserve && { key: "reserve", icon: "calendar-check", label: t("app.label.reserve"), path: `/reserve/${id}` },
   ];
   const doors = all.filter((door): door is Door => door !== false);
-  const first = place.credits_cents > 0 ? "pay" : "buy";
+  const first = place.spendable_cents > 0 ? "pay" : "buy";
   const main = doors.find((door) => door.key === first) ?? doors.find((door) => door.key === "pay" || door.key === "buy");
   const rest = doors.filter((door) => door !== main);
   return (
