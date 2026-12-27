@@ -1,0 +1,83 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-26T18:00:00Z"
+ },
+ "title": "Mesita Mini: Wallet, Pay and Me",
+ "launch": {
+  "view": "canvas",
+  "page": "two"
+ },
+ "pages": [
+  {
+   "id": "two",
+   "name": "Like Apple Wallet"
+  }
+ ],
+ "boards": {
+  "Wallet3.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Wallet",
+   "page": "two",
+   "is_interactive": true
+  },
+  "Wallet3Open.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Wallet: a card opened",
+   "page": "two",
+   "is_interactive": true
+  },
+  "Pay3.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Pay",
+   "page": "two",
+   "is_interactive": true
+  },
+  "Me3.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Me",
+   "page": "two",
+   "is_interactive": true
+  },
+  "CardsOwn.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Each place its own look",
+   "page": "two",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Wallet3.dc.html",
+  "Wallet3Open.dc.html",
+  "Pay3.dc.html",
+  "Me3.dc.html",
+  "CardsOwn.dc.html"
+ ],
+ "notes": {
+  "three": {
+   "x": 0,
+   "y": -240,
+   "text": "Wallet, Pay and Me",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "two"
+  }
+ },
+ "designSystems": []
+}
