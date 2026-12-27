@@ -128,6 +128,8 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: BusinessT, l
     ...(line !== null ? [{ label: special ? t("monitor.label.menuAdvanceCredit") : "Credit line drawn", value: m(line) }] : []),
     ...(refunded > 0 ? [{ label: "Refunded", value: m(refunded) }] : []),
     ...(method ? [{ label: "Payment method", value: method }] : []),
+    // MESITA-8051: Stripe's id of the payment, the one the guest's ticket shows.
+    ...(typeof p.payment_ref === "string" && p.payment_ref ? [{ label: "Stripe reference", value: p.payment_ref }] : []),
     ...(ticket ? [{ label: "Status", value: ticket.label, status: ticket.color }] : []),
     { label: "Date", value: when(row.at, timezone, lng) },
     { label: "Purchase number", value: shortId(row.id) },

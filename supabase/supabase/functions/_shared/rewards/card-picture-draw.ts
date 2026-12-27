@@ -14,7 +14,7 @@ import { resizedPhotoUrl } from "../places/photo-sizes.ts";
 import { isUuid } from "../places/place-id.ts";
 import { type CardLayout, cardPictureSvg, imageInfo, LAYOUTS, type Photo, photoScale, pixelSize } from "./card-picture.ts";
 import { brandPicturePath, CARD_PICTURE_BUCKET, type CardPictureAsk, cardPicturePath, cardPictureUrl } from "./card-picture-store.ts";
-import { VISITS_TO_FILL } from "./rewards.ts";
+import { STAMPS_TO_FILL } from "./rewards.ts";
 
 const FETCH_TIMEOUT_MS = 15_000;
 const PHOTO_QUALITY = 88;
@@ -101,8 +101,8 @@ export function readAsk(b: Record<string, unknown>): CardPictureAsk | null {
   const { place_id, photo_url, layout, filled, total } = b;
   if (!isUuid(place_id) || (photo_url !== null && typeof photo_url !== "string")) return null;
   if (layout !== "apple" && layout !== "google") return null;
-  if (!(VISITS_TO_FILL as readonly unknown[]).includes(total) || !Number.isInteger(filled) || (filled as number) < 0 || (filled as number) > (total as number)) return null;
-  return { place_id, photo_url: photo_url || null, layout, filled: filled as number, total: total as number };
+  if (total !== STAMPS_TO_FILL || !Number.isInteger(filled) || (filled as number) < 0 || (filled as number) > STAMPS_TO_FILL) return null;
+  return { place_id, photo_url: photo_url || null, layout, filled: filled as number, total: STAMPS_TO_FILL };
 }
 
 export type DrawDeps = {

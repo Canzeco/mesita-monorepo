@@ -350,6 +350,8 @@ type Receipt = {
   /** What staff scan: the proof's link. Null on a payment with no proof. */
   proofUrl: string | null;
   ticket: string | null;
+  /** Stripe's reference of the card part (MESITA-8051); null with no card. */
+  paymentRef: string | null;
   testMode: boolean;
 };
 
@@ -370,6 +372,7 @@ export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
       proof_seen_at: z.string().nullish().catch(null),
       proof: z.object({ url: z.string(), token: z.string().nullish().catch(null) }).nullish().catch(null),
       ticket: z.string().nullish().catch(null),
+      payment_ref: z.string().nullish().catch(null),
       test_mode: z.boolean().catch(false),
       place: z
         .object({
@@ -395,6 +398,7 @@ export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
     seenAt: row.proof_seen_at ?? null,
     proofUrl: row.proof?.url ?? null,
     ticket: row.ticket ?? null,
+    paymentRef: row.payment_ref ?? null,
     testMode: row.test_mode,
   }));
 }

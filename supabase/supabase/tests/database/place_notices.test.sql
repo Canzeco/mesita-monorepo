@@ -37,7 +37,7 @@ select ok(
 
 -- ── A place whose card is not running, and one with no holder ──────────────
 select is(pg_temp.send('00000000-0000-4000-8000-000000118041', '00000000-0000-4000-8000-000000018041', 'Hello'), 'off', 'a place with no card sends nothing');
-select is(public.reward_settings_save('00000000-0000-4000-8000-000000018041', 5, true, null, true, null)->>'outcome', 'saved', 'the card goes on');
+select is(public.reward_settings_save('00000000-0000-4000-8000-000000018041', 7, true, null, true, null)->>'outcome', 'saved', 'the card goes on');
 select is(pg_temp.send('00000000-0000-4000-8000-000000118041', '00000000-0000-4000-8000-000000018041', 'Hello'), 'no_holders', 'a card nobody holds sends nothing');
 
 select is(public.reward_join('00000000-0000-4000-8000-000000018041', '00000000-0000-4000-8000-0000000a8041')->>'outcome', 'joined', 'one guest takes the card');

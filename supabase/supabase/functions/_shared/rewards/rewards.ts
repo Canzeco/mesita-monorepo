@@ -1,8 +1,7 @@
 // Rewards, the visits card: what the doors read and answer (MESITA-7703).
 //
 // The rules live in the database (MESITA-7702): reward_visit counts one visit
-// a day and nothing on a full card, reward_redeem starts the next cycle with
-// the place's number as it is then. These functions call them and shape the
+// a day and nothing on a full card, reward_redeem starts the next cycle. These functions call them and shape the
 // answers; none of them writes a Rewards table itself.
 //
 // Whether Rewards is on at a place is gate.ts; the guest's card is
@@ -13,9 +12,9 @@ import { readPlaces } from "../places/place-read.ts";
 import { readGuestNames } from "./guests.ts";
 import { cardCodeUrl, mintCardCode, placeCardUrl } from "./card-code.ts";
 
-export const VISITS_TO_FILL = [5, 8, 10] as const;
+/** Every card takes 7 stamps, at every place (MESITA-8068). */
+export const STAMPS_TO_FILL = 7;
 export const REWARD_LINE_MAX = 60;
-const DEFAULT_VISITS_TO_FILL = 5;
 
 export type Rpc = Pick<SupabaseClient, "rpc">;
 
@@ -51,7 +50,7 @@ export type RewardSettings = {
 };
 
 export function settingsFrom(row: Record<string, unknown> | null): RewardSettings {
-  if (!row) return { saved: false, enabled: false, visits_to_fill: DEFAULT_VISITS_TO_FILL, reward_line: null, nearby_notice: true, updated_at: null };
+  if (!row) return { saved: false, enabled: false, visits_to_fill: STAMPS_TO_FILL, reward_line: null, nearby_notice: true, updated_at: null };
   return {
     saved: true,
     enabled: row.enabled === true,
@@ -76,15 +75,12 @@ export function poweredBy(place: Pick<RewardPlace, "premier">, premierOn: boolea
 
 // ── What the owner saves ───────────────────────────────────────────────────
 
-export type SettingsInput = { visits_to_fill: number; enabled: boolean; reward_line: string | null; nearby_notice: boolean; expect_updated_at: string | null };
+export type SettingsInput = { enabled: boolean; reward_line: string | null; nearby_notice: boolean; expect_updated_at: string | null };
 
 /** The owner's save, checked before the database checks it again. The line is
- *  optional and empty by default; spaces alone are no line. Pure. */
+ *  optional and empty by default; spaces alone are no line. A number sent by
+ *  an older app is not read. Pure. */
 export function readSettingsInput(body: Record<string, unknown>): { ok: true; input: SettingsInput } | { ok: false; code: string; error: string } {
-  const n = body.visits_to_fill;
-  if (typeof n !== "number" || !(VISITS_TO_FILL as readonly number[]).includes(n)) {
-    return { ok: false, code: "bad_number", error: "Pick 5, 8 or 10 visits" };
-  }
   if (typeof body.enabled !== "boolean") return { ok: false, code: "bad_switch", error: "enabled must be true or false" };
   const notice = body.nearby_notice;
   if (notice !== undefined && typeof notice !== "boolean") return { ok: false, code: "bad_switch", error: "nearby_notice must be true or false" };
@@ -94,7 +90,7 @@ export function readSettingsInput(body: Record<string, unknown>): { ok: true; in
   if ([...line].length > REWARD_LINE_MAX) return { ok: false, code: "line_too_long", error: `Keep the reward under ${REWARD_LINE_MAX} characters` };
   const stamp = body.updated_at ?? null;
   if (stamp !== null && (typeof stamp !== "string" || !Number.isFinite(Date.parse(stamp)))) return { ok: false, code: "bad_stamp", error: "updated_at must be the one the page read" };
-  return { ok: true, input: { visits_to_fill: n, enabled: body.enabled, reward_line: line || null, nearby_notice: notice !== false, expect_updated_at: stamp } };
+  return { ok: true, input: { enabled: body.enabled, reward_line: line || null, nearby_notice: notice !== false, expect_updated_at: stamp } };
 }
 
 export type Stats = { members: number; visits: number; cards_filled: number; rewards_given: number };

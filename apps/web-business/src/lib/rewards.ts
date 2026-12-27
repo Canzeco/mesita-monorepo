@@ -3,14 +3,13 @@
 
 import type { TFunction } from "i18next";
 
-/** How many visits may fill a card. The server refuses any other number. */
-export const VISITS_TO_FILL = [5, 8, 10] as const;
 export const REWARD_LINE_MAX = 60;
 
 export type RewardSettings = {
   /** False until the place saves its card for the first time. */
   saved: boolean;
   enabled: boolean;
+  /** 7 at every place (MESITA-8068). */
   visits_to_fill: number;
   reward_line: string | null;
   /** No control until a wallet is live; every save sends it back as read. */
@@ -18,14 +17,13 @@ export type RewardSettings = {
   updated_at: string | null;
 };
 
-/** The number and the reward as typed. */
-export type RewardDraft = { visits: number; line: string };
-export const draftOf = (s: RewardSettings): RewardDraft => ({ visits: s.visits_to_fill, line: s.reward_line ?? "" });
+/** The reward as typed. */
+export type RewardDraft = { line: string };
+export const draftOf = (s: RewardSettings): RewardDraft => ({ line: s.reward_line ?? "" });
 /** As the server stores it: trimmed, single spaces, nothing for empty. */
 export const lineOf = (line: string) => line.trim().replace(/\s+/g, " ") || null;
 /** A draft made over `was`, moved onto `now`: only what was typed stays. */
 export const rebase = (d: RewardDraft, was: RewardSettings, now: RewardSettings): RewardDraft => ({
-  visits: d.visits !== was.visits_to_fill ? d.visits : now.visits_to_fill,
   line: lineOf(d.line) !== was.reward_line ? d.line : (now.reward_line ?? ""),
 });
 
@@ -61,7 +59,7 @@ export type RewardMembers = { members: RewardMember[]; next_offset: number | nul
 export type SheetLanguage = "en" | "es";
 export type RewardSheet = { file_name: string; pdf: string; svg: string; card_url: string };
 
-const KNOWN = ["stale", "viewer_only", "bad_number", "bad_line", "line_too_long", "not_available"] as const;
+const KNOWN = ["stale", "viewer_only", "bad_line", "line_too_long", "not_available"] as const;
 
 /** A refusal in the owner's language, by the server's code. */
 export function rewardsError(t: TFunction, code: string | null | undefined): string {

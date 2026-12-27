@@ -21,7 +21,7 @@ export async function getRewards(placeId: string): Promise<Result<Rewards>> {
 
 /** `next` carries the `updated_at` the page read, null for a card never saved:
  *  a save over someone else's answers `stale` and writes nothing. */
-export async function saveRewards(placeId: string, next: Omit<RewardSettings, "saved">): Promise<Result<RewardSettings>> {
+export async function saveRewards(placeId: string, next: Omit<RewardSettings, "saved" | "visits_to_fill">): Promise<Result<RewardSettings>> {
   const r = await efInvoke<{ ok: true; settings: RewardSettings }>("business-rewards-save", { place_id: placeId, ...next });
   return r.ok ? { ok: true, data: r.data.settings } : fail(r);
 }

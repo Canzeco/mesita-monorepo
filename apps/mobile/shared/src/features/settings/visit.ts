@@ -32,7 +32,7 @@ export function visitNote(
 
 /** One payment of a bill (consumer-bill-get `parts`): its kind ("card",
  *  "outside" for cash), its status, and what it moved. */
-export type VisitPart = { id: string; part: string | null; status: string; paidAt: string | null; createdAt: string | null; amountCents: number; paidWith: string | null };
+export type VisitPart = { id: string; part: string | null; status: string; paidAt: string | null; createdAt: string | null; amountCents: number; paidWith: string | null; /** Stripe's reference of a paid card part (MESITA-8051). */ paymentRef: string | null };
 
 /** A part's state in words, and whether it reads grey; null words when it
  *  is simply Paid on a paid bill (MESITA-6292). Nothing
@@ -187,6 +187,7 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
                 card_cents: z.number().nullish().catch(null),
                 tip_cents: z.number().nullish().catch(null),
                 paid_with: paidWithSchema.nullish().catch(null),
+                payment_ref: z.string().nullish().catch(null),
               }),
             )
             .catch([]),
@@ -248,6 +249,7 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
         createdAt: p.created_at ?? null,
         amountCents: (p.card_cents ?? 0) + (p.cash_cents ?? 0) + (p.credit_cents ?? 0) + (p.tip_cents ?? 0),
         paidWith: paidWithLabel(p.paid_with),
+        paymentRef: p.payment_ref ?? null,
       })),
     };
   });

@@ -46,7 +46,7 @@ select ok(
     and has_function_privilege('service_role', 'public.reward_story(uuid, text, integer)', 'EXECUTE'),
   'only the service role runs reward_story');
 
-select is(public.reward_settings_save('00000000-0000-4000-8000-000000018040', 5, true, null, true, null)->>'outcome', 'saved', 'a card of 5');
+select is(public.reward_settings_save('00000000-0000-4000-8000-000000018040', 7, true, null, true, null)->>'outcome', 'saved', 'a card of 7');
 select is(public.reward_join('00000000-0000-4000-8000-000000018040', '00000000-0000-4000-8000-0000000a8040')->>'outcome', 'joined', 'the guest joins');
 insert into seen values (1, pg_temp.visit());
 
@@ -73,6 +73,7 @@ select is(public.reward_story((select id from seen where n = 2), 'story-1', 1000
 select is((pg_temp.card()).visits::integer, 3, 'the card holds three: two visits and one Story');
 
 -- ── A Story can fill the card ──────────────────────────────────────────────
+do $$ begin perform pg_temp.visit(); perform pg_temp.visit(); end $$;
 insert into seen values (3, pg_temp.visit());
 select is(public.reward_story((select id from seen where n = 3), 'story-4', 24)->>'outcome', 'filled', 'the Story that reaches the number fills the card');
 select ok((pg_temp.card()).full_at is not null and pg_temp.events('full') = 1, 'the card is full, with one full row');

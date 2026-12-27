@@ -22,6 +22,12 @@ function Note({ note }: { note: string }) {
   );
 }
 
+/** Stripe's reference of each card payment of a visit (MESITA-8051); [] from an older function. */
+export function paymentRefs(row: MonitorRow): string[] {
+  const refs = row.payload.payment_refs;
+  return Array.isArray(refs) ? refs.filter((r): r is string => typeof r === "string" && r.length > 0) : [];
+}
+
 /** `t` is the console's (useT in the modal); a test renders it in English. */
 export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFunction }) {
   const part = (k: string) => (payloadNumber(row, k) > 0 ? money(payloadNumber(row, k), row.currency) : "—");
@@ -56,6 +62,10 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
       <Line label={t("monitor.label.tip")} value={part("tip_cents")} />
       <Line label={t("monitor.label.outsideMesita")} value={part("outside_cents")} />
       <Line label={t("monitor.label.cardInMesita")} value={part("card_cents")} />
+      {/* MESITA-8051: Stripe's id of each card payment, the one the guest's ticket shows. */}
+      {paymentRefs(row).map((ref) => (
+        <Line key={ref} label={t("monitor.label.stripeReference")} value={ref} muted />
+      ))}
       <Line label={t("monitor.label.creditInMesita")} value={part("credit_cents")} />
       {cashbackLine}
       <Line label={t("monitor.label.total")} value={billed ? money(collectedCents(row), row.currency) : "—"} strong top />

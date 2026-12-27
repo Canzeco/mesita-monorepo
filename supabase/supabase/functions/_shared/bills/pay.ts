@@ -13,6 +13,7 @@ import { FEE_AT_CHARGE } from "../wallet/fee.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { withVouchersUpTo } from "../business/payments-list-row.ts";
 import { proofUrl } from "./proof.ts";
+import { paymentRef } from "./tab.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 
 // ── Reads ────────────────────────────────────────────────────────────────────
@@ -39,13 +40,15 @@ export type PaymentRow = {
   livemode: boolean;
   stripe_checkout_session_id: string | null;
   stripe_account_id: string | null;
+  /** MESITA-8051: Stripe's id for the card part. */
+  stripe_payment_intent_id?: string | null;
   created_at: string;
   expires_at: string | null;
 };
 
 const PAYMENT_COLUMNS =
   "id, place_id, status, amount_cents, credit_cents, card_cents, tip_cents, outside_cents, currency, paid_at, " +
-  "proof_token, proof_seen_at, ticket, refunded_cents, livemode, stripe_checkout_session_id, stripe_account_id, created_at, expires_at";
+  "proof_token, proof_seen_at, ticket, refunded_cents, livemode, stripe_checkout_session_id, stripe_account_id, stripe_payment_intent_id, created_at, expires_at";
 
 /** The place's two marks beside its name (MESITA-3321): the Premier tier
  *  (red) and the Mesita Payments mark (green). */
@@ -73,6 +76,8 @@ export function paymentView(row: PaymentRow, placeName: string | null, marks?: P
     proof: row.proof_token && row.paid_at ? { token: row.proof_token, url: proofUrl(row.proof_token) } : null,
     ticket: row.ticket,
     refunded_cents: row.refunded_cents ?? 0,
+    // MESITA-8051: Stripe's reference of the card part, once paid.
+    payment_ref: paymentRef(row),
     test_mode: !row.livemode,
   };
 }

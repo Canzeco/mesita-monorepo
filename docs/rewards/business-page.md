@@ -9,7 +9,7 @@ The Rewards page of Mesita Business, what it reads and saves, the sheet a place 
 **Rewards** is a row of the menu after Profile, while Mesita's switch is on or at a [test place](doors.md#test-places). Anywhere else there is no row, the web's address is a 404 and the phone's opens Customers. Its bar reads **Preview · Stamps · Vouchers · QR** (MESITA-8038). `/rewards` alone opens Stamps.
 
 - **Preview** (`/rewards/preview`) is the saved card as a guest sees it, and one link to Stamps. A card never saved says so and offers to turn it on.
-- **Stamps** (`/rewards/card`, Card until MESITA-8038; the address stays) is everything below: the switch, the numbers, how many visits fill the card, the reward, and the members.
+- **Stamps** (`/rewards/card`, Card until MESITA-8038; the address stays) is everything below: the switch, the numbers, the reward, and the members.
 - **Vouchers** is Business's Payments page (`/payments/manage`), the switches for what guests can buy, at its own address. Where the card and Payments are both on, that page wears Loyalty's name and bar, the Loyalty row is lit on it, and Business's bar has no Payments: Business opens on Account. Where the card is off, it stays Business › Payments. It keeps its padlock until the place is activated.
 - **QR** (`/rewards/qr`) is the sheet the place prints.
 
@@ -19,7 +19,7 @@ There is no Design page yet: the card has nothing to design, since it takes the 
 
 **Card, after:** the switch and what it means now; the four numbers, each with one line; the settings; the members.
 
-- **Two writes, never mixed.** The switch saves at once, with the number and reward last saved, so it never sends a draft. The number and the reward are a draft the save bar keeps. A failed save keeps the draft and says why.
+- **Two writes, never mixed.** The switch saves at once, with the reward last saved, so it never sends a draft. The reward is a draft the save bar keeps. A failed save keeps the draft and says why.
 - **Leaving with an unsaved draft asks first.** On the web any other page drops the draft (`lib/use-leave-guard.ts`), so every link and Back ask. The phone keeps it between menu pages, as Profile's, and asks when the place is left.
 - **Someone else saved meanwhile** (`stale`): the page reads their settings again and keeps what was typed, so the next save is a choice made over theirs. After a save whose answer was lost it reads them too, and says saved when they are what was sent.
 - **Off with full cards not given yet,** the page says how many are still owed (filled minus given).
@@ -40,7 +40,7 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 
 `business-rewards-sheet-get` takes `place_id` and `language` (`en` or `es`) and answers the sheet as a PDF (`pdf`, base64, with a `file_name`) and the QR alone as an SVG (`svg`). Anyone on the place's team gets it: everything on it is public. The drawing is `_shared/rewards/sheet.ts`: one Letter page, the place's name, one QR 8 cm wide, and "Powered by Mesita" unless Premier removes it. It is drawn on each call and stored nowhere.
 
-- **It never says the number of visits or the reward** (Pato, 2026-12-22), so the paper stays right when the owner changes them.
+- **It never says the number of visits or the reward** (Pato, 2026-12-22), so the paper stays right when the owner changes the reward.
 - **Its address is permanent.** The QR is `https://rewards.mesita.ai/<place id>`, and paper cannot be changed: that address must keep opening the place's card for as long as Mesita runs.
 - An accent the font lacks is dropped and the letter stays (Phở prints as Pho). An emoji, or a script the font does not have, is left out, so a name written only in one prints no name.
 
@@ -49,10 +49,10 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 **Activity › Visits** lists, under the bills, what happened on the cards (**Stamps and rewards**; a page of its own, Activity › Rewards, until MESITA-8036, whose address redirects), one row an event, newest first (Pato, 2026-12-23, MESITA-7750). `business-rewards-events-list` answers it to anyone on the place's team, 50 a page:
 
 ```
-{ "id": 812, "at": "…", "name": "Ana L.", "event": "visit", "visits": 4, "visits_to_fill": 10 }
+{ "id": 812, "at": "…", "name": "Ana L.", "event": "visit", "visits": 4, "visits_to_fill": 7 }
 ```
 
-- **`event`** is `joined`, `visit` (counted) or `given`. A card that fills is the row of its last visit, 10 of 10, and a guest who leaves is not listed.
+- **`event`** is `joined`, `visit` (counted) or `given`. A card that fills is the row of its last visit, 7 of 7, and a guest who leaves is not listed.
 - **`visits` of `visits_to_fill`** is the card as it was after the event. `visits_to_fill` is not kept on the event: for the card's cycle of today it is the card's own; for an older one, the count it was given at.
 - **Who:** the guest's first name and one initial, as in Members, with no photo, no number and no link to Customers or Bills. A scan does not record which waiter made it, so no row says one.
 - **Not a bill's row.** A paid bill counts the visit ([One QR](README.md#the-card)), and its row here is the visit's own; the bill is in the list above it.

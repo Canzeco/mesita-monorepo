@@ -62,13 +62,13 @@ insert into public.wallet_bid_places (bid_id, place_id, answer, answered_at) val
 alter table public.commerce_refunds disable trigger user;
 insert into public.commerce_refunds (commerce_account_id, consumer_id, amount_cents, currency, livemode)
   select id, pg_temp.guest(), 5000, 'mxn', false from public.commerce_accounts where place_id = pg_temp.place(7);
--- 8: a visits card with 1 of 5. 9: a full one the guest left. 10: one they left part-filled.
+-- 8: a visits card with 1 of 7. 9: a full one the guest left. 10: one they left part-filled.
 insert into public.place_rewards (place_id, visits_to_fill, enabled)
-  select pg_temp.place(n), 5, true from unnest(array[8, 9, 10]) n;
+  select pg_temp.place(n), 7, true from unnest(array[8, 9, 10]) n;
 insert into public.reward_memberships (place_id, consumer_id, visits, visits_to_fill, full_at, left_at) values
-  (pg_temp.place(8), pg_temp.guest(), 1, 5, null, null),
-  (pg_temp.place(9), pg_temp.guest(), 5, 5, now(), now()),
-  (pg_temp.place(10), pg_temp.guest(), 2, 5, null, now());
+  (pg_temp.place(8), pg_temp.guest(), 1, 7, null, null),
+  (pg_temp.place(9), pg_temp.guest(), 7, 7, now(), now()),
+  (pg_temp.place(10), pg_temp.guest(), 2, 7, null, now());
 -- 11: added by hand, where credits are off. 12: a table for tomorrow. 13: nothing.
 insert into public.wallet_loyalty_cards (consumer_id, place_id) values (pg_temp.guest(), pg_temp.place(11));
 insert into public.reservations (consumer_id, place_id, reserved_at, party_size, status) values

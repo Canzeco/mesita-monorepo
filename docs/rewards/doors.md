@@ -47,7 +47,7 @@ Every refusal is `{ ok: false, code, error }`, with two exceptions that carry no
 | | `no_card` 404, `sign_in` 401 | | no | |
 | `business-rewards-get`, `-members-list`, `-events-list`, `-sheet-get` | the page, the members, what happened, the printed sheet | 200 | no | |
 | `business-rewards-save` | `settings` | 200 | the settings | Keep the new `updated_at`. |
-| | `bad_number`, `bad_switch`, `bad_line`, `line_too_long`, `bad_stamp` | 400 | no | Fix the field. |
+| | `bad_switch`, `bad_line`, `line_too_long`, `bad_stamp` | 400 | no | Fix the field. |
 | | `viewer_only` | 403 | no | |
 | | `stale` | 409 | no | Read again, keep the draft, let the owner decide. |
 | any that signs or checks a code | `not_ready` | 503 | no | Mesita has not set the key. Tell Mesita; trying again does not help. |
@@ -59,7 +59,7 @@ One scan, and what comes back:
 ```
 POST service-reward-scan   { "code": "r1.…", "scanner_id": "<uuid>" }
 200  { "ok": true, "outcome": "counted", "place": { "id": "…", "name": "Casa" }, "guest": { "first_name": "Ana" },
-       "visits": 3, "visits_to_fill": 8, "cycle": 1, "full": false, "reward_line": "A free coffee" }
+       "visits": 3, "visits_to_fill": 7, "cycle": 1, "full": false, "reward_line": "A free coffee" }
 404  { "ok": false, "code": "card_gone", "error": "That card doesn't scan. Ask the guest to open their card again." }
 ```
 

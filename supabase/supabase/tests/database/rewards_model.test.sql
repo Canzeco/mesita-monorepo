@@ -60,20 +60,20 @@ select ok(
 -- ── Settings and join ──────────────────────────────────────────────────────
 select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702')->>'outcome',
   'off', 'a place with no card set up takes no member');
-select is(public.reward_settings_save('00000000-0000-4000-8000-000000017702', 7, true, null, true, null)->>'outcome',
-  'bad_number', 'the number is 5, 8 or 10 and nothing else');
 select is(public.reward_settings_save('00000000-0000-4000-8000-000000017702', 5, false, null, true, null)->>'outcome',
-  'saved', 'the owner saves 5, off');
+  'saved', 'an older app that still sends 5 is saved');
+select is((select visits_to_fill::integer from public.place_rewards where place_id = '00000000-0000-4000-8000-000000017702'), 7,
+  'as 7: every card takes 7');
 select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702')->>'outcome',
   'off', 'a card that is off takes no member');
-select is(public.reward_settings_save('00000000-0000-4000-8000-000000017702', 5, true, '  ', true, null)->>'outcome',
+select is(public.reward_settings_save('00000000-0000-4000-8000-000000017702', null, true, '  ', true, null)->>'outcome',
   'saved', 'the owner turns it on');
 select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702')->>'outcome',
   'joined', 'the guest joins');
 select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702')->>'outcome',
   'already', 'joining twice makes one card');
 select is(pg_temp.events('joined'), 1, 'and one joined event');
-select is((pg_temp.card()).visits_to_fill::integer, 5, 'the card takes the place''s number at join');
+select is((pg_temp.card()).visits_to_fill::integer, 7, 'the card takes 7 at join');
 
 -- ── Rule 1: one visit a day per guest per place ────────────────────────────
 select is(public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-000000017702')->>'outcome',
@@ -96,17 +96,21 @@ select throws_ok(
 select is(public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-000000027702')->>'outcome',
   'not_member', 'a card is scanned only at its own place');
 
--- ── Rule 3: a changed number applies to the next cycle ─────────────────────
+-- ── A save touches no card ─────────────────────────────────────────────────
 select is(public.reward_settings_save('00000000-0000-4000-8000-000000017702', 8, true, ' A free coffee ', false, null)->>'outcome',
-  'saved', 'the owner changes the number to 8 mid-cycle');
-select is((pg_temp.card()).visits_to_fill::integer, 5, 'the running card keeps its 5');
+  'saved', 'the owner names the reward mid-cycle');
+select is((pg_temp.card()).visits::integer, 1, 'the running card keeps its count');
 select is(
   (select array[reward_line, nearby_notice::text] from public.place_rewards where place_id = '00000000-0000-4000-8000-000000017702'),
   array['A free coffee', 'false'], 'the reward line is trimmed and the nearby notice saved');
 select is(public.reward_settings_save('00000000-0000-4000-8000-000000017702', 8, true, repeat('x', 61), false, null)->>'outcome',
   'line_too_long', 'a reward line over 60 characters is refused');
 
--- Four more days fill the card of 5.
+-- Six more days fill the card of 7.
+do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
+do $$ begin perform public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-000000017702'); end $$;
+do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
+do $$ begin perform public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-000000017702'); end $$;
 do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
 do $$ begin perform public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-000000017702'); end $$;
 do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
@@ -115,15 +119,15 @@ do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
 do $$ begin perform public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-000000017702'); end $$;
 do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
 select is(public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-000000017702')->>'outcome',
-  'filled', 'the fifth visit fills the card');
+  'filled', 'the seventh visit fills the card');
 select is(pg_temp.events('full'), 1, 'and writes one full event');
 
 -- ── Rule 2: a full card counts no more visits until redeemed ───────────────
 do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
 select is(public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-000000017702')->>'outcome',
   'full', 'a full card refuses a visit, even on a new day');
-select is((pg_temp.card()).visits::integer, 5, 'the count stays at 5');
-select is(pg_temp.events('visit'), 5, 'and no visit event is written');
+select is((pg_temp.card()).visits::integer, 7, 'the count stays at 7');
+select is(pg_temp.events('visit'), 7, 'and no visit event is written');
 
 select is(public.reward_redeem((pg_temp.card()).id, '00000000-0000-4000-8000-000000027702')->>'outcome',
   'not_member', 'another place cannot redeem it');
@@ -131,12 +135,12 @@ select is(public.reward_redeem((pg_temp.card()).id, '00000000-0000-4000-8000-000
   'redeemed', 'Given redeems the full card');
 select is(
   (select array[visits::integer, visits_to_fill::integer, cycle] from pg_temp.card()),
-  array[0, 8, 2], 'the next cycle starts at zero with the new number, 8');
+  array[0, 7, 2], 'the next cycle starts at zero, with 7 again');
 select is(public.reward_redeem((pg_temp.card()).id, '00000000-0000-4000-8000-000000017702')->>'outcome',
   'not_full', 'a card that is not full cannot be redeemed twice');
 select is(pg_temp.events('redeemed'), 1, 'one redeemed event');
-select is((select count(*)::integer from public.place_visits where place_id = '00000000-0000-4000-8000-000000017702'), 6,
-  'Given on a later day is that day''s visit: five days counted and one day given');
+select is((select count(*)::integer from public.place_visits where place_id = '00000000-0000-4000-8000-000000017702'), 8,
+  'Given on a later day is that day''s visit: seven days counted and one day given');
 select is(
   (select count(*)::integer from public.reward_events where place_id = '00000000-0000-4000-8000-000000017702'
      and (visit_id is not null) <> (kind in ('visit', 'full', 'redeemed'))), 0,
@@ -149,8 +153,8 @@ select throws_ok(
 -- ── Leave, and the four numbers ────────────────────────────────────────────
 select is(
   public.reward_place_stats('00000000-0000-4000-8000-000000017702'),
-  jsonb_build_object('members', 1, 'visits', 5, 'cards_filled', 1, 'rewards_given', 1),
-  'the owner reads Members 1, Visits 5, Cards filled 1, Rewards given 1');
+  jsonb_build_object('members', 1, 'visits', 7, 'cards_filled', 1, 'rewards_given', 1),
+  'the owner reads Members 1, Visits 7, Cards filled 1, Rewards given 1');
 select is(public.reward_leave('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702')->>'outcome',
   'left', 'the guest leaves');
 select is(public.reward_visit((pg_temp.card()).id, '00000000-0000-4000-8000-000000017702')->>'outcome',
@@ -159,7 +163,7 @@ select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0
   'rejoined', 'coming back is the same card');
 
 -- ── MESITA-7730: what was earned is owed, once ─────────────────────────────
--- The card is in cycle 2, target 8, given today. The doors above called with
+-- The card is in cycle 2, given today. The doors above called with
 -- the old arguments; from here the new ones are named.
 create function pg_temp.fill() returns void language plpgsql as $$
 begin
@@ -191,7 +195,7 @@ select is(
 do $$ begin perform pg_temp.fill(); end $$;
 select is(
   (select count(*)::integer from public.reward_events where membership_id = (pg_temp.card()).id and cycle = 2 and kind = 'visit'
-     and scanner_id = '00000000-0000-4000-8000-0000000c7730'), 7, 'a visit keeps the scanning browser''s number');
+     and scanner_id = '00000000-0000-4000-8000-0000000c7730'), 6, 'a visit keeps the scanning browser''s number');
 
 do $$ begin perform pg_temp.switch(false); end $$;
 select is(pg_temp.scan(), 'full', 'a full card answers full while the place''s card is off');
@@ -232,16 +236,16 @@ select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0
   'off', 'and it takes no member');
 
 -- ── A save from an old page ────────────────────────────────────────────────
-create function pg_temp.save(p_n integer, p_expect timestamptz) returns jsonb language sql as $$
-  select public.reward_settings_save('00000000-0000-4000-8000-000000017702', p_n, true, null, true, null, p_expect);
+create function pg_temp.save(p_line text, p_expect timestamptz) returns jsonb language sql as $$
+  select public.reward_settings_save('00000000-0000-4000-8000-000000017702', 7, true, p_line, true, null, p_expect);
 $$;
-create temp table stamp as select (pg_temp.save(8, null)->>'updated_at')::timestamptz as at;
+create temp table stamp as select (pg_temp.save('one', null)->>'updated_at')::timestamptz as at;
 -- The next save's stamp must differ, whatever the clock's step.
 do $$ begin perform pg_sleep(0.01); end $$;
-select is(pg_temp.save(10, (select at from stamp))->>'outcome', 'saved', 'a save with the stamp it read is saved');
-select is(pg_temp.save(5, (select at from stamp))->>'outcome', 'stale', 'the same stamp again is stale');
-select is((select visits_to_fill::integer from public.place_rewards where place_id = '00000000-0000-4000-8000-000000017702'), 10,
-  'and the newer number stands');
+select is(pg_temp.save('two', (select at from stamp))->>'outcome', 'saved', 'a save with the stamp it read is saved');
+select is(pg_temp.save('three', (select at from stamp))->>'outcome', 'stale', 'the same stamp again is stale');
+select is((select reward_line from public.place_rewards where place_id = '00000000-0000-4000-8000-000000017702'), 'two',
+  'and the newer save stands');
 
 select * from finish();
 rollback;

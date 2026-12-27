@@ -9,14 +9,13 @@ import type { MonitorPeriod } from "../monitor/period";
 // MESITA-7708): one place's visits card, its members, the sheet the place
 // prints, and what happened on its cards (Activity › Rewards, MESITA-7750). The server enforces every rule; these only carry the answers.
 
-/** How many visits may fill a card. The server refuses any other number. */
-export const VISITS_TO_FILL = [5, 8, 10] as const;
 export const REWARD_LINE_MAX = 60;
 
 const settingsSchema = z.object({
   /** False until the place saves its card for the first time. */
   saved: z.boolean(),
   enabled: z.boolean(),
+  /** 7 at every place (MESITA-8068). */
   visits_to_fill: z.number(),
   reward_line: z.string().nullable(),
   /** No control until a wallet is live; every save sends it back as read. */
@@ -70,7 +69,7 @@ export function getRewards(placeId: string, signal?: AbortSignal) {
 
 /** `next` carries the `updated_at` the draft was made over, null for a card
  *  never saved: a save over someone else's answers `stale` and writes nothing. */
-export async function saveRewards(placeId: string, next: Omit<RewardSettings, "saved">): Promise<RewardSettings> {
+export async function saveRewards(placeId: string, next: Omit<RewardSettings, "saved" | "visits_to_fill">): Promise<RewardSettings> {
   return (await callBusiness("business-rewards-save", { place_id: placeId, ...next }, z.object({ settings: settingsSchema }), { mutation: true })).settings;
 }
 
@@ -86,7 +85,7 @@ export function getRewardSheet(placeId: string, language: SheetLanguage) {
   return callBusiness("business-rewards-sheet-get", { place_id: placeId, language }, sheetSchema);
 }
 
-const KNOWN = ["stale", "viewer_only", "bad_number", "bad_line", "line_too_long", "not_available"];
+const KNOWN = ["stale", "viewer_only", "bad_line", "line_too_long", "not_available"];
 
 export function codeOf(err: unknown): string | null {
   return err instanceof EdgeError ? err.code : null;

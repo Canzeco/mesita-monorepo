@@ -104,7 +104,7 @@ export type CardPictureInput = {
   layout: CardLayout;
   /** Visits counted, 0..total. */
   filled: number;
-  /** Visits that fill the card: 5, 8 or 10. */
+  /** Stamps that fill the card: 7. */
   total: number;
   /** The place's photo, or null for the brand card. */
   photo: Photo | null;

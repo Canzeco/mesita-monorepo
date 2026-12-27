@@ -1,6 +1,6 @@
 # Rewards
 
-Rewards is a free visits card a place gives its guests. The owner sets one number, how many visits fill the card: 5, 8 or 10. The guest shows the card on each visit, the staff scan it, and the visit counts. When the card is full the place gives the guest whatever it wants, staff tap Given, and the card starts again.
+Rewards is a free visits card a place gives its guests. Every card takes **7 stamps**, at every place (Pato, 2026-12-26, MESITA-8068: "always 7 stamps"). The guest shows the card on each visit, the staff scan it, and the visit counts. When the card is full the place gives the guest whatever it wants, staff tap Given, and the card starts again.
 
 It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places. The same page can also show the guest's credits there and pay a bill, built and switched off ([Credits and Pay Bill on the web](pay-page.md)). That one-place page is where [Mesita Mini](../future/mesita-mini.md) starts.
 
@@ -10,15 +10,14 @@ It is a go-to-market door. A place that is not ready for prepayments can still s
 
 1. **One visit a day** per guest per place, on the place's own calendar day. A second scan the same day counts nothing.
 2. **A full card counts no more visits** until it is redeemed with Given. It stays owed while the place's card is off and after the guest left. The day a reward is given on a later visit is not also visit 1 of the new card.
-3. **A changed number applies to the next cycle.** A card that is running keeps the number it started with.
+3. **A card takes 7 stamps, always.** No place picks another number, and each cycle is 7 again.
 
 Nobody confirms a visit: the scan itself counts it. Leaving a card keeps its count; coming back is the same card.
 
 ## What the owner sets
 
-Three things, on Business › Rewards:
+Two things, on Business › Rewards:
 
-- **Visits to fill the card:** 5, 8 or 10.
 - **The reward, in one line.** Optional, at most 60 characters, empty by default. Empty, the card names no reward.
 - **Nearby notice,** on by default: the card shows on the guest's lock screen when they are near the place. It acts once the card is in a [wallet](wallet-passes.md): the pass carries the place's position only while this is on.
 

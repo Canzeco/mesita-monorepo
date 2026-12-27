@@ -13,6 +13,7 @@ import { checkPayment, heldBuyOf, PAY_UNKNOWN, payTruthView } from "@/features/p
 import { SETTLING_READ_MS, WALLET_KEY, walletQuery } from "@/features/wallet";
 import { checkoutLines } from "@/generated/shared/lib/credits-help";
 import { placePath } from "@/lib/app-features";
+import { copy } from "@/lib/copied";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { ticketProgress } from "@/lib/ticket-progress";
 import { space } from "@/theme";
@@ -92,7 +93,7 @@ function Body({ credit, onBack }: { credit: Credit; onBack: () => void }) {
   return (
     <TicketPage title={credit.title} progress={ticketProgress("voucher", credit.state?.key)} line={credit.place} onBack={onBack} buttons={buttons} links={links} onLine={credit.placeLinkId ? () => router.push(placePath(placeId) as Href) : null}>
       {credit.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
-      <TicketCard status={credit.state} big={credit.big} lines={credit.lines} facts={credit.facts} />
+      <TicketCard status={credit.state} big={credit.big} lines={credit.lines} facts={credit.facts.map(({ copy: copies, ...fact }) => (copies ? { ...fact, onPress: () => copy(fact.value), spoken: t("tickets.look.copyReference") } : fact))} />
       {asked === null ? null : said ? (
         <View testID={`pay-truth-${answer?.truth ?? ""}`} accessibilityRole="alert" style={{ paddingHorizontal: space.lg, gap: space.xs }}>
           <Text role="strong">{t(said.title)}</Text>

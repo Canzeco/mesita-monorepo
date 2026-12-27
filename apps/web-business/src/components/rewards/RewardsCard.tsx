@@ -1,13 +1,13 @@
 "use client";
 
 // Rewards › Card (MESITA-7708). A place that never saved its card gets one
-// panel: the card as guests see it, 5 · 8 · 10, the optional reward, and one
+// panel: the card as guests see it, the optional reward, and one
 // button. After that: the switch, the four numbers, the settings and the
 // members.
 //
 // Two writes, never mixed. The switch saves at once with the settings last
-// saved, so it never sends a draft. The number and the reward are a draft the
-// save bar keeps; a failed save leaves it as it was and says why.
+// saved, so it never sends a draft. The reward is a draft the save bar
+// keeps; a failed save leaves it as it was and says why.
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
@@ -20,9 +20,8 @@ import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { getRewards, saveRewards } from "@/lib/api/rewards";
 import { attempt } from "@/lib/attempt";
-import { draftOf, keepSettings, latestSettings, lineOf, rebase, REWARD_LINE_MAX, VISITS_TO_FILL, rewardsError, type RewardDraft as Draft, type RewardMembers, type Rewards } from "@/lib/rewards";
+import { draftOf, keepSettings, latestSettings, lineOf, rebase, REWARD_LINE_MAX, rewardsError, type RewardDraft as Draft, type RewardMembers, type Rewards } from "@/lib/rewards";
 import type { Result } from "@/lib/api/core";
-import { onRovingKey, rovingStop } from "@/lib/roving-radio";
 import { rewardsHref } from "@/lib/routes";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
@@ -50,7 +49,6 @@ export function RewardsCard({ placeId, rewards, members, canEdit }: { placeId: s
   }, [savedNow]);
 
   const changed = [
-    ...(draft.visits !== saved.visits_to_fill ? [t("rewards.label.number")] : []),
     ...(lineOf(draft.line) !== saved.reward_line ? [t("rewards.label.reward")] : []),
   ];
   const dirty = canEdit && changed.length > 0;
@@ -62,7 +60,7 @@ export function RewardsCard({ placeId, rewards, members, canEdit }: { placeId: s
     if (error?.on === "draft") setError(null);
   };
 
-  async function write(on: "switch" | "draft", next: { enabled: boolean; visits_to_fill: number; reward_line: string | null }) {
+  async function write(on: "switch" | "draft", next: { enabled: boolean; reward_line: string | null }) {
     if (busy) return false;
     setBusy(on);
     setError(null);
@@ -83,11 +81,11 @@ export function RewardsCard({ placeId, rewards, members, canEdit }: { placeId: s
         setSaved(now);
         keepSettings(placeId, now);
         // What was sent is what is there: the lost answer was a yes.
-        done = !(stale && on === "switch") && now.updated_at !== saved.updated_at && now.enabled === next.enabled && now.visits_to_fill === next.visits_to_fill && now.reward_line === next.reward_line;
+        done = !(stale && on === "switch") && now.updated_at !== saved.updated_at && now.enabled === next.enabled && now.reward_line === next.reward_line;
         if (!done || on === "switch") {
           const kept = rebase(draft, saved, now);
           setDraft(kept);
-          untouched = kept.visits === now.visits_to_fill && lineOf(kept.line) === now.reward_line;
+          untouched = lineOf(kept.line) === now.reward_line;
         }
       }
       // With nothing of ours left to save, it is said by the switch: the save
@@ -99,20 +97,20 @@ export function RewardsCard({ placeId, rewards, members, canEdit }: { placeId: s
   }
 
   async function turnOn() {
-    if (await write("draft", { enabled: true, visits_to_fill: draft.visits, reward_line: lineOf(draft.line) })) {
+    if (await write("draft", { enabled: true, reward_line: lineOf(draft.line) })) {
       setDraft((d) => ({ ...d, line: lineOf(d.line) ?? "" }));
       setJustOn(true);
     }
   }
   async function saveDraft() {
-    if (await write("draft", { enabled: saved.enabled, visits_to_fill: draft.visits, reward_line: lineOf(draft.line) })) {
+    if (await write("draft", { enabled: saved.enabled, reward_line: lineOf(draft.line) })) {
       setDraft((d) => ({ ...d, line: lineOf(d.line) ?? "" }));
       setSavedNow(true);
     }
   }
   async function flip() {
     const on = !saved.enabled;
-    if (await write("switch", { enabled: on, visits_to_fill: saved.visits_to_fill, reward_line: saved.reward_line })) setJustOn(on);
+    if (await write("switch", { enabled: on, reward_line: saved.reward_line })) setJustOn(on);
   }
 
   const leave = (
@@ -126,8 +124,8 @@ export function RewardsCard({ placeId, rewards, members, canEdit }: { placeId: s
       onCancel={guard.stay}
     />
   );
-  const preview = <Preview name={place.name} photo={place.photo} total={draft.visits} line={lineOf(draft.line)} />;
-  const fields = <Fields draft={draft} disabled={!canEdit || busy !== null} onEdit={edit} rule={saved.saved} />;
+  const preview = <Preview name={place.name} photo={place.photo} total={saved.visits_to_fill} line={lineOf(draft.line)} />;
+  const fields = <Fields draft={draft} disabled={!canEdit || busy !== null} onEdit={edit} />;
 
   if (!saved.saved) {
     return (
@@ -262,64 +260,26 @@ function Preview({ name, photo, total, line }: { name: string; photo: string | n
   );
 }
 
-function Fields({ draft, disabled, onEdit, rule }: { draft: Draft; disabled: boolean; onEdit: (next: Partial<Draft>) => void; rule: boolean }) {
+function Fields({ draft, disabled, onEdit }: { draft: Draft; disabled: boolean; onEdit: (next: Partial<Draft>) => void }) {
   const t = useT();
   const id = useId();
-  const stop = rovingStop(VISITS_TO_FILL, draft.visits as (typeof VISITS_TO_FILL)[number]);
   return (
-    <div className="gap-ds-xl flex flex-col">
-      <div>
-        <p id={`${id}n`} className="text-ds-headline font-semibold">{t("rewards.numberTitle")}</p>
-        {/* The system's ChoiceBoxes. */}
-        <div
-          role="radiogroup"
-          aria-labelledby={`${id}n`}
-          className="gap-ds-sm mt-ds-md grid max-w-lg grid-cols-3"
-          onKeyDown={(e) => (disabled ? undefined : onRovingKey(e, VISITS_TO_FILL, draft.visits as (typeof VISITS_TO_FILL)[number], (visits) => onEdit({ visits })))}
-        >
-          {VISITS_TO_FILL.map((n) => {
-            const on = n === draft.visits;
-            return (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                tabIndex={n === stop ? 0 : -1}
-                disabled={disabled}
-                onClick={() => onEdit({ visits: n })}
-                className={cn(
-                  "rounded-ds-lg text-ds-title-2 bg-ds-paper min-h-16 font-bold tabular-nums transition-shadow disabled:cursor-default",
-                  on ? "ring-ds-ink ring-2 ring-inset" : "ring-ds-border hover:ring-ds-muted ring-1 ring-inset",
-                  disabled && !on && "text-ds-muted",
-                  // The kit's ring would hide the pick, so focus is an outline.
-                  "focus-visible:outline-ds-tint focus-visible:outline-2 focus-visible:outline-offset-2",
-                )}
-              >
-                {n}
-              </button>
-            );
-          })}
-        </div>
-        {rule ? <p className="text-ds-muted text-ds-footnote mt-ds-sm">{t("rewards.numberRule")}</p> : null}
-      </div>
-      <div>
-        <label htmlFor={`${id}r`} className="text-ds-headline block font-semibold">{t("rewards.rewardTitle")}</label>
-        <input
-          id={`${id}r`}
-          value={draft.line}
-          maxLength={REWARD_LINE_MAX}
-          disabled={disabled}
-          placeholder={t("rewards.rewardPlaceholder")}
-          aria-describedby={`${id}h`}
-          onChange={(e) => onEdit({ line: e.target.value })}
-          className={cn(INPUT_BASE, "mt-ds-md px-ds-lg h-12 max-w-lg")}
-        />
-        <p id={`${id}h`} className="text-ds-muted text-ds-footnote mt-ds-sm gap-x-ds-lg flex max-w-lg flex-wrap justify-between">
-          <span>{t("rewards.rewardHint")}</span>
-          <span className="tabular-nums">{t("rewards.chars", { n: draft.line.length, max: REWARD_LINE_MAX })}</span>
-        </p>
-      </div>
+    <div>
+      <label htmlFor={`${id}r`} className="text-ds-headline block font-semibold">{t("rewards.rewardTitle")}</label>
+      <input
+        id={`${id}r`}
+        value={draft.line}
+        maxLength={REWARD_LINE_MAX}
+        disabled={disabled}
+        placeholder={t("rewards.rewardPlaceholder")}
+        aria-describedby={`${id}h`}
+        onChange={(e) => onEdit({ line: e.target.value })}
+        className={cn(INPUT_BASE, "mt-ds-md px-ds-lg h-12 max-w-lg")}
+      />
+      <p id={`${id}h`} className="text-ds-muted text-ds-footnote mt-ds-sm gap-x-ds-lg flex max-w-lg flex-wrap justify-between">
+        <span>{t("rewards.rewardHint")}</span>
+        <span className="tabular-nums">{t("rewards.chars", { n: draft.line.length, max: REWARD_LINE_MAX })}</span>
+      </p>
     </div>
   );
 }
