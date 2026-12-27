@@ -221,6 +221,27 @@ export function CardView({ placeId, rewards, form, canEdit, t, lng, onQr }: { pl
 }
 
 /** What sits under the switch, with its space only while there is something. */
+/** Loyalty › Preview (the web's CardPreview, MESITA-8038): the saved card as
+ *  a guest sees it, with the way to change it. A card never saved has nothing
+ *  to show yet. */
+export function CardPreview({ rewards, t, onStamps }: { rewards: Rewards; t: BusinessT; onStamps: () => void }) {
+  const { place, settings } = rewards;
+  return (
+    <PlainCard title={t("tabs.label.rewardsPreview")} sub={t("tabs.line.rewardsPreview")}>
+      <View style={styles.previewPage}>
+        {settings.saved ? (
+          <Preview name={place.name} photo={place.photo ?? null} total={settings.visits_to_fill} line={settings.reward_line} t={t} />
+        ) : (
+          <Text role="small" tone="muted" style={styles.previewNone}>
+            {t("rewards.previewNone")}
+          </Text>
+        )}
+        <Pill label={t(settings.saved ? "rewards.label.changeInStamps" : "rewards.label.turnOn")} onPress={onStamps} />
+      </View>
+    </PlainCard>
+  );
+}
+
 function Under({ children }: { children: (ReactNode | null)[] }) {
   return children.some(Boolean) ? <View style={styles.under}>{children}</View> : null;
 }
@@ -306,6 +327,8 @@ function Fields({ draft, disabled, onEdit, rule, t }: { draft: RewardsDraft; dis
 }
 
 const styles = StyleSheet.create({
+  previewPage: { alignItems: "center", gap: space.lg, padding: space.lg },
+  previewNone: { textAlign: "center" },
   body: { gap: space.xl, paddingHorizontal: space.lg, paddingBottom: space.lg },
   settings: { gap: space.xl },
   state: { gap: space.xs },
