@@ -159,6 +159,14 @@ export const FLAGS = {
     reader:
       "consumer-pay-place-name-get (_shared/core/web-places.ts webPayOn): web_pay is true only with the flag on, the place listed in app_config.web_places (MESITA-8077) and Pay Bill on at the place (checkout_ok); apps/web-rewards shows the credits and the Pay Bill button, and makes a new QR, only then. The money doors do not read it, so a bill already open goes on to its end (MESITA-8030)",
   },
+  // MESITA-8078: the one-place web app sells credits (Small, a typed card).
+  // Turning it on is Pato's, after a pilot place is signed (MESITA-8076).
+  // docs/vouchers/buy-on-the-web.md.
+  place_web_buy: {
+    about: "One-place web app: a guest buys a Small voucher in the browser with a card, at the places Mesita has switched on. Off, nothing is sold on the web.",
+    reader:
+      "consumer-voucher-buy (_shared/core/web-places.ts webBuyOn, _shared/wallet/voucher-buy.ts): a buy with channel web opens only with the flag on and the place listed in app_config.web_places, else 404 not_available before any row, limit slot or Stripe call; a purchase already open is answered to its end. A buy with no channel never reads it (MESITA-8078)",
+  },
   // MESITA-8062: Mesita Mini's own notifications. Off until Mini's push keys
   // are in place and it is in guests' hands. docs/notifications/notifications-and-push.md.
   mini_push: {

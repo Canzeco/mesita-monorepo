@@ -3,7 +3,7 @@
 // credits and pays a bill, so every way of being off is pinned.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { webPayOnFrom } from "./web-places.ts";
+import { webBuyOnFrom, webPayOnFrom } from "./web-places.ts";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -29,4 +29,13 @@ Deno.test("web pay: a missing row or a broken list reads as off", () => {
   assertEquals(webPayOnFrom({ feature_flags: on }, A), false);
   assertEquals(webPayOnFrom({ feature_flags: on, web_places: A }, A), false);
   assertEquals(webPayOnFrom({ feature_flags: on, web_places: [null, 7] }, A), false);
+});
+
+Deno.test("web buy: its own flag over the same list; the pay flag never opens buying, nor the buy flag paying", () => {
+  const buy = { place_web_buy: true };
+  assertEquals(webBuyOnFrom({ feature_flags: buy, web_places: [A] }, A), true);
+  assertEquals(webBuyOnFrom({ feature_flags: buy, web_places: [A] }, B), false);
+  assertEquals(webBuyOnFrom({ feature_flags: on, web_places: [A] }, A), false);
+  assertEquals(webPayOnFrom({ feature_flags: buy, web_places: [A] }, A), false);
+  assertEquals(webBuyOnFrom(null, A), false);
 });

@@ -153,3 +153,46 @@ Deno.test("buyVoucher: a stale expected price answers 409 price_changed with tod
     assertEquals(touched.includes("rpc:limit_take"), false);
   });
 });
+
+// MESITA-8078 (auth, money): the web sells only where it is switched on, and
+// a web purchase and a phone one never finish each other.
+const buyWeb = (admin: SupabaseClient) =>
+  buyVoucher(admin, GUEST, {
+    placeId: PLACE,
+    requestId: REQUEST,
+    items: [{ voucher: "voucher_200", qty: 1 }],
+    origin: null,
+    express: true,
+    cardPmId: "",
+    channel: "web",
+  });
+
+Deno.test("buyVoucher web: a place that is not switched on answers 404 not_available; no row, no limit slot, no Stripe call", async () => {
+  await withStripe(null, async (stripeCalls) => {
+    for (const config of [
+      { money_config: null },
+      { money_config: null, feature_flags: { place_web_buy: true }, web_places: [OTHER_PLACE] },
+      { money_config: null, feature_flags: { place_web_pay: true }, web_places: [PLACE] },
+      { money_config: null, feature_flags: {}, web_places: [PLACE] },
+    ]) {
+      const touched: string[] = [];
+      const res = await buyWeb(fakeAdmin({ places: PLACE_ROW, app_config: config, wallet_purchases: null }, touched));
+      assertEquals(res.status, 404);
+      assertEquals((await res.json()).code, "not_available");
+      assertEquals(touched.filter((t) => t.startsWith("rpc:")), []);
+    }
+    assertEquals(stripeCalls, []);
+  });
+});
+
+Deno.test("buyVoucher web: a request id that is a phone purchase's answers 409 in_progress, and a phone tap never finishes a web purchase", async () => {
+  await withStripe(null, async (stripeCalls) => {
+    const open = { id: "p-1", voucher: "voucher_200", place_id: PLACE, currency: "mxn", status: "open", stripe_checkout_session_id: null, stripe_payment_intent_id: "pi_1", pay_source: "express" };
+    const on = { money_config: null, feature_flags: { place_web_buy: true }, web_places: [PLACE] };
+    const web = await buyWeb(fakeAdmin({ places: PLACE_ROW, app_config: on, wallet_purchases: { ...open, channel: null } }, []));
+    assertEquals([web.status, (await web.json()).code], [409, "in_progress"]);
+    const phone = await buy(fakeAdmin({ places: PLACE_ROW, app_config: on, wallet_purchases: { ...open, channel: "web" } }, []), { express: true });
+    assertEquals([phone.status, (await phone.json()).code], [409, "in_progress"]);
+    assertEquals(stripeCalls, []);
+  });
+});
