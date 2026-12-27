@@ -14,6 +14,17 @@ Three ways for a restaurant's own systems to talk to Mesita.
 
 The guest's own connector is another system: [MCP connector](mcp-connector.md). A point of sale made *by* Mesita is another one too: [Place modules](place-modules.md). This file is about connecting to the one a restaurant already has.
 
+## An API or an MCP server for the POS
+
+Pato, 2026-12-26: Mesita will have to offer "either an API or an MCP" to connect with the other points of sale, to be discussed later. Nothing is decided. **Suggestion:** an API, and the MCP server afterwards on top of it.
+
+- **A POS is a program, not an assistant.** It sends the same request every time and expects the same answer. That is what an API is for. MCP is made for an AI assistant that reads a list of tools and chooses one; a restaurant's register does not work that way.
+- **A POS must be told things.** When the guest pays, the check has to close on the register. That is a message Mesita sends out (a webhook), which belongs to an API and not to MCP.
+- **Money needs exact rules.** A bill sent twice must count once, and a wrong amount must be refused the same way every time. An API can promise that; an assistant choosing tools cannot.
+- **The MCP server costs little once the API exists.** It is the same functions under the same keys and rules (step 5 below), for the owner's assistant and for a POS company that builds with AI.
+
+So the POS connection is the API. The MCP server serves the owner's assistant, and is not how a register connects.
+
 ## How it would work
 
 ### The owner
@@ -73,7 +84,7 @@ A strong AI model may well write the code quickly. The decisions above are what 
 
 ## Open questions
 
-- Which of the three comes first?
+- Which of the three comes first? For the POS, an API or an MCP server: the suggestion above is the API, and Pato has not decided.
 - Which POS do the first places use?
 - Is it free, or part of Premier?
 - Does it work for one place at a time, or for a group of branches with one key?

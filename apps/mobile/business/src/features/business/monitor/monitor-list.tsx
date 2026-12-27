@@ -49,7 +49,9 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
   const page = kind === "payments" ? "card-payments" : kind === "visits" ? "bills" : kind;
   const go = (href: string) => router.push(href as Href);
   // A later page carries no numbers: the first page's say the count.
-  const total = knownTotal(serverTotal(kind, first?.analytics), rows.length, Boolean(list.hasNextPage));
+  // MESITA-8065: the server's count is of bills; with stamps among the rows
+  // the list counts what it shows.
+  const total = knownTotal(first?.rewards ? null : serverTotal(kind, first?.analytics), rows.length, Boolean(list.hasNextPage));
 
   return {
     t,
@@ -76,7 +78,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
       />
     ) : null,
     emptyText: filtered ? t("monitor.emptyFiltered") : t(`monitor.empty.${kind}`),
-    head: <TableHead title={TABLE_TITLE[kind]} total={total} />,
+    head: <TableHead title={first?.rewards ? t("common.label.visits") : TABLE_TITLE[kind]} total={total} />,
     foot: (
       <TableFoot
         t={t}

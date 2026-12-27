@@ -18,10 +18,11 @@ import { getCapabilities } from "@/lib/identity";
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("tabs.label.visits"); } };
 
-// Visits (MESITA-8036; Bills since MESITA-7750, Visits before): what happened
-// on each visit, on one page. The bills, each linked to the payments that paid
-// it, then the card's stamps and rewards. Rewards had a page of its own; its
-// address redirects here. Rows, not a table (MESITA-4732); a bill's row opens
+// Visits (MESITA-8036, MESITA-8065; Bills since MESITA-7750, Visits before):
+// one list, one row a visit: the bill, linked to the payments that paid it,
+// and what the visit did on the guest's card. A stamp with no bill is a row
+// of its own. Rewards had a page of its own; its address redirects here; the
+// second export holds every card event, a guest joining included. Rows, not a table (MESITA-4732); a bill's row opens
 // its modal (MESITA-5379). The address stays /activity/bills.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
@@ -37,7 +38,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const filter = { id: uuidParam(sp.id), customer: customerParam(sp.customer), period };
   // A link to one bill or one guest's bills shows the bills alone.
   const filtered = Boolean(filter.id || filter.customer);
-  const [r, stamps] = await Promise.all([billsOn ? listMonitor(id, "visits", filter) : null, stampsOn && !filtered ? listRewardEvents(id, period) : null]);
+  // MESITA-8065: with bills the list is one row a visit, the card's stamps
+  // on their bills. The card's own list is for a place with Rewards and no bills.
+  const [r, stamps] = await Promise.all([billsOn ? listMonitor(id, "visits", filter) : null, stampsOn && !billsOn && !filtered ? listRewardEvents(id, period) : null]);
   if (r && !r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "bills", filter)} />;
   // Analytics on top (MESITA-4677): first, unfiltered page only.
   const analytics = r?.data.analytics ? ({ kind: "visits" as const, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"]) : null;
@@ -47,7 +50,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <LiveRefresh />
       <MonitorToolbar>
         {r ? <ExportButton placeId={id} kind="visits" filter={filter} name="bills" /> : null}
-        {stamps?.ok ? <ExportButton placeId={id} kind="reward-events" filter={{ period }} name="rewards" /> : null}
+        {stampsOn ? <ExportButton placeId={id} kind="reward-events" filter={{ period }} name="rewards" /> : null}
       </MonitorToolbar>
       {/* MESITA-6728: the period over the numbers and the lists. */}
       <PeriodPicker value={period} />

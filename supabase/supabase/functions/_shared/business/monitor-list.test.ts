@@ -116,10 +116,54 @@ Deno.test("a USD place's page says USD, a visit takes the place's currency and a
   assertEquals(body.rows[1].payload, gift.payload);
 });
 
-// MESITA-7789: place_monitor_list takes six arguments. A call that names
-// p_rewards or p_part finds no function, and every Activity list answers 500,
-// which no build catches.
-Deno.test("the list read names six arguments, never p_rewards or p_part", async () => {
+// MESITA-8065: a visit's card part is asked for by name, and only where
+// Rewards is on; a switch that cannot be read is a retry, never bills alone.
+function rewardsAdmin(config: { data?: unknown; error?: { message: string } }) {
+  return fakeAdmin({
+    rpc: () => ({ data: { rows: [], next: null } }),
+    table: (op: FakeOp): FakeResult => {
+      if (op.table === "places") return { data: { id: PLACE, name: "La Terraza", state: "live", boost_tier: 0, timezone: "America/Mexico_City" } };
+      if (op.table === "app_config") return config as FakeResult;
+      return { data: [] };
+    },
+  });
+}
+const visits = (a: ReturnType<typeof rewardsAdmin>, rewards: boolean) =>
+  listMonitor(a.client, { place_id: PLACE, kind: "visits", no_analytics: true, rewards }, { rank: 0, at: "2026-12-05T00:00:00+00:00", id: PLACE });
+
+Deno.test("Visits names p_rewards only for a client that asks where Rewards is on", async () => {
+  const on = rewardsAdmin({ data: { capabilities_config: { rewards: true } } });
+  const asked = await (await visits(on, true)).json();
+  assertEquals(asked.rewards, true);
+  assertEquals(on.rpcs.find((c) => c.name === "place_monitor_list")?.args.p_rewards, true);
+
+  const quiet = rewardsAdmin({ data: { capabilities_config: { rewards: true } } });
+  const plain = await (await visits(quiet, false)).json();
+  assert(!("rewards" in plain));
+  assert(!("p_rewards" in (quiet.rpcs.find((c) => c.name === "place_monitor_list")?.args ?? {})));
+
+  const off = rewardsAdmin({ data: { capabilities_config: { rewards: false } } });
+  assert(!("rewards" in await (await visits(off, true)).json()));
+  assert(!("p_rewards" in (off.rpcs.find((c) => c.name === "place_monitor_list")?.args ?? {})));
+});
+
+Deno.test("Visits with the Rewards switch unreadable is a retry, and nothing is listed", async () => {
+  const a = rewardsAdmin({ error: { message: "down" } });
+  const original = console.error;
+  console.error = () => {};
+  try {
+    const res = await visits(a, true);
+    assertEquals(res.status, 503);
+    assertEquals(a.rpcs.filter((c) => c.name === "place_monitor_list").length, 0);
+  } finally {
+    console.error = original;
+  }
+});
+
+// MESITA-7789: a list that never asks for the card part names six arguments.
+// A call that names an argument the function lacks finds no function, and the
+// list answers 500, which no build catches.
+Deno.test("the list read names six arguments unless the card part is asked for", async () => {
   const a = admin();
   await page(a);
   const calls = a.rpcs.filter((c) => c.name === "place_monitor_list");
