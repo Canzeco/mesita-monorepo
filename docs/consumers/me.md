@@ -24,7 +24,7 @@ The card never shows the Plan, a follower count or the phone. If the profile rea
 | Notifications | `/me/notifications`, [Notifications](../notifications/README.md) |
 | Reservations | `/me/reservations`, its own page ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live), [The guest's side](../reservations/guest-side.md)) |
 | Tickets | `/tickets`, [Tickets](../tickets/README.md) |
-| Business | `mesita.ai/business` in the in-app browser, where the guest picks the Mesita Business app or the web console |
+| Business | `business.mesita.ai` in the in-app browser, Mesita Business's own page: its sign-in, then the guest's places. Never mesita.ai, the guest web, inside the app (Pato, MESITA-8073) |
 | Feedback | `/me/feedback`: a field and Send; it lands on Admin › Reports ([Reports](../admins/reports.md)) |
 | Settings | `/me/settings` |
 

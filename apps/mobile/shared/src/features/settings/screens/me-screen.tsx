@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Image } from "expo-image";
-import * as WebBrowser from "expo-web-browser";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -22,6 +21,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { features } from "@/lib/app-features";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
+import { businessWebUrl, openOtherApp } from "@/lib/other-app";
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 
@@ -47,8 +47,8 @@ type MeNav = {
   onSettings: () => void;
   onPartners: () => void;
   onFeedback: () => void;
-  /** Business: mesita.ai's Business page, where the guest picks the app or
-   *  the web console (Pato, MESITA-7145). */
+  /** Business: Mesita Business's own page, business.mesita.ai, never the
+   *  guest web inside the app (Pato, MESITA-8073). */
   onBusiness: () => void;
 };
 
@@ -132,7 +132,7 @@ export function MeScreen({ nav, band }: {
   const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_MINI), ...(nav.onMethod && paymentsOn ? [] : ["onMethod" as const]), ...(paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners" as const])];
   const credits = paymentsOn ? null : (held.data ?? []).filter((c) => c.cents > 0).map((c) => moneyLabel(c.cents, c.currency)).join(" · ") || null;
 
-  const onBusiness = () => void WebBrowser.openBrowserAsync("https://mesita.ai/business").catch(() => undefined);
+  const onBusiness = () => void openOtherApp("/business/places", businessWebUrl("/business/places"));
   return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} hidden={hidden} credits={credits} band={band} onRetry={() => void profile.refetch()} />;
 }
 
