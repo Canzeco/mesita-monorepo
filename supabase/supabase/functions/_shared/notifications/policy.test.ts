@@ -18,6 +18,7 @@ const DEFAULTS = {
   bid_guest: true,
   commerce_ended: true,
   guest_payouts: true,
+  place_notice: true,
 };
 
 /** The one chain policy.ts runs, answering with whatever `row` holds now. */

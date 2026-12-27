@@ -14,13 +14,13 @@ Rendered from the real component with the built CSS, the page shows no scroll at
 
 ## The Mesita Mini row
 
-Under the store buttons, one grey row (`guest.apps.listing.mini.*`): "Mesita Mini", a white **Not available yet** capsule, and one sentence. On a phone: "One place's own app. Opens from the QR at that place.". From `md`: "Discounts, Rewards and Reservations at one place. Opens from the QR at that place.".
+Under the store buttons, one grey row (`guest.apps.listing.mini.*`): "Mesita Mini", a white **Not available yet** capsule, and one sentence. On a phone: "Only your places. Add one by scanning its QR.". From `md`: "Discounts, Rewards and Reservations at your places. Add one by scanning its QR.". Mini is one app holding the guest's own places, never one app a place.
 
-- **It is text, never a button.** This page reads no place, so it has nothing to open; a guest gets Mini from the QR at a place ([Mesita Mini](../future/mesita-mini.md)).
+- **It is text, never a button.** Mini is not built, so there is nothing to open; a guest adds a place to it from that place's QR ([Mesita Mini](../future/mesita-mini.md)).
 - **One pitch, never two halves.** The two apps share three of the four points, so the page says them once. Two halves repeated them, set two headlines against each other and did not fit one screen.
-- **One headline.** "Discover more and pay less." leads. Mini's own line, "Enjoy more and pay less.", leads the place's Mini page and is not printed here.
+- **One headline.** "Discover more and pay less." leads. Mini's own line, "Enjoy more and pay less.", is Mini's own and is not printed here.
 - **No "Mesita only" mark on Discovery.** It would read as a second capsule, as if Discovery were not built.
-- **No "nothing to download".** Whether Mini is a web page or a store app is still open.
+- **No store button of its own** until Mini is in the stores.
 - **Read at a desk.** Once the stores have addresses, a phone that opens `/consumer-app` is sent to its store and never sees the page.
 
 When Mini opens, the capsule goes and the row stays text.

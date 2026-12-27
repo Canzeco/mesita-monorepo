@@ -277,8 +277,8 @@
         "mini": {
           "title": "Mesita Mini",
           "badge": "Aún no disponible",
-          "line": "La app de un solo lugar. Se abre con el QR de ese lugar.",
-          "say": "Discounts, Rewards y Reservations en un solo lugar. Se abre con el QR de ese lugar."
+          "line": "Solo tus lugares. Agrega uno escaneando su QR.",
+          "say": "Discounts, Rewards y Reservations en tus lugares. Agrega uno escaneando su QR."
         },
         "scanMesita": "Escanea para descargar Mesita"
       },

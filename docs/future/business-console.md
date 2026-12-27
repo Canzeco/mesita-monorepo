@@ -103,6 +103,6 @@ Each step is one change that can be undone.
 5. Loyalty's pages, with the voucher switches: done (MESITA-8038) as Preview · Stamps · Vouchers · QR, no address changed. Design waits until the card has a look to choose.
 6. One QR: a paid bill gives the stamp: done (MESITA-8039).
 7. The story that counts double: the rule is in the database (MESITA-8040), called by nothing; checking a Story on Instagram is still to build.
-8. Notifications: sending from Loyalty, the list in Activity.
+8. Notifications: the server is built and off (MESITA-8041, [A place's notification](../notifications/place-notices.md)); the pages, sending from Loyalty and the list in Activity, are MESITA-8067.
 9. Mesita Capital's two capacities and the Advance switch. Waits on Mesita Capital. The words are in since MESITA-8056: the built limit reads Growth capacity; Advance capacity shows nowhere until its line exists.
 10. Cards. Waits on an issuer.

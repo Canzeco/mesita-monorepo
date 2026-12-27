@@ -277,8 +277,8 @@
         "mini": {
           "title": "Mesita Mini",
           "badge": "Not available yet",
-          "line": "One place's own app. Opens from the QR at that place.",
-          "say": "Discounts, Rewards and Reservations at one place. Opens from the QR at that place."
+          "line": "Only your places. Add one by scanning its QR.",
+          "say": "Discounts, Rewards and Reservations at your places. Add one by scanning its QR."
         },
         "scanMesita": "Scan to download Mesita"
       },

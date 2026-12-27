@@ -1,13 +1,15 @@
 # Mesita Mini
 
-**State: designed, not built.** One piece of it exists, switched off: [credits and Pay Bill on the web](../rewards/pay-page.md), for one place.
+**State: being built.** The server side is live: [a guest's own places](../functions/my-places.md). The phone app is MESITA-8063 and the web side MESITA-8064; [credits and Pay Bill on the web](../rewards/pay-page.md) exist, switched off.
 
 ## What it is
 
 Mesita has two apps for guests (Pato, 2026-12-26, MESITA-8031):
 
 - **Mesita**, the whole product: every place in the city, Home, Search, reservations, credits and bids.
-- **Mesita Mini**, the same guest product for **one place**: that place's own guests, with no discovery. No Home, no Search, no other place.
+- **Mesita Mini**, the same guest product with **no discovery**: a wallet of the cards of the guest's own places. A place enters it only when the guest scans its QR, opens its link or receives a gift there. Mini never shows a place the guest did not add, and never advertises Mesita: its one mention is "Powered by Mesita".
+
+It is one store app for every place, not one per place. A guest has one account and the same credits in both apps.
 
 Mesita Business is the place's app and is not one of the two ([Two apps: Mesita and Mesita Business](../mobile-app/two-apps.md)).
 
@@ -19,10 +21,10 @@ This is the places-first order: Mesita wins the place, and the place brings its 
 
 ## What it has
 
-Everything a guest does at one place, on the same infrastructure as Mesita: the same account, the same credits, the same doors on the server.
+Everything a guest does at a place, on the same infrastructure as Mesita: the same account, the same credits, the same doors on the server.
 
 - **Prepayments.** Buying the place's credits ahead, holding them, and paying the bill with them.
-- **Reservations**, at that place.
+- **Reservations**, at those places.
 - **Rewards.** The visits card and its stamps, with [the stamp for an Instagram Story](../rewards/story-stamp.md): the guest posts the place, and the place is seen by that guest's followers for free.
 - **No Bids** (Pato, 2026-12-26: "Mesita Mini doesnt enable Bids"). No bid button, bid ticket or bid filter.
 - **The screens of both apps, reused.** Mini is built from the components Mesita and Mesita Business already have, before anything new is drawn.
@@ -42,19 +44,17 @@ A card terminal takes about 3% of a sale; Mesita takes 5%. Pato may still revisi
 
 ## What exists today
 
-- **The visits card**, [Rewards](../rewards/README.md), live: one place's card on `rewards.mesita.ai`, opened from the place's printed QR.
+- **The own places and their three doors**, live on the server, with a separate update gate, push rule (`mini_push`, off) and return from Stripe for the Mini app (MESITA-8062).
+- **The visits card**, [Rewards](../rewards/README.md), live: one place's card on `rewards.mesita.ai`, opened from the place's printed QR. The same QR adds the place to Mini.
 - **Credits and Pay Bill on that page**, built and switched off (`place_web_pay`, MESITA-8030).
-- **The shared screens** of the phone app, in `apps/mobile/shared`.
-- **One row on mesita.ai › For Consumers** (MESITA-8066): "Mesita Mini", marked Not available yet, with what it is and that it opens from the QR at a place. It links nowhere ([the page](../guest-web/app-and-business.md)).
+- **One row on mesita.ai › For Consumers** (MESITA-8066): "Mesita Mini", marked Not available yet, with what it is and that a place is added by scanning its QR. It links nowhere ([the page](../guest-web/app-and-business.md)).
 
 ## What is missing
 
-- Mesita Mini as a thing a guest can open under that name: its screens, its name on the page or in a store, and its link from the place.
-- Buying credits and reserving inside it. Today's web page spends credits and does neither.
-- The move from Mini to Mesita: how a Mini guest is offered the full app once it opens in their city.
+- The phone app (MESITA-8063) and its store records.
+- Turning the web page on for a pilot place at a time, and what it needs for that (MESITA-8064).
+- A paid bill that counts as a visit by itself. Today the staff scans the card.
 
-## Open questions
+## Open question
 
-- **Web page or store app.** Whether Mini is the one-place web page grown, a third store app, or both.
-- **One Mini or one per place.** Whether each place gets its own name and icon, or every place opens the same Mesita Mini.
 - **When the full app opens.** How many places and guests Mini must bring first.
