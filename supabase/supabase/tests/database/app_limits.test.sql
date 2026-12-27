@@ -191,6 +191,7 @@ select results_eq(
     ('inbound_calls_per_caller_day',                5,   86400, true),
     ('partner_code_checks_per_session',            10,   86400, true),
     ('pay_bill_checkouts_per_guest_hour',          10,    3600, true),
+    ('place_notices_per_place_week',                1,  604800, true),
     ('premier_ad_records_per_caller_day',         400,   86400, true),
     ('reservations_per_guest_month',               10, 2592000, true),
     ('reverse_geocodes_per_caller_hour',          300,    3600, true),

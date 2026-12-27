@@ -40,6 +40,8 @@ const DOORS: Record<Exclude<CapabilityName, "rewards">, readonly string[]> = {
 //   checkJoin        join.ts holds the order: openGate first, pinned below
 //   none             a guest can always leave
 const REWARD_DOORS: Record<string, RegExp | null> = {
+  "business-notices-send": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
+  "business-notices-list": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-get": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-save": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
   "business-rewards-members-list": /const gate = await openGate\(admin, placeId\);\s*if \(gate instanceof Response\) return gate;/,
