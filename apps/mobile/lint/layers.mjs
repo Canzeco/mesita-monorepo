@@ -2,9 +2,9 @@
 //
 //   app  →  features  →  components · theme · lib · generated
 //
-// Two route trees, one per store app (docs/mobile-app/two-apps.md):
-// consumer/src/app is Mesita's, business/src/app Mesita Business's. Mesita's
-// never imports features/business (business/src/features/business); each is a
+// Three route trees, one per store app (docs/mobile-app/two-apps.md):
+// consumer/src/app is Mesita's, business/src/app Mesita Business's, mini/src/app
+// Mesita Mini's. The guest apps' never import features/business (business/src/features/business); each is a
 // route layer like the other, and shared/src imports neither.
 //
 // Every zone below is generated from FEATURES, the one ordered list: a feature
@@ -34,19 +34,19 @@ const FEATURES = [
 
 /** Where each layer lives. The app runs on three folders (docs/mobile-app/two-apps.md):
  *  shared/src (features, components, lib, generated, theme), each app's own
- *  route tree (consumer/src/app, business/src/app) and Business's feature,
+ *  route tree (consumer/src/app, business/src/app, mini/src/app) and Business's feature,
  *  business/src/features/business. lint/check-fixture.mjs points every one
  *  into its fixture. */
 const APP_LAYOUT = {
   shared: "./shared/src",
-  routes: { consumer: "./consumer/src/app", business: "./business/src/app" },
+  routes: { consumer: "./consumer/src/app", business: "./business/src/app", mini: "./mini/src/app" },
   business: "./business/src/features/business",
 };
 
 function zones({ shared: src, routes, business }) {
   const at = (path) => `${src}/${path}`;
   const feature = (name) => (name === "business" ? business : at(`features/${name}`));
-  const ROUTES = [routes.consumer, routes.business];
+  const ROUTES = Object.values(routes);
   const out = [
     ...ROUTES.flatMap((dir) =>
       FEATURES.map((name) => ({
@@ -56,13 +56,14 @@ function zones({ shared: src, routes, business }) {
         message: `A route imports @/features/${name}/screens/… or @/features/${name}, nothing else of a feature.`,
       })),
     ),
-    {
-      target: routes.consumer,
+    ...ROUTES.filter((dir) => dir !== routes.business).map((target) => ({
+      target,
       from: business,
-      message: "Mesita's routes never import Business: its pages are the Mesita Business app's (business/, docs/mobile-app/two-apps.md).",
-    },
-    { target: routes.consumer, from: routes.business, message: "One app's routes never import the other's." },
-    { target: routes.business, from: routes.consumer, message: "One app's routes never import the other's." },
+      message: "A guest app's routes never import Business: its pages are the Mesita Business app's (business/, docs/mobile-app/two-apps.md).",
+    })),
+    ...ROUTES.flatMap((target) =>
+      ROUTES.filter((from) => from !== target).map((from) => ({ target, from, message: "One app's routes never import the other's." })),
+    ),
     ...ROUTES.map((from) => ({
       target: at("components"),
       from,
@@ -168,7 +169,7 @@ const NOT_CONSUMER = {
 /** The flat-config entries that enforce the layer rule on `layout` (APP_LAYOUT). */
 export function layers(layout = APP_LAYOUT) {
   const { shared: src, routes, business } = layout;
-  const ROUTES = [routes.consumer, routes.business];
+  const ROUTES = Object.values(routes);
   const feature = (name) => (name === "business" ? business : `${src}/features/${name}`);
   const files = (dir) => [`${dir}/*.ts`, `${dir}/*.tsx`, `${dir}/**/*.ts`, `${dir}/**/*.tsx`];
   const all = [...files(src), ...ROUTES.flatMap(files), ...files(business)];

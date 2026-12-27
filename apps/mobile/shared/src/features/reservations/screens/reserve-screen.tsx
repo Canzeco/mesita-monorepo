@@ -91,7 +91,7 @@ export function ReserveScreen({
   onOpenReservation: (id: string) => void;
   /** "See your plan", when the server refuses after this screen's own cap
    *  check already passed. */
-  onSeePlan: () => void;
+  onSeePlan?: () => void;
   /** Sent's Prepay block (MESITA-6379): the place's Offers page. */
   onOpenOffers: () => void;
   /** Checkout's return id when the screen opens from the return link
@@ -409,7 +409,7 @@ export function ReserveScreen({
         <TaskFoot
           back={back ? { spoken: t("bookings.reserve.backTo", { step: t(STEP_LABEL[steps[at - 1]]) }), onPress: back } : null}
           wrong={wrong}
-          buttons={[button(), ...(MESITA_ONE_ON && wrong && error === RESERVATION_LIMIT_MESSAGE ? [{ label: t("bookings.label.seeYourPlan"), kind: "line" as const, onPress: onSeePlan }] : [])]}
+          buttons={[button(), ...(MESITA_ONE_ON && onSeePlan && wrong && error === RESERVATION_LIMIT_MESSAGE ? [{ label: t("bookings.label.seeYourPlan"), kind: "line" as const, onPress: onSeePlan }] : [])]}
         />
       }
     >

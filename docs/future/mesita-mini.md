@@ -1,6 +1,6 @@
 # Mesita Mini
 
-**State: being built.** The server side is live: [a guest's own places](../functions/my-places.md). The phone app is MESITA-8063 and the web side MESITA-8064; [credits and Pay Bill on the web](../rewards/pay-page.md) exist, switched off.
+**State: being built.** The server side is live: [a guest's own places](../functions/my-places.md). The phone app is written, in `apps/mobile/mini`, and waits on its store records ([how it is built](../mobile-app/two-apps.md#mesita-mini)). The web side is MESITA-8064; [credits and Pay Bill on the web](../rewards/pay-page.md) exist, switched off.
 
 ## What it is
 
@@ -11,7 +11,7 @@ Mesita has two apps for guests (Pato, 2026-12-26, MESITA-8031):
 
 It is one store app for every place, not one per place. A guest has one account and the same credits in both apps.
 
-Mesita Business is the place's app and is not one of the two ([Two apps: Mesita and Mesita Business](../mobile-app/two-apps.md)).
+Mesita Business is the place's app and is not one of the two ([The phone apps](../mobile-app/two-apps.md)).
 
 ## Why it comes first
 
@@ -44,6 +44,7 @@ A card terminal takes about 3% of a sale; Mesita takes 5%. Pato may still revisi
 
 ## What exists today
 
+- **The phone app**, `apps/mobile/mini` (MESITA-8063): the Wallet, Scan, Add this card, the visits card, and Mesita's own Pay, Buy, gifts, reservations, tickets and Me.
 - **The own places and their three doors**, live on the server, with a separate update gate, push rule (`mini_push`, off) and return from Stripe for the Mini app (MESITA-8062).
 - **The visits card**, [Rewards](../rewards/README.md), live: one place's card on `rewards.mesita.ai`, opened from the place's printed QR. The same QR adds the place to Mini.
 - **Credits and Pay Bill on that page**, built and switched off (`place_web_pay`, MESITA-8030).
@@ -51,9 +52,8 @@ A card terminal takes about 3% of a sale; Mesita takes 5%. Pato may still revisi
 
 ## What is missing
 
-- The phone app (MESITA-8063) and its store records.
+- The phone app's Expo project, store records and keys ([the list](../mobile-app/two-apps.md#still-to-do-outside-the-repo)).
 - Turning the web page on for a pilot place at a time, and what it needs for that (MESITA-8064).
-- A paid bill that counts as a visit by itself. Today the staff scans the card.
 
 ## Open question
 

@@ -88,6 +88,10 @@ Page two, Life cycles:
 
 Left out of the snapshot: the two sections on the card's outside partners.
 
+## Mesita Mini
+
+`designs/mini-wallet/`: Mini's Wallet, Pay and Me.
+
 ## What stays out
 
 - **The design system.** Its source is `assets/design-system/`, and its canvas in Claude is built from that.

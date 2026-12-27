@@ -14,6 +14,7 @@ import { useMarkAreaSeen } from "@/features/notifications";
 import { BIDS_KEY, readBids, type Bid } from "@/features/pay";
 import { walletQuery } from "@/features/wallet";
 import { useErrorCopy } from "@/lib/error-copy";
+import { features } from "@/lib/app-features";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
@@ -99,11 +100,11 @@ export function TicketsScreen({
   const payments = useQuery(walletQuery(paymentTickets));
   // The guest's bids (MESITA-6543): null while the `bids` flag is off, and
   // then no Bids tab.
-  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal) });
+  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: features.bids });
   const bidsOn = !!bids.data;
   // A ?tab=bids link while the flag is off (the read answered null) opens
   // Vouchers: the Bids tab is not on the bar then.
-  const gone = chosen === "bids" && bids.isSuccess && !bids.data;
+  const gone = chosen === "bids" && (!features.bids || (bids.isSuccess && !bids.data));
   const tab: Tab = gone ? "vouchers" : chosen;
   // ONE MEAL, ONE TICKET (MESITA-6292): a payment that paid a visit is
   // written on it; every other payment is a row beside them.

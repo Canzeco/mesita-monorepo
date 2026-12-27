@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
@@ -17,6 +17,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
 import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink } from "../gift-link-api";
+import { placePath } from "@/lib/app-features";
 import { useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 
@@ -153,7 +154,7 @@ function MemberClaim({ token }: { token: string }) {
     <Frame>
       {body}
       {placeId && !claimed ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/place/[id]", params: { id: placeId } })}>
+        <Pressable accessibilityRole="button" onPress={() => router.push(placePath(placeId) as Href)}>
           <Text role="label" tone="muted">{t("pay.label.open", { name })}</Text>
         </Pressable>
       ) : null}

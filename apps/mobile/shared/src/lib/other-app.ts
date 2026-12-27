@@ -8,12 +8,16 @@ import { Linking } from "react-native";
 // business.mesita.ai, in the in-app browser. Mesita Business still opens Mesita by its scheme
 // (app.config.ts `extra.otherScheme`) when it is installed, else the web.
 
-/** Which app this binary is: the guest's or a place's. */
-export const thisApp: "consumer" | "business" = Constants.expoConfig?.extra?.app === "business" ? "business" : "consumer";
+/** Mesita, Mesita Business and Mesita Mini, the guest's own places alone (MESITA-8063). */
+export type App = "consumer" | "business" | "mini";
+
+/** Which app this binary is (`extra.app`, shared/app-config.js). */
+const named: unknown = Constants.expoConfig?.extra?.app;
+export const thisApp: App = named === "business" || named === "mini" ? named : "consumer";
 
 const otherScheme: string | null = Constants.expoConfig?.extra?.otherScheme ?? null;
 
-/** Opens `web`; from Mesita Business, `path` in Mesita first when it is installed. */
+/** Opens `web` (Mini never: it names no other app); from Mesita Business, `path` in Mesita first when it is installed. */
 export async function openOtherApp(path: string, web: string): Promise<void> {
   if (otherScheme && thisApp === "business") {
     try {
@@ -23,6 +27,7 @@ export async function openOtherApp(path: string, web: string): Promise<void> {
       // Not installed: the web page below.
     }
   }
+  if (thisApp === "mini") return;
   await WebBrowser.openBrowserAsync(web).catch(() => undefined);
 }
 

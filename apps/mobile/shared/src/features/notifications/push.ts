@@ -35,7 +35,8 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
-import { businessWebUrl, openOtherApp, thisApp } from "@/lib/other-app";
+import { features } from "@/lib/app-features";
+import { businessWebUrl, openOtherApp, thisApp, type App } from "@/lib/other-app";
 import { pushEpoch, registerPush } from "@/lib/push";
 import { report } from "@/lib/report";
 import { UUID } from "@/lib/uuid";
@@ -203,20 +204,20 @@ function tappedPushPath(data: unknown): string {
     && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
     return `/business/place/${d.place_id}/bids?open=${d.bid_id}`;
   }
-  if ((d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
+  if (features.bids && (d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
     return `/tickets/bid?id=${d.bid_id}`;
   }
   // MESITA-7131: locked credit and every notice of a Refund open it.
   if (typeof d.refund_id === "string" && UUID.test(d.refund_id)) return `/tickets/refund?id=${d.refund_id}`;
   // MESITA-7607: bids opened, Send a bid.
-  if (d.kind === "bids_open") return "/pay/bid";
+  if (features.bids && d.kind === "bids_open") return "/pay/bid";
   return "/me/notifications";
 }
 
 /** Whether a tapped push's page is this app's, or the other app's with the
  *  web page to show when that app is not installed (MESITA-6840). The guest
  *  web has no Me pages, so a guest's push falls back to the site's home. */
-function tapOpens(path: string, app: "consumer" | "business"): { here: true } | { here: false; web: string } {
+function tapOpens(path: string, app: App): { here: true } | { here: false; web: string } {
   const businessPage = path.startsWith("/business/");
   if (businessPage === (app === "business")) return { here: true };
   return { here: false, web: businessPage ? businessWebUrl(path) : "https://mesita.ai" };

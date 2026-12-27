@@ -367,7 +367,7 @@ function readInputs(): Inputs {
     hostCss: read(HOST_CSS),
     web: sources(WEB, (p) => p === `${WEB}/i18n/catalog.ts`),
     // Both phone apps' code: the shared folder and each app's own (MESITA-6935).
-    phone: [PHONE, "apps/mobile/consumer/src", "apps/mobile/business/src"].flatMap((dir) =>
+    phone: [PHONE, "apps/mobile/consumer/src", "apps/mobile/business/src", "apps/mobile/mini/src"].flatMap((dir) =>
       sources(dir, (p) => p === `${PHONE}/generated/shared/i18n/catalog.ts`)
     ),
     catalog: read(`${WEB}/i18n/catalog.ts`),

@@ -285,6 +285,12 @@ export function readPayCode(
   }));
 }
 
+/** The bill open now, at any place: the Pay tile and Mini's cards share it. */
+export const openBillQuery = {
+  queryKey: ["open-bill"] as const,
+  queryFn: ({ signal }: { signal?: AbortSignal }) => readPayCode({}, signal),
+};
+
 /** THE AWAY READ (MESITA-5940): the app is leaving the screen (a locked
  *  phone, another app) with `billId` live. The server stamps the guest seen
  *  and excuses their silence for its lock allowance; it ends nothing. Fire

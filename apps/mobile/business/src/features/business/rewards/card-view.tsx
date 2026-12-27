@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Field } from "@/components/field";
+import { RewardPicture } from "@/components/reward-picture";
 import { StatGrid } from "@/components/stat-grid";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
@@ -18,7 +19,6 @@ import { codeOf, getRewards, REWARD_LINE_MAX, rewardsError, saveRewards, type Re
 import { rewardsDrafts, type RewardsDraft } from "./draft";
 import { MembersCard } from "./members-card";
 import { RewardsNote } from "./notes";
-import { RewardPicture } from "./reward-picture";
 
 const draftOf = (s: RewardSettings): RewardsDraft => ({ line: s.reward_line ?? "", base: s, dirty: false });
 /** As the server stores it: trimmed, single spaces, nothing for empty. */

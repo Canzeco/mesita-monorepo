@@ -21,7 +21,7 @@ import ts from "typescript";
 /** `path name` → why the export stays: "shared/src/lib/x.ts name": "…". */
 const KEEP = {};
 
-const FOLDERS = ["shared", "consumer", "business", "test", "lint", "scripts"];
+const FOLDERS = ["shared", "consumer", "business", "mini", "test", "lint", "scripts"];
 /** The apps have well over this many files: reading fewer means a folder moved. */
 const FEWEST = 500;
 const ENDINGS = [".ts", ".tsx", ".js", ".mjs"];
@@ -30,8 +30,8 @@ const PLATFORM = /\.(ios|android|web|native)\.(ts|tsx|js|mjs)$/;
 const isTest = (file) => /\.test\.\w+$/.test(file) || file.startsWith("test/");
 /** Whose exports are reported: the `src` folders', minus what a framework or a generator reads. */
 const isReported = (file) =>
-  /^(shared|consumer|business)\/src\//.test(file) &&
-  !/^(consumer|business)\/src\/app\//.test(file) &&
+  /^(shared|consumer|business|mini)\/src\//.test(file) &&
+  !/^(consumer|business|mini)\/src\/app\//.test(file) &&
   !/^\w+\/src\/generated\//.test(file) &&
   !isTest(file) &&
   !file.endsWith(".d.ts");
@@ -269,7 +269,7 @@ const app = dirname(dirname(fileURLToPath(import.meta.url)));
 
 // The fixture breaks the rule in every way; each must be refused, and nothing else.
 const WRONG = [
-  "read 21 source files under shared, consumer, business, test, lint, scripts, expected at least 500",
+  "read 21 source files under shared, consumer, business, mini, test, lint, scripts, expected at least 500",
   "shared/src/lib/screen.ios.ts is a platform file, which this check cannot resolve yet",
   "shared/src/lib/lost.ts:2 imports ./nowhere, which is no file",
   "shared/src/lib/torn.ts does not parse",

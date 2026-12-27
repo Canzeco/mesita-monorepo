@@ -1,6 +1,6 @@
-// THE ONE EXPO CONFIG OF BOTH STORE APPS (docs/mobile-app/two-apps.md,
-// MESITA-6832, MESITA-6935). Mesita (consumer/) and Mesita Business
-// (business/) are two packages; each one's app.config.ts names what is its
+// THE ONE EXPO CONFIG OF THE THREE STORE APPS (docs/mobile-app/two-apps.md,
+// MESITA-6832, MESITA-6935). Mesita (consumer/), Mesita Business
+// (business/) and Mesita Mini (mini/) are three packages; each one's app.config.ts names what is its
 // own (ids, names, schemes, EAS project) and passes it here. Every other line
 // below is shared. Plain JavaScript: Expo loads it from outside the app's
 // folder, where it compiles no TypeScript. Paths are the app folder's: its own icon and route tree,
@@ -11,28 +11,75 @@
 /**
  * What is one app's own, from its app.config.ts.
  * @typedef {object} OwnConfig
- * @property {"consumer" | "business"} app
+ * @property {"consumer" | "business" | "mini"} app
  * @property {string} slug The slug its EAS project was created with.
  * @property {string} projectId Its EAS project id; empty until the project exists (an EAS build stops).
  * @property {Variants} variants Three variants. The development client installs beside the store app,
  *   so it alone has its own id and a "Dev" name; preview and production are the same app on different
  *   update channels (MESITA-6837).
- * @property {Record<keyof Variants, string>} otherSchemes The other app's scheme in each variant: one
+ * @property {Record<keyof Variants, string>} [otherSchemes] The other app's scheme in each variant: one
  *   app's card for the other opens it when it is installed (shared/src/lib/other-app.ts).
+ *   Mesita Mini names none: it never opens or advertises another app (MESITA-8063).
  */
+
+/**
+ * What the three apps say or claim differently, one row an app: a new app
+ * writes its own row, and an unknown name stops the build here.
+ * @typedef {object} AppTraits
+ * @property {boolean} appleSignIn Sign in with Apple: the guest apps. Mesita Business signs in with Google only.
+ * @property {boolean} mesitaLinks It opens https://mesita.ai links (APP_LINK_PATHS): Mesita alone.
+ * @property {boolean} spanishPrompts Its ./locales hold the permission texts in Spanish.
+ * @property {string} tile The icon's ground on Android: brand.json phoneIcons.
+ * @property {string} camera
+ * @property {string} location
+ * @property {string} photos
+ */
+/** @type {Record<OwnConfig["app"], AppTraits>} */
+const APPS = {
+  consumer: {
+    appleSignIn: true,
+    mesitaLinks: true,
+    spanishPrompts: true,
+    tile: "#fb2b7b",
+    camera: "Mesita uses the camera to scan a payment card or take your profile photo.",
+    location: "Mesita uses your location to show the places near you.",
+    photos: "Mesita uses your photos to set your profile picture.",
+  },
+  business: {
+    appleSignIn: false,
+    mesitaLinks: false,
+    spanishPrompts: false,
+    tile: "#940543",
+    camera: "Mesita Business uses the camera to take photos of your place.",
+    location: "Mesita Business uses your location to find your place.",
+    photos: "Mesita Business uses your photos to add pictures of your place.",
+  },
+  mini: {
+    appleSignIn: true,
+    mesitaLinks: false,
+    spanishPrompts: true,
+    tile: "#1a0708",
+    camera: "Mesita Mini uses the camera to read a restaurant's QR, scan a payment card or take your profile photo.",
+    location: "Mesita Mini uses your location to show how far a restaurant is.",
+    photos: "Mesita Mini uses your photos to set your profile picture.",
+  },
+};
 
 /**
  * @param {OwnConfig} own
  * @returns {import("expo/config").ExpoConfig}
  */
 function appConfig(own) {
-  const business = own.app === "business";
+  const traits = APPS[own.app];
+  if (!traits) {
+    throw new Error(`app "${own.app}" is not one of ${Object.keys(APPS).join(", ")}. Fix \`app\` in apps/mobile/<package>/app.config.ts.`);
+  }
   const name = process.env.APP_VARIANT ?? "development";
   if (!(name in own.variants)) {
     throw new Error(`APP_VARIANT "${name}" is not one of ${Object.keys(own.variants).join(", ")}`);
   }
   const variant = own.variants[/** @type {keyof Variants} */ (name)];
-  const otherScheme = own.otherSchemes[/** @type {keyof Variants} */ (name)];
+  const otherScheme = own.otherSchemes?.[/** @type {keyof Variants} */ (name)];
 
   // Public Google Maps keys (MESITA-4944). One key serves both platforms: Expo's
   // EXPO_PUBLIC_GMP_KEY, Google Cloud's EXPO_GMP_KEY (MESITA-5415); a
@@ -84,7 +131,7 @@ function appConfig(own) {
   // for (docs/mobile-app/routing.md, "App links").
   const APP_LINK_HOST = "mesita.ai";
   const APP_LINK_PATHS = ["/place/", "/g/", "/me/tickets", "/me/partners", "/me/referrals"];
-  const appLinks = !business && name !== "development";
+  const appLinks = traits.mesitaLinks && name !== "development";
 
   /** @type {import("expo/config").ExpoConfig} */
   const config = {
@@ -105,7 +152,7 @@ function appConfig(own) {
       supportsTablet: false,
       // Continue with Apple (MESITA-5405): the Sign in with Apple capability.
       // Mesita Business signs in with Google only (docs/mobile-app/two-apps.md).
-      usesAppleSignIn: !business,
+      usesAppleSignIn: traits.appleSignIn,
       // Each screen says its own status bar (statusBarStyle): the photo's is light.
       // Stripe's card scanner links the camera API, so App Store Connect rejects
       // the upload (ITMS-90683) without a camera purpose string (MESITA-5035).
@@ -114,9 +161,7 @@ function appConfig(own) {
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         UIViewControllerBasedStatusBarAppearance: true,
-        NSCameraUsageDescription: business
-          ? "Mesita Business uses the camera to take photos of your place."
-          : "Mesita uses the camera to scan a payment card or take your profile photo.",
+        NSCameraUsageDescription: traits.camera,
         // MESITA-5833: the system's permission prompts follow the phone's
         // language from the app's ./locales (below), not only the English above.
         CFBundleAllowMixedLocalizations: true,
@@ -126,7 +171,7 @@ function appConfig(own) {
     // Spanish (every Spanish phone, es-MX's words); English stays the strings above and in the plugins. Android's own
     // permission dialogs carry no app text.
     // Mesita Business keeps the English strings: its pages are English first.
-    ...(business ? {} : { locales: { es: "./locales/es.json" } }),
+    ...(traits.spanishPrompts ? { locales: { es: "./locales/es.json" } } : {}),
     android: {
       package: variant.id,
       ...(appLinks
@@ -142,8 +187,8 @@ function appConfig(own) {
           }
         : {}),
       adaptiveIcon: {
-        // The brand pink for Mesita, the console's wine for Mesita Business: brand.json phoneIcons.
-        backgroundColor: business ? "#940543" : "#fb2b7b",
+        // The brand pink for Mesita, the console's wine for Mesita Business, ink for Mesita Mini: brand.json phoneIcons.
+        backgroundColor: traits.tile,
         foregroundImage: "../shared/assets/android-foreground.png",
         monochromeImage: "../shared/assets/android-foreground.png",
       },
@@ -199,13 +244,13 @@ function appConfig(own) {
       "expo-sqlite",
       "expo-localization",
       "expo-web-browser",
-      ...(business ? [] : ["expo-apple-authentication"]),
+      ...(traits.appleSignIn ? ["expo-apple-authentication"] : []),
+      // Mesita Mini reads a restaurant's QR (MESITA-8063); it records no sound.
+      ...(own.app === "mini" ? [["expo-camera", { cameraPermission: traits.camera, microphonePermission: false, recordAudioAndroid: false }]] : []),
       [
         "expo-location",
         {
-          locationWhenInUsePermission: business
-            ? "Mesita Business uses your location to find your place."
-            : "Mesita uses your location to show the places near you.",
+          locationWhenInUsePermission: traits.location,
         },
       ],
       // MESITA-5382: the Me hub's avatar picker. cameraPermission is left to
@@ -214,9 +259,7 @@ function appConfig(own) {
       [
         "expo-image-picker",
         {
-          photosPermission: business
-            ? "Mesita Business uses your photos to add pictures of your place."
-            : "Mesita uses your photos to set your profile picture.",
+          photosPermission: traits.photos,
         },
       ],
       // Source maps are uploaded by the pipeline (1d), which holds the token.

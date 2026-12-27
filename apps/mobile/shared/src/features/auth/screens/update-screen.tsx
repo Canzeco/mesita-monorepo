@@ -9,7 +9,7 @@ import { Text } from "@/components/text";
 import { STORE_RELEASED, variant } from "@/lib/build";
 import { plain } from "@/lib/storage";
 import { openExternal } from "@/lib/open-external";
-import { thisApp } from "@/lib/other-app";
+import { thisApp, type App } from "@/lib/other-app";
 
 type UpdateState = "downloading" | "failed" | "store";
 
@@ -22,7 +22,8 @@ const TRIED = "mesita.update.tried";
 // eas.json's submit.production.ios.ascAppId.
 // Each app is its own Expo project (docs/mobile-app/two-apps.md); Mesita
 // Business has no store release yet.
-const EXPO_BUILDS = `https://expo.dev/accounts/canzeco/projects/${thisApp === "business" ? "mesita-business" : "mesita-mobile-consumer"}/builds`;
+const EXPO_PROJECT: Record<App, string> = { consumer: "mesita-mobile-consumer", business: "mesita-business", mini: "mesita-mini" };
+const EXPO_BUILDS = `https://expo.dev/accounts/canzeco/projects/${EXPO_PROJECT[thisApp]}/builds`;
 const STORE: { page: string; web: string } =
   STORE_RELEASED && variant === "production" && thisApp === "consumer"
     ? Platform.select({

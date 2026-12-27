@@ -6,6 +6,7 @@ import { useCapabilities } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
 import { landsIn, type PlaceTicketRow } from "@/features/wallet";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { features } from "@/lib/app-features";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
 import { catalogStatus } from "@/lib/ticket-status";
@@ -25,7 +26,7 @@ export function useBids(enabled = true) {
   const query = useQuery({
     queryKey: [...BIDS_KEY, at ? Math.round(at.lat * 1000) : null, at ? Math.round(at.lng * 1000) : null],
     queryFn: ({ signal }) => readBids(at, signal),
-    enabled,
+    enabled: enabled && features.bids,
     // A location that lands late keeps the last answer on screen while the
     // new one is read, so Bid Credits never drops out (MESITA-7643).
     placeholderData: keepPreviousData,

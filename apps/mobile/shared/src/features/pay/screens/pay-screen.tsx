@@ -14,7 +14,7 @@ import { env } from "@/lib/env";
 import { useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, pressedStyle, radius, space, weight } from "@/theme";
 
-import { payWalletFrom, readPayCode, readPayMethod, type Credit } from "../api";
+import { openBillQuery, payWalletFrom, readPayMethod, type Credit } from "../api";
 import { LAST_CARD_KEY, readLastCard } from "../last-card";
 import { cardDots, defaultMethod, phoneHasWallet } from "../method";
 import { pendingLine } from "../open-bill";
@@ -23,9 +23,7 @@ import type { PayDoor } from "../places";
 import { clockSkew, needsGuest } from "../visit";
 import { bidSizeKey, clockLabel, liveBid, secondsLeftAt, wholePct } from "../bids";
 import { useBids } from "../use-bids";
-
-/** How often the Pay Bill tile reads the open bill while the Pay tab is in front. */
-const OPEN_BILL_READ_MS = 10_000;
+import { OPEN_BILL_READ_MS } from "../use-open-bill";
 
 export function PayScreen({
   onList,
@@ -66,8 +64,7 @@ export function PayScreen({
   // (MESITA-5993): a ticket sent, paid or ended elsewhere shows within a read.
   const focused = useIsFocused();
   const openBill = useQuery({
-    queryKey: ["open-bill"],
-    queryFn: ({ signal }) => readPayCode({}, signal),
+    ...openBillQuery,
     refetchInterval: focused ? OPEN_BILL_READ_MS : false,
   });
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;

@@ -28,7 +28,7 @@ export type Brand = {
     pink: Record<string, { hex: string }>;
     role: Record<string, { hex?: string }>;
   };
-  phoneIcons: { consumer: string; business: string };
+  phoneIcons: { consumer: string; business: string; mini: string };
 };
 
 const WHITE = "#ffffff";
@@ -43,6 +43,7 @@ function expectedColors(base: string, brand: Brand): string[] {
   if (base === "mark-badge") return [pink, WHITE];
   if (base === "phone-icon-consumer") return [brand.phoneIcons.consumer, WHITE];
   if (base === "phone-icon-business") return [brand.phoneIcons.business, WHITE];
+  if (base === "phone-icon-mini") return [brand.phoneIcons.mini, WHITE];
   if (base === "phone-android-foreground") return [WHITE];
   if (base.endsWith("-color")) return [pink];
   if (base.endsWith("-black")) return [ink];
@@ -57,6 +58,7 @@ const FAVICONS: Record<string, string> = { browser: "mark-color", iphone: "mark-
 const PHONE: Record<string, string> = {
   "apps/mobile/consumer/assets/icon.png": "phone-icon-consumer",
   "apps/mobile/business/assets/icon.png": "phone-icon-business",
+  "apps/mobile/mini/assets/icon.png": "phone-icon-mini",
   "apps/mobile/shared/assets/android-foreground.png": "phone-android-foreground",
   "apps/mobile/shared/assets/splash.png": "mark-color",
 };

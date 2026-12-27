@@ -1,31 +1,51 @@
-# Two apps: Mesita and Mesita Business
+# The phone apps: Mesita, Mesita Mini and Mesita Business
 
-`apps/mobile` is two store apps: **Mesita**, the guest's, and **Mesita Business**, a place's (Pato, 2026-12-13, MESITA-6832: "we are going to have two apps"). **Both are in the MVP** (Pato, 2026-12-21, MESITA-7577: "return business app"): Mesita Business is the website's twin, [catching up with it](business-app-later.md) before it opens to places. They share one account, one backend and every line of shared code; they share no screen. For guests a second app is decided and not built: [Mesita Mini](../future/mesita-mini.md), Mesita for one place, which comes first as the go-to-market (Pato, 2026-12-26, MESITA-8031). What Mesita Business shows, page by page, is [The Business side](business-side.md).
+`apps/mobile` is three store apps. **Mesita** and **Mesita Mini** are the guest's; **Mesita Business** is a place's. Mini is Mesita with only the guest's own places, and comes first as the go-to-market (Pato, 2026-12-26, MESITA-8031): [Mesita Mini](../future/mesita-mini.md) says why, [below](#mesita-mini) says how it is built. Mesita and Mesita Business are two apps since 2026-12-13 (Pato, MESITA-6832: "we are going to have two apps"). **Mesita Business is in the MVP** (Pato, 2026-12-21, MESITA-7577: "return business app"): Mesita Business is the website's twin, [catching up with it](business-app-later.md) before it opens to places. All three share one account, one backend and every line of shared code. Mini draws Mesita's own screens; Mesita Business shares no screen with either. What Mesita Business shows, page by page, is [The Business side](business-side.md).
 
-## Three packages, one install
+## Four folders, one install
 
-`apps/mobile` is a pnpm workspace (Pato, 2026-12-15, MESITA-6935: "make the app split"), one lockfile and one hoisted `node_modules`, so both apps run the same React Native and the same native modules:
+`apps/mobile` is a pnpm workspace (Pato, 2026-12-15, MESITA-6935: "make the app split"), one lockfile and one hoisted `node_modules`, so every app runs the same React Native and the same native modules:
 
 - `consumer/` is Mesita: its `package.json`, `app.config.ts`, `eas.json`, Expo Workflows (`.eas/`), Maestro flows, icon, permission strings (`locales/`) and route tree (`src/app`).
 - `business/` is Mesita Business: its `package.json`, `app.config.ts`, `eas.json`, icon, route tree (`src/app`), the Business feature (`src/features/business`) and the Business console's words (`src/generated/business`).
-- `shared/` is what both import, not a package of its own: `src/` (every other feature, components, lib, theme, generated), `assets/` (fonts, splash, icons, pictures), `plugins/`, and `app-config.js`, the Expo config both apps' `app.config.ts` call with what is their own.
-- The workspace root holds the tooling both share: lint, the scripts, jest's tests across the app (`test/`), and the commands (`pnpm check` runs both apps).
+- `mini/` is Mesita Mini: its `package.json`, `app.config.ts`, `eas.json`, icon, permission strings and route tree (`src/app`). It has no feature of its own: every screen it draws is in `shared/`.
+- `shared/` is what all import, not a package of its own: `src/` (every other feature, components, lib, theme, generated), `assets/` (fonts, splash, icons, pictures), `plugins/`, and `app-config.js`, the Expo config each `app.config.ts` calls with what is their own.
+- The workspace root holds the tooling all share: lint, the scripts, jest's tests across the app (`test/`), and the commands (`pnpm check` runs every app).
 
-`@/` is `shared/src` in both apps; in Mesita Business, `@/features/business` and `@/generated/business` are its own folder (each app's `tsconfig.json`). `APP_VARIANT` picks development, preview or production inside each app.
+`@/` is `shared/src` in every app; in Mesita Business, `@/features/business` and `@/generated/business` are its own folder (each app's `tsconfig.json`). `APP_VARIANT` picks development, preview or production inside each app.
 
-| | Mesita | Mesita Business |
-| --- | --- | --- |
-| Name | Mesita (Mesita Dev for the development client) | Mesita Business (Mesita Business Dev) |
-| Bundle id, package | `com.mesita.consumer` (`.dev`) | `com.mesita.business` (`.dev`) |
-| Scheme | `mesita`, `mesita-dev` | `mesita-business`, `mesita-business-dev` |
-| Folder | `consumer/` | `business/` |
-| Route tree | `consumer/src/app` | `business/src/app` |
-| EAS project | `mesita-mobile-consumer` | `mesita-business` |
-| EAS profiles | `development` · `simulator` · `preview` · `production` (`consumer/eas.json`) | the same four (`business/eas.json`) |
-| Icon | the white table mark on pink `#fb2b7b` | the white table mark on the console's wine `#940543` ([how they are drawn](../brand/system.md#the-app-icons)) |
-| Sign in | Apple, Google, phone | Google or an email code |
+| | Mesita | Mesita Business | Mesita Mini |
+| --- | --- | --- | --- |
+| Name | Mesita (Mesita Dev for the development client) | Mesita Business (Mesita Business Dev) | Mesita Mini (Mesita Mini Dev) |
+| Bundle id, package | `com.mesita.consumer` (`.dev`) | `com.mesita.business` (`.dev`) | `com.mesita.mini` (`.dev`) |
+| Scheme | `mesita`, `mesita-dev` | `mesita-business`, `mesita-business-dev` | `mesita-mini`, `mesita-mini-dev` |
+| Folder | `consumer/` | `business/` | `mini/` |
+| Route tree | `consumer/src/app` | `business/src/app` | `mini/src/app` |
+| EAS project | `mesita-mobile-consumer` | `mesita-business` | `mesita-mini`, not made yet: a local build runs, an EAS build stops |
+| EAS profiles | `development` · `simulator` · `preview` · `production` (`consumer/eas.json`) | the same four (`business/eas.json`) | the same four (`mini/eas.json`) |
+| Icon | the white table mark on pink `#fb2b7b` | the white table mark on the console's wine `#940543` ([how they are drawn](../brand/system.md#the-app-icons)) | the white table mark on ink `#190607` |
+| Sign in | Apple, Google, phone | Google or an email code | as Mesita |
 
-Each app's expo-router root is its own route tree, so a bundle carries only its own screens and the features they import. `features/business` lives in `business/`, so Mesita's bundle cannot reach it; lint refuses an import of it from Mesita's routes, and an import of either app's routes from `shared/`. Mesita Business keeps the English permission strings and drops Sign in with Apple and app links.
+Each app's expo-router root is its own route tree, so a bundle carries only its own screens and the features they import. `features/business` lives in `business/`, so no guest bundle can reach it; lint refuses an import of it from a guest app's routes, and an import of any app's routes from `shared/`. Mesita Business keeps the English permission strings and drops Sign in with Apple and app links.
+
+## Mesita Mini
+
+Mini is built from Mesita's screens and Mesita Business's pieces (Pato, 2026-12-26: "make sure to reuse a lot of components from both apps"). A route in `mini/src/app` renders a shared screen; nothing under `mini/` draws one.
+
+- **What an app has** is one table, `shared/src/lib/app-features.ts`: `bids` and `discovery`, both off in Mini. A shared screen that differs asks one of those switches, never the app's name, so Mini's Pay, tickets and Me show no bid, no place page, no Saved, Add a place, Referrals or Share.
+- **Only the guest's own places.** The Wallet, Pay's list and Buy Credits read `consumer-my-places-list` ([a guest's own places](../functions/my-places.md)). A place's name leads to the guest's card there (`placePath`), never to a place page, because Mini has none.
+- **Three pages, no bottom bar** (Pato, 2026-12-26): Wallet, Pay and Me each wear Mini's header (`components/mini-header.tsx`), a dark band with the wordmark, which opens the Wallet, and two pills, Pay and Me. With Payments off there is no Pay pill.
+- **Wallet** (`my-wallet-screen.tsx`) is the guest's cards in one stack, like a phone's wallet: the last used in front and whole, the others showing their name and credits behind it. A card (`WalletCard`) shows the credits, one note and the visits card's stamps, the last one the reward. A tap opens it alone, over one main button (Pay Bill while there are credits, else Buy Credits), the other actions as tiles and Count my visit; a second tap opens the card's own page, and the cards waiting at the foot bring the stack back. One card alone stands open.
+- **The cards are plain** (`card-look.ts`; Pato, 2026-12-26: "use minimal and keep shit cleaner"): white, a thin edge, dark words and stamps, the place's picture big. A bonus still to land shows as a green pill beside whatever else waits there (a bill, a reward, a purchase being confirmed, a refund).
+- **Pay** (`mini-pay-screen.tsx`) is three tiles and nothing else: Pay Bill, Buy Credits, Send Gift. **Me** is Mesita's, with Payment methods as one more cell.
+- **Scan** and a place's link open **Add this card** (`add-card-link-screen.tsx`); adding is a tap, never the link itself. A place that owes the guest a refund says so on its card.
+- **The visits card** (`visits-card-screen.tsx`): the place's name, the picture with its stamps, the QR the staff scan, the count and the reward. A paused card shows no QR. The card is read once; its count is read again every 4 seconds while the page shows.
+- **Offline** the wallet shows the cards it last read, under the time they were read.
+- **Links** (`readMiniLink` in `features/auth/links.ts`): `rewards.mesita.ai/<place id>`, the address of the place's printed QR, opens Add this card; a gift opens its claim; an address Mini has opens itself; anything else opens the Wallet. Never a browser, a store or another app.
+- **It names no other app.** `openOtherApp` does nothing in Mini. Its one mention of the product is "Powered by Mesita" on a card.
+- **The server knows it** by `x-mesita-app: mini`: its own update gate (`MOBILE_MIN_CONTRACT_MINI`, so raising Mesita's never closes Mini), its own push rule ([Notifications and push](../notifications/notifications-and-push.md#mesita-mini)) and its own Stripe return (`app=mini`, `mini-dev`).
+
+What the pieces are: `CardFace` (the card on a place's own page, and Mesita's loyalty card), `Mark`, `RewardPicture` (the stamps, moved from Mesita Business), `QrCode` (the guest QR, the visits card and Business's poster), `CardActions`, `LastUpdated`, `PoweredBy`.
 
 ## Mesita Business
 
@@ -43,12 +63,14 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 - Mesita's **Business** tile on Me, **Claim this business** on a place and Upgrade's claim, a **Premier** notice and a team's **bid push** open business.mesita.ai.
 - Mesita's sign-in has no Business line. A business.mesita.ai link opens in Mesita's browser.
 - Business's Profile **Preview** opens the place in Mesita, else on mesita.ai.
-- A Stripe return comes back through `landing.mesita.ai/app/return?to=…&app=<x>`, where `<x>` is the build's scheme after `mesita-` (`dev`, `business`, `business-dev`), so each app gets its own return (`webReturnUrl`, and `apps/web-landing` `src/lib/app-return.ts`).
+- A Stripe return comes back through `landing.mesita.ai/app/return?to=…&app=<x>`, where `<x>` is the build's scheme after `mesita-` (`dev`, `business`, `business-dev`, `mini`, `mini-dev`), so each app gets its own return (`webReturnUrl`, and `apps/web-landing` `src/lib/app-return.ts`).
 
 ## Checks
 
-`pnpm check`, from `apps/mobile`, is CI for both apps. `pnpm typecheck` types each file against its own app's routes (`scripts/typecheck.mjs`): in `consumer/`, Mesita's tree for its routes, `shared/` and `test/`; in `business/`, Mesita Business's tree for its own files. `pnpm export` exports each app's bundle into its `dist/`. `pnpm install-check` runs `expo install --check` in each app. `lint/check-top-band.mjs` holds both trees. `pnpm start` and `pnpm start:business` start each app's development server.
+`pnpm check`, from `apps/mobile`, is CI for every app. `pnpm typecheck` types each file against its own app's routes (`scripts/typecheck.mjs`): in `consumer/`, Mesita's tree for its routes, `shared/` and `test/`; in `business/`, Mesita Business's tree for its own files; in `mini/`, Mini's tree. `pnpm export` exports each app's bundle into its `dist/`. `pnpm install-check` runs `expo install --check` in each app. `lint/check-top-band.mjs` holds every tree. `pnpm start`, `pnpm start:business` and `pnpm start:mini` start each app's development server.
 
 ## Still to do outside the repo
 
 Mesita Business has its EAS project (`@canzeco/mesita-business`, its id in `business/app.config.ts`) and its App Store Connect record (its id in `business/eas.json`); its first builds went to TestFlight on 2026-12-16. Its EAS `preview` environment has the Maps key; `production` still needs the Maps key and the Sentry DSN, and a production build stops without them (`shared/app-config.js`). The Play listing, the store text, and `mesita-business://**` and `mesita-business-dev://**` in the Supabase Auth redirect allow-list are Pato's.
+
+Mesita Mini has none of it yet. It needs, from Pato: its EAS project (its id goes in `mini/app.config.ts`) with the Maps key, the Sentry DSN and the Apple Pay merchant id in its environments; its App Store Connect record (its id goes in `mini/eas.json`) and its Play listing; `com.mesita.mini` and `com.mesita.mini.dev` among Supabase's Apple client ids; `mesita-mini://**` and `mesita-mini-dev://**` in the Supabase Auth redirect allow-list; Apple's and Google's push credentials; and an Apple Pay certificate for its merchant id in Stripe.

@@ -6,9 +6,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-// Every source folder of both apps: shared/src, consumer/src, business/src.
+// Every source folder of the three apps: shared/src and each app's src.
 const ROOT = path.resolve(__dirname, "../../../..");
-const SOURCES = ["shared/src", "consumer/src", "business/src"].map((dir) => path.join(ROOT, dir));
+const SOURCES = ["shared/src", "consumer/src", "business/src", "mini/src"].map((dir) => path.join(ROOT, dir));
 const HERE = path.resolve(__dirname);
 const OPENS_A_CHANNEL = /\.channel\s*\(|\.realtime\s*\.\s*connect\s*\(/;
 

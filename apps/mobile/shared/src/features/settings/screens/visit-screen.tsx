@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 
@@ -11,6 +11,7 @@ import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useCapabilities } from "@/features/auth";
+import { placePath } from "@/lib/app-features";
 import { copy } from "@/lib/copied";
 import { useT } from "@/lib/i18n/useT";
 import { ticketProgress } from "@/lib/ticket-progress";
@@ -167,7 +168,7 @@ export function VisitScreen({ id }: { id: string }) {
       progress={ticketProgress("visit", visit.state.key)}
       line={visit.place}
       onBack={onBack}
-      onLine={placeId ? () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) : null}
+      onLine={placeId ? () => router.push(placePath(placeId) as Href) : null}
       buttons={buttons}
       // Never on an open bill: it can still be paid with them.
       links={live ? [] : [{ label: t("me.feedback.creditsLink"), onPress: () => router.push({ pathname: "/tickets/report", params: { type: "visit", id: visit.id } }) }]}
