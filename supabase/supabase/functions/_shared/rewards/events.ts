@@ -1,7 +1,7 @@
 // Business › Activity › Rewards (MESITA-7750): what happened on a place's
 // visits cards, newest first, a page at a time. One row per event: a guest
 // joined, a visit counted, a reward given. A card that fills is its visit's
-// own row ("10 of 10"), and leaving is not listed. Rewards alone: a bill is
+// own row ("7 of 7"), and leaving is not listed. Rewards alone: a bill is
 // never read here, since paying never stamps a card.
 //
 // A guest is a first name and one initial, what the card's sign-up promises.

@@ -4,7 +4,7 @@
 
 The picture is the place's photo under a dark fade, with N of M circles on it. The card page shows it, Apple Wallet uses it as the pass's strip and Google Wallet as its hero. Mesita draws it: there is no outside service.
 
-**No text is ever drawn in it.** The place's name, "3 of 8" and the reward are written by the page and the pass, in the guest's language.
+**No text is ever drawn in it.** The place's name, "3 of 7" and the reward are written by the page and the pass, in the guest's language.
 
 ## How it looks
 
@@ -28,7 +28,7 @@ In the public Storage bucket `reward-cards`, one file per place, photo, layout a
 brand/<renderer>/<layout>-<filled>-of-<total>.png
 ```
 
-The version is made from the photo's address and the renderer's own version (`r1`). So a new photo, a new count or a new number of visits is a new name, and nothing is ever rewritten or cleared. When the drawing itself changes, raise `RENDERER` in `card-picture-store.ts` and every card is drawn again. Old files stay behind, a few hundred KB each. No policy opens the bucket: a picture is read by its address, and nobody can list it.
+The version is made from the photo's address and the renderer's own version (`r1`). So a new photo or a new count is a new name, and nothing is ever rewritten or cleared. When the drawing itself changes, raise `RENDERER` in `card-picture-store.ts` and every card is drawn again. Old files stay behind, a few hundred KB each. No policy opens the bucket: a picture is read by its address, and nobody can list it.
 
 ## When it is drawn
 

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Field } from "@/components/field";
@@ -8,25 +8,24 @@ import { StatGrid } from "@/components/stat-grid";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
-import { businessColors as colors, pressedStyle, radius, shadow, space } from "@/theme";
+import { businessColors as colors, radius, shadow, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { ErrorLine, FreeRow, PlainCard } from "../components/settings-card";
 import { count } from "../monitor/model";
-import { codeOf, getRewards, REWARD_LINE_MAX, rewardsError, saveRewards, VISITS_TO_FILL, type Rewards, type RewardSettings } from "./api";
+import { codeOf, getRewards, REWARD_LINE_MAX, rewardsError, saveRewards, type Rewards, type RewardSettings } from "./api";
 import { rewardsDrafts, type RewardsDraft } from "./draft";
 import { MembersCard } from "./members-card";
 import { RewardsNote } from "./notes";
 import { RewardPicture } from "./reward-picture";
 
-const draftOf = (s: RewardSettings): RewardsDraft => ({ visits: s.visits_to_fill, line: s.reward_line ?? "", base: s, dirty: false });
+const draftOf = (s: RewardSettings): RewardsDraft => ({ line: s.reward_line ?? "", base: s, dirty: false });
 /** As the server stores it: trimmed, single spaces, nothing for empty. */
 const lineOf = (line: string) => line.trim().replace(/\s+/g, " ") || null;
-const isDirty = (d: RewardsDraft) => d.visits !== d.base.visits_to_fill || lineOf(d.line) !== d.base.reward_line;
+const isDirty = (d: RewardsDraft) => lineOf(d.line) !== d.base.reward_line;
 /** A draft moved onto newer settings: only what was typed stays. */
 const rebase = (d: RewardsDraft, now: RewardSettings): RewardsDraft => ({
-  visits: d.visits !== d.base.visits_to_fill ? d.visits : now.visits_to_fill,
   line: lineOf(d.line) !== d.base.reward_line ? d.line : (now.reward_line ?? ""),
   base: now,
   dirty: false,
@@ -41,8 +40,8 @@ const SHOWN = 3;
 
 /** The page's state, held by the screen so its save bar can sit under the
  *  scroller. Two writes, never mixed (the web's RewardsCard): the switch saves
- *  at once with the settings last saved, so it never sends a draft; the number
- *  and the reward are a draft the save bar keeps, and a failed save leaves it
+ *  at once with the settings last saved, so it never sends a draft; the reward
+ *  is a draft the save bar keeps, and a failed save leaves it
  *  as it was and says why. */
 export function useRewardsForm(placeId: string, rewards: Rewards | undefined, queryKey: readonly unknown[], canEdit: boolean, t: BusinessT) {
   const client = useQueryClient();
@@ -65,12 +64,11 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
   const changed =
     draft
       ? [
-          ...(draft.visits !== draft.base.visits_to_fill ? [t("rewards.label.number")] : []),
           ...(lineOf(draft.line) !== draft.base.reward_line ? [t("rewards.label.reward")] : []),
         ]
       : [];
 
-  const edit = (next: { visits?: number; line?: string }) => {
+  const edit = (next: { line: string }) => {
     if (!saved) return;
     keep(placeId, { ...(live(rewardsDrafts.get(placeId)) ?? draftOf(saved)), ...next });
     setSavedNow(false);
@@ -87,7 +85,7 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
     if (d && (from === undefined || d.base.updated_at === from)) keep(placeId, rebase(d, now));
   };
 
-  async function write(on: "switch" | "draft", next: { enabled: boolean; visits_to_fill: number; reward_line: string | null }): Promise<boolean> {
+  async function write(on: "switch" | "draft", next: { enabled: boolean; reward_line: string | null }): Promise<boolean> {
     if (busy || !saved || !draft) return false;
     // The switch goes over what the page shows; a draft over what it was typed on.
     const base = on === "switch" ? saved : draft.base;
@@ -112,7 +110,7 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
         const now = fresh.settings;
         await show(now);
         // What was sent is what is there: the lost answer was a yes.
-        const done = !(stale && on === "switch") && now.updated_at !== base.updated_at && now.enabled === next.enabled && now.visits_to_fill === next.visits_to_fill && now.reward_line === next.reward_line;
+        const done = !(stale && on === "switch") && now.updated_at !== base.updated_at && now.enabled === next.enabled && now.reward_line === next.reward_line;
         if (done && on === "draft") rewardsDrafts.set(placeId, null);
         else moveDraft(now);
         if (done) return true;
@@ -137,15 +135,15 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
     justOn,
     edit,
     turnOn: async () => {
-      if (draft && (await write("draft", { enabled: true, visits_to_fill: draft.visits, reward_line: lineOf(draft.line) }))) setJustOn(true);
+      if (draft && (await write("draft", { enabled: true, reward_line: lineOf(draft.line) }))) setJustOn(true);
     },
     save: async () => {
-      if (draft && saved && (await write("draft", { enabled: draft.base.enabled, visits_to_fill: draft.visits, reward_line: lineOf(draft.line) }))) setSavedNow(true);
+      if (draft && saved && (await write("draft", { enabled: draft.base.enabled, reward_line: lineOf(draft.line) }))) setSavedNow(true);
     },
     flip: async () => {
       if (!saved) return;
       const on = !saved.enabled;
-      if (await write("switch", { enabled: on, visits_to_fill: saved.visits_to_fill, reward_line: saved.reward_line })) setJustOn(on);
+      if (await write("switch", { enabled: on, reward_line: saved.reward_line })) setJustOn(on);
     },
     discard: () => {
       rewardsDrafts.set(placeId, null);
@@ -156,7 +154,7 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
 type RewardsForm = ReturnType<typeof useRewardsForm>;
 
 /** REWARDS › CARD (the web's RewardsCard, MESITA-7708). A place that never
- *  saved its card gets one panel: the card as guests see it, 5 · 8 · 10, the
+ *  saved its card gets one panel: the card as guests see it, the
  *  optional reward, and one button. After that: the switch, the four numbers,
  *  the settings and the members. */
 export function CardView({ placeId, rewards, form, canEdit, t, lng, onQr }: { placeId: string; rewards: Rewards; form: RewardsForm; canEdit: boolean; t: BusinessT; lng: string; onQr: () => void }) {
@@ -165,8 +163,8 @@ export function CardView({ placeId, rewards, form, canEdit, t, lng, onQr }: { pl
   const { place, stats } = rewards;
   const body = (
     <>
-      <Preview name={place.name} photo={place.photo ?? null} total={draft.visits} line={lineOf(draft.line)} t={t} />
-      <Fields draft={draft} disabled={!canEdit || busy !== null} onEdit={form.edit} rule={saved.saved} t={t} />
+      <Preview name={place.name} photo={place.photo ?? null} total={saved.visits_to_fill} line={lineOf(draft.line)} t={t} />
+      <Fields draft={draft} disabled={!canEdit || busy !== null} onEdit={form.edit} t={t} />
     </>
   );
 
@@ -271,58 +269,27 @@ function Preview({ name, photo, total, line, t }: { name: string; photo: string 
   );
 }
 
-function Fields({ draft, disabled, onEdit, rule, t }: { draft: RewardsDraft; disabled: boolean; onEdit: (next: { visits?: number; line?: string }) => void; rule: boolean; t: BusinessT }) {
+function Fields({ draft, disabled, onEdit, t }: { draft: RewardsDraft; disabled: boolean; onEdit: (next: { line: string }) => void; t: BusinessT }) {
   return (
-    <>
-      <View style={styles.group}>
-        <Text role="cardTitle">{t("rewards.numberTitle")}</Text>
-        {/* The system's ChoiceBoxes. */}
-        <View accessibilityRole="radiogroup" accessibilityLabel={t("rewards.numberTitle")} style={styles.boxes}>
-          {VISITS_TO_FILL.map((n) => {
-            const on = n === draft.visits;
-            return (
-              <Pressable
-                key={n}
-                accessibilityRole="radio"
-                accessibilityLabel={String(n)}
-                accessibilityState={{ checked: on, disabled }}
-                disabled={disabled}
-                onPress={() => onEdit({ visits: n })}
-                style={({ pressed }) => [styles.choice, on && styles.chosen, pressed && pressedStyle]}
-              >
-                <Text role="bidFigure" tone={disabled && !on ? "muted" : "ink"}>
-                  {n}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {rule ? (
-          <Text role="voucherNote" tone="muted">
-            {t("rewards.numberRule")}
-          </Text>
-        ) : null}
+    <View style={styles.group}>
+      <Field
+        label={t("rewards.rewardTitle")}
+        value={draft.line}
+        maxLength={REWARD_LINE_MAX}
+        editable={!disabled}
+        placeholder={t("rewards.rewardPlaceholder")}
+        accessibilityHint={t("rewards.rewardHint")}
+        onChangeText={(line) => onEdit({ line })}
+      />
+      <View style={styles.hint}>
+        <Text role="voucherNote" tone="muted" style={styles.shrink}>
+          {t("rewards.rewardHint")}
+        </Text>
+        <Text role="voucherNote" tone="muted" style={styles.num}>
+          {t("rewards.chars", { n: draft.line.length, max: REWARD_LINE_MAX })}
+        </Text>
       </View>
-      <View style={styles.group}>
-        <Field
-          label={t("rewards.rewardTitle")}
-          value={draft.line}
-          maxLength={REWARD_LINE_MAX}
-          editable={!disabled}
-          placeholder={t("rewards.rewardPlaceholder")}
-          accessibilityHint={t("rewards.rewardHint")}
-          onChangeText={(line) => onEdit({ line })}
-        />
-        <View style={styles.hint}>
-          <Text role="voucherNote" tone="muted" style={styles.shrink}>
-            {t("rewards.rewardHint")}
-          </Text>
-          <Text role="voucherNote" tone="muted" style={styles.num}>
-            {t("rewards.chars", { n: draft.line.length, max: REWARD_LINE_MAX })}
-          </Text>
-        </View>
-      </View>
-    </>
+    </View>
   );
 }
 
@@ -337,9 +304,6 @@ const styles = StyleSheet.create({
   card: { gap: space.md, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.paper, boxShadow: shadow.rest },
   num: { fontVariant: ["tabular-nums"] },
   group: { gap: space.sm },
-  boxes: { flexDirection: "row", gap: space.sm },
-  choice: { flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
-  chosen: { borderWidth: 2, borderColor: colors.ink },
   hint: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: space.lg },
   shrink: { flexShrink: 1 },
 });

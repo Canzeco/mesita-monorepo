@@ -57,7 +57,7 @@ Outfit writes the word "mesita." and nothing else. Three kinds of voucher exist:
 Thirty-five, each with a preview and a spec in `build.py`:
 
 - **Actions:** Button, TaskFoot, Chip.
-- **Forms:** Field, Switch, SegmentedControl, ChoiceBoxes, AmountKeypad.
+- **Forms:** Field, Switch, SegmentedControl, AmountKeypad.
 - **Status:** StatusBox, Badge, CountBubble, TicketProgress, Steps, Spinner, Skeleton.
 - **Rows:** SettingsGroup, SectionCard, StatGrid, DataTable.
 - **Chrome:** NavBar, TaskHeader, TabBar, WebNav, PageHeader (Mesita Business's page band with its sub-page bar, MESITA-7676).
