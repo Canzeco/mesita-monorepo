@@ -59,6 +59,7 @@ Deno.test("the ticket's owner lines equal the owner's Monitor row for the same p
     bonus_available_at: "2026-12-04T21:00:00+00:00",
     credit_line_cents: 115_000,
     payment_method: "apple_pay",
+    payment_ref: null,
   });
   assertEquals([t.place_name, t.size, t.ticket_status], ["La Terraza", "medium", "paid_bonus_pending"]);
 });

@@ -106,10 +106,12 @@ export type TabPartRow = {
   /** MESITA-6798: the card Stripe charged (wallet/paid-card.ts). */
   card_brand?: string | null;
   card_last4?: string | null;
+  /** MESITA-8051: Stripe's id for a card part. */
+  stripe_payment_intent_id?: string | null;
 };
 
 const PART_COLUMNS =
-  "id, part, status, credit_cents, outside_cents, card_cents, tip_cents, paid_at, proof_token, created_at, held_at, pay_with, card_brand, card_last4";
+  "id, part, status, credit_cents, outside_cents, card_cents, tip_cents, paid_at, proof_token, created_at, held_at, pay_with, card_brand, card_last4, stripe_payment_intent_id";
 /** The guest's list reads only what a status needs (MESITA-3688): never
  *  `proof_token`, which PART_COLUMNS carries. */
 export const LIST_PART_COLUMNS = "id, bill_id, status, paid_at";
@@ -177,6 +179,9 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
       pay_with: p.pay_with ?? null,
       // MESITA-6798: "Visa ·· 4242", the card Stripe charged; null: not known.
       paid_with: paidWith(p),
+      // MESITA-8051: Stripe's reference of a paid card part, the one a place
+      // finds the payment by; null on cash, credit and a card that did not pay.
+      payment_ref: paymentRef(p),
     })),
     // MESITA-3780: the visit's timeline.
     created_at: t.created_at ?? null,
@@ -254,6 +259,15 @@ export async function readBillParts(admin: SupabaseClient, b: Pick<BillRow, "id"
   if (error) throw new Error(`bill_parts_read: ${error.message}`);
   const rows = (data ?? []) as TabPartRow[];
   return b.status === "paid" ? rows : rows.map((p) => ({ ...p, held_at: b.held_at ?? p.held_at ?? null }));
+}
+
+/** Stripe's reference of a paid card payment (MESITA-8051): the PaymentIntent
+ *  id, which the place reads in its own Stripe account. Null on cash, on
+ *  credit, and on a card that has not paid. */
+export function paymentRef(p: { part?: string | null; card_cents?: number | null; paid_at: string | null; stripe_payment_intent_id?: string | null }): string | null {
+  if (!p.paid_at || !p.stripe_payment_intent_id) return null;
+  if (p.part != null ? p.part !== "card" : !(Number(p.card_cents) > 0)) return null;
+  return p.stripe_payment_intent_id;
 }
 
 export type Rpc = Pick<SupabaseClient, "rpc">;

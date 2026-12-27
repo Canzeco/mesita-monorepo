@@ -63,7 +63,7 @@ function readLedger(admin: SupabaseClient, userId: string, livemode: boolean) {
   ]);
 }
 
-const PURCHASE_COLUMNS = "id, refunded_cents, status, dispute_status, paid_at, place_id, voucher, amount_cents, bonus_cents, currency, created_at, pay_with, card_brand, card_last4";
+const PURCHASE_COLUMNS = "id, refunded_cents, status, dispute_status, paid_at, place_id, voucher, amount_cents, bonus_cents, currency, created_at, pay_with, card_brand, card_last4, stripe_payment_intent_id";
 
 /** A wallet_purchases row as the Wallet reads it. The purchase's own facts
  *  (MESITA-6776) are absent on a row built in memory. */
@@ -79,6 +79,8 @@ export type PurchaseRow = PurchaseStatusRow & {
   pay_with?: string | null;
   card_brand?: string | null;
   card_last4?: string | null;
+  /** MESITA-8051: Stripe's id for the payment, the reference a place finds it by. */
+  stripe_payment_intent_id?: string | null;
 };
 
 /** MESITA-6776: how long a Failed purchase stays on Tickets › Vouchers. */
@@ -261,6 +263,8 @@ export async function readWallet(
   const showSpecial = purchaseRows.some((r) => isSpecialVoucher(r.voucher)) && await specialShown(admin, input.special === true, moneyConfig);
   // MESITA-6798: what paid each purchase, for its ticket.
   const paidWithOf = new Map(purchaseRows.map((r) => [r.id, paidWith(r)] as const));
+  // MESITA-8051: Stripe's reference of each paid purchase, for its ticket.
+  const paymentRefOf = new Map(purchaseRows.map((r) => [r.id, r.paid_at ? r.stripe_payment_intent_id ?? null : null] as const));
   // A pinned place with no entries reads as a $0 card after the ones
   // holding money, never twice.
   if (!pinsRes.ok) return json({ ok: false, error: pinsRes.error }, 500);
@@ -367,6 +371,7 @@ export async function readWallet(
         ...withTicketStatus(e, ticketStatuses),
         ...lineVoucher(e.purchase_id ? voucherOf.get(e.purchase_id) : undefined, showSpecial),
         paid_with: (e.purchase_id ? paidWithOf.get(e.purchase_id) : undefined) ?? null,
+        payment_ref: (e.purchase_id ? paymentRefOf.get(e.purchase_id) : undefined) ?? null,
       })),
       offers: offersById.get(place_id) ?? { sell: [] },
     })),

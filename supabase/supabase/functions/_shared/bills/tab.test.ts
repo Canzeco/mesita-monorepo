@@ -2,7 +2,7 @@
 // that live doors still use (MESITA-5239 removed the guest-led tab doors).
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { callTabRpc, guestTabView, hashTabToken, rpcRefusal, type TabPartRow, type TabRow, tabMoney } from "./tab.ts";
+import { callTabRpc, guestTabView, hashTabToken, paymentRef, rpcRefusal, type TabPartRow, type TabRow, tabMoney } from "./tab.ts";
 
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUv";
 const TAB = "00000000-0000-4000-8000-000000003562";
@@ -81,4 +81,16 @@ Deno.test("MESITA-5810: the guest's tab carries the catalog status, cancel reaso
   assertEquals("status" in live, false);
   const ended = guestTabView(tab({ status: "cancelled" }), [], { ...extra, ticket: { ticket_status: "cancelled", cancel_reason: "waiter_cancelled" }, state: "cancelled" });
   assertEquals([ended.state, ended.ticket_status, ended.cancel_reason], ["cancelled", "cancelled", "waiter_cancelled"]);
+});
+
+Deno.test("MESITA-8051: only a paid card part has a Stripe reference", () => {
+  const pi = "pi_1";
+  assertEquals(paymentRef({ part: "card", paid_at: "2026-12-26T00:00:00Z", stripe_payment_intent_id: pi }), pi);
+  // A card that was tried and did not pay is not a payment to ask an invoice for.
+  assertEquals(paymentRef({ part: "card", paid_at: null, stripe_payment_intent_id: pi }), null);
+  assertEquals(paymentRef({ part: "outside", paid_at: "2026-12-26T00:00:00Z", stripe_payment_intent_id: pi }), null);
+  assertEquals(paymentRef({ part: "credit", paid_at: "2026-12-26T00:00:00Z", stripe_payment_intent_id: null }), null);
+  // A payment row without `part` (the receipt's read) goes by its card money.
+  assertEquals(paymentRef({ card_cents: 500, paid_at: "2026-12-26T00:00:00Z", stripe_payment_intent_id: pi }), pi);
+  assertEquals(paymentRef({ card_cents: 0, paid_at: "2026-12-26T00:00:00Z", stripe_payment_intent_id: pi }), null);
 });

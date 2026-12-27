@@ -10,7 +10,7 @@ import { chunked } from "../core/postgrest.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { guestCheckoutCopy } from "../wallet/checkout-copy.ts";
 import { readCheckoutCopy } from "../wallet/checkout-copy-read.ts";
-import { maskMonitorRow, type MonitorKind, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVoucherBreakdown, withVoucherKind } from "./monitor.ts";
+import { maskMonitorRow, type MonitorKind, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVisitRefs, withVoucherBreakdown, withVoucherKind } from "./monitor.ts";
 import { specialShown } from "../wallet/special.ts";
 import { readActivityAccounts } from "./activity-accounts.ts";
 import { periodSince, withinPeriod, type MonitorPeriod } from "./monitor-period.ts";
@@ -80,6 +80,14 @@ export async function listMonitor(
     if ("error" in money) console.error(`[monitor] breakdown place=${b.place_id} error=${money.error}`);
     else rows = withVoucherBreakdown(rows, money.purchases, money.bonusAt);
   }
+  // MESITA-8051: a visit row also answers Stripe's reference of each card
+  // part, so the place finds the payment a guest asks an invoice for. A side
+  // read, as the breakdown is: when it fails the rows go out without it.
+  if (b.kind === "visits" && rows.length) {
+    const refs = await readVisitRefs(admin, b.place_id, livemode, rows.map((r) => String(r.id)));
+    if ("error" in refs) console.error(`[monitor] refs place=${b.place_id} error=${refs.error}`);
+    else rows = withVisitRefs(rows, refs.parts);
+  }
   // MESITA-7726: each voucher row names its kind (Standard, Special, Bid)
   // for a client that asks while the Special gate is on; otherwise the rows
   // go out as they always did.
@@ -116,6 +124,34 @@ async function voucherNotes(admin: SupabaseClient) {
  *  lands (MESITA-5585): the stored fee, the payment method, the bonus entry.
  *  At most SIDE_CHUNK ids per query. Any failure, a thrown one included, is
  *  `{ error }` for the whole page: never half a breakdown (MESITA-5652). */
+async function readVisitRefs(
+  admin: SupabaseClient,
+  placeId: string,
+  livemode: boolean,
+  ids: string[],
+): Promise<{ parts: Array<{ bill_id: string | null; stripe_payment_intent_id: string | null }> } | { error: string }> {
+  const parts: Array<{ bill_id: string | null; stripe_payment_intent_id: string | null }> = [];
+  try {
+    for (const chunk of chunked([...new Set(ids)], SIDE_CHUNK)) {
+      const { data, error } = await admin
+        .from("wallet_payments")
+        .select("bill_id, stripe_payment_intent_id")
+        .eq("place_id", placeId)
+        .eq("livemode", livemode)
+        .eq("part", "card")
+        .not("paid_at", "is", null)
+        .not("stripe_payment_intent_id", "is", null)
+        .in("bill_id", chunk)
+        .order("created_at");
+      if (error) return { error: error.message };
+      parts.push(...((data ?? []) as typeof parts));
+    }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+  return { parts };
+}
+
 async function readVoucherMoney(
   admin: SupabaseClient,
   placeId: string,
@@ -129,7 +165,7 @@ async function readVoucherMoney(
       const [p, bonus] = await Promise.all([
         admin
           .from("wallet_purchases")
-          .select("id, amount_cents, bonus_cents, application_fee_cents, pay_source, pay_with")
+          .select("id, amount_cents, bonus_cents, application_fee_cents, pay_source, pay_with, stripe_payment_intent_id")
           .eq("place_id", placeId)
           .eq("livemode", livemode)
           .in("id", chunk),

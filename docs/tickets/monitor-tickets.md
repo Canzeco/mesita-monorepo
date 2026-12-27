@@ -23,6 +23,8 @@ The Edge Function adds the fields (`voucherBreakdown` in `_shared/business/monit
 
 **The Business Vouchers page's ticket** reads them: opening a Vouchers row draws two bars, what the guest paid split place / Mesita and what the place issued split credits now / bonus with the bonus's release time, each part named with its amount under the bar, then the field list and the invoice line. `voucherTicket()` in `apps/web-business/src/lib/monitor-voucher.ts` reads the payload and prints the server's figures, computing nothing; `SplitBarView` in `components/place-manage/RowModal.tsx` draws a bar. The shares read "accrued" and a refund is its own line beside them, never a net figure. Null shares draw no money bar and no share lines; a bonus with no release time reads "Release time not recorded"; a row without the breakdown opens as the table's own lines.
 
+**Stripe reference (MESITA-8051).** A voucher's breakdown carries `payment_ref`, and a visit row carries `payment_refs`, one for each paid card part (`withVisitRefs`, a side read of `wallet_payments`; a visit no card paid has no key). The voucher ticket and the visit's breakdown print each as **Stripe reference**, on the web and the phone: it is the id the guest's ticket shows, so the place matches an invoice request to the payment in its Stripe account.
+
 **The invoice line** is the guest's own, the stored checkout copy: a Vouchers page of `business-place-monitor-list` carries `invoice_note` = { en, es }, read through `guestCheckoutCopy` beside `refund_note`, and the ticket prints it in the owner's language (`invoiceLine()`, the browser's language), with `VOUCHER_INVOICE_LINE`, the default wording, only for an answer without it.
 
 ## Totals per currency

@@ -2,12 +2,12 @@
 // payouts read answers a missing account or a Stripe failure instead of
 // failing the page (money surfaces; MVP test rule: money, auth, data loss).
 import { assertEquals } from "jsr:@std/assert@1";
-import { maskMonitorRow, payoutBank, readPayouts, voucherBreakdown, withVoucherBreakdown } from "./monitor.ts";
+import { maskMonitorRow, payoutBank, readPayouts, voucherBreakdown, withVisitRefs, withVoucherBreakdown } from "./monitor.ts";
 import { StripeError, type StripeCall } from "../integrations/stripe/stripe.ts";
 
 // MESITA-5585 (Genesis D3): a voucher row's money breakdown is read from the
 // purchase row, never recomputed from a rate.
-const MEDIUM = { id: "v1", amount_cents: 100_000, bonus_cents: 15_000, application_fee_cents: 5_000, pay_source: "card", pay_with: null };
+const MEDIUM = { id: "v1", amount_cents: 100_000, bonus_cents: 15_000, application_fee_cents: 5_000, pay_source: "card", pay_with: null, stripe_payment_intent_id: "pi_1" };
 
 Deno.test("a voucher answers the split: the place's share plus Mesita's is what the guest paid", () => {
   const b = voucherBreakdown(MEDIUM, "2026-12-04T21:00:00+00:00");
@@ -20,6 +20,7 @@ Deno.test("a voucher answers the split: the place's share plus Mesita's is what 
     bonus_available_at: "2026-12-04T21:00:00+00:00",
     credit_line_cents: 115_000,
     payment_method: "card",
+    payment_ref: "pi_1",
   });
   assertEquals(b.credits_now_cents + b.bonus_cents, b.credit_line_cents);
 });
@@ -131,4 +132,18 @@ Deno.test("a yen payout from Stripe reads in hundredths like every amount, so ¥
     Promise.resolve({ has_more: false, data: [{ id: "po_jp", amount: 2500, currency: "jpy", status: "paid" }, { id: "po_mx", amount: 18066, currency: "mxn", status: "paid" }] });
   const r = await readPayouts(stripe, "acct_1", null);
   assertEquals(r.state === "ok" && r.payouts.map((p) => p.amount_cents), [250000, 18066]);
+});
+
+Deno.test("MESITA-8051: a visit names Stripe's reference of each card payment, and only its own", () => {
+  const rows = [{ id: "b1", payload: { bill_cents: 500 } }, { id: "b2", payload: { bill_cents: 900 } }];
+  const out = withVisitRefs(rows, [
+    { bill_id: "b1", stripe_payment_intent_id: "pi_1" },
+    { bill_id: "b1", stripe_payment_intent_id: "pi_2" },
+    { bill_id: "b1", stripe_payment_intent_id: "pi_1" },
+    { bill_id: "b3", stripe_payment_intent_id: "pi_9" },
+    { bill_id: null, stripe_payment_intent_id: "pi_8" },
+  ]);
+  assertEquals(out[0].payload as Record<string, unknown>, { bill_cents: 500, payment_refs: ["pi_1", "pi_2"] });
+  // A visit no card paid goes out as the list read it.
+  assertEquals(out[1], rows[1]);
 });

@@ -76,6 +76,8 @@ export type VoucherMoneyRow = {
   application_fee_cents: number;
   pay_source: string | null;
   pay_with: string | null;
+  /** MESITA-8051: Stripe's id for the payment, in the place's own Stripe account. */
+  stripe_payment_intent_id?: string | null;
 };
 
 export type VoucherBreakdown = {
@@ -93,6 +95,8 @@ export type VoucherBreakdown = {
   credit_line_cents: number;
   /** card | express | apple_pay | google_pay. */
   payment_method: string;
+  /** MESITA-8051: Stripe's reference of the payment; null when none is stored. */
+  payment_ref: string | null;
 };
 
 /** Pure: one purchase's breakdown. A stored fee of 0 answers null shares,
@@ -114,6 +118,7 @@ export function voucherBreakdown(p: VoucherMoneyRow, bonusAvailableAt: string | 
     bonus_available_at: bonus > 0 ? bonusAvailableAt : null,
     credit_line_cents: paid + bonus,
     payment_method: p.pay_with ?? p.pay_source ?? "card",
+    payment_ref: p.stripe_payment_intent_id ?? null,
   };
 }
 
@@ -138,6 +143,28 @@ export function withVoucherBreakdown<R extends { id?: unknown; payload?: unknown
     if (!p) return row;
     const payload = (row.payload ?? {}) as Record<string, unknown>;
     return { ...row, payload: { ...payload, ...voucherBreakdown(p, landsAt.get(p.id) ?? null) } };
+  });
+}
+
+/** Pure (MESITA-8051): the Visits rows with Stripe's reference of each paid
+ *  card part, `payment_refs`, oldest first. A visit paid with no card goes
+ *  out as the list read it, without the key. */
+export function withVisitRefs<R extends { id?: unknown; payload?: unknown }>(
+  rows: R[],
+  parts: Array<{ bill_id: string | null; stripe_payment_intent_id: string | null }>,
+): R[] {
+  const refs = new Map<string, string[]>();
+  for (const p of parts) {
+    if (!p.bill_id || !p.stripe_payment_intent_id) continue;
+    const list = refs.get(p.bill_id) ?? [];
+    if (!list.includes(p.stripe_payment_intent_id)) list.push(p.stripe_payment_intent_id);
+    refs.set(p.bill_id, list);
+  }
+  return rows.map((row) => {
+    const mine = refs.get(String(row.id));
+    if (!mine) return row;
+    const payload = (row.payload ?? {}) as Record<string, unknown>;
+    return { ...row, payload: { ...payload, payment_refs: mine } };
   });
 }
 

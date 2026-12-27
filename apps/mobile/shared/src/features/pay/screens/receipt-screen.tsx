@@ -12,6 +12,7 @@ import { Icon, PremierSeal } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useCapabilities } from "@/features/auth";
 import { moment } from "@/lib/clock";
+import { copy } from "@/lib/copied";
 import { EdgeError } from "@/lib/edge";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
@@ -157,6 +158,12 @@ export function ReceiptScreen({ id }: { id: string }) {
           </Text>
         ) : null}
         {proof.ticket ? <Text role="small" tone="muted">{t("pay.label.ticket", { ticket: proof.ticket })}</Text> : null}
+        {/* MESITA-8051: Stripe's reference of the card payment; a tap copies it. */}
+        {proof.paymentRef ? (
+          <Text role="caption" tone="muted" numberOfLines={1} ellipsizeMode="middle" accessibilityRole="button" accessibilityLabel={t("tickets.look.copyReference")} onPress={() => copy(proof.paymentRef ?? "")} suppressHighlighting>
+            {`${t("tickets.look.reference")} ${proof.paymentRef}`}
+          </Text>
+        ) : null}
         {phase !== "refunded" && proof.proofUrl ? (
           <View style={[styles.qr, seen ? styles.faded : null]} accessibilityLabel={t("pay.proof.qrLabel")} accessibilityRole="image">
             <QRCode value={proof.proofUrl} size={220} />
