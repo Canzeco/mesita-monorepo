@@ -155,9 +155,9 @@ export const FLAGS = {
   // the guest's credits at that place and pays its bills. Turning it on is
   // Pato's. docs/rewards/pay-page.md.
   place_web_pay: {
-    about: "One-place web app: a guest with a place's visits card sees their credits there and uses Pay Bill in the browser. Off, the page is the visits card alone.",
+    about: "One-place web app: a guest with a place's visits card sees their credits there and uses Pay Bill in the browser. It shows only at the places Mesita has switched on. Off, the page is the visits card alone.",
     reader:
-      "consumer-pay-place-name-get: web_pay is true only with the flag on and Pay Bill on at the place (checkout_ok); apps/web-rewards shows the credits and the Pay Bill button, and makes a new QR, only then. The money doors do not read it, so a bill already open goes on to its end (MESITA-8030)",
+      "consumer-pay-place-name-get (_shared/core/web-places.ts webPayOn): web_pay is true only with the flag on, the place listed in app_config.web_places (MESITA-8077) and Pay Bill on at the place (checkout_ok); apps/web-rewards shows the credits and the Pay Bill button, and makes a new QR, only then. The money doors do not read it, so a bill already open goes on to its end (MESITA-8030)",
   },
   // MESITA-8062: Mesita Mini's own notifications. Off until Mini's push keys
   // are in place and it is in guests' hands. docs/notifications/notifications-and-push.md.

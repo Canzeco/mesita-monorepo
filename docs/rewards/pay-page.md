@@ -4,11 +4,11 @@
 
 The one-place web app (Pato, 2026-12-26, MESITA-8030): a guest who holds a place's visits card sees their credits at that place, and pays its bill, in the browser. There is nothing to download. It is the same site as [the guest's page](guest-page.md), and it stays one place: no Home, no Search, and nothing of another place leaves the server.
 
-**State: built, switched off.** The flag is `place_web_pay` ([Feature flags](../operations/feature-flags.md)); turning it on is Pato's, by a migration.
+**State: built, switched off.** Two switches, both moved by a migration and both Pato's: the flag `place_web_pay` ([Feature flags](../operations/feature-flags.md)), which is the kill switch for every place, and the list of places it is on at, `app_config.web_places` (MESITA-8077). The list is empty, so it shows nowhere.
 
 ## When it shows
 
-Two things must hold: the flag is on, and Pay Bill is on at the place (`checkout_ok`, [How a bill is paid](../pay-bill/pay-is-waiter-led.md)). `consumer-pay-place-name-get` answers both as one `web_pay`. The guest must also hold the place's card, because getting it is what collects the first name and the year of birth (14 and over). So it does not reach a place with no Rewards card.
+Three things must hold: the flag is on, the place is in the list, and Pay Bill is on at the place (`checkout_ok`, [How a bill is paid](../pay-bill/pay-is-waiter-led.md)). `consumer-pay-place-name-get` answers them as one `web_pay`; `_shared/core/web-places.ts` is the one reader of the list, and a failed read is off. The guest must also hold the place's card, because getting it is what collects the first name and the year of birth (14 and over). So it does not reach a place with no Rewards card.
 
 - **On the card**, under the QR: "Your credits here", what is on the way, and **Pay Bill**. They load after the card, which never waits for them; a read that fails shows nothing.
 - **At `/<place id>/pay`**: the Pay Bill page. A guest signed out or without the card is sent to the card.
@@ -32,6 +32,10 @@ Differences from the phone:
 - An answer carries the version and the credits choice on screen. `/api/pay/answer` refuses one without them and passes nothing else on: no card, no tender.
 - When an answer gets no reply, the page hides the amount and the buttons and says "Don't pay again", until a read says what the bill is. Two failed reads in a row hide the amount too.
 - A page put away says so (`away`), so a locked phone does not end the checkout ([Live screens and silence](../pay-bill/live-screens.md)).
-- The flag stops new QRs only. A bill already open is read and answered to its end.
+- The flag and the list stop new QRs only. A bill already open is read and answered to its end.
+
+## Switching a place on or off
+
+A migration adds the place's id to `app_config.web_places`, or takes it out; the next request reads it. An id of a place that does not exist is harmless, so the migration runs the same in CI. A migration takes a merge, so it is not the fast stop: to stop a place at once, Mesita turns its Pay Bill off, which stops the phone there too.
 
 The rules are pinned in `apps/web-rewards/src/lib/pay.test.ts`.
