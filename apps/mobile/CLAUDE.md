@@ -1,8 +1,8 @@
-# apps/mobile — Mesita, Mesita Mini and Mesita Business, three apps for iPhone and Android
+# apps/mobile — Mesita, Mesita Mini and Mesita Business
 
 > Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; the architecture is [`docs/mobile-app/README.md`](../../docs/mobile-app/README.md).
 
-- **Three apps** (docs/mobile-app/two-apps.md): `consumer/` Mesita, `mini/` Mesita Mini (routes only), `business/` Mesita Business, `shared/` all. A guest app never imports Business; they differ by `lib/app-features.ts`.
+- **Three apps** (docs/mobile-app/two-apps.md): `consumer/` Mesita, `mini/` Mesita Mini (routes only), `business/` Mesita Business, `shared/` all. No guest app imports Business.
 - **Layers:** `app → features → components · theme · lib · generated`. A route renders one screen. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`), through their `index.ts`, which never exports screens. No `eslint-disable`; a rule changes with its fixture in `lint/fixture/`.
 - **Tokens:** every value is the design system's (`shared/src/generated/design-system.ts`, from `deno task sync-design`); `shared/src/theme.ts` names them, and a color or a font size is written nowhere else.
 - **Generated:** each `src/generated/` comes from `deno task sync-shared` (`shared/`), `sync-brand` (`brand.ts`) and `sync-design` (`design-system.ts`). Never re-type a rule from there or their sources.
