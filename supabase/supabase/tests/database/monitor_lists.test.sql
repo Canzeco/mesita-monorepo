@@ -62,8 +62,8 @@ select is(
   1, 'there is exactly one place_monitor_list');
 select is(
   pg_get_function_identity_arguments('public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb,boolean)'::regprocedure),
-  'p_place_id uuid, p_livemode boolean, p_kind text, p_customer text, p_id uuid, p_before jsonb',
-  'and it takes the six arguments the door sends');
+  'p_place_id uuid, p_livemode boolean, p_kind text, p_customer text, p_id uuid, p_before jsonb, p_rewards boolean',
+  'and it takes the seven arguments the door sends');
 select ok(
   not has_function_privilege('anon', 'public.place_customers(uuid,boolean,text,jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'public.place_customers(uuid,boolean,text,jsonb)', 'execute'),
