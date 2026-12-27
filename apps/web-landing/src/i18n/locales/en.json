@@ -208,14 +208,14 @@
       "addPlace": "Add your place",
       "addPlaceLine": "An AI builds its profile from the web",
       "about": "For business",
-      "aboutLine": "Get discovered and get prepaid.",
+      "aboutLine": "Get discovered, get regulars, and get prepaid.",
       "terms": "Terms",
       "privacy": "Privacy",
       "scan": "On a computer? Scan this with your phone.",
       "heroTitle": "Enjoy more and pay less.",
       "consumerLine": "Discover more and pay less.",
       "consumerWhere": "Restaurants, cafés, and bars in your city.",
-      "businessLine": "Get discovered and get prepaid.",
+      "businessLine": "Get discovered, get regulars, and get prepaid.",
       "forConsumers": "Mesita for Consumers",
       "forBusinesses": "Mesita for Businesses",
       "platform": {
@@ -254,18 +254,21 @@
         "discovery": {
           "title": "Discovery",
           "line": "First, more customers: guests nearby find your place when they choose where to go.",
-          "say": "First, more customers: guests nearby see your place when they pick where to go."
+          "say": "First, more customers: guests nearby see your place.",
+          "short": "First, more customers find your place."
         },
         "prepaid": {
           "title": "Prepayments",
-          "line": "Then regulars pay you today and spend it with you later. No bank, no loan.",
-          "say": "Then guests buy credit today and spend it at your tables later."
+          "line": "Then they pay you today and spend it with you later. No bank, no loan.",
+          "say": "Then they buy credit today and spend it at your tables later.",
+          "short": "Then they pay you today, spend it later."
         },
         "advance": {
           "title": "Capital",
           "badge": "Not available yet",
           "line": "Liquidity that comes with customers. For places that already sell with Mesita.",
-          "say": "Liquidity that comes with customers. Once you sell here, Mesita pays you today for food and drinks you serve later."
+          "say": "Then Mesita pays you today for food and drinks you serve later.",
+          "short": "Liquidity that comes with customers."
         },
         "scanShort": "Scan with your phone",
         "reward": {
@@ -280,7 +283,13 @@
           "line": "Only your places. Add one by scanning its QR.",
           "say": "Discounts, Rewards and Reservations at your places. Add one by scanning its QR."
         },
-        "scanMesita": "Scan to download Mesita"
+        "scanMesita": "Scan to download Mesita",
+        "regulars": {
+          "title": "Rewards",
+          "line": "Then regulars: a stamp for every visit brings your guests back.",
+          "short": "Then regulars: a stamp for every visit.",
+          "say": "Then regulars: a stamp for every visit brings your guests back."
+        }
       },
       "businessIphone": "Mesita Business for iPhone",
       "businessAndroid": "Mesita Business for Android",

@@ -208,14 +208,14 @@
       "addPlace": "Agrega tu lugar",
       "addPlaceLine": "Una IA arma su perfil desde la web",
       "about": "Para negocios",
-      "aboutLine": "Que te descubran y te paguen por adelantado.",
+      "aboutLine": "Que te descubran, que regresen y que te paguen por adelantado.",
       "terms": "Términos",
       "privacy": "Privacidad",
       "scan": "¿En una computadora? Escanea esto con tu teléfono.",
       "heroTitle": "Disfruta más y paga menos.",
       "consumerLine": "Descubre más y paga menos.",
       "consumerWhere": "Restaurantes, cafés y bares en tu ciudad.",
-      "businessLine": "Que te descubran y te paguen por adelantado.",
+      "businessLine": "Que te descubran, que regresen y que te paguen por adelantado.",
       "forConsumers": "Mesita para Usuarios",
       "forBusinesses": "Mesita para Negocios",
       "platform": {
@@ -254,18 +254,21 @@
         "discovery": {
           "title": "Discovery",
           "line": "Primero, más clientes: los comensales cercanos encuentran tu lugar cuando eligen a dónde ir.",
-          "say": "Primero, más clientes: los comensales cercanos ven tu lugar cuando eligen a dónde ir."
+          "say": "Primero, más clientes: los comensales cercanos ven tu lugar.",
+          "short": "Primero, más clientes encuentran tu lugar."
         },
         "prepaid": {
           "title": "Prepayments",
-          "line": "Luego tus clientes frecuentes te pagan hoy y lo gastan contigo después. Sin banco, sin préstamo.",
-          "say": "Luego los comensales compran crédito hoy y lo gastan en tus mesas después."
+          "line": "Luego te pagan hoy y lo gastan contigo después. Sin banco, sin préstamo.",
+          "say": "Luego compran crédito hoy y lo gastan en tus mesas después.",
+          "short": "Luego te pagan hoy y lo gastan después."
         },
         "advance": {
           "title": "Capital",
           "badge": "Aún no disponible",
           "line": "Liquidez que llega con clientes. Para lugares que ya venden con Mesita.",
-          "say": "Liquidez que llega con clientes. Cuando ya vendes aquí, Mesita te paga hoy comida y bebidas que sirves después."
+          "say": "Luego Mesita te paga hoy comida y bebidas que sirves después.",
+          "short": "Liquidez que llega con clientes."
         },
         "scanShort": "Escanea con tu teléfono",
         "reward": {
@@ -280,7 +283,13 @@
           "line": "Solo tus lugares. Agrega uno escaneando su QR.",
           "say": "Discounts, Rewards y Reservations en tus lugares. Agrega uno escaneando su QR."
         },
-        "scanMesita": "Escanea para descargar Mesita"
+        "scanMesita": "Escanea para descargar Mesita",
+        "regulars": {
+          "title": "Rewards",
+          "line": "Luego clientes frecuentes: un sello por cada visita hace que regresen.",
+          "short": "Luego regresan: un sello por cada visita.",
+          "say": "Luego clientes frecuentes: un sello por cada visita hace que regresen."
+        }
       },
       "businessIphone": "Mesita Business para iPhone",
       "businessAndroid": "Mesita Business para Android",

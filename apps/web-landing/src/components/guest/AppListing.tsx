@@ -201,6 +201,7 @@ const FEATURES: Record<
   ],
   business: [
     { key: "discovery", Icon: MapPin },
+    { key: "regulars", Icon: Stamp },
     { key: "prepaid", Icon: Banknote },
     { key: "advance", Icon: HandCoins, unbuilt: true },
   ],
@@ -260,14 +261,14 @@ export function AppListing({ kind }: { kind: Kind }) {
 
       {/* On a phone the white sheet rounds over the photo's foot (the canvas). */}
       <div
-        className={`bg-ds-paper relative z-10 -mt-6 flex shrink-0 flex-col rounded-t-(--ds-radius-xl) px-5 pt-3 pb-4 md:mt-0 md:justify-center md:gap-8 md:rounded-none md:bg-transparent md:p-0 lg:gap-8 ${consumer ? "md:[@media(max-height:800px)]:gap-4" : "md:[@media(max-height:800px)]:gap-6"}`}
+        className={`bg-ds-paper relative z-10 -mt-6 flex shrink-0 flex-col rounded-t-(--ds-radius-xl) px-5 pt-3 pb-4 md:mt-0 md:justify-center md:gap-8 md:rounded-none md:bg-transparent md:p-0 lg:gap-8 md:[@media(max-height:800px)]:gap-4`}
       >
         {/* FROM MD (design D): the slogan as the headline. A phone's photo
             carries it. */}
         <p
           role="heading"
           aria-level={1}
-          className={`text-ds-ink hidden text-[44px] leading-none font-bold tracking-[-0.045em] text-balance md:block lg:text-[56px] xl:text-[56px] md:[@media(max-height:800px)]:text-[44px] ${consumer ? "" : "xl:[@media(max-height:800px)]:text-[56px]"}`}
+          className={`text-ds-ink hidden text-[44px] leading-none font-bold tracking-[-0.045em] text-balance md:block lg:text-[56px] xl:text-[56px] md:[@media(max-height:800px)]:text-[44px]`}
         >
           <Accent
             text={t(
@@ -289,7 +290,7 @@ export function AppListing({ kind }: { kind: Kind }) {
           {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
             <li
               key={key}
-              className={`flex gap-3 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 2xl:col-span-3 ${consumer ? "py-2.5 md:py-4 [@media(max-height:700px)]:py-2 md:[@media(max-height:800px)]:py-2.5" : "py-3 md:py-5 md:[@media(max-height:800px)]:py-4"} ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
+              className={`flex gap-3 py-2.5 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 md:py-4 2xl:col-span-3 [@media(max-height:700px)]:py-2 md:[@media(max-height:800px)]:py-2.5 ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
             >
               <span className="bg-ds-tint text-ds-ink flex size-9 shrink-0 items-center justify-center rounded-(--ds-radius-md) md:row-span-2 md:size-12 md:self-center md:rounded-(--ds-radius-md) 2xl:row-span-1">
                 <Icon
@@ -308,9 +309,7 @@ export function AppListing({ kind }: { kind: Kind }) {
                   ) : null}
                 </span>
                 <span className="text-ds-muted text-[13px] leading-[19px]">
-                  {t(
-                    `guest.apps.listing.${key}.${consumer ? "short" : "line"}`,
-                  )}
+                  {t(`guest.apps.listing.${key}.short`)}
                 </span>
               </span>
               {/* The product's name, as a phone prints it (MESITA-7459, Pato:
@@ -374,7 +373,7 @@ export function AppListing({ kind }: { kind: Kind }) {
             under them before). No Terms or Privacy (MESITA-6915). */}
           <div className="hidden shrink-0 items-center gap-3 md:flex">
             <AppQr
-              size={consumer ? 58 : 72}
+              size={58}
               value={consumer ? APP_URL : "https://mesita.ai/business-portal"}
               className="border-ds-separator shrink-0 rounded-(--ds-radius-md) p-2"
             />
