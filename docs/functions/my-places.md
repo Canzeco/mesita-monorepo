@@ -30,6 +30,6 @@ All three are for a signed-in guest, called by the phone app.
 
 ## Where the code lives
 
-- `supabase/supabase/migrations/20270211234400_guest_own_places.sql`: the rule and the removal.
+- `supabase/supabase/migrations/20270211234500_guest_own_places.sql`: the rule and the removal.
 - `_shared/my-places/`: `own.ts` reads the rule, `list.ts` builds the rows from the other doors' own rules (balance, Pay Bill, Buy, Reserve), `add.ts` adds.
 - `_shared/rewards/join.ts`: taking a visits card, shared with `consumer-reward-join`.
