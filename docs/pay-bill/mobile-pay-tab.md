@@ -25,4 +25,4 @@ There is no Gift Credits tile (it is inside each card), no Method tile and no Ti
 
 ## Its canvas
 
-`designs/pay-page/` holds seven boards with sample places and no real data: Pay, a card after tapping it, Buy Credits and Pay Bill choosing a place, Pay with no cards, Pay with an open bill, and what the + opens. The Buy Credits board draws three vouchers; the build shows Small and Big until MESITA-8093.
+`designs/pay-page/` holds seven boards with sample places and no real data: Pay, a card after tapping it, Buy Credits and Pay Bill choosing a place, Pay with no cards, Pay with an open bill, and what the + opens.

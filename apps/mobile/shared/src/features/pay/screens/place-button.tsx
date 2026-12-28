@@ -38,7 +38,7 @@ export function PlaceButton({ look, name, icon, line, label, tight = false, onPr
       <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${name}. ${off}`} style={[styles.button, tight && styles.tight, styles.off]}>
         <View style={styles.name}>
           <Icon name="lock" size={14} strokeWidth={2} color={colors.offInk} />
-          <Text role={size} tone="offInk" numberOfLines={1}>{name}</Text>
+          <Text role={size} tone="offInk" numberOfLines={1} adjustsFontSizeToFit={tight} minimumFontScale={0.75}>{name}</Text>
         </View>
         <Text role="tileLabel" tone="offInk" numberOfLines={1}>{off}</Text>
       </View>
@@ -50,10 +50,10 @@ export function PlaceButton({ look, name, icon, line, label, tight = false, onPr
       {icon ? (
         <View style={styles.name}>
           <Icon name={icon} size={16} strokeWidth={2.25} color={colors[tone]} />
-          <Text role={size} tone={tone} numberOfLines={1}>{name}</Text>
+          <Text role={size} tone={tone} numberOfLines={1} adjustsFontSizeToFit={tight} minimumFontScale={0.75}>{name}</Text>
         </View>
       ) : (
-        <Text role={size} tone={tone} numberOfLines={1}>{name}</Text>
+        <Text role={size} tone={tone} numberOfLines={1} adjustsFontSizeToFit={tight} minimumFontScale={0.75}>{name}</Text>
       )}
       {line ? <Text role="tileLabel" tone={tone} numberOfLines={1}>{line}</Text> : null}
     </Pressable>

@@ -10,7 +10,6 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **An admin section for the texts of the balance limit decision email.**
 - **Lowering a place's balance limit.** A limit only grows; the brake is switching its selling off ([It only grows](../credit-lines/README.md#it-only-grows)).
 - **A per-place fee.** The fee is the same at every place and on every sale: 5% on vouchers, card bills and bids.
-- **The three vouchers on the guest and Business screens** (Small MX$200 +5%, Medium MX$500 +10%, Big MX$2,000 +20%): the server sells all three (MESITA-8092); the screens still draw Small and Big, until MESITA-8093 ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 - **Gift expiry.** An open gift link stays open until a friend takes it or the sender takes it back.
 
 ## Gone
