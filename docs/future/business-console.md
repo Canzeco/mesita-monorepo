@@ -49,26 +49,24 @@ What the place sets once.
 - **Merchant account.** The Merchant account, renamed (MESITA-8035). What the owner signs is the Merchant agreement.
 - **Stripe account.**
 - **Prepaid capacity.** How much prepaid credit guests may hold at the place. Today's balance limit.
-- **Advance capacity.** How much Mesita may pay the place ahead in one weekly cycle.
-- **Growth capacity.** How much Mesita may pay the place ahead for a year.
+- **Growth capacity.** How much Mesita may pay the place ahead, through Mesita Capital.
 
-The three capacities are three numbers, each apart from the others (Pato, 2026-12-26). Advance and Growth are the two lines of Mesita Capital, and both are zero for every place until Mesita Capital opens. What Mesita bought with an Advance it resells as a plain voucher, the same one the place sells. What it bought with Growth it resells as a Special voucher, with a bigger bonus. The guest never sees the word Advance or Growth. The two lines are written out in [Special vouchers](special-vouchers.md#two-lines-advance-and-growth).
+The two capacities are two numbers, each apart from the other. Growth capacity is the limit of Mesita Capital, which is one line at one price (Pato, 2026-12-27, MESITA-8084), and it is zero for every place until Mesita Capital opens. Mesita buys at 2x1: it pays half the menu price, and resells what it bought as a Special voucher, with a bigger bonus. Mesita Capital is optional: a place that does not want those terms does not take it, and keeps everything else. The line is written out in [Special vouchers](special-vouchers.md#one-line-at-2x1).
 
-Only Advance and Growth are Mesita's money. Prepaid capacity caps what the place owes its own guests.
+Only Growth capacity is Mesita's money. Prepaid capacity caps what the place owes its own guests.
 
-Both lines start by hand: the place asks, Mesita pays. Growth stays by hand. Advance later gets one switch, send my advance to my card, and then nothing is asked for; while the place still owes its capacity, no more is sent. The advance is taken by the place's Stripe account, never by a card. There is no switch to pause selling and no selling hours: the capacities are the only limits.
+It starts by hand and stays by hand: the place asks, Mesita pays. The advance is taken by the place's Stripe account, never by a card. There is no switch to pause selling and no selling hours: the capacities are the only limits.
 
 Premier and today's Settings (the team, and Transfer and Remove) are here too since MESITA-8037, so the menu is five rows.
 
 ## The prices
 
-Set by Pato on 2026-12-26 (MESITA-8044). The first row is live since MESITA-8046: the two vouchers a place sells give 5% and 10% today ([Vouchers](../vouchers/README.md)). The other two rows are the plan's numbers.
+Set by Pato on 2026-12-26 (MESITA-8044). The first row is live since MESITA-8046: the two vouchers a place sells give 5% and 10% today ([Vouchers](../vouchers/README.md)). The second row is the plan's numbers.
 
 | | Guest's bonus, Small | Guest's bonus, Big | Mesita buys at |
 |---|---|---|---|
 | Voucher the place sold | 5% | 10% | Nothing: the place sells it |
-| Voucher from an Advance | 5% | 10% | 20% off |
-| Special voucher, from Growth | 30% | 40% | 50% off |
+| Special voucher, from Mesita Capital | 30% | 40% | 50% off (2x1) |
 
 Mesita's 5% fee on each sale does not change. The bonus is small on purpose: the place brings its own guests to Mesita Mini, so a small bonus that brings them back is easy for it to accept. If few guests prepay before they arrive, 10% and 20% is the next thing to try.
 
@@ -90,7 +88,8 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 - **How many stamps fill a card.** 5 and 7 were both said; 7 came last, with the story counting double.
 - **How long the guest has to post the story,** and how Mesita reads it from a private Instagram account.
 - **Who issues the cards,** and whether a card can be funded from the place's Stripe balance the same day.
-- **Whether Growth opens only to a place with some months of Advance behind it.**
+- **How big the first Mesita Capital purchase at a place is,** now that no smaller line comes before it.
+- **How the place pays Mesita back.** In food only, as guests spend what Mesita resold, or also in money: Pato's idea (2026-12-27) is that the place passes Mesita half of each payment it receives until the purchase is covered.
 
 ## The order it is built in
 
@@ -104,5 +103,5 @@ Each step is one change that can be undone.
 6. One QR: a paid bill gives the stamp: done (MESITA-8039).
 7. The story that counts double: the rule is in the database (MESITA-8040), called by nothing; checking a Story on Instagram is still to build.
 8. Notifications: built and off behind the flag `place_notices` (MESITA-8041, MESITA-8067, [A place's notification](../notifications/place-notices.md)): Loyalty › Notifications writes, sends and lists. Activity has no page of its own for them yet.
-9. Mesita Capital's two capacities and the Advance switch. Waits on Mesita Capital. The words are in since MESITA-8056: the built limit reads Growth capacity; Advance capacity shows nowhere until its line exists.
+9. Mesita Capital's capacity. Waits on Mesita Capital. The word is in since MESITA-8056: the built limit reads Growth capacity.
 10. Cards. Waits on an issuer.
