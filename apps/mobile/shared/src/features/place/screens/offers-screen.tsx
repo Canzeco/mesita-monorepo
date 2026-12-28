@@ -14,7 +14,7 @@ import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp, creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
-import { ALWAYS_SHOWN, bonusPctWords, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayOnSale, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, bonusPctWords, offerLockWord, placeCreditWords, prepayOnSale, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
 import { isSpecialVoucher, type SpecialVoucherKey } from "@/generated/shared/money-state";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -33,7 +33,7 @@ type RowKey = VoucherKey | SpecialVoucherKey;
 
 const NAME: Record<RowKey, string> = {
   get voucher_200() { return placeWord("wordSmallBonus"); },
-  get voucher_1000() { return i18n.t("place.label.mediumBonus"); },
+  get voucher_1000() { return placeWord("wordMediumBonus"); },
   get voucher_5000() { return placeWord("wordBigBonus"); },
   get special_small() { return placeWord("wordSpecialSmall"); },
   get special_big() { return placeWord("wordSpecialBig"); },
@@ -42,7 +42,7 @@ const NAME: Record<RowKey, string> = {
 /** The row's name: the size alone. */
 const SHORT: Record<RowKey, string> = {
   get voucher_200() { return placeWord("wordSmall"); },
-  get voucher_1000() { return i18n.t("place.label.medium"); },
+  get voucher_1000() { return placeWord("wordMedium"); },
   get voucher_5000() { return placeWord("wordBig"); },
   get special_small() { return placeWord("wordSpecialSmall"); },
   get special_big() { return placeWord("wordSpecialBig"); },
@@ -183,12 +183,11 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
   const specialOnSale = special.rows.length > 0;
   const asked = isVoucherKey(offerKey) ? offerKey : null;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
-  // Never a pack that went off sale (Medium: MESITA-6667).
-  const buyable = (key: VoucherKey) => !RETIRED_VOUCHERS.includes(key) && offerLockWord(moneyBox, key) === null && moneyBox?.catalog[key] != null;
+  const buyable = (key: VoucherKey) => offerLockWord(moneyBox, key) === null && moneyBox?.catalog[key] != null;
   // A PACK IS PICKED ON OPEN (MESITA-6219, D7, the web's vouchers.tsx;
-  // MESITA-6292): the asked one, else Big when it can be bought, else
-  // Small (MESITA-6667).
-  const opener = (["voucher_5000", "voucher_200"] as const).find(buyable) ?? null;
+  // MESITA-6292): the asked one, else the largest that can be bought:
+  // Big, Medium, Small.
+  const opener = (["voucher_5000", "voucher_1000", "voucher_200"] as const).find(buyable) ?? null;
   // A Special voucher can be asked for by its key too; one is never picked
   // on open ahead of a Standard voucher the guest can buy.
   const specialOpener = specials.find(specialBuyable)?.voucher ?? null;
@@ -209,7 +208,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
   // Decided only once the Special read answered: while it is out, or failed,
   // a Special voucher may be on sale, so the vouchers and the pay bar stay.
   const bidsOnly = takesBids && !prepayOnSale(moneyBox) && !standardFull && specials.length === 0 && !special.pending && !special.failed;
-  const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k) && !RETIRED_VOUCHERS.includes(k))];
+  const keys = ALWAYS_SHOWN;
   // Sold-out packs go last (the web's `ordered`).
   const soldOut = (key: VoucherKey) => stockWord(moneyBox, key) !== null;
   const ordered = [...keys].sort((a, b) => Number(soldOut(a)) - Number(soldOut(b)));
@@ -268,7 +267,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
           hours" at 17pt, the bonus percent in an ink square that says Bonus.
           Picked: a 2pt ink ring. Sold out fades the green to the wash and
           turns the square grey, never the words; a voucher shut here is grey
-          with its reason and a lock. Small and Big only; sold out last. */}
+          with its reason and a lock. Small, Medium, Big; sold out last. */}
       <View style={styles.list} testID="offers-list">
         {cards.map(({ key, line, out, can, lock, left }) => {
           const words = line ? prepayRowWords(line, currency, locale) : null;

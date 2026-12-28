@@ -9,7 +9,8 @@
 // analytcs are not the sfucking same"). Rows, in this order:
 //   Pay Bill         black tile   `pay_cards`: the bill by card in the app
 //   Small Voucher    green tile   `voucher_200`
-//   Big Voucher      green tile   `voucher_5000` (one icon for both vouchers)
+//   Medium Voucher   green tile   `voucher_1000`
+//   Big Voucher      green tile   `voucher_5000` (one icon for every voucher)
 //   Special Small    green tile   `special_small` and `special_big` (MESITA-7726),
 //   Special Big                   only when the server sent Special vouchers:
 //                                 never a switch, a pill ("12 left", Sold out,

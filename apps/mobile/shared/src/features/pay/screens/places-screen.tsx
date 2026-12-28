@@ -183,9 +183,9 @@ function GoogleHit({ hit }: { hit: Suggestion }) {
 }
 
 /** A PLACE (MESITA-5249, MESITA-6779): who, then what this door does there: one
- *  wide Pay Bill, or Small and Big. Where it does nothing the same buttons
+ *  wide Pay Bill, or Small, Medium and Big. Where it does nothing the same buttons
  *  stay, grey and blocked, saying Not available (Pato, MESITA-7394). `bid`:
- *  the place takes a bid now; with no voucher on sale its two blocked buttons
+ *  the place takes a bid now; with no voucher on sale its blocked buttons
  *  give way to one Bid button into its Buy Credits page (MESITA-7775). */
 function PlaceCard({ place, door, bid, onPick, onPay }: { place: PayPlace; door: PayDoor; bid: boolean; onPick: (id: string, voucher: string) => void; onPay: (id: string) => void }) {
   const t = useT();
@@ -218,7 +218,7 @@ function PlaceCard({ place, door, bid, onPick, onPay }: { place: PayPlace; door:
       <View style={placeButtonRow}>
         {VOUCHERS.map((key, i) => {
           const pct = bonuses[i] ?? null;
-          if (pct === null) return <PlaceButton key={key} look="buy" name={prepayTileName(i)} label={prepayTileName(i)} />;
+          if (pct === null) return <PlaceButton key={key} tight look="buy" name={prepayTileName(i)} label={prepayTileName(i)} />;
           // The server's price; an older server sends none and the button
           // shows the bonus alone.
           const cents = place.offers?.voucher_cents?.[key];
@@ -226,6 +226,7 @@ function PlaceCard({ place, door, bid, onPick, onPay }: { place: PayPlace; door:
           return (
             <PlaceButton
               key={key}
+              tight
               look="buy"
               name={`${prepayTileName(i)} +${pct}%`}
               line={price}

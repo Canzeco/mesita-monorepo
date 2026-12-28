@@ -49,6 +49,7 @@ export function commerceLanding(onboarded: boolean, fromStripe = false): Commerc
 const BASE: Record<string, number> = { MXN: 200, USD: 10, CAD: 10 };
 const OFFER_ROWS: { key: OfferKey; name: string; field: keyof OffersPackage; times: number }[] = [
   { key: "voucher_200", name: PAYMENT_NAMES.small, field: "small_bonus_bps", times: 1 },
+  { key: "voucher_1000", name: PAYMENT_NAMES.medium, field: "medium_bonus_bps", times: 2.5 },
   { key: "voucher_5000", name: PAYMENT_NAMES.big, field: "big_bonus_bps", times: 10 },
 ];
 const STAGE: Record<StripeStage, { label: string; tone: StatusTone }> = {
@@ -317,7 +318,7 @@ export function Panel({
   const creditInput = { placeId, canEdit, currency, currencyOpen: data.currencyOpen, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
 
   // THE SWITCHES (MESITA-6726, the web's MESITA-6713 board V5): Bill,
-  // Voucher - Small, Voucher - Big, Bid; each its explanation, Mesita's fee
+  // Voucher - Small, Medium and Big, Bid; each its explanation, Mesita's fee
   // and its switch.
   const rates = data.feeRates;
   const bidsOnNow = settings.bids !== false;
@@ -371,7 +372,7 @@ export function Panel({
       locked: true,
     },
     ...voucherRows,
-    // MESITA-7726: Special beside Small and Big; none with the gate off.
+    // MESITA-7726: Special after Big; none with the gate off.
     ...specialSwitchRows(data.special, currency, t),
     ...(bidsOn
       ? [
@@ -518,6 +519,12 @@ export function Panel({
             ))}
           </FreeRow>
         ) : null}
+        {/* MESITA-8093: the day the catalog moved, the web's line. */}
+        <FreeRow>
+          <Text role="small" tone="muted">
+            {t("offers.vouchersChanged")}
+          </Text>
+        </FreeRow>
         <SwitchesList rows={rows} t={t} />
         {/* A cash payment still waiting for Received: only if one exists. */}
         {data.cashDue.map((row) => (

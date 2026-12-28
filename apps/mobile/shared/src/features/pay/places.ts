@@ -49,9 +49,8 @@ export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string 
   return far && address ? `${far} · ${address}` : (far ?? address);
 }
 
-/** The vouchers a place may sell: Small, then Big (Medium went off sale,
- *  MESITA-6667). */
-export const VOUCHERS = ["voucher_200", "voucher_5000"] as const;
+/** The vouchers a place may sell: Small, Medium, Big (MESITA-8093). */
+export const VOUCHERS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 
 /** A voucher's bonus here: the row's number, else the package default
  *  (the shared offers rule). */
@@ -89,4 +88,4 @@ export function hasCredits(p: PayPlace): boolean {
 }
 
 /** VOUCHERS' order, one name each. */
-export const prepayTileName = (i: number): string => i18n.t(i === 0 ? "pay.label.small" : "pay.label.big");
+export const prepayTileName = (i: number): string => i18n.t(i === 0 ? "pay.label.small" : i === 1 ? "place.label.medium" : "pay.label.big");

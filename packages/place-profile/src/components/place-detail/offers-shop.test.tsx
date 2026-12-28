@@ -27,8 +27,7 @@ const MONEY: PlaceMoney = {
   sell: ["voucher_200", "voucher_5000"],
   unavailable: {},
   catalog: {
-    // MESITA-6667: Small MX$200 +10% and Big MX$2,000 +20% sell; Medium keeps
-    // its line (the server still sends it) and has no row.
+    // This place sells Small and Big; Medium is on show, locked.
     voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 10800 },
     voucher_1000: { price_cents: 100000, bonus_cents: 20000, credit_cents: 120000, available_after_sec: 10800 },
     voucher_5000: { price_cents: 200000, bonus_cents: 40000, credit_cents: 240000, available_after_sec: 10800 },
@@ -89,7 +88,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
   it("charges the one picked row once with the selected saved card; the receipt is what was sent", async () => {
     const buy = vi.fn(async (_items: VoucherBasketItem[], _card: string | null): Promise<VoucherBuyOutcome> => "paid");
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" });
-    // BIG IS PICKED ON OPEN (MESITA-6219, D7; Medium before MESITA-6667): the button is a real
+    // BIG IS PICKED ON OPEN (MESITA-6219, D7; the largest on sale): the button is a real
     // "Pay MX$2,000" at once (MESITA-6429: the price only), and opening charges nothing.
     expect(pickedKeys()).toEqual(["voucher_5000"]);
     expect(q("[data-offer-select]")).toBeNull();
@@ -188,7 +187,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
   it("a voucher that can't be bought is on show and can't be picked", () => {
     const buy = vi.fn(async (): Promise<VoucherBuyOutcome> => "paid");
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }, { pick: "voucher_200", money: { ...MONEY, sell: ["voucher_5000"], unavailable: { voucher_200: "off" } } });
-    expect(document.querySelectorAll("[data-voucher]")).toHaveLength(2);
+    expect(document.querySelectorAll("[data-voucher]")).toHaveLength(3);
     expect(q('[data-voucher="voucher_200"] [data-offer-pick]')).toBeNull();
     // MESITA-5719: the owner's switch reads "Not available".
     expect(q('[data-voucher="voucher_200"]')!.textContent).toContain("Not available");
@@ -203,12 +202,11 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     expect(q('[data-voucher="voucher_5000"]')!.textContent).toContain("Sold out");
     expect(pickedKeys()).toEqual(["voucher_200"]);
     const order = [...document.querySelectorAll("[data-voucher]")].map((e) => e.getAttribute("data-voucher"));
-    expect(order).toEqual(["voucher_200", "voucher_5000"]);
-    // A link asking for Medium (off sale, MESITA-6667) picks nothing of its own.
+    expect(order).toEqual(["voucher_200", "voucher_1000", "voucher_5000"]);
+    // A link asking for Medium picks it where the place sells it (MESITA-8093).
     act(() => root?.unmount());
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }, { pick: "voucher_1000", money: { ...MONEY, sell: ["voucher_200", "voucher_1000", "voucher_5000"] } });
-    expect(q('[data-voucher="voucher_1000"]')).toBeNull();
-    expect(pickedKeys()).toEqual(["voucher_5000"]);
+    expect(pickedKeys()).toEqual(["voucher_1000"]);
   });
 
   // Genesis B4 (MESITA-5599): the amounts are the server's, in the one money
@@ -235,14 +233,14 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     for (const place_credit of [null, undefined, { available_cents: 0, limit_cents: 0 }]) {
       mount({}, { money: { ...MONEY, place_credit } });
       expect(line()).toBeNull();
-      expect(document.querySelectorAll("[data-voucher]")).toHaveLength(2);
+      expect(document.querySelectorAll("[data-voucher]")).toHaveLength(3);
       expect(document.body.textContent).not.toContain("Few left");
       act(() => root?.unmount());
     }
   });
 
   // MESITA-5744 (Genesis B2 point 5): a place with no approved credit line
-  // has sold nothing. Its two rows are locked with the place's word, never
+  // has sold nothing. Its rows are locked with the place's word, never
   // "Sold out", with no sold-out notice and no credit line, even if an
   // older server sends every voucher's stock as sold out.
   it("a place with no credit line reads no Sold out anywhere", () => {
@@ -252,7 +250,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
       expect(document.body.textContent).not.toContain("Sold out");
       expect(q("[data-offers-notice]")).toBeNull();
       expect(q("[data-place-credit]")).toBeNull();
-      expect(document.querySelectorAll("[data-voucher]")).toHaveLength(2);
+      expect(document.querySelectorAll("[data-voucher]")).toHaveLength(3);
       expect(q('[data-voucher="voucher_5000"]')!.textContent).toContain("Not at this place yet");
       expect(q("[data-offer-pay]")).toBeNull();
       act(() => root?.unmount());
@@ -287,7 +285,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
   });
 });
 
-describe("the two vouchers", () => {
+describe("the three vouchers", () => {
   function mountMoney(money: PlaceMoney) {
     document.body.innerHTML = `<div id="host"></div>`;
     root = createRoot(document.getElementById("host")!);
@@ -295,15 +293,17 @@ describe("the two vouchers", () => {
     act(() => root!.render(<VouchersPane place={place} actions={{ onBuyVoucher: async (): Promise<VoucherBuyOutcome> => "paid", payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }} />));
   }
 
-  it("draws Small and Big only, even when the server sells Medium (MESITA-6667)", () => {
+  it("draws the three, and opens on the largest the guest can buy (MESITA-8093)", () => {
     mountMoney({ ...MONEY, sell: ["voucher_200", "voucher_1000"] });
-    expect([...document.querySelectorAll("[data-voucher]")].map((e) => e.getAttribute("data-voucher")).sort()).toEqual(["voucher_200", "voucher_5000"]);
+    expect([...document.querySelectorAll("[data-voucher]")].map((e) => e.getAttribute("data-voucher"))).toEqual(["voucher_200", "voucher_1000", "voucher_5000"]);
+    expect(document.querySelectorAll("[data-voucher-locked]")).toHaveLength(1);
+    expect(pickedKeys()).toEqual(["voucher_1000"]);
   });
 
-  it("shows the two, locked, while vouchers are not on sale, and keeps the pay bar", () => {
+  it("shows the three, locked, while vouchers are not on sale, and keeps the pay bar", () => {
     mountMoney({ ...MONEY, vouchers_on_sale: false });
-    expect(document.querySelectorAll("[data-voucher]")).toHaveLength(2);
-    expect(document.querySelectorAll("[data-voucher-locked]")).toHaveLength(2);
+    expect(document.querySelectorAll("[data-voucher]")).toHaveLength(3);
+    expect(document.querySelectorAll("[data-voucher-locked]")).toHaveLength(3);
     expect(document.querySelector("[data-offers-none]")).toBeNull();
   });
 });

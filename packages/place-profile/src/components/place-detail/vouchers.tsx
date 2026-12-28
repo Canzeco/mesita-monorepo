@@ -20,7 +20,7 @@ export { basketItems } from "./voucher-basket";
 export { payGetAmounts, pesos, readyClock } from "./voucher-money";
 
 // THE PREPAYMENT OFFERS: ONE ROW PER PACK AND ONE PAY BAR. The packs are the
-// server's voucher catalog (VOUCHER_CATALOG), Small and Big today
+// server's voucher catalog (VOUCHER_CATALOG), Small, Medium and Big today
 // (voucher-basket.ts), one row each in one list. A row reads "Pay $X", what
 // is ready now and what lands later, with the bonus percent in a black
 // square; the guest picks one row and the one Pay bar under the list buys it
@@ -97,11 +97,11 @@ function VouchersShop({
   const [payingNow, setPayingNow] = useState(false);
   const opened = useRef(new Set<StandardVoucherKey>());
   const asked = !loading && pick && (STANDARD_VOUCHER_KEYS as readonly string[]).includes(pick) && buyable(pick as StandardVoucherKey) ? (pick as StandardVoucherKey) : null;
-  // A PACK IS PICKED ON OPEN (Pato, 2026-12-06, MESITA-6219, D7): Big, the
-  // pack the cards preview (MESITA-6667), when it can be bought, else Small;
+  // A PACK IS PICKED ON OPEN (Pato, 2026-12-06, MESITA-6219, D7): the
+  // largest that can be bought (Big, then Medium, then Small);
   // the button always reads a real price. The confirmation still stands
   // before any charge (MESITA-5354).
-  const opener = (["voucher_5000", "voucher_200"] as const).find((k) => !loading && co.live && buyable(k) && co.maxQty(k) >= 1) ?? null;
+  const opener = (["voucher_5000", "voucher_1000", "voucher_200"] as const).find((k) => !loading && co.live && buyable(k) && co.maxQty(k) >= 1) ?? null;
   const selected = picked !== undefined ? picked : (asked ?? opener);
   // The screen's basket is one line of one; the server's basket (many lines,
   // its own caps) is untouched (decision, MESITA-5584).

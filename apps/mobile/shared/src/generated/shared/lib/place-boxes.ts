@@ -16,7 +16,7 @@
 // no. The words are staff's; stored names, wire keys and Edge Function names
 // keep theirs.
 
-import { moneyState, type MoneySettings } from "../money-state";
+import { moneyState, type MoneySettings, type StandardVoucherKey } from "../money-state";
 import { moneyLabel } from "./money";
 import { ownedState, stripeState, type PlaceStatesAccount, type StripeState } from "./place-states";
 
@@ -392,7 +392,7 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
   const cardOwnerOff = settings?.pay_cards === false;
   const cardOn = payOn && money?.pay === "card";
 
-  const voucher = (key: "voucher_200" | "voucher_5000", name: string): BoxState => {
+  const voucher = (key: StandardVoucherKey, name: string): BoxState => {
     const ownerOn = settings?.[key] === true && settings?.prepayments !== false && settings?.stripe_payments !== false;
     const selling = ownerOn && money?.sell.includes(key) === true && p?.vouchers_on_sale !== false;
     const why = settings?.[key] !== true
@@ -468,6 +468,7 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
               : "The Stripe Account does not take cards yet.",
       ),
       voucher("voucher_200", "Small voucher"),
+      voucher("voucher_1000", "Medium voucher"),
       voucher("voucher_5000", "Big voucher"),
       product(
         "bids",

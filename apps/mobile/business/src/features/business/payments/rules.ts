@@ -8,8 +8,8 @@ import type { PaymentAccount, PaymentSettings, PlacePayments } from "./api";
 // as functions (rules.test.ts), never as the screen's source.
 
 /** The vouchers, each its own key. */
-// Two packs since MESITA-6667: Small and Big. Medium (`voucher_1000`) is off sale.
-export const OFFER_KEYS = ["voucher_200", "voucher_5000"] as const;
+// Three packs (MESITA-8093): Small, Medium, Big.
+export const OFFER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 export type OfferKey = (typeof OFFER_KEYS)[number];
 
 /** Pay Bill's stored key (renaming it resets live config). */
@@ -20,7 +20,7 @@ export const CARDS_KEY = "pay_cards" as const;
 export type SwitchKey = OfferKey | typeof PAY_BILL_KEY | typeof CARDS_KEY;
 
 /** The package Mesita ships, in basis points, when the server sent none. */
-export const PACKAGE_SEED = { returning_bps: 500, small_bonus_bps: 500, medium_bonus_bps: 1000, big_bonus_bps: 1000 } as const;
+export const PACKAGE_SEED = { returning_bps: 500, small_bonus_bps: 500, medium_bonus_bps: 1000, big_bonus_bps: 2000 } as const;
 
 /** A failed call: the server's sentence, and its code only when it is a
  *  refusal (a no, not an unknown outcome). */

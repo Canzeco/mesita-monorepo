@@ -7,7 +7,8 @@
 // One column, top to bottom:
 //   What guests can buy   ./SwitchesTable: Pay Bill (Always on, no
 //              switch: MESITA-7661; the server refuses Off, MESITA-7557), Small
-//              Voucher (`voucher_200`), Big Voucher (`voucher_5000`), each
+//              Voucher (`voucher_200`), Medium Voucher (`voucher_1000`), Big
+//              Voucher (`voucher_5000`), each
 //              with a Paused pill while On and not selling, and Bid Credits
 //              (`bids`; Coming soon without the bids flag). Why a switch is
 //              locked or vouchers are not selling sits above the table.
@@ -56,22 +57,23 @@ import { afterReceive, offersSaleState, offersTestBand, saveSwitch } from "@/lib
 import { ReturnFocus, useModalKeys } from "@/lib/use-modal-keys";
 import { specialSwitchRows } from "./special-rows";
 
-// THE TWO VOUCHERS (MESITA-5134; Medium off sale, MESITA-6667), in this
+// THE THREE VOUCHERS (MESITA-5134, MESITA-8093), in this
 // order. The prices are the server's catalog in the place's currency; an
 // older server without one falls back to BASE, the twin of
-// VOUCHER_PRICE_CENTS in _shared/wallet/money.ts (Small ×1, Big ×10).
+// VOUCHER_PRICE_CENTS in _shared/wallet/money.ts (Small ×1, Medium ×2.5, Big ×10).
 // Display only: the guest's buy is priced by the server.
 const BASE: Record<string, number> = { MXN: 200, USD: 10, CAD: 10 };
 type VoucherRowKey = keyof PlacePayments["catalog"];
 type OfferRow = { key: OfferKey; name: string; field: keyof OffersPackage; times: number };
 const OFFER_ROWS: OfferRow[] = [
   { key: "voucher_200", name: PAYMENT_NAMES.small, field: "small_bonus_bps", times: 1 },
+  { key: "voucher_1000", name: PAYMENT_NAMES.medium, field: "medium_bonus_bps", times: 2.5 },
   { key: "voucher_5000", name: PAYMENT_NAMES.big, field: "big_bonus_bps", times: 10 },
 ];
 
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** Every switch on this page: the two vouchers and Bid (`bids`). Pay Bill
+/** Every switch on this page: the three vouchers and Bid (`bids`). Pay Bill
  *  (`pay_cards`, the row's key) is always on and has none (MESITA-7661). */
 const CARDS_KEY = "pay_cards" as const;
 const BIDS_KEY = "bids" as const;
@@ -220,7 +222,7 @@ export function PaymentsPanel({
         onToggle: toggle(v.key, isOn),
       };
     }),
-    // MESITA-7726: Special beside Small and Big; none with the gate off.
+    // MESITA-7726: Special after Big; none with the gate off.
     ...specialSwitchRows(special, initial.currency ?? "MXN", t),
     // Bid Credits is always listed (MESITA-7557): Coming soon while the bids flag is off.
     ...(!bids
@@ -297,6 +299,8 @@ export function PaymentsPanel({
                 {t("offers.switchesTitle")}
               </h2>
               <p className="text-muted-foreground mt-0.5 text-ds-subhead">{t("offers.switchesSub")}</p>
+              {/* MESITA-8093: the day the catalog moved, said once to every place. */}
+              <p className="text-muted-foreground mt-1 text-ds-footnote" data-vouchers-changed>{t("offers.vouchersChanged")}</p>
             </div>
             {notes.length > 0 ? (
               <div className="bg-status-amber border-hairline space-y-1 border-t px-4 py-3 sm:px-6" data-offers-paused>
@@ -349,7 +353,7 @@ export function PaymentsPanel({
 
       <p className="text-muted-foreground px-1 text-ds-footnote leading-snug">{t("offers.sellFootnote")}</p>
       {/* MESITA-7684: only while a voucher is On, since Google shows vouchers. */}
-      {settings.voucher_200 || settings.voucher_5000 ? (
+      {anyVoucherOn ? (
         <Link href={commerceHref(placeId, "google")} className="text-muted-foreground hover:text-foreground self-start px-1 text-ds-subhead underline underline-offset-4">
           {t("commerce.google.sellLink")}
         </Link>

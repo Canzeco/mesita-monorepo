@@ -18,17 +18,17 @@ export type Product = {
 // THE PACKS, NAMED, NEVER PRICED (MESITA-3362, MESITA-5134): every place
 // sells the same packs, and the numbers on a row are the server's catalog
 // line only, so a stale copy can never show an old price or bonus.
-// TWO PACKS (Pato, 2026-12-11, MESITA-6667): Small and Big; Medium is off
-// sale and has no row.
+// THREE PACKS (Pato, 2026-12-27, MESITA-8093): Small, Medium and Big.
 const STANDARD: Product[] = [
   // THE ROW SAYS THE SIZE, THE BADGE SAYS BONUS (Pato, 2026-11-28,
-  // MESITA-5133): `short` is the row's name (Small · Big); `name` reads
+  // MESITA-5133): `short` is the row's name (Small · Medium · Big); `name` reads
   // "Small Bonus" for a receipt line and a spoken label, where no badge
   // stands beside it. A guest can buy these again and again: the row says no
   // rule while it fits (MESITA-5362), and the basket's caps (BASKET_MAX) are
   // the server's. The row's stock word is the server's too (MESITA-5300):
   // Sold out, or nothing while there is plenty or the room is unknown.
   { key: "voucher_200", name: "wordSmallBonus", short: "wordSmall", brief: null },
+  { key: "voucher_1000", name: "wordMediumBonus", short: "wordMedium", brief: null },
   { key: "voucher_5000", name: "wordBigBonus", short: "wordBig", brief: null },
 ];
 
