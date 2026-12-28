@@ -92,6 +92,10 @@ Left out of the snapshot: the two sections on the card's outside partners.
 
 `designs/mini-wallet/`: see [Mini's canvas](mini-canvas.md).
 
+## The Pay page
+
+`designs/pay-page/`: Mesita's Pay tab as Pato approved it on 2026-12-28 (MESITA-8099), seven boards with sample places and no real data: Pay, a card after tapping it, Buy Credits and Pay Bill choosing a place, Pay with no cards, Pay with an open bill, and what the + opens. The Buy Credits board draws three vouchers; the build shows Small and Big until MESITA-8093. What was built: [the phone's Pay tab](../pay-bill/mobile-pay-tab.md).
+
 ## What stays out
 
 - **The design system.** Its source is `assets/design-system/`, and its canvas in Claude is built from that.

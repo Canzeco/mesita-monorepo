@@ -193,6 +193,8 @@ export type LoyaltyCard = {
   placeId: string;
   name: string;
   photo: string | null;
+  /** Absent from an older server (MESITA-8099). */
+  address?: string | null;
   currency: string;
   balanceCents: number;
   availableCents: number;
@@ -227,6 +229,7 @@ export function toWallet(answer: WalletRead): Wallet {
       placeId: b.place_id,
       name: b.place?.name ?? i18n.t("pay.label.aMesitaPlace"),
       photo: b.place?.photo ?? null,
+      address: b.place?.address ?? null,
       currency: b.currency,
       balanceCents: b.balance_cents,
       availableCents: b.available_cents,
