@@ -1,83 +1,103 @@
 {
- "v": 3,
- "createdOnFiles": {
-  "v": 1,
-  "at": "2026-12-26T18:00:00Z"
- },
- "title": "Mesita Mini: Wallet, Pay and Me",
- "launch": {
-  "view": "canvas",
-  "page": "two"
- },
- "pages": [
-  {
-   "id": "two",
-   "name": "Like Apple Wallet"
-  }
- ],
- "boards": {
-  "Wallet3.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 390,
-   "h": 844,
-   "title": "Wallet",
-   "page": "two",
-   "is_interactive": true
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-26T18:00:00Z"
   },
-  "Wallet3Open.dc.html": {
-   "x": 470,
-   "y": 0,
-   "w": 390,
-   "h": 844,
-   "title": "Wallet: a card opened",
-   "page": "two",
-   "is_interactive": true
+  "title": "Mesita Mini: Wallet, Buy, Pay and Me",
+  "launch": {
+    "view": "canvas",
+    "page": "two"
   },
-  "Pay3.dc.html": {
-   "x": 940,
-   "y": 0,
-   "w": 390,
-   "h": 844,
-   "title": "Pay",
-   "page": "two",
-   "is_interactive": true
+  "pages": [
+    {
+      "id": "two",
+      "name": "Mesita Mini"
+    }
+  ],
+  "boards": {
+    "CardsTint.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Wallet: the cards",
+      "page": "two",
+      "is_interactive": true
+    },
+    "Me3.dc.html": {
+      "x": 3290,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Me",
+      "page": "two",
+      "is_interactive": true
+    },
+    "Place1.dc.html": {
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A place: Place tab",
+      "page": "two",
+      "is_interactive": true
+    },
+    "PlaceNext.dc.html": {
+      "x": 3290,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "A place: Card",
+      "page": "two",
+      "is_interactive": true
+    },
+    "Offers1.dc.html": {
+      "x": 3760,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "A place: Buy",
+      "page": "two",
+      "is_interactive": true
+    },
+    "BuyPick1.dc.html": {
+      "x": 3760,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Buy: choose a place",
+      "page": "two",
+      "is_interactive": true
+    },
+    "PayQr1.dc.html": {
+      "x": 4230,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Pay: your QR",
+      "page": "two",
+      "is_interactive": true
+    }
   },
-  "Me3.dc.html": {
-   "x": 1410,
-   "y": 0,
-   "w": 390,
-   "h": 844,
-   "title": "Me",
-   "page": "two",
-   "is_interactive": true
+  "order": [
+    "CardsTint.dc.html",
+    "Me3.dc.html",
+    "Place1.dc.html",
+    "PlaceNext.dc.html",
+    "Offers1.dc.html",
+    "BuyPick1.dc.html",
+    "PayQr1.dc.html"
+  ],
+  "notes": {
+    "final": {
+      "x": 1880,
+      "y": -240,
+      "text": "Mesita Mini: the designs we kept",
+      "kind": "title1",
+      "maxW": 2740,
+      "page": "two"
+    }
   },
-  "CardsMinimal.dc.html": {
-   "x": 1880,
-   "y": 0,
-   "w": 390,
-   "h": 844,
-   "title": "Cards, minimal",
-   "page": "two",
-   "is_interactive": true
-  }
- },
- "order": [
-  "Wallet3.dc.html",
-  "Wallet3Open.dc.html",
-  "Pay3.dc.html",
-  "Me3.dc.html",
-  "CardsMinimal.dc.html"
- ],
- "notes": {
-  "three": {
-   "x": 0,
-   "y": -240,
-   "text": "Wallet, Pay and Me",
-   "kind": "title1",
-   "maxW": 1800,
-   "page": "two"
-  }
- },
- "designSystems": []
+  "designSystems": []
 }

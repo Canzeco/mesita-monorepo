@@ -90,7 +90,7 @@ Left out of the snapshot: the two sections on the card's outside partners.
 
 ## Mesita Mini
 
-`designs/mini-wallet/`: Mini's Wallet, Pay and Me.
+`designs/mini-wallet/`: see [Mini's canvas](mini-canvas.md).
 
 ## What stays out
 
