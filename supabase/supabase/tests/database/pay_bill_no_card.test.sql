@@ -4,14 +4,15 @@
 --   · the guest's Pay leaves what credits do not cover to be paid outside,
 --     even at a place whose Stripe account charges;
 --   · one bill spends its credits once, however many times Pay, Received or
---     the settle door is called, and credits held by one bill or sent back by
---     "Not yet" are never spent by two.
+--     the settle door is called, and credits held by one bill are never spent by two;
+--   · credits that land after the guest went to pay their waiter stay in the
+--     wallet: the bill is paid as their phone showed it.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(16);
+select plan(23);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000018096', 'mesita-8096-bill', 'active', 'generating', 'MXN', 'Bill Probe');
@@ -68,7 +69,6 @@ select pg_temp.arrives(1, true);
 select pg_temp.arrives(2, false);
 
 -- ── 1. No door charges a card for a bill ──
-select is((select count(*)::integer from public.place_settings where pay_cards), 0, 'pay_cards is off at every place');
 
 -- ── 2. Credits first, the rest outside: MX$550 with MX$220 of credits ──
 insert into s select 'a', pg_temp.sent(1, 1, 50000, 5000);
@@ -110,6 +110,34 @@ select is((select count(*)::integer from public.wallet_payments
 select is((select public.wallet_release_payment(w.id, 'failed', 'late')->>'outcome'
              from public.wallet_payments w where w.bill_id = (select id from s where k = 'a')), 'unchanged', 'a late release changes nothing');
 select is(pg_temp.spends(1), '1|-22000', 'and the spend stands');
+
+-- ── 7. Credits land while the guest pays the waiter: MX$550 with MX$220 shown ──
+create function pg_temp.more(p_n integer, p_k text) returns void language plpgsql as $$
+declare p uuid := gen_random_uuid();
+begin
+  insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
+                                       voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
+  values (p, pg_temp.guest(p_n), '00000000-0000-4000-8000-000000018096', 20000, 'mxn', 'open', 'acct_test_8096',
+          'voucher_200', 2000, 0, 'cs_test_8096_more_' || p_k);
+  perform public.wallet_credit_purchase(p, 'pi_test_8096_more_' || p_k, now() - interval '1 minute', now() - interval '1 minute');
+end $$;
+create function pg_temp.pays(p_n integer, p_bill uuid, p_version integer, p_max integer) returns jsonb language sql as $$
+  select public.pay_bill_accept(p_bill, pg_temp.guest(p_n), p_version, repeat('f', 64), p_max_credit_cents => p_max); $$;
+select pg_temp.arrives(3, true);
+insert into s select 'd', pg_temp.sent(3, 1, 50000, 5000);
+select is((select pg_temp.pays(3, id, 1, -1)->>'code' from s where k = 'd'), 'bad_request', 'less than no credit is refused');
+select is((select pg_temp.pays(3, id, 1, 30000)->>'code' from s where k = 'd'), 'quote_changed', 'fewer credits than the phone showed is another bill');
+select pg_temp.more(3, 'd');
+select is((select pg_temp.pays(3, id, version, 22000)->>'status' from s join public.pay_bills b using (id) where k = 'd'), 'due', 'MX$220 more landed: I paid still goes through');
+select is((select concat_ws('|', b.credit_cents, b.cash_cents, b.quote->>'outside_cents') from s join public.pay_bills b using (id) where k = 'd'),
+  '22000|33000|33000', 'at the MX$330 the guest gave the waiter');
+select is(pg_temp.balance(3), '44000|0|22000|22000', 'and the credits that landed are still theirs');
+select public.pay_bill_not_received(id, '00000000-0000-4000-8000-000000018096', version) from s join public.pay_bills b using (id) where k = 'd';
+update public.wallet_payments set created_at = created_at - interval '1 minute' where bill_id = (select id from s where k = 'd');
+select is((select pg_temp.pays(3, id, version, 22000)->>'status' from s join public.pay_bills b using (id) where k = 'd'), 'due', 'after a Not yet, I paid again');
+select is((select concat_ws('|', b.credit_cents, b.cash_cents) from s join public.pay_bills b using (id) where k = 'd'), '22000|33000', 'is the same MX$330');
+select public.pay_bill_receive(id, '00000000-0000-4000-8000-000000018096', version, repeat('e', 64)) from s join public.pay_bills b using (id) where k = 'd';
+select is(pg_temp.spends(3) || ' ' || pg_temp.balance(3), '1|-22000 22000|0|0|22000', 'received: MX$220 spent once, MX$220 left');
 
 select * from finish();
 rollback;

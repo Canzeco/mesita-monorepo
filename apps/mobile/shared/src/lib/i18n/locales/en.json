@@ -30,6 +30,7 @@
       "newTicket": "New ticket from your waiter",
       "offline": "No connection. If it stays, pay normally: nothing was used.",
       "offlineHeld": "Checking… Don't pay again. Ask your waiter if it went through.",
+      "offlineTable": "No connection. If you already paid your waiter, don't pay again.",
       "otherPlace": "Not the place you opened",
       "rowBill": "Bill",
       "rowTip": "Tip",
@@ -233,7 +234,7 @@
       "stepOf": "Step {{n}} of {{count}}: {{name}}",
       "amount": "Amount",
       "method": "Method",
-      "cash": "Cash pay"
+      "cash": "At the table"
     },
     "offersCredit": {
       "youHave": "You have {{amount}} here",
@@ -315,8 +316,7 @@
       "creditsBack": "Your {{amount}} of credits are back.",
       "alreadyPaid": "Already paid at the table? Show your waiter this screen.",
       "payAtTable": "Pay {{amount}} at the table",
-      "backToBill": "Back to the bill",
-      "creditsGrew": "Your credits went up. If you already paid your waiter, turn off Use my credits, then tap Continue and I paid."
+      "backToBill": "Back to the bill"
     },
     "giftPick": {
       "tip": "Buy credits first, then gift them."

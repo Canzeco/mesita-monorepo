@@ -218,7 +218,7 @@ export function BillScreen({ billId }: { billId: string }) {
         <Waiting
           title={t(bill.not_received ? "wait.notPaid" : "wait.choosing", { name })}
           amount={m(total)}
-          line={t(bill.not_received ? "wait.notPaidLine" : "wait.choosingLine")}
+          line={t(bill.not_received ? "wait.notPaidLine" : "wait.choosingLine", { name })}
         />
         {alert}
         {confirm}

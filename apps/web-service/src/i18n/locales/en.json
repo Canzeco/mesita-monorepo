@@ -73,9 +73,9 @@
   },
   "wait": {
     "choosing": "{{name}} is choosing how to pay",
-    "choosingLine": "Nothing to collect yet.",
+    "choosingLine": "Bill total. Nothing to collect yet.",
     "notPaid": "Waiting for {{name}} to pay you",
-    "notPaidLine": "Once they pay you, they tap I paid.",
+    "notPaidLine": "Bill total. Collect the amount on {{name}}'s phone, then they tap I paid.",
     "checking": "Checking the payment",
     "checkingLine": "Don't collect it yet.",
     "says": "{{name}} says they paid you",

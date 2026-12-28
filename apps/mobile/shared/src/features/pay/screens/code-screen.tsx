@@ -19,7 +19,7 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors } from "@/theme";
 
 import { answerBill, awayPayBill, listPayPlaces, readPayCode, type PayCode, type PayCodeRead } from "../api";
-import { creditsOffBill } from "../credits-off";
+import { creditsOffBill, wentToTable, type WentToTable } from "../credits-off";
 import { idleReadEvery, readOrder } from "../read-order";
 import { useBillOffer } from "../use-bill-offer";
 import { useDefaultCard } from "../use-default-card";
@@ -27,7 +27,7 @@ import { dropKeptCode, readKeptCode, writeKeptCode } from "../kept-code";
 import { billNotice } from "../bill-notice";
 import { BillLines, EndedPage, FootLine, Links, Notice, PaidPage, QrBox, receiptText, Stage, WhatIsLeft, YourCredits } from "./bill-pieces";
 import { PrepayLine } from "./prepay-line";
-import { awayCountdown, canCancel, clockSkew, codePhase, connectionLine, creditsGrewAtTable, endedSentence, hidePayable, isEnded, isLive, maybePaidAtTable, quoteWith, ranOut, ticketClock } from "../visit";
+import { atTheTable, awayCountdown, canCancel, clockSkew, codePhase, connectionLine, endedSentence, hidePayable, isEnded, isLive, maybePaidAtTable, quoteWith, ranOut, ticketClock } from "../visit";
 import i18n from "@/lib/i18n/config";
 
 // TEN MINUTES (MESITA-5236): every ticket step (open,
@@ -80,11 +80,11 @@ export function CodeScreen({
   // "Use my credits", and where the guest stands in paying at the table, each
   // for the bill it was tapped on: another bill, or a fixed amount, starts over.
   const [creditsOff, setCreditsOff] = useState(() => creditsOffBill.get());
-  const [tableAt, setTableAt] = useState<{ key: string; on: boolean } | null>(null);
-  /** The bill as it was when the guest went to pay their waiter. */
-  const [wentWith, setWentWith] = useState<{ billId: string; total: number; credits: number } | null>(null);
-  /** The guest's Pay was sent and its answer lost: no "pay normally" until a newer read. */
-  const [unanswered, setUnanswered] = useState(false);
+  /** The bill the guest went to pay their waiter, and the one they came back from. */
+  const [went, setWent] = useState(wentToTable.get);
+  const [backFrom, setBackFrom] = useState<string | null>(null);
+  /** The bill (id:version) whose Pay was sent and its answer lost. */
+  const [unanswered, setUnanswered] = useState<string | null>(null);
   // "Show my QR" over the waiter's digits, for the change on screen when it
   // was tapped: the next change (digits, a version) brings the bill back.
   const [qrAt, setQrAt] = useState<string | null>(null);
@@ -129,7 +129,6 @@ export function CodeScreen({
       setSkew(k);
     }
     setMisses(0);
-    setUnanswered(false);
     setFailed(false);
     if (next.code) {
       setKept(next.code);
@@ -337,7 +336,8 @@ export function CodeScreen({
   const billId = bill?.id ?? "";
   // What this bill asks with the guest's switch; the credits it would take.
   const useCredits = creditsOff !== billId || billId === "";
-  const asked = bill && phase === "sent" ? quoteWith(bill, useCredits) : bill;
+  const table = phase === "sent" ? atTheTable(bill, went) : null;
+  const asked = table ?? (bill && phase === "sent" ? quoteWith(bill, useCredits) : bill);
 
   // BUY CREDITS INSIDE PAY BILL (MESITA-5145): the only thing here a card pays.
   const active = phase === "sent" && !!bill?.quote;
@@ -349,20 +349,24 @@ export function CodeScreen({
   // CASH PAY (MESITA-7096): the guest is paying their waiter, so their phone
   // may go away and only the ticket's clock can end it.
   const tableKey = bill ? `${bill.id}:${bill.version}` : "";
-  const payAtTable = () => {
-    if (!bill) return;
+  const goToTable = (next: WentToTable | null) => {
+    wentToTable.set(next);
+    setWent(next);
     setNote(null);
-    setTableAt({ key: tableKey, on: true });
-    setWentWith({ billId: bill.id, total: (bill.billCents ?? 0) + bill.tipCents, credits: asked?.quote?.creditCents ?? 0 });
+  };
+  const payAtTable = () => {
+    if (!bill || !asked?.quote) return;
+    goToTable({ billId: bill.id, total: (bill.billCents ?? 0) + bill.tipCents, credits: asked.quote.creditCents });
     awayPayBill(bill.id, true);
   };
   const backToBill = () => {
-    setNote(null);
-    setTableAt({ key: tableKey, on: false });
-    setWentWith(null);
+    goToTable(null);
+    setBackFrom(tableKey);
   };
   // The waiter's "Not yet" lands here by itself; Back to the bill leaves it.
-  const atTable = phase === "sent" && !covered && (tableAt?.key === tableKey ? tableAt.on : bill?.notReceived === true);
+  const atTable = table !== null || (phase === "sent" && !covered && bill?.notReceived === true && backFrom !== tableKey);
+  // Their Pay may have landed: until the bill moves, nothing says to pay again.
+  const lost = phase === "sent" && unanswered === tableKey;
   useEffect(() => {
     paying.current = atTable;
   }, [atTable]);
@@ -386,12 +390,21 @@ export function CodeScreen({
     setBusy(action === "not_mine" ? "decline" : action);
     setNote(null);
     try {
-      await answerBill(bill.id, action, bill.version, useCredits);
+      const spends = asked?.quote?.creditCents;
+      try {
+        await answerBill(bill.id, action, bill.version, useCredits, spends);
+      } catch (error) {
+        // Credits landed since the last read: the same amount, on the new version.
+        if (action !== "accept" || !(error instanceof EdgeError) || error.code !== "quote_changed") throw error;
+        const next = (await readPayCode({ billId: bill.id })).bill;
+        if (!next || next.version === bill.version || !atTheTable(next, went)) throw error;
+        await answerBill(next.id, action, next.version, useCredits, spends);
+      }
       if (action === "not_mine") await newQr();
       else await refresh();
     } catch (error) {
       const refused = error instanceof EdgeError && error.status !== null && error.status < 500;
-      if (action === "accept" && !refused) setUnanswered(true);
+      if (action === "accept" && !refused) setUnanswered(tableKey);
       setNote(i18n.t(refused ? "pay.code.notThrough" : "pay.code.noConnection"));
       await refresh();
     } finally {
@@ -446,9 +459,9 @@ export function CodeScreen({
   const away = bill?.state === "open" && (liveBill.waiterAway || bill.otherQuietS !== null);
   const awayLeft = away && read ? awayCountdown(bill.otherQuietS, read.readAt, now) : null;
   const notice = over || phase === "paid" ? null : billNotice({
-    offline: stale ? connectionLine(bill, unanswered) : null,
+    offline: stale ? connectionLine(bill, lost, atTable) : null,
     away: away ? `${t("pay.reconnecting")}${awayLeft ? ` · ${t("pay.closesIn", { time: awayLeft })}` : ""}` : null,
-    failed: useCredits && !atTable && creditsGrewAtTable(bill, wentWith) ? t("pay.bill.creditsGrew") : note,
+    failed: lost ? t("pay.code.offlineHeld") : note,
     ending: ticket && phase !== "qr" && (ticket.warn || ticket.ending) ? ticket.text : null,
     info: phase === "qr" && read?.checkoutLimit && bill?.state !== "open" ? t("pay.checkoutLimit")
       : phase === "sent" && bill && newTicket === bill.id ? t("pay.code.newTicket")
@@ -470,7 +483,7 @@ export function CodeScreen({
         { label: t("pay.bill.share"), kind: "line", onPress: () => void Share.share({ message: receiptText(bill, t) }).catch(() => undefined) },
       ];
     }
-    if (phase === "sent" && quote && !stale) {
+    if (phase === "sent" && quote && (atTable || !stale)) {
       const closed = now < armedAt || busy === "decline";
       if (atTable) {
         return [
@@ -534,9 +547,10 @@ export function CodeScreen({
         />
       ) : null}
       {phase === "declined" && bill ? <Stage waiting title={t("pay.bill.askedFix")} amount={bill.billCents ? money(bill.billCents + bill.tipCents) : null} line={t("pay.bill.fixing")} /> : null}
-      {/* No fresh read: the total on the phone may be old, so it is not shown. */}
-      {phase === "sent" && stale ? <Stage waiting title={t("pay.reconnecting")} amount={null} /> : null}
-      {atTable && !stale ? (
+      {/* No fresh read: the total on the phone may be old, so it is not shown,
+          except the one the guest took to their waiter. */}
+      {phase === "sent" && stale && !atTable ? <Stage waiting title={t("pay.reconnecting")} amount={null} /> : null}
+      {atTable ? (
         <Stage title={t(bill?.notReceived ? "pay.bill.notReceived" : "pay.bill.payWaiter")} amount={owed} line={t(bill?.notReceived ? "pay.bill.payAgain" : "pay.choice.cashOrTerminal")} />
       ) : null}
       {phase === "sent" && bill && asked?.quote && !stale && !atTable ? (

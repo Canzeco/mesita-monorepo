@@ -3,6 +3,8 @@
 import { visitCancelGuestSentence, visitCancelReason } from "@/generated/shared/lib/ticket-catalog";
 import i18n from "@/lib/i18n/config";
 
+import type { WentToTable } from "./credits-off";
+
 export type BillTyping = {
   billCents: number;
   tipCents: number;
@@ -152,19 +154,22 @@ export function hidePayable(misses: number): boolean {
   return misses >= 2;
 }
 
-/** CREDITS LANDED WHILE THE GUEST PAID THEIR WAITER (MESITA-8096): the same
- *  bill now takes more credits than when they went to the table, so paying
- *  with them could pay it twice. */
-export function creditsGrewAtTable(bill: GuestBill | null, table: { billId: string; total: number; credits: number } | null): boolean {
-  return !!bill?.quote && !!table && bill.state === "sent" && bill.id === table.billId
-    && (bill.billCents ?? 0) + bill.tipCents === table.total && bill.quote.creditCents > table.credits;
+/** THE AMOUNT THE GUEST GAVE THEIR WAITER STANDS (MESITA-8096): the same bill
+ *  with the credits it took when they went to the table. Credits that land
+ *  meanwhile stay in the wallet. Null once the waiter changed the total or
+ *  the credits fell: that is another bill to pay. */
+export function atTheTable(bill: GuestBill | null, went: WentToTable | null): GuestBill | null {
+  if (!bill?.quote || !went || bill.state !== "sent" || bill.id !== went.billId) return null;
+  if ((bill.billCents ?? 0) + bill.tipCents !== went.total || bill.quote.creditCents < went.credits) return null;
+  return { ...bill, quote: { ...bill.quote, creditCents: went.credits, outsideCents: bill.quote.outsideCents + bill.quote.creditCents - went.credits } };
 }
 
-/** `unanswered`: the guest's Pay was sent and its answer lost. */
-export function connectionLine(bill: GuestBill | null, unanswered = false): string {
+/** `unanswered`: the guest's Pay was sent and its answer lost. `atTable`: they
+ *  are paying their waiter, or already did. */
+export function connectionLine(bill: GuestBill | null, unanswered = false, atTable = false): string {
   // A payment already given, or maybe: paying again is the harm.
   if (unanswered || bill?.state === "accepted" || bill?.state === "confirming") {
     return i18n.t("pay.code.offlineHeld");
   }
-  return i18n.t("pay.code.offline");
+  return i18n.t(atTable ? "pay.code.offlineTable" : "pay.code.offline");
 }

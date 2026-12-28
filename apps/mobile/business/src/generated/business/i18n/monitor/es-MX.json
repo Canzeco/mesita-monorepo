@@ -209,5 +209,5 @@
     "given": "Recompensa entregada",
     "full": "Tarjeta llena"
   },
-  "creditsCoverBill": "Si los créditos cubren toda la cuenta, regístralos como descuento en tu terminal y deja {{one}} por cobrar fuera de Mesita."
+  "creditsCoverBill": "Si los créditos cubren toda la cuenta, regístralos como descuento en tu terminal, menos {{one}}: una venta no puede cerrar en cero."
 }

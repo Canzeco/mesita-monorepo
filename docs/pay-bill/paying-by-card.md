@@ -13,7 +13,7 @@ Tests: `_shared/bills/pay-bill-input.test.ts` and pgTAP `pay_bill_no_card.test.s
 
 ## When credits cover the whole bill
 
-A restaurant's terminal cannot close a sale at zero. Business › Activity › Bills tells the place what to do: enter the credits as a discount on the terminal and leave MX$1 to charge outside Mesita. It is a note for the place; the guest and the waiter's page never show it, and Mesita adds no peso to the bill.
+A restaurant's terminal cannot close a sale at zero. Business › Activity › Bills tells the place what to do: enter the credits less MX$1 as a discount on the terminal. It is a note for the place; the guest and the waiter's page never show it, and Mesita adds no peso to the bill.
 
 ## Buying credits during the bill
 

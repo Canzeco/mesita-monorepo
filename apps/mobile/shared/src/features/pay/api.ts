@@ -298,9 +298,12 @@ export function answerBill(
   version?: number,
   // Accept only (MESITA-7096): false spends no credit on this bill.
   useCredits = true,
+  // Accept only (MESITA-8096): the credits on screen, the most it spends.
+  maxCreditCents?: number,
 ): Promise<void> {
   const body: Record<string, string | number | boolean> = { bill_id: billId, action };
   if (action === "accept") body.use_credits = useCredits;
+  if (action === "accept" && maxCreditCents !== undefined) body.max_credit_cents = maxCreditCents;
   if (version !== undefined && (action === "accept" || action === "decline")) body.version = version;
   return callEdge("consumer-bill-answer", body, z.object({ outcome: z.string().optional() }).passthrough(), {
     mutation: true,

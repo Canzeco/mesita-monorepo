@@ -131,7 +131,7 @@ do $$ begin perform wallet_credit_purchase('00000000-0000-4000-8000-0000001e4823
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-0000000a4823', 1, repeat('a', 63) || '4')->>'code'), 'quote_changed', 'numbers that changed are shown again');
 select is((public.pay_bill_accept((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-0000000a4823', 2, repeat('a', 63) || '4')->>'outcome'), 'accepted', 'and then accepted');
 select ok(not has_table_privilege('authenticated', 'public.pay_bills', 'select'), 'guests never read pay_bills');
-select ok(not has_function_privilege('authenticated', 'public.pay_bill_accept(uuid, uuid, integer, text, integer, timestamptz, boolean)', 'execute'), 'guests never call accept');
+select ok(not has_function_privilege('authenticated', 'public.pay_bill_accept(uuid, uuid, integer, text, integer, timestamptz, boolean, integer)', 'execute'), 'guests never call accept');
 
 update public.pay_codes set place_id = '00000000-0000-4000-8000-000000014823' where token_hash = repeat('7', 64);
 insert into t select 'qr', public.pay_code_set('00000000-0000-4000-8000-0000000b4823', repeat('e', 63) || '1');

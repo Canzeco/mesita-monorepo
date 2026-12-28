@@ -34,9 +34,9 @@ export function readSignInBy(b: Record<string, unknown>): { kind: "token"; token
  *  NO CARD PAYS A BILL (MESITA-8096): a card, or `other_way` from a phone that
  *  thinks one is charging, is card_off and nothing is charged. Pure. */
 export function readBillAnswer(b: Record<string, unknown>):
-  | { ok: true; billId: string; action: "accept" | "decline" | "not_mine" | "cancel"; version: unknown; useCredits: boolean }
+  | { ok: true; billId: string; action: "accept" | "decline" | "not_mine" | "cancel"; version: unknown; useCredits: boolean; maxCreditCents: number | null }
   | { ok: false; status: 400 | 409; code: string; error: string } {
-  const { bill_id: billId, action, version, tender, use_credits: useCredits } = b;
+  const { bill_id: billId, action, version, tender, use_credits: useCredits, max_credit_cents: maxCredit } = b;
   if (isUuid(billId) && (action === "other_way" || tender === "card")) {
     return { ok: false, status: 409, code: "card_off", error: "This place takes the bill at the table. Pay there." };
   }
@@ -44,11 +44,12 @@ export function readBillAnswer(b: Record<string, unknown>):
     !isUuid(billId) || (action !== "accept" && action !== "decline" && action !== "not_mine" && action !== "cancel") ||
     ((action === "accept" || action === "decline") && !Number.isInteger(version)) ||
     (useCredits !== undefined && useCredits !== null && typeof useCredits !== "boolean") ||
+    (maxCredit !== undefined && maxCredit !== null && readCents(maxCredit, 0) === null) ||
     (tender !== undefined && tender !== null)
   ) {
     return { ok: false, status: 400, code: "bad_request", error: "That is not an answer to a bill" };
   }
-  return { ok: true, billId, action, version, useCredits: useCredits !== false };
+  return { ok: true, billId, action, version, useCredits: useCredits !== false, maxCreditCents: readCents(maxCredit, 0) };
 }
 
 export function readCents(v: unknown, min: number): number | null {

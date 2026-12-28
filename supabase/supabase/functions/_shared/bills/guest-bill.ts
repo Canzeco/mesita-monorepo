@@ -23,11 +23,12 @@ import { countBillVisit } from "../rewards/bill-visit.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 
 /** The guest's `action` on `billId`; `version` is the one on screen.
- *  `useCredits` false is their credits switch off (MESITA-7096). */
+ *  `useCredits` false is their credits switch off (MESITA-7096);
+ *  `maxCreditCents` the credits on it, never exceeded (MESITA-8096). */
 export async function answerBill(
   admin: SupabaseClient,
   user: { id: string },
-  input: { billId: string; action: unknown; version: unknown; useCredits?: boolean },
+  input: { billId: string; action: unknown; version: unknown; useCredits?: boolean; maxCreditCents?: number | null },
 ): Promise<Response> {
   const { billId, action, version } = input;
   const versioned = action === "accept" || action === "decline";
@@ -50,6 +51,7 @@ export async function answerBill(
       // The accepted bill's own key: nobody scans it, so its plaintext is dropped.
       p_token_hash: await hashTabToken(mintTabToken()),
       p_use_credits: input.useCredits !== false,
+      p_max_credit_cents: input.maxCreditCents ?? null,
     });
   } else {
     r = await callTabRpc(admin, "pay_bill_decline", {

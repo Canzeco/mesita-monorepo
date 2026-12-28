@@ -30,6 +30,7 @@
       "newTicket": "Nuevo ticket de tu mesero",
       "offline": "Sin conexión. Si sigue así, paga normalmente: no se usó nada.",
       "offlineHeld": "Revisando… No pagues de nuevo. Pregúntale a tu mesero si se completó.",
+      "offlineTable": "Sin conexión. Si ya le pagaste a tu mesero, no vuelvas a pagar.",
       "otherPlace": "No es el lugar que abriste",
       "rowBill": "Cuenta",
       "rowTip": "Propina",
@@ -315,8 +316,7 @@
       "creditsBack": "Tus {{amount}} de créditos están de vuelta.",
       "alreadyPaid": "¿Ya pagaste en la mesa? Muéstrale esta pantalla a tu mesero.",
       "payAtTable": "Paga {{amount}} en la mesa",
-      "backToBill": "Volver a la cuenta",
-      "creditsGrew": "Tus créditos subieron. Si ya le pagaste a tu mesero, apaga Usar mis créditos, luego toca Continuar y Ya pagué."
+      "backToBill": "Volver a la cuenta"
     },
     "giftPick": {
       "tip": "Primero compra créditos, luego regálalos."

@@ -16,7 +16,9 @@
 // `tender: "card"` or `other_way`: 409 card_off, and nothing is charged.
 //
 // Body: { bill_id, action: accept | decline | not_mine | cancel,
-//         version?, use_credits? (accept; false spends no credit, MESITA-7096) }
+//         version?, use_credits? (accept; false spends no credit, MESITA-7096),
+//         max_credit_cents? (accept; the credits on screen, never exceeded:
+//         ones that land while the guest pays the waiter stay theirs) }
 // Response: { ok: true, outcome, attempt_id?, tab_id?, status? }
 //   400 bad_request · 401 sign_in · 404 gone · 409 quote_changed (+version) |
 //   expired | ended | cancelled | declined | accepted | too_many_open | already_final |

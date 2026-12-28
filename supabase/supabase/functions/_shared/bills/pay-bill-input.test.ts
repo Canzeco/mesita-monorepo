@@ -23,3 +23,12 @@ Deno.test("credits are used unless the guest switched them off", () => {
   };
   assertEquals([used(undefined), used(true), used(false), used("no")], [true, true, false, "bad_request"]);
 });
+
+Deno.test("the credits on the guest's screen are the most a Pay spends; anything but whole cents is refused", () => {
+  const max = (max_credit_cents: unknown) => {
+    const r = readBillAnswer({ bill_id, action: "accept", version: 1, max_credit_cents });
+    return r.ok ? r.maxCreditCents : r.code;
+  };
+  assertEquals([max(undefined), max(0), max(22000)], [null, 0, 22000]);
+  assertEquals([max(-1), max(1.5), max("22000")], ["bad_request", "bad_request", "bad_request"]);
+});
