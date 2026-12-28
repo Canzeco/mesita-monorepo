@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type CardColor, cardColorOf } from "@/generated/shared/lib/card-colors";
 import { callEdge } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
 
@@ -53,6 +54,8 @@ const balanceSchema = z.object({
       photo: z.string().nullish().catch(null),
       /** Absent from an older server (MESITA-8099): the card shows none. */
       address: z.string().nullish().catch(null),
+      /** The card's colour; pink from an older server (MESITA-8097). */
+      card_color: z.unknown().transform(cardColorOf),
       /** The green Mesita Pay mark (MESITA-3514): a $0 card still shows. */
       mesita_pay: z.boolean().nullish().catch(null),
     })
@@ -195,6 +198,7 @@ export type LoyaltyCard = {
   photo: string | null;
   /** Absent from an older server (MESITA-8099). */
   address?: string | null;
+  color: CardColor;
   currency: string;
   balanceCents: number;
   availableCents: number;
@@ -230,6 +234,7 @@ export function toWallet(answer: WalletRead): Wallet {
       name: b.place?.name ?? i18n.t("pay.label.aMesitaPlace"),
       photo: b.place?.photo ?? null,
       address: b.place?.address ?? null,
+      color: cardColorOf(b.place?.card_color),
       currency: b.currency,
       balanceCents: b.balance_cents,
       availableCents: b.available_cents,

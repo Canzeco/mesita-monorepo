@@ -13,6 +13,7 @@ import { cashbackOffer, listRowMoney } from "../business/payments-list-row.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
 import { guestCheckoutCopy } from "./checkout-copy.ts";
 import { readCheckoutCopy } from "./checkout-copy-read.ts";
+import { cardColorOf } from "../places/card-colors.ts";
 import { readRefunds, refundTickets } from "../refunds/refund.ts";
 import { lockedByPlace, withLocked } from "./locked-credit.ts";
 import { readPins, withPins } from "./loyalty-cards.ts";
@@ -302,7 +303,7 @@ export async function readWallet(
       : admin.from("wallet_entries").select("gift_id, kind, created_at, available_at").eq("consumer_id", userId).in("gift_id", giftIds),
     readWalletPlaces(admin, ids),
     chargesEnabledByPlace(admin, ids, livemode),
-    ids.length > 0 ? admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids) : empty,
+    ids.length > 0 ? admin.from("place_settings").select(`place_id, card_color, ${SETTINGS_COLUMNS}`).in("place_id", ids) : empty,
     readByIds<{ id: string; status: string }>(admin, "wallet_gifts", "id, status", olderGiftIds),
   ]);
 
@@ -327,12 +328,13 @@ export async function readWallet(
   if (settingsRes.error) console.error(`[consumer-wallet-get] settings read: ${settingsRes.error.message}`);
   // via unknown: a template-string select widens `data` (as in payments-list-row.ts).
   const settingRows = ((settingsRes.error ? [] : settingsRes.data) ?? []) as unknown as Array<
-    { place_id: string } & Partial<Record<PaymentKey, unknown>>
+    { place_id: string; card_color?: unknown } & Partial<Record<PaymentKey, unknown>>
   >;
   const settingsById = new Map(settingRows.map((r) => [r.place_id, r]));
   // THE GREEN MARK (MESITA-3514): the list rows' rule, so a Wallet card
   // and a Home tile never disagree. A failed settings read reads as no row.
   for (const [id, place] of places) {
+    place.card_color = cardColorOf(settingsById.get(id)?.card_color);
     place.mesita_pay = listRowMoney(settingsFromRow(settingsById.get(id) ?? null), charging?.has(id) ?? false).mesita_pay;
   }
 

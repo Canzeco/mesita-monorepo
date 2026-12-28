@@ -50,6 +50,7 @@ Activity is one menu row and one page; its sub-pages are the bar inside its head
 - [Views](views.md)
 - [Profile](profile.md)
 - [Payments](payments.md)
+- [The colour of a place's card](card-colour.md)
 - [Payments › Google](google.md)
 - [Premier](premier.md)
 - [Admin](admin.md)

@@ -5,6 +5,7 @@
 // Server actions over business-* Edge Functions; the shared core is
 // lib/api/core.ts.
 
+import { type CardColor, cardColorOf } from "@mesita/place-profile/lib/card-colors";
 import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
@@ -90,11 +91,22 @@ function readFeeRates(raw: unknown): FeeRates | null {
   return ok(o.bill_bps) && ok(o.voucher_bps) && ok(o.bid_bps) ? { bill_bps: o.bill_bps as number, voucher_bps: o.voucher_bps as number, bid_bps: o.bid_bps as number } : null;
 }
 
+export type PlaceCardLook = { color: CardColor; name: string | null; photo: string | null };
+
+function readCard(raw: unknown): PlaceCardLook | null {
+  const o = (raw ?? null) as Record<string, unknown> | null;
+  if (!o) return null;
+  return { color: cardColorOf(o.color), name: typeof o.name === "string" ? o.name : null, photo: typeof o.photo === "string" ? o.photo : null };
+}
+
 export type PlacePayments = {
   can_edit: boolean;
   test_mode: boolean;
   account: PaymentAccount;
   settings: PaymentSettings;
+  /** MESITA-8097: the place's card, its colour and what the preview draws; null
+   *  from an older server or when its read failed (no picker). */
+  card: PlaceCardLook | null;
   /** MESITA-3913: the one currency of this place's Loyalty Cards, from its
    *  country ("MXN", "USD"). Older servers lack it: MXN. */
   currency: string;
@@ -281,6 +293,7 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       test_mode: r.data.test_mode,
       account: r.data.account,
       settings: r.data.settings,
+      card: readCard((r.data as { card?: unknown }).card),
       currency: typeof r.data.currency === "string" ? r.data.currency.toUpperCase() : "MXN",
       currency_open: r.data.currency_open === true,
       // MESITA-3599: dropped here, every reload read the signed agreement as "Not signed".
@@ -335,6 +348,13 @@ export async function setPlacePayment(placeId: string, key: PaymentKey, enabled:
   const r = await efInvoke<{ settings: PaymentSettings }>("business-payment-set", { place_id: placeId, key, enabled });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data.settings };
+}
+
+/** The colour of the place's card (MESITA-8097), saved by the switches' door. */
+export async function setPlaceCardColor(placeId: string, color: CardColor): Promise<Result<CardColor>> {
+  const r = await efInvoke<{ card_color: CardColor }>("business-payment-set", { place_id: placeId, card_color: color });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: cardColorOf(r.data.card_color) };
 }
 
 /** The owner agrees to the Loyalty Cards Agreement (MESITA-3589). */

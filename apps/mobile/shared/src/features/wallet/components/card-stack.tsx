@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import type { CardColor } from "@/generated/shared/lib/card-colors";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, pressedSoft, radius } from "@/theme";
@@ -16,6 +17,7 @@ type StackCard = {
   name: string;
   photo: string | null;
   address: string | null;
+  color: CardColor;
   currency: string;
   availableCents: number;
   pendingCents: number;
@@ -69,7 +71,7 @@ function Stacked({ card, now, holder, whole, onOpen }: { card: StackCard; now: n
       >
         <View style={card.gone ? styles.gone : null}>
           <PlaceCard
-            place={{ name: card.name, photo: card.photo, address: instead ?? card.address }}
+            place={{ name: card.name, photo: card.photo, address: instead ?? card.address, color: card.color }}
             amount={amount}
             locked={locked}
             landing={!whole && bonuses.length > 0}
@@ -88,7 +90,7 @@ function Stacked({ card, now, holder, whole, onOpen }: { card: StackCard; now: n
 const styles = StyleSheet.create({
   // Only this much of a covered card takes room; the next one starts there.
   strip: { height: CARD_PEEK },
-  // One tint for every place (MESITA-8097), so an edge tells two cards apart.
+  // Two places can share a colour (MESITA-8097), so an edge tells two cards apart.
   // The ground is behind a dimmed card, or the one under it would show through.
   card: { borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
   // Cut a corner below the next card's edge: a tall card never shows under it.

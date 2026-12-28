@@ -33,6 +33,7 @@ import { commerceEnded } from "./commerce-accounts.ts";
 import { readDebt } from "./commerce-debt.ts";
 import { readCommerceState, terminateOn } from "./commerce-terminate.ts";
 import { ownsPlace } from "./place-access.ts";
+import { readCardColor } from "./card-color.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
 import { putApprovedLimitLive } from "./credit-line-go-live.ts";
 import { readGuarantorState } from "./guarantor.ts";
@@ -195,6 +196,12 @@ export async function readPaymentsPage(
     (r) => !r.error && r.data === true,
     () => false,
   );
+  // MESITA-8097: the colour of the place's card. A failed read is null: the
+  // page shows the rest and no picker.
+  const cardColorP = readCardColor(admin, placeId).catch((err) => {
+    console.error(`[business-payments-get] card_color: ${errorMessage(err)}`);
+    return null;
+  });
   // Wave B: the reads keyed on the currency.
   const waveBP = placeP.then(async (placeRes) => {
     if (!placeRes.ok) return null;
@@ -454,6 +461,7 @@ export async function readPaymentsPage(
       return null;
     })
     : null;
+  const cardColor = await cardColorP;
   timer.log(placeId);
   return json({
     ok: true,
@@ -477,6 +485,8 @@ export async function readPaymentsPage(
     test_mode: !paymentsLivemode(),
     account: { ...accountView(account, paymentsLivemode()), pending: (await pendingP).view },
     settings,
+    // MESITA-8097: the place's card, for the colour picker and its preview.
+    card: cardColor ? { color: cardColor, name: placeRow?.name ?? null, photo: placeRow?.photo ?? null } : null,
     currency,
     currency_open: await currencyOpenP,
     credit_limit,

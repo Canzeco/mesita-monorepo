@@ -7,3 +7,4 @@ export { myPlacesQuery, type MyPlace } from "./my-places";
 export { LastUpdated, notRefreshed } from "./components/last-updated";
 export { OwnPlaceOnly } from "./components/own-place-only";
 export { CardStack } from "./components/card-stack";
+export { PlaceCard } from "./components/place-card";

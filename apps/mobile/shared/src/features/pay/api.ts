@@ -3,6 +3,7 @@ import i18n from "@/lib/i18n/config";
 import { cardExpired } from "@/lib/card";
 import { callEdge, anyAnswer } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
+import { type CardColor, cardColorOf } from "@/generated/shared/lib/card-colors";
 import { shownBalances, type WalletEntry, type WalletRead } from "@/features/wallet";
 import type { MethodCard } from "./method";
 import type { PayDoor, PayPlace } from "./places";
@@ -58,6 +59,7 @@ export type Credit = {
   name: string;
   photo: string | null;
   address: string | null;
+  color: CardColor;
   currency: string;
   availableCents: number;
   pendingCents: number;
@@ -130,6 +132,7 @@ function creditsFrom(answer: WalletRead): Credit[] {
       name: row.place?.name || i18n.t("pay.code.aPlace"),
       photo: row.place?.photo ?? null,
       address: row.place?.address?.trim() || null,
+      color: cardColorOf(row.place?.card_color),
       currency: row.currency,
       availableCents: Math.max(row.available_cents, 0),
       pendingCents: gone ? 0 : Math.max(row.pending_cents, 0),

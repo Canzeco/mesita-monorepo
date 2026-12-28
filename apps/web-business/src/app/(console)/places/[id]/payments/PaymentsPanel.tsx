@@ -19,6 +19,7 @@
 //              in OFFER_ROWS, OFFER_KEYS or any setting: nothing here turns
 //              Special on or off.
 //   One footnote: a voucher Off stops new sales, never what guests hold.
+//   Your card  ./CardColorCard: the colour of the card guests keep (MESITA-8097).
 // The balance limit card (./CreditBar) sits above, drawn by CommercePage.
 // No Analytics here (MESITA-6731, Pato: "avoid redundancies, no
 // Analytics on the Payments page"): the numbers live under Activity.
@@ -41,6 +42,7 @@
 import { useRef, useState } from "react";
 import { TestBand } from "@mesita/place-profile";
 import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
+import { CardColorCard } from "./CardColorCard";
 import { ACTION, QUIET, WAITING } from "./rows";
 import Link from "next/link";
 import { commerceHref } from "@/lib/routes";
@@ -352,6 +354,7 @@ export function PaymentsPanel({
       </div>
 
       <p className="text-muted-foreground px-1 text-ds-footnote leading-snug">{t("offers.sellFootnote")}</p>
+      {initial.card ? <CardColorCard placeId={placeId} card={initial.card} canEdit={canEdit} onError={setError} /> : null}
       {/* MESITA-7684: only while a voucher is On, since Google shows vouchers. */}
       {anyVoucherOn ? (
         <Link href={commerceHref(placeId, "google")} className="text-muted-foreground hover:text-foreground self-start px-1 text-ds-subhead underline underline-offset-4">
