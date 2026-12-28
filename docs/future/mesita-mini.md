@@ -1,6 +1,6 @@
 # Mesita Mini
 
-**State: being built.** The server side is live: [a guest's own places](../functions/my-places.md). The phone app is written, in `apps/mobile/mini`, and waits on its store records ([how it is built](../mobile-app/two-apps.md#mesita-mini)). The web side is MESITA-8064; [credits and Pay Bill on the web](../rewards/pay-page.md) exist, switched off.
+**State: being built.** The server side is live: [a guest's own places](../functions/my-places.md). The phone app is written, in `apps/mobile/mini`, and waits on its store records ([how it is built](../mobile-app/mesita-mini.md)). The web side is MESITA-8064; [credits and Pay Bill on the web](../rewards/pay-page.md) exist, switched off.
 
 ## What it is
 
