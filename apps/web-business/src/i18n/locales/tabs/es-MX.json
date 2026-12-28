@@ -78,7 +78,9 @@
     "team": "Team",
     "settingsPage": "Página de Settings",
     "rewards": "Rewards",
-    "loyalty": "Offers",
+    "loyalty": "Loyalty",
+    "prepaid": "Prepaid",
+    "future": "Futuro",
     "rewardsPreview": "Preview",
     "rewardsCard": "Stamps",
     "rewardsQr": "QR",
@@ -90,5 +92,7 @@
   "rewards": "La tarjeta digital de tus comensales: la llenan con visitas y reciben la recompensa al final.",
   "card": "Tarjetas Mesita Business: tarjetas físicas para el dinero de tu lugar. No son la tarjeta de lealtad de tus comensales.",
   "cardSoonTitle": "Card todavía no está disponible",
-  "cardSoonBody": "Cuando tu lugar pueda tener una, la vas a configurar aquí. Por ahora no tienes que hacer nada."
+  "cardSoonBody": "Cuando tu lugar pueda tener una, la vas a configurar aquí. Por ahora no tienes que hacer nada.",
+  "loyaltySoonTitle": "Loyalty todavía no está disponible",
+  "loyaltySoonBody": "Cuando tu lugar pueda tenerlo, lo vas a configurar aquí. Por ahora no tienes que hacer nada."
 }

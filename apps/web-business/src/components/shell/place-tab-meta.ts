@@ -31,6 +31,10 @@ import { word } from "@/i18n/word";
  *  the icon is the Commerce banner's that leads here. */
 export const ACTIVITY_META: { label: string; icon: Icon } = { get label() { return word("tabs.label.activity"); }, icon: ChartBarIcon };
 
+/** Prepaid (Pato, 2026-12-27, MESITA-8091): the menu row and page title over
+ *  Payments' `manage` page, what guests can buy ahead. No PlaceTab of its own. */
+export const PREPAID_META: { label: string; icon: Icon } = { get label() { return word("tabs.label.prepaid"); }, icon: TicketIcon };
+
 // Discounts left with the discount product (MESITA-3299). Activity's pills
 // are Customers · Views · Likes · Reservations · Rewards · Vouchers · Bills · Gifts · Payouts, plain
 // linked lists with no charts (MESITA-4538, MESITA-4732).
@@ -61,7 +65,8 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   payouts: { get label() { return word("tabs.label.payouts"); }, icon: BankIcon },
   customers: { get label() { return word("common.label.customers"); }, icon: UsersThreeIcon },
   profile: { get label() { return word("tabs.label.profile"); }, icon: StorefrontIcon },
-  // The guests' visits card (MESITA-7708).
+  // The guests' visits card (MESITA-7708). Reads Loyalty again (MESITA-8091;
+  // Offers for a day, MESITA-8087).
   rewards: { get label() { return word("tabs.label.loyalty"); }, icon: SealCheckIcon },
   premier: { get label() { return word("tabs.label.premier"); }, icon: MegaphoneIcon },
   // Payments again (Pato, 2026-12-22, MESITA-7711); the page read Commerce

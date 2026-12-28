@@ -2,7 +2,8 @@ import { getPlacePayments } from "@/lib/api/payments";
 import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
-import { commerceLanding, type CommerceView as View, placeTabHref } from "@/lib/routes";
+import { redirect } from "next/navigation";
+import { commerceHref, commerceLanding, type CommerceView as View, placeTabHref } from "@/lib/routes";
 import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
 import { HideSubPages } from "@/lib/sub-pages-hidden";
 import { SetUpPaymentsPanel } from "@/components/shell/PaymentsLock";
@@ -50,6 +51,10 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
   const inSteps = onboarded === false && stripeView !== null;
   const view = asked ?? commerceLanding(!inSteps, back !== null);
   const ended = payments.ok && payments.data.commerce && payments.data.commerce.status !== "open" ? payments.data.commerce : null;
+  // MESITA-8091: what the place sells is the menu's Prepaid, at `manage`. An
+  // address with no view that lands there moves to it, so the menu and the
+  // header read the page from its address. An ended account stays one page.
+  if (asked === undefined && view === "manage" && !ended) redirect(commerceHref(id, "manage"));
   return (
     // One full-width column (MESITA-6298).
     <div className="flex flex-col gap-4 sm:gap-6">

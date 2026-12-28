@@ -14,7 +14,7 @@
 //            overwhelm); its sub-pages are the bar in its header (SubPageBar).
 //            It wears how many bids are live, and opens on them while any is
 //            (Bids had its own first row until MESITA-7738)
-//   Profile · Rewards · Payments · Premier · Settings · Admin — the same list, no title over them
+//   Profile · Prepaid · Loyalty · Business · Card · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Payments shows the onboarding steps until the place is onboarded
@@ -61,7 +61,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
+import { ACTIVITY_META, PLACE_TAB_META, PREPAID_META } from "./place-tab-meta";
 import { AppBar } from "./AppBar";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
@@ -79,6 +79,7 @@ import {
   PLACES,
   capabilitiesAt,
   commerceHref,
+  prepaidHref,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
@@ -135,16 +136,16 @@ function menu(
   // Every row of a place page goes through its capability (MESITA-7723): none
   // reads a switch itself, so a row cannot forget it.
   const row = (key: PlaceTab, extra: Partial<Row> = {}): Row[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
-  // MESITA-8038: where the card is on, what the place sells is Loyalty ›
-  // Vouchers, at Payments' `manage` address: Loyalty is lit there, Business is
-  // not, and Business opens on Account.
-  const loyaltyVouchers = !!placeId && tabOn("rewards", capabilities) && tabOn("payments", capabilities);
-  const onVouchers = loyaltyVouchers && !!placeId && under(commerceHref(placeId, "manage"));
+  // MESITA-8091: what the place sells ahead is Prepaid's, a row of its own at
+  // Payments' `manage` address: Prepaid is lit there, Business is not, and
+  // Business opens on Account.
+  const paymentsOn = tabOn("payments", capabilities);
+  const onPrepaid = paymentsOn && !!placeId && under(prepaidHref(placeId));
   const business = (extra: Partial<Row>): Row[] => {
     const first = BUSINESS_TABS.find((k) => tabOn(k, capabilities));
     if (!first) return [];
     const row = { ...lit(first, BUSINESS_TABS), ...PLACE_TAB_META.payments, key: "payments" as const, ...extra };
-    return [{ ...row, href: loyaltyVouchers && first === "payments" && placeId ? commerceHref(placeId, "setup") : row.href, active: row.active && !onVouchers }];
+    return [{ ...row, href: first === "payments" && placeId ? commerceHref(placeId, "setup") : row.href, active: row.active && !onPrepaid }];
   };
   return {
     switcher,
@@ -159,11 +160,15 @@ function menu(
       // never wears a padlock (Pato, 2026-12-21, MESITA-7635).
       { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live },
       ...row("profile"),
-      // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
-      // Rewards · Payments · Card · Premier · Settings. They read Offers,
-      // Business and Card (Pato, 2026-12-27, MESITA-8087); the keys stay.
-      // The guests' visits card (MESITA-7708).
-      ...row("rewards", onVouchers ? { active: true } : {}),
+      // THE ORDER (Pato, 2026-12-27, MESITA-8091): Activity · Profile ·
+      // Prepaid · Loyalty · Business · Card. The keys keep their old names
+      // (`rewards` reads Loyalty, `payments` Business).
+      // Prepaid: what guests can buy ahead, while Payments is on.
+      ...(paymentsOn ? [{ key: "prepaid", ...PREPAID_META, href: placeId ? prepaidHref(placeId) : null, active: onPrepaid }] : []),
+      // Loyalty, the guests' visits card (MESITA-7708): always a row. While
+      // the Rewards capability is off it wears "Future" and its page says it
+      // isn't available yet.
+      { ...tab("rewards"), ...(capabilities.rewards ? {} : { badge: word("tabs.label.future") }) },
       // Business, one row (MESITA-8037): Payments' pages, Premier and
       // Settings, lit on all of them. It opens Payments, or the first of the
       // three whose capability is on. A credit decision's dot (MESITA-5737),

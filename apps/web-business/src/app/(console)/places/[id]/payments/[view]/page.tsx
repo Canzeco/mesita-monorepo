@@ -5,7 +5,11 @@ import { word } from "@/i18n/word";
 import { requireTab } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
-export const metadata = { get title() { return word("common.label.commerce"); } };
+
+// `manage` is the menu's Prepaid (MESITA-8091); the others are Business's.
+export async function generateMetadata({ params }: { params: Promise<{ view: string }> }) {
+  return { title: word((await params).view === "manage" ? "tabs.label.prepaid" : "common.label.commerce") };
+}
 
 /** One of Commerce's sub-pages: setup, manage or google (MESITA-7230, MESITA-7684). */
 export default async function Page({ params }: { params: Promise<{ id: string; view: string }> }) {
