@@ -160,6 +160,7 @@ export const DS = {
   shadow: {
     card: "0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.06)",
     float: "0 2px 8px rgba(0, 0, 0, 0.12), 0 12px 32px rgba(0, 0, 0, 0.12)",
+    stack: "0 -3px 10px rgba(26, 8, 8, 0.16)",
     segment: "0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04)",
   },
   opacity: {

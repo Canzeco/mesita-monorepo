@@ -41,7 +41,7 @@ export function PlaceCard({ place, amount, locked, landing = false, note, bonuse
   return (
     <View accessible={!onPlace} accessibilityRole={onPlace ? undefined : "image"} accessibilityLabel={onPlace ? undefined : label} style={[styles.card, { backgroundColor: cardGround[place.color] }]}>
       <View style={styles.head}>
-        <Mark card={place} square size={MARK} />
+        <Mark card={place} size={MARK} />
         <Pressable
           accessible={!!onPlace}
           accessibilityRole={onPlace ? "link" : undefined}

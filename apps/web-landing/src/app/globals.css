@@ -193,6 +193,7 @@
   --ds-radius-full: 9999px;
   --ds-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.06);
   --ds-shadow-float: 0 2px 8px rgba(0, 0, 0, 0.12), 0 12px 32px rgba(0, 0, 0, 0.12);
+  --ds-shadow-stack: 0 -3px 10px rgba(26, 8, 8, 0.16);
   --ds-shadow-segment: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
   --ds-opacity-disabled: 0.4;
   --ds-opacity-pressed: 0.7;
@@ -368,6 +369,7 @@
   --radius-ds-full: var(--ds-radius-full);
   --shadow-ds-card: var(--ds-shadow-card);
   --shadow-ds-float: var(--ds-shadow-float);
+  --shadow-ds-stack: var(--ds-shadow-stack);
   --shadow-ds-segment: var(--ds-shadow-segment);
   --opacity-ds-disabled: var(--ds-opacity-disabled);
   --opacity-ds-pressed: var(--ds-opacity-pressed);

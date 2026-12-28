@@ -59,7 +59,7 @@ export function VouchersScreen({ placeId, id, customer, open: openBid }: { place
                 {t("monitor.offVouchers")}
               </Text>
               <Pressable accessibilityRole="button" onPress={toPayments} style={({ pressed }) => [styles.turnOn, pressed && styles.pressed]}>
-                <Icon name="dollar-sign" size={16} color={colors.onBusiness} />
+                <Icon name="briefcase" size={16} color={colors.onBusiness} />
                 <Text role="button" style={styles.turnOnText}>
                   Turn on in Payments
                 </Text>

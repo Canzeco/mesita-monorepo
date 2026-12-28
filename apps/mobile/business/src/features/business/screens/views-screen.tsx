@@ -196,7 +196,8 @@ function EngagementRows({ data, t }: { data: PlaceViews; t: BusinessT }) {
       rows: [
         { key: "home", label: t("monitor.label.home"), value: n(src?.home), note: t("monitor.note.home") },
         { key: "search", label: t("monitor.label.search"), value: n(src?.search), note: t("monitor.note.search") },
-        { key: "memo", label: t("monitor.label.memo"), value: n(src?.memo), note: t("monitor.note.memo") },
+        // Memo's chat is closed (MESITA-7217): its row shows only where it has a count (Pato, 2026-12-28).
+        ...(src?.memo ? [{ key: "memo", label: t("monitor.label.memo"), value: n(src.memo), note: t("monitor.note.memo") }] : []),
         { key: "social", label: t("monitor.label.social"), value: n(src?.social), note: t("monitor.note.social") },
       ],
     },

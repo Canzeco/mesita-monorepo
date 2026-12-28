@@ -41,7 +41,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Corners | 6 (a segment, a tiny mark), 8, 12, 16, 22, or a capsule | Any other radius |
 | Spacing | 4, 8, 12, 16, 20, 24, 32 | Any other gap |
 | Lines | One 1px hairline | A thicker border, except the ring on a picked voucher |
-| Shadows | Card, float, segment | A new shadow |
+| Shadows | Card, float, segment; stack, only between stacked place cards (MESITA-8100) | A new shadow |
 | Button heights | 50, or 30 in a row | Any other height for a capsule |
 | Buttons in PageHeader's dark band | Its bar's shape: 44 tall, a 12 corner, white at 12% (MESITA-7763) | A capsule or a pink button there |
 | Rows | 44 or taller, in a grouped list | Free-standing bordered rows |
