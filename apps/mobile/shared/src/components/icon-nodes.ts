@@ -42,6 +42,7 @@ export const ICONS = {
   "church": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M10 9h4"}],["path",{"d":"M12 7v5"}],["path",{"d":"M14 22v-4a2 2 0 0 0-4 0v4"}],["path",{"d":"M18 22V5.618a1 1 0 0 0-.553-.894l-4.553-2.277a2 2 0 0 0-1.788 0L6.553 4.724A1 1 0 0 0 6 5.618V22"}],["path",{"d":"m18 7 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.618a1 1 0 0 1 .553-.894L6 7"}]]},
   "circle-check": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"m16 9-5.5 5.5L8 12"}]]},
   "circle-ellipsis": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M17 12h.01"}],["path",{"d":"M12 12h.01"}],["path",{"d":"M7 12h.01"}]]},
+  "circle-percent": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"m15 9-6 6"}],["path",{"d":"M9 9h.01"}],["path",{"d":"M15 15h.01"}]]},
   "circle-slash": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["circle",{"cx":"12","cy":"12","r":"10"}],["line",{"x1":"9","x2":"15","y1":"15","y2":"9"}]]},
   "circle-user": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["circle",{"cx":"12","cy":"12","r":"10"}],["circle",{"cx":"12","cy":"10","r":"3"}],["path",{"d":"M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"}]]},
   "clock-3": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 6v6h4"}]]},
