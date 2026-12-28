@@ -2,7 +2,7 @@
 
 import type { PlaceActions } from "../../actions";
 import { usePlaceProfileLocale } from "../../i18n";
-import { offerLockWord, offerReasonWord, placeCreditWords, RETIRED_VOUCHERS } from "../../lib/offers";
+import { offerLockWord, offerReasonWord, placeCreditWords } from "../../lib/offers";
 import { moneyState, type StandardVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import { isCardExpired, pickPayCard, type PayCards } from "../../pay-cards";
 import type { PlaceDetail } from "../../place-detail";
@@ -38,8 +38,6 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   // place switched off is never buyable, test mode or not, since the server
   // refuses every buy of it. Test mode still greys nothing (`dim`).
   const buyable = (k: StandardVoucherKey) => {
-    // Off sale (Medium): never buyable, even by a `?voucher=` link.
-    if (RETIRED_VOUCHERS.includes(k)) return false;
     if (money?.vouchers_on_sale === false) return false;
     // Nothing of it fits in the place's room (MESITA-5300).
     if (money?.stock?.[k]?.state === "sold_out") return false;

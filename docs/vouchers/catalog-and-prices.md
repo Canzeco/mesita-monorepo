@@ -10,7 +10,7 @@ Every place sells the same three vouchers at the same prices and bonuses; only t
 | Medium | `voucher_1000` | MX$500 · US$25 · CA$25 | +10% | MX$550 | up to 5 |
 | Big | `voucher_5000` | MX$2,000 · US$100 · CA$100 | +20% | MX$2,400 | up to 5 |
 
-Pato set this ladder on 2026-12-27 (MESITA-8088); the server sells it since MESITA-8092. The guest and Business screens still draw Small and Big only, until MESITA-8093.
+Pato set this ladder on 2026-12-27 (MESITA-8088); the server sells it since MESITA-8092. The guest and Business screens draw all three since MESITA-8093; a phone draws them from its next build.
 
 - **Small** is a cheap first try. Its bonus lands three hours later, so it is spent on a return visit.
 - **Medium** sells again, at a new price (it was MX$1,000 and off sale from MESITA-6667). A place's Medium switch started where its Small switch was, and a new place's setup turns Small and Medium on.

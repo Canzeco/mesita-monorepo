@@ -239,6 +239,8 @@ export type PlaceProfileCatalogKey =
   | "wordLinks"
   | "wordSmallBonus"
   | "wordSmall"
+  | "wordMediumBonus"
+  | "wordMedium"
   | "wordBigBonus"
   | "wordBig"
   | "wordSpecialSmall"
@@ -306,7 +308,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinute: "1 minute",
     waitSpanMinutes: "{n} minutes",
     prepayHowNote:
-      "You can buy Small and Big again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
+      "You can buy any voucher again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
     priceChanged: "Prices here changed. Check the new amounts.",
     bankDeclined: "Your bank didn't approve the payment.",
     soldOutAll: "This place has sold all its credit for now.",
@@ -470,6 +472,8 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordLinks: "Links",
     wordSmallBonus: "Small Bonus",
     wordSmall: "Small",
+    wordMediumBonus: "Medium Bonus",
+    wordMedium: "Medium",
     wordBigBonus: "Big Bonus",
     wordBig: "Big",
     wordSpecialSmall: "Special Small",
@@ -536,7 +540,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinute: "1 minuto",
     waitSpanMinutes: "{n} minutos",
     prepayHowNote:
-      "Small y Big los puedes volver a comprar mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
+      "Puedes volver a comprar cualquier voucher mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
     priceChanged: "Los precios aquí cambiaron. Revisa los nuevos montos.",
     bankDeclined: "Tu banco no aprobó el pago.",
     soldOutAll: "Este lugar vendió todo su crédito por ahora.",
@@ -700,6 +704,8 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordLinks: "Links",
     wordSmallBonus: "Small Bonus",
     wordSmall: "Small",
+    wordMediumBonus: "Medium Bonus",
+    wordMedium: "Medium",
     wordBigBonus: "Big Bonus",
     wordBig: "Big",
     wordSpecialSmall: "Special Small",

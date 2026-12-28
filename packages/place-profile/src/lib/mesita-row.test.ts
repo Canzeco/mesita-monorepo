@@ -31,7 +31,7 @@ describe("offerSlides", () => {
     });
     expect(slides.map((s) => `${s.lead} ${s.pill}`)).toEqual(["Prepay +20% Bonus"]);
     expect(slides.map((s) => s.section)).toEqual(["prepayment"]);
-    // One voucher, the preview's (Big first, MESITA-6667).
+    // One voucher, the preview's (Big first).
     expect(slides[0]?.voucher).toBe("voucher_5000");
     // Prepay is the Pay Bill green, never purple.
     expect(slides[0]?.tone).toContain("#00D66F");
@@ -65,8 +65,6 @@ describe("mesitaRowState", () => {
 // voucher never sets the number, so the box never promises a bonus the
 // place cannot sell.
 describe("rowOfferSlides", () => {
-  // The package since MESITA-6667: Small MX$200 +10%, Big MX$2,000 +20%.
-  // Medium keeps its catalog line and is off sale.
   const CATALOG: PlaceMoney["catalog"] = {
     voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 3600 },
     voucher_1000: { price_cents: 100000, bonus_cents: 20000, credit_cents: 120000, available_after_sec: 3600 },
@@ -89,19 +87,17 @@ describe("rowOfferSlides", () => {
     expect(row({ sell: ALL, stock: out })[0]).toMatchObject({ pill: "+20% Bonus", voucher: "voucher_5000" });
   });
 
-  it("never counts a voucher the place does not sell, nor one without a catalog line, nor Medium (off sale, MESITA-6667)", () => {
+  it("never counts a voucher the place does not sell, nor one without a catalog line", () => {
     expect(row({ sell: ["voucher_200"] })[0]).toMatchObject({ pill: "+10% Bonus", voucher: "voucher_200" });
     expect(row({ sell: ALL, catalog: { voucher_200: CATALOG.voucher_200 } })[0]).toMatchObject({ pill: "+10% Bonus", voucher: "voucher_200" });
-    // An old server that still lists Medium in `sell`: it never sets the box.
-    expect(row({ sell: ["voucher_200", "voucher_1000"], catalog: { ...CATALOG, voucher_1000: { ...CATALOG.voucher_1000!, bonus_cents: 50000 } } })[0]).toMatchObject({ pill: "+10% Bonus", voucher: "voucher_200" });
-    expect(row({ sell: ["voucher_1000"] })).toEqual([]);
+    // Medium counts like the others (MESITA-8093).
+    expect(row({ sell: ["voucher_200", "voucher_1000"], catalog: { ...CATALOG, voucher_1000: { ...CATALOG.voucher_1000!, bonus_cents: 15000 } } })[0]).toMatchObject({ pill: "+15% Bonus", voucher: "voucher_1000" });
     expect(row({ sell: [] })).toEqual([]);
   });
 });
 
 // THE PREVIEW (MESITA-5134): the Prepay preview shows ONE voucher, the first
-// the place sells in the fixed order Big → Small (Medium is gone,
-// MESITA-6667), at its catalog price (never
+// the place sells in the fixed order Big → Small → Medium, at its catalog price (never
 // one worked out from a key name), and nothing while vouchers are not on sale.
 describe("the Prepay preview", () => {
   const CATALOG: PlaceMoney["catalog"] = {
@@ -111,9 +107,9 @@ describe("the Prepay preview", () => {
   };
   const slides = (money: Partial<PlaceMoney>) => mesitaRowState({ money: { ...BASE, catalog: CATALOG, ...money } }).offers.slides.map((s) => `${s.lead} / ${s.pillShort}`);
 
-  it("picks Big, then Small; never Medium, even when the server sells it (MESITA-6667)", () => {
+  it("picks Big, then Small, then Medium", () => {
     expect(previewVoucherOf({ sell: ["voucher_5000", "voucher_200", "voucher_1000"] })).toBe("voucher_5000");
-    expect(previewVoucherOf({ sell: ["voucher_1000"] })).toBeNull();
+    expect(previewVoucherOf({ sell: ["voucher_1000"] })).toBe("voucher_1000");
     expect(previewVoucherOf({ sell: ["voucher_200", "voucher_1000"] })).toBe("voucher_200");
     expect(previewVoucherOf({ sell: ["voucher_5000", "voucher_200"] })).toBe("voucher_5000");
     expect(previewVoucherOf({ sell: ["voucher_200"] })).toBe("voucher_200");
@@ -129,18 +125,13 @@ describe("the Prepay preview", () => {
     const all = ["voucher_5000", "voucher_200", "voucher_1000"];
     // Small first: Small leads.
     expect(previewVoucherOf({ sell: all, preview_order: ["voucher_200", "voucher_1000", "voucher_5000"] })).toBe("voucher_200");
-    // Medium first, and a deleted voucher an old order still names: both are skipped (MESITA-6667, MESITA-7490).
-    expect(previewVoucherOf({ sell: all, preview_order: ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_5000"] })).toBe("voucher_200");
+    // A deleted voucher an old order still names is skipped (MESITA-7490).
+    expect(previewVoucherOf({ sell: all, preview_order: ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_5000"] })).toBe("voucher_1000");
     // Duplicated or partial order: known keys once, the rest appended in the fixed order.
     expect(previewOrder(["voucher_200", "voucher_200", "nope"])).toEqual(["voucher_200", "voucher_5000", "voucher_1000"]);
     expect(previewVoucherOf({ sell: ["voucher_5000"], preview_order: ["voucher_200"] })).toBe("voucher_5000");
     // No order sent (an older server): the fixed order.
     expect(previewVoucherOf({ sell: all, preview_order: null })).toBe("voucher_5000");
-  });
-
-  it("never lets Medium set the Offers box, even when the server sells it (MESITA-6667)", () => {
-    expect(slides({ sell: ["voucher_1000", "voucher_200"] })).toEqual(["Prepay up to / +10% Bonus"]);
-    expect(slides({ sell: ["voucher_1000"] })).toEqual([]);
   });
 
   it("shows no voucher without a catalog line (no price from a key name)", () => {

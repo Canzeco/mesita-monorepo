@@ -82,11 +82,10 @@ export function cardBonuses(o: OfferInput | null | undefined): CardBonus[] {
 }
 
 /** The highest bonus among the vouchers on sale here, in whole percent; 0
- *  when Prepay is not on sale or none carries a bonus. Medium, off sale
- *  (RETIRED_VOUCHERS), never counts. */
+ *  when Prepay is not on sale or none carries a bonus. */
 export function bestVoucherPct(o: OfferInput | null | undefined): number {
   if (!o || !prepayOnSale(o)) return 0;
-  return o.sell.filter((k) => !RETIRED_VOUCHERS.includes(k)).reduce((best, k) => Math.max(best, voucherPct(o, k)), 0);
+  return o.sell.reduce((best, k) => Math.max(best, voucherPct(o, k)), 0);
 }
 
 /** "+10%", the big half of a bonus button. */
@@ -97,14 +96,13 @@ export function bonusPctWords(pct: number): string {
 /** THE PREVIEW'S ONE VOUCHER (MESITA-5134, Pato): the purple Prepay
  *  preview (Home's card, the place's chips, the map card, "Prepay N%")
  *  shows ONE voucher's bonus, the first the place sells in the fixed order
- *  Big → Small (PREVIEW_ORDER, _shared/wallet/money-state.ts; Medium
- *  is off sale and never previewed).
+ *  Big → Small → Medium (PREVIEW_ORDER, _shared/wallet/money-state.ts).
  *  Null when Prepay is not on sale here. */
 export function previewVoucherOf(
   o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,
 ): StandardVoucherKey | null {
   if (!o || !prepayOnSale(o)) return null;
-  return previewOrder(o.preview_order).find((k) => !RETIRED_VOUCHERS.includes(k) && o.sell.includes(k)) ?? null;
+  return previewOrder(o.preview_order).find((k) => o.sell.includes(k)) ?? null;
 }
 
 /** THE PREVIEW ORDER (MESITA-5158): Admin › Offers' order
@@ -122,20 +120,14 @@ export function previewOrder(order: readonly string[] | null | undefined): Stand
 
 /** EVERY ONE, ALWAYS (Pato, 2026-12-02, MESITA-5439: "display always the four
  *  offers, even if not offered by the business or if stock out or whatever,
- *  always display, but displaying doesn't mean enabled"): Small
- *  and Big are drawn on every Offers page, web and phone; one the guest
+ *  always display, but displaying doesn't mean enabled"): Small,
+ *  Medium and Big are drawn on every Offers page, web and phone; one the guest
  *  can't buy is a locked tile with offerLockWord, never a missing one.
  *  Reverses MESITA-4603's "hide what the place doesn't
  *  offer". */
-// MEDIUM IS GONE FOR THE MVP (Pato, 2026-12-11, MESITA-6667: "(Small:
-// $200MX: 10% Bonus). (Big: $2000MX: 20% Bonus). JUST THAT."): two packs,
-// Small · Big.
-export const ALWAYS_SHOWN: readonly StandardVoucherKey[] = ["voucher_200", "voucher_5000"];
-
-/** A voucher no guest surface shows or sells (Medium,
- *  MESITA-6667). The key stays in the catalog types for historic purchases
- *  only. */
-export const RETIRED_VOUCHERS: readonly string[] = ["voucher_1000"];
+// THREE PACKS (Pato, 2026-12-27, MESITA-8093): Small · Medium · Big. Medium
+// was off sale from MESITA-6667 to MESITA-8092.
+export const ALWAYS_SHOWN: readonly StandardVoucherKey[] = ["voucher_200", "voucher_1000", "voucher_5000"];
 
 /** The money read an offer's lock needs (PlaceMoney's fields). */
 export type OfferLockInput = {
@@ -282,7 +274,7 @@ export function voucherPct(offers: Pick<OfferInput, "voucher_pct"> | null | unde
 /** The place's slides, in the fixed order; none = nothing to show. */
 export function offerSlides(offers: OfferInput | null | undefined, locale?: string | null): OfferSlide[] {
   if (!offers) return [];
-  // ONE VOUCHER (MESITA-5134): the preview's, Big → Small (MESITA-6667).
+  // ONE VOUCHER (MESITA-5134): the preview's, Big → Small → Medium.
   const lead = previewVoucherOf(offers);
   const pct = lead ? voucherPct(offers, lead) : 0;
   if (!lead || pct <= 0) return [];
@@ -328,9 +320,8 @@ export function rowOfferSlides(
   // PRICES ARE THE SERVER'S: a voucher counts only with its catalog line,
   // never a price worked out from its key name.
   if (!prepayOnSale(offers)) return [];
-  const sell = offers.sell.filter((k) => !RETIRED_VOUCHERS.includes(k));
   const vouchers = previewOrder(offers.preview_order)
-    .filter((k) => sell.includes(k))
+    .filter((k) => offers.sell.includes(k))
     .flatMap((key) => {
       const line = offers.catalog?.[key];
       if (!line || line.price_cents <= 0) return [];

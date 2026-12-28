@@ -47,7 +47,7 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 // bookings, Buy Bonus while it sells vouchers or takes a bid now (the host's
 // `actions.takesBids`, its bids read's answer). With neither there is no row. Bid has no button of its own (Pato,
 // 2026-12-23, MESITA-7775): it is the third choice on the page Buy Bonus
-// opens, after Small and Big. Where the place sells no voucher and takes
+// opens, after the vouchers. Where the place sells no voucher and takes
 // bids the one button is the bid's, "+30% Bid Bonus" in the bid's blue, and
 // opens the same page. Nothing moves:
 // the rotating Offers tile and its "Off" pill are gone (MESITA-6546, 6568).

@@ -1,5 +1,5 @@
 // Money (MESITA-5134): the rates are Mesita's, fixed for every place; each
-// offer (Small and Big; no Cashback, MESITA-5145) is its own switch, one key a
+// offer (Small, Medium and Big; no Cashback, MESITA-5145) is its own switch, one key a
 // call, and no number on this page can be edited. Under the MVP test rule:
 // unwanted money writes.
 // MESITA-6029: the panel's decisions live in @/lib/offers-switch and are
@@ -21,8 +21,8 @@ function door(...answers: ({ ok: true; data: PaymentSettings } | { ok: false; er
 }
 
 describe("the offer switches", () => {
-  it("are the two vouchers, each its own key; cashback and Medium are no switch", () => {
-    expect([...OFFER_KEYS]).toEqual(["voucher_200", "voucher_5000"]);
+  it("are the three vouchers, each its own key; cashback is no switch", () => {
+    expect([...OFFER_KEYS]).toEqual(["voucher_200", "voucher_1000", "voucher_5000"]);
   });
 
   it("takes what the server saved, with one call", async () => {

@@ -881,7 +881,7 @@ One voucher on sale: its size in capitals, what you pay and what you get, and th
 - The square is `ink` with the percent in 28px bold and the word Bonus.
 - Sold out or shut: the green fades to `buy-credits-wash`, the square turns grey and it says why. The words are never dimmed.
 - Cards stack 12px apart; one is picked when the page opens.
-- Three kinds of voucher exist: Standard (Small and Big, green), Special (Special Small and Special Big, gold) and a won Bid (blue, drawn by its own parts). There is no Welcome voucher (Pato, 2026-12-19).
+- Three kinds of voucher exist: Standard (Small, Medium and Big, green), Special (Special Small and Special Big, gold) and a won Bid (blue, drawn by its own parts). There is no Welcome voucher (Pato, 2026-12-19).
 - The consumer provides: the voucher's size, amounts, percent, and whether it can be bought.
 """, "features/place/screens/offers-screen.tsx")
 

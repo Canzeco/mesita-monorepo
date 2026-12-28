@@ -54,7 +54,5 @@ describe("offerSlides", () => {
     const [slide] = offerSlides({ sell: ["voucher_5000"], voucher_pct: { voucher_5000: 20 } });
     expect([slide?.key, slide?.bonus, slide?.voucher]).toEqual(["prepay", 20, "voucher_5000"]);
     expect(offerSlides({ sell: ["voucher_5000"] })).toEqual([]);
-    // Medium is off sale (MESITA-6667): it is never the slide.
-    expect(offerSlides({ sell: ["voucher_1000"], voucher_pct: { voucher_1000: 20 } })).toEqual([]);
   });
 });

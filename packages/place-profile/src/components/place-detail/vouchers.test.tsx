@@ -16,7 +16,7 @@ const OFFER: PlaceMoney = {
   vouchers: { voucher_200: true, voucher_1000: true, voucher_5000: true },
   test_mode: true,
   currency: "mxn",
-  // The two packs on sale since MESITA-6667: Small MX$200 +10%, Big MX$2,000 +20%.
+  // A place that sells Small and Big, not Medium.
   sell: ["voucher_200", "voucher_5000"],
   unavailable: {},
   catalog: {
@@ -57,7 +57,7 @@ describe("Vouchers tab", () => {
   it("the pay button reads in Spanish for a Spanish guest, with both amounts filled", () => {
     const live = { ...OFFER, test_mode: false };
     const pane = <VouchersPane place={{ money: live, name: "Probe", photos: [] } as unknown as PlaceDetail} actions={{ onBuyVoucher: () => {} }} />;
-    // Big is picked on open (MESITA-6219, D7; Medium before MESITA-6667): the
+    // Big is picked on open (MESITA-6219, D7; the largest on sale): the
     // button names its price (MESITA-6429), the card says what lands now and
     // in 3 hours.
     expect(renderToStaticMarkup(pane)).toContain("Get MX$2,000 right now");
@@ -124,21 +124,20 @@ describe("Vouchers tab", () => {
     expect(render({ ...OFFER, test_mode: false })).not.toContain(TEST_BAND_TEXT);
   });
 
-  // THE TWO, ALWAYS (MESITA-5439, reverses MESITA-4603's hiding;
-  // Medium gone, MESITA-6667): Small and Big are on every
-  // page; what the guest can't buy is locked.
-  it("shows the two always, locking what the server doesn't sell; Buy only on `sell`; never Medium", () => {
+  // THE THREE, ALWAYS (MESITA-5439, reverses MESITA-4603's hiding;
+  // MESITA-8093): Small, Medium and Big are on every page; what the guest can't buy is locked.
+  it("shows the three always, locking what the server doesn't sell; Buy only on `sell`", () => {
     const html = render({ ...OFFER, test_mode: false, sell: ["voucher_200"], unavailable: { voucher_5000: "not_yet" } }, () => {});
     expect(row(html, "voucher_200")).not.toContain("data-voucher-locked");
     expect(row(html, "voucher_5000")).toContain("data-voucher-locked");
-    // Medium never shows, even when an old server still sells it (MESITA-6667).
-    const medium = { price_cents: 100000, bonus_cents: 20000, credit_cents: 120000, available_after_sec: 10800 };
-    const stale = render({ ...OFFER, test_mode: false, sell: ["voucher_200", "voucher_1000", "voucher_5000"], catalog: { ...OFFER.catalog, voucher_1000: medium } }, () => {});
-    expect(stale).not.toContain('data-voucher="voucher_1000"');
-    expect(html).not.toContain('data-voucher="voucher_1000"');
-    // An older read: switches on, no `sell`: the two still show, all locked.
+    expect(row(html, "voucher_1000")).toContain("data-voucher-locked");
+    // Medium is bought like the others where the place sells it (MESITA-8093).
+    const medium = { price_cents: 50000, bonus_cents: 5000, credit_cents: 55000, available_after_sec: 10800 };
+    const sold = render({ ...OFFER, test_mode: false, sell: ["voucher_200", "voucher_1000", "voucher_5000"], catalog: { ...OFFER.catalog, voucher_1000: medium } }, () => {});
+    expect(row(sold, "voucher_1000")).not.toContain("data-voucher-locked");
+    // An older read: switches on, no `sell`: the three still show, all locked.
     const older = render({ ...placeMoneyFrom({ charges_enabled: true, vouchers: { voucher_200: true } })!, test_mode: false }, () => {});
-    for (const k of ["voucher_200", "voucher_5000"]) expect(row(older, k)).toContain("data-voucher-locked");
+    for (const k of ["voucher_200", "voucher_1000", "voucher_5000"]) expect(row(older, k)).toContain("data-voucher-locked");
     // A paused sale reads Paused.
     const paused = render({ ...OFFER, sell: ["voucher_5000"], unavailable: { ...OFFER.unavailable, voucher_200: "paused" } }, () => {});
     expect(row(paused, "voucher_200")).toContain("Paused for now");
