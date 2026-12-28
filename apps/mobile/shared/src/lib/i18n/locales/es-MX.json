@@ -189,8 +189,7 @@
     "row": {
       "sendGift": "Envía un regalo de {{place}}",
       "askSupport": "Pide ayuda al soporte de Mesita para usarla.",
-      "locked": "{{amount}} bloqueado",
-      "pending": "{{amount}} pendiente"
+      "locked": "{{amount}} bloqueado"
     },
     "tile": {
       "pay": "Con créditos o por fuera",
@@ -200,8 +199,6 @@
     "wallet": {
       "creditsFailed": "No pudimos cargar tus créditos",
       "creditFailed": "No pudimos cargar tu crédito",
-      "hasCredit": "Esta tarjeta tiene crédito, así que se queda en tu Wallet.",
-      "removeFailed": "No pudimos quitarla. Inténtalo de nuevo.",
       "sendingClosed": "Gift Credits llega muy pronto",
       "sendingClosedLine": "Pronto podrás enviar a un amigo tus créditos en un lugar, con un enlace.",
       "walletFailed": "No pudimos cargar tu Wallet"
@@ -212,7 +209,6 @@
       "pending": "El crédito se puede regalar cuando esté disponible"
     },
     "card": {
-      "removeLink": "Quitar de Wallet",
       "label": "Credits, {{place}}, {{amount}} disponibles",
       "pendingPlus": "+{{amount}} pendiente",
       "gone": "Tu crédito aquí sigue siendo tuyo; pide ayuda al soporte de Mesita para usarlo.",
@@ -220,8 +216,6 @@
       "lockedLabel": "Credits bloqueados, {{place}}, {{amount}}",
       "lockedLine": "La cuenta del restaurante terminó, así que este crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
       "notRecoveredLine": "Intentamos recuperar este dinero del restaurante y no pudimos, así que no podemos pagarte. Lo sentimos.",
-      "removeBody": "Puedes agregarla de nuevo cuando quieras.",
-      "removeTitle": "¿Quitar {{place}} de Wallet?",
       "held": "Parte del crédito está apartada por un pago abierto. Vuelve cuando ese pago termine o expire.",
       "confirming": "Confirmando un pago…",
       "seeRefund": "Ver tu Refund"
@@ -230,9 +224,7 @@
       "title": "Sellos",
       "count": "{{filled}} de {{total}}",
       "full": "Tarjeta llena",
-      "paused": "Los sellos están en pausa aquí. Los tuyos se guardan.",
-      "failed": "No pudimos cargar tus sellos. Toca para intentar de nuevo.",
-      "notReady": "Los sellos aún no están listos. Tus créditos funcionan como siempre."
+      "paused": "Los sellos están en pausa aquí. Los tuyos se guardan."
     },
     "strip": {
       "bill": "Cuenta",
@@ -294,7 +286,6 @@
       "otherWay": "Pagar de otra forma",
       "otherWayFailed": "No pudimos detener el pago con tarjeta. Intenta de nuevo."
     },
-    "landing": "{{amount}} en {{time}}",
     "method": {
       "title": "Método"
     },
@@ -387,7 +378,6 @@
       "sendGift": "Send Gift",
       "viewPlace": "View Place",
       "vouchers": "Vouchers",
-      "bids": "Bids",
       "visits": "Bills",
       "gifts": "Gifts",
       "newGift": "New gift",
@@ -435,7 +425,6 @@
       "profileNeeded": "Primero necesitamos tu nombre y tu año de nacimiento.",
       "addFailed": "No pudimos agregar esta tarjeta. Intenta de nuevo.",
       "openProfile": "Abrir mi perfil",
-      "removeKept": "Este lugar se queda: tienes algo abierto, pendiente o pagado aquí.",
       "useReward": "Usar mi recompensa",
       "countVisit": "Contar mi visita",
       "scanTitle": "Escanea el QR del lugar",

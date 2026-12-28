@@ -11,7 +11,7 @@ import { useCardHolder } from "../holder";
 import { PlaceCard } from "./place-card";
 import { CARD_PEEK } from "./wallet-card";
 
-export type StackCard = {
+type StackCard = {
   placeId: string;
   name: string;
   photo: string | null;

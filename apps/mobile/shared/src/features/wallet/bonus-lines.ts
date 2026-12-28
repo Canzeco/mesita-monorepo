@@ -7,7 +7,7 @@ import { landings, leftIn } from "./entries";
 /** No more bonus lines than this on a card; a fourth reads "+N more". */
 const BONUS_LINES = 3;
 
-export type BonusLine = { key: string; left: string; amount: string };
+type BonusLine = { key: string; left: string; amount: string };
 
 /** THE BONUSES STILL TO LAND ON A PLACE'S CARD (MESITA-8095): one line each,
  *  the soonest first. A bonus the server holds with no time yet is one line,

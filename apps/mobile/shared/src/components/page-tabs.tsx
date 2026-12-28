@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, pressedStyle, radius, shadow } from "@/theme";
+import { colors, radius } from "@/theme";
 
 /** A PAGE'S OWN TABS, HOME'S BAR (Pato, 2026-12-16, MESITA-7212: "make better
  *  design for this menu"): rounded boxes, the icon beside its word, the open
@@ -67,21 +67,3 @@ const styles = StyleSheet.create({
   lit: { backgroundColor: colors.ink, borderColor: colors.ink },
   pressed: { transform: [{ scale: 0.97 }] },
 });
-
-/** The SegmentedControl's parts, worn by the loyalty card's Tickets tabs. */
-export const segmented = StyleSheet.create({
-  track: { flexDirection: "row", padding: 2, borderRadius: radius.sm, backgroundColor: colors.fill },
-  segment: {
-    flexGrow: 1,
-    height: 32,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    borderRadius: radius.base,
-  },
-  lit: { backgroundColor: colors.paper, boxShadow: shadow.segment },
-  pressed: pressedStyle,
-});
-

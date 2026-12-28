@@ -189,8 +189,7 @@
     "row": {
       "sendGift": "Send a gift from {{place}}",
       "askSupport": "Ask Mesita support to use it.",
-      "locked": "{{amount}} locked",
-      "pending": "{{amount}} pending"
+      "locked": "{{amount}} locked"
     },
     "tile": {
       "pay": "With credits or outside",
@@ -200,8 +199,6 @@
     "wallet": {
       "creditsFailed": "Couldn't load your credits",
       "creditFailed": "Couldn't load your credit",
-      "hasCredit": "This card has credit, so it stays in your Wallet.",
-      "removeFailed": "Couldn't remove it. Try again.",
       "sendingClosed": "Gift Credits is coming soon",
       "sendingClosedLine": "Soon you can send your credits at a place to a friend, with a link.",
       "walletFailed": "Couldn't load your Wallet"
@@ -212,7 +209,6 @@
       "pending": "Credit becomes giftable once it's available"
     },
     "card": {
-      "removeLink": "Remove from Wallet",
       "label": "Credits, {{place}}, {{amount}} available",
       "pendingPlus": "+{{amount}} pending",
       "gone": "Your credit here stays yours; ask Mesita support to use it.",
@@ -220,8 +216,6 @@
       "lockedLabel": "Locked credits, {{place}}, {{amount}}",
       "lockedLine": "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita.",
       "notRecoveredLine": "We tried to get this money from the restaurant and couldn't, so we can't pay you. We're sorry.",
-      "removeBody": "You can add it again any time.",
-      "removeTitle": "Remove {{place}} from Wallet?",
       "held": "Some credit is held by an open payment. It returns when that payment finishes or expires.",
       "confirming": "Confirming a payment…",
       "seeRefund": "See your Refund"
@@ -230,9 +224,7 @@
       "title": "Stamps",
       "count": "{{filled}} of {{total}}",
       "full": "Card full",
-      "paused": "Stamps are paused here. Yours are kept.",
-      "failed": "Couldn't load your stamps. Tap to try again.",
-      "notReady": "Stamps aren't ready yet. Your credits work as always."
+      "paused": "Stamps are paused here. Yours are kept."
     },
     "strip": {
       "bill": "Bill",
@@ -294,7 +286,6 @@
       "otherWay": "Pay another way",
       "otherWayFailed": "Couldn't stop the card payment. Try again."
     },
-    "landing": "{{amount}} in {{time}}",
     "method": {
       "title": "Method"
     },
@@ -387,7 +378,6 @@
       "sendGift": "Send Gift",
       "viewPlace": "View Place",
       "vouchers": "Vouchers",
-      "bids": "Bids",
       "visits": "Bills",
       "gifts": "Gifts",
       "newGift": "New gift",
@@ -435,7 +425,6 @@
       "profileNeeded": "Your name and birth year are needed first.",
       "addFailed": "We could not add this card. Try again.",
       "openProfile": "Open my profile",
-      "removeKept": "This place stays: you have something open, owed or paid here.",
       "useReward": "Use my reward",
       "countVisit": "Count my visit",
       "scanTitle": "Scan the place's QR",

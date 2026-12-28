@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { callEdge, anyAnswer } from "@/lib/edge";
+import { callEdge } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
 
 // THE WALLET (MESITA-5428): the reads and writes for the three native

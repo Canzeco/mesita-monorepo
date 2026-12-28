@@ -18,7 +18,7 @@ const schema = z.object({
 });
 
 /** `paused`: the place's card or Rewards is off here, and the count is kept. */
-export type Stamps = { filled: number; total: number; full: boolean; paused: boolean; reward: string | null };
+type Stamps = { filled: number; total: number; full: boolean; paused: boolean; reward: string | null };
 
 /** No card of the guest's to show: not a member, or one who left a card that was not full. */
 const NOT_HELD = ["preview", "left"];
@@ -49,7 +49,7 @@ const readStamps = (placeId: string, signal?: AbortSignal): Promise<Stamps | nul
 
 /** Mesita has not set the key that signs a card's code (an older server asks
  *  it even for the count): asking again does not help. */
-export const stampsNotReady = (err: unknown): boolean => err instanceof EdgeError && err.code === "not_ready";
+const stampsNotReady = (err: unknown): boolean => err instanceof EdgeError && err.code === "not_ready";
 
 export function stampsQuery(placeId: string) {
   return {
