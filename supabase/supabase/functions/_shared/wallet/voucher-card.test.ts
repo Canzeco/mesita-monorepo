@@ -476,12 +476,54 @@ Deno.test("voucherBuyGate: a saved card passes, return_url ignored", () => {
   assertEquals(voucherBuyGate({ card_pm_id: "pm_1AbCdEfGh", return_url: "https://mesita.ai/x" }), { ok: true, cardPmId: "pm_1AbCdEfGh" });
 });
 
-// MESITA-5134: a basket with a Big (MX$10,000) asks the bank for 3-D Secure,
-// on the saved-card path and the express path alike; any other basket does not.
-Deno.test("3-D Secure: a basket with a Big asks for it on its PaymentIntent; one without does not", async () => {
-  assertEquals(threeDSecureFor(["voucher_5000"]), { payment_method_options: { card: { request_three_d_secure: "any" } } });
-  assertEquals(threeDSecureFor(["voucher_200", "voucher_5000"]), { payment_method_options: { card: { request_three_d_secure: "any" } } });
+// MESITA-5134: a basket with a Big asks the bank for 3-D Secure, on the
+// saved-card path and the express path alike. MESITA-8092: so does a basket
+// with no Big whose total reaches Big's price (five Smalls and five Mediums
+// are MX$3,500); any smaller basket does not.
+Deno.test("3-D Secure: a basket with a Big, or one whose total reaches Big's price, asks for it on its PaymentIntent; a smaller one does not", async () => {
+  const ASK = { payment_method_options: { card: { request_three_d_secure: "any" as const } } };
+  assertEquals(threeDSecureFor(["voucher_5000"]), ASK);
+  assertEquals(threeDSecureFor(["voucher_200", "voucher_5000"]), ASK);
   assertEquals(threeDSecureFor(["voucher_1000", "voucher_200"]), {});
+  // By total: Big's price is the line; exactly Big's price asks.
+  const at = (totalCents: number) => threeDSecureFor(["voucher_1000", "voucher_200"], { totalCents, bigPriceCents: 2_000_00 });
+  assertEquals(at(700_00), {});
+  assertEquals(at(1_999_99), {});
+  assertEquals(at(2_000_00), ASK);
+  assertEquals(at(3_500_00), ASK);
+  // No known Big price never switches the ask off for a Big, and never invents one.
+  assertEquals(threeDSecureFor(["voucher_5000"], { totalCents: 1, bigPriceCents: null }), ASK);
+  assertEquals(threeDSecureFor(["voucher_200"], { totalCents: 9_999_99, bigPriceCents: null }), {});
+  assertEquals(threeDSecureFor(["voucher_200"], { totalCents: 9_999_99, bigPriceCents: 0 }), {});
+
+  // Four Mediums are MX$2,000: the PaymentIntent asks, with no Big in the basket.
+  const medium = (n: number) => row({ id: `00000000-0000-4000-8000-00000000m80${n}`, voucher: "voucher_1000", amount_cents: 50_000, bonus_cents: 5_000 });
+  const mediums = fakeStore(row({ voucher: "voucher_1000", amount_cents: 50_000, bonus_cents: 5_000 }), [medium(1), medium(2), medium(3)]);
+  const four = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_m", status: "requires_confirmation" };
+    return { id: "pi_m", status: "requires_action", client_secret: "pi_m_secret" };
+  });
+  await runVoucherCard(mediums.store, four.stripe, { ...ARGS, voucher: "voucher_1000", bigPriceCents: 200_000 });
+  const fourCreate = four.calls.find((c) => c.path === "payment_intents")!.params!;
+  assertEquals([fourCreate.amount, fourCreate.payment_method_options], [200_000, ASK.payment_method_options]);
+  // The Big price the buy door did not pass (a replay) is the code's own: still asked.
+  const replayed = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_r", status: "requires_confirmation" };
+    return { id: "pi_r", status: "requires_action", client_secret: "pi_r_secret" };
+  });
+  await runVoucherCard(fakeStore(row({ voucher: "voucher_1000", amount_cents: 50_000, bonus_cents: 5_000 }), [medium(1), medium(2), medium(3)]).store, replayed.stripe, { ...ARGS, voucher: "voucher_1000" });
+  assertEquals(replayed.calls.find((c) => c.path === "payment_intents")!.params!.payment_method_options, ASK.payment_method_options);
+  // Three are MX$1,500: no ask.
+  const three = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_m3", status: "requires_confirmation" };
+    return { id: "pi_m3", status: "succeeded" };
+  });
+  await runVoucherCard(fakeStore(row({ voucher: "voucher_1000", amount_cents: 50_000, bonus_cents: 5_000 }), [medium(1), medium(2)]).store, three.stripe, { ...ARGS, voucher: "voucher_1000", bigPriceCents: 200_000 });
+  const threeCreate = three.calls.find((c) => c.path === "payment_intents")!.params!;
+  assertEquals([threeCreate.amount, "payment_method_options" in threeCreate], [150_000, false]);
 
   const big = fakeStore(row({ voucher: "voucher_5000", amount_cents: 1_000_000, bonus_cents: 500_000 }));
   const { stripe, calls } = fakeStripe((c) => {

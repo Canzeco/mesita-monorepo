@@ -12,27 +12,31 @@ import {
   retryBillOffer,
 } from "./bill-offer";
 
-// MX$ prices (MESITA-6667): Small MX$200, Big MX$2,000; Medium
-// (MX$1,000) keeps its line and is off sale.
+// MX$ prices (MESITA-8092): Small MX$200 +5%, Medium MX$500 +10%, Big
+// MX$2,000 +20%.
 const catalog = {
-  voucher_200: { price_cents: 20_000, bonus_cents: 2_000 },
-  voucher_1000: { price_cents: 100_000, bonus_cents: 20_000 },
+  voucher_200: { price_cents: 20_000, bonus_cents: 1_000 },
+  voucher_1000: { price_cents: 50_000, bonus_cents: 5_000 },
   voucher_5000: { price_cents: 200_000, bonus_cents: 40_000 },
 };
 const all = ["voucher_200", "voucher_1000", "voucher_5000"];
 
 const pick = (remainderCents: number, sell = all) => pickBillOffer({ remainderCents, sell, catalog });
 
-test("the phone reads the shared pick: smallest that covers, at most twice what is left, Small or Big, never Medium", () => {
+test("the phone reads the shared pick: smallest that covers, at most twice what is left, Small, Medium or Big", () => {
   expect(pick(150_000)?.voucher).toBe("voucher_5000");
   expect(pick(15_000)?.voucher).toBe("voucher_200");
-  // MX$500 left: Small does not cover, Big is over twice; Medium is off sale (MESITA-6667).
-  expect(pick(50_000)).toBeNull();
+  // MX$300 left: Small does not cover, Medium (MX$500) does (MESITA-8092).
+  expect(pick(30_000)?.voucher).toBe("voucher_1000");
+  // A place that does not sell Medium offers none there.
+  expect(pick(30_000, ["voucher_200", "voucher_5000"])).toBeNull();
+  // MX$600 left: Medium does not cover, Big is over twice.
+  expect(pick(60_000)).toBeNull();
   expect(pick(2_000_000)).toBeNull();
   expect(pick(0)).toBeNull();
 });
 
-test("the retry after place_cap keeps the 2× rule and never offers Medium", () => {
+test("the retry after place_cap keeps the 2× rule", () => {
   expect(retryBillOffer({ remainderCents: 15_000, sell: all, catalog }, "voucher_200")).toBeNull();
   expect(retryBillOffer({ remainderCents: 150_000, sell: all, catalog }, "voucher_5000")).toBeNull();
 });

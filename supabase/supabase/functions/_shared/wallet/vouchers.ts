@@ -234,8 +234,8 @@ export function vouchersOnSale(
   return { vouchers_on_sale: true, vouchers_paused: null };
 }
 
-/** The vouchers a guest can be sold: Small and Big (Medium is off sale
- *  for the MVP, MESITA-6667: OFF_SALE_VOUCHERS). */
+/** The vouchers a guest can be sold: Small, Medium and Big (MESITA-8092;
+ *  every Standard key not in OFF_SALE_VOUCHERS, which is empty). */
 const SELLING_VOUCHERS: readonly StandardVoucherKey[] = STANDARD_VOUCHER_KEYS.filter((k) => !OFF_SALE_VOUCHERS.has(k));
 
 /** The catalog in one currency (MESITA-3914); a currency without voucher

@@ -14,7 +14,7 @@ A purchase started in the browser is [Buy Credits on the web](buy-on-the-web.md)
 
 `consumer-voucher-buy` takes `{ place_id, items: [{ voucher, qty, expected_cents }], request_id, card_pm_id }` (or `express: true` in place of the card), and runs its gates in this order:
 
-1. **The body** (400 `bad_body` with the field). A basket lists each voucher once, Small or Big, with a quantity from 1 to 5; `expected_cents` is one unit's. The phone sends one voucher at a time. A retired key answers 409 `voucher_retired`. Without a card or express, 409 `card_required`.
+1. **The body** (400 `bad_body` with the field). A basket lists each voucher once, Small, Medium or Big, with a quantity from 1 to 5; `expected_cents` is one unit's. The phone sends one voucher at a time. A retired key answers 409 `voucher_retired`. Without a card or express, 409 `card_required`.
 2. **The place is active** (else 404).
 3. **The replay.** The same `request_id` again (a retry after a lost answer, or after a bank check) runs no other gate: it reads where its PaymentIntent stands and answers that. It never opens a second charge.
 4. **The express kill switch**: with `money_config.express_wallets` empty, an express buy answers 409 `disabled`.
@@ -61,7 +61,7 @@ Pinned by `_shared/wallet/payments-off.test.ts` and `pay-truth.test.ts`.
 
 ## The Pay Bill offer
 
-When a bill arrives at the table, the guest's payment view may show one optional box: prepay a voucher that covers what is left to pay (the bill before tip, less spendable credit). It offers the smallest voucher on sale whose price covers the remainder, Small or Big, and only when that price is at most twice the remainder (`pickBillOffer` in `packages/place-profile/src/bill-offer.ts`, `BILL_OFFER_MAX_MULTIPLE` 2). A bill with MX$500 left gets no box: Small does not cover it and Big is more than twice. If the buy door answers `place_cap`, the box tries the next larger voucher once, then hides. The buy carries `origin: "pay_bill"`.
+When a bill arrives at the table, the guest's payment view may show one optional box: prepay a voucher that covers what is left to pay (the bill before tip, less spendable credit). It offers the smallest voucher on sale whose price covers the remainder, Small, Medium or Big, and only when that price is at most twice the remainder (`pickBillOffer` in `packages/place-profile/src/bill-offer.ts`, `BILL_OFFER_MAX_MULTIPLE` 2). A bill with MX$300 left gets Medium (MX$500). A bill with MX$600 left gets no box: Medium does not cover it and Big is more than twice. If the buy door answers `place_cap`, the box tries the next larger voucher once, then hides. The buy carries `origin: "pay_bill"`.
 
 While that purchase processes, Pay is locked. "Pay by card instead" calls `consumer-voucher-cancel`, which cancels the PaymentIntent on the place's account first and releases the row only once Stripe says it is canceled, so the guest never pays the bill twice; a PaymentIntent that already succeeded is credited and applied to the bill instead. A paid Prepay re-prices the guest's live bill at once. How the bill itself is paid is [Pay bill](../pay-bill/README.md).
 

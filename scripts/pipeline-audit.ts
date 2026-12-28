@@ -553,7 +553,7 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
 
 /** The read the offer-numbers check runs against the cloud. */
 const OFFERS_SQL =
-  "select returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, (voucher_base_cents->>'mxn')::numeric / 100 as base_mxn, small_price_mult, medium_price_mult, big_price_mult from public.cashback_defaults where id";
+  "select returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, (voucher_base_cents->>'mxn')::numeric / 100 as base_mxn, (voucher_prices_cents->'mxn'->>'voucher_1000')::numeric / 100 as medium_mxn, small_price_mult, medium_price_mult, big_price_mult from public.cashback_defaults where id";
 
 /** The landing constant's key for each cashback_defaults column the landing
  *  prints. returning_bps (Cashback) is not printed: Cashback is off in the
@@ -564,6 +564,8 @@ const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
   big_bonus_bps: "bigBonusBps",
   // The voucher prices the landing prints (MESITA-6129): the peso base and the three multipliers.
   base_mxn: "baseMxn",
+  // Medium's typed price in pesos (MESITA-8092): MX$500 is no whole multiple of the base.
+  medium_mxn: "mediumMxn",
   small_price_mult: "smallMult",
   medium_price_mult: "mediumMult",
   big_price_mult: "bigMult",

@@ -25,12 +25,13 @@
 // guard lets `pay_cards` through. A failed write is logged and never undoes
 // the limit.
 //
-// SMALL STARTS ON, BIG STARTS OFF (MESITA-7697, Pato 2026-12-22: setup should
-// feel without risk, and turning Big on is the owner's own choice). This is
-// the one place a voucher switch gets its first value. Both columns are born
-// false; the place's FIRST live limit stores Small On, with the two switches
-// the owner's own Small switch would set (offerPatch: `prepayments`,
-// `stripe_payments`). Big is never written here, so it stays Off until the
+// SMALL AND MEDIUM START ON, BIG STARTS OFF (MESITA-7697, Pato 2026-12-22:
+// setup should feel without risk, and turning Big on is the owner's own
+// choice; MESITA-8092: Medium starts where Small does). This is the one
+// place a voucher switch gets its first value. The columns are born
+// false; the place's FIRST live limit stores Small and Medium On, with the
+// two switches the owner's own voucher switch would set (offerPatch:
+// `prepayments`, `stripe_payments`). Big is never written here, so it stays Off until the
 // owner turns it on in Commerce › Sell. A raise (raises_from_usd_cents > 0)
 // or a second call writes no voucher switch: an owner's later choice is never
 // undone. The terms and Stripe were checked above, so both SQL guards pass.
@@ -72,9 +73,10 @@ export function increaseUsdCents(row: { usd_cents: number | null; raises_from_us
 }
 
 /** What the end of Commerce setup stores for the vouchers (MESITA-7697): Small
- *  On, and the two switches that follow a voucher On. Big has no key here: it
- *  starts Off and only the owner turns it on. */
-export const SETUP_VOUCHERS = { voucher_200: true, prepayments: true, stripe_payments: true } as const;
+ *  and Medium On (Medium since MESITA-8092: its switch starts where Small's
+ *  is), and the two switches that follow a voucher On. Big has no key here:
+ *  it starts Off and only the owner turns it on. */
+export const SETUP_VOUCHERS = { voucher_200: true, voucher_1000: true, prepayments: true, stripe_payments: true } as const;
 
 /** The place's first limit, the end of setup; a raise builds on a live one. */
 function firstLimit(row: { raises_from_usd_cents?: number | null }): boolean {

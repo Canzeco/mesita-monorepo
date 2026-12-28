@@ -14,7 +14,7 @@
 2. **The guest gets a bonus.** They can spend a little more than they paid.
 3. **The Restaurant repays that credit in food and drinks, at its normal menu prices.**
 
-**An example.** A guest pays $100 and gets $110 of credit. The Restaurant receives the $100, less Mesita's fee (5%, $5) and Stripe's. In return, it owes $110 of food and drinks. If the guest then spends $30, it still owes them $80.
+**An example.** A guest pays $100 and gets $120 of credit. The Restaurant receives the $100, less Mesita's fee (5%, $5) and Stripe's. In return, it owes $120 of food and drinks. If the guest then spends $30, it still owes them $90.
 
 **What you are signing.** Credit guests have not spent is a debt, and you owe it personally, up to the Limit. It is paid in food while the account is open, and in money only if the account ends with unspent credit. You also cover claims about the Restaurant (clause 16).
 

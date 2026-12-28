@@ -46,8 +46,10 @@ Deno.test("each offer is its own switch: the patch names only it, Accept Stripe 
 
 Deno.test("prepayments follows the vouchers in the same update; Cashback never turns it on", () => {
   assertEquals(offerPatch(OFF, "voucher_5000", true).prepayments, true);
-  // Medium is off sale (MESITA-6667): its stored switch never turns Prepayments on.
-  assertEquals(offerPatch(OFF, "voucher_1000", true).prepayments, false);
+  // MESITA-8092: Medium sells, so a place selling only Medium reads Prepayments on.
+  assertEquals(offerPatch(OFF, "voucher_1000", true).prepayments, true);
+  assertEquals(offerPatch({ ...OFF, voucher_1000: true, prepayments: true }, "voucher_1000", false).prepayments, false);
+  assertEquals(offerPatch({ ...OFF, voucher_200: true, voucher_1000: true, prepayments: true }, "voucher_200", false).prepayments, true, "Medium still sells");
   assertEquals(offerPatch(OFF, "loyalty_cards", true).prepayments, false);
   const two = { ...OFF, voucher_200: true, voucher_5000: true, prepayments: true };
   assertEquals(offerPatch(two, "voucher_200", false).prepayments, true, "Big still sells");
@@ -57,8 +59,8 @@ Deno.test("prepayments follows the vouchers in the same update; Cashback never t
 
 Deno.test("Accept Stripe Payments stays on while any offer is on (offers_on)", () => {
   assertEquals(anyOfferOn(OFF), false);
-  // Medium is off sale (MESITA-6667): its stored switch is no offer.
-  for (const key of OFFER_SWITCH_KEYS) assertEquals(anyOfferOn({ ...OFF, [key]: true }), key !== "voucher_1000", key);
+  // MESITA-8092: Medium is an offer like Small and Big.
+  for (const key of OFFER_SWITCH_KEYS) assertEquals(anyOfferOn({ ...OFF, [key]: true }), true, key);
   assertEquals(anyOfferOn({ ...OFF, pay_cards: true, cash_payments: true }), false);
 });
 
@@ -71,11 +73,10 @@ Deno.test("the SQL guards' words map to the owner's step; the needs_stripe: pref
   assertEquals(guardRefusal("deadlock detected"), null);
 });
 
-Deno.test("Medium is off sale (MESITA-6667): its switch turns Off, never On; every other switch is untouched", () => {
-  assertEquals(offSaleSwitchOn("voucher_1000", true), true);
-  assertEquals(offSaleSwitchOn("voucher_1000", false), false);
-  for (const key of ["voucher_200", "voucher_5000", "stripe_payments", "cash_payments", "pay_cards", "bids"]) {
+Deno.test("Medium sells again (MESITA-8092): its switch turns On and Off like Small and Big; no voucher is off sale", () => {
+  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments", "pay_cards", "bids"]) {
     assertEquals(offSaleSwitchOn(key, true), false, key);
+    assertEquals(offSaleSwitchOn(key, false), false, key);
   }
 });
 

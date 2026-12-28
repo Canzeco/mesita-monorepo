@@ -18,7 +18,7 @@
 //
 // MESITA-3841: a BASKET. `items: [{ voucher, qty }]` buys several vouchers
 // with ONE charge, all or nothing (the old `voucher` field is a basket of
-// one). Small and Big take qty 1..5 (MESITA-7238). Every gate
+// one). Small, Medium and Big take qty 1..5 (MESITA-7238). Every gate
 // runs per voucher; the place cap counts the whole basket. One row per unit:
 // the lead under request_id, the others pointing to it (basket_lead_id).
 //
@@ -39,7 +39,7 @@
 // A basket naming a deleted voucher (voucher-basket.ts RETIRED_VOUCHERS)
 // answers 409 voucher_retired, before any row or charge.
 //
-// Body: { place_id: uuid, voucher: voucher_200|voucher_5000,
+// Body: { place_id: uuid, voucher: voucher_200|voucher_1000|voucher_5000,
 //         expected_cents: { price_cents, credit_cents } (with voucher),
 //         items?: [{ voucher, qty, expected_cents: { price_cents, credit_cents } }] (in place of voucher),
 //         request_id: uuid (one per basket and card; every retry after an

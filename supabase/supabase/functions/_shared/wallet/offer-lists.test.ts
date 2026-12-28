@@ -79,7 +79,7 @@ Deno.test("withVouchersUpTo: no credit line is off sale; a line approved sells a
   assertEquals([noLine[0].vouchers_on_sale, noLine[0].mesita_pay], [false, true]);
   const line = await withVouchersUpTo(admin({ ...base, limitCents: 6_000_000 }) as never, [{ id: PLACE }]);
   assertEquals(line[0].vouchers_on_sale, true);
-  assertEquals(line[0].offers.sell, ["voucher_200", "voucher_5000"]);
+  assertEquals(line[0].offers.sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
   const usedUp = await withVouchersUpTo(admin({ ...base, limitCents: 6_000_000, outstandingCents: 6_000_000 }) as never, [{ id: PLACE }]);
   assertEquals(usedUp[0].vouchers_on_sale, false);
   const unknown = await withVouchersUpTo(admin(base) as never, [{ id: PLACE }]);

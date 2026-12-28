@@ -281,6 +281,8 @@ export async function openExpressIntent(
     feeRows: readonly FeeRow[];
     /** MESITA-8078: a web purchase: a typed card, and 3-D Secure always. */
     web?: boolean;
+    /** MESITA-8092: Big's price in this currency, for 3-D Secure by total. */
+    bigPriceCents?: number | null;
   },
 ): Promise<ExpressBuyOk | CardBuyRefusal> {
   if (!args.publishableKey) {
@@ -295,7 +297,7 @@ export async function openExpressIntent(
       currency: args.currency,
       payment_method_types: ["card"],
       ...args.fee,
-      ...(args.web ? THREE_D_SECURE_ANY : threeDSecureFor([args.voucher, ...args.followerKeys])),
+      ...(args.web ? THREE_D_SECURE_ANY : threeDSecureFor([args.voucher, ...args.followerKeys], { totalCents: args.amount, bigPriceCents: args.bigPriceCents })),
       description: `${args.count > 1 ? `${args.count} vouchers` : voucherName(args.voucher, args.currency, args.amount)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: {
         ...voucherMetadata({

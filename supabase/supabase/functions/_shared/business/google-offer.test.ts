@@ -30,6 +30,25 @@ Deno.test("offerText: every title fits Google's limit and no voucher that is Off
   }
 });
 
+// MESITA-8092: Medium is a voucher a place sells, so the Offer names it when
+// it is On and never when it is Off.
+Deno.test("offerText: Medium On is named between Big and Small; Off it is in no text; alone it is the Offer", () => {
+  const small = { price_cents: 200_00, credit_cents: 210_00 };
+  const medium = { price_cents: 500_00, credit_cents: 550_00 };
+  const big = { price_cents: 2_000_00, credit_cents: 2_400_00 };
+  for (const lang of OFFER_LANGS) {
+    const all = offerText({ small, medium, big }, lang, "MXN")!;
+    assert(all.title.startsWith("20%") && all.title.length <= GOOGLE_TITLE_MAX);
+    assertEquals(all.details.match(/MX\$[\d,]+/g), ["MX$2,000", "MX$2,400", "MX$500", "MX$550", "MX$200", "MX$210"]);
+    const off = offerText({ small, medium: null, big }, lang, "MXN")!;
+    assert(!off.details.includes("MX$550"), `${lang}: names Medium while Off`);
+    assertEquals(offerText({ small, big }, lang, "MXN"), off);
+    const alone = offerText({ small: null, medium, big: null }, lang, "MXN")!;
+    assert(alone.title.startsWith("10%"));
+    assertEquals(alone.details.match(/MX\$[\d,]+/g), ["MX$500", "MX$550"]);
+  }
+});
+
 Deno.test("offerText: no voucher On is no Offer", () => {
   assertEquals(offerText({ small: null, big: null }, "en", "MXN"), null);
   assertEquals(offerText({ small: { price_cents: 0, credit_cents: 0 }, big: null }, "en", "MXN"), null);

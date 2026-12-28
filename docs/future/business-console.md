@@ -65,11 +65,11 @@ Premier and today's Settings (the team, and Transfer and Remove) are here too si
 
 ## The prices
 
-Set by Pato on 2026-12-26 (MESITA-8044). The first row is live since MESITA-8046: the two vouchers a place sells give 5% and 10% today ([Vouchers](../vouchers/README.md)). The second row is the plan.
+Set by Pato on 2026-12-26 (MESITA-8044). The first row is live since MESITA-8046 and moved in MESITA-8092: the three vouchers a place sells give 5%, 10% and 20% today ([Vouchers](../vouchers/README.md)). The second row is the plan.
 
 | | Guest's bonus, Small | Guest's bonus, Big | Mesita buys at |
 |---|---|---|---|
-| Voucher the place sold | 5% | 10% | Nothing: the place sells it |
+| Voucher the place sold | 5% | 20% | Nothing: the place sells it |
 | The same voucher, from Mesita Capital | The same | The same | 50% off (2x1) |
 
 One list, two sellers. A guest sees one voucher list at a place. While Mesita holds unsold credit there, the purchase comes out of Mesita's stock and Mesita is the seller; when it runs out, the place sells its own again. The place repays Mesita in food only, never in money.

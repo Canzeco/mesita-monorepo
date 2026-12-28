@@ -35,9 +35,9 @@
 // `loyalty_cards` is refused as a key (400 unknown_switch); the SQL guard
 // raises cashback_off: on any attempt to turn it on.
 //
-// MESITA-6667, MEDIUM IS GONE FOR THE MVP: `voucher_1000` On is refused
-// (400 unknown_switch); Off is still taken, so a stale On can be cleared.
-// Its stored value sells nothing either way (moneyState never lists it).
+// MESITA-8092, THREE VOUCHERS SELL: `voucher_1000` (Medium) is switched On
+// and Off like Small and Big, under the same gates. A voucher taken off sale
+// (OFF_SALE_VOUCHERS, empty today) could only be turned Off.
 //
 // MESITA-5727: "Is this your guest?" is asked on every checkout
 // (service-bill-get); no place switch decides it.
@@ -45,10 +45,10 @@
 // MESITA-6542: `bids` (Payments › Bids) is a plain switch: whether the place
 // takes guest bids, default On, no gate to turn it On.
 //
-// Body: { place_id: uuid, key: voucher_200|voucher_1000 (Off only)|voucher_5000|stripe_payments|cash_payments|pay_cards|bids, enabled: boolean }
+// Body: { place_id: uuid, key: voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards|bids, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch (also the retired loyalty_cards and
-//         prepayments, and voucher_1000 On) | invalid }
+//         prepayments) | invalid }
 //   403 { code: owner_only } (an editor or viewer) · 404 not_found
 //   409 { code: needs_contract | needs_stripe | offers_on | cashback_off | pay_off_by_mesita | pay_bill_always_on }
 //   500 { code: internal, request_id } (the real error is logged under the id)
@@ -81,7 +81,7 @@ serveJson("business-payment-set", async (req) => {
   if (typeof enabled !== "boolean") {
     return json({ ok: false, code: "invalid", error: "enabled must be true or false" }, 400);
   }
-  // MESITA-6667: Medium is off sale; its switch only turns Off.
+  // A voucher that is off sale only turns Off (none is, MESITA-8092).
   if (offSaleSwitchOn(key, enabled)) return json(UNKNOWN_SWITCH, 400);
   // MESITA-7557: Pay Bill is always on; its two switches only turn On.
   if (alwaysOnSwitchOff(key, enabled)) {

@@ -57,12 +57,19 @@ Deno.test("voucher save: a price or bonus merged over the stored section; a brok
   assertEquals(mergeVoucherInput({ prices: { eur: { voucher_200: 500 } } }, SECTION, RATES).ok, false);
 });
 
-Deno.test("voucher save (money, MESITA-7271): Medium, off sale and unsent, follows Small and Big so their saves pass", () => {
-  // Small's price past Medium's, and Big's bonus under Medium's: Medium moves, nothing is refused.
-  const r = mergeVoucherInput({ prices: { usd: { voucher_200: 6000 } }, bonus_bps: { voucher_5000: 1200 } }, SECTION, RATES);
-  assertEquals(r.ok && [r.section.prices.usd.voucher_1000, r.section.bonus_bps.voucher_1000], [6000, 1200]);
-  assertEquals(r.ok && r.section.prices.mxn.voucher_1000, 100000, "a currency already in order keeps Medium's price");
-  // Big under Small is still refused: Medium cannot hide a broken ladder.
+Deno.test("voucher save (money, MESITA-8092): Medium sells, so a save never moves a Medium it did not name; crossing it is refused", () => {
+  // Small's price past Medium's: refused, Medium's price is a guest's price now.
+  const price = mergeVoucherInput({ prices: { usd: { voucher_200: 6000 } } }, SECTION, RATES);
+  assertEquals(price.ok ? null : [price.field, price.error], ["prices", "Small in USD must cost at most Medium."]);
+  // Big's bonus under Medium's: refused the same way.
+  const bonus = mergeVoucherInput({ bonus_bps: { voucher_5000: 1200 } }, SECTION, RATES);
+  assertEquals(bonus.ok ? null : [bonus.field, bonus.error], ["bonus_bps", "Big's bonus must be at least Medium's (15%)."]);
+  // A save of Small and Big inside the ladder leaves Medium exactly as stored.
+  const kept = mergeVoucherInput({ prices: { usd: { voucher_200: 600 } }, bonus_bps: { voucher_5000: 4000 } }, SECTION, RATES);
+  assertEquals(kept.ok && [kept.section.prices.usd.voucher_1000, kept.section.prices.mxn.voucher_1000, kept.section.bonus_bps.voucher_1000], [5000, 100000, 1500]);
+  // Medium is saved by its own box.
+  const medium = mergeVoucherInput({ prices: { mxn: { voucher_1000: 50000 } }, bonus_bps: { voucher_1000: 2000 } }, SECTION, RATES);
+  assertEquals(medium.ok && [medium.section.prices.mxn.voucher_1000, medium.section.bonus_bps.voucher_1000], [50000, 2000]);
   assertEquals(mergeVoucherInput({ prices: { usd: { voucher_5000: 400 } } }, SECTION, RATES).ok, false);
 });
 

@@ -2,7 +2,7 @@
 // pinned under the money rule.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { type MoneySettings, moneyState } from "./money-state.ts";
+import { type MoneySettings, moneyState, OFF_SALE_VOUCHERS } from "./money-state.ts";
 
 const off: MoneySettings = {
   voucher_200: false,
@@ -19,23 +19,25 @@ const allOn: MoneySettings = {
 const can = { charges_enabled: true };
 const cannot = { charges_enabled: false };
 
-Deno.test("a switch on with charges_enabled sells: Small and Big; Medium is gone for the MVP (MESITA-6667)", () => {
+Deno.test("a switch on with charges_enabled sells: Small, Medium and Big (MESITA-8092)", () => {
   const s = moneyState(allOn, can, null);
-  assertEquals(s.sell, ["voucher_200", "voucher_5000"]);
+  assertEquals(s.sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
   assertEquals(s.unavailable, {});
   assertEquals(s.preview_voucher, "voucher_5000");
-  // Medium is in neither list, whatever its stored switch reads.
-  for (const w of [true, false]) {
-    const x = moneyState({ ...off, voucher_1000: w }, can, null);
-    assertEquals([x.sell, "voucher_1000" in x.unavailable, x.vouchers_on_sale, x.mesita_pay, x.preview_voucher], [[], false, false, false, null]);
-  }
+  // Medium follows its own switch, like the other two: alone it sells, lights the mark and is the preview.
+  const only = moneyState({ ...off, prepayments: true, voucher_1000: true }, can, null);
+  assertEquals([only.sell, only.unavailable.voucher_1000, only.vouchers_on_sale, only.mesita_pay, only.preview_voucher], [["voucher_1000"], undefined, true, true, "voucher_1000"]);
+  const none = moneyState({ ...off, voucher_1000: false }, can, null);
+  assertEquals([none.sell, none.unavailable.voucher_1000, none.vouchers_on_sale, none.mesita_pay, none.preview_voucher], [[], "off", false, false, null]);
+  // No voucher is off sale.
+  assertEquals(OFF_SALE_VOUCHERS.size, 0);
 });
 
 Deno.test("App Prepayments Off (MESITA-3597) sells no voucher, whatever the voucher switches read; absent reads on", () => {
   const s = moneyState({ ...allOn, prepayments: false }, can, null);
   assertEquals(s.sell, []);
   assertEquals(s.unavailable.voucher_200, "off");
-  assertEquals(moneyState({ ...allOn, prepayments: true }, can, null).sell.length, 2);
+  assertEquals(moneyState({ ...allOn, prepayments: true }, can, null).sell.length, 3);
 });
 
 Deno.test("a switch on without charges_enabled sells nothing and says the account is missing", () => {
@@ -55,7 +57,7 @@ Deno.test("Pay by phone off (MESITA-3396) drops card pay, never the vouchers", (
   const noCards = { ...allOn, pay_cards: false };
   assertEquals(moneyState(noCards, can, { spendable_cents: 100 }).pay, "credit");
   assertEquals(moneyState(noCards, can, null).pay, "none");
-  assertEquals(moneyState(noCards, can, null).sell, ["voucher_200", "voucher_5000"]);
+  assertEquals(moneyState(noCards, can, null).sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
   // Absent reads on: a reader from before the column is unchanged.
   assertEquals(moneyState(allOn, can, { spendable_cents: 100 }).pay, "both");
 });
@@ -111,7 +113,7 @@ Deno.test("pay: both with a balance and an account, credit with a balance only, 
 Deno.test("Mesita's vouchers switch (MESITA-5557) is above the owner's: every voucher reads off, whatever the switches and the account; clearing it returns the owner's", () => {
   const stopped = moneyState({ ...allOn, admin_vouchers_off: true }, can, { spendable_cents: 500 });
   assertEquals(stopped.sell, []);
-  assertEquals(stopped.unavailable, { voucher_200: "off", voucher_5000: "off" });
+  assertEquals(stopped.unavailable, { voucher_200: "off", voucher_1000: "off", voucher_5000: "off" });
   assertEquals(stopped.mesita_pay, false);
   assertEquals(stopped.vouchers_on_sale, false);
   assertEquals(stopped.preview_voucher, null);
@@ -122,7 +124,7 @@ Deno.test("Mesita's vouchers switch (MESITA-5557) is above the owner's: every vo
   for (const cleared of [{ ...allOn, admin_vouchers_off: false }, allOn]) {
     assertEquals(moneyState(cleared, can, null), moneyState(allOn, can, null));
   }
-  assertEquals(moneyState({ ...allOn, voucher_200: false, admin_vouchers_off: false }, can, null).sell, ["voucher_5000"]);
+  assertEquals(moneyState({ ...allOn, voucher_200: false, admin_vouchers_off: false }, can, null).sell, ["voucher_1000", "voucher_5000"]);
 });
 
 Deno.test("the owner's Pay Bill switch off (MESITA-5908): a guest holding credit is not offered a credit Pay; absent reads on, as the bill-open gate", () => {
@@ -135,14 +137,14 @@ Deno.test("the owner's Pay Bill switch off (MESITA-5908): a guest holding credit
   assertEquals(moneyState({ ...allOn, cash_payments: true }, cannot, held).pay, "credit");
   assertEquals(moneyState(off, cannot, held).pay, "credit");
   // Vouchers are not its business.
-  assertEquals(moneyState({ ...allOn, cash_payments: false }, can, held).sell.length, 2);
+  assertEquals(moneyState({ ...allOn, cash_payments: false }, can, held).sell.length, 3);
 });
 
 Deno.test("Mesita's Pay Bill switch (MESITA-5557): no way to pay here, cash and credit included; vouchers are not its business", () => {
   const stopped = moneyState({ ...allOn, admin_pay_off: true }, can, { spendable_cents: 500 });
   assertEquals(stopped.pay, "none");
   assertEquals(stopped.cash, false);
-  assertEquals(stopped.sell, ["voucher_200", "voucher_5000"]);
+  assertEquals(stopped.sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
   assertEquals(moneyState({ ...allOn, admin_pay_off: false }, can, { spendable_cents: 500 }), moneyState(allOn, can, { spendable_cents: 500 }));
   // Both set: nothing sells and nothing is paid.
   const closed = moneyState({ ...allOn, admin_vouchers_off: true, admin_pay_off: true }, can, { spendable_cents: 500 });

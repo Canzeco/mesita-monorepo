@@ -210,13 +210,9 @@ export function mergeVoucherInput(
       }
     }
   }
-  // Medium is off sale and has no box in Admin (MESITA-7271): when a save does
-  // not name it, it follows Small and Big, so the ladder Small ≤ Medium ≤ Big
-  // never refuses a save of the two that sell.
-  const sentPrice = (cur: string) => (input.prices as Record<string, Record<string, unknown>> | undefined)?.[cur]?.voucher_1000 !== undefined;
-  for (const cur of Object.keys(prices)) {
-    if (!sentPrice(cur)) prices[cur].voucher_1000 = between(prices[cur].voucher_1000, prices[cur].voucher_200, prices[cur].voucher_5000);
-  }
+  // MESITA-8092: Medium sells and has its own box, so a save never moves a
+  // price it did not name (MESITA-7271's rule is gone): a Small or Big that
+  // crosses Medium is refused by the ladder, with the sentence that says so.
   const broken = voucherPricesRuleBroken(prices);
   if (broken) return { ok: false, error: broken, field: "prices" };
   const bonus = { ...saved.bonus_bps };
@@ -227,9 +223,6 @@ export function mergeVoucherInput(
       bonus[k as PricedVoucher] = v as number;
     }
   }
-  if ((input.bonus_bps as Record<string, unknown> | undefined)?.voucher_1000 === undefined) {
-    bonus.voucher_1000 = between(bonus.voucher_1000, bonus.voucher_200, bonus.voucher_5000);
-  }
   const ruleBroken = packageRuleBroken({
     returning_bps: rates.returning_bps,
     small_bonus_bps: bonus.voucher_200,
@@ -239,9 +232,6 @@ export function mergeVoucherInput(
   if (ruleBroken) return { ok: false, error: ruleBroken, field: "bonus_bps" };
   return { ok: true, section: { prices, bonus_bps: bonus } };
 }
-
-/** `v` moved into [lo, hi]; `v` itself when lo > hi, so the ladder check names the real problem. */
-const between = (v: number, lo: number, hi: number): number => (lo > hi ? v : Math.min(Math.max(v, lo), hi));
 
 /** Max's stored price: kept and read for old Max purchases, never saved. */
 const RETIRED_PRICE_KEY = "premier_max_cents" as const;

@@ -40,7 +40,7 @@
 // Example request:
 //   { "place_id": "5b0b7d0e-7a52-4a55-9a53-0c1f6d1c2a11", "special": true }
 // Example response (the gate on; the fields above `special` unchanged):
-//   { "ok": true, "money": { "test_mode": true, "currency": "mxn", "sell": ["voucher_200", "voucher_5000"],
+//   { "ok": true, "money": { "test_mode": true, "currency": "mxn", "sell": ["voucher_200", "voucher_1000", "voucher_5000"],
 //       "special": { "offers": [
 //         { "voucher": "special_small", "price_cents": 20000, "bonus_cents": 6666, "credit_cents": 26666,
 //           "available_after_sec": 0, "bonus_after_sec": 10800, "left_count": 75, "on_sale": true, "reason": null, "max_qty": 1 },

@@ -93,9 +93,20 @@ const BIG_PRICED: ReadonlySet<string> = new Set<string>([
 /** MESITA-5134: a basket with a Big (voucher_5000, MX$2,000) asks the card's bank for
  *  3-D Secure, so a fraud chargeback on an authenticated payment moves to
  *  the bank; the web finishes the challenge through the requires_action
- *  path. Any other basket asks nothing extra. Pure. */
-export function threeDSecureFor(units: readonly (string | null)[]): { payment_method_options?: { card: { request_three_d_secure: "any" } } } {
-  return units.some((u) => u !== null && BIG_PRICED.has(u)) ? THREE_D_SECURE_ANY : {};
+ *  path.
+ *  MESITA-8092: so does a basket whose total reaches Big's price, whatever
+ *  it holds: five Small and five Medium charge MX$3,500, more than a Big.
+ *  `charge` is the basket's total and Big's price, both in the ledger's
+ *  hundredths of the same currency; absent, only the keys decide. Any other
+ *  basket asks nothing extra. Pure. */
+export function threeDSecureFor(
+  units: readonly (string | null)[],
+  charge?: { totalCents: number; bigPriceCents: number | null | undefined } | null,
+): { payment_method_options?: { card: { request_three_d_secure: "any" } } } {
+  if (units.some((u) => u !== null && BIG_PRICED.has(u))) return THREE_D_SECURE_ANY;
+  const big = charge?.bigPriceCents;
+  if (charge && typeof big === "number" && big > 0 && charge.totalCents >= big) return THREE_D_SECURE_ANY;
+  return {};
 }
 /** The PaymentIntent parameter that asks the card's bank for 3-D Secure. */
 export const THREE_D_SECURE_ANY: { payment_method_options: { card: { request_three_d_secure: "any" } } } = {

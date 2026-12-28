@@ -35,19 +35,20 @@ const percent = (v: OfferVoucher) => Math.round(((v.credit_cents - v.price_cents
 
 /** The Offer's words in one language, from the vouchers that are On (pass
  *  null for one that is Off); null when none is On or a price is not positive. */
-export function offerText(on: { small: OfferVoucher | null; big: OfferVoucher | null }, lang: OfferLang, currency: string): OfferText | null {
-  // The larger voucher first: it carries the larger bonus.
-  const list = [on.big, on.small].filter((v): v is OfferVoucher => v !== null && v.price_cents > 0 && v.credit_cents > v.price_cents);
+export function offerText(on: { small: OfferVoucher | null; medium?: OfferVoucher | null; big: OfferVoucher | null }, lang: OfferLang, currency: string): OfferText | null {
+  // The larger voucher first: it carries the larger bonus. Medium sits
+  // between the two (MESITA-8092); every voucher that is On is named.
+  const list = [on.big, on.medium ?? null, on.small].filter((v): v is OfferVoucher => v !== null && v.price_cents > 0 && v.credit_cents > v.price_cents);
   if (list.length === 0) return null;
   const pct = Math.max(...list.map(percent));
   const pair = (v: OfferVoucher) => ({ pays: moneyLabel(v.price_cents, currency), gets: moneyLabel(v.credit_cents, currency) });
-  const [first, second] = list.map(pair);
+  const [first, ...more] = list.map(pair);
   if (lang === "es-MX") {
     return {
       title: `${pct}% extra al pagar por adelantado`,
       details: [
         `Paga ${first.pays} por adelantado y recibe ${first.gets} para consumir aquí.`,
-        ...(second ? [`O paga ${second.pays} y recibe ${second.gets}.`] : []),
+        ...more.map((v) => `O paga ${v.pays} y recibe ${v.gets}.`),
         "Se compra en Mesita en un minuto. El crédito nunca vence.",
       ].join(" "),
     };
@@ -56,7 +57,7 @@ export function offerText(on: { small: OfferVoucher | null; big: OfferVoucher | 
     title: `${pct}% extra when you prepay`,
     details: [
       `Prepay ${first.pays} and get ${first.gets} to spend here.`,
-      ...(second ? [`Or prepay ${second.pays} and get ${second.gets}.`] : []),
+      ...more.map((v) => `Or prepay ${v.pays} and get ${v.gets}.`),
       "Buy it on Mesita in a minute. The credit never expires.",
     ].join(" "),
   };
@@ -100,10 +101,11 @@ export function googleOfferView(input: {
   googlePlaceId: unknown;
   currency: string;
   small: OfferVoucher | null;
+  medium?: OfferVoucher | null;
   big: OfferVoucher | null;
   opens: number | null;
 }): GoogleOfferView {
-  const on = { small: input.small, big: input.big };
+  const on = { small: input.small, medium: input.medium ?? null, big: input.big };
   const en = offerText(on, "en", input.currency);
   const es = offerText(on, "es-MX", input.currency);
   return {

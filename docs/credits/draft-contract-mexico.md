@@ -14,7 +14,7 @@
 2. **El cliente recibe un bono.** Puede gastar un poco más de lo que pagó.
 3. **El Restaurante paga ese crédito con comida y bebida, a los precios normales de su menú.**
 
-**Un ejemplo.** Un cliente paga $2,000 y recibe $2,200 de crédito. El Restaurante recibe los $2,000, menos la comisión de Mesita (5%, $100) y la de Stripe. A cambio, debe $2,200 de comida y bebida. Si el cliente luego gasta $600, todavía le debe $1,600.
+**Un ejemplo.** Un cliente paga $2,000 y recibe $2,400 de crédito. El Restaurante recibe los $2,000, menos la comisión de Mesita (5%, $100) y la de Stripe. A cambio, debe $2,400 de comida y bebida. Si el cliente luego gasta $600, todavía le debe $1,800.
 
 **Qué firma usted.** El crédito que los clientes no han gastado es una deuda, y usted la debe en persona, hasta el Límite. Se paga con comida mientras la cuenta está abierta, y con dinero solo si la cuenta termina con crédito sin gastar. Usted también cubre los reclamos sobre el Restaurante (cláusula 16).
 

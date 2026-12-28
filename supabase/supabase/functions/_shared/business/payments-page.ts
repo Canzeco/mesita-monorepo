@@ -415,12 +415,13 @@ export async function readPaymentsPage(
   const timezone = placeZone(profileRes.data as { timezone?: unknown; lng?: unknown } | null);
   // MESITA-7684: Commerce › Google's words, from the vouchers switched On,
   // and the opens its tagged link brought.
-  const offerOf = (k: "voucher_200" | "voucher_5000") => settings[k] === true ? { price_cents: catalog[k].price_cents, credit_cents: catalog[k].credit_cents } : null;
+  const offerOf = (k: "voucher_200" | "voucher_1000" | "voucher_5000") => settings[k] === true ? { price_cents: catalog[k].price_cents, credit_cents: catalog[k].credit_cents } : null;
   const google = googleOfferView({
     placeId,
     googlePlaceId: (profileRes.data as { google_place_id?: unknown } | null)?.google_place_id,
     currency,
     small: offerOf("voucher_200"),
+    medium: offerOf("voucher_1000"),
     big: offerOf("voucher_5000"),
     opens: await readGoogleOpens(admin, placeId),
   });

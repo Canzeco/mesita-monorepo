@@ -28,9 +28,9 @@ Deno.test("blocked_by: the first missing step, in the request's own order", () =
 Deno.test("voucherSplits: fee + place = price at the place's fee; an unknown fee splits nothing", () => {
   const lines = catalogLines("mxn");
   const at5 = voucherSplits(lines, 500);
-  assertEquals(at5.voucher_1000.price_cents, 1_000_00);
-  assertEquals(at5.voucher_1000.fee_cents, 50_00);
-  assertEquals(at5.voucher_1000.place_cents, 950_00);
+  assertEquals(at5.voucher_1000.price_cents, 500_00);
+  assertEquals(at5.voucher_1000.fee_cents, 25_00);
+  assertEquals(at5.voucher_1000.place_cents, 475_00);
   assertEquals(at5.voucher_1000.credit_cents, lines.voucher_1000.credit_cents, "the catalog line is kept whole");
   for (const k of STANDARD_VOUCHER_KEYS) {
     assertEquals(at5[k].fee_cents! + at5[k].place_cents!, lines[k].price_cents, k);
