@@ -16,6 +16,21 @@ Every place sells the same two vouchers at the same prices and bonuses; only the
 - **The place's balance limit caps the total.** Each voucher draws its face value on it; when the cheapest no longer fits, the place reads "Sold out" ([Balance limit › Capacity](../credit-lines/capacity.md)).
 - **Currencies.** Vouchers sell in MXN, USD and CAD only (`VOUCHER_CURRENCY_LIST`), each place in its own currency. A place in another currency sells none.
 
+## Decided, not built: three vouchers
+
+Pato settled a new ladder on 2026-12-27 (MESITA-8088). Nothing sells it yet: the app, the package row and Admin › Pricing still hold the two vouchers above, and this section changes no price.
+
+| Size | Guest pays | Bonus |
+| --- | --- | --- |
+| Small | MX$200 | +5% |
+| Medium | MX$500 | +10% |
+| Big | MX$2,000 | +20% |
+
+- **Medium comes back at a new price.** Its key (`voucher_1000`) and columns are still stored; it is off sale today (`OFF_SALE_VOUCHERS`).
+- **Big goes from +10% to +20%**, still under a bid's bonus, so buying at once never pays more than waiting on a bid.
+- **The bonus stays delayed** and is the only reward: no bill earns credit back ([Vocabulary › Money](../vocabulary/money.md)).
+- Building it is its own issue: the prices and bonuses on the package row, Medium back on sale, and every page that says "two vouchers".
+
 ## Where the numbers live
 
 - **The package row**, `cashback_defaults` (one row), holds each voucher's price typed per currency (`voucher_prices_cents`: `{mxn|usd|cad: {voucher_200, voucher_1000, voucher_5000}}`) and each bonus in basis points (`small_bonus_bps`, `medium_bonus_bps`, `big_bonus_bps`). The bonus amount is worked out from the percent. A currency with no valid typed row falls back to a base times a multiplier (`voucher_base_cents`, `*_price_mult`).

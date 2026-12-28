@@ -10,11 +10,12 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **An admin section for the texts of the balance limit decision email.**
 - **Lowering a place's balance limit.** A limit only grows; the brake is switching its selling off ([It only grows](../credit-lines/README.md#it-only-grows)).
 - **A per-place fee.** The fee is the same at every place and on every sale: 5% on vouchers, card bills and bids.
+- **The three-voucher ladder** (Small MX$200 +5%, Medium MX$500 +10%, Big MX$2,000 +20%): decided by Pato on 2026-12-27, not built. Small +5% and Big +10% are what sells ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md#decided-not-built-three-vouchers)).
 - **Gift expiry.** An open gift link stays open until a friend takes it or the sender takes it back.
 
 ## Gone
 
-- **Cashback on a bill**: gone 2026-12-04. `loyalty_cards` is refused as a switch and the SQL guard refuses turning it on.
+- **Cashback on a bill**: gone 2026-12-04, and for good on 2026-12-27 (Pato: "there are no cashbacks anymore"). A bonus is earned only by prepaying. `loyalty_cards` is refused as a switch and the SQL guard refuses turning it on; Business shows no cashback line on a bill and no cashback column in its export (MESITA-8088). The stored names stay (`cashback_cents`, `cashback_bps`, `cashback_defaults`).
 - **Card bill pay with a fee**: gone 2026-12-04; card bill pay returned; its 5% of the card part is taken at the charge, off at every place until its owner turns `pay_cards` on ([Pay bill](../pay-bill/README.md)).
 - **The Welcome voucher** and its requirements: deleted for good 2026-12-19 (MESITA-7490, Pato: "forever"). Small and Big are the only two ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 - **The Medium voucher** (MX$1,000 +20%): off sale 2026-12-11 (MESITA-6667). Big does its job.
