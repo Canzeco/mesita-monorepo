@@ -1,5 +1,6 @@
 /** The numbers the Pay list prints. The server decides them; these only read the fields. */
 
+import { placeWord } from "@/lib/i18n/place-catalog";
 import i18n from "@/lib/i18n/config";
 import { prepayOnSale, voucherPct } from "@/generated/shared/lib/offers";
 
@@ -88,4 +89,4 @@ export function hasCredits(p: PayPlace): boolean {
 }
 
 /** VOUCHERS' order, one name each. */
-export const prepayTileName = (i: number): string => i18n.t(i === 0 ? "pay.label.small" : i === 1 ? "place.label.medium" : "pay.label.big");
+export const prepayTileName = (i: number): string => i === 1 ? placeWord("wordMedium") : i18n.t(i === 0 ? "pay.label.small" : "pay.label.big");
