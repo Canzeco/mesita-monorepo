@@ -48,7 +48,8 @@ export function EngagementCharts({ data, locale }: { data: PlaceViews; locale: s
       rows: [
         { key: "home", label: word("monitor.label.home"), value: n(s?.home), note: word("monitor.note.home") },
         { key: "search", label: word("monitor.label.search"), value: n(s?.search), note: word("monitor.note.search") },
-        { key: "memo", label: word("monitor.label.memo"), value: n(s?.memo), note: word("monitor.note.memo") },
+        // Memo's chat is closed (MESITA-7217): its row shows only where it has a count (Pato, 2026-12-28).
+        ...(s?.memo ? [{ key: "memo", label: word("monitor.label.memo"), value: n(s.memo), note: word("monitor.note.memo") }] : []),
         { key: "social", label: word("monitor.label.social"), value: n(s?.social), note: word("monitor.note.social") },
       ],
     },

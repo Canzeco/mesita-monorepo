@@ -68,9 +68,9 @@ export function CardColorCard({ placeId, card, canEdit, onError }: { placeId: st
           <div className="flex items-center gap-3">
             {card.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photoUrl(card.photo, "thumb")} alt="" className="bg-card size-12 shrink-0 rounded-xl object-cover" />
+              <img src={photoUrl(card.photo, "thumb")} alt="" className="bg-card size-12 shrink-0 rounded-full object-cover" />
             ) : (
-              <span className="bg-card size-12 shrink-0 rounded-xl" />
+              <span className="bg-card size-12 shrink-0 rounded-full" />
             )}
             <span className="min-w-0 truncate font-semibold">{card.name}</span>
           </div>

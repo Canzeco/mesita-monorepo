@@ -7,9 +7,9 @@ import { colors, radius } from "@/theme";
 import type { LoyaltyCard } from "../api";
 
 /** A place's mark on its Loyalty Card and on Send Gift: its photo, else its
- *  first letter. Round, or a soft square on the card. */
-export function Mark({ card, square = false, size = 32 }: { card: Pick<LoyaltyCard, "photo" | "name">; square?: boolean; size?: number }) {
-  const box = { width: size, height: size, borderRadius: square ? radius.sm : radius.full };
+ *  first letter. Always round, as a profile picture (Pato, 2026-12-28, MESITA-8100). */
+export function Mark({ card, size = 32 }: { card: Pick<LoyaltyCard, "photo" | "name">; size?: number }) {
+  const box = { width: size, height: size, borderRadius: radius.full };
   if (card.photo) return <Image source={{ uri: card.photo }} style={[styles.mark, box]} contentFit="cover" />;
   return (
     <View style={[styles.mark, box]}>

@@ -45,7 +45,7 @@ export function WalletCard({ place, height, amount, peek, notes, stamps, whole, 
       style={({ pressed }) => [styles.card, { height, backgroundColor: cardGround[place.color] }, pressed && pressedSoft]}
     >
       <View style={styles.head}>
-        <Mark card={{ name: place.name, photo: place.photo }} square size={MARK} />
+        <Mark card={{ name: place.name, photo: place.photo }} size={MARK} />
         <Text role="strong" numberOfLines={1} style={styles.flex}>{place.name}</Text>
         {whole || !peek ? null : (
           <>
@@ -96,7 +96,7 @@ function Stamps({ filled, total, ground }: { filled: number; total: number; grou
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   digits: { fontVariant: ["tabular-nums"] },
-  card: { width: "100%", borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, overflow: "hidden", boxShadow: shadow.rest },
+  card: { width: "100%", borderRadius: radius.panel, overflow: "hidden", boxShadow: shadow.stack },
   head: { height: CARD_PEEK, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg },
   body: { flex: 1, justifyContent: "space-between", paddingHorizontal: space.lg, paddingBottom: space.lg },
   foot: { marginTop: space.xs, minHeight: 26, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },

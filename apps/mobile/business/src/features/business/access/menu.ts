@@ -89,7 +89,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   rewards: { label: "Loyalty", icon: "badge-check", line: "rewards" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   // Payments (Pato, 2026-12-22, MESITA-7711; it read Commerce since MESITA-7111).
-  payments: { label: "Business", icon: "dollar-sign", line: "payments" },
+  payments: { label: "Business", icon: "briefcase", line: "payments" },
   card: { label: "Card", icon: "card", line: "card" },
   // The place's team (MESITA-7554) and, for its owner, Transfer and Remove (MESITA-7660).
   settings: { label: "Settings", icon: "settings", line: "settings" },
@@ -101,7 +101,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
 /** Prepaid (Pato, 2026-12-27, MESITA-8091; the web's PREPAID_META): the menu
  *  row and page title over Payments' `manage` page, what guests can buy
  *  ahead. No PlaceTab of its own; its line is `tabs.line.loyaltyVouchers`. */
-export const PREPAID_META: { label: string; icon: IconName } = { label: "Prepaid", icon: "ticket" };
+export const PREPAID_META: { label: string; icon: IconName } = { label: "Prepaid", icon: "percent" };
 
 /** Activity, the one menu row and page title over PERFORMANCE_TABS (MESITA-7147). */
 export const ACTIVITY_META: { label: string; icon: IconName } = { label: "Activity", icon: "chart-column" };

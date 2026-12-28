@@ -241,6 +241,7 @@ tokens = {
     "shadow": {"tokens": [
         c("shadow-card", "0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.06)", "A card that sits on paper or over a map. On the grey page a card needs no shadow."),
         c("shadow-float", "0 2px 8px rgba(0, 0, 0, 0.12), 0 12px 32px rgba(0, 0, 0, 0.12)", "What floats: a window, the toast, a control over the map."),
+        c("shadow-stack", "0 -3px 10px rgba(26, 8, 8, 0.16)", "A place's card in a stack: cast up, on the card it covers. Nowhere else."),
         c("shadow-segment", "0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04)", "The lit segment of a segmented control; a switch's knob."),
     ]},
     "opacity": {"tokens": [
@@ -1142,7 +1143,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Corners | 8, 12, 16, 22, or a capsule | Any other radius |
 | Spacing | 4, 8, 12, 16, 20, 24, 32 | Any other gap |
 | Lines | One 1px hairline | A 2px or 3px border, except the ring on a picked voucher |
-| Shadows | Card, float, segment | A new shadow |
+| Shadows | Card, float, segment; stack, only between stacked place cards | A new shadow |
 | Button heights | 50, or 30 in a row | Any other height for a capsule |
 | Rows | 44 or taller, in a grouped list | Free-standing bordered rows |
 | Status | Five tones, on tickets only | A status colour on a button or a tile |

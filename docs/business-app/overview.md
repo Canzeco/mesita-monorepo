@@ -44,7 +44,7 @@ The two accounts are independent: either can go off alone, and neither takes the
 
 A new version of the Merchant account terms is neither: offers already on stay on, and the Merchant account row offers the new one to sign ([Sign the Merchant account](../credit-lines/sign-the-commerce-account.md)).
 
-The menu is the design system's ink, its two boxes one step lighter, with white words and monochrome Phosphor icons. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 280 px wide. On a short window the rows scroll; the two boxes stay pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
+The menu is the design system's ink, its two boxes one step lighter, with white words and monochrome Phosphor icons. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 280 px wide. On a short window the rows scroll; the two boxes stay pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read. Prepaid wears the percent of the guest apps' Buy Credits, and Business a briefcase (Pato, 2026-12-28, MESITA-8100).
 
 **Which place is current.** The one in the URL, else the last place you opened this visit, else the first place you run. With no place at all, Mesita staff read "Choose a place" over every row, greyed and not a link.
 

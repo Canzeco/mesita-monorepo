@@ -472,7 +472,7 @@ export const radius = {
 /** The voucher card's corners (the system's VoucherCard, MESITA-7520): the card 16, its Bonus square 12. */
 export const voucherRadius = { card: DS.radius.lg, square: DS.radius.md } as const;
 
-/** The old names on the system's three shadows: card, float, segment. */
+/** The old names on the system's shadows: card, float, segment, stack. */
 export const shadow = {
   float: DS.shadow.float,
   elev: DS.shadow.float,
@@ -483,6 +483,8 @@ export const shadow = {
   sm: DS.shadow.card,
   /** A segmented control's lit segment; a switch's knob. */
   segment: DS.shadow.segment,
+  /** A place's card on the one it covers (MESITA-8100). */
+  stack: DS.shadow.stack,
 } as const;
 
 /** The place screen's top bar sides. */
