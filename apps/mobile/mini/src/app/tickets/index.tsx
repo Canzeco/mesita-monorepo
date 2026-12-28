@@ -19,8 +19,8 @@ export default function Route() {
       onRefund={(id) => router.push({ pathname: "/tickets/refund", params: { id } })}
       onEmpty={(tab) => {
         if (tab === "gifts") router.push("/wallet/send");
-        else if (tab === "vouchers") router.push({ pathname: "/pay/places", params: { door: "prepay" } });
-        else router.push("/pay");
+        // The Buy and Pay tabs.
+        else router.push(tab === "vouchers" ? "/buy" : "/pay");
       }}
     />
   );

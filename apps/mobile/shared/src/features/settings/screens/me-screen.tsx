@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { MiniHeader } from "@/components/mini-header";
 import { CountBubble } from "@/components/count-bubble";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
@@ -73,6 +74,19 @@ const ME_TILES: readonly Tile[] = [
   { key: "onSettings", get label() { return i18n.t("settings.label.settings"); }, icon: "settings" },
 ];
 
+/** MESITA MINI'S SIX CELLS, TWO ROWS OF THREE (Pato, 2026-12-27, MESITA-8094:
+ *  "mueve método arriba a la derecha ... deja notifications, reservations,
+ *  settings"; "quita feedback de ahí"; the cell says Method, "no le pongas
+ *  payment method"). Mesita's own grid above does not change. */
+const MINI_TILES: readonly Tile[] = [
+  { key: "onProfile", get label() { return i18n.t("settings.label.profile"); }, icon: "user" },
+  { key: "onInstagram", label: "Instagram", icon: "instagram" },
+  { key: "onMethod", get label() { return i18n.t("pay.method.title"); }, icon: "card" },
+  { key: "onNotifications", get label() { return i18n.t("settings.label.notifications"); }, icon: "bell" },
+  { key: "onReservations", get label() { return i18n.t("settings.label.reservations"); }, icon: "calendar-check" },
+  { key: "onSettings", get label() { return i18n.t("settings.label.settings"); }, icon: "settings" },
+];
+
 /** A cell's signals (components/count-bubble.tsx): what is new, red; and what
  *  is simply there, quiet words. */
 type Signal = { fresh?: number; note?: string | null };
@@ -90,10 +104,8 @@ const NOT_IN_MINI = ["onSaved", "onBusiness", "onPartners"] as const;
 
 /** Me: the identity card, the nine cells, then the Referrals box while
  *  Referrals is open (lib/referrals-open.ts). */
-export function MeScreen({ nav, band }: {
-  nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners" | "onMethod"> & Partial<Pick<MeNav, "onSaved" | "onPartners" | "onMethod">>;
-  /** Mesita Mini's header: it pads the status bar, so the page does not. */
-  band?: ReactNode;
+export function MeScreen({ nav }: {
+  nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback"> & Partial<Pick<MeNav, "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback">>;
 }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
@@ -105,6 +117,9 @@ export function MeScreen({ nav, band }: {
   // a bid or a purchase of credits (MESITA-7728) is in flight, and one line,
   // which opens nothing, says the credits.
   const paymentsOn = useCapabilities().payments;
+  // Mesita Mini's header, on each of its four pages (MESITA-8094): it pads the
+  // status bar, so the page does not. No Method chip here: it is a cell below.
+  const band = features.discovery ? undefined : <MiniHeader />;
   const tables = useReservationHalf("upcoming");
   // The newest page of visits; only a visit Tickets shows counts
   // (applied in listTickets, MESITA-6292).
@@ -225,7 +240,7 @@ export function MeView({
             </Pressable>
           </View>
           <View style={styles.grid}>
-            {ME_TILES.filter((tile) => !hidden.includes(tile.key)).map((tile) => {
+            {(features.discovery ? ME_TILES : MINI_TILES).filter((tile) => !hidden.includes(tile.key)).map((tile) => {
               const signal = signals[tile.key];
               return (
                 <Pressable

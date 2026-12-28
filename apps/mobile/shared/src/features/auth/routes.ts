@@ -70,7 +70,7 @@ export const MINI_ME_PAGES: readonly string[] = ["profile", "phone", "reservatio
 
 /** The addresses Mini opens. No place's page and no list of places: `/place`
  *  has only Buy Credits and Add this card. */
-const MINI_PATHS = [/^\/$/, /^\/scan$/, /^\/me$/, new RegExp(`^/me/(${MINI_ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|methods|saved-card)$/, /^\/pay\/gift\/[^/]+$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|refund|receipt|report)$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy|visits)$/, /^\/sign-in$/, /^\/place\/[^/]+\/(offers|add)$/, /^\/reserve\/[^/]+$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/];
+const MINI_PATHS = [/^\/$/, /^\/scan$/, /^\/me$/, new RegExp(`^/me/(${MINI_ME_PAGES.join("|")})$`), /^\/buy$/, /^\/pay$/, /^\/pay\/(places|code|methods|saved-card)$/, /^\/pay\/gift\/[^/]+$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|refund|receipt|report)$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy|visits)$/, /^\/sign-in$/, /^\/place\/[^/]+\/(offers|add)$/, /^\/reserve\/[^/]+$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/];
 
 /** Mesita Business's addresses (docs/mobile-app/two-apps.md): the only ones
  *  that app opens, and none of Mesita's. */

@@ -10,7 +10,7 @@ export default function Route() {
   return (
     <OwnPlacesScreen
       door="gift"
-      onBack={() => (router.canGoBack() ? router.back() : router.replace("/pay"))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       onPick={(id) => router.push({ pathname: "/wallet/place/[id]/send", params: { id } })}
       onAdd={() => router.push("/scan")}
     />
