@@ -7,7 +7,9 @@
 -- with pay_cards on. So nothing is in flight and the whole path goes:
 --
 --   1. pay_bill_accept_card, the only door that opened a card charge for a
---      bill, and its two endings, pay_bill_card_paid and pay_bill_card_failed.
+--      bill, refuses every call (card_off). It and pay_bill_card_failed are
+--      dropped once no deployed function names them (contract-drops);
+--      pay_bill_card_paid, called only from the SQL below, goes now.
 --   2. pay_bill_pay, wallet_settle_payment and wallet_release_payment, the
 --      same as before without their card-bill branch.
 --   3. pay_cards reads false everywhere and decides nothing.
@@ -27,7 +29,18 @@ begin
   end if;
 end $$;
 
-drop function if exists public.pay_bill_accept_card(uuid, uuid, integer, text, text, timestamptz, boolean);
+create or replace function public.pay_bill_accept_card(
+  p_bill_id uuid, p_consumer_id uuid, p_version integer, p_token_hash text, p_stripe_account text,
+  p_now timestamptz default now(), p_use_credits boolean default true)
+returns jsonb
+language sql
+security definer
+set search_path to 'pg_catalog', 'public', 'pg_temp'
+as $function$
+  select jsonb_build_object('ok', false, 'code', 'card_off');
+$function$;
+comment on function public.pay_bill_accept_card(uuid, uuid, integer, text, text, timestamptz, boolean) is
+  'MESITA-8096: refuses every call (card_off). No card pays a bill. Dropped once no deployed function names it.';
 
 create or replace function public.pay_bill_pay(p_bill_id uuid, p_now timestamptz default now())
 returns jsonb
@@ -181,7 +194,6 @@ begin
 end $function$;
 
 drop function if exists public.pay_bill_card_paid(uuid, uuid, text, timestamptz);
-drop function if exists public.pay_bill_card_failed(uuid, uuid, text, timestamptz);
 
 update public.place_settings set pay_cards = false where pay_cards;
 

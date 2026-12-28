@@ -5,8 +5,8 @@ Mesita never charges a card for a bill (Pato, 2026-12-27, MESITA-8096: "vamos a 
 ## How the server holds it
 
 - `readBillAnswer` (`_shared/bills/pay-bill-input.ts`) reads the guest's answer. `tender: "card"`, or `other_way` from an older phone, is refused 409 `card_off` ("This place takes the bill at the table. Pay there.") before anything runs. No code creates a PaymentIntent for a bill.
-- `pay_bill_accept_card`, `pay_bill_card_paid` and `pay_bill_card_failed` are gone from the database (`20270212000300_no_card_pays_a_bill.sql`). `pay_bill_accept` is the only way a bill is accepted.
-- `place_settings.pay_cards` reads false everywhere and decides nothing. The column, `card_cents` and `tender` card stay for the reads that list them.
+- `pay_bill_accept_card` refuses every call with `card_off` (`20270212000300_no_card_pays_a_bill.sql`). It and `pay_bill_card_failed` have no caller and are dropped in a later migration. `pay_bill_accept` is the only way a bill is accepted.
+- `place_settings.pay_cards` reads false everywhere, decides nothing, and Business cannot set it (400 `unknown_switch`). The column, `card_cents` and `tender` card stay for the reads that list them.
 - The guest's poll answers `card_pay: false`, so an older phone draws no card.
 
 Tests: `_shared/bills/pay-bill-input.test.ts` and pgTAP `pay_bill_no_card.test.sql`.

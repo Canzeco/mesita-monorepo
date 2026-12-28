@@ -1,4 +1,4 @@
-import { codePhase, connectionLine, hidePayable, type GuestBill } from "./visit";
+import { codePhase, connectionLine, creditsGrewAtTable, hidePayable, type GuestBill } from "./visit";
 
 function bill(patch: Partial<GuestBill>): GuestBill {
   return {
@@ -54,4 +54,14 @@ test("a lost connection after a payment was given or sent says not to pay again"
   expect(connectionLine(bill({ state: "confirming" }))).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
   expect(connectionLine(bill({ state: "accepted" }))).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
   expect(connectionLine(bill({ state: "sent" }))).toBe("No connection. If it stays, pay normally: nothing was used.");
+  expect(connectionLine(bill({ state: "sent" }), true)).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
+});
+
+test("credits that land while the guest pays the waiter are called out; an edited bill or a Not yet is not", () => {
+  const quote = (creditCents: number) => ({ creditCents, outsideCents: 1000 - creditCents });
+  const table = { billId: "b", total: 1000, credits: 200 };
+  expect(creditsGrewAtTable(bill({ version: 2, quote: quote(1000) }), table)).toBe(true);
+  expect(creditsGrewAtTable(bill({ version: 2, quote: quote(200) }), table)).toBe(false);
+  expect(creditsGrewAtTable(bill({ version: 2, billCents: 2000, quote: quote(1000) }), table)).toBe(false);
+  expect(creditsGrewAtTable(bill({ version: 2, quote: quote(1000) }), null)).toBe(false);
 });

@@ -315,7 +315,8 @@
       "creditsBack": "Your {{amount}} of credits are back.",
       "alreadyPaid": "Already paid at the table? Show your waiter this screen.",
       "payAtTable": "Pay {{amount}} at the table",
-      "backToBill": "Back to the bill"
+      "backToBill": "Back to the bill",
+      "creditsGrew": "Your credits went up. If you already paid your waiter, turn off Use my credits, then tap Continue and I paid."
     },
     "giftPick": {
       "tip": "Buy credits first, then gift them."

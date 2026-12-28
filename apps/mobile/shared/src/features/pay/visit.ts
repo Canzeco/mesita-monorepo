@@ -152,9 +152,18 @@ export function hidePayable(misses: number): boolean {
   return misses >= 2;
 }
 
-export function connectionLine(bill: GuestBill | null): string {
-  // A payment already given: paying again is the harm.
-  if (bill?.state === "accepted" || bill?.state === "confirming") {
+/** CREDITS LANDED WHILE THE GUEST PAID THEIR WAITER (MESITA-8096): the same
+ *  bill now takes more credits than when they went to the table, so paying
+ *  with them could pay it twice. */
+export function creditsGrewAtTable(bill: GuestBill | null, table: { billId: string; total: number; credits: number } | null): boolean {
+  return !!bill?.quote && !!table && bill.state === "sent" && bill.id === table.billId
+    && (bill.billCents ?? 0) + bill.tipCents === table.total && bill.quote.creditCents > table.credits;
+}
+
+/** `unanswered`: the guest's Pay was sent and its answer lost. */
+export function connectionLine(bill: GuestBill | null, unanswered = false): string {
+  // A payment already given, or maybe: paying again is the harm.
+  if (unanswered || bill?.state === "accepted" || bill?.state === "confirming") {
     return i18n.t("pay.code.offlineHeld");
   }
   return i18n.t("pay.code.offline");

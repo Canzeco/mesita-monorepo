@@ -56,6 +56,7 @@ The guest shows a place's QR, the waiter scans it on Mesita Service and sends th
 
 - **Cash pay sends nothing by itself.** Continue only opens it; I paid sends the guest's accept. The phone remembers a switched-off Use my credits for the bill, so leaving and coming back shows the same amount.
 - **The way out follows the bill.** Cancel stands on QR, Amount, Method and a wrong amount; on a live bill it asks, then ends it for both sides. Cash pay, the wait for the waiter, Receipt and Ended have none: their buttons lead on. A payment on its way shows Close only once it takes too long, and nothing is cancelled. Swipe and Android Back never end a bill.
+- **Never pay twice.** A Pay or I paid whose answer was lost reads "Checking… Don't pay again" until a newer read lands. When credits land after the guest went to pay the waiter, the page says what to do if they already paid.
 - **One notice at a time**, over the boxes (`billNotice` in `bill-notice.ts`): no connection, the waiter away and its countdown, what just failed, the clock running out, then plain information (a new ticket, a changed amount).
 - **Paid is final.** It stays until the guest taps; the reads and the new QRs stop and the phone may dim. The wallet, the tickets and the places are read again at once. A link to a bill already paid opens its ticket.
 - A bill in Stripe's test mode says so at the foot of the page.

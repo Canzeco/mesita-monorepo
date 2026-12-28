@@ -315,7 +315,8 @@
       "creditsBack": "Tus {{amount}} de créditos están de vuelta.",
       "alreadyPaid": "¿Ya pagaste en la mesa? Muéstrale esta pantalla a tu mesero.",
       "payAtTable": "Paga {{amount}} en la mesa",
-      "backToBill": "Volver a la cuenta"
+      "backToBill": "Volver a la cuenta",
+      "creditsGrew": "Tus créditos subieron. Si ya le pagaste a tu mesero, apaga Usar mis créditos, luego toca Continuar y Ya pagué."
     },
     "giftPick": {
       "tip": "Primero compra créditos, luego regálalos."
