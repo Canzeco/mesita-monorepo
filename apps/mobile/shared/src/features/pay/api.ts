@@ -58,14 +58,13 @@ export type Credit = {
   placeId: string;
   name: string;
   photo: string | null;
+  address: string | null;
   currency: string;
   availableCents: number;
   pendingCents: number;
-  spendableCents: number;
   /** Locked since the place's Merchant account ended (MESITA-7124). */
   lockedCents: number;
   gone: boolean;
-  canGift: boolean;
   /** The lines still landing, for the row's bonus pill (MESITA-6779). */
   pending: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[];
 };
@@ -123,9 +122,7 @@ export const payPlacesPageQuery = (o: { door: PayDoor; at: { lat: number; lng: n
   getNextPageParam: (last: { nextOffset: number | null }) => last.nextOffset ?? undefined,
 });
 
-/** Pay's credit rows from the wallet read. `canGift` (MESITA-4520/5112) is
- *  the row's Send Gift door: live only while the wallet can send and that
- *  card has something to send. */
+/** Pay's cards from the wallet read. */
 function creditsFrom(answer: WalletRead): Credit[] {
   return answer.balances.map((row) => {
     const gone = row.place === null;
@@ -133,13 +130,12 @@ function creditsFrom(answer: WalletRead): Credit[] {
       placeId: row.place_id,
       name: row.place?.name || i18n.t("pay.code.aPlace"),
       photo: row.place?.photo ?? null,
+      address: row.place?.address?.trim() || null,
       currency: row.currency,
       availableCents: Math.max(row.available_cents, 0),
       pendingCents: gone ? 0 : Math.max(row.pending_cents, 0),
-      spendableCents: row.spendable_cents,
       lockedCents: row.locked?.amount_cents ?? 0,
       gone,
-      canGift: !gone && answer.can_send && row.spendable_cents > 0,
       pending: gone ? [] : row.entries.filter((e) => e.pending),
     };
   });
@@ -148,8 +144,8 @@ function creditsFrom(answer: WalletRead): Credit[] {
 /** Pay's credit rows and whether a purchase is still being confirmed
  *  (`settling`). Only the cards that show, in
  *  shownBalances' order (MESITA-6292). */
-export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean; canSend: boolean } {
-  return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true, canSend: answer.can_send };
+export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean } {
+  return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true };
 }
 
 // ── Pay's Payment Method card (MESITA-6212) ────────

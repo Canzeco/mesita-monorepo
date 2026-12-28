@@ -21,7 +21,7 @@ export default function Layout() {
   return (
     <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="send" options={{ title: t("pay.label.giftCredits"), headerShown: false }} />
-      <Stack.Screen name="place/[id]/index" options={{ title: t("app.label.credits"), headerShown: false }} />
+      <Stack.Screen name="place/[id]/index" options={{ title: t("app.label.credits"), headerShown: false, statusBarStyle: "light" }} />
       <Stack.Screen name="place/[id]/send" options={{ title: t("pay.label.sendGift") }} />
       <Stack.Screen name="place/[id]/buy" options={{ title: t("app.label.buyCredits") }} />
     </Stack>

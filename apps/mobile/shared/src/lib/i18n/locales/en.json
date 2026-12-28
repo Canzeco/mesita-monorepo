@@ -193,8 +193,7 @@
       "pending": "{{amount}} pending"
     },
     "tile": {
-      "gift": "Send a gift to a friend",
-      "pay": "Cash, card, or credits",
+      "pay": "With credits or outside",
       "prepay": "Prepay and get a bonus",
       "seeBill": "See your bill"
     },
@@ -295,11 +294,6 @@
       "otherWay": "Pay another way",
       "otherWayFailed": "Couldn't stop the card payment. Try again."
     },
-    "myCredits": "Credits",
-    "emptyLine": "What you buy or receive shows here",
-    "addPlace": "Add a place",
-    "addPlaceLine": "Get credits at a new place",
-    "addPlaceSay": "To add a place here, buy credits there or receive them as a gift from a friend.",
     "landing": "{{amount}} in {{time}}",
     "method": {
       "title": "Method"
@@ -474,6 +468,22 @@
         "upTo": "Up to +{{pct}}% bonus",
         "atPlace": "At the place",
         "toFriend": "To a friend"
+      }
+    },
+    "cards": {
+      "none": "No cards yet",
+      "noneLine": "Buy credits at a place and its card shows up here.",
+      "add": "Add a card",
+      "search": "Search your cards",
+      "noMatch": "No card by that name",
+      "how": {
+        "title": "How to add a card",
+        "line": "A card adds itself when you have credits at a place.",
+        "buy": "Buy credits",
+        "buyRest": "at the place, or",
+        "gift": "get them as a gift",
+        "giftRest": "from a friend.",
+        "ok": "Got it"
       }
     }
   },

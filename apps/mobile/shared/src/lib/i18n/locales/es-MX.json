@@ -193,8 +193,7 @@
       "pending": "{{amount}} pendiente"
     },
     "tile": {
-      "gift": "Envía un regalo a un amigo",
-      "pay": "Efectivo, tarjeta o créditos",
+      "pay": "Con créditos o por fuera",
       "prepay": "Haz Prepay y recibe un bono",
       "seeBill": "Ver tu cuenta"
     },
@@ -295,11 +294,6 @@
       "otherWay": "Pagar de otra forma",
       "otherWayFailed": "No pudimos detener el pago con tarjeta. Intenta de nuevo."
     },
-    "myCredits": "Credits",
-    "emptyLine": "Lo que compres o recibas aparece aquí",
-    "addPlace": "Agrega un lugar",
-    "addPlaceLine": "Consigue créditos en un lugar nuevo",
-    "addPlaceSay": "Para agregar un lugar aquí, compra créditos ahí o recíbelos de regalo de un amigo.",
     "landing": "{{amount}} en {{time}}",
     "method": {
       "title": "Método"
@@ -474,6 +468,22 @@
         "upTo": "Hasta +{{pct}}% de bono",
         "atPlace": "En el lugar",
         "toFriend": "A un amigo"
+      }
+    },
+    "cards": {
+      "none": "Aún no tienes tarjetas",
+      "noneLine": "Compra créditos en un lugar y su tarjeta aparece aquí.",
+      "add": "Agregar una tarjeta",
+      "search": "Busca en tus tarjetas",
+      "noMatch": "Ninguna tarjeta con ese nombre",
+      "how": {
+        "title": "Cómo agregar una tarjeta",
+        "line": "Una tarjeta se agrega sola cuando tienes créditos en un lugar.",
+        "buy": "Compra créditos",
+        "buyRest": "en el lugar, o",
+        "gift": "recíbelos de regalo",
+        "giftRest": "de un amigo.",
+        "ok": "Entendido"
       }
     }
   },

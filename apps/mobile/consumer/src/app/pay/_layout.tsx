@@ -18,8 +18,8 @@ export default function Layout() {
   if (!useCapabilities().payments && page !== "code" && page !== "[token]") return <Redirect href="/" />;
   return (
     <Stack screenOptions={taskHeaderOptions}>
-      {/* Pay Bill's and Buy Credits' lists, and the bill, draw their own header. */}
-      <Stack.Screen name="places" options={{ headerShown: false }} />
+      {/* Pay Bill's and Buy Credits' lists, under Pay's dark header, and the bill draw their own. */}
+      <Stack.Screen name="places" options={{ headerShown: false, statusBarStyle: "light" }} />
       <Stack.Screen name="code" options={{ headerShown: false }} />
       <Stack.Screen name="methods" options={{ title: t("pay.label.paymentMethods") }} />
       <Stack.Screen name="saved-card" options={{ title: t("app.label.card") }} />

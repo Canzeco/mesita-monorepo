@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { TaskHeader } from "@/components/task-header";
+import { MiniHeader } from "@/components/mini-header";
 import { Text } from "@/components/text";
 import { suggestPlaces, useActiveLocation, type Suggestion } from "@/features/discovery";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -23,8 +23,12 @@ import { PlaceButton, placeButtonRow } from "./place-button";
 /** PAY BILL OR BUY CREDITS, ONE LIST EACH (MESITA-5197; the canvas Pato
  *  approved, MESITA-6779): the search, then one card per place (PlaceBox)
  *  with the photo, the name, where it is and the guest's credits.
- *  Pay Bill: one black Pay Bill button, under a green tip strip that turns
- *  the list into Buy Credits. Buy Credits: the two vouchers as two green
+ *  The guest's own places come first, the nearest on top, then every other
+ *  (Pato, 2026-12-28, MESITA-8099: "tus lugares primero"), the server's order.
+ *  Both wear Pay's dark header, with Back and Method, as Mesita Mini's Buy and
+ *  Pay do; no title, the buttons say what each list is for.
+ *  Pay Bill: one Pay Bill button with the QR it opens, under a green tip strip
+ *  that turns the list into Buy Credits. Buy Credits: the two vouchers as two green
  *  buttons, each with its bonus and price; one opens the place's offers with
  *  that voucher picked. A place that sells no voucher and takes bids has one
  *  blue Bid button instead, which opens the same page (MESITA-7775): there it
@@ -35,6 +39,7 @@ export function PlacesScreen({
   onPick,
   onPay,
   onBuy,
+  onMethod,
 }: {
   onBack: () => void;
   /** A voucher's button: the place's offers with it picked. */
@@ -43,7 +48,9 @@ export function PlacesScreen({
   onPay: (id: string) => void;
   /** The green tip on Pay Bill: the Buy Credits list. */
   onBuy: () => void;
-  /** The tile that opened it: the title and the order (MESITA-5207). */
+  /** The header's Method chip: Payment methods. */
+  onMethod: () => void;
+  /** The tile that opened it: the order and the buttons (MESITA-5207). */
   door: PayDoor;
 }) {
   const t = useT();
@@ -66,8 +73,8 @@ export function PlacesScreen({
   }, [query]);
   // ONE BATCH AT A TIME FROM THE SERVER (MESITA-5323, the web's MESITA-5312;
   // Pato: "you are actually loading all the instances and that is wrong"):
-  // every place, in the server's order (Pay Bill: the ones that can take a
-  // bill first). The door's lane sets the Batch
+  // every place, in the server's order (the guest's own first; on Pay Bill the
+  // others that can take a bill next). The door's lane sets the Batch
   // size; the next page is read at the foot. A new
   // place or search starts over.
   const pages = useInfiniteQuery(payPlacesPageQuery({ door, at, q }));
@@ -100,7 +107,7 @@ export function PlacesScreen({
 
   return (
     <View style={styles.page}>
-      <TaskHeader title={door === "pay" ? t("pay.payBill") : t("app.label.buyCredits")} line={at ? t("pay.pick.nearYou") : null} back={onBack} />
+      <MiniHeader cards="/pay" onBack={onBack} onMethod={onMethod} />
       <BuyTip line={t("pay.pick.tip")} onPress={door === "pay" ? onBuy : undefined} />
       <TextInput
         value={query}
@@ -189,7 +196,7 @@ function PlaceCard({ place, door, bid, onPick, onPay }: { place: PayPlace; door:
       <PlaceBox>
         <Who place={place} name={name} />
         <View style={placeButtonRow}>
-          <PlaceButton look="pay" name={t("pay.payBill")} label={t("pay.pick.payAt", { place: name })} onPress={on ? () => onPay(place.place_id) : undefined} />
+          <PlaceButton look="pay" icon="qr" name={t("pay.payBill")} label={t("pay.pick.payAt", { place: name })} onPress={on ? () => onPay(place.place_id) : undefined} />
         </View>
       </PlaceBox>
     );
