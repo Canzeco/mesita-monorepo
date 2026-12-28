@@ -107,4 +107,5 @@ Where a route's feature is not obvious:
 | `me/notifications` | `notifications` |
 | `sign-in/*`, `update` | `auth` |
 | `mini/src/app`: `(tabs)/(wallet)`, `scan`, `place/[id]/add`, `wallet/place/[id]/visits` | `wallet` |
+| `mini/src/app`: `(tabs)/buy`, `(tabs)/pay` | `pay` |
 | `business/src/app`: `business/*`, `sign-in`, `kit` | `business` |

@@ -80,13 +80,14 @@ Mesita Mini's tree is its own root too, made of Mesita's screens and four of its
 ```txt
 mini/src/app/
   _layout.tsx  +native-intent.tsx  +not-found.tsx  sign-in/  onboarding.tsx  update.tsx  add-card.tsx
-  (tabs)/                                     Wallet · Pay · Me
+  (tabs)/                                     Wallet · Buy · Pay · Me
     (wallet)/index.tsx                        the Wallet (answers "/")
-    pay/index.tsx
+    buy/index.tsx                             Buy Credits at one of the guest's places
+    pay/index.tsx                             Pay Bill at one of the guest's places
     me/ index profile phone instagram notifications reservations settings contact integrations feedback delete
   scan.tsx                                    the camera, for a place's QR
   place/[id]/ add offers                      Add this card; Buy Credits
-  pay/ places code methods saved-card gift/[token]
+  pay/ places (an old address: redirects to Buy or Pay) code methods saved-card gift/[token]
   tickets/ index visit credit gift refund receipt report
   wallet/ send, place/[id]/ index buy send visits
   reserve/[placeId]  reservations/ index, [id]/ index reschedule
