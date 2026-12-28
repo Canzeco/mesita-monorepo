@@ -161,8 +161,9 @@ type VoucherEntry = {
 
 /** ONE PACKAGE FOR EVERY PLACE (Pato, 2026-11-28, MESITA-5134: "only one
  *  package fits all"; "Small: 100 · Medium: 1,000 · Big: 10,000", "10% 15%
- *  50%"): cashback 5 %, Small +5 %, Big +10 % (Pato, 2026-12-26, MESITA-8046; two vouchers sell
- *  since MESITA-6667; Medium +10 % is off sale and keeps a number for the ladder). The live numbers are the
+ *  50%"): Small +5 %, Medium +10 %, Big +20 % (Pato, 2026-12-27, MESITA-8092:
+ *  three vouchers sell; no cashback, so `returning_bps` is stored and paid
+ *  by nothing). The live numbers are the
  *  cashback_defaults row, edited in Admin › Offers for every place at once
  *  (range and ladder CHECKs in SQL); these are its seed and the fallback when
  *  the row is missing. pgTAP pins the seed to the same four. */
@@ -170,7 +171,7 @@ export const OFFER_PACKAGE = {
   returning_bps: 500,
   small_bonus_bps: 500,
   medium_bonus_bps: 1000,
-  big_bonus_bps: 1000,
+  big_bonus_bps: 2000,
 } as const;
 
 /** What the guest paid is spendable at once, so a voucher bought at the
@@ -180,7 +181,7 @@ export const OFFER_PACKAGE = {
  *  and bonus, so receipts never read this catalog. */
 export const VOUCHER_CATALOG = {
   voucher_200: { price_cents: 200_00, bonus_bps: OFFER_PACKAGE.small_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
-  voucher_1000: { price_cents: 1_000_00, bonus_bps: OFFER_PACKAGE.medium_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
+  voucher_1000: { price_cents: 500_00, bonus_bps: OFFER_PACKAGE.medium_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   voucher_5000: { price_cents: 2_000_00, bonus_bps: OFFER_PACKAGE.big_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   // MESITA-7718: a Special voucher sells at its Standard size's price
   // (SPECIAL_PRICE_OF) with special_config's bonus; these are the seed and
@@ -190,10 +191,15 @@ export const VOUCHER_CATALOG = {
 } satisfies Record<MoneyVoucherKey, VoucherEntry>;
 
 /** THE ONE TABLE OF SIZES (MESITA-5134): each voucher key, the size the
- *  guest sees and its price as a multiple of the currency's base. The keys
- *  keep their names (a renamed key resets live config): voucher_200 sells
- *  MX$200 and voucher_5000 MX$2,000. Every surface reads this, never the
- *  number in a key's name. */
+ *  guest sees and its multiplier of the currency's base. The keys keep their
+ *  names (a renamed key resets live config): voucher_200 sells MX$200,
+ *  voucher_1000 MX$500 and voucher_5000 MX$2,000. Every surface reads this,
+ *  never the number in a key's name.
+ *  MEDIUM'S MULTIPLIER PRICES NOTHING (MESITA-8092): MX$500 is 2.5 times
+ *  Small and the multiplier column is a whole number, so Medium's price is
+ *  typed per currency (VOUCHER_CURRENCY_LIST `medium`). Its 5 stays as the
+ *  twin of cashback_defaults.medium_price_mult, a number the row keeps only
+ *  for its ladder CHECK (Small <= Medium <= Big). */
 export type VoucherSize = "small" | "medium" | "big";
 export const VOUCHER_SIZES: Record<StandardVoucherKey, { size: VoucherSize; multiplier: number }> = {
   voucher_200: { size: "small", multiplier: 1 },
@@ -215,32 +221,37 @@ export type VoucherPriceTable = Record<string, Record<StandardVoucherKey, number
 /** Voucher prices per currency (MESITA-3914). Each place sells in its own
  *  currency (places.currency, MESITA-3913); a currency missing here sells
  *  none. The bonus and the wait are the package's, the same everywhere.
- *  Filled from VOUCHER_CURRENCY_LIST below: the base times VOUCHER_SIZES'
- *  multiplier (MESITA-6667: Small ×1, Medium ×5, Big ×10).
+ *  Filled from VOUCHER_CURRENCY_LIST below: Small is the base and Big the
+ *  base times VOUCHER_SIZES' multiplier (×10); Medium is its own typed
+ *  price (MESITA-8092).
  *  MESITA-5551: THE LIVE PRICES ARE CONFIGURATION, the package row
- *  (cashback_defaults.voucher_base_cents and the three *_price_mult); this
+ *  (cashback_defaults.voucher_prices_cents, MESITA-6354); this
  *  table is its seed and the fallback when the row or a number is missing.
  *  Which currencies sell stays here, in code. */
 export const VOUCHER_PRICE_CENTS: VoucherPriceTable = {};
 
 /** The currencies that sell vouchers (MESITA-3919). `small` is the base,
  *  Small's price in whole units: MX$200, US$10, CA$10 (MESITA-6667,
- *  MX$20 ≈ US$1); Medium is 5× it and Big 10×. */
+ *  MX$20 ≈ US$1); Big is 10× it. `medium` is Medium's own price in whole
+ *  units: MX$500, US$25, CA$25 (Pato, 2026-12-27, MESITA-8092). */
 // THREE SINCE MESITA-3943 (Pato, 2026-11-14: "just leave mex and usa and
 // canada"): the launch countries. Europe, the UK and Japan wait (tax work:
 // reverse-charge fee invoices, DAC7, voucher VAT); Brazil is outside Stripe's
 // Managed Risk; Colombia, Chile and Peru have no Stripe accounts.
-export const VOUCHER_CURRENCY_LIST: readonly { code: string; country: string; small: number }[] = [
-  { code: "MXN", country: "Mexico", small: 200 },
-  { code: "USD", country: "United States", small: 10 },
-  { code: "CAD", country: "Canada", small: 10 },
+export const VOUCHER_CURRENCY_LIST: readonly { code: string; country: string; small: number; medium: number }[] = [
+  { code: "MXN", country: "Mexico", small: 200, medium: 500 },
+  { code: "USD", country: "United States", small: 10, medium: 25 },
+  { code: "CAD", country: "Canada", small: 10, medium: 25 },
 ];
 
 for (const r of VOUCHER_CURRENCY_LIST) {
   const s = r.small * 100;
-  VOUCHER_PRICE_CENTS[r.code.toLowerCase()] = Object.fromEntries(
-    (Object.keys(VOUCHER_SIZES) as StandardVoucherKey[]).map((k) => [k, s * VOUCHER_SIZES[k].multiplier]),
-  ) as Record<StandardVoucherKey, number>;
+  VOUCHER_PRICE_CENTS[r.code.toLowerCase()] = {
+    voucher_200: s * VOUCHER_SIZES.voucher_200.multiplier,
+    // Explicit cents, never Small times a multiplier (MESITA-8092).
+    voucher_1000: r.medium * 100,
+    voucher_5000: s * VOUCHER_SIZES.voucher_5000.multiplier,
+  };
 }
 
 /** The voucher's price in this currency, null where vouchers aren't sold
@@ -328,12 +339,15 @@ export function voucherPriceConfigFrom(row: VoucherPriceRow | null | undefined):
 
 /** The live price table from the package row (MESITA-5551): for every
  *  currency that sells (VOUCHER_CURRENCY_LIST, never one the row adds), the
- *  stored base times each voucher's stored multiplier. A missing row, or a
- *  missing or out-of-range number, reads the code's own (VOUCHER_CURRENCY_LIST,
- *  VOUCHER_SIZES), so with no stored price the table is exactly today's
- *  prices. MESITA-5586: a stored base × multiplier above
+ *  typed prices (MESITA-6354) and, only where a currency has no valid typed
+ *  row, the stored base times Small's and Big's stored multipliers. A
+ *  missing row, or a missing or out-of-range number, reads the code's own
+ *  (VOUCHER_CURRENCY_LIST, VOUCHER_SIZES), so with no stored price the table
+ *  is exactly today's prices. MESITA-5586: a stored base × multiplier above
  *  VOUCHER_PRICE_MAX_CENTS (the CHECK refuses it) reads the code's price for
- *  that voucher, never a charge Stripe would refuse. Pure. */
+ *  that voucher, never a charge Stripe would refuse.
+ *  MESITA-8092: in that fallback Medium is the code's own price, held
+ *  between Small's and Big's; medium_price_mult prices nothing. Pure. */
 export function voucherPricesFrom(row: VoucherPriceRow | null | undefined): VoucherPriceTable {
   const config = voucherPriceConfigFrom(row);
   const typed = typedVoucherPricesFrom(row?.voucher_prices_cents);
@@ -346,10 +360,14 @@ export function voucherPricesFrom(row: VoucherPriceRow | null | undefined): Vouc
       out[cur] = { voucher_200: t.voucher_200, voucher_1000: t.voucher_1000, voucher_5000: t.voucher_5000 };
       continue;
     }
-    out[cur] = Object.fromEntries(VOUCHER_KEYS.map((k) => {
+    const byMult = (k: StandardVoucherKey): number => {
       const price = config.voucher_base_cents[cur] * config[VOUCHER_PRICE_MULT_FIELDS[k]];
-      return [k, price <= VOUCHER_PRICE_MAX_CENTS ? price : VOUCHER_PRICE_CENTS[cur][k]];
-    })) as Record<StandardVoucherKey, number>;
+      return price <= VOUCHER_PRICE_MAX_CENTS ? price : VOUCHER_PRICE_CENTS[cur][k];
+    };
+    const small = byMult("voucher_200");
+    const big = byMult("voucher_5000");
+    const medium = VOUCHER_PRICE_CENTS[cur].voucher_1000;
+    out[cur] = { voucher_200: small, voucher_1000: small > big ? medium : Math.min(Math.max(medium, small), big), voucher_5000: big };
   }
   return out;
 }

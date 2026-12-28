@@ -2,6 +2,7 @@
 // patch and the SQL guards' words as the owner's step. Tested by payment-offers.test.ts (moved from the function folder, MESITA-5448).
 
 import { type OfferSwitchKey, type PaymentSettings, SELLING_VOUCHER_KEYS } from "./payments-settings.ts";
+import { type MoneyVoucherKey, OFF_SALE_VOUCHERS } from "../wallet/money-state.ts";
 import { type ContractView } from "./payments-terms.ts";
 import { type StripeState } from "./payments-stripe-state.ts";
 
@@ -37,12 +38,12 @@ export function retiredKey(key: unknown): boolean {
   return key === "prepayments" || key === "loyalty_cards";
 }
 
-/** MEDIUM IS GONE FOR THE MVP (MESITA-6667): turning `voucher_1000` On is
- *  refused (400 unknown_switch); Off is still taken, so a stale On can be
- *  cleared. Its stored value sells nothing either way (moneyState never
- *  lists it). Pure. */
+/** A voucher that is off sale (OFF_SALE_VOUCHERS, money-state.ts) cannot be
+ *  turned On (400 unknown_switch); Off is still taken, so a stale On can be
+ *  cleared. No voucher is off sale since MESITA-8092 (Medium sells again),
+ *  so today this refuses nothing. Pure. */
 export function offSaleSwitchOn(key: unknown, enabled: unknown): boolean {
-  return key === "voucher_1000" && enabled === true;
+  return enabled === true && typeof key === "string" && OFF_SALE_VOUCHERS.has(key as MoneyVoucherKey);
 }
 
 /** PAY BILL IS ALWAYS ON (MESITA-7557, Pato 2026-12-20: "pay bill no se
@@ -60,7 +61,7 @@ export function alwaysOnSwitchOff(key: unknown, enabled: unknown): boolean {
 /** The patch one offer switch writes, given the place's settings now: the
  *  switch itself; On also sets stripe_payments (vouchers and cashback need
  *  card payments on); `prepayments` follows the vouchers, On exactly while
- *  one of SELLING_VOUCHER_KEYS (Small, Big) is, in the same update. Pure. */
+ *  one of SELLING_VOUCHER_KEYS (Small, Medium, Big) is, in the same update. Pure. */
 export function offerPatch(current: PaymentSettings, key: OfferSwitchKey, on: boolean): Record<string, boolean> {
   const patch: Record<string, boolean> = { [key]: on };
   if (on) patch.stripe_payments = true;

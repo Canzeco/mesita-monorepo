@@ -20,7 +20,7 @@ function expectedOf(v: unknown): ExpectedCents | null {
     : null;
 }
 
-/** At most this many of one voucher in a basket: Small and Big alike (Pato,
+/** At most this many of one voucher in a basket: Small, Medium and Big alike (Pato,
  *  2026-12-17, MESITA-7238: five of each, for bigger purchases). */
 export const BASKET_MAX_QTY = 5;
 

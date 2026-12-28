@@ -61,7 +61,7 @@ export type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
  *  `owner` (the new owner has not signed), `guarantor` (theirs has not),
  *  `closing` (the place is leaving), `no_capacity` (no live Special
  *  capacity), `stripe` (its account takes no charges), `mesita` (Mesita
- *  paused voucher sales), `vouchers_off` (Small and Big are both off, which
+ *  paused voucher sales), `vouchers_off` (Small, Medium and Big are all off, which
  *  turns Prepayments off) or `other`. */
 export type SpecialStopped = "owner" | "guarantor" | "closing" | "no_capacity" | "stripe" | "mesita" | "vouchers_off" | "other";
 

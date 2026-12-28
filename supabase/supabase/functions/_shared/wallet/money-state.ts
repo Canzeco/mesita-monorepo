@@ -91,10 +91,11 @@ export const PREVIEW_ORDER: readonly StandardVoucherKey[] = ["voucher_5000", "vo
  *  moneyState never lists it: not in `sell`, not in `unavailable`, never a
  *  preview. The buy door refuses it (vouchers.ts buyRefusal), whatever the
  *  owner's stored switch says.
- *  MEDIUM IS GONE FOR THE MVP (Pato, 2026-12-11, MESITA-6667: "(Small:
- *  $200MX: 10% Bonus). (Big: $2000MX: 20% Bonus). JUST THAT."): two vouchers
- *  sell, Small and Big. */
-export const OFF_SALE_VOUCHERS: ReadonlySet<MoneyVoucherKey> = new Set<MoneyVoucherKey>(["voucher_1000"]);
+ *  EMPTY: THREE VOUCHERS SELL (Pato, 2026-12-27, MESITA-8092: Small MX$200
+ *  +5%, Medium MX$500 +10%, Big MX$2,000 +20%). Medium was here from
+ *  MESITA-6667 until then. The set stays as the one place a voucher is taken
+ *  off sale. */
+export const OFF_SALE_VOUCHERS: ReadonlySet<MoneyVoucherKey> = new Set<MoneyVoucherKey>([]);
 
 /** The voucher a preview shows: the first of PREVIEW_ORDER in `sell` (the
  *  vouchers on sale, the guest's own when known), or null when none is. */

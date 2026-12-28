@@ -70,10 +70,9 @@ export function isOfferSwitchKey(v: unknown): v is OfferSwitchKey {
   return typeof v === "string" && (OFFER_SWITCH_KEYS as readonly string[]).includes(v);
 }
 /** The voucher switches that sell; `prepayments` is On exactly while one is.
- *  MESITA-6667: Medium is off sale for the MVP, so its stored switch
- *  (voucher_1000, still a column) neither keeps Prepayments on nor counts
- *  as an offer. */
-export const SELLING_VOUCHER_KEYS = ["voucher_200", "voucher_5000"] as const;
+ *  MESITA-8092: Small, Medium and Big, so a place that sells only Medium
+ *  reads Prepayments on. */
+export const SELLING_VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 
 export function isPaymentKey(v: unknown): v is PaymentKey {
   return typeof v === "string" && (PAYMENT_KEYS as readonly string[]).includes(v);

@@ -97,14 +97,15 @@ Deno.test("live: a second call, or the database's refusal, is not a new limit", 
   }
 });
 
-// MESITA-7697 (Pato, 2026-12-22): setup ends with Small on and Big off. A wrong
+// MESITA-7697 (Pato, 2026-12-22): setup ends with Small on and Big off.
+// MESITA-8092: Medium starts where Small is, so setup turns it on too. A wrong
 // write here puts a MX$2,000 voucher on sale the owner never chose, or flips a
 // switch the owner already set.
-Deno.test("live: the first limit stores Small on and never writes Big", async () => {
+Deno.test("live: the first limit stores Small and Medium on and never writes Big", async () => {
   const first = fake({ line: { raises_from_usd_cents: 0 } });
   assertEquals(await go(first.client), true);
   const vouchers = first.switches.filter((s) => "voucher_200" in s);
-  assertEquals(vouchers.map((s) => [s.voucher_200, s.prepayments, s.stripe_payments, s.updated_by]), [[true, true, true, OWNER]]);
+  assertEquals(vouchers.map((s) => [s.voucher_200, s.voucher_1000, s.prepayments, s.stripe_payments, s.updated_by]), [[true, true, true, true, OWNER]]);
   assertEquals(first.switches.some((s) => "voucher_5000" in s), false, "Big stays at its column default, off");
   // Pay Bill is still its own write, so a refused voucher never takes it down.
   assertEquals(first.switches.filter((s) => "pay_cards" in s).length, 1);
@@ -113,5 +114,5 @@ Deno.test("live: the first limit stores Small on and never writes Big", async ()
   // turned Small off since, so nothing is written for the vouchers.
   const replay = fake({ line: { raises_from_usd_cents: 0 }, answer: { ok: true, replay: true } });
   assertEquals(await go(replay.client), false);
-  assertEquals(replay.switches.some((s) => "voucher_200" in s || "voucher_5000" in s), false);
+  assertEquals(replay.switches.some((s) => "voucher_200" in s || "voucher_1000" in s || "voucher_5000" in s), false);
 });

@@ -81,7 +81,7 @@ export type ListRowOffers = {
   cashback_flat: boolean;
   returning_pct: number | null;
   /** MESITA-4764: each voucher sold here and its bonus in whole percent (the
-   *  package's: Small 10, Big 20 since MESITA-6667). */
+   *  package's: Small 5, Medium 10, Big 20 since MESITA-8092). */
   voucher_pct: Partial<Record<MoneyVoucherKey, number>>;
   /** MESITA-6779: what each voucher sold here costs, in the place's currency.
    *  Absent when the stored prices or the place's currency were not read: the

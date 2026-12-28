@@ -59,7 +59,7 @@
 // The pure rules are voucher-card-gates.ts's; a PaymentIntent's steps and
 // the express open are voucher-card-steps.ts's (MESITA-7043).
 
-import { toStripeAmount } from "./money.ts";
+import { toStripeAmount, voucherPriceCents } from "./money.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import type { AccountRow } from "../business/payments.ts";
@@ -120,6 +120,10 @@ export async function runVoucherCard(
     /** MESITA-5548: money_config.collect_fee as the caller read it. Absent
      *  or false: today's charge, no application fee. */
     collectFee?: boolean;
+    /** MESITA-8092: Big's price now in this currency (the offer's own line),
+     *  for the 3-D Secure rule by basket total. Absent (the replay of a
+     *  request_id, which reads no offer): the code's seed price. */
+    bigPriceCents?: number | null;
     /** MESITA-7108: the account the place sells on now (sellingAccount), null
      *  when a new owner has not settled it. A purchase opened on another one
      *  takes no new money: it is cancelled, never confirmed. Absent: the
@@ -206,7 +210,9 @@ export async function runVoucherCard(
   // MESITA-5548: Mesita's fee, when the switch is on (fee.ts decides, and
   // marks the rows first). A throw leaves the rows `opening`: no charge.
   const fee = await chargeFeeParams(store, row.id, all, { collect: args.collectFee === true, currency: args.currency });
-  if (express) return await openExpressIntent(store, stripe, ref, { ...args, amount, bonus, count: all.length, followerKeys, fee, feeRows: all, web });
+  // MESITA-8092: the bank's check also by the basket's total against Big's price.
+  const bigPriceCents = args.bigPriceCents ?? voucherPriceCents("voucher_5000", args.currency);
+  if (express) return await openExpressIntent(store, stripe, ref, { ...args, amount, bonus, count: all.length, followerKeys, fee, feeRows: all, web, bigPriceCents });
   if (!args.customer || !args.platformPm) throw new Error("card_source_missing");
 
   let pi: Record<string, unknown>;
@@ -221,7 +227,7 @@ export async function runVoucherCard(
       payment_method: String(cloned.id),
       payment_method_types: ["card"],
       ...fee,
-      ...threeDSecureFor([args.voucher, ...followerKeys]),
+      ...threeDSecureFor([args.voucher, ...followerKeys], { totalCents: amount, bigPriceCents }),
       description: `${all.length > 1 ? `${all.length} vouchers` : voucherName(args.voucher, args.currency, amount)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: voucherMetadata({
         purchaseId: row.id,
@@ -408,6 +414,7 @@ export async function openVoucherCard(
     publishableKey: args.publishableKey,
     nowMs: args.nowMs,
     collectFee: args.collectFee,
+    bigPriceCents: args.seen?.voucher_5000?.price_cents ?? null,
     sellsOn: args.account.stripe_account_id,
   });
   if (!res.ok || !resumed) return res;

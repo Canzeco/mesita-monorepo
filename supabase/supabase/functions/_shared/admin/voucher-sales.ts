@@ -1,10 +1,10 @@
 // admin-voucher-sales-get' pure half (MESITA-5138): how many
 // Small, Medium and Big vouchers sold, and for how much, per place and in
 // total, by week — the numbers the team reads to learn whether the fixed
-// voucher rates (Rules the package: Small +10%, Medium +15%,
-// Big +50%, MESITA-5134) are the right ones. Plus every voucher purchase a
-// Stripe dispute has ever touched, so a chargeback — Big first, MX$10,000 at
-// +50% bonus — is an alert Pato sees here, not a line in a log only
+// voucher rates (the package: Small +5%, Medium +10%, Big +20%,
+// MESITA-8092) are the right ones. Plus every voucher purchase a
+// Stripe dispute has ever touched, so a chargeback — Big first, MX$2,000 at
+// +20% bonus — is an alert Pato sees here, not a line in a log only
 // connect-events.ts ever reads.
 //
 // Counts and money are gross, as sold: a later refund or a lost dispute

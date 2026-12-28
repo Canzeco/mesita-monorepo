@@ -4,8 +4,8 @@ import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 import { billOfferRequestId, type BillOfferInput, pickBillOffer, retryBillOffer, uuidV5 } from "./bill-offer.ts";
 import { catalogLines } from "../wallet/vouchers.ts";
 
-// The package in pesos (MESITA-6667): Small MX$200 and Big MX$2,000 sell;
-// Medium (MX$1,000) is in the catalog and off sale.
+// The package in pesos (MESITA-8092): Small MX$200 +5%, Medium MX$500 +10%
+// and Big MX$2,000 +20% sell.
 const catalog = catalogLines("mxn");
 const SELL = ["voucher_200", "voucher_1000", "voucher_5000"];
 const at = (remainderCents: number, more: Partial<BillOfferInput> = {}): BillOfferInput => ({
@@ -15,13 +15,13 @@ const at = (remainderCents: number, more: Partial<BillOfferInput> = {}): BillOff
   ...more,
 });
 
-Deno.test("bill 1,000: Big, $1,000 to the bill, $1,000 stays, +$200 in 3 hours", () => {
+Deno.test("bill 1,000: Big, $1,000 to the bill, $1,000 stays, +$400 in 3 hours", () => {
   assertEquals(pickBillOffer(at(1_000_00)), {
     voucher: "voucher_5000",
     price_cents: 2_000_00,
     to_bill_cents: 1_000_00,
     left_cents: 1_000_00,
-    bonus_cents: 200_00,
+    bonus_cents: 400_00,
     bonus_after_sec: 10800,
   });
 });
@@ -30,9 +30,25 @@ Deno.test("bill 100: Small", () => {
   assertEquals(pickBillOffer(at(100_00))?.voucher, "voucher_200");
 });
 
-Deno.test("never Medium (off sale, MESITA-6667), even when the sell list names it; a bill no voucher covers gets no box", () => {
-  // 500..999.99: Small does not cover, Big is over 2x, Medium is never offered.
-  assertEquals(pickBillOffer(at(500_00)), null);
+Deno.test("the Pay Bill offer picks Medium (MESITA-8092): MX$300 left gets the MX$500 voucher, never a Big; a bill no voucher covers gets no box", () => {
+  assertEquals(pickBillOffer(at(300_00)), {
+    voucher: "voucher_1000",
+    price_cents: 500_00,
+    to_bill_cents: 300_00,
+    left_cents: 200_00,
+    bonus_cents: 50_00,
+    bonus_after_sec: 10800,
+  });
+  // 250..500 is Medium's: it covers what is left at no more than 2x.
+  assertEquals(pickBillOffer(at(250_00))?.voucher, "voucher_1000");
+  assertEquals(pickBillOffer(at(500_00))?.voucher, "voucher_1000");
+  assertEquals(pickBillOffer(at(249_99)), null);
+  // Small still wins where it covers: the smallest voucher that does.
+  assertEquals(pickBillOffer(at(200_00))?.voucher, "voucher_200");
+  // A place that does not sell Medium offers none.
+  assertEquals(pickBillOffer(at(300_00, { sell: ["voucher_200", "voucher_5000"] })), null);
+  // 500.01..999.99: Medium does not cover, Big is over 2x.
+  assertEquals(pickBillOffer(at(500_01)), null);
   assertEquals(pickBillOffer(at(600_00, { sell: ["voucher_1000"] })), null);
   assertEquals(pickBillOffer(at(2_000_01)), null);
   assertEquals(pickBillOffer(at(20_000_00)), null);
@@ -57,8 +73,10 @@ Deno.test("nothing on sale: no box; only Big on sale offers Big inside 2x", () =
 });
 
 Deno.test("the retry after place_cap keeps the 2x rule and offers only a larger voucher", () => {
-  // Small refused on a 120 bill: Big is over 2x, so no box.
+  // Small refused on a 120 bill: Medium and Big are over 2x, so no box.
   assertEquals(retryBillOffer(at(120_00), "voucher_200"), null);
+  // Small refused on a 200 bill: Medium is larger and inside 2x.
+  assertEquals(retryBillOffer(at(250_00, { catalog: { ...catalog, voucher_200: { ...catalog.voucher_200, price_cents: 250_00 } } }), "voucher_200")?.voucher, "voucher_1000");
   // Big refused on a 1,200 bill: nothing is larger.
   assertEquals(retryBillOffer(at(1_200_00), "voucher_5000"), null);
   // A larger voucher within 2x: offered (a catalog where Big is 300).
