@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { callEdge, anyAnswer } from "@/lib/edge";
+import { callEdge } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
 
 // THE WALLET (MESITA-5428): the reads and writes for the three native
@@ -51,6 +51,8 @@ const balanceSchema = z.object({
       id: z.string().catch(""),
       name: z.string().nullish().catch(null),
       photo: z.string().nullish().catch(null),
+      /** Absent from an older server (MESITA-8099): the card shows none. */
+      address: z.string().nullish().catch(null),
       /** The green Mesita Pay mark (MESITA-3514): a $0 card still shows. */
       mesita_pay: z.boolean().nullish().catch(null),
     })
@@ -191,6 +193,8 @@ export type LoyaltyCard = {
   placeId: string;
   name: string;
   photo: string | null;
+  /** Absent from an older server (MESITA-8099). */
+  address?: string | null;
   currency: string;
   balanceCents: number;
   availableCents: number;
@@ -225,6 +229,7 @@ export function toWallet(answer: WalletRead): Wallet {
       placeId: b.place_id,
       name: b.place?.name ?? i18n.t("pay.label.aMesitaPlace"),
       photo: b.place?.photo ?? null,
+      address: b.place?.address ?? null,
       currency: b.currency,
       balanceCents: b.balance_cents,
       availableCents: b.available_cents,
@@ -269,26 +274,6 @@ export function onlyLocked(c: Pick<LoyaltyCard, "lockedCents" | "availableCents"
  *  when several accounts of the place ended (MESITA-7131). */
 export function refundPath(refundIds: readonly string[]): string {
   return refundIds.length === 1 ? `/tickets/refund?id=${encodeURIComponent(refundIds[0])}` : "/tickets?tab=refunds";
-}
-
-/** Whether a card can be removed (MESITA-3605): a card the guest pinned
- *  that holds nothing and has no history. The server checks again. */
-export function canRemoveCard(card: LoyaltyCard): boolean {
-  return (
-    card.pinned &&
-    card.balanceCents === 0 &&
-    card.availableCents === 0 &&
-    card.pendingCents === 0 &&
-    card.spendableCents === 0 &&
-    card.lockedCents === 0 &&
-    card.entries.length === 0
-  );
-}
-
-export function removeLoyaltyCard(placeId: string): Promise<void> {
-  return callEdge("consumer-loyalty-card-remove", { place_id: placeId }, anyAnswer, {
-    mutation: true,
-  }).then(() => undefined);
 }
 
 // ── A place's visits (MESITA-6292) ───────

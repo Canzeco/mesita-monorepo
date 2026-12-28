@@ -16,10 +16,16 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 // another page. On Wallet, Buy and Pay its right holds one chip, a credit
 // card and the word Method, which opens Payment methods (Pato: "solo ponle
 // method ... y una tarjeta de crédito"); Me keeps that door among its cells.
+// Mesita's Pay page and its two lists wear it too (MESITA-8099): there the
+// wordmark opens Pay, and a list has a round Back before it.
 
-export function MiniHeader({ home = false, onMethod }: {
-  /** The Wallet itself: the wordmark leads nowhere. */
+export function MiniHeader({ home = false, cards = "/", onBack, onMethod }: {
+  /** The guest's cards themselves: the wordmark leads nowhere. */
   home?: boolean;
+  /** Where the wordmark leads, the guest's cards: Mini's Wallet, or Mesita's Pay. */
+  cards?: "/" | "/pay";
+  /** A page over the cards: a round Back before the wordmark. */
+  onBack?: () => void;
   /** Opens Payment methods: the Method chip at the right. Left out, no chip. */
   onMethod?: () => void;
 }) {
@@ -29,13 +35,18 @@ export function MiniHeader({ home = false, onMethod }: {
   return (
     <View style={[styles.band, { paddingTop: insets.top }]}>
       <View style={styles.row}>
+        {onBack ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.back")} hitSlop={space.sm} onPress={onBack} style={({ pressed }) => [styles.back, pressed && pressedStyle]}>
+            <Icon name="chevron-left" size={22} strokeWidth={2} color={colors.onInk} />
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole={home ? "header" : "link"}
-          accessibilityLabel={home ? "Mesita" : t("pay.mini.title")}
+          accessibilityLabel={home ? "Mesita" : t(cards === "/pay" ? "app.label.pay" : "pay.mini.title")}
           disabled={home}
           hitSlop={space.sm}
-          onPress={() => router.navigate("/")}
-          style={({ pressed }) => pressed && pressedStyle}
+          onPress={() => router.navigate(cards)}
+          style={({ pressed }) => [styles.word, pressed && pressedStyle]}
         >
           <Text role="wordmark" tone="onInk">
             mesita<Text role="wordmark" tone="brand">.</Text>
@@ -55,5 +66,8 @@ export function MiniHeader({ home = false, onMethod }: {
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.ink },
   chip: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.onInkWash },
-  row: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingHorizontal: space.lg },
+  back: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.subPageTrack, alignItems: "center", justifyContent: "center" },
+  // Pushes the chip to the right; the tap is the word's own width.
+  word: { marginRight: "auto" },
+  row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg },
 });

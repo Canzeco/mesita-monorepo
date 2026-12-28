@@ -158,13 +158,13 @@ Deno.test("payPlaces carries checkout_ok beside outside_ok, each its own answer"
   assertEquals(list.map((p) => [p.place_id, p.checkout_ok, p.outside_ok]), [["on", true, false], ["off", false, true]]);
 });
 
-Deno.test("door pay lists every place, the ones with checkout first, across pages, held credit leading each half (MESITA-7257)", () => {
+Deno.test("door pay lists every place, the guest's own first, then the ones with checkout, across pages (MESITA-7257, MESITA-8099)", () => {
   const rows: PayPlaceInput[] = [];
   for (let i = 0; i !== 23; i++) {
     rows.push(row(`p${String(i).padStart(2, "0")}`, { ...north(i / 10), on_mesita: true, checkout_ok: i % 3 !== 0, available_cents: i % 4 === 0 ? 500 : 0 }));
   }
   const all = payPlaces(rows, { at: AT, outsidePlaceCount: 1, testMode: true });
-  const ordered = orderForDoor(all, new Map(), "pay", DEFAULT_FEEDS.pay, 1);
+  const ordered = orderForDoor(all, new Map(), "pay", DEFAULT_FEEDS.pay, 1, new Set());
   // Read it the way the list does: page after page from next_offset.
   const seen: typeof all = [];
   for (let offset: number | null = 0; offset !== null;) {
@@ -173,12 +173,13 @@ Deno.test("door pay lists every place, the ones with checkout first, across page
     offset = next.next_offset;
   }
   assertEquals(seen.length, 23);
-  const on = seen.filter((p) => p.checkout_ok);
-  assertEquals(on.length, 15);
-  assertEquals(seen.slice(0, 15), on);
-  const credit = on.filter((p) => p.available_cents !== 0);
-  assertEquals(credit.length !== 0 && credit.length !== 15, true);
-  assertEquals(on.slice(0, credit.length), credit);
+  // Nobody's place is lost or listed twice, and the guest's own lead,
+  // nearest first, the ones that take no bill included.
+  assertEquals(new Set(seen.map((p) => p.place_id)).size, 23);
+  const own = all.filter((p) => p.available_cents !== 0);
+  assertEquals(seen.slice(0, own.length), own);
+  const rest = seen.slice(own.length).map((p) => p.checkout_ok);
+  assertEquals(rest, [...rest].sort((a, b) => Number(b) - Number(a)));
 });
 
 Deno.test("a door orders by its row's score after the lead: held credit first (MESITA-6911)", () => {
@@ -194,13 +195,29 @@ Deno.test("a door orders by its row's score after the lead: held credit first (M
   const row_ = DEFAULT_FEEDS.credits;
   // Buy Credits: b holds credit, so it leads whatever its score; then the
   // score, and c before d on the tie because it is nearer.
-  assertEquals(orderForDoor(all, scores, "credits", row_, 1).map((p) => p.place_id), ["b", "c", "d", "a"]);
+  assertEquals(orderForDoor(all, scores, "credits", row_, 1, new Set()).map((p) => p.place_id), ["b", "c", "d", "a"]);
   // No score at all: held credit, then the list's own order.
-  assertEquals(orderForDoor(all, new Map(), "credits", row_, 1).map((p) => p.place_id), ["b", "a", "c", "d"]);
+  assertEquals(orderForDoor(all, new Map(), "credits", row_, 1, new Set()).map((p) => p.place_id), ["b", "a", "c", "d"]);
   // Premier slots and Temperature work here too (MESITA-7432): a Premier
   // place takes the slot after c, and never jumps the credit lead.
   const paid = new Map([...scores, ["a", score(1, true)]]);
-  assertEquals(orderForDoor(all, paid, "credits", { ...row_, premier: 10, premierEvery: 1 }, 1).map((p) => p.place_id), ["b", "c", "a", "d"]);
-  const orders = new Set(Array.from({ length: 12 }, (_, s) => orderForDoor(all, scores, "credits", { ...row_, temperature: 5 }, s).map((p) => p.place_id).join("")));
+  assertEquals(orderForDoor(all, paid, "credits", { ...row_, premier: 10, premierEvery: 1 }, 1, new Set()).map((p) => p.place_id), ["b", "c", "a", "d"]);
+  const orders = new Set(Array.from({ length: 12 }, (_, s) => orderForDoor(all, scores, "credits", { ...row_, temperature: 5 }, s, new Set()).map((p) => p.place_id).join("")));
   assertEquals([...orders].every((o) => o.startsWith("b")) && orders.size > 1, true);
+});
+
+Deno.test("a guest's own places lead nearest first, whatever the score, Premier or credit (MESITA-8099)", () => {
+  const rows = [
+    row("far", { ...north(4), on_mesita: true, available_cents: 900 }),
+    row("best", { ...north(0.1), on_mesita: true }),
+    row("spent", { ...north(2), on_mesita: true }),
+    row("off", { ...north(1), on_mesita: true, checkout_ok: false }),
+    row("lost", { on_mesita: true, lat: null, lng: null, pending_cents: 50 }),
+  ];
+  const all = payPlaces(rows, { at: AT, outsidePlaceCount: 1, testMode: true });
+  const scores = new Map([["best", { regular: 9, slot: 90, premier: true }]]);
+  const order = (own: string[]) => orderForDoor(all, scores, "pay", { ...DEFAULT_FEEDS.pay, temperature: 5 }, 3, new Set(own)).map((p) => p.place_id);
+  assertEquals(order(["spent", "off"]), ["off", "spent", "far", "lost", "best"]);
+  // The own-places read failed: held credit still leads.
+  assertEquals(order([]).slice(0, 2), ["far", "lost"]);
 });

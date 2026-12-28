@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import type { IconName } from "@/components/icon";
-import { PageTabs, segmented } from "@/components/page-tabs";
+import { PageTabs } from "@/components/page-tabs";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import i18n from "@/lib/i18n/config";
@@ -17,22 +17,19 @@ import { giftRows, visitRows, voucherRows, type PlaceTicketRow, type PlaceTicket
 // preciso bills", one visit can hold two). Each wears Me › Tickets' icon.
 const TABS: { kind: PlaceTicketTab; label: string; icon: IconName }[] = [
   { kind: "vouchers", get label() { return i18n.t("pay.label.vouchers"); }, icon: "percent" },
-  { kind: "bids", get label() { return i18n.t("pay.label.bids"); }, icon: "gavel" },
   { kind: "visits", get label() { return i18n.t("pay.label.visits"); }, icon: "receipt" },
   { kind: "gifts", get label() { return i18n.t("pay.label.gifts"); }, icon: "gift" },
   { kind: "refunds", get label() { return i18n.t("tickets.label.refunds"); }, icon: "rotate-ccw" },
 ];
 
-/** THIS PLACE'S TICKETS (MESITA-6292,
- *  MESITA-4279): Me › Tickets' lists filtered to this place, Vouchers
- *  first; Bids only while the flag is on. Bills reads consumer-visits-list
- *  (newest 50, Load more for the next 50, MESITA-4595) and keeps this
- *  place's; Bids come from the route; the rest is the wallet.
- *
- *  `refunds` (MESITA-8095) is Mesita Mini's card: Vouchers · Bills · Gifts ·
- *  Refunds as Me › Tickets' own tabs (PageTabs), with no heading over them
- *  (Pato, 2026-12-28: the word "Tickets" there is redundant) and no panel. */
-export function Tickets({ card, bids, gifts, refunds, now, go }: { card: LoyaltyCard; bids: PlaceTicketRow[] | null; gifts: WalletGift[]; /** Mini's card: this place's refunds, and the look above. */ refunds?: PlaceTicketRow[]; now: number; go: (path: string) => void }) {
+/** THIS PLACE'S TICKETS (MESITA-6292, MESITA-4279; MESITA-8095): Me ›
+ *  Tickets' lists filtered to this place, Vouchers · Bills · Gifts · Refunds,
+ *  on Me › Tickets' own tabs (PageTabs), with no heading over them (Pato,
+ *  2026-12-28: the word "Tickets" there is redundant). Bills reads
+ *  consumer-visits-list (newest 50, Load more for the next 50, MESITA-4595)
+ *  and keeps this place's; the rest is the wallet. A place's bids are in Me ›
+ *  Tickets alone (MESITA-8099). */
+export function Tickets({ card, gifts, refunds, now, go }: { card: LoyaltyCard; gifts: WalletGift[]; refunds: PlaceTicketRow[]; now: number; go: (path: string) => void }) {
   const t = useT();
   const [kind, setKind] = useState<PlaceTicketTab>("vouchers");
   const visits = useInfiniteQuery({
@@ -54,34 +51,13 @@ export function Tickets({ card, bids, gifts, refunds, now, go }: { card: Loyalty
   let rows: PlaceTicketRow[] | null;
   if (kind === "vouchers") rows = voucherRows(card, now);
   else if (kind === "gifts") rows = giftRows(gifts);
-  else if (kind === "bids") rows = bids ?? [];
-  else if (kind === "refunds") rows = refunds ?? [];
+  else if (kind === "refunds") rows = refunds;
   else rows = visits.data ? visitRows(card, mine, cutoff) : null;
 
-  const tabs = TABS.filter((tab) => (tab.kind === "bids" ? bids !== null : tab.kind === "refunds" ? refunds !== undefined : true));
   return (
-    <View style={refunds ? undefined : styles.panel}>
-      {refunds ? (
-        <PageTabs tabs={tabs.map((tab) => ({ id: tab.kind, label: tab.label, icon: tab.icon }))} on={kind} onPick={setKind} label={t("app.label.tickets")} />
-      ) : (
-        <>
-          <Text role="payTitle" accessibilityRole="header">{t("app.label.tickets")}</Text>
-          <View style={segmented.track} accessibilityRole="tablist">
-            {tabs.map((tab) => (
-              <Pressable
-                key={tab.kind}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: kind === tab.kind }}
-                onPress={() => setKind(tab.kind)}
-                style={({ pressed }) => [segmented.segment, styles.tab, kind === tab.kind && segmented.lit, pressed && segmented.pressed]}
-              >
-                <Text role="chip" numberOfLines={1} adjustsFontSizeToFit>{tab.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </>
-      )}
-      <View style={refunds ? styles.bare : styles.rows}>
+    <View>
+      <PageTabs tabs={TABS.map((tab) => ({ id: tab.kind, label: tab.label, icon: tab.icon }))} on={kind} onPick={setKind} label={t("app.label.tickets")} />
+      <View style={styles.rows}>
       {kind === "visits" && visits.isError && !visits.data ? (
         <View style={styles.failed}>
           <Text role="small" tone="muted">{t("pay.checkConnection")}</Text>
@@ -94,7 +70,7 @@ export function Tickets({ card, bids, gifts, refunds, now, go }: { card: Loyalty
       ) : rows.length === 0 ? (
         <Text role="small" tone="muted">{kind === "refunds" ? t("tickets.empty.refundsHere") : t(`tickets.empty.${kind}`)}</Text>
       ) : (
-        rows.map((row, i) => <TicketRow key={row.key} row={row} go={go} first={refunds !== undefined && i === 0} />)
+        rows.map((row, i) => <TicketRow key={row.key} row={row} go={go} first={i === 0} />)
       )}
       {kind === "visits" && more ? (
         <Pressable accessibilityRole="button" disabled={visits.isFetchingNextPage} onPress={() => void visits.fetchNextPage()} style={styles.more}>
@@ -132,15 +108,10 @@ function TicketRow({ row, go, first }: { row: PlaceTicketRow; go: (path: string)
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   digits: { fontVariant: ["tabular-nums"] },
-  // The system's SectionCard on the grey page: 22 corner, 20 in, no border.
-  panel: { backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.card, gap: space.sm },
-  rows: { gap: space.sm },
-  // Mini's card: the rows on the page itself, under the tabs.
-  bare: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm },
+  // On the page itself, under the tabs.
+  rows: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm },
   noRule: { borderTopWidth: 0 },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.hairline },
-  // The system's SegmentedControl (page-tabs.tsx's parts): the segments share the track.
-  tab: { flex: 1, flexBasis: 0, paddingHorizontal: space.xs },
   more: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
   failed: { gap: space.xs },
   rowsBone: { height: 112, borderRadius: radius.xl },

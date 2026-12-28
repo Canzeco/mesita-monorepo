@@ -58,9 +58,9 @@ A regular spot never counts Premier. After every **Premier Every** regular place
 
 Credits and Pay list every active place, a page at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). The order (`orderForDoor` in `_shared/bills/pay-places.ts`):
 
-1. On Pay Bill, the places that can take a bill come before the ones that cannot ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)).
-2. Inside that, the places where this guest already holds credit come first.
-3. Each group is then ordered by its feed's row like any other list, slots and Temperature included. Ties keep the nearest place first, then the name.
+1. The guest's own places come first, nearest first, then by name (Pato, 2026-12-28, MESITA-8099). Whose they are is the one rule of [A guest's own places](../functions/my-places.md). No score, slot or Temperature touches them, and on Pay Bill one that cannot take a bill now stays in its place, its button blocked.
+2. Then every other place. On Pay Bill, the ones that can take a bill come before the ones that cannot ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)).
+3. Each group of those is ordered by its feed's row like any other list, slots and Temperature included. Ties keep the nearest place first, then the name.
 
 With no location, Proximity counts as 1. The phone's in-list search and older builds ask with no page; they get every place nearest first, unscored. See [Pay bill](../pay-bill/README.md) and [Vouchers](../vouchers/README.md).
 

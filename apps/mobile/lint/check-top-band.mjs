@@ -19,14 +19,15 @@ const OWN_TOP_BAND = {
   // The tabs' first pages: Home draws its band; Search and Pay draw their own.
   "(tabs)/(home)/index.tsx": "features/discovery/components/home-header.tsx",
   "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
-  "(tabs)/pay/index.tsx": "features/pay/screens/pay-screen.tsx",
+  // Pay and its two lists wear Mesita Mini's dark header (MESITA-8099).
+  "(tabs)/pay/index.tsx": "components/mini-header.tsx",
+  "pay/places.tsx": "components/mini-header.tsx",
   // A task's small header (MESITA-6786).
-  "pay/places.tsx": "components/task-header.tsx",
   "pay/code.tsx": "components/task-header.tsx",
   // Tickets, each ticket, and a place's credits and offers (MESITA-6794).
   "tickets/index.tsx": "components/task-header.tsx",
   "wallet/send.tsx": "components/task-header.tsx",
-  "wallet/place/[id]/index.tsx": "components/task-header.tsx",
+  "wallet/place/[id]/index.tsx": "features/wallet/screens/place-card-screen.tsx",
   "place/[id]/offers.tsx": "components/task-header.tsx",
   "tickets/credit.tsx": "components/task-header.tsx",
   "tickets/visit.tsx": "components/task-header.tsx",

@@ -81,7 +81,7 @@ The owner's doors: [The owner's side](business-page.md).
 
 `can_rejoin` is true for `left`, and for `left_full` while Rewards is on. A state with no QR answers `code` and `url` as null. `picture` is the [drawn card](pictures.md)'s address, or null until it is ready. [`wallets`](wallet-passes.md#what-the-guest-sees) too.
 
-**`stamps_only: true`** (optional, MESITA-7772) answers [the phone's loyalty card](guest-page.md#on-the-phones-loyalty-card): no code, no picture and no key asked, so never `not_ready`.
+**`stamps_only: true`** (optional, MESITA-7772) answers the count alone, for Mini's visits card and older Mesita builds: no code, no picture and no key asked, so never `not_ready`.
 
 Joining needs a first name and a year of birth on the profile, and nothing else: never sex, and Instagram only as an offer on [the guest's page](guest-page.md#getting-the-card), saved by `consumer-instagram-claim`. `consumer-profile-update` holds the age floor of 14.
 

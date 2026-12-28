@@ -4,15 +4,11 @@ import { useEffect, useState } from "react";
 
 import { useCapabilities } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
-import { landsIn, type PlaceTicketRow } from "@/features/wallet";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { features } from "@/lib/app-features";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
-import { catalogStatus } from "@/lib/ticket-status";
 
 import { readPayMethod } from "./api";
-import { BIDS_KEY, bidCredited, bidWon, liveBid, readBids, secondsLeftAt, takesBidNow, wholePct, type Bid } from "./bids";
+import { BIDS_KEY, liveBid, readBids, secondsLeftAt, takesBidNow, wholePct, type Bid } from "./bids";
 
 /** How often a live bid is read again while the screen is in front: a place
  *  that accepts shows within this. */
@@ -60,27 +56,14 @@ export function useNow(on: boolean, ms = 1000): number {
   return now;
 }
 
-/** One place's bids for its credits page (MESITA-6779): the ones it won, and
- *  the ones sent to it that no other place won. Null while the `bids` flag is
- *  off or they are not read yet: no Bids tab there. `takesBids`: the place
- *  takes a bid now (`takesBidNow`), the one answer every Bid door reads: the
- *  card's Buy Credits, the place screen's Bid Bonus and the Bid card on the
- *  place's Buy Credits page (MESITA-7775). */
-export function usePlaceBids(placeId: string): { rows: PlaceTicketRow[]; takesBids: boolean } | null {
-  const { query } = useBids(!!placeId);
-  const now = useNow(false);
-  const read = query.data;
-  if (!read) return null;
-  return {
-    rows: read.bids.filter((b) => (b.accepted_place_id ? b.accepted_place_id === placeId : b.place_ids.includes(placeId))).map((b) => placeBidRow(b, now, read.readAt)),
-    takesBids: takesBidNow(placeId, read.places),
-  };
-}
-
-/** Whether this place takes a bid now, the bids read's answer (MESITA-7775),
- *  as the card of credits reads it. Asked only with Payments on. */
+/** Whether this place takes a bid now (`takesBidNow`, MESITA-7775), the one
+ *  answer every Bid door reads: the card's Buy Credits, the place screen's Bid
+ *  Bonus and the Bid card on the place's Buy Credits page. False while the
+ *  `bids` flag is off or they are not read yet. Asked only with Payments on. */
 export function useTakesBids(placeId: string): boolean {
-  return usePlaceBids(useCapabilities().payments ? placeId : "")?.takesBids === true;
+  const on = useCapabilities().payments && !!placeId;
+  const { query } = useBids(on);
+  return on && query.data ? takesBidNow(placeId, query.data.places) : false;
 }
 
 /** A live bid in one line of a ticket row: its fixed bonus and the whole
@@ -88,30 +71,4 @@ export function useTakesBids(placeId: string): boolean {
 export function bidLeftLine(b: Pick<Bid, "status" | "bonus_bps" | "seconds_left">, readAt: number, now = Date.now()): string {
   const minutes = Math.ceil(secondsLeftAt(b, readAt, Math.max(now, readAt)) / 60);
   return `${i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) })} · ${i18n.t("bids.row.left", { count: minutes })}`;
-}
-
-function placeBidRow(b: Bid, now: number, readAt: number): PlaceTicketRow {
-  const won = bidWon(b.status);
-  const live = b.status === "live";
-  const waits = b.status === "paid_bonus_pending" && !!b.bonus_available_at && Date.parse(b.bonus_available_at) > now;
-  const day = new Date(b.created_at).toLocaleDateString(guestTag(), { month: "short", day: "numeric" });
-  const line = live
-    ? bidLeftLine(b, readAt)
-    : [
-        waits && b.bonus_available_at ? i18n.t("tickets.row.bonusIn", { time: landsIn(b.bonus_available_at, now) }) : day,
-        won ? i18n.t("tickets.row.paid", { amount: moneyLabel(b.amount_cents, b.currency) }) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ");
-  return {
-    key: `bid-${b.id}`,
-    title: i18n.t("pay.label.bid"),
-    big: moneyLabel(bidCredited(b.status) ? b.credit_cents : b.amount_cents, b.currency),
-    sign: won ? "+" : null,
-    line,
-    status: catalogStatus("bid", b.status ?? "expired"),
-    at: b.created_at,
-    path: `/tickets/bid?id=${encodeURIComponent(b.id)}`,
-    muted: !won && !live,
-  };
 }

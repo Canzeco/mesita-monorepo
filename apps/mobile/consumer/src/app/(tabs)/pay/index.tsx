@@ -26,9 +26,7 @@ export default function Route() {
       onCode={(id) => router.push({ pathname: "/pay/code", params: { placeId: id } })}
       onCard={(id) => router.push({ pathname: "/wallet/place/[id]", params: { id } })}
       onMethod={() => router.push("/pay/methods")}
-      onTickets={() => router.push("/tickets")}
       onBid={() => router.push("/pay/bid")}
-      onGift={() => router.push("/wallet/send")}
     />
   );
 }

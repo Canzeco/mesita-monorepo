@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { anyAnswer, callEdge, EdgeError } from "@/lib/edge";
+import { callEdge, EdgeError } from "@/lib/edge";
 
 import { WALLET_KEY, type LoyaltyCard } from "./api";
 
@@ -23,7 +23,6 @@ const myPlaceSchema = z.object({
   visits_goal: z.number().nullish().catch(null),
   reward_line: z.string().nullish().catch(null),
   card_owed: z.boolean().catch(false),
-  can_remove: z.boolean().catch(false),
   pay_bill: z.boolean().catch(false),
   buy: z.boolean().catch(false),
   gift: z.boolean().catch(false),
@@ -48,10 +47,6 @@ const addSchema = z.object({
 /** Asking again is safe: the server adds a place once. */
 export function addMyPlace(placeId: string, source: "scan" | "link"): Promise<z.infer<typeof addSchema>> {
   return callEdge("consumer-my-place-add", { place_id: placeId, source }, addSchema, { mutation: true });
-}
-
-export function removeMyPlace(placeId: string): Promise<void> {
-  return callEdge("consumer-my-place-remove", { place_id: placeId }, anyAnswer, { mutation: true }).then(() => undefined);
 }
 
 /** Why a place could not be added: the catalog key of its line, and whether

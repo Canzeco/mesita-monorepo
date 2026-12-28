@@ -25,7 +25,7 @@
 //     "balance_cents": 26666, "entries": [{ "id": "…", "kind": "purchase", "amount_cents": 20000,
 //       "voucher": "special_small", "voucher_kind": "special", "ticket_status": "paid_bonus_pending" }] }] }
 // Response: { ok: true, test_mode,
-//             balances: [{ place: { id, slug, name, photo, boost_tier, mesita_pay } | null, place_id, currency,
+//             balances: [{ place: { id, slug, name, photo, address, boost_tier, mesita_pay } | null, place_id, currency,
 //               offers: { sell } (MESITA-4262, what Home's offer button says),
 //                          balance_cents, available_cents, pending_cents,
 //                          spendable_cents, last_at, pinned,

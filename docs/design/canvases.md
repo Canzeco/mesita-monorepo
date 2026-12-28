@@ -88,9 +88,9 @@ Page two, Life cycles:
 
 Left out of the snapshot: the two sections on the card's outside partners.
 
-## Mesita Mini
+## The phone apps
 
-`designs/mini-wallet/`: see [Mini's canvas](mini-canvas.md).
+`designs/mini-wallet/`: [Mini's canvas](mini-canvas.md). `designs/pay-page/`: [Mesita's Pay page](../pay-bill/mobile-pay-tab.md#its-canvas).
 
 ## What stays out
 
