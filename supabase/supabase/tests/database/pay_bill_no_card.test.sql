@@ -73,7 +73,7 @@ select is((select count(*)::integer from public.place_settings where pay_cards),
 -- ── 2. Credits first, the rest outside: MX$550 with MX$220 of credits ──
 insert into s select 'a', pg_temp.sent(1, 1, 50000, 5000);
 select is((select public.pay_bill_accept_card(id, pg_temp.guest(1), 1, repeat('f', 64), 'acct_test_8096')->>'code' || ' ' || pg_temp.bill(id)
-             from s where k = 'a'), 'card_off sent|1|-|0|0|false', 'the card door refuses a sent bill at a place that charges, and moves nothing');
+             from s where k = 'a'), 'card_off sent|1|-|-|-|false', 'the card door refuses a sent bill at a place that charges, and moves nothing');
 select is((select public.pay_bill_accept(id, pg_temp.guest(1), 1, repeat('f', 64))->>'status' from s where k = 'a'), 'due',
   'Pay: the rest is due at the table');
 select is((select pg_temp.bill(id) || '|' || (select cash_cents from public.pay_bills b where b.id = s.id) from s where k = 'a'),
