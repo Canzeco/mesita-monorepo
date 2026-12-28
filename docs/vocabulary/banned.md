@@ -30,6 +30,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **status** (for a value Mesita owns) → state. Exempt: a payload Mesita did not author, a ticket's status, database columns.
 - **carousel** → row card, row.
 - **ambiance** *(ratchet)* → ambience.
+- **Loyalty · Cards** (Mesita Business menu rows) → Offers · Card. **Vouchers · Visits · Advances · Funding** (Activity sub-pages in Mesita Business) → Prepayments · Bills · Injections (MESITA-8087). A voucher, a visit and the guest's loyalty card keep their words; so do the addresses and keys (`/rewards`, `/activity/vouchers`, `/activity/bills`, `/activity/advances`).
 
 ## Enrichment and agents
 

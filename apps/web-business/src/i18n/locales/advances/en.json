@@ -3,7 +3,7 @@
   "bank": "Mesita pays this straight to your bank. It doesn't pass through Stripe, so Payouts doesn't include it.",
   "recordedOn": "Recorded {{date}}",
   "label": {
-    "advances": "Advances",
+    "advances": "Injections",
     "forwardSale": "Mesita Capital",
     "paidFor": "Paid for",
     "recorded": "Recorded",

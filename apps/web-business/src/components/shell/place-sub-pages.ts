@@ -28,11 +28,12 @@ import { useT } from "@/i18n/useT";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import type { SubPage } from "./SubPageBar";
 
-// THE ORDER (Pato, 2026-12-26, MESITA-8034): Customers · Views · Reservations ·
-// Vouchers · Bids · Bills · Rewards · Gifts · Advances · Payouts.
-// MESITA-8036: Visits is the bills page, with the card's stamps and rewards
-// on it; Bids live inside Vouchers. Neither has a chip of its own any more.
-const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "bills", "gifts", "advances", "payouts"];
+// THE ORDER (Pato, 2026-12-27, MESITA-8087): Customers · Views · Reservations ·
+// Prepayments · Injections · Bills · Gifts · Payouts. The keys keep their old
+// names: `vouchers` reads Prepayments, `advances` Injections, `bills` Bills.
+// MESITA-8036: Bills holds the card's stamps and rewards; Bids live inside
+// Prepayments. Neither has a chip of its own.
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "advances", "bills", "gifts", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
 /** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */

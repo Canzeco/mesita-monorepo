@@ -68,27 +68,28 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   likes: { label: "Likes", icon: "heart", line: "likes" },
   // Activity's Reservations: the tables guests booked through Mesita (MESITA-7413).
   bookings: { label: "Reservations", icon: "calendar-check", line: "bookings" },
-  // MESITA-8036: Visits is the bills page with the card's stamps and rewards on
+  // MESITA-8036: Bills is the bills page with the card's stamps and rewards on
   // it. A place with the card and no payments has the stamps alone, under the
   // same name; the two are never choices together (activityChoices).
-  "reward-events": { label: "Visits", icon: "badge-check", line: "reward-events" },
-  bills: { label: "Visits", icon: "receipt", line: "bills" },
-  vouchers: { label: "Vouchers", icon: "ticket", line: "vouchers" },
+  "reward-events": { label: "Bills", icon: "badge-check", line: "reward-events" },
+  bills: { label: "Bills", icon: "receipt", line: "bills" },
+  // Reads Prepayments (Pato, 2026-12-27, MESITA-8087); the page key stays.
+  vouchers: { label: "Prepayments", icon: "ticket", line: "vouchers" },
   // Activity's Bids, behind the `bids` flag (MESITA-6544): the live ones, the
   // numbers and the past ones (MESITA-7738).
   "past-bids": { label: "Bids", icon: "hand-coins", line: "past-bids" },
-  // Behind the `special_vouchers` flag (MESITA-7762).
-  advances: { label: "Advances", icon: "banknote", line: "advances" },
+  // Behind the `special_vouchers` flag (MESITA-7762). Reads Injections (MESITA-8087).
+  advances: { label: "Injections", icon: "banknote", line: "advances" },
   gifts: { label: "Gifts", icon: "gift", line: "gifts" },
   "card-payments": { label: "Card payments", icon: "card", line: "money" },
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
   profile: { label: "Profile", icon: "store", line: "profile" },
-  // Reads Loyalty (Pato, 2026-12-26, MESITA-8034); the page key stays.
-  rewards: { label: "Loyalty", icon: "badge-check", line: "rewards" },
+  // Reads Offers (Pato, 2026-12-27, MESITA-8087); the page key stays.
+  rewards: { label: "Offers", icon: "badge-check", line: "rewards" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   // Payments (Pato, 2026-12-22, MESITA-7711; it read Commerce since MESITA-7111).
   payments: { label: "Business", icon: "dollar-sign", line: "payments" },
-  card: { label: "Cards", icon: "card", line: "card" },
+  card: { label: "Card", icon: "card", line: "card" },
   // The place's team (MESITA-7554) and, for its owner, Transfer and Remove (MESITA-7660).
   settings: { label: "Settings", icon: "settings", line: "settings" },
   team: { label: "Settings", icon: "settings", line: "settings" },
@@ -201,7 +202,9 @@ type Menu = { account: MenuRow; switcher: Switcher; rows: MenuRow[] };
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
  *  (MESITA-7147); the bar in its header moves between them (MESITA-7676), and
  *  they share the period picker. */
-const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "past-bids", "bills", "reward-events", "gifts", "advances", "card-payments", "payouts"];
+// THE ORDER (Pato, 2026-12-27, MESITA-8087): Customers · Views · Reservations ·
+// Prepayments · Injections · Bills · Gifts · Payouts.
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "past-bids", "advances", "bills", "reward-events", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids
