@@ -54,7 +54,7 @@ The receipt shows its date and time in the phone's own time zone, because `consu
 | Add this card | The wallet could not be read | The header with Back, then what failed and Try again |
 | Add this card | Tapped with no connection | No connection and Try again, which adds the card |
 | Add this card | Refused | The place's name and why: not a restaurant's card, no card yet, or the profile is missing a name or birth year, with Open my profile |
-| A card, opened | Its visits card is paused | No Count my visit |
+| A place's card | The place's read failed | The card with no address, and Buy Credits with no bonus line |
 
 ## Small behaviours worth knowing
 

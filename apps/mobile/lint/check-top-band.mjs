@@ -111,13 +111,15 @@ const MINI_OWN_TOP_BAND = {
   "(tabs)/pay/index.tsx": "components/mini-header.tsx",
   "(tabs)/me/index.tsx": "components/mini-header.tsx",
   "scan.tsx": "features/wallet/screens/scan-screen.tsx",
+  // A place's card (MESITA-8095): its own dark band, with Back.
+  "wallet/place/[id]/index.tsx": "features/wallet/screens/place-card-screen.tsx",
   "wallet/place/[id]/visits.tsx": "components/task-header.tsx",
   "place/[id]/add.tsx": "components/task-header.tsx",
   // Mesita's own screens, under the same address.
   ...Object.fromEntries(
     [
       "pay/places.tsx", "pay/code.tsx", "tickets/index.tsx", "wallet/send.tsx",
-      "wallet/place/[id]/index.tsx", "place/[id]/offers.tsx", "tickets/credit.tsx", "tickets/visit.tsx",
+      "place/[id]/offers.tsx", "tickets/credit.tsx", "tickets/visit.tsx",
       "tickets/gift.tsx", "tickets/refund.tsx", "sign-in/index.tsx", "sign-in/code.tsx",
       "add-card.tsx", "reserve/[placeId].tsx", "update.tsx", "reservations/index.tsx",
       "reservations/[id]/index.tsx", "reservations/[id]/reschedule.tsx",

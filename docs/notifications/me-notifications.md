@@ -18,7 +18,7 @@ The screen calls `consumer-notifications-list` with `limit: 40` (the function cu
 | `bank_changed` | Me › Contact us |
 | `commerce_ended` | Business › the place's Payments page, in the Mesita Business app or on its web |
 | `guarantor_debt` | Me › Guarantor, with the debt of that Merchant account |
-| `bill_paid` | The visit's ticket; without a visit id, Tickets › Visits |
+| `bill_paid` | The visit's ticket; without a visit id, Tickets › Bills |
 | `ticket_ended` | Pay's QR code |
 | `bids_open` | Pay › Send a bid |
 | `place_notice` | The place's profile ([A place's notification](place-notices.md)) |
