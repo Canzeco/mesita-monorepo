@@ -436,6 +436,8 @@ export const type = {
   voucherNote: { ...ds("footnote"), fontWeight: weight.normal },
   wordmark: { ...BRAND_TYPE.wordmark, ...DS.type.wordmark },
   coverWordmark: { ...BRAND_TYPE.wordmark, ...DS.type.wordmark },
+  /** The wordmark at the foot of a place's card (Mesita Mini, MESITA-8095). */
+  cardWordmark: { ...DS.type.title3, ...BRAND_TYPE.wordmark },
 } as const;
 
 export const betaTag = BRAND_BETA_TAG;
