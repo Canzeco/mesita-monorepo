@@ -11,7 +11,7 @@ import { FreeRow } from "../components/settings-card";
 // PAYMENTS › SWITCHES (MESITA-6726, the web's SwitchesTable from MESITA-6713,
 // board V5): one list, each row a payment, its one-paragraph explanation,
 // Mesita's fee and its switch (Pay Bill: an Always on pill, never a switch,
-// MESITA-7661). Rows, in this order: Bill (`pay_cards`),
+// MESITA-7661). Rows, in this order: Bill (`cash_payments`),
 // Voucher - Small, Voucher - Medium, Voucher - Big, Bid (with its flag). Settings only, never
 // money totals. Special Small and Special Big (MESITA-7726, the web's rows)
 // sit after Big when the server sent them: never a switch, a pill with how

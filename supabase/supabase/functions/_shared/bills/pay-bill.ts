@@ -1,8 +1,8 @@
 // Waiter-led pay (MESITA-4823). The guest shows one general QR;
 // the waiter scans it on service.mesita.ai, types the bill and
-// the tip and sends. THE GUEST PICKS HOW (MESITA-7096): a card, or credit that
-// covers it all, pays the bill with their one tap. Cash or the place's own
-// terminal goes in order: the guest's "I paid", then the waiter's "I
+// the tip and sends. CREDITS OR OUTSIDE (MESITA-7096, MESITA-8096): credit that
+// covers it all pays the bill with the guest's one tap. What it leaves is paid
+// outside Mesita, cash or the place's own terminal, in order: the guest's "I paid", then the waiter's "I
 // received", which spends the credit, or "Not yet", which gives it back.
 //
 //   consumer-pay-code-get  pay_code_set         the QR, and the guest's poll
@@ -17,7 +17,7 @@
 // never moved. Every bad ending goes through endTicket → pay_bill_end:
 //
 //   open ─send─▶ sent ─Pay─▶ accepted ─Receive─▶ paid
-//    │  ◀─fix──  │ ⇅ declined     │       (a card, or credit alone: straight to paid)
+//    │  ◀─fix──  │ ⇅ declined     │       (credit alone: straight to paid)
 //    │           │ ◀───Not yet────│
 //    └───────────┴───────────────┴──▶ ended { guest ✕ | waiter ✕ | timer | left:<side> }
 //

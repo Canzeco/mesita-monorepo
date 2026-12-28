@@ -159,7 +159,7 @@ export const PRODUCT_VALUES: StateValue[] = [
 
 /** What Stripe last said about the account, in one line each. */
 export const STRIPE_LINE: Record<StripeState, string> = {
-  None: "No Stripe account yet. Card pay and vouchers need one.",
+  None: "No Stripe account yet. Vouchers and bids need one.",
   Onboarding: "Account started; the owner hasn't finished Stripe's form.",
   "In review": "Form done; Stripe is verifying the account.",
   Connected: "Takes cards and pays out to the bank.",
@@ -388,9 +388,6 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
 
   const payOwnerOff = settings?.cash_payments === false;
   const payStopped = settings?.admin_pay_off === true;
-  const payOn = settings != null && !payOwnerOff && !payStopped;
-  const cardOwnerOff = settings?.pay_cards === false;
-  const cardOn = payOn && money?.pay === "card";
 
   const voucher = (key: StandardVoucherKey, name: string): BoxState => {
     const ownerOn = settings?.[key] === true && settings?.prepayments !== false && settings?.stripe_payments !== false;
@@ -454,18 +451,6 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
           : payStopped
             ? "Mesita paused Pay Bill here."
             : "Guests pay the bill here with their credit. What credit does not cover is paid at the table.",
-      ),
-      product(
-        "card_pay",
-        "Card pay",
-        cardOwnerOff ? "off" : cardOn ? "on" : "stopped",
-        cardOwnerOff
-          ? "The owner switched card payments off."
-          : cardOn
-            ? "A guest's saved card can pay what credit does not cover, through Mesita."
-            : !payOn
-              ? "Pay Bill is not on, so no bill is opened."
-              : "The Stripe Account does not take cards yet.",
       ),
       voucher("voucher_200", "Small voucher"),
       voucher("voucher_1000", "Medium voucher"),

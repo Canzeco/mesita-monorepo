@@ -133,8 +133,8 @@ export function endPrepay(placeId: string, purchaseId: string, status: string): 
   return open;
 }
 
-/** "Pay by card instead" wakes 60 seconds into a purchase. */
-export const CARD_INSTEAD_AFTER_MS = 60_000;
+/** "Pay at the table instead" wakes 60 seconds into a purchase. */
+export const STOP_AFTER_MS = 60_000;
 /** The purchase's status is read this often while it processes. */
 export const POLL_MS = 5_000;
 

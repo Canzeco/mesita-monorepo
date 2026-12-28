@@ -1,6 +1,7 @@
 import { VisitBadge } from "@/components/badges";
 import { DetailSheet, type DetailLine } from "@/components/detail-sheet";
 import { StatGrid } from "@/components/stat-grid";
+import { Text } from "@/components/text";
 
 import { useCapabilities } from "../access/queries";
 import type { BusinessT } from "../access/words";
@@ -51,6 +52,8 @@ export function BillsScreen({ placeId, id, customer }: { placeId: string; id?: s
               ]}
             />
           ) : null}
+          {/* MESITA-8096: a terminal cannot close a bill at zero. */}
+          {m.filtered ? null : <Text role="small" tone="muted">{t("monitor.creditsCoverBill", { one: money(100, first.currency) })}</Text>}
           <MonitorCard>
             {m.head}
             {m.banner}
@@ -113,19 +116,16 @@ function breakdown(row: MonitorRow, t: BusinessT): DetailLine[] {
   return [
     { label: "Bill", value: bill },
     { label: "Tip", value: part("tip_cents") },
+    { label: "Credits used", value: part("credit_cents") },
     { label: "Outside Mesita", value: part("outside_cents") },
-    { label: "Card in Mesita", value: part("card_cents") },
-    // MESITA-8051: Stripe's id of each card payment, the one the guest's ticket shows.
-    ...(Array.isArray(row.payload.payment_refs) ? row.payload.payment_refs.filter((r): r is string => typeof r === "string" && r.length > 0) : []).map((ref) => ({ label: "Stripe reference", value: ref, muted: true })),
-    { label: "Credit in Mesita", value: part("credit_cents") },
     ...card,
     { label: "Total", value: billed ? money(collectedCents(row), row.currency) : "—", strong: true, rule: true },
   ];
 }
 
 /** One visit as the web's phone row (MESITA-6550/6551): the face, the name
- *  and "#code · when"; the total and the status box on the right; Outside
- *  Mesita, In Mesita · Card, In Mesita · Credit, Tip and ID as lines under it. */
+ *  and "#code · when"; the total and the status box on the right; Credits
+ *  used, Outside Mesita, Tip and ID as lines under it. */
 function visitRow(row: MonitorRow, timezone: string, lng: string, accounts: number | undefined, t: BusinessT, card: boolean): PhoneRow {
   const split = isSplit(row);
   const dash = (k: string) => (split || cents(row, k) <= 0 ? "—" : money(cents(row, k), row.currency));
@@ -138,9 +138,8 @@ function visitRow(row: MonitorRow, timezone: string, lng: string, accounts: numb
     main: split ? money(cents(row, "shares_total_cents"), row.currency) : row.payload.bill_cents == null ? "—" : money(collectedCents(row), row.currency),
     status: status(row, t),
     lines: [
+      { label: "Credits used", value: dash("credit_cents"), numeric: true },
       { label: "Outside Mesita", value: dash("outside_cents"), numeric: true },
-      { label: "In Mesita · Card", value: dash("card_cents"), numeric: true },
-      { label: "In Mesita · Credit", value: dash("credit_cents"), numeric: true },
       { label: "Tip", value: cents(row, "tip_cents") > 0 ? money(cents(row, "tip_cents"), row.currency) : "—", numeric: true },
       ...(card ? [{ label: t("monitor.label.stamps"), value: cardPartText(row, t) }] : []),
       ...accountRowLine(row, accounts),

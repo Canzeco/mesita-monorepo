@@ -109,17 +109,15 @@ export function ChangeCardSheet({
   );
 }
 
-/** THE CARD A NEW BID USES (MESITA-6779), or one bill (MESITA-6797, `bill`:
- *  Pay Bill's black). Nothing is checked here: Send bid and Pay ask the bank,
- *  and the guest's default card does not change. */
-export function PickCardSheet({ bill = false, cards, current, onAddCard, onPick, onClose }: { bill?: boolean; cards: MethodCard[]; current: string | null; onAddCard: () => void; onPick: (cardId: string) => void; onClose: () => void }) {
+/** THE CARD A NEW BID USES (MESITA-6779). Nothing is checked here: Send bid
+ *  asks the bank, and the guest's default card does not change. */
+export function PickCardSheet({ cards, current, onAddCard, onPick, onClose }: { cards: MethodCard[]; current: string | null; onAddCard: () => void; onPick: (cardId: string) => void; onClose: () => void }) {
   const t = useT();
   const [picked, setPicked] = useState<string | null>(current);
   const next = cards.find((c) => c.id === picked) ?? null;
   return (
     <CardSheet
-      title={t(bill ? "bids.card.title" : "pay.method.title")}
-      tint={bill ? colors.payBill : undefined}
+      title={t("pay.method.title")}
       cards={cards}
       picked={picked}
       button={next ? t("bids.card.use", { card: cardDots(next) }) : t("bids.card.pick")}
@@ -148,7 +146,6 @@ function CardSheet({
   button,
   ready,
   foot,
-  tint = colors.bid,
   onPick,
   onUse,
   onAddCard,
@@ -166,8 +163,6 @@ function CardSheet({
   button: string;
   ready: boolean;
   foot?: string;
-  /** The chosen ring and the button: blue for a bid, black for a bill. */
-  tint?: string;
   onPick: (id: string) => void;
   onUse: () => void;
   onAddCard: () => void;
@@ -212,7 +207,7 @@ function CardSheet({
                     {card.id === current ? <Text role="small" tone="muted">{t("bids.card.current")}</Text> : null}
                     {isDeclined ? <Text role="small" tone="danger">{t("bids.card.declined")}</Text> : null}
                   </View>
-                  <View style={[styles.ring, on && [styles.ringOn, { borderColor: tint }]]} />
+                  <View style={[styles.ring, on && styles.ringOn]} />
                 </Pressable>
               );
             })}
@@ -222,7 +217,7 @@ function CardSheet({
             </Pressable>
           </ScrollView>
           {said ? <Text role="small" tone="danger" accessibilityLiveRegion="polite">{said}</Text> : null}
-          <Pressable accessibilityRole="button" accessibilityState={{ disabled: off, busy }} disabled={off} onPress={onUse} style={({ pressed }) => [styles.use, { backgroundColor: tint }, off && { opacity: disabledOpacity }, pressed && pressedStyle]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: off, busy }} disabled={off} onPress={onUse} style={({ pressed }) => [styles.use, off && { opacity: disabledOpacity }, pressed && pressedStyle]}>
             <Text role="payLine" tone="onBid">{button}</Text>
           </Pressable>
           {foot ? <Text role="caption" tone="muted" style={styles.foot}>{foot}</Text> : null}
@@ -243,7 +238,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.fill },
   last: { borderBottomWidth: 0 },
   ring: { width: 24, height: 24, borderRadius: radius.full, borderWidth: 2, borderColor: colors.ringRest },
-  ringOn: { borderWidth: 7 },
-  use: { height: buttonHeight.main, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+  ringOn: { borderWidth: 7, borderColor: colors.bid },
+  use: { backgroundColor: colors.bid, height: buttonHeight.main, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   foot: { textAlign: "center" },
 });

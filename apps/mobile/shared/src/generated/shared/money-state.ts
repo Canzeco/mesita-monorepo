@@ -11,7 +11,7 @@
 // whatever the switches read by then.
 //
 // Credit is the place's debt (MESITA-3408): the owner's selling switches
-// never stop a guest spending it. `pay` is credit or both whenever
+// never stop a guest spending it. `pay` is credit whenever
 // spendable > 0, except where Pay Bill is off: Mesita's `admin_pay_off` (MESITA-5557) or the owner's
 // switch (`cash_payments` explicitly false, MESITA-5908) reads `none`, the
 // bill-open gate's own rule (payBillOffBy), so no surface offers a Pay that
@@ -22,10 +22,9 @@
 // MESITA-3597): on when a guest can buy a voucher here now (Mesita
 // Prepayments):
 //   mesita_pay = sell.length > 0
-// MESITA-4708: card payment of the bill is gone (off since MESITA-4698, Pato
-// 2026-11-22: "only vouchers are sold in advance with Mesita"), and with it
-// CARD_BILL_PAY_LIVE: a bill is paid with credit and the rest outside (cash
-// or the place's own terminal). Card, Apple Pay and Google Pay buy vouchers.
+// NO CARD PAYS A BILL (Pato, 2026-12-27, MESITA-8096): a bill is paid with
+// credit and the rest outside Mesita (cash or the place's own terminal). A
+// card buys vouchers and bids.
 // Two blind spots on purpose, because the list rows cannot see them: the
 // admin pause and the guest's own limits do not turn the mark off.
 
@@ -104,9 +103,9 @@ export function previewVoucher(sell: readonly MoneyVoucherKey[]): StandardVouche
 }
 
 /** The owner's switches, the Place states of docs/places/place-states.md (MESITA-3589).
- *  `pay_cards` is Mesita Payments (MESITA-3396, the key is never renamed:
- *  renaming resets live config); absent reads ON, so a reader from before it
- *  keeps working. `loyalty_cards` is Loyalty Cards (On only while a signed
+ *  `pay_cards` was the bill by card (MESITA-3396): retired, it decides
+ *  nothing (MESITA-8096) and stays for the readers that still send it.
+ *  `loyalty_cards` is Loyalty Cards (On only while a signed
  *  Loyalty Cards Agreement exists, enforced in SQL). `cash_payments` is Cash
  *  Payments (the waiter confirms a bill paid outside). A click signs (MESITA-4485), so Cash Payments does not wait on it.
  *  `prepayments` is Mesita Prepayments (MESITA-3597): a voucher sells only
@@ -153,7 +152,7 @@ export type VoucherReason =
  *  stored switch says. Deleting a line brings that voucher back. */
 export const NOT_YET_SELLABLE: Partial<Record<MoneyVoucherKey, VoucherReason>> = {};
 
-export type PayWay = "credit" | "card" | "both" | "none";
+export type PayWay = "credit" | "none";
 
 /** What the caller knows beyond the switches (MESITA-7718). `special` is
  *  the Special gate as the server read it: the flag `special_vouchers` AND
@@ -182,7 +181,7 @@ export type MoneyState = {
   /** Cashback is On here (loyalty_cards, MESITA-5134: its own switch).
    *  Off never stops a guest spending credit they already hold. */
   loyalty_cards: boolean;
-  /** How a guest can pay here: from credit, by card, both, or not at all. */
+  /** How a guest can pay here: from credit, or not at all. */
   pay: PayWay;
   /** The green mark: Mesita Payments or Mesita Prepayments here now (see the header). */
   mesita_pay: boolean;
@@ -203,16 +202,14 @@ export type MoneyState = {
 
 export function moneyState(settings: MoneySettings, account: MoneyAccount, balance: MoneyBalance, gate?: MoneyGate): MoneyState {
   const charges = account?.charges_enabled === true;
-  // Mesita Payments (MESITA-3396) needs the account too. Absent means on.
-  // Accept Stripe Payments (MESITA-3946) is over both card products.
+  // Accept Stripe Payments (MESITA-3946) is over every sale. Absent means on.
   const stripe = settings.stripe_payments !== false;
-  const cards = charges && stripe && settings.pay_cards !== false;
   const loyaltyCards = settings.loyalty_cards === true;
   // MESITA-5557: Mesita's switches sit above every owner switch below.
   const adminVouchersOff = settings.admin_vouchers_off === true;
   const adminPayOff = settings.admin_pay_off === true;
   const cash = !adminPayOff && settings.cash_payments === true;
-  // Mesita Prepayments (MESITA-3597). Absent means on, as pay_cards.
+  // Mesita Prepayments (MESITA-3597). Absent means on.
   const prepayments = stripe && settings.prepayments !== false;
   const sell: StandardVoucherKey[] = [];
   const unavailable: Partial<Record<StandardVoucherKey, VoucherReason>> = {};
@@ -232,7 +229,7 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
   // included (the credit stays the place's debt; it is not spent while
   // Pay Bill is off, since no bill can be opened).
   const payBillOff = adminPayOff || settings.cash_payments === false;
-  const pay: PayWay = payBillOff ? "none" : credit && cards ? "both" : credit ? "credit" : cards ? "card" : "none";
+  const pay: PayWay = credit && !payBillOff ? "credit" : "none";
   const mesita_pay = sell.length > 0;
   // MESITA-7718: Special has no owner switch per key. Mesita's own switch,
   // Accept Stripe Payments and Mesita Prepayments stop it as they stop every

@@ -1,4 +1,4 @@
-import { codePhase, connectionLine, hidePayable, type GuestBill } from "./visit";
+import { atTheTable, codePhase, connectionLine, hidePayable, type GuestBill } from "./visit";
 
 function bill(patch: Partial<GuestBill>): GuestBill {
   return {
@@ -15,7 +15,7 @@ function bill(patch: Partial<GuestBill>): GuestBill {
     notMine: false,
     cancelReason: null,
     topic: null,
-    cardPay: false, testMode: false,
+    testMode: false,
     tender: null,
     notReceived: false,
     paidAt: null,
@@ -51,7 +51,20 @@ test("a failed re-read hides the payable total", () => {
 });
 
 test("a lost connection after a payment was given or sent says not to pay again", () => {
-  expect(connectionLine(bill({ state: "sent" }), true)).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
+  expect(connectionLine(bill({ state: "confirming" }))).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
   expect(connectionLine(bill({ state: "accepted" }))).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
   expect(connectionLine(bill({ state: "sent" }))).toBe("No connection. If it stays, pay normally: nothing was used.");
+  expect(connectionLine(bill({ state: "sent" }), true)).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
+  expect(connectionLine(bill({ state: "sent" }), false, true)).toBe("No connection. If you already paid your waiter, don't pay again.");
+});
+
+test("the amount given to the waiter stands when credits land, and ends with another total or fewer credits", () => {
+  const quote = (creditCents: number) => ({ creditCents, outsideCents: 1000 - creditCents });
+  const went = { billId: "b", total: 1000, credits: 200 };
+  expect(atTheTable(bill({ version: 2, quote: quote(1000) }), went)?.quote).toEqual(quote(200));
+  expect(atTheTable(bill({ version: 3, notReceived: true, quote: quote(400) }), went)?.quote).toEqual(quote(200));
+  expect(atTheTable(bill({ version: 2, billCents: 2000, quote: quote(1000) }), went)).toBeNull();
+  expect(atTheTable(bill({ version: 2, quote: quote(100) }), went)).toBeNull();
+  expect(atTheTable(bill({ id: "other", quote: quote(1000) }), went)).toBeNull();
+  expect(atTheTable(bill({ state: "accepted", quote: quote(200) }), went)).toBeNull();
 });

@@ -30,6 +30,7 @@
       "newTicket": "Nuevo ticket de tu mesero",
       "offline": "Sin conexión. Si sigue así, paga normalmente: no se usó nada.",
       "offlineHeld": "Revisando… No pagues de nuevo. Pregúntale a tu mesero si se completó.",
+      "offlineTable": "Sin conexión. Si ya le pagaste a tu mesero, no vuelvas a pagar.",
       "otherPlace": "No es el lugar que abriste",
       "rowBill": "Cuenta",
       "rowTip": "Propina",
@@ -150,8 +151,8 @@
       "confirmingBank": "Confirmando con tu banco…",
       "credited": "Tu compra de créditos se completó; créditos aplicados.",
       "dailyLimit": "Llegaste al límite de compras por ahora. Inténtalo más tarde.",
-      "declined": "Tu tarjeta fue rechazada. Paga esta cuenta con tarjeta.",
-      "expired": "No pudimos confirmar tu compra de créditos. Paga con tarjeta; si llega, se queda como créditos.",
+      "declined": "Tu tarjeta fue rechazada. Tu cuenta sigue igual: págala en la mesa.",
+      "expired": "No pudimos confirmar tu compra de créditos. Paga en la mesa; si llega, se queda como créditos.",
       "heading": "Compra créditos por {{price}} aquí y paga esta cuenta con ellos",
       "pays": "{{amount}} paga esta cuenta",
       "placeCap": "Este lugar llegó a su límite de crédito.",
@@ -261,30 +262,11 @@
     "tab": {
       "plusTip": "{{bill}} + {{tip}} de propina"
     },
-    "billCard": {
-      "declined": "Rechazada, no se cobró",
-      "needsAuth": "Tu banco necesita revisar esta tarjeta. Paga en la mesa.",
-      "off": "Este lugar cobra la cuenta en la mesa. Paga ahí.",
-      "minimum": "Este monto es muy bajo para pagar con tarjeta. Paga en la mesa.",
-      "inProgress": "Tu pago sigue en proceso. Espera un momento.",
-      "failed": "La tarjeta no pasó. Intenta de nuevo o paga en la mesa."
-    },
     "choice": {
       "credits": "Pay con mis créditos",
-      "card": "Pay {{amount}} con tarjeta",
       "table": "Continuar",
-      "choose": "Elige cómo pagar",
       "cashOrTerminal": "Efectivo o terminal",
-      "cardsLoading": "Cargando tus tarjetas",
-      "cardsFailed": "No pudimos cargar tus tarjetas. Intenta de nuevo",
-      "addCard": "Agregar una tarjeta",
-      "cardGone": "Esa tarjeta ya no está guardada. Elige cómo pagar.",
-      "placeStopped": "Este lugar acaba de dejar de aceptar tarjetas. Paga en la mesa.",
-      "lost": "No pagues otra vez todavía.",
-      "lostAsk": "Aún no vemos tu pago. Confirma con tu mesero antes de pagar.",
-      "bankCheck": "Continuar",
-      "otherWay": "Pagar de otra forma",
-      "otherWayFailed": "No pudimos detener el pago con tarjeta. Intenta de nuevo."
+      "lost": "No pagues otra vez todavía."
     },
     "method": {
       "title": "Método"
@@ -300,8 +282,6 @@
       "notMineKeep": "Quedarme con esta cuenta",
       "nothingElse": "No hay nada más que pagar.",
       "askedFix": "Dijiste que el monto está mal",
-      "paying": "Cobrando {{amount}}…",
-      "card": "Tarjeta",
       "leftHere": "Credits que te quedan aquí",
       "done": "Listo",
       "newQr": "Mostrar un QR nuevo",
@@ -320,16 +300,12 @@
       "withTip": "Cuenta {{bill}} · Propina {{tip}}",
       "noTip": "Cuenta {{bill}} · Sin propina",
       "useCredits": "Usar mis créditos",
-      "payWith": "Paga los {{amount}} con",
       "atTable": "En la mesa",
       "payWaiter": "Págale a tu mesero",
       "iPaid": "Ya pagué",
-      "changeMethod": "Cambiar método",
       "youPaid": "Pagaste",
       "notReceived": "Tu mesero aún no lo recibe",
       "payAgain": "Paga en la mesa y vuelve a tocar.",
-      "bankTitle": "Confirma con tu banco",
-      "bankLine": "Tu banco quiere confirmar que eres tú.",
       "checking": "Revisando tu pago",
       "fixing": "Tu mesero lo está corrigiendo.",
       "total": "Total",
@@ -338,7 +314,9 @@
       "timeOut": "Se acabaron los 10 minutos. Mesita no cobró nada.",
       "timeOutBack": "Se acabaron los 10 minutos. Mesita no cobró nada y tus {{amount}} de créditos están de vuelta.",
       "creditsBack": "Tus {{amount}} de créditos están de vuelta.",
-      "alreadyPaid": "¿Ya pagaste en la mesa? Muéstrale esta pantalla a tu mesero."
+      "alreadyPaid": "¿Ya pagaste en la mesa? Muéstrale esta pantalla a tu mesero.",
+      "payAtTable": "Paga {{amount}} en la mesa",
+      "backToBill": "Volver a la cuenta"
     },
     "giftPick": {
       "tip": "Primero compra créditos, luego regálalos."
@@ -363,7 +341,6 @@
       "giftCredits": "Gift Credits",
       "credits": "credits",
       "mesita": "{{mainText}}, {{notOn}} Mesita",
-      "payByCardInstead": "Pay by card instead",
       "seen": "Seen · {{seen}}",
       "paid3": "Paid · {{paidAt}}",
       "ticket": "Ticket {{ticket}}",
@@ -392,7 +369,8 @@
       "paymentMethods": "Payment methods",
       "howItWorks": "How it works",
       "creditFromAFriend": "Credit from a friend",
-      "thisPlace": "this place"
+      "thisPlace": "this place",
+      "payAtTableInstead": "Pagar en la mesa"
     },
     "truth": {
       "confirmedTitle": "Pagado",

@@ -73,11 +73,9 @@
   },
   "wait": {
     "choosing": "{{name}} is choosing how to pay",
-    "choosingLine": "Nothing to collect yet.",
+    "choosingLine": "Bill total. Nothing to collect yet.",
     "notPaid": "Waiting for {{name}} to pay you",
-    "notPaidLine": "Once they pay you, they tap I paid.",
-    "card": "{{name}} is paying by card",
-    "cardLine": "Nothing to collect.",
+    "notPaidLine": "Bill total. Collect the amount on {{name}}'s phone, then they tap I paid.",
     "checking": "Checking the payment",
     "checkingLine": "Don't collect it yet.",
     "says": "{{name}} says they paid you",
@@ -87,13 +85,10 @@
     "bill": "Bill",
     "tip": "Tip",
     "credits": "Credits",
-    "card": "Card",
     "atTable": "At the table"
   },
   "paid": {
     "credits": "Paid with credits · collect nothing",
-    "card": "Paid by card · collect nothing",
-    "creditsCard": "Credits and card · collect nothing",
     "table": "{{amount}} received",
     "creditsTable": "{{credits}} credits · {{amount}} received"
   },

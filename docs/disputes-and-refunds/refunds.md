@@ -4,7 +4,7 @@ Mesita makes no refunds, and has no button or Edge Function that could. A place 
 
 ## How Mesita hears of it
 
-Stripe sends `charge.refunded` to the Connect webhook, `webhook-stripe-event` (`_shared/wallet/connect-events.ts`, the event's work in `connect-event-dispatch.ts`). It runs `wallet_refund_purchase` for a voucher or a won bid, and `wallet_refund_payment` for a card bill. Both are safe to replay. A refund after a lost dispute adds back what the dispute took, because Stripe's `amount_refunded` does not count it.
+Stripe sends `charge.refunded` to the Connect webhook, `webhook-stripe-event` (`_shared/wallet/connect-events.ts`, the event's work in `connect-event-dispatch.ts`). It runs `wallet_refund_purchase` for a voucher or a won bid, and `wallet_refund_payment` for a card charge on a bill, of which there are none since MESITA-8096. Both are safe to replay. A refund after a lost dispute adds back what the dispute took, because Stripe's `amount_refunded` does not count it.
 
 ## What the ledger does
 

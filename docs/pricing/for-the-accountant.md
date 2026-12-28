@@ -12,7 +12,7 @@ The brief Pato sends a Mexican accountant (contador) about invoices (CFDI) and t
 
 - **The restaurant is the seller.** Every guest payment is a direct charge on the restaurant's own Stripe account (Stripe Connect). The money lands with the restaurant, never with Mesita. Mesita's fee is split off that same charge by Stripe as an "application fee" and goes to Mesita's Stripe account at once. Nothing is invoiced or charged to the restaurant later. Planned, not live: when a restaurant ends its selling account it pays Mesita the credit its guests hold ([Termination](for-the-accountant-termination.md), questions 18 to 21).
 - **Mesita pays Stripe's card fee**, not the restaurant (in Mexico about 3.6% + MX$3 plus IVA per card charge). Stripe bills it to Mesita.
-- **The rates.** 5% of a voucher's price, 5% of the part of a bill paid by card through Mesita (never the tip), 5% of an accepted bid. One rate for every sale (MESITA-7647; a bid's was 10% before). The bonus credit never carries a fee.
+- **The rates.** 5% of a voucher's price, nothing on a bill, 5% of an accepted bid. One rate for every sale (MESITA-7647; a bid's was 10% before). The bonus credit never carries a fee.
 - **Credit.** A guest buys prepaid credit at one restaurant (a voucher or a bid). It is spent only there, at the table, never cash, never withdrawn, never expires. The restaurant adds bonus credit on top, which it honours in food.
 - **Status.** Today the restaurant still pays Stripe's card fee: its Stripe account is created that way, and accounts where Mesita pays it wait for a Stripe test. The fee switch is built and off: Stripe refused, in live mode, a fee from Mesita's US platform on a Mexican account (MESITA-6645). No real restaurant has sold through Mesita yet, so no invoice has been issued and nothing is owed.
 
@@ -30,18 +30,17 @@ A guest buys MX$1,000 of credit at a restaurant (five Small vouchers of MX$200, 
 
 Later the guest eats MX$1,050 of food there and pays the bill with that credit; no money moves at that meal and Mesita takes no second fee.
 
-### Flow 2: a MX$500 bill paid by card, plus a MX$50 tip
+### Flow 2: a MX$500 bill, plus a MX$50 tip
 
-At the table the waiter types a MX$500 bill and a MX$50 tip; the guest pays from the phone with a saved card ([Paying by card through Mesita](../pay-bill/paying-by-card.md)).
+At the table the waiter types a MX$500 bill and a MX$50 tip. The guest has MX$220 of credit there and pays the rest outside Mesita ([Pay bill](../pay-bill/README.md)).
 
 | Line | Amount |
 | --- | --- |
-| The guest's card is charged, on the restaurant's account | MX$550 |
-| Mesita's fee (5% of the MX$500 bill, never the tip) | MX$25 |
-| The restaurant receives at once (bill less fee, plus the whole tip) | MX$525 |
-| Stripe's card fee, paid by Mesita | about MX$26 |
+| Paid with credit | MX$220 |
+| Paid to the restaurant in cash or on its own terminal (bill less credit, plus the whole tip) | MX$330 |
+| Mesita's fee | None |
 
-When a guest pays part of a bill with credit, only the card part carries the 5%: the credit part already paid its fee when the voucher was sold. A bill paid with credit only, or at the table in cash or by the restaurant's own terminal, carries no fee.
+No card is charged through Mesita for a bill. The credit already paid its fee when the voucher was sold.
 
 ### Flow 3: a MX$2,000 accepted bid
 
@@ -72,12 +71,12 @@ Any individual can share a referral code ([Referrals](../referrals/README.md)). 
 
 1. **The guest's CFDI.** The restaurant is the seller. When a guest buys a MX$1,000 voucher, must the restaurant issue a CFDI at the sale, or only when the credit is spent on food? If at the sale, what kind (ingreso, anticipo), and how is it applied when the food is served? Today the checkout says "Need an invoice? Ask the restaurant directly."
 2. **The bonus.** The guest pays MX$1,000 and gets MX$1,050 of food. Is the MX$50 bonus a discount, a gift, or something else for the restaurant's CFDI and its income?
-3. **The card bill.** On Flow 2, the restaurant invoices MX$500 of food. Is the MX$50 tip outside its CFDI, and does it change anything that it travels on the same card charge?
+3. **The bill.** On Flow 2, the restaurant serves MX$500 of food, MX$220 of it paid with credit bought before. What does its CFDI for that bill show, and does entering the credit as a discount on its terminal change anything?
 4. **Public CFDI.** Most guests ask for no invoice. Is the restaurant's usual daily global CFDI (público en general) enough for these sales?
 
 **B. Mesita's fee to the restaurant**
 
-5. Canzeco Inc is a US company with no Mexican RFC. Can it give a Mexican restaurant a valid invoice for the fee (MX$50, MX$25, MX$100 above), or must it be a CFDI? If a CFDI is required, does Mesita need an RFC, a Mexican entity, or a representative?
+5. Canzeco Inc is a US company with no Mexican RFC. Can it give a Mexican restaurant a valid invoice for the fee (MX$50, MX$100 above), or must it be a CFDI? If a CFDI is required, does Mesita need an RFC, a Mexican entity, or a representative?
 6. Without a CFDI from Mesita, can the restaurant deduct the fee? What does it need to keep instead?
 7. The fee is taken by Stripe out of the guest's charge, not paid by the restaurant. Is the restaurant's income the gross (MX$1,000) or the net (MX$950) for its own CFDI and taxes?
 

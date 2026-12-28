@@ -1,25 +1,24 @@
 # Mesita's fee
 
-Mesita takes **5% of what the guest pays: on a voucher, on a bill paid by card through Mesita and on an accepted bid**. It is one rate for every sale (Pato, 2026-12-21, MESITA-7647: "the fees must always be 5%, no matter what, even on bids"). A bid's fee was 10% before; vouchers and card bills have been 5% since 2026-12-11 (MESITA-6699, MESITA-6725). The fee is taken **at the charge**, never billed later (Pato, 2026-12-13, MESITA-6768): "consumer pays via stripe connect. stripe sends the restaurant 90% and 10% to ours. then we pay the stripe fee ourselves. same for bill and vouchers." (the 90 and 10 were the bid's rate then; it is 95 and 5 now) Every charge runs on the place's own Stripe account and carries Mesita's share as Stripe's application fee, so the place receives the price less the fee at once. Premier is a separate plan for visibility and changes no fee. The rates are constants in code, not console settings. It is one system for every country.
+Mesita takes **5% of what the guest pays: on a voucher and on an accepted bid**. A bill carries no fee: no card pays one through Mesita ([No card pays a bill](../pay-bill/paying-by-card.md), MESITA-8096). It is one rate for every sale (Pato, 2026-12-21, MESITA-7647: "the fees must always be 5%, no matter what, even on bids"). A bid's fee was 10% before; vouchers have been 5% since 2026-12-11 (MESITA-6699). The fee is taken **at the charge**, never billed later (Pato, 2026-12-13, MESITA-6768): "consumer pays via stripe connect. stripe sends the restaurant 90% and 10% to ours. then we pay the stripe fee ourselves. same for bill and vouchers." (the 90 and 10 were the bid's rate then; it is 95 and 5 now) Every charge runs on the place's own Stripe account and carries Mesita's share as Stripe's application fee, so the place receives the price less the fee at once. Premier is a separate plan for visibility and changes no fee. The rates are constants in code, not console settings. It is one system for every country.
 
 ## The model
 
 | Sale | Mesita's fee | Taken |
 | --- | --- | --- |
 | Voucher (Buy Credits) | 5% of the price, never of the bonus | At the charge |
-| Bill paid by card through Mesita | 5% of the card part of the bill, never of the tip | At the charge |
-| Bill paid with credit or at the table | None | — |
+| Bill, with credits or outside Mesita | None | — |
 | Accepted bid | 5% of the price, never of the bonus | At the charge |
 
 Worked examples, in pesos:
 
 - A MX$200 voucher: the guest pays MX$200; the place receives MX$190 now and Mesita MX$10.
-- A MX$500 bill: the guest pays MX$220 with credit and MX$280 plus a MX$50 tip by card. The card charge is MX$330; Mesita's fee is MX$14, 5% of the MX$280, so the place receives MX$316. The credit part already paid its fee when the voucher was bought.
+- A MX$500 bill with a MX$50 tip: the guest pays MX$220 with credit and MX$330 at the table. Mesita takes nothing: the credit already paid its fee when the voucher was bought.
 - A MX$2,000 accepted bid (a Big Bid): the place receives MX$1,900 now and Mesita MX$100.
 
 ## The switch that turns it on
 
-`money_config.collect_fee` is the one switch. On, every voucher, card bill and bid charge carries its row's stored fee as `application_fee_amount`. Off, no charge carries a fee and Mesita receives nothing: nothing bills the fee later.
+`money_config.collect_fee` is the one switch. On, every voucher and bid charge carries its row's stored fee as `application_fee_amount`. Off, no charge carries a fee and Mesita receives nothing: nothing bills the fee later.
 
 A [Special voucher](../vouchers/special.md) is the one exception, and it is not this fee: its charge carries Mesita's share of the sale, and follows its own switch, `money_config.collect_special_share`. `collect_fee` never touches a Special charge, and `collect_special_share` never touches any other (MESITA-7718). Both are off.
 
@@ -31,9 +30,9 @@ Pato's model: Mesita pays Stripe's processing fee. On Stripe that is the account
 
 ## The rates
 
-Three constants in `_shared/wallet/money.ts`, in basis points: `MESITA_FEE_BPS_VOUCHER` (500), `MESITA_FEE_BPS_BILL` (500) and `MESITA_FEE_BPS_BID` (500). They are never knobs, and all three are the same number: `money.test.ts` pins each.
+Two constants in `_shared/wallet/money.ts`, in basis points: `MESITA_FEE_BPS_VOUCHER` (500) and `MESITA_FEE_BPS_BID` (500). They are never knobs, and both are the same number: `money.test.ts` pins each.
 
-- `placeFeeBps` (`_shared/wallet/fee.ts`) answers the voucher constant whatever a credit line recorded. `payments-page.ts` sends the three rates to Business › Payments as `fee_rates`, so Switches reads 5% · 5% · 5%.
+- `placeFeeBps` (`_shared/wallet/fee.ts`) answers the voucher constant whatever a credit line recorded. `payments-page.ts` sends the rates to Business › Payments as `fee_rates`: 5% on vouchers and bids, 0 on Pay Bill, whose row reads Free.
 - `cashback_defaults` holds 500 in its one voucher fee column (`voucher_fee_bps`) under a CHECK (`cashback_defaults_fee_locked_check`). A save that names a fee number answers 400 `fee_locked`.
 - Admin › Pricing shows the fee locked ("Nobody can change it").
 - The public site prints no fee percentage, so it carries no twin of these constants ([Plans and prices](plans-and-prices-page.md)).
@@ -43,16 +42,16 @@ Three constants in `_shared/wallet/money.ts`, in basis points: `MESITA_FEE_BPS_V
 Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_collected` says whether its charge carried it: `application_fee` when it did, `invoice` (the column's default) when it did not. A rate that changes later never moves a row already opened.
 
 - **A voucher.** 5% of the price (`voucherFeeCents` in `fee.ts`), on `wallet_purchases`.
-- **A card bill.** 5% of the card part of the bill, never the tip or the credit part, on the bill's `wallet_payments` row, written by `pay_bill_accept_card`, the SQL twin of `MESITA_FEE_BPS_BILL`. A bill paid with credit or at the table opens no card row, so it carries nothing.
+- **A bill.** Nothing.
 - **A bid.** 5% of the price, written by `wallet_bid_accept_open`, the SQL twin of `MESITA_FEE_BPS_BID`. A bid accepted before the rate changed keeps the 10% its row stored.
 
 ## How a charge carries it
 
-`fee.ts` holds the rule, one for all three sales:
+`fee.ts` holds the rule, one for both sales:
 
-- `chargeFeeParams` marks the rows `application_fee` **before** the PaymentIntent is created (voucher and bid: `markPurchaseFeeAtCharge` in `purchases.ts`; card bill: `markBillCardFeeAtCharge` in `bills/pay.ts`), then answers `application_fee_amount` = the stored fee. A mark that fails throws, so no charge with a fee exists without rows that say so.
+- `chargeFeeParams` marks the rows `application_fee` **before** the PaymentIntent is created (`markPurchaseFeeAtCharge` in `purchases.ts`), then answers `application_fee_amount` = the stored fee. A mark that fails throws, so no charge with a fee exists without rows that say so.
 - `chargeFollowsRows` and `intentFollowsRows`: two tries of one tap can read the switch differently. A PaymentIntent with no fee over rows marked for one is cancelled before it is confirmed; one that already took money is never cancelled, and its rows' mark is corrected back to `invoice` (`correctFeeMark`).
-- Where: vouchers `voucher-card.ts` and `voucher-card-steps.ts`, bids `bid-charge.ts`, card bills `bills/bill-card.ts`.
+- Where: vouchers `voucher-card.ts` and `voucher-card-steps.ts`, bids `bid-charge.ts`.
 
 ## What a place sees
 

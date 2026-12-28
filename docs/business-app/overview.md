@@ -36,8 +36,7 @@ The two accounts are independent: either can go off alone, and neither takes the
 | | Stripe stops charging | The credits go off (Mesita ended every line) |
 |---|---|---|
 | New vouchers and bids | Stop | Stop |
-| Bill by card | Stops | Keeps working |
-| Bill with cash | Keeps working | Keeps working |
+| Bill, with credits and outside Mesita | Keeps working | Keeps working |
 | Credits guests already hold | Still spend: they are the place's debt | Still spend, for the same reason |
 | Payouts to the bank | Stripe decides | Keep going |
 | Activity | Stays open | Stays open |

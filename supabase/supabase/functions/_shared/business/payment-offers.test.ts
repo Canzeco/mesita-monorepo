@@ -83,16 +83,16 @@ Deno.test("Medium sells again (MESITA-8092): its switch turns On and Off like Sm
 Deno.test("Cashback is off in the MVP: loyalty_cards is refused as a key, the guard's cashback_off: is the owner's words (MESITA-5145)", () => {
   assertEquals(retiredKey("loyalty_cards"), true);
   assertEquals(retiredKey("prepayments"), true);
-  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments", "pay_cards"]) {
+  // MESITA-8096: no card pays a bill, so nothing turns it On again.
+  assertEquals(retiredKey("pay_cards"), true);
+  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments"]) {
     assertEquals(retiredKey(key), false, key);
   }
   assertEquals(guardRefusal("cashback_off: Cashback is off in the MVP")?.body.code, "cashback_off");
 });
 
 Deno.test("MESITA-7557: Pay Bill only turns On; every other switch still turns Off", () => {
-  assertEquals(alwaysOnSwitchOff("pay_cards", false), true);
   assertEquals(alwaysOnSwitchOff("cash_payments", false), true);
-  assertEquals(alwaysOnSwitchOff("pay_cards", true), false);
   assertEquals(alwaysOnSwitchOff("cash_payments", true), false);
   for (const key of ["voucher_200", "voucher_5000", "bids", "stripe_payments"]) {
     assertEquals(alwaysOnSwitchOff(key, false), false, key);

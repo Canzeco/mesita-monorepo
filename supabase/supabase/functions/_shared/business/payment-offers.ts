@@ -33,9 +33,10 @@ export function plainSwitchRefusal(current: PaymentSettings, key: string, on: bo
 /** A key this door refuses (400 unknown_switch, "This page
  *  changed"): `prepayments` is derived from the vouchers and
  *  `loyalty_cards` (Cashback) is off in the Prepay-only MVP
- *  (MESITA-5145), On or Off alike. Pure. */
+ *  (MESITA-5145); no card pays a bill, so `pay_cards` went (MESITA-8096). On
+ *  or Off alike. Pure. */
 export function retiredKey(key: unknown): boolean {
-  return key === "prepayments" || key === "loyalty_cards";
+  return key === "prepayments" || key === "loyalty_cards" || key === "pay_cards";
 }
 
 /** A voucher that is off sale (OFF_SALE_VOUCHERS, money-state.ts) cannot be
@@ -48,12 +49,11 @@ export function offSaleSwitchOn(key: unknown, enabled: unknown): boolean {
 
 /** PAY BILL IS ALWAYS ON (MESITA-7557, Pato 2026-12-20: "pay bill no se
  *  puede desactivar… porque tienes deuda"): guests who hold the place's
- *  credit spend it on the bill, so the owner can turn neither of its two
- *  stored switches Off: `cash_payments` (a bill can be opened at the place)
- *  and `pay_cards` (the part credit does not cover, by card). Refused 409
+ *  credit spend it on the bill, so the owner cannot turn `cash_payments` (a
+ *  bill can be opened at the place) Off. Refused 409
  *  pay_bill_always_on; On is still taken. Mesita's own `admin_pay_off` is
  *  another switch, untouched. Pure. */
-export const ALWAYS_ON_KEYS = ["cash_payments", "pay_cards"] as const;
+export const ALWAYS_ON_KEYS = ["cash_payments"] as const;
 export function alwaysOnSwitchOff(key: unknown, enabled: unknown): boolean {
   return enabled === false && (ALWAYS_ON_KEYS as readonly unknown[]).includes(key);
 }

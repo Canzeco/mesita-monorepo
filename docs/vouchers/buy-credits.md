@@ -63,7 +63,7 @@ Pinned by `_shared/wallet/payments-off.test.ts` and `pay-truth.test.ts`.
 
 When a bill arrives at the table, the guest's payment view may show one optional box: prepay a voucher that covers what is left to pay (the bill before tip, less spendable credit). It offers the smallest voucher on sale whose price covers the remainder, Small, Medium or Big, and only when that price is at most twice the remainder (`pickBillOffer` in `packages/place-profile/src/bill-offer.ts`, `BILL_OFFER_MAX_MULTIPLE` 2). A bill with MX$300 left gets Medium (MX$500). A bill with MX$600 left gets no box: Medium does not cover it and Big is more than twice. If the buy door answers `place_cap`, the box tries the next larger voucher once, then hides. The buy carries `origin: "pay_bill"`.
 
-While that purchase processes, Pay is locked. "Pay by card instead" calls `consumer-voucher-cancel`, which cancels the PaymentIntent on the place's account first and releases the row only once Stripe says it is canceled, so the guest never pays the bill twice; a PaymentIntent that already succeeded is credited and applied to the bill instead. A paid Prepay re-prices the guest's live bill at once. How the bill itself is paid is [Pay bill](../pay-bill/README.md).
+While that purchase processes, Pay is locked. "Pay at the table instead" calls `consumer-voucher-cancel`, which cancels the PaymentIntent on the place's account first and releases the row only once Stripe says it is canceled, so the guest never pays the bill twice; a PaymentIntent that already succeeded is credited and applied to the bill instead. A paid Prepay re-prices the guest's live bill at once. How the bill itself is paid is [Pay bill](../pay-bill/README.md).
 
 ## Stopping sales
 

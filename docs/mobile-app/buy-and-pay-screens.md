@@ -40,24 +40,24 @@ The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`
 
 ## Pay Bill
 
-The guest shows a place's QR, the waiter scans it on Mesita Service and sends the bill, and the guest picks how to pay. It is one white screen from QR to paid, `/pay/code` (`features/pay/screens/code-screen.tsx`, its pieces in `bill-pieces.tsx`), under the one header of [Design system](design-system.md): Cancel, "Pay Bill" over the place, the clock, and five wordless segments for QR, Amount, Method, Cash pay and Receipt. A card or credits go from the third to the fifth. The clock is off on the QR and the receipt.
+The guest shows a place's QR, the waiter scans it on Mesita Service and sends the bill, and the guest pays with credits, the rest at the table. It is one white screen from QR to paid, `/pay/code` (`features/pay/screens/code-screen.tsx`, its pieces in `bill-pieces.tsx`), under the one header of [Design system](design-system.md): Cancel, "Pay Bill" over the place, the clock, and five wordless segments for QR, Amount, Method, Cash pay and Receipt. Credits that cover it all go from the third to the fifth. The clock is off on the QR and the receipt.
 
 | Step | What the guest sees | The buttons |
 | --- | --- | --- |
 | QR | "Show this to your waiter" and the QR on black | none |
 | Amount | "Your waiter is typing" over the total, the bill and the tip under it, live | Show my QR |
 | Amount, sent back | "You said the amount is wrong", "Your waiter is fixing it." | none |
-| Method | Bill, Tip, **Use my credits** with its switch, and **You pay** on black; the saved card with Change, and "Cash or card terminal" ([Paying by card](../pay-bill/paying-by-card.md)); the green Prepay line; Wrong amount and Not my bill as links | Pay MX$X with card · Continue · Pay with my credits |
-| Method, card refused | The card with a red border, "Declined, not charged" and Change; nothing is picked | Choose how to pay (off) |
-| Cash pay | "Pay your waiter" and the amount. After the waiter's Not yet: "Your waiter hasn't received it" | I paid · Change method |
+| Method | Bill, Tip, **Use my credits** with its switch, and **You pay** on black; what is left, "Pay MX$X at the table · Cash or card terminal", or that credits cover it all; the green Prepay line; Wrong amount and Not my bill as links | Continue · Pay with my credits |
+| Cash pay | "Pay your waiter" and the amount. After the waiter's Not yet: "Your waiter hasn't received it" | I paid · Back to the bill |
 | Cash pay, waiting | "You paid" and the amount, "Waiting for your waiter" | none |
-| Confirming | The amount and a spinner, "Don't pay again yet." | Continue the bank check and Pay another way, when one was left open |
+| Confirming | The amount and a spinner, "Don't pay again yet." | none |
 | Receipt | The green Paid pill, the total and its date, the lines, and what paid it | Done · Share receipt |
 | Ended | "Checkout ended" on red, why, what happened to the money; no segments | Show a new QR · Back to Pay |
 
 - **Cash pay sends nothing by itself.** Continue only opens it; I paid sends the guest's accept. The phone remembers a switched-off Use my credits for the bill, so leaving and coming back shows the same amount.
 - **The way out follows the bill.** Cancel stands on QR, Amount, Method and a wrong amount; on a live bill it asks, then ends it for both sides. Cash pay, the wait for the waiter, Receipt and Ended have none: their buttons lead on. A payment on its way shows Close only once it takes too long, and nothing is cancelled. Swipe and Android Back never end a bill.
-- **One notice at a time**, over the boxes (`billNotice` in `bill-notice.ts`): no connection, the waiter away and its countdown, what just failed, the clock running out, then plain information (a new ticket, a changed amount). A refused card speaks on its own row.
+- **Never pay twice.** A Pay or I paid whose answer was lost reads "Checking… Don't pay again" until a newer read lands. Credits that land after the guest went to pay the waiter stay in the wallet: the amount stands.
+- **One notice at a time**, over the boxes (`billNotice` in `bill-notice.ts`): no connection, the waiter away and its countdown, what just failed, the clock running out, then plain information (a new ticket, a changed amount).
 - **Paid is final.** It stays until the guest taps; the reads and the new QRs stop and the phone may dim. The wallet, the tickets and the places are read again at once. A link to a bill already paid opens its ticket.
 - A bill in Stripe's test mode says so at the foot of the page.
 

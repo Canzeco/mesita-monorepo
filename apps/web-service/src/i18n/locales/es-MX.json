@@ -73,11 +73,9 @@
   },
   "wait": {
     "choosing": "{{name}} está eligiendo cómo pagar",
-    "choosingLine": "Todavía no cobres nada.",
+    "choosingLine": "Total de la cuenta. Todavía no cobres nada.",
     "notPaid": "Esperando a que {{name}} te pague",
-    "notPaidLine": "Cuando te pague, tocará I paid.",
-    "card": "{{name}} está pagando con tarjeta",
-    "cardLine": "Nada que cobrar.",
+    "notPaidLine": "Total de la cuenta. Cobra lo que diga el teléfono de {{name}}; luego tocará Ya pagué.",
     "checking": "Revisando el pago",
     "checkingLine": "No lo cobres todavía.",
     "says": "{{name}} dice que ya te pagó",
@@ -87,13 +85,10 @@
     "bill": "Cuenta",
     "tip": "Propina",
     "credits": "Credits",
-    "card": "Tarjeta",
     "atTable": "En la mesa"
   },
   "paid": {
     "credits": "Pagado con Credits · no cobres nada",
-    "card": "Pagado con tarjeta · no cobres nada",
-    "creditsCard": "Credits y tarjeta · no cobres nada",
     "table": "{{amount}} recibidos",
     "creditsTable": "{{credits}} en Credits · {{amount}} recibidos"
   },
@@ -129,7 +124,7 @@
     "too_many_open": "Tienes otra cuenta abierta. Termínala primero.",
     "already_final": "Esta cuenta ya no está abierta",
     "refused": "No se pudo completar. Inténtalo de nuevo.",
-    "not_accepted": "El cliente todavía no toca I paid",
+    "not_accepted": "El cliente todavía no toca Ya pagué",
     "not_available": "Los pagos están desactivados por ahora."
   },
   "home": {

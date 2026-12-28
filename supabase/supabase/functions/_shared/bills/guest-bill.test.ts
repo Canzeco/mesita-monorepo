@@ -51,7 +51,7 @@ Deno.test("accept sends the user's id and the on-screen version, and no dead win
   assertEquals([a.p_bill_id, a.p_consumer_id, a.p_version], [BILL_ID, USER.id, 4]);
   assertEquals("p_window_minutes" in a, false);
   // MESITA-7096: a build that never says spends the credit, as before.
-  assertEquals(a.p_use_credits, true);
+  assertEquals([a.p_use_credits, a.p_max_credit_cents], [true, null]);
 });
 
 Deno.test("decline sends the on-screen version; not_mine marks it; a cancel's version is never sent", async () => {

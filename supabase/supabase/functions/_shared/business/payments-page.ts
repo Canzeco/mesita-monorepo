@@ -18,7 +18,7 @@ import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wall
 import { catalogLines, type VoucherCatalogLine, vouchersOnSale, vouchersLeft } from "../wallet/vouchers.ts";
 import { readPlaceOutstanding } from "../wallet/voucher-limit.ts";
 import { placeFeeBps, saleSplit } from "../wallet/fee.ts";
-import { MESITA_FEE_BPS_BID, MESITA_FEE_BPS_BILL, MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
+import { MESITA_FEE_BPS_BID, MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
 import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
@@ -464,7 +464,8 @@ export async function readPaymentsPage(
     fee_bps,
     // MESITA-6713: the Mesita fee each payment carries, for the Switches
     // table; a voucher's is the place's own when its line fixed one.
-    fee_rates: { bill_bps: MESITA_FEE_BPS_BILL, voucher_bps: fee_bps ?? MESITA_FEE_BPS_VOUCHER, bid_bps: MESITA_FEE_BPS_BID },
+    // A bill carries no fee: no card pays one (MESITA-8096).
+    fee_rates: { bill_bps: 0, voucher_bps: fee_bps ?? MESITA_FEE_BPS_VOUCHER, bid_bps: MESITA_FEE_BPS_BID },
     // MESITA-7065: whether a charge carries that fee today (fee.ts, the one
     // switch). Off, the place receives the whole price and the page says so.
     fee_charged: config.collect_fee,

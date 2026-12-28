@@ -8,8 +8,7 @@
 // without an offer. All places means every place, and a missing offer is 0%.
 //
 // No `card_ok` and no `card_min_cents` (the card places of MESITA-3457 went
-// with MESITA-4708). A bill's card part is back behind the place's pay_cards
-// (MESITA-6653, bill-card.ts), but this list does not say so.
+// with MESITA-4708): no card pays a bill (MESITA-8096).
 //
 // While fewer than OPEN_ALL_BELOW places take a bill paid outside, every one
 // of them is listed, nearest first (the /autoplan gate d3a of 2026-11-08: an

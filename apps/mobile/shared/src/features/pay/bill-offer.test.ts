@@ -75,8 +75,8 @@ test("shown is counted once per bill id", () => {
 test("the error lines", () => {
   expect(billOfferErrorLine("place_cap")).toBe("This place's credit limit is reached.");
   expect(billOfferErrorLine("price_changed", "MX$1,100")).toBe("The price changed: MX$1,100.");
-  expect(billOfferErrorLine("declined")).toBe("Your card was declined. Pay this bill by card.");
-  expect(billOfferErrorLine("expired")).toBe("We couldn't confirm your credit purchase. Pay by card; if it lands, it stays as credits.");
+  expect(billOfferErrorLine("declined")).toBe("Your card was declined. Your bill is the same: pay it at the table.");
+  expect(billOfferErrorLine("expired")).toBe("We couldn't confirm your credit purchase. Pay at the table; if it lands, it stays as credits.");
   expect(billOfferErrorLine("credited")).toBe("Your credit purchase went through; credits applied.");
   expect(billOfferErrorLine("bill_expired")).toBe("This bill expired; your waiter will resend it. Your credit purchase is safe.");
 });

@@ -159,7 +159,7 @@ select is((select count(*)::int
              from unnest(array['anon', 'authenticated']) r,
                   unnest(array['public.pay_bill_receive(uuid, uuid, integer, text, timestamptz)',
                                'public.pay_bill_not_received(uuid, uuid, integer, timestamptz)',
-                               'public.pay_bill_accept(uuid, uuid, integer, text, integer, timestamptz, boolean)',
+                               'public.pay_bill_accept(uuid, uuid, integer, text, integer, timestamptz, boolean, integer)',
                                'public.pay_bill_accept_card(uuid, uuid, integer, text, text, timestamptz, boolean)']) f
             where has_function_privilege(r, f, 'execute')), 0, 'clients never call them');
 insert into s select 'late', pg_temp.sent(106, '00000000-0000-4000-8000-000000024889', false, 50000, 0);

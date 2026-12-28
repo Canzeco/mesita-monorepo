@@ -45,7 +45,7 @@ An archived account takes no new payment. A voucher purchase a guest left open o
 
 ## A new owner
 
-A Stripe account pays one person's bank, so it belongs to the owner who connected it (`owner_id`). When the place changes hands, by a handover, a staff decision or an owner who leaves, card payments pause at once: new vouchers, bids and bills by card. Cash bills, the credit guests hold and the place's switches do not move.
+A Stripe account pays one person's bank, so it belongs to the owner who connected it (`owner_id`). When the place changes hands, by a handover, a staff decision or an owner who leaves, card payments pause at once: new vouchers and bids. Bills, the credit guests hold and the place's switches do not move.
 
 The new owner has two ways to resume, both on the Stripe row, which reads **New owner**:
 

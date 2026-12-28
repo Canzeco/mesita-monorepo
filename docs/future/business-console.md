@@ -84,7 +84,7 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 
 ## Rules that change with it
 
-- **One QR.** A guest shows one QR, never two. A paid bill gives the visit's stamp by itself, whether it was paid with credits, by card, or outside the app with the waiter's I received. Built (MESITA-8039): [Rewards](../rewards/README.md) says how.
+- **One QR.** A guest shows one QR, never two. A paid bill gives the visit's stamp by itself, whether it was paid with credits or outside the app with the waiter's I received. Built (MESITA-8039): [Rewards](../rewards/README.md) says how.
 - **A story counts double.** After a visit the guest has a set time to post an Instagram Story that tags the place and Mesita. A visit with a story gives two stamps. There is one card and one kind of stamp. A story with no visit gives nothing. [The Story stamp](../rewards/story-stamp.md) says what is built.
 - **The bonus.** A small bonus on every prepayment, to bring the guest back; the bigger voucher gives double. The numbers are in The prices, above.
 - **Gifts open the app they came from.** A gift sent from Mesita Mini opens in Mesita Mini, one sent from Mesita opens in Mesita.

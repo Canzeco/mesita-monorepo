@@ -11,7 +11,7 @@ Underneath every balance is one append-only ledger in Postgres, written only by 
 | `wallet_purchases` | One voucher unit (or a won bid) bought by a guest: price, bonus, Mesita's fee, Stripe ids, status, pay window, origin. A basket is several rows, one lead under the guest's `request_id` and followers pointing to it (`basket_lead_id`). A won bid is a row with `voucher = 'bid'`. |
 | `wallet_entries` | The ledger: every credit and debit, each with `available_at` (when it turns spendable). Kinds include a purchase's paid part and its bonus, spends on a bill, `gift_out`, `gift_in`, `gift_back`, refunds and reversals. |
 | `wallet_entry_lines` | Which credit line each entry drew on or repaid (oldest line first). |
-| `wallet_payments` | Credit held or spent on a bill, and a bill's card charge. |
+| `wallet_payments` | Credit held or spent on a bill, and the part paid outside. |
 | `wallet_gifts` | A credit link a guest sent: `open`, `claimed` or `taken_back`. |
 | `wallet_dispute_holds` | Credit an open card dispute holds. |
 | `stripe_connect_events`, `stripe_platform_events` | Each Stripe event seen once, from the places' accounts and from Mesita's own. |

@@ -30,7 +30,7 @@ import { feePct, PAYMENT_NAMES, SwitchesList, type SwitchRow } from "./switches-
 import { onboardSteps, placeOnboarded, stepStates, type OnboardingState } from "./onboarding";
 import { SetupSteps } from "./onboarding-view";
 import { confirmAccount, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage } from "./api";
-import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "./rules";
+import { afterReceive, attempt, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KEY, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "./rules";
 
 
 // Commerce's panel (screens/payments-screen.tsx), one of its two views
@@ -359,7 +359,7 @@ export function Panel({
   });
   const rows: SwitchRow[] = [
     {
-      key: CARDS_KEY,
+      key: PAY_BILL_KEY,
       kind: "bill",
       name: PAYMENT_NAMES.bill,
       explanation: t("offers.explainBill"),

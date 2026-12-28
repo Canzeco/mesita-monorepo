@@ -12,9 +12,8 @@
 //                configuration never changes a purchase already opened.
 //   The switch   is money_config.collect_fee (MESITA-6768: every Mesita
 //                fee is taken at the charge, never billed later). It is
-//                the ONE switch that turns collection on, for vouchers,
-//                card bills (bills/bill-card.ts) and bids (bid-charge.ts)
-//                alike, and it stays off until a live-mode test shows
+//                the ONE switch that turns collection on, for vouchers
+//                and bids (bid-charge.ts) alike, and it stays off until a live-mode test shows
 //                Stripe takes Mesita's application fee on a Mexican
 //                account. Off: the PaymentIntent carries no application
 //                fee and Mesita receives nothing. On: it carries

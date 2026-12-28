@@ -19,14 +19,15 @@ import { useBillSession } from "./useBillSession";
 //              wrong"), Send
 //   sent       the guest is choosing how to pay: nothing to collect, Edit bill;
 //              after "Not yet", waiting for the guest to pay
-//   accepted   cash: the guest says they paid: I received MX$X, or Not yet.
-//              card: nothing to collect; it turns to Paid by itself
+//   accepted   the guest says they paid at the table: I received MX$X, or
+//              Not yet
 //   confirming the payment is going through: no ✕, no clock
 //   paid       the green box and Done; another guest scans their own QR
 //   cancelled, expired   the red "Checkout ended" with why, Send again
 //
 // THE GUEST FIRST, THEN THE WAITER: nothing here receives money before the
-// guest taps "I paid", and a card that fails is never told to the waiter.
+// guest taps "I paid". Credits pay in Mesita; what they leave is paid at the table,
+// outside it: no bill is paid with a card here.
 //
 // Every live screen but confirming shows the ticket's 10-minute clock and its
 // ✕; the clock is the server's, counted with its skew.
@@ -107,14 +108,11 @@ export function BillScreen({ billId }: { billId: string }) {
   );
   const credits = bill.credit_cents;
   const atTable = bill.outside_cents ?? 0;
-  // A card bill (tender card) is paid by Stripe, never at the table.
-  const byCard = bill.tender === "card";
   const lines: TicketLine[] = [
     { label: t("ticket.bill"), value: m(bill.bill_cents ?? 0) },
     ...(bill.tip_cents > 0 ? [{ label: t("ticket.tip"), value: m(bill.tip_cents) }] : []),
     ...(credits > 0 ? [{ label: t("ticket.credits"), value: m(credits), soft: true }] : []),
-    ...(byCard ? [{ label: t("ticket.card"), value: m(bill.card_cents ?? 0), soft: true }] : []),
-    ...(!byCard && atTable > 0 ? [{ label: t("ticket.atTable"), value: m(atTable), soft: true }] : []),
+    ...(atTable > 0 ? [{ label: t("ticket.atTable"), value: m(atTable), soft: true }] : []),
   ];
   const sendAgain = () =>
     run("again", async (s) => {
@@ -139,13 +137,11 @@ export function BillScreen({ billId }: { billId: string }) {
 
   // PAID.
   if (bill.state === "paid") {
-    const how = byCard
-      ? t(credits > 0 ? "paid.creditsCard" : "paid.card")
-      : atTable === 0
-        ? t("paid.credits")
-        : credits > 0
-          ? t("paid.creditsTable", { credits: m(credits), amount: m(atTable) })
-          : t("paid.table", { amount: m(atTable) });
+    const how = atTable === 0
+      ? t("paid.credits")
+      : credits > 0
+        ? t("paid.creditsTable", { credits: m(credits), amount: m(atTable) })
+        : t("paid.table", { amount: m(atTable) });
     return (
       <main className="wp" data-bill="paid">
         {header()}
@@ -196,7 +192,7 @@ export function BillScreen({ billId }: { billId: string }) {
             {why}
           </p>
           <p className="tk-line">{t("ended.nothingCharged")}</p>
-          {timedOut && bill.version > 0 && !byCard ? <p className="tk-line tk-gap">{t("ended.already", { name })}</p> : null}
+          {timedOut && bill.version > 0 ? <p className="tk-line tk-gap">{t("ended.already", { name })}</p> : null}
         </section>
         {alert}
         <div className="wp-space" />
@@ -222,7 +218,7 @@ export function BillScreen({ billId }: { billId: string }) {
         <Waiting
           title={t(bill.not_received ? "wait.notPaid" : "wait.choosing", { name })}
           amount={m(total)}
-          line={t(bill.not_received ? "wait.notPaidLine" : "wait.choosingLine")}
+          line={t(bill.not_received ? "wait.notPaidLine" : "wait.choosingLine", { name })}
         />
         {alert}
         {confirm}
@@ -242,7 +238,7 @@ export function BillScreen({ billId }: { billId: string }) {
   }
 
   // THE GUEST SAYS THEY PAID at the table: the waiter answers it.
-  if (bill.state === "accepted" && !byCard) {
+  if (bill.state === "accepted") {
     const still = busy !== null || now < armedAt;
     return (
       <main className="wp" data-bill="says-paid">
@@ -265,19 +261,17 @@ export function BillScreen({ billId }: { billId: string }) {
     );
   }
 
-  // A CARD, or a payment going through: the page turns to Paid by itself.
-  if (bill.state === "accepted" || bill.state === "confirming") {
-    const confirming = bill.state === "confirming";
-    const checking = bill.checking || (confirming && !byCard);
+  // A PAYMENT GOING THROUGH: the page turns to Paid by itself.
+  if (bill.state === "confirming") {
     return (
       <main className="wp" data-bill="paying">
-        {confirming ? header() : header(timer, cancelX)}
+        {header()}
         {band}
         {reconnecting}
         <Waiting
-          title={checking ? t("wait.checking") : t("wait.card", { name })}
-          amount={m(byCard ? (bill.card_cents ?? total) : atTable || total)}
-          line={t(checking ? "wait.checkingLine" : "wait.cardLine")}
+          title={t("wait.checking")}
+          amount={m(atTable || total)}
+          line={t("wait.checkingLine")}
           busy
         />
         {alert}

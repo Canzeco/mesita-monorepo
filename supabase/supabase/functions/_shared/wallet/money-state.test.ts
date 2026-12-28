@@ -53,13 +53,13 @@ Deno.test("a switch off is off, whatever the account", () => {
   assertEquals(s.unavailable.voucher_200, "off");
 });
 
-Deno.test("Pay by phone off (MESITA-3396) drops card pay, never the vouchers", () => {
+Deno.test("no card pays a bill (MESITA-8096): the retired pay_cards switch decides nothing", () => {
   const noCards = { ...allOn, pay_cards: false };
   assertEquals(moneyState(noCards, can, { spendable_cents: 100 }).pay, "credit");
   assertEquals(moneyState(noCards, can, null).pay, "none");
   assertEquals(moneyState(noCards, can, null).sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
-  // Absent reads on: a reader from before the column is unchanged.
-  assertEquals(moneyState(allOn, can, { spendable_cents: 100 }).pay, "both");
+  // On, or absent: the same answer.
+  for (const s of [{ ...allOn, pay_cards: true }, allOn]) assertEquals(moneyState(s, can, null), moneyState(noCards, can, null));
 });
 
 Deno.test("credit is the place's debt (MESITA-3408): every switch off, no account, credit still spends", () => {
@@ -102,11 +102,11 @@ Deno.test("the green mark (MESITA-3408): on when a guest can buy a voucher; card
   assertEquals(moneyState(allOn, cannot, null).mesita_pay, false);
 });
 
-Deno.test("pay: both with a balance and an account, credit with a balance only, card with an account only, else none", () => {
-  assertEquals(moneyState(off, can, { spendable_cents: 100 }).pay, "both");
+Deno.test("pay: credit with a balance, whatever the account; else none", () => {
+  assertEquals(moneyState(off, can, { spendable_cents: 100 }).pay, "credit");
   assertEquals(moneyState(off, cannot, { spendable_cents: 100 }).pay, "credit");
-  assertEquals(moneyState(off, can, { spendable_cents: 0 }).pay, "card");
-  assertEquals(moneyState(off, can, null).pay, "card");
+  assertEquals(moneyState(off, can, { spendable_cents: 0 }).pay, "none");
+  assertEquals(moneyState(off, can, null).pay, "none");
   assertEquals(moneyState(off, null, null).pay, "none");
 });
 
@@ -119,7 +119,7 @@ Deno.test("Mesita's vouchers switch (MESITA-5557) is above the owner's: every vo
   assertEquals(stopped.preview_voucher, null);
   // It is the vouchers' switch alone: the bill is still paid here.
   assertEquals(stopped.cash, true);
-  assertEquals(stopped.pay, "both");
+  assertEquals(stopped.pay, "credit");
   // Cleared (false, or the column absent): exactly the owner's own settings.
   for (const cleared of [{ ...allOn, admin_vouchers_off: false }, allOn]) {
     assertEquals(moneyState(cleared, can, null), moneyState(allOn, can, null));

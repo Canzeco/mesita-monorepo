@@ -6,8 +6,9 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 // ── Settings ───────────────────────────────────────────────────────────────
 
 /** The owner's on/off switches, in docs/places/place-states.md's order (MESITA-3589).
- *  `pay_cards` is Mesita Payments (MESITA-3396; the key is never renamed:
- *  renaming resets live config). `loyalty_cards` is Loyalty Cards (On only
+ *  `pay_cards` was the bill by card (MESITA-3396): retired, off everywhere,
+ *  it decides nothing (MESITA-8096) and stays for older apps that read it.
+ *  `loyalty_cards` is Loyalty Cards (On only
  *  while a signed Loyalty Cards Agreement exists: SQL refuses otherwise).
  *  `cash_payments` is the owner's Pay Bill switch (MESITA-5605; Business ›
  *  Offers, Visit Checkout): on at every place since MESITA-4752, and Off
@@ -18,7 +19,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
  *  (which vouchers it sells) and need Loyalty Cards On (SQL refuses
  *  otherwise). */
 export const PAYMENT_KEYS = [
-  // MESITA-3946: Accept Stripe Payments, over pay_cards and prepayments.
+  // MESITA-3946: Accept Stripe Payments, over prepayments.
   "stripe_payments",
   "loyalty_cards",
   "cash_payments",
@@ -36,7 +37,7 @@ export const PAYMENT_KEYS = [
 export type PaymentKey = (typeof PAYMENT_KEYS)[number];
 
 /** The settings that need the place's Stripe account to take cards before
- *  they turn On (MESITA-3599): Mesita Payments,
+ *  they turn On (MESITA-3599):
  *  Mesita Prepayments (MESITA-3597) and its three voucher switches, and
  *  Cashback (loyalty_cards). Cash Payments never does. */
 const NEEDS_STRIPE_KEYS = [
