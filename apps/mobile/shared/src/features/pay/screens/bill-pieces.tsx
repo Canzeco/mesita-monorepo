@@ -119,7 +119,7 @@ export function BillLines({ bill, credits, using, locked, onUse }: { bill: Guest
       {credits > 0 ? (
         <View style={[styles.line, styles.middle]}>
           <Text role="strong" tone="onPayBill" style={styles.shrink}>{t("pay.bill.useCredits")}</Text>
-          <Switch on={using} pending={locked} onPress={onUse} label={t("pay.bill.useCredits")} onColor={colors.pay} offColor={colors.onInkTrack} />
+          <Switch on={using} pending={locked} onPress={onUse} label={t("pay.bill.useCredits")} onColor={colors.prepay} offColor={colors.onInkTrack} />
           <Text role="strong" tone="onPayBill" style={styles.big}>{using ? minus(credits, bill.currency) : moneyLabel(0, bill.currency)}</Text>
         </View>
       ) : null}
