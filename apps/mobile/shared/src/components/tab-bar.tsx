@@ -19,6 +19,12 @@ import { colors, radius, space } from "@/theme";
 // the tint capsule, its word in `tint-text`. Me wears the guest's photo
 // (24pt, ringed in `tint-text` when lit) and the count bubble on its top
 // right. The bar pads the bottom safe area.
+//
+// THE DARK TONE (Mesita Mini, MESITA-8094; Pato, 2026-12-27: the bottom menu
+// dark): the same bar on `ink` with no hairline. Resting items are
+// `onInkSoft`; the lit item is an `ink` icon on the same tint capsule, its
+// word `onInk`; Me's lit ring is the tint, and the count bubble is ringed in
+// the bar's ground. Passed in: without `tone` the bar is the one above.
 
 export type TabItem = {
   /** The tab's route name in the (tabs) navigator. */
@@ -43,6 +49,8 @@ type Props = {
   /** The unseen count as the screen reader speaks it ("3 unseen"), in the
    *  language on screen; Me's label carries it while the bubble shows. */
   unseenSpoken: string;
+  /** Mesita Mini's bar; left out, the system's light bar. */
+  tone?: "dark";
 };
 
 export function TabBar(props: Props) {
@@ -52,8 +60,9 @@ export function TabBar(props: Props) {
   // make the page taller after its scroller measured the keyboard, hiding the
   // last button by the bar's own height (MESITA-7143).
   if (keyboard > 0 && Platform.OS !== "ios") return null;
+  const dark = props.tone === "dark";
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 2) }]} role="tablist">
+    <View style={[styles.bar, dark && styles.barDark, { paddingBottom: Math.max(insets.bottom, 2) }]} role="tablist">
       <View style={styles.row}>
         {props.items.map((item) => {
           const route = props.routes.find((r) => r.name === item.route);
@@ -76,19 +85,19 @@ export function TabBar(props: Props) {
             >
               <View style={[styles.icon, focused && !photo && styles.iconOn]}>
                 {photo ? (
-                  <View style={[styles.photoFrame, focused && styles.photoOn]}>
+                  <View style={[styles.photoFrame, focused && (dark ? styles.photoOnDark : styles.photoOn)]}>
                     <Image source={photo} style={styles.photo} contentFit="cover" />
                   </View>
                 ) : (
-                  <Icon name={item.icon} size={focused ? 20 : 24} color={focused ? colors.onInk : colors.inkRing} strokeWidth={2} />
+                  <Icon name={item.icon} size={focused ? 20 : 24} color={dark ? (focused ? colors.ink : colors.onInkSoft) : focused ? colors.onInk : colors.inkRing} strokeWidth={2} />
                 )}
                 {bubble ? (
                   <View style={styles.bubbleSpot}>
-                    <CountBubble count={props.unseen} />
+                    <CountBubble count={props.unseen} ring={dark ? colors.ink : undefined} />
                   </View>
                 ) : null}
               </View>
-              <Text role="meta" tone={focused ? "tabActive" : "muted"} numberOfLines={1} maxFontSizeMultiplier={1}>
+              <Text role="meta" tone={dark ? (focused ? "onInk" : "onInkSoft") : focused ? "tabActive" : "muted"} numberOfLines={1} maxFontSizeMultiplier={1}>
                 {item.label}
               </Text>
             </Pressable>
@@ -101,6 +110,7 @@ export function TabBar(props: Props) {
 
 type FallbackProps = {
   children: ReactNode;
+  tone?: "dark";
   items: readonly TabItem[];
   onPick: (route: string) => void;
   onError: (error: unknown) => void;
@@ -119,7 +129,7 @@ export class TabBarBoundary extends Component<FallbackProps, { failed: boolean }
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <View style={[styles.bar, styles.row, styles.fallback]}>
+      <View style={[styles.bar, this.props.tone === "dark" && styles.barDark, styles.row, styles.fallback]}>
         {this.props.items.map((item) => (
           <Pressable
             key={item.route}
@@ -130,7 +140,7 @@ export class TabBarBoundary extends Component<FallbackProps, { failed: boolean }
             }}
             style={styles.item}
           >
-            <Text role="label">{item.label}</Text>
+            <Text role="label" tone={this.props.tone === "dark" ? "onInk" : "ink"}>{item.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -146,6 +156,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.hairline,
     paddingTop: 6,
   },
+  barDark: { backgroundColor: colors.ink, borderTopWidth: 0 },
   row: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-around" },
   // .tab: flex 1; min-height 49; column, centred; gap 2
   item: { flex: 1, minWidth: 0, minHeight: 49, alignItems: "center", justifyContent: "center", gap: 2 },
@@ -155,6 +166,7 @@ const styles = StyleSheet.create({
   // The ring sits outside the 24pt photo: clear at rest, tint-text when lit.
   photoFrame: { width: 28, height: 28, borderRadius: radius.full, borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   photoOn: { borderColor: colors.tabActive },
+  photoOnDark: { borderColor: colors.buttonMain },
   // .bub: top -6, right -12 of the 24pt icon (the 28pt box adds 2 a side).
   bubbleSpot: { position: "absolute", top: -4, right: -10 },
   fallback: { paddingVertical: space.md },

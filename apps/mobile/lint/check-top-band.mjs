@@ -107,6 +107,7 @@ const BUSINESS_OWN_TOP_BAND = {
 const MINI_OWN_TOP_BAND = {
   // The three pages under Mini's own header, which pads the status bar.
   "(tabs)/(wallet)/index.tsx": "components/mini-header.tsx",
+  "(tabs)/buy/index.tsx": "components/mini-header.tsx",
   "(tabs)/pay/index.tsx": "components/mini-header.tsx",
   "(tabs)/me/index.tsx": "components/mini-header.tsx",
   "scan.tsx": "features/wallet/screens/scan-screen.tsx",

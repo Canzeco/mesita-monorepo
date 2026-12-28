@@ -1,25 +1,11 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-
-import { OwnPlacesScreen } from "@/features/pay/screens/own-places-screen";
+import { Redirect, useLocalSearchParams } from "expo-router";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** Pay Bill's and Buy Credits' list, the guest's own places, by `?door=pay|prepay`. */
+/** AN OLD ADDRESS (MESITA-8094): Pay Bill's and Buy Credits' lists were
+ *  `/pay/places?door=pay|prepay`. They are the Pay and Buy tabs now, and a
+ *  link that still says this lands on them. */
 export default function Route() {
-  const router = useRouter();
   const { door } = useLocalSearchParams<{ door?: string }>();
-  const buying = door === "prepay";
-  return (
-    <OwnPlacesScreen
-      door={buying ? "prepay" : "pay"}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace("/pay"))}
-      onPick={(id) =>
-        buying
-          ? router.push({ pathname: "/place/[id]/offers", params: { id } })
-          : // The bill takes the list's place: Back from it returns to Pay.
-            router.replace({ pathname: "/pay/code", params: { placeId: id } })
-      }
-      onAdd={() => router.push("/scan")}
-    />
-  );
+  return <Redirect href={door === "prepay" ? "/buy" : "/pay"} />;
 }

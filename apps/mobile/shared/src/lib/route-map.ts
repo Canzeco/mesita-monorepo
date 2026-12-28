@@ -9,8 +9,9 @@ export const CONSUMER_TABS = [
   "me",
 ] as const;
 
-/** Mesita Mini's (MESITA-8063): the cards, paying, the guest. */
-export const MINI_TABS = ["wallet", "pay", "me"] as const;
+/** Mesita Mini's (MESITA-8063, MESITA-8094): the cards, buying credits,
+ *  paying a bill, the guest. */
+export const MINI_TABS = ["wallet", "buy", "pay", "me"] as const;
 
 export type MiniTabId = (typeof MINI_TABS)[number];
 

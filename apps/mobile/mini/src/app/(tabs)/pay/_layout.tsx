@@ -4,9 +4,9 @@ import { useCapabilities } from "@/features/auth";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** The Pay tab: its one page. What it opens is above the tabs (app/pay). */
+/** The Pay tab: its one page, under Mini's dark header. What it opens is above the tabs (app/pay). */
 export default function PayLayout() {
-  // MESITA-7700: Payments off, no Pay; an old link lands on Home.
+  // MESITA-7700: Payments off, no Pay; an old link lands on the Wallet.
   if (!useCapabilities().payments) return <Redirect href="/" />;
   return <Stack screenOptions={{ headerShown: false, statusBarStyle: "light" }} />;
 }

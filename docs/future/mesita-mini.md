@@ -1,6 +1,6 @@
 # Mesita Mini
 
-**State: being built.** The server side is live: [a guest's own places](../functions/my-places.md). The phone app is written, in `apps/mobile/mini`, and waits on its store records ([how it is built](../mobile-app/two-apps.md#mesita-mini)). The web side is MESITA-8064; [credits and Pay Bill on the web](../rewards/pay-page.md) exist, switched off.
+**State: being built.** The server side is live: [a guest's own places](../functions/my-places.md). The phone app is written, in `apps/mobile/mini`, and waits on its store records ([how it is built](../mobile-app/mesita-mini.md)). The web side is MESITA-8064; [credits and Pay Bill on the web](../rewards/pay-page.md) exist, switched off.
 
 ## What it is
 
@@ -44,7 +44,7 @@ A card terminal takes about 3% of a sale; Mesita takes 5%. Pato may still revisi
 
 ## What exists today
 
-- **The phone app**, `apps/mobile/mini` (MESITA-8063): the Wallet, Scan, Add this card, the visits card, and Mesita's own Pay, Buy, gifts, reservations, tickets and Me.
+- **The phone app**, `apps/mobile/mini` (MESITA-8063): four pages on a dark bottom bar, Wallet · Buy · Pay · Me (MESITA-8094), with Scan, Add this card, the visits card, and Mesita's own QR, Buy page, gifts, reservations and tickets.
 - **The own places and their three doors**, live on the server, with a separate update gate, push rule (`mini_push`, off) and return from Stripe for the Mini app (MESITA-8062).
 - **The visits card**, [Rewards](../rewards/README.md), live: one place's card on `rewards.mesita.ai`, opened from the place's printed QR. The same QR adds the place to Mini.
 - **Credits and Pay Bill on that page**, built and switched off (`place_web_pay`, MESITA-8030).

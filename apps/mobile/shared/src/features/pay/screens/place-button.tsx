@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
@@ -16,9 +16,12 @@ const LOOK = {
  *  Gift Credits share its height, corners and type; only the color is the
  *  door's (Bid, in Buy Credits' list, wears the bid's blue: MESITA-7775). With no `onPress` it is blocked: the same button in grey, a lock by
  *  its name and Not available under it. */
-export function PlaceButton({ look, name, line, label, onPress }: {
+export function PlaceButton({ look, name, icon, line, label, onPress }: {
   look: keyof typeof LOOK;
   name: string;
+  /** A mark before the name: the QR on Mini's Pay Bill (Pato, 2026-12-27,
+   *  MESITA-8094). Blocked, the lock takes its place. */
+  icon?: IconName;
   /** A short line under the name: a voucher's price. */
   line?: string | null;
   /** What a screen reader says on the open button. */
@@ -41,7 +44,14 @@ export function PlaceButton({ look, name, line, label, onPress }: {
   const { fill, tone } = LOOK[look];
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.button, { backgroundColor: fill }, pressed && pressedStyle]}>
-      <Text role="tileValue" tone={tone} numberOfLines={1}>{name}</Text>
+      {icon ? (
+        <View style={styles.name}>
+          <Icon name={icon} size={16} strokeWidth={2.25} color={colors[tone]} />
+          <Text role="tileValue" tone={tone} numberOfLines={1}>{name}</Text>
+        </View>
+      ) : (
+        <Text role="tileValue" tone={tone} numberOfLines={1}>{name}</Text>
+      )}
       {line ? <Text role="tileLabel" tone={tone} numberOfLines={1}>{line}</Text> : null}
     </Pressable>
   );

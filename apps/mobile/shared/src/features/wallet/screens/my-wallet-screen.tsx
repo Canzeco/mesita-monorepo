@@ -5,9 +5,9 @@ import { BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, View } 
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { MiniHeader } from "@/components/mini-header";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { MiniBand } from "@/features/notifications";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
@@ -33,7 +33,9 @@ const TUCK = 20;
 /** No more waiting cards than this are drawn. */
 const TUCKED = 3;
 
-export function MyWalletScreen({ billPlaceId, onAdd, onOtherSignIn, go }: {
+export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go }: {
+  /** The header's Method chip opens Payment methods; left out with Payments off. */
+  onMethod?: () => void;
   /** The place of an open bill (features/pay reads it), or null. */
   billPlaceId: string | null;
   onAdd: () => void;
@@ -83,7 +85,7 @@ export function MyWalletScreen({ billPlaceId, onAdd, onOtherSignIn, go }: {
   const others = open && rows ? rows.filter((place) => place !== open).slice(0, TUCKED) : [];
   return (
     <View style={styles.page}>
-      <MiniBand active="wallet" />
+      <MiniHeader home onMethod={onMethod} />
       {!rows && notRefreshed(places) ? (
         <ErrorState
           title={t("pay.mini.loadFailed")}
