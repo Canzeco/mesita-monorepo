@@ -22,7 +22,7 @@ Only a place held by `added` or an unfilled `visits_card` can be removed. Any ot
 
 All three are for a signed-in guest, called by the phone app.
 
-**`consumer-my-places-list`** answers `{ places: [...] }`, last used first, 200 at most, the ones with credit kept first. Each row has the place's name and photo, the credits held (`credits_cents`), what can be spent now, what is on its way, what is owed back, the visits and the reward, `can_remove`, and which actions are on there: `pay_bill`, `buy`, `gift`, `reserve`. One failed read fails the whole answer: a list with a place missing, or a zero where there is credit, reads as lost money.
+**`consumer-my-places-list`** answers `{ places: [...] }`, last used first, 200 at most, the ones with credit kept first. Each row has the place's name and photo, its [card's colour](../business-app/card-colour.md) (`card_color`), the credits held (`credits_cents`), what can be spent now, what is on its way, what is owed back, the visits and the reward, `can_remove`, and which actions are on there: `pay_bill`, `buy`, `gift`, `reserve`. One failed read fails the whole answer: a list with a place missing, or a zero where there is credit, reads as lost money.
 
 **`consumer-my-place-add`** (body `{ place_id, source: "scan" | "link" }`) gives the guest the credits card and the visits card, whichever the place has. Everything that can refuse is asked before the first write, and asking again is safe: `outcome` is `added` or `already`. It refuses with 404 `place_not_found`, and 409 `place_has_no_card`, `commerce_account_terminated` or `profile_needed` (with what is `missing`). A place already the guest's own always answers 200, also with both products off.
 

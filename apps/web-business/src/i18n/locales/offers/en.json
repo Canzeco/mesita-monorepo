@@ -82,5 +82,15 @@
   "specialStoppedMesita": "Mesita paused voucher sales, so none is for sale. Credit guests already hold still works.",
   "specialStoppedVouchersOff": "Small Voucher and Big Voucher are both off, and that stops Special too. Turn one of them on and Special can sell.",
   "specialStoppedOther": "None is for sale at this place right now. Credit guests already hold still works.",
-  "specialSelling": "Selling"
+  "specialSelling": "Selling",
+  "cardTitle": "Your card",
+  "cardSub": "The colour of the card your guests keep in Mesita.",
+  "cardColorPink": "Pink",
+  "cardColorPeach": "Peach",
+  "cardColorYellow": "Yellow",
+  "cardColorGreen": "Green",
+  "cardColorTeal": "Teal",
+  "cardColorBlue": "Blue",
+  "cardColorLilac": "Lilac",
+  "cardColorGrey": "Grey"
 }

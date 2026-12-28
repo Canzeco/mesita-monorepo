@@ -20,6 +20,7 @@ import { publishBuiltPlace } from "./publish.ts";
 import { enrichStepOutcomes } from "./steps.ts";
 import { readRunCost, recordRunCost, succeededRunRecorded } from "./run-cost.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { pickCardColor } from "../places/card-color-pick.ts";
 import { embedStoredPresentation } from "../places/place-embeddings.ts";
 
 export async function writeEnrichment(
@@ -212,6 +213,9 @@ export async function writeEnrichment(
     }),
   );
   await recordRunCost(admin, commit.placeId, runCost, "succeeded");
+  // The card's colour, from the photo the place now opens with; never a
+  // claimed place's, and never the build's failure (MESITA-8097).
+  await pickCardColor(admin, env.url, commit.placeId);
   await publishBuiltPlace(admin, commit.placeId);
   return json({ ok: true, placeId: commit.placeId, content_state: "ready" });
 }

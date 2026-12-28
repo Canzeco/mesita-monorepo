@@ -13,7 +13,7 @@ import { guardRefusal, NEEDS_STRIPE, offerGate, offerPatch, plainSwitchRefusal }
 import { writePlaceSwitches } from "../places/place-doc.ts";
 
 /** 500 with an id the owner can send; the Postgres text stays in the log. */
-function internal(where: string, err: unknown): Response {
+export function internal(where: string, err: unknown): Response {
   const requestId = crypto.randomUUID();
   console.error("[business-payment-set] internal", JSON.stringify({ request_id: requestId, where, error: errorMessage(err) }));
   return json({

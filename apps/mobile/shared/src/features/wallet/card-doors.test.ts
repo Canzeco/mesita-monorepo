@@ -1,8 +1,9 @@
+import { DEFAULT_CARD_COLOR } from "@/generated/shared/lib/card-colors";
 import type { LoyaltyCard } from "./api";
 import { cardDoors } from "./card-doors";
 
 const card: LoyaltyCard = {
-  placeId: "p1", name: "Sample Taqueria", photo: null, currency: "mxn",
+  placeId: "p1", name: "Sample Taqueria", photo: null, color: DEFAULT_CARD_COLOR, currency: "mxn",
   balanceCents: 50_000, availableCents: 50_000, pendingCents: 0, spendableCents: 50_000,
   sells: true, gone: false, pinned: false, lockedCents: 0, refundIds: [], notRecovered: false, entries: [],
 };

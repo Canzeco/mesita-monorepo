@@ -22,6 +22,7 @@ import { type CapabilityStates, readCapabilitiesStrict } from "../core/capabilit
 import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { type CardColor, cardColorOf } from "../places/card-colors.ts";
 import { GUEST_VISIBLE_STATE, readPlaces } from "../places/place-read.ts";
 import { isListed, isReservable, type ListedRow, type ReservableRow } from "../reservations/place-reservable.ts";
 import { readLockedCredit } from "../wallet/locked-credit.ts";
@@ -40,6 +41,8 @@ export type MyPlace = {
   place_id: string;
   name: string | null;
   photo_url: string | null;
+  /** One of CARD_COLORS (MESITA-8097). */
+  card_color: CardColor;
   currency: string;
   /** Everything held there: what can be spent now and what is on its way. */
   credits_cents: number;
@@ -72,8 +75,8 @@ export type ListFacts = {
   refunds: { place_id: string; currency: string; amount_cents: number }[];
   cards: CardFacts[];
   rewardLines: Map<string, string | null>;
-  /** place_settings' Pay Bill switch, by place. */
-  settings: Map<string, { admin_pay_off?: unknown }>;
+  /** place_settings' Pay Bill switch and card colour, by place. */
+  settings: Map<string, { admin_pay_off?: unknown; card_color?: unknown }>;
   /** Places whose Merchant account is active. */
   commerce: Set<string>;
   /** Places that sell a voucher now. */
@@ -117,6 +120,7 @@ export function myPlaces(f: ListFacts): MyPlace[] {
       place_id: id,
       name: place.name,
       photo_url: place.profile_photo,
+      card_color: cardColorOf(f.settings.get(id)?.card_color),
       currency,
       credits_cents: Number(b?.available_cents ?? 0) + Number(b?.pending_cents ?? 0),
       spendable_cents: spendable,
@@ -198,7 +202,7 @@ export async function readMyPlaces(admin: SupabaseClient, userId: string): Promi
     byPlace<PlaceFacts>("places", ids, (some) => readPlaces(admin, "id, name, profile_photo, currency, state, closed_at, reservations_enabled, reservation_target, phone").in("id", some)),
     byPlace<CardFacts>("reward_memberships", ids, (some) => admin.from("reward_memberships").select("place_id, visits, visits_to_fill, full_at, left_at").eq("consumer_id", userId).in("place_id", some)),
     byPlace<{ place_id: string; reward_line: string | null }>("place_rewards", ids, (some) => admin.from("place_rewards").select("place_id, reward_line").in("place_id", some)),
-    byPlace<{ place_id: string; admin_pay_off?: unknown }>("place_settings", ids, (some) => admin.from("place_settings").select("place_id, admin_pay_off").in("place_id", some)),
+    byPlace<{ place_id: string; admin_pay_off?: unknown; card_color?: unknown }>("place_settings", ids, (some) => admin.from("place_settings").select("place_id, admin_pay_off, card_color").in("place_id", some)),
     half("commerce", commerceActivePlaces(admin, livemode)),
     half("vouchers", withVouchersUpTo(admin, ids.map((id) => ({ id })))),
   ]);

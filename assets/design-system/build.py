@@ -87,6 +87,16 @@ colors = [
     c("on-bid-credits", "#ffffff", "Words and icons on bid-credits (5.2:1)."),
     c("bid-credits-wash", "#c7dbff", "A bid's soft pill and a bid badge."),
     c("bid-credits-ink", "#1e3a8a", "Words on bid-credits-wash (7.5:1)."),
+    # The ground of a place's card (MESITA-8097): the place's own colour, on its
+    # card and in the picker, never anywhere else. The keys are CARD_COLORS.
+    c("place-card-pink", "{pink-100}", "A place's card, pink: one of the eight grounds a place picks from. Also a place with no colour yet. Words on it are ink, muted or buy-credits-ink."),
+    c("place-card-peach", "#fde9d6", "A place's card, peach: one of the eight grounds a place picks from. Words on it are ink, muted or buy-credits-ink."),
+    c("place-card-yellow", "#fbf1cf", "A place's card, yellow: one of the eight grounds a place picks from. Words on it are ink, muted or buy-credits-ink."),
+    c("place-card-green", "#d9f2e4", "A place's card, green: one of the eight grounds a place picks from. Words on it are ink, muted or buy-credits-ink."),
+    c("place-card-teal", "#d8f1ee", "A place's card, teal: one of the eight grounds a place picks from. Words on it are ink, muted or buy-credits-ink."),
+    c("place-card-blue", "#d9e7fb", "A place's card, blue: one of the eight grounds a place picks from. Words on it are ink, muted or buy-credits-ink."),
+    c("place-card-lilac", "#e9e0fb", "A place's card, lilac: one of the eight grounds a place picks from. Words on it are ink, muted or buy-credits-ink."),
+    c("place-card-grey", "#eceef1", "A place's card, grey: one of the eight grounds a place picks from. Words on it are ink, muted or buy-credits-ink."),
     c("gift-credits-wash", "#e2d4fb", "Gift Credits: its tile and a gift badge. The purple means a gift and nothing else."),
     c("gift-credits-ink", "#43217a", "Words on gift-credits-wash (9.5:1), and the Gift Credits mark under a white icon."),
     c("status-green", "#dcfce7", "It worked: Confirmed, Completed, Received."),

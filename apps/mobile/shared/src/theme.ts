@@ -64,7 +64,6 @@ export const colors = {
   bid: C.bidCredits,
   onBid: C.onBidCredits,
   creditCard: C.pink600,
-  creditCardSoft: C.pink100,
   bonusPill: C.buyCreditsWash,
   bonusPillInk: C.buyCreditsInk,
   onPrepaySoft: C.buyCreditsInk,
@@ -258,6 +257,19 @@ export const colors = {
 } as const;
 
 export type Palette = { readonly [K in keyof typeof colors]: string };
+
+/** The ground of a place's card, by the colour the place has (MESITA-8097):
+ *  one for each of CARD_COLORS (generated/shared/lib/card-colors.ts). */
+export const cardGround = {
+  pink: C.placeCardPink,
+  peach: C.placeCardPeach,
+  yellow: C.placeCardYellow,
+  green: C.placeCardGreen,
+  teal: C.placeCardTeal,
+  blue: C.placeCardBlue,
+  lilac: C.placeCardLilac,
+  grey: C.placeCardGrey,
+} as const;
 
 /** THE BUSINESS SIDE'S COLOURS (MESITA-6782): the guest app's, with the web
  *  console's paper, warm greys, ink and wine over them. Business files import

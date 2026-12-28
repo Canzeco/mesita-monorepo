@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type CardColor, cardColorOf } from "@/generated/shared/lib/card-colors";
 import { callBusiness } from "@/lib/edge";
 
 import { readCreditLineCatalog, readCreditLines, type CreditLineCatalog, type CreditLineView } from "./credit";
@@ -89,6 +90,8 @@ const read = z.object({
   test_mode: z.boolean().catch(false),
   account: account.catch({ state: "none", livemode: false, country: null, charges_enabled: false, details_submitted: false, payouts_enabled: false, requirements_due: 0 }),
   settings: settings.catch({}),
+  /** MESITA-8097: null from an older server or a failed read: no picker. */
+  card: z.object({ color: z.unknown().optional().transform(cardColorOf), name: z.string().nullish().catch(null), photo: z.string().nullish().catch(null) }).nullish().catch(null),
   currency: z.string().catch("MXN"),
   currency_open: z.boolean().catch(false),
   contract: contractSchema.nullish().catch(null),
@@ -115,6 +118,8 @@ export type PlacePayments = {
   testMode: boolean;
   account: PaymentAccount;
   settings: PaymentSettings;
+  /** The place's card: its colour and what the preview draws (MESITA-8097). */
+  card: { color: CardColor; name: string; photo: string | null } | null;
   currency: string;
   /** MESITA-7561: nothing locks the currency yet, so the terms let the owner pick it. */
   currencyOpen: boolean;
@@ -173,6 +178,7 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     testMode: d.test_mode,
     account: d.account,
     settings: d.settings,
+    card: d.card ? { color: d.card.color, name: d.card.name ?? "", photo: d.card.photo ?? null } : null,
     currency: d.currency.toUpperCase(),
     currencyOpen: d.currency_open,
     signed: d.contract?.signed === true,
@@ -199,6 +205,12 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
 export async function setPayment(placeId: string, key: PaymentKey, enabled: boolean): Promise<PaymentSettings> {
   const r = await callBusiness("business-payment-set", { place_id: placeId, key, enabled }, z.object({ settings }));
   return r.settings;
+}
+
+/** The colour of the place's card, saved by the switches' door (MESITA-8097). */
+export async function setCardColor(placeId: string, color: CardColor): Promise<CardColor> {
+  const r = await callBusiness("business-payment-set", { place_id: placeId, card_color: color }, z.object({ card_color: z.unknown().optional().transform(cardColorOf) }));
+  return r.card_color;
 }
 
 /** Cash a guest handed over, marked received at the amount shown. */

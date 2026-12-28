@@ -113,7 +113,7 @@ function Card({ place, height, whole, bill, confirming, onPress }: { place: MyPl
   const slot = rowSlot(place.credits_cents, note);
   return (
     <WalletCard
-      place={{ name, photo: place.photo_url }}
+      place={{ name, photo: place.photo_url, color: place.card_color }}
       height={height}
       amount={amount}
       peek={slot && { icon: slot.note?.icon ?? null, text: slot.cents == null ? words(slot.note?.short ?? slot.note?.key ?? "") : amount }}

@@ -175,7 +175,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.lg }]}>
       <View style={styles.dark}>
         <PlaceCard
-          place={{ name: card.name, photo: card.photo, address: card.address?.trim() || place?.address.trim() || null }}
+          place={{ name: card.name, photo: card.photo, address: card.address?.trim() || place?.address.trim() || null, color: card.color }}
           amount={amount}
           locked={locked}
           note={note}

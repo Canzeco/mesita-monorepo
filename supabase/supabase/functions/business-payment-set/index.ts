@@ -44,6 +44,11 @@
 // MESITA-6542: `bids` (Payments › Bids) is a plain switch: whether the place
 // takes guest bids, default On, no gate to turn it On.
 //
+// MESITA-8097: the colour of the place's card is saved here too, on the same
+// page and by the same people: { place_id, card_color } with a key of
+// CARD_COLORS, alone in its call. Answers { ok: true, card_color }; any other
+// value is 400 unknown_color and writes nothing.
+//
 // Body: { place_id: uuid, key: voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|bids, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch (also the retired pay_cards, loyalty_cards and
@@ -60,7 +65,9 @@ import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/pl
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isPaymentKey } from "../_shared/business/payments-settings.ts";
 import { alwaysOnSwitchOff, offSaleSwitchOn, retiredKey } from "../_shared/business/payment-offers.ts";
-import { setPaymentSwitch } from "../_shared/business/payment-switch.ts";
+import { internal, setPaymentSwitch } from "../_shared/business/payment-switch.ts";
+import { saveCardColor } from "../_shared/business/card-color.ts";
+import { isCardColor } from "../_shared/places/card-colors.ts";
 
 const UNKNOWN_SWITCH = { ok: false, code: "unknown_switch", error: "This page changed. Reload it." };
 
@@ -73,6 +80,16 @@ serveJson("business-payment-set", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, key, enabled } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
+  const color = bodyRes.body.card_color;
+  if (color !== undefined) {
+    if (!isCardColor(color)) return json({ ok: false, code: "unknown_color", error: "This page changed. Reload it." }, 400);
+    const access = await requirePlaceAccess(admin, user, placeId);
+    if (access instanceof Response) return access;
+    if (!canManage(access.role)) return ownerOnly();
+    const { error } = await saveCardColor(admin, { placeId, userId: user.id }, color);
+    if (error) return internal("card_color", error.message);
+    return json({ ok: true, card_color: color });
+  }
   // prepayments is derived from the vouchers and
   // Cashback (loyalty_cards) is off in the MVP (MESITA-5145), so none is a
   // key any more; a setting that left is unknown_switch too.

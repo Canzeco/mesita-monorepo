@@ -18,6 +18,7 @@ import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { expireOpenPurchase } from "./purchases.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { type CardColor, DEFAULT_CARD_COLOR } from "../places/card-colors.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { giftTicketStatus, type TicketStatusKey, voucherTicketStatus } from "../tickets/catalog.ts";
 
@@ -373,6 +374,8 @@ type WalletPlace = {
   photo: string | null;
   /** The street address as the place reads it (MESITA-8099: Pay's cards). */
   address: string | null;
+  /** One of CARD_COLORS (MESITA-8097); wallet-read.ts sets it. */
+  card_color: CardColor;
   boost_tier: number;
   mesita_pay: boolean;
 };
@@ -398,6 +401,7 @@ export async function readWalletPlaces(
       name: p.name,
       photo: p.profile_photo ?? null,
       address: p.address ?? null,
+      card_color: DEFAULT_CARD_COLOR,
       boost_tier: typeof p.boost_tier === "number" ? p.boost_tier : 0,
       mesita_pay: false,
     });

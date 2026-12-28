@@ -29,6 +29,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Thing | The standard | Never |
 |---|---|---|
 | Colours | Pink, white, dark, and three greys | A new colour for a feature |
+| A place's card | One of eight light grounds (`place-card-pink`, `-peach`, `-yellow`, `-green`, `-teal`, `-blue`, `-lilac`, `-grey`), the place's own (MESITA-8097); its words are ink, muted or `buy-credits-ink`, never `positive` | One of them off the card and its picker; a saturated or dark card |
 | Vouchers | Green, always: the card, Buy Bonus, Buy Credits | Green on anything that is not a voucher |
 | Special vouchers | Gold (`special-credits`, dark words): the Special voucher's card, with "N left" | Gold on a Standard voucher, a button, a tile or a list card |
 | Bid Credits | Blue, always: the tile, the button, the badge | Blue on anything that is not a bid |

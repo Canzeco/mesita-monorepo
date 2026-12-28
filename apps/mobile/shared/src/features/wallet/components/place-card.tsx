@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import type { CardColor } from "@/generated/shared/lib/card-colors";
+import { cardGround, colors, pressedStyle, radius, space } from "@/theme";
 
 import { Mark } from "./mark";
 
@@ -13,14 +14,14 @@ const MARK = 48;
  *  the place, its address and the guest's credits there; under a rule, what
  *  waits here and one line for each bonus still to land, a clock, the time
  *  left and the amount in green; under a second rule the guest's name as they
- *  wrote it (Pato, 2026-12-28: never all capitals) and the wordmark. One light
- *  tint for every place until a place picks its own (MESITA-8097). No stamps:
- *  Loyalty is off (MESITA-8090). Read as one picture; `label` says it.
+ *  wrote it (Pato, 2026-12-28: never all capitals) and the wordmark. The
+ *  ground is the place's own colour (MESITA-8097). No stamps: Loyalty is off
+ *  (MESITA-8090). Read as one picture; `label` says it.
  *  Mesita's Pay page stacks it (card-stack.tsx); on the card's own page there
  *  the place's name has a small arrow that opens the place (`onPlace`,
  *  MESITA-8099). */
 export function PlaceCard({ place, amount, locked, landing = false, note, bonuses, more, holder, label, onPlace }: {
-  place: { name: string; photo: string | null; address: string | null };
+  place: { name: string; photo: string | null; address: string | null; color: CardColor };
   amount: string;
   /** The amount is credit locked since the place's Merchant account ended. */
   locked: boolean;
@@ -38,7 +39,7 @@ export function PlaceCard({ place, amount, locked, landing = false, note, bonuse
   onPlace?: { label: string; onPress: () => void };
 }) {
   return (
-    <View accessible={!onPlace} accessibilityRole={onPlace ? undefined : "image"} accessibilityLabel={onPlace ? undefined : label} style={styles.card}>
+    <View accessible={!onPlace} accessibilityRole={onPlace ? undefined : "image"} accessibilityLabel={onPlace ? undefined : label} style={[styles.card, { backgroundColor: cardGround[place.color] }]}>
       <View style={styles.head}>
         <Mark card={place} square size={MARK} />
         <Pressable
@@ -59,7 +60,7 @@ export function PlaceCard({ place, amount, locked, landing = false, note, bonuse
           {place.address ? <Text role="caption" tone="muted" numberOfLines={1}>{place.address}</Text> : null}
         </Pressable>
         <View style={styles.amount}>
-          {locked ? <Icon name="lock" size={16} strokeWidth={2.25} /> : landing ? <Icon name="clock" size={16} strokeWidth={2.25} color={colors.bonusInk} /> : null}
+          {locked ? <Icon name="lock" size={16} strokeWidth={2.25} /> : landing ? <Icon name="clock" size={16} strokeWidth={2.25} color={colors.bonusPillInk} /> : null}
           <Text role="payLine" numberOfLines={1}>{amount}</Text>
         </View>
       </View>
@@ -74,13 +75,13 @@ export function PlaceCard({ place, amount, locked, landing = false, note, bonuse
           {bonuses.map((bonus) => (
             <View key={bonus.key} style={styles.line}>
               <View style={styles.left}>
-                <Icon name="clock" size={16} strokeWidth={2.25} color={colors.bonusInk} />
-                <Text role="small" tone="bonusInk" numberOfLines={1} style={styles.digits}>{bonus.left}</Text>
+                <Icon name="clock" size={16} strokeWidth={2.25} color={colors.bonusPillInk} />
+                <Text role="small" tone="bonusPillInk" numberOfLines={1} style={styles.digits}>{bonus.left}</Text>
               </View>
-              <Text role="payLine" tone="bonusInk" numberOfLines={1}>{bonus.amount}</Text>
+              <Text role="payLine" tone="bonusPillInk" numberOfLines={1}>{bonus.amount}</Text>
             </View>
           ))}
-          {more ? <Text role="small" tone="bonusInk">{more}</Text> : null}
+          {more ? <Text role="small" tone="bonusPillInk">{more}</Text> : null}
         </View>
       ) : null}
       <View style={[styles.foot, styles.rule]}>
@@ -99,7 +100,7 @@ const styles = StyleSheet.create({
   name: { flexDirection: "row", alignItems: "center", gap: space.xs },
   digits: { fontVariant: ["tabular-nums"] },
   // A bank card's corner; it grows with its lines and is never shorter than a card.
-  card: { width: "100%", minHeight: 208, borderRadius: radius.panel, padding: space.lg, gap: space.md, backgroundColor: colors.creditCardSoft },
+  card: { width: "100%", minHeight: 208, borderRadius: radius.panel, padding: space.lg, gap: space.md },
   head: { flexDirection: "row", alignItems: "center", gap: space.md },
   amount: { flexDirection: "row", alignItems: "center", gap: space.xs },
   rule: { borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.md },

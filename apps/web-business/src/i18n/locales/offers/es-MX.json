@@ -82,5 +82,15 @@
   "specialStoppedMesita": "Mesita pausó la venta de vouchers, así que no hay ninguno a la venta. El crédito que los comensales ya tienen sigue funcionando.",
   "specialStoppedVouchersOff": "Small Voucher y Big Voucher están apagados, y eso también detiene Special. Enciende uno de los dos y Special se puede vender.",
   "specialStoppedOther": "No hay ninguno a la venta en este lugar en este momento. El crédito que los comensales ya tienen sigue funcionando.",
-  "specialSelling": "A la venta"
+  "specialSelling": "A la venta",
+  "cardTitle": "Tu tarjeta",
+  "cardSub": "El color de la tarjeta que tus comensales guardan en Mesita.",
+  "cardColorPink": "Rosa",
+  "cardColorPeach": "Durazno",
+  "cardColorYellow": "Amarillo",
+  "cardColorGreen": "Verde",
+  "cardColorTeal": "Turquesa",
+  "cardColorBlue": "Azul",
+  "cardColorLilac": "Lila",
+  "cardColorGrey": "Gris"
 }

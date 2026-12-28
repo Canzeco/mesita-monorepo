@@ -21,6 +21,7 @@ import { ErrorLine, FreeRow, PlainCard } from "../components/settings-card";
 import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
 import { AccountRow } from "./account-row";
+import { CardColorBox } from "./card-color-box";
 import { CreditBox } from "./credit-box";
 import { SpecialBox } from "./special-box";
 import { specialSwitchRows } from "./special";
@@ -539,6 +540,7 @@ export function Panel({
           </FreeRow>
         ))}
       </PlainCard>
+      {data.card ? <CardColorBox placeId={placeId} card={data.card} canEdit={canEdit} onSaved={(color) => patch((d) => ({ ...d, card: d.card && { ...d.card, color } }))} onError={setError} t={t} /> : null}
       {errorBox}
       {!canEdit ? (
         <Text role="small" tone="muted">

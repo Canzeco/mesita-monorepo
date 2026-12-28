@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { cardColorOf } from "@/generated/shared/lib/card-colors";
 import { callEdge, EdgeError } from "@/lib/edge";
 
 import { WALLET_KEY, type LoyaltyCard } from "./api";
@@ -13,6 +14,8 @@ const myPlaceSchema = z.object({
   place_id: z.string(),
   name: z.string().nullish().transform((v) => v ?? null),
   photo_url: z.string().nullish().transform((v) => v ?? null),
+  /** The card's colour; pink from an older server (MESITA-8097). */
+  card_color: z.unknown().optional().transform(cardColorOf),
   currency: z.string(),
   // Money: a row without its amounts fails the read instead of showing 0.
   credits_cents: z.number(),
@@ -95,6 +98,7 @@ export function cardOfMine(place: MyPlace, name: string): LoyaltyCard {
     placeId: place.place_id,
     name,
     photo: place.photo_url,
+    color: place.card_color,
     currency: place.currency,
     balanceCents: place.credits_cents,
     availableCents: place.credits_cents - place.pending_cents,
