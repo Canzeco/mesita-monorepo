@@ -66,7 +66,7 @@ What it does, and how it differs from what is built today:
 43. After 30 days unpaid, Mesita hands the claim to a collection firm, Debitura. May Mesita sell the claim, or only hire the firm to collect it? What must the contract say for either?
 44. The amount owed goes up when it goes to collection, to cover the firm's fee and the legal cost. By how much may it, in each country? Question 22 asks the same for late payment.
 45. We want to call what the restaurant owes a compensation, not a debt or a loan. Does the word change anything, and is it safe?
-46. Three agreements instead of one: a base **Merchant agreement** for a restaurant that only sells its own credit, with no personal guarantee, and one each for Advance and Growth, where Mesita pays the restaurant ahead and the owner gives a personal guarantee. Does a personal guarantee make an advance purchase read as a loan? Can the base agreement drop the person who owes the debt (clause 3)?
+46. Two agreements instead of one: a base **Merchant agreement** for a restaurant that only sells its own credit, with no personal guarantee, and one for Mesita Capital, where Mesita pays the restaurant ahead and the owner gives a personal guarantee. Does a personal guarantee make an advance purchase read as a loan? Can the base agreement drop the person who owes the debt (clause 3)?
 
 ## What we need back
 
