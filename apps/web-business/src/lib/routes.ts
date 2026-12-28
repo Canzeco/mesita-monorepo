@@ -123,8 +123,8 @@ export function prepaidHref(placeId: string): string {
 /** Loyalty's sub-pages (MESITA-7708, MESITA-8038): Preview, the card as a
  *  guest sees it; Stamps, at `card`: its switch, numbers, settings and
  *  members; and QR, the sheet a place prints. `/rewards` alone opens Stamps
- *  (next.config.ts). While the Rewards capability is off none of them shows:
- *  every address says Loyalty isn't available yet (MESITA-8091). */
+ *  (next.config.ts). Loyalty is a page of its own, apart from Prepaid
+ *  (MESITA-8091), there only while the Rewards capability is on. */
 export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 

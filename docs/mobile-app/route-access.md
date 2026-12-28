@@ -82,9 +82,9 @@ Under `business/src/app/business/`, behind the door (`business/_layout.tsx`, [Th
 | `visits` | An old address: opens `bills`, keeping `?id=` and `?customer=` | `/activity/visits`, the same redirect |
 | `bills` · `vouchers` · `past-bids` · `advances` · `gifts` · `card-payments` · `payouts` | The team; Set up Payments until the place is onboarded | `/activity/<tab>` (`card-payments` is `money`) |
 | `profile` | The team; a viewer reads, nothing edits | `/profile` |
-| `rewards` · `rewards/[view]` (`card`, `qr`) | The team, while Rewards is on or at a test place; anywhere else opens Customers. A viewer changes nothing | `/rewards`, `/rewards/<view>` |
+| `rewards` · `rewards/[view]` (`preview`, `card`, `notifications`, `qr`), the menu's Loyalty | The team, while Rewards is on or at a test place; anywhere else opens Customers. A viewer changes nothing | `/rewards`, `/rewards/<view>` |
 | `premier` | The team; nothing is sold on the phone | `/premier` |
-| `payments` · `payments/[view]` (`setup`, `manage`; `terminate` opens Settings › Place) | The team; the steps are the owner's | `/payments`, `/payments/<view>` |
+| `payments` · `payments/[view]` (`setup`; `manage`, the menu's Prepaid; `terminate` opens Settings › Place) | The team; the steps are the owner's | `/payments`, `/payments/<view>` |
 | `card` | The team, while Card is on; anywhere else opens Customers. It says Card isn't available yet | `/card` |
 | `settings` · `settings/[view]` (`team`, `place`) | The team; Place is the owner's; inviting and roles are the owner's and staff's | `/settings`, `/settings/<view>` |
 | `admin` · `admin/[view]` | Mesita staff; anyone else lands on Profile | `/admin`, `/admin/<view>` |

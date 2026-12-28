@@ -10,8 +10,8 @@
 //   Prepaid   one page, no bar (MESITA-8091): Payments' `manage`, what
 //             guests can buy ahead.
 //   Loyalty   Preview · Stamps · (Notifications, with its flag) · QR
-//             (MESITA-7708), while the Rewards capability is on; off, the
-//             page says it isn't available yet and has no bar.
+//             (MESITA-7708); no page at all while the Rewards capability
+//             is off.
 //   Business  Account · Google · Premier · Team · Place (MESITA-8037):
 //             Payments' two, Premier, and Settings' two, Place its owner's
 //             alone. Google wears a padlock until the place is activated.
@@ -85,9 +85,6 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   // so it has no bar; the header wears its name and line (PlaceTabTitle).
   if (onPrepaid(tab, view)) return null;
   if (tab === "rewards") {
-    // While the Rewards capability is off the page only says Loyalty isn't
-    // available yet: no sub-page is reachable.
-    if (!capabilities.rewards) return null;
     const items: SubPage[] = [
       { key: "preview", label: t("tabs.label.rewardsPreview"), href: rewardsHref(placeId, "preview"), line: t("tabs.line.rewardsPreview") },
       { key: "card", label: t("tabs.label.rewardsCard"), href: rewardsHref(placeId, "card"), line: t("tabs.line.rewardsCard") },

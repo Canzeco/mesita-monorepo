@@ -14,7 +14,7 @@
 //            overwhelm); its sub-pages are the bar in its header (SubPageBar).
 //            It wears how many bids are live, and opens on them while any is
 //            (Bids had its own first row until MESITA-7738)
-//   Profile · Prepaid · Loyalty · Business · Card · Admin — the same list, no title over them
+//   Profile · Prepaid · (Loyalty, with Rewards on) · Business · Card · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Payments shows the onboarding steps until the place is onboarded
@@ -161,14 +161,14 @@ function menu(
       { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live },
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-27, MESITA-8091): Activity · Profile ·
-      // Prepaid · Loyalty · Business · Card. The keys keep their old names
-      // (`rewards` reads Loyalty, `payments` Business).
+      // Prepaid · Business · Card, and Loyalty after Prepaid where Rewards
+      // is on. The keys keep their old names (`rewards` reads Loyalty,
+      // `payments` Business).
       // Prepaid: what guests can buy ahead, while Payments is on.
       ...(paymentsOn ? [{ key: "prepaid", ...PREPAID_META, href: placeId ? prepaidHref(placeId) : null, active: onPrepaid }] : []),
-      // Loyalty, the guests' visits card (MESITA-7708): always a row. While
-      // the Rewards capability is off it wears "Future" and its page says it
-      // isn't available yet.
-      { ...tab("rewards"), ...(capabilities.rewards ? {} : { badge: word("tabs.label.future") }) },
+      // Loyalty, the guests' visits card (MESITA-7708): a page of its own,
+      // hidden with the Rewards capability like any other.
+      ...row("rewards"),
       // Business, one row (MESITA-8037): Payments' pages, Premier and
       // Settings, lit on all of them. It opens Payments, or the first of the
       // three whose capability is on. A credit decision's dot (MESITA-5737),

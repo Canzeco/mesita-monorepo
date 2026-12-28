@@ -5,8 +5,7 @@
 
 /** Capabilities (MESITA-7700): Mesita's five global switches, as
  *  business-identity-get answers them. Off hides the whole product: no row,
- *  no sub-page, and its address opens nothing. Loyalty alone stays, as a row
- *  tagged Future whose page says it isn't available yet (MESITA-8091). */
+ *  no sub-page, and its address opens nothing. */
 export type Capabilities = { reservations: boolean; payments: boolean; card: boolean; premier: boolean; rewards: boolean };
 export type CapabilityName = keyof Capabilities;
 
@@ -39,10 +38,7 @@ export const PAGE_CAPABILITY = {
   money: "payments",
   payouts: "payments",
   profile: null,
-  // Loyalty is always a row and a page (Pato, 2026-12-27, MESITA-8091): while
-  // Rewards is off the row wears "Future" and the page says it isn't
-  // available yet, so the page reads the switch itself (`capabilities.rewards`).
-  rewards: null,
+  rewards: "rewards",
   payments: "payments",
   card: "card",
   premier: "premier",

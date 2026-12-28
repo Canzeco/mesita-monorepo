@@ -80,7 +80,6 @@
     "rewards": "Rewards",
     "loyalty": "Loyalty",
     "prepaid": "Prepaid",
-    "future": "Future",
     "rewardsPreview": "Preview",
     "rewardsCard": "Stamps",
     "rewardsQr": "QR",
@@ -92,7 +91,5 @@
   "rewards": "The digital card your guests hold: they fill it with visits, and get the reward at the end.",
   "card": "Mesita Business cards: physical cards for your place's own money. Not your guests' loyalty card.",
   "cardSoonTitle": "Card isn’t available yet",
-  "cardSoonBody": "When your place can have one, you’ll set it up here. There is nothing to do for now.",
-  "loyaltySoonTitle": "Loyalty isn’t available yet",
-  "loyaltySoonBody": "When your place can have it, you’ll set it up here. There is nothing to do for now."
+  "cardSoonBody": "When your place can have one, you’ll set it up here. There is nothing to do for now."
 }
