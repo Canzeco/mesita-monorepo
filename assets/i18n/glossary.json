@@ -72,12 +72,6 @@
     },
     {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "pay.choice.otherWay",
-      "term": "Pay",
-      "reason": "A verb on a button, not the Pay tab (MESITA-6799)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "tickets.look.creditsRemoved",
       "term": "Credits",
       "reason": "The money on a ticket's row, not the Credits screen's name (MESITA-6803)."
@@ -99,12 +93,6 @@
       "key": "pay.buy.payWith",
       "term": "Pay",
       "reason": "A verb heading the card list, not the Pay tab or button (MESITA-5833)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "pay.offer.declined",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
     },
     {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
@@ -231,18 +219,6 @@
       "key": "tickets.look.sentToPlaces_other",
       "term": "Sent",
       "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "pay.billCard.declined",
-      "term": "Declined",
-      "reason": "The bank refused the card, a sentence on its row, not a ticket status (MESITA-7096)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "pay.bill.payWith",
-      "term": "Pay",
-      "reason": "A verb heading the card list, not the Pay tab or button (MESITA-7096)."
     },
     {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",

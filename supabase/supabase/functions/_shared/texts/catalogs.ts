@@ -9117,11 +9117,6 @@ export const GLOSSARY_EXCEPTIONS: readonly { app: string; key: string; term: str
  },
  {
   "app": "phone",
-  "key": "pay.choice.otherWay",
-  "term": "Pay"
- },
- {
-  "app": "phone",
   "key": "tickets.look.creditsRemoved",
   "term": "Credits"
  },
@@ -9138,11 +9133,6 @@ export const GLOSSARY_EXCEPTIONS: readonly { app: string; key: string; term: str
  {
   "app": "phone",
   "key": "pay.buy.payWith",
-  "term": "Pay"
- },
- {
-  "app": "phone",
-  "key": "pay.offer.declined",
   "term": "Pay"
  },
  {
@@ -9249,16 +9239,6 @@ export const GLOSSARY_EXCEPTIONS: readonly { app: string; key: string; term: str
   "app": "phone",
   "key": "tickets.look.sentToPlaces_other",
   "term": "Sent"
- },
- {
-  "app": "phone",
-  "key": "pay.billCard.declined",
-  "term": "Declined"
- },
- {
-  "app": "phone",
-  "key": "pay.bill.payWith",
-  "term": "Pay"
  },
  {
   "app": "phone",
