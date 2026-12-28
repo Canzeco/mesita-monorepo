@@ -45,7 +45,6 @@ const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
       label: "Total",
       cell: (r) => (isSplit(r) ? money(n(r, "shares_total_cents"), r.currency) : r.payload.bill_cents == null ? "—" : money(collectedCents(r), r.currency)),
     },
-    { label: "Cashback", cell: (r) => dash(n(r, "cashback_cents"), r.currency) },
     { label: "Ticket", cell: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
     { label: "ID", cell: (r) => shortId(r.id) },
     ...ACCOUNT_CSV,

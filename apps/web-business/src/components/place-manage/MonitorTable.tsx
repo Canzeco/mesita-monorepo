@@ -81,7 +81,7 @@ export function MonitorTable<R>({
   fresh?: (row: R) => boolean;
 }) {
   const { language } = useLanguage();
-  // A CSV-only column (Visits' Cashback and Ticket) never draws (MESITA-6549).
+  // A CSV-only column (Visits' Ticket) never draws (MESITA-6549).
   const columns = all.filter((c) => !c.csvOnly);
   return (
     <>
