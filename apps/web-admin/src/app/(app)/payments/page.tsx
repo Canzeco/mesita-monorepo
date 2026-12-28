@@ -30,7 +30,7 @@ export default async function PaymentsPage() {
         title="Pricing"
         description="What Mesita sells and for how much, the same at every place."
     >
-      {/* PRICES (MESITA-6354): Small and Big, the price to add a place,
+      {/* PRICES (MESITA-6354): Small, Medium and Big, the price to add a place,
           Premier. Read-only cards left (MESITA-7271). */}
       <CardGroup id="payments-prices" title="Prices">
         {pricing.ok ? (

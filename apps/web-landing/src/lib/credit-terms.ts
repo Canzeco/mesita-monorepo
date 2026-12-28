@@ -1,6 +1,7 @@
 // THE CREDIT NUMBERS MESITA BUSINESS STATES (MESITA-6627). TWINS of the
-// server's own: the two voucher sizes on sale (Small and Big, MESITA-6667;
-// Medium is off sale) of VOUCHER_CATALOG and OFFER_PACKAGE
+// server's own: the smallest and the largest voucher on sale (Small and Big;
+// Medium, MX$500 +10%, sells too since MESITA-8092 and is not printed here)
+// of VOUCHER_CATALOG and OFFER_PACKAGE
 // (supabase/supabase/functions/_shared/wallet/money.ts), the bid sizes and
 // their fixed bonus of _shared/wallet/bids.ts, and the countries a place's Stripe
 // account can live in (CONNECT_COUNTRIES, _shared/business/payments.ts). The
@@ -18,7 +19,7 @@ export const VOUCHERS: Record<
   { price_cents: number; bonus_bps: number }
 > = {
   small: { price_cents: 200_00, bonus_bps: 500 },
-  big: { price_cents: 2_000_00, bonus_bps: 1000 },
+  big: { price_cents: 2_000_00, bonus_bps: 2000 },
 };
 
 /** The two amounts a guest can bid: the Small Bid and the Big Bid. */

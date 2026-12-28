@@ -1,12 +1,13 @@
 "use client";
 
 // Admin › Pricing's boxes (MESITA-6354), under the page's one Save
-// (MESITA-7452), through admin-pricing-save. Small and Big save together, in
-// one call: the server refuses a Small above the Big, so raising both one at a
-// time would be refused. The two price boxes share a stamp; another admin's
-// save makes it stale (409, reload).
-// Only what can change has a box (MESITA-7271): Small and Big, which sell
-// (Medium is off sale and follows them on the server), the price to add a
+// (MESITA-7452), through admin-pricing-save. Small, Medium and Big save
+// together, in one call: the server refuses a Small above the Medium or a
+// Medium above the Big, so raising them one at a time would be refused. The
+// three price boxes share a stamp; another admin's save makes it stale (409,
+// reload).
+// Only what can change has a box (MESITA-7271): the three vouchers that sell
+// (MESITA-8092: Medium has its box back), the price to add a
 // place and Premier. Mesita's fee and the balance limit sizes are fixed in code.
 
 import { type RefObject, useRef, useState } from "react";

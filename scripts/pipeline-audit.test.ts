@@ -111,7 +111,7 @@ function world() {
     membership: Object.keys(GOOGLE_TYPE_SUPER).sort().filter((slug) => familiesForGoogleType(slug).length > 0).map((slug) => ({ slug })),
     failSql: null as Got | null,
     // The cloud cashback_defaults row (MESITA-5134), equal to the landing's OFFER_NUMBERS.
-    offers: [{ returning_bps: 500, small_bonus_bps: 500, medium_bonus_bps: 1000, big_bonus_bps: 1000, base_mxn: 200, small_price_mult: 1, medium_price_mult: 5, big_price_mult: 10 }] as Record<string, number>[],
+    offers: [{ returning_bps: 500, small_bonus_bps: 500, medium_bonus_bps: 1000, big_bonus_bps: 2000, base_mxn: 200, medium_mxn: 500, small_price_mult: 1, medium_price_mult: 5, big_price_mult: 10 }] as Record<string, number>[],
     // Every SECURITY DEFINER function and its pinned search_path (MESITA-6202).
     definers: [{ fn: "public.a(uuid)", search_path: "pg_catalog, public, pg_temp" }, { fn: "internal.b()", search_path: "pg_catalog, vault, public, pg_temp" }] as Record<string, string | null>[],
     vercel: vercelWorld(),
