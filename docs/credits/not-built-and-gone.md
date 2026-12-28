@@ -10,15 +10,15 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **An admin section for the texts of the balance limit decision email.**
 - **Lowering a place's balance limit.** A limit only grows; the brake is switching its selling off ([It only grows](../credit-lines/README.md#it-only-grows)).
 - **A per-place fee.** The fee is the same at every place and on every sale: 5% on vouchers, card bills and bids.
-- **The three-voucher ladder** (Small MX$200 +5%, Medium MX$500 +10%, Big MX$2,000 +20%): decided by Pato on 2026-12-27, not built. Small +5% and Big +10% are what sells ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md#decided-not-built-three-vouchers)).
+- **The three vouchers on the guest and Business screens** (Small MX$200 +5%, Medium MX$500 +10%, Big MX$2,000 +20%): the server sells all three (MESITA-8092); the screens still draw Small and Big, until MESITA-8093 ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 - **Gift expiry.** An open gift link stays open until a friend takes it or the sender takes it back.
 
 ## Gone
 
 - **Cashback on a bill**: gone 2026-12-04, and for good on 2026-12-27 (Pato: "there are no cashbacks anymore"). A bonus is earned only by prepaying. `loyalty_cards` is refused as a switch and the SQL guard refuses turning it on; Business shows no cashback line on a bill and no cashback column in its export (MESITA-8088). The stored names stay (`cashback_cents`, `cashback_bps`, `cashback_defaults`).
 - **Card bill pay with a fee**: gone 2026-12-04; card bill pay returned; its 5% of the card part is taken at the charge, off at every place until its owner turns `pay_cards` on ([Pay bill](../pay-bill/README.md)).
-- **The Welcome voucher** and its requirements: deleted for good 2026-12-19 (MESITA-7490, Pato: "forever"). Small and Big are the only two ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
-- **The Medium voucher** (MX$1,000 +20%): off sale 2026-12-11 (MESITA-6667). Big does its job.
+- **The Welcome voucher** and its requirements: deleted for good 2026-12-19 (MESITA-7490, Pato: "forever"). Small, Medium and Big are the only three ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
+- **The Medium voucher at MX$1,000**: off sale 2026-12-11 (MESITA-6667). Medium sells again at MX$500 +10% (MESITA-8092).
 - **The 95% split** (the place nets 95% of every purchase): replaced by Mesita's fee, 5% on vouchers, card bills and bids, taken at the charge ([Mesita's fee](../pricing/mesitas-fee.md)).
 - **Discount**: gone 2026-11-27.
 - **VIP and split bills**: dropped from the schema 2026-12-02. **The Story reward**: gone.
@@ -30,7 +30,7 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 
 ## Out of the MVP, may come back: the MX$10,000 +50% voucher
 
-Big at MX$10,000 paid +50% (MX$15,000 of credit), and Mesita called it financing: cash for the place today, repaid in food. Pato removed it from the MVP on 2026-12-11 (MESITA-6667) and asked that the reasons stay written down. Buy Credits became Small MX$200 +10% and Big MX$2,000 +20% (+5% and +10% since 2026-12-26, MESITA-8046). Why it left:
+Big at MX$10,000 paid +50% (MX$15,000 of credit), and Mesita called it financing: cash for the place today, repaid in food. Pato removed it from the MVP on 2026-12-11 (MESITA-6667) and asked that the reasons stay written down. Buy Credits became Small MX$200 +10% and Big MX$2,000 +20% (+5% and +10% from 2026-12-26, MESITA-8046; Small +5%, Medium MX$500 +10% and Big +20% since MESITA-8092). Why it left:
 
 - It can hurt Mesita badly and cannot help it much. Mesita earns only its 5% on a voucher, and a place that sells a few MX$10,000 vouchers, spends the cash and closes leaves guests holding credit they cannot use, bought through Mesita.
 - The owners keenest on MX$10,000 up front are the ones short of cash, so it puts guests' money where it is least safe.

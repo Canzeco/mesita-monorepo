@@ -23,7 +23,7 @@ Sell shows one quiet link under its table, **Show these on Google**, while a vou
 
 One function writes them, `offerText` in `supabase/.../_shared/business/google-offer.ts`, from the vouchers switched On and the catalog's prices in the place's currency. The page never composes them. `business-payments-get` returns them as `google`: `texts` in English and Spanish (null when no voucher is On), `link`, `google_place_id`, `days` and `opens_30d`.
 
-- **Title**: the largest bonus percent on sale, "20% extra when you prepay" ("10%" when only Small is On). Google holds a title to 58 characters; a test checks every currency and language.
+- **Title**: the largest bonus percent on sale, "20% extra when you prepay" ("10%" when Medium is the largest On, "5%" when only Small is). The details name every voucher that is On, the largest first. Google holds a title to 58 characters; a test checks every currency and language.
 - **Details**: what the guest pays and gets for each voucher that is On, the larger first, then "Buy it on Mesita in a minute. The credit never expires." The last sentence is there because the Offer itself ends after 90 days and the credit does not. A voucher that is Off is never named (tested).
 - **Link**: `https://mesita.ai/place/<id>?utm_source=google`. The guest web redirects it to the place's slug with the query kept.
 

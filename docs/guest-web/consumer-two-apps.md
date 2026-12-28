@@ -6,7 +6,7 @@
 
 Consumers has four points, in this order: Discovery, Discounts, Rewards, Reservations. The page still never scrolls, so:
 
-- **A phone** prints each point's `short` line, one line of at most 40 characters ("Restaurants, cafés and bars near you."; "Buy ahead, get up to 10% more to spend."; "A stamp for every visit."; "Our AI calls the place and books it."), in tighter rows, and tighter still under 700px tall. The dialogs keep `line`.
+- **A phone** prints each point's `short` line, one line of at most 40 characters ("Restaurants, cafés and bars near you."; "Buy ahead, get up to 20% more to spend."; "A stamp for every visit."; "Our AI calls the place and books it."), in tighter rows, and tighter still under 700px tall. The dialogs keep `line`.
 - **From `md`** the rows are tighter, the headline stays 44px in a window under 800px tall, and the QR is 58px.
 - **The QR** is captioned "Scan to download Mesita" (`scanMesita`), so it is never read as a place's QR.
 
