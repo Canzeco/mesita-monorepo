@@ -371,6 +371,8 @@ type WalletPlace = {
   slug: string | null;
   name: string | null;
   photo: string | null;
+  /** The street address as the place reads it (MESITA-8099: Pay's cards). */
+  address: string | null;
   boost_tier: number;
   mesita_pay: boolean;
 };
@@ -383,18 +385,19 @@ export async function readWalletPlaces(
 ): Promise<{ ok: true; places: Map<string, WalletPlace> } | { ok: false; error: string }> {
   const places = new Map<string, WalletPlace>();
   if (ids.length === 0) return { ok: true, places };
-  const { data, error } = await readPlaces(admin, "id, slug, name, profile_photo, boost_tier")
+  const { data, error } = await readPlaces(admin, "id, slug, name, profile_photo, address, boost_tier")
     .in("id", ids);
   if (error) return { ok: false, error: `places: ${error.message}` };
   // The round photo is the profile picture (MESITA-3528): the view answers
   // the owner's pick, else the cover.
   // mesita_pay starts false; the EF sets it from the switches it reads.
-  for (const p of (data ?? []) as Array<{ id: string; slug: string | null; name: string | null; profile_photo: string | null; boost_tier: number | null }>) {
+  for (const p of (data ?? []) as Array<{ id: string; slug: string | null; name: string | null; profile_photo: string | null; address: string | null; boost_tier: number | null }>) {
     places.set(p.id, {
       id: p.id,
       slug: p.slug,
       name: p.name,
       photo: p.profile_photo ?? null,
+      address: p.address ?? null,
       boost_tier: typeof p.boost_tier === "number" ? p.boost_tier : 0,
       mesita_pay: false,
     });

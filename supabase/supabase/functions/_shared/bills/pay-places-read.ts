@@ -12,6 +12,7 @@ import { listRowMoney, NO_LIST_ROW_OFFERS, withVouchersUpTo } from "../business/
 import { type PayBillOffBy, payBillOffBy } from "./pay-bill-refusals.ts";
 import { checkoutOk, type Coords, type DoorScore, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
 import { commerceActivePlaces } from "../business/commerce-accounts.ts";
+import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { flagOn } from "../core/flags.ts";
 import { feedRecipe, feedRow } from "../discovery/discovery-feed-params.ts";
@@ -24,6 +25,7 @@ import { commercePoints, recipeScore } from "../discovery/pipeline-signals-score
 import { premierFactorOf, premierRankOf } from "../premier/boost.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { readOwnPlaces } from "../my-places/own.ts";
 
 const PROFILE_COLUMNS = "id, name, profile_photo, address, state, currency, lat, lng, boost_tier";
 
@@ -82,6 +84,14 @@ export async function listPayPlaces(
   const cfgPromise = loadDiscoveryConfig(admin);
   const batchPromise = cfgPromise.then((cfg) => feedRow(door ?? "pay", cfg).batch);
   const bidsFlagPromise = door ? flagOn(admin, "bids").catch(() => false) : Promise.resolve(false);
+  // The guest's own places lead a door's page (MESITA-8099). It only orders:
+  // a failed read is logged and the places holding credit still lead.
+  const ownPromise = door
+    ? readOwnPlaces(admin, userId, livemode).then((own) => new Set(own.map((o) => o.place_id))).catch((err) => {
+      console.error("[consumer-pay-places-list]", JSON.stringify({ where: "own_places", message: errorMessage(err) }));
+      return new Set<string>();
+    })
+    : Promise.resolve(new Set<string>());
   // WAVE 1 (MESITA-5504: these ran one after another): everything that
   // needs only the guest. Every active place (MESITA-4986: All places is
   // the catalog), the guest's credit, the accounts that charge in this
@@ -225,7 +235,7 @@ export async function listPayPlaces(
       scores.set(p.place_id, { regular: score(regular), slot: score(slot), premier: rank > 0 });
     }
     // The pages are asked one by one with no seed: the guest's own, for the day.
-    const ordered = orderForDoor(matchingName(all, query), scores, door, row, daySeed(userId));
+    const ordered = orderForDoor(matchingName(all, query), scores, door, row, daySeed(userId), await ownPromise);
     ({ page: listed, next_offset } = pageOf(ordered, offset, batch));
   }
   // The offer slides (MESITA-4519): one batched read for the listed places,
