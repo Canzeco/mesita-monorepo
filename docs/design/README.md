@@ -10,6 +10,7 @@ The key idea for the consoles is *one kit*: a page never builds its own card, bu
 
 - [The design system](design-system.md): the one look every app must follow
 - [Design canvases and whiteboards](canvases.md): the designs saved in `designs/`, and what each shows
+- [Mini's canvas](mini-canvas.md): the seven boards of Mesita Mini's design, and what the build takes from them
 - [Design map: web-admin](design-map-web-admin.md)
 - [Design map: web-landing](design-map-web-landing.md)
 - [The console kits](console-kits.md)
