@@ -57,7 +57,7 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   update: { headerShown: false },
   // A new account owes its profile before anything else (MESITA-6842); the
   // screen has its own Sign out.
-  onboarding: { get title() { return i18n.t("app.label.aboutYou"); }, headerBackVisible: false, gestureEnabled: false },
+  onboarding: { headerShown: false, statusBarStyle: "light", gestureEnabled: false },
   place: { headerShown: false },
   // Pay's pages and Tickets stand above the tabs (MESITA-7135).
   pay: { headerShown: false },
