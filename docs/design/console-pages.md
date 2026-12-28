@@ -68,7 +68,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/activity/bookings` | Activity › Reservations | `(console)/places/[id]/activity/bookings` | page | Tables guests booked here through Mesita |
 | `/places/[id]/activity/rewards` | Activity › Rewards | `(console)/places/[id]/activity/rewards` | page | Who joined your card, each visit counted and each reward given |
 | `/places/[id]/activity/bills` | Activity › Bills | `(console)/places/[id]/activity/bills` | page | Every bill at your place and how it was paid |
-| `/places/[id]/activity/vouchers` | Activity › Vouchers | `(console)/places/[id]/activity/vouchers` | page | Prepayments guests bought here |
+| `/places/[id]/activity/vouchers` | Activity › Prepayments | `(console)/places/[id]/activity/vouchers` | page | Prepayments guests bought here |
 | `/places/[id]/activity/past-bids` | Activity › Bids | `(console)/places/[id]/activity/past-bids` | page | The live bids and Accept, then every bid sent here and what the accepted ones brought in, by period; 404 while the `bids` flag is off |
 | `/places/[id]/activity/gifts` | Activity › Gifts | `(console)/places/[id]/activity/gifts` | page | Credit a guest sent a friend |
 | `/places/[id]/activity/payouts` | Activity › Payouts | `(console)/places/[id]/activity/payouts` | page | Money Stripe sent to the place's bank |

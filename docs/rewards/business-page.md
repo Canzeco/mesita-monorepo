@@ -2,7 +2,7 @@
 
 > Part of [Rewards](README.md).
 
-The Rewards page of Mesita Business, what it reads and saves, the sheet a place prints, and the list of what happened, on Activity › Visits. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins.
+The Rewards page of Mesita Business, what it reads and saves, the sheet a place prints, and the list of what happened, on Activity › Bills. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins.
 
 ## The page
 
@@ -10,7 +10,7 @@ The Rewards page of Mesita Business, what it reads and saves, the sheet a place 
 
 - **Preview** (`/rewards/preview`) is the saved card as a guest sees it, and one link to Stamps. A card never saved says so and offers to turn it on.
 - **Stamps** (`/rewards/card`, Card until MESITA-8038; the address stays) is everything below: the switch, the numbers, the reward, and the members.
-- **Vouchers** is Business's Payments page (`/payments/manage`), the switches for what guests can buy, at its own address. Where the card and Payments are both on, that page wears Loyalty's name and bar, the Loyalty row is lit on it, and Business's bar has no Payments: Business opens on Account. Where the card is off, it stays Business › Payments. It keeps its padlock until the place is activated.
+- **Vouchers** is Business's Payments page (`/payments/manage`), the switches for what guests can buy, at its own address. Where the card and Payments are both on, that page wears Offers' name and bar, the Offers row is lit on it, and Business's bar has no Payments: Business opens on Account. Where the card is off, it stays Business › Payments. It keeps its padlock until the place is activated.
 - **Notifications** (`/rewards/notifications`), only while the flag `place_notices` is on: one line to the guests who hold the card, and what was sent ([A place's notification](../notifications/place-notices.md)).
 - **QR** (`/rewards/qr`) is the sheet the place prints.
 
@@ -47,7 +47,7 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 
 ## What happened, in Activity
 
-**Activity › Visits** is one row a visit (MESITA-8065). Where Rewards is on, each row says what the visit did on the guest's card: the count it reached of the number that fills it, **Story** when a story gave a second stamp, and **Reward given** or **Card full**. A stamp on a day the guest paid no bill is a row of its own, status **No bill**. The page's count is then of the rows shown, since the server's number counts bills. A guest who joined is not a visit and has no row; the second export on the page (Rewards) still holds every card event. A place with Rewards and no bills sees the card's own list instead.
+**Activity › Bills** is one row a visit (MESITA-8065). Where Rewards is on, each row says what the visit did on the guest's card: the count it reached of the number that fills it, **Story** when a story gave a second stamp, and **Reward given** or **Card full**. A stamp on a day the guest paid no bill is a row of its own, status **No bill**. The page's count is then of the rows shown, since the server's number counts bills. A guest who joined is not a visit and has no row; the second export on the page (Rewards) still holds every card event. A place with Rewards and no bills sees the card's own list instead.
 
 `business-rewards-events-list` answers that list and that export to anyone on the place's team, one row an event, newest first, 50 a page:
 

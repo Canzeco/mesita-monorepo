@@ -160,8 +160,8 @@ function menu(
       { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live },
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
-      // Rewards · Payments · Card · Premier · Settings. They read Loyalty,
-      // Business and Cards since MESITA-8034 (Pato, 2026-12-26); the keys stay.
+      // Rewards · Payments · Card · Premier · Settings. They read Offers,
+      // Business and Card (Pato, 2026-12-27, MESITA-8087); the keys stay.
       // The guests' visits card (MESITA-7708).
       ...row("rewards", onVouchers ? { active: true } : {}),
       // Business, one row (MESITA-8037): Payments' pages, Premier and
@@ -170,7 +170,7 @@ function menu(
       // else the white "Activate" pill while onboarding is unfinished
       // (MESITA-6729), else Connect Stripe's dot (MESITA-3384).
       ...business(tabOn("payments", capabilities) ? (creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}) : {}),
-      // Cards (MESITA-7758): its page says it is not available yet.
+      // Card (MESITA-7758): its page says it is not available yet.
       ...row("card"),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
       ...(isSuperAdmin ? row("admin") : []),
