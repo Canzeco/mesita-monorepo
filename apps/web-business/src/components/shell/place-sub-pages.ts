@@ -7,12 +7,16 @@
 //             (Bids, with its flag, after Vouchers: MESITA-7644) · Bills · Gifts ·
 //             Payouts. Every page has its place from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
-//   Business  Account · Payments · Google · Premier · Team · Place
-//             (MESITA-8037): Payments' three, Premier, and Settings' two,
-//             Place its owner's alone. Payments and Google wear a padlock
-//             until the place is activated. Ending the account is no
-//             sub-page (MESITA-7260): Place stays lit on it.
-//   Rewards   Card · QR (MESITA-7708).
+//   Prepaid   one page, no bar (MESITA-8091): Payments' `manage`, what
+//             guests can buy ahead.
+//   Loyalty   Preview · Stamps · (Notifications, with its flag) · QR
+//             (MESITA-7708); no page at all while the Rewards capability
+//             is off.
+//   Business  Account · Google · Premier · Team · Place (MESITA-8037):
+//             Payments' two, Premier, and Settings' two, Place its owner's
+//             alone. Google wears a padlock until the place is activated.
+//             Ending the account is no sub-page (MESITA-7260): Place stays
+//             lit on it.
 //   Admin     its sub-pages (MESITA-7260); Lifecycle lights States.
 // A page with none answers null and its header has no bar.
 // Each sub-page carries its one line (MESITA-7690): the header shows the open
@@ -40,6 +44,13 @@ const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush
 const PROFILE_LINE = { basics: "profile.aboutSubtitle", photos: "tabs.line.photos", location: "profile.locationSubtitle", hours: "profile.hoursSubtitle", links: "profile.linksSubtitle", reviews: "tabs.line.reviews", reservations: "tabs.line.reservations" } as const;
 /** Where Admin's page puts the count of requests that wait, after Team. */
 export const ADMIN_WAITING_SLOT_ID = "sub-page-team-waiting";
+
+/** Whether the open page is Prepaid: Payments' `manage` address (MESITA-8091).
+ *  `/payments` alone never stays: it opens Account or moves to `manage`
+ *  (CommercePage). */
+export function onPrepaid(tab: PlaceTab | null, view: string | undefined): boolean {
+  return tab === "payments" && view === "manage";
+}
 
 export type PlaceSubPages = { label: string; items: SubPage[]; current: string; line?: string };
 
@@ -70,20 +81,18 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   if (tab === "profile") {
     return { label: t("profile.label.profile"), current: profileView, items: profileViews(capabilities).map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
   }
-  // MESITA-8038: where the card is on, what the place sells is Loyalty's:
-  // Payments' `manage` page keeps its address and wears Loyalty's bar.
-  const loyaltyVouchers = tabOn("rewards", capabilities) && tabOn("payments", capabilities);
-  const commerceView = tab === "payments" ? (COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe)) : null;
-  if (tab === "rewards" || (loyaltyVouchers && commerceView === "manage")) {
+  // MESITA-8091: Prepaid is one page, Payments' `manage` at its old address,
+  // so it has no bar; the header wears its name and line (PlaceTabTitle).
+  if (onPrepaid(tab, view)) return null;
+  if (tab === "rewards") {
     const items: SubPage[] = [
       { key: "preview", label: t("tabs.label.rewardsPreview"), href: rewardsHref(placeId, "preview"), line: t("tabs.line.rewardsPreview") },
       { key: "card", label: t("tabs.label.rewardsCard"), href: rewardsHref(placeId, "card"), line: t("tabs.line.rewardsCard") },
-      ...(loyaltyVouchers ? [{ key: "vouchers", label: t("common.label.vouchers"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.loyaltyVouchers") }] : []),
       // MESITA-8067: behind the flag `place_notices`.
       ...(flags.notices === true ? [{ key: "notifications", label: t("tabs.label.rewardsNotices"), href: rewardsHref(placeId, "notifications"), line: t("tabs.line.rewardsNotices") }] : []),
       { key: "qr", label: t("tabs.label.rewardsQr"), href: rewardsHref(placeId, "qr"), line: t("tabs.line.rewardsQr") },
     ];
-    return { label: t("tabs.label.loyalty"), current: tab === "payments" ? "vouchers" : (REWARDS_VIEWS.find((v) => v === view) ?? "card"), items };
+    return { label: t("tabs.label.loyalty"), current: REWARDS_VIEWS.find((v) => v === view) ?? "card", items };
   }
   if (BUSINESS_TABS.includes(tab)) {
     // One bar for the three (MESITA-8037): Account · Payments · Google, then
@@ -93,8 +102,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     if (tabOn("payments", capabilities)) {
       items.push(
         { key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup"), line: t("tabs.line.account") },
-        // Loyalty › Vouchers where the card is on (MESITA-8038).
-        ...(loyaltyVouchers ? [] : [{ key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.sell") }]),
+        // What the place sells (`manage`) is the menu's Prepaid (MESITA-8091).
         { key: "google", label: t("commerce.label.google"), href: commerceHref(placeId, "google"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.google") },
       );
     }
@@ -105,7 +113,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
       if (who.owner) items.push({ key: "place", label: t("common.label.place"), href: settingsHref(placeId, "place"), line: t("tabs.line.place") });
     }
     const asked = COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe);
-    const current = tab === "premier" ? "premier" : tab === "settings" ? (SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team")) : asked === "manage" || asked === "google" ? asked : "setup";
+    const current = tab === "premier" ? "premier" : tab === "settings" ? (SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team")) : asked === "google" ? asked : "setup";
     return { label: t("common.label.commerce"), current, items };
   }
   if (tab === "admin") {

@@ -1,18 +1,18 @@
 # Payments
 
-Payments (`/places/<id>/payments`, the menu's Payments row) is where a place sets up and switches its money products: Stripe, the Merchant account and the capacity, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
+Payments (`/places/<id>/payments`) is where a place sets up and switches its money products: Stripe, the Merchant account and the capacity, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
 
 ## Account, Sell and Google
 
-Three sub-pages in the one bar inside the header ([The page header](page-header.md)), as Profile and Activity have (MESITA-7230, MESITA-7676). Account and Sell (Pato, 2026-12-17, MESITA-7260; the second was called Payments until MESITA-7557, 2026-12-20: "build it, call it Sell"); ending the account is a page Account links to. Each has its address, and one file draws them all (`payments/CommercePage.tsx`):
+Three pages. Account and Google are in Business's bar ([The page header](page-header.md)); Sell is the menu's **Prepaid** row, with no bar (MESITA-8091). Account and Sell (Pato, 2026-12-17, MESITA-7260; the second was called Payments until MESITA-7557, 2026-12-20: "build it, call it Sell"); ending the account is a page Account links to. Each has its address, and one file draws them all (`payments/CommercePage.tsx`):
 
 | Pill | Address | Shows |
 |---|---|---|
 | **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, told step by step in [Onboarding: Payments](onboarding-payments.md)). After, the accounts those steps opened (`SetupPanel.tsx`) |
-| **Sell** | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded the pill wears a padlock and the page is one "Activate Payments first" panel with a button to Account |
+| **Sell** | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded the page is one "Activate Payments first" panel with a button to Account |
 | **Google** | `/payments/google` | The Offer the place posts on its Google profile, every line ready to copy, and the opens it brought ([Payments › Google](google.md), MESITA-7684). The same padlock and panel as Sell until the place is onboarded |
 
-`/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Account while the place is in its steps or comes back from Stripe, else Sell. So when the capacity goes live the steps swap to the switches without a reload. Any other sub-address is a 404.
+`/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Account while the place is in its steps or comes back from Stripe, else Sell, at `/payments/manage`. So when the capacity goes live the steps swap to the switches without a reload. Any other sub-address is a 404.
 
 **Onboarded** means the place has held live Prepaid capacity. It is one-way, and an unreadable state counts as onboarded, so a failed read never hides the switches.
 

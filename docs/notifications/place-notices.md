@@ -2,7 +2,7 @@
 
 > Part of [Notifications](README.md).
 
-**State: built and switched off (MESITA-8041 the server, MESITA-8067 the pages).** The flag `place_notices` is off: both functions answer 404, Offers' bar has no Notifications and its address is a 404. Turning the flag on is Pato's.
+**State: built and switched off (MESITA-8041 the server, MESITA-8067 the pages).** The flag `place_notices` is off: both functions answer 404, Loyalty's bar has no Notifications and its address is a 404. Turning the flag on is Pato's.
 
 ## What it is
 
@@ -53,7 +53,7 @@ The tests are `tests/database/place_notices.test.sql` and `_shared/business/plac
 
 ## The pages
 
-**Offers › Notifications** (`/rewards/notifications`, web `components/rewards/NoticesCard.tsx`, phone `rewards/notices-view.tsx`), listed in Offers' bar only while the flag is on:
+**Loyalty › Notifications** (`/rewards/notifications`, web `components/rewards/NoticesCard.tsx`, phone `rewards/notices-view.tsx`), listed in Loyalty's bar only while the flag is on:
 
 - A box for the words with its count of 160, how many guests hold the card today, and **Send**. Send asks once, naming how many guests get it, then sends.
 - Each Send carries its own id, so a second press or a retry sends once.

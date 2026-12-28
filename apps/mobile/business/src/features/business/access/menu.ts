@@ -84,8 +84,9 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   "card-payments": { label: "Card payments", icon: "card", line: "money" },
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
   profile: { label: "Profile", icon: "store", line: "profile" },
-  // Reads Offers (Pato, 2026-12-27, MESITA-8087); the page key stays.
-  rewards: { label: "Offers", icon: "badge-check", line: "rewards" },
+  // Reads Loyalty (Pato, 2026-12-27, MESITA-8091; Offers for a day,
+  // MESITA-8087); the page key stays.
+  rewards: { label: "Loyalty", icon: "badge-check", line: "rewards" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   // Payments (Pato, 2026-12-22, MESITA-7711; it read Commerce since MESITA-7111).
   payments: { label: "Business", icon: "dollar-sign", line: "payments" },
@@ -96,6 +97,11 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   general: { label: "Settings", icon: "settings", line: "settings" },
   admin: { label: "Admin", icon: "shield-check", line: "admin" },
 };
+
+/** Prepaid (Pato, 2026-12-27, MESITA-8091; the web's PREPAID_META): the menu
+ *  row and page title over Payments' `manage` page, what guests can buy
+ *  ahead. No PlaceTab of its own; its line is `tabs.line.loyaltyVouchers`. */
+export const PREPAID_META: { label: string; icon: IconName } = { label: "Prepaid", icon: "ticket" };
 
 /** Activity, the one menu row and page title over PERFORMANCE_TABS (MESITA-7147). */
 export const ACTIVITY_META: { label: string; icon: IconName } = { label: "Activity", icon: "chart-column" };
@@ -142,12 +148,17 @@ export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeHref(placeId, "settings")}/${view}`;
 }
 
+/** Prepaid's address (the web's prepaidHref, MESITA-8091): Payments' `manage`. */
+export function prepaidHref(placeId: string): string {
+  return commerceHref(placeId, "manage");
+}
+
 /** Loyalty's sub-pages (the web's REWARDS_VIEWS, MESITA-7708, MESITA-8038):
  *  Preview, the card as a guest sees it; Stamps, at `card`: its switch,
  *  numbers, settings and members; Notifications, one line to the card's
  *  holders, behind the flag `place_notices` (MESITA-8067); and QR, the sheet a place prints.
- *  `/rewards` alone opens Stamps. Loyalty's bar also holds Vouchers, which is
- *  Payments' `manage` page at its own address (access/business-bar). */
+ *  `/rewards` alone opens Stamps. A page of its own, apart from Prepaid
+ *  (MESITA-8091), there only while the Rewards capability is on. */
 export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 
@@ -294,18 +305,17 @@ export function menuOf(input: {
   // reads a switch itself, so a row cannot forget it.
   const paymentsOn = tabOn("payments", capabilities);
   const row = (key: PlaceTab, extra: Partial<MenuRow> = {}): MenuRow[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
-  // MESITA-8038 (the web's rule): where the card is on, what the place sells
-  // is Loyalty › Vouchers, at Payments' `manage` address: Loyalty is lit
-  // there, Business is not, and Business opens on Account.
-  const loyaltyVouchers = placeId !== null && paymentsOn && tabOn("rewards", capabilities);
-  const onVouchers = loyaltyVouchers && placeId !== null && under(commerceHref(placeId, "manage"));
+  // MESITA-8091 (the web's rule): what the place sells ahead is Prepaid's, a
+  // row of its own at Payments' `manage` address: Prepaid is lit there,
+  // Business is not, and Business opens on Account.
+  const onPrepaid = paymentsOn && placeId !== null && under(prepaidHref(placeId));
   const businessLit = lit(paymentsOn ? "payments" : "settings", ["payments", "premier", "settings", "team", "general"]);
-  const business: MenuRow = { ...businessLit, href: loyaltyVouchers && placeId !== null ? commerceHref(placeId, "setup") : businessLit.href, active: businessLit.active && !onVouchers };
+  const business: MenuRow = { ...businessLit, href: paymentsOn && placeId !== null ? commerceHref(placeId, "setup") : businessLit.href, active: businessLit.active && !onPrepaid };
   return {
     account,
     switcher,
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
-    // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Rewards · Payments · Card · Premier · Settings · Admin.
+    // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Prepaid · (Loyalty, with Rewards on) · Business · Card · Admin.
     rows: [
       // Activity opens on its first sub-page, Customers, open from day one;
       // while a bid is live, on Bids, since a bid lives minutes (MESITA-7738).
@@ -313,10 +323,13 @@ export function menuOf(input: {
       // MESITA-7635).
       { ...lit(input.liveBids ? "vouchers" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, live: input.liveBids ?? 0 },
       ...row("profile"),
-      // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
-      // Rewards · Payments · Card · Premier · Settings.
-      // Rewards while Mesita's switch is on, or at a test place (MESITA-7708).
-      ...row("rewards", onVouchers ? { active: true } : {}),
+      // THE ORDER (Pato, 2026-12-27, MESITA-8091): Activity · Profile ·
+      // Prepaid · Business · Card, and Loyalty after Prepaid where Rewards is on.
+      // Prepaid: what guests can buy ahead, while Payments is on.
+      ...(paymentsOn ? [{ key: "prepaid", ...PREPAID_META, href: placeId !== null ? prepaidHref(placeId) : null, active: onPrepaid }] : []),
+      // Loyalty, the guests' visits card (MESITA-7708): a page of its own,
+      // while Mesita's Rewards switch is on or at a test place.
+      ...row("rewards"),
       // One Payments row, onboarded or not (MESITA-6371). A credit decision's
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.

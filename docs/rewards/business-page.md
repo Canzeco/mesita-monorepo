@@ -2,21 +2,24 @@
 
 > Part of [Rewards](README.md).
 
-The Rewards page of Mesita Business, what it reads and saves, the sheet a place prints, and the list of what happened, on Activity › Bills. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins.
+The Loyalty page of Mesita Business, what it reads and saves, the sheet a place prints, and the list of what happened, on Activity › Bills. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins. The page is named **Loyalty** in the menu and in its own words ("Turn on Loyalty", "Loyalty is on"); the product, the capability, the addresses and the functions keep the name Rewards.
 
 ## The page
 
-**Rewards** is a row of the menu after Profile, while Mesita's switch is on or at a [test place](doors.md#test-places). Anywhere else there is no row, the web's address is a 404 and the phone's opens Customers. Its bar reads **Preview · Stamps · Vouchers · QR** (MESITA-8038). `/rewards` alone opens Stamps.
+**Loyalty** is a page of its own, apart from Prepaid (Pato, 2026-12-27, MESITA-8091: "there will be no stamps" for now). It exists only while Mesita's Rewards switch is on, or at a [test place](doors.md#test-places): there its row sits in the menu right under Prepaid and its bar reads **Preview · Stamps · QR**, and `/rewards` alone opens Stamps. Anywhere else, which today is every place in production, there is no row, the web's address is a 404 and the phone's opens Customers. Nothing was deleted: the pages, the functions and the tables wait for the switch.
+
+The sub-pages:
 
 - **Preview** (`/rewards/preview`) is the saved card as a guest sees it, and one link to Stamps. A card never saved says so and offers to turn it on.
 - **Stamps** (`/rewards/card`, Card until MESITA-8038; the address stays) is everything below: the switch, the numbers, the reward, and the members.
-- **Vouchers** is Business's Payments page (`/payments/manage`), the switches for what guests can buy, at its own address. Where the card and Payments are both on, that page wears Offers' name and bar, the Offers row is lit on it, and Business's bar has no Payments: Business opens on Account. Where the card is off, it stays Business › Payments. It keeps its padlock until the place is activated.
 - **Notifications** (`/rewards/notifications`), only while the flag `place_notices` is on: one line to the guests who hold the card, and what was sent ([A place's notification](../notifications/place-notices.md)).
-- **QR** (`/rewards/qr`) is the sheet the place prints.
+- **QR** (`/rewards/qr`) is the sheet the place prints. It is Loyalty's and not Prepaid's: the printed code opens the place's visits card and nothing else, and the function that draws it refuses while Rewards is off.
+
+What the place sells, the voucher switches, was this page's Vouchers sub-page for two days (MESITA-8038). It is the menu's **Prepaid** row now, at the same address, `/payments/manage` ([Payments](../business-app/payments.md)).
 
 There is no Design page yet: the card has nothing to design, since it takes the place's name and photo from Profile. It comes when the card has a look of its own to choose.
 
-**Card, before the first save:** one panel. The card as guests see it, 5 · 8 · 10 (starting on 5), the optional reward with its count of 60 characters, and one button, Turn on Rewards. After it, the page says to print the QR and links to it.
+**Card, before the first save:** one panel. The card as guests see it, 5 · 8 · 10 (starting on 5), the optional reward with its count of 60 characters, and one button, Turn on Loyalty. After it, the page says to print the QR and links to it.
 
 **Card, after:** the switch and what it means now; the four numbers, each with one line; the settings; the members.
 
@@ -62,4 +65,4 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 
 ## Test places in Business
 
-`business-identity-get` answers `rewards_test_places`: which of the places the caller runs are on the [list of test places](doors.md#test-places) (every listed place, for Mesita staff). Business shows Rewards at those while the switch is off.
+`business-identity-get` answers `rewards_test_places`: which of the places the caller runs are on the [list of test places](doors.md#test-places) (every listed place, for Mesita staff). Business shows Loyalty at those while the switch is off.

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useRef, type ComponentRef } from "react";
 import { RefreshControl, ScrollView, StyleSheet } from "react-native";
 
@@ -9,8 +9,8 @@ import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, radius, space } from "@/theme";
 
-import { useBusinessBar, useLoyaltyBar, useLoyaltyVouchers } from "../access/business-bar";
-import { commerceHref, TAB_META } from "../access/menu";
+import { useBusinessBar } from "../access/business-bar";
+import { commerceHref, PREPAID_META, prepaidHref, TAB_META } from "../access/menu";
 import { useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessLng, useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
@@ -58,21 +58,24 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const openView = (v: CommercePane, at?: CommerceAim) => router.replace(`${commerceHref(placeId, v)}${at ? `?to=${at}` : ""}` as Href);
   const aim: CommerceAim | null = view === "setup" && (to === "stripe" || to === "credit") ? to : null;
   const ended = read.data?.commerce && read.data.commerce.status !== "open" ? read.data.commerce : null;
-  // Business's one bar (MESITA-8037); Payments wears a padlock until the
-  // place is activated (the web's, MESITA-7676).
-  const businessBar = useBusinessBar(placeId, view, t, { locked: inSteps, ended: ended !== null });
-  // MESITA-8038: where the card is on, what the place sells is Loyalty ›
-  // Vouchers: this page, at its own address, under Loyalty's name and bar.
-  const loyaltyBar = useLoyaltyBar(placeId, "vouchers", t, { locked: inSteps });
-  const inLoyalty = useLoyaltyVouchers(placeId) && view === "manage" && ended === null;
+  // Business's one bar (MESITA-8037), which Account wears.
+  const businessBar = useBusinessBar(placeId, "setup", t);
+  // MESITA-8091: what the place sells (`manage`) is the menu's Prepaid: this
+  // page, at its own address, under Prepaid's name and with no bar. An ended
+  // account stays Business's one page.
+  const prepaid = view === "manage" && ended === null;
   // The paused line's step links (web `#credit-lines` / `#stripe-account`)
   // scroll this page to a box; Panel measures where each box sits.
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollTo = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.lg), animated: true });
+  // `/payments` with no view that lands on `manage` moves to its address, so
+  // the menu lights Prepaid (the web's CommercePage). It waits for the place's
+  // steps to be read: until then the landing is a guess.
+  if (asked !== "manage" && asked !== "setup" && view === "manage" && frame !== undefined) return <Redirect href={prepaidHref(placeId) as Href} />;
   return (
     <ScrollView ref={scroller} style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
-      {inLoyalty ? (
-        <PageHead title={TAB_META.rewards.label} sub={t(`tabs.${TAB_META.rewards.line}`)} subPages={loyaltyBar} />
+      {prepaid ? (
+        <PageHead title={PREPAID_META.label} sub={t("tabs.line.loyaltyVouchers")} />
       ) : (
         <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} subPages={businessBar} />
       )}

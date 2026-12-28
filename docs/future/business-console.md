@@ -6,9 +6,9 @@ Where this plan and the backend refactor disagree, this plan wins (Pato, the sam
 
 ## The menu
 
-Five rows, in this order: **Activity · Profile · Offers · Business · Card.**
+Five rows, in this order: **Activity · Profile · Prepaid · Business · Card.**
 
-The menu reads these names today (Pato, 2026-12-27, MESITA-8087); Card is on the menu and its page is built later.
+The menu reads these names today (Pato, 2026-12-27, MESITA-8091: Mesita sells only prepayments, so what was Offers is Prepaid; "there will be no stamps", so Loyalty is a page apart that stays hidden behind the Rewards capability); Card is on the menu and its page is built later.
 
 ## Activity
 
@@ -32,15 +32,19 @@ What a guest sees of the place, the same in Mesita and in Mesita Mini: today's B
 
 **Suggestion:** Reservations (the table requests switch and the booking phone) moves to Business, since it is a setting and not something a guest sees.
 
-## Offers
+## Prepaid
 
-The place's Loyalty Card, the one card a guest holds there. It carries the stamps, the rewards and the guest's prepaid credits.
+What the place sells ahead, and the bonus: the voucher switches. One page today.
+
+## Loyalty
+
+Not on the menu. Built, and hidden while the Rewards capability is off: the place's Loyalty Card, the one card a guest holds there, with the stamps and the rewards.
 
 - **Preview.** The card as the guest sees it.
 - **Design.** Not built: the card has nothing to design yet.
 - **Stamps.** How many fill the card, and the reward.
-- **Vouchers.** What the place sells, and the bonus.
 - **Notifications.** Where the place writes and sends them. Activity only lists what was sent.
+- **QR.** The sheet the place prints.
 
 ## Business
 
@@ -96,13 +100,13 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 
 Each step is one change that can be undone.
 
-1. The menu's names and order, and Activity's order: done (MESITA-8034, MESITA-8087). No address changes.
+1. The menu's names and order, and Activity's order: done (MESITA-8034, MESITA-8087, MESITA-8091). No address changes.
 2. Merchant account becomes Merchant account: done (MESITA-8035), in every app, the server's messages and the Docs. The signed terms text and the stored names keep their words.
 3. Bills: one page for the bill, the stamps and the reward: done, one row a visit (MESITA-8036, MESITA-8065). Bids are inside Prepayments.
 4. Premier and Settings move inside Business: done (MESITA-8037), as one row and one bar, their addresses unchanged. Reservations' settings stay on Profile for now.
-5. Offers' pages, with the voucher switches: done (MESITA-8038) as Preview · Stamps · Vouchers · QR, no address changed. Design waits until the card has a look to choose.
+5. Loyalty's pages, Preview · Stamps · QR, and Prepaid, the voucher switches, a row of its own: done (MESITA-8038, MESITA-8091), no address changed. Design waits until the card has a look to choose.
 6. One QR: a paid bill gives the stamp: done (MESITA-8039).
 7. The story that counts double: the rule is in the database (MESITA-8040), called by nothing; checking a Story on Instagram is still to build.
-8. Notifications: built and off behind the flag `place_notices` (MESITA-8041, MESITA-8067, [A place's notification](../notifications/place-notices.md)): Offers › Notifications writes, sends and lists. Activity has no page of its own for them yet.
+8. Notifications: built and off behind the flag `place_notices` (MESITA-8041, MESITA-8067, [A place's notification](../notifications/place-notices.md)): Loyalty › Notifications writes, sends and lists. Activity has no page of its own for them yet.
 9. Mesita Capital's capacity. Waits on Mesita Capital. The word is in since MESITA-8056: the built limit reads Growth capacity.
 10. Card. Waits on an issuer.

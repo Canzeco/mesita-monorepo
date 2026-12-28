@@ -48,7 +48,7 @@ export const ADD_PLACE = "/add";
 // Settings (MESITA-7660) is the place's last row: Team (MESITA-7554: each
 // place has its own team, no organization) and Place, its owner's Transfer and
 // Remove. Leave is on Places.
-// No Stories (MESITA-4766); /stories redirects to Offers.
+// No Stories (MESITA-4766); /stories redirects to Payments.
 // Onboard is no tab (MESITA-6353): its four steps are Payments' first view until the place is
 // onboarded, and the old /onboard address redirects to Payments
 // (`onboardGateHref`).
@@ -113,11 +113,18 @@ export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeTabHref(placeId, "settings")}/${view}`;
 }
 
+/** Prepaid (Pato, 2026-12-27, MESITA-8091): the menu row for what the place
+ *  sells ahead. Its page is Payments' `manage`, at its old address; Business's
+ *  bar no longer lists it. */
+export function prepaidHref(placeId: string): string {
+  return commerceHref(placeId, "manage");
+}
+
 /** Loyalty's sub-pages (MESITA-7708, MESITA-8038): Preview, the card as a
  *  guest sees it; Stamps, at `card`: its switch, numbers, settings and
  *  members; and QR, the sheet a place prints. `/rewards` alone opens Stamps
- *  (next.config.ts). Loyalty's bar also holds Vouchers, which is Payments'
- *  `manage` page at its own address (place-sub-pages). */
+ *  (next.config.ts). Loyalty is a page of its own, apart from Prepaid
+ *  (MESITA-8091), there only while the Rewards capability is on. */
 export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 

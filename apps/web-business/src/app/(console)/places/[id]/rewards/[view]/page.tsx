@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("tabs.label.loyalty"); } };
 
 // Loyalty (Rewards until MESITA-8034; MESITA-7708): the guests' visits card.
-// Three sub-pages here, and Vouchers, which is Payments' page (MESITA-8038):
+// Its sub-pages (Vouchers left for the menu's Prepaid, MESITA-8091):
 //   preview  the saved card as a guest sees it.
 //   card   Stamps: the switch, the numbers, the settings and the members; before the
 //          first save, one panel that turns it on.
@@ -24,8 +24,8 @@ export const metadata = { get title() { return word("tabs.label.loyalty"); } };
 //          sent (MESITA-8067); behind the flag `place_notices`, a 404 while off.
 //   qr     the sheet the place prints.
 // There while Mesita's Rewards switch is on, or at a test place; a 404
-// anywhere else. Everyone on the team sees it; a viewer changes nothing, and
-// the server refuses them too.
+// anywhere else, and no menu row (MESITA-8091). Everyone on the team sees
+// it; a viewer changes nothing, and the server refuses them too.
 export default async function Page({ params }: { params: Promise<{ id: string; view: string }> }) {
   const { id, view } = await params;
   await requireTab("rewards", id);
