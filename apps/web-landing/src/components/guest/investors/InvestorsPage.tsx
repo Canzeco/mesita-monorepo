@@ -45,12 +45,13 @@ import { THESIS_PARTS, ThesisWords } from "./ThesisEssay";
 // THE WHAT IS BUILD AND WHAT IS NOT PROVEN"). Headings are sentences, in
 // sentence case; in English only buttons and row names are in title case.
 
-// The fee, the prices and the four bonuses come from the price and fee twins
+// The fee, the prices and the five bonuses come from the price and fee twins
 // (lib/platform-prices.ts and lib/credit-terms.ts, each pinned to the server
 // by its test), never typed into words.
 const FEE = pct(MESITA_FEE_BPS.voucher);
 const BONUS = {
   small: pct(VOUCHERS.small.bonus_bps),
+  medium: pct(VOUCHERS.medium.bonus_bps),
   big: pct(VOUCHERS.big.bonus_bps),
   bidSmall: pct(BID_BONUS.small_bonus_bps),
   bidBig: pct(BID_BONUS.big_bonus_bps),

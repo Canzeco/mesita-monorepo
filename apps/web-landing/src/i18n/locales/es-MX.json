@@ -344,7 +344,7 @@
           "title": "Descubre más y paga menos.",
           "discovery": "Miles de restaurantes, cafés y bares, cada uno con un perfil escrito y actualizado por agentes de IA.",
           "loyalty": "Una tarjeta gratis por lugar, en Apple Wallet o Google Wallet. Las visitas y las historias de Instagram verificadas dan sellos.",
-          "prepaid": "Paga antes de la visita y recibe crédito más un bono: {{small}} o {{big}} en un voucher, {{bidSmall}} o {{bidBig}} en una puja.",
+          "prepaid": "Paga antes de la visita y recibe crédito más un bono: {{small}}, {{medium}} o {{big}} en un voucher, {{bidSmall}} o {{bidBig}} en una puja.",
           "agent": "Un agente de IA llama al restaurante y reserva la mesa."
         },
         "mission": {

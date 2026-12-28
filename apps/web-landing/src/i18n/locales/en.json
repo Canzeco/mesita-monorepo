@@ -344,7 +344,7 @@
           "title": "Discover more and pay less.",
           "discovery": "Thousands of restaurants, cafés and bars, each with a profile written and kept up to date by AI agents.",
           "loyalty": "A free card for each place, in Apple Wallet or Google Wallet. Visits and verified Instagram stories earn stamps.",
-          "prepaid": "Pay before the visit and get credit plus a bonus: {{small}} or {{big}} on a voucher, {{bidSmall}} or {{bidBig}} on a bid.",
+          "prepaid": "Pay before the visit and get credit plus a bonus: {{small}}, {{medium}} or {{big}} on a voucher, {{bidSmall}} or {{bidBig}} on a bid.",
           "agent": "An AI agent phones the restaurant and books the table."
         },
         "mission": {
