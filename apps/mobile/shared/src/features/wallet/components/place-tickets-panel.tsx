@@ -94,7 +94,7 @@ export function Tickets({ card, bids, gifts, refunds, now, go }: { card: Loyalty
       ) : rows.length === 0 ? (
         <Text role="small" tone="muted">{kind === "refunds" ? t("tickets.empty.refundsHere") : t(`tickets.empty.${kind}`)}</Text>
       ) : (
-        rows.map((row) => <TicketRow key={row.key} row={row} go={go} />)
+        rows.map((row, i) => <TicketRow key={row.key} row={row} go={go} first={refunds !== undefined && i === 0} />)
       )}
       {kind === "visits" && more ? (
         <Pressable accessibilityRole="button" disabled={visits.isFetchingNextPage} onPress={() => void visits.fetchNextPage()} style={styles.more}>
@@ -107,7 +107,7 @@ export function Tickets({ card, bids, gifts, refunds, now, go }: { card: Loyalty
   );
 }
 
-function TicketRow({ row, go }: { row: PlaceTicketRow; go: (path: string) => void }) {
+function TicketRow({ row, go, first }: { row: PlaceTicketRow; go: (path: string) => void; /** Under the tabs' own rule: it draws none. */ first: boolean }) {
   const to = row.path;
   // The row's line says its state unless all went well or it is under way
   // (a bonus on its clock, a visit still open: the line or amount says it).
@@ -118,7 +118,7 @@ function TicketRow({ row, go }: { row: PlaceTicketRow; go: (path: string) => voi
       accessibilityLabel={`${row.title}, ${row.sign ?? ""}${row.big}, ${row.status.label}`}
       disabled={!to}
       onPress={() => to && go(to)}
-      style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+      style={({ pressed }) => [styles.row, first && styles.noRule, pressed && pressedStyle]}
     >
       <View style={styles.flex}>
         <Text role="strong" tone={row.muted ? "muted" : "ink"} numberOfLines={1}>{row.title}</Text>
@@ -136,7 +136,8 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.card, gap: space.sm },
   rows: { gap: space.sm },
   // Mini's card: the rows on the page itself, under the tabs.
-  bare: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md },
+  bare: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm },
+  noRule: { borderTopWidth: 0 },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.hairline },
   // The system's SegmentedControl (page-tabs.tsx's parts): the segments share the track.
   tab: { flex: 1, flexBasis: 0, paddingHorizontal: space.xs },
