@@ -160,7 +160,8 @@ export function PlaceCardScreen({ placeId, billPlaceId }: {
   const buyOn = !card.gone && (own ? own.buy : card.sells);
   const payOn = !card.gone && !locked && (own ? own.pay_bill : true);
   const gift = giftAction(wallet.data.canSend, card);
-  const giftOn = !card.gone && (own ? own.gift : gift === "open");
+  // A gift needs the place to take gifts and credit that has landed here.
+  const giftOn = !card.gone && gift === "open" && (own ? own.gift : true);
   // The highest bonus on sale here now (Pato, 2026-12-28: "siempre pon el bono más alto").
   const pct = buyOn ? bestVoucherPct(place?.money) : 0;
   const held = card.spendableCents < card.availableCents;
