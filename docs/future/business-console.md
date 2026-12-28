@@ -51,7 +51,7 @@ What the place sets once.
 - **Prepaid capacity.** How much prepaid credit guests may hold at the place. Today's balance limit.
 - **Growth capacity.** How much Mesita may pay the place ahead, through Mesita Capital.
 
-The two capacities are two numbers, each apart from the other. Growth capacity is the limit of Mesita Capital, which is one line at one price (Pato, 2026-12-27, MESITA-8084), and it is zero for every place until Mesita Capital opens. Mesita buys at 2x1: it pays half the menu price, and resells what it bought as a Special voucher, with a bigger bonus. Mesita Capital is optional: a place that does not want those terms does not take it, and keeps everything else. The line is written out in [Special vouchers](special-vouchers.md#one-line-at-2x1).
+The two capacities are two numbers, each apart from the other. Growth capacity is the limit of Mesita Capital, which is one line at one price (Pato, 2026-12-27, MESITA-8084), and it is zero for every place until Mesita Capital opens. Mesita buys at 2x1: it pays half the menu price, and resells what it bought as the same vouchers the place sells, at the same bonus (MESITA-8085). No voucher is called Special. Mesita Capital is optional: a place that does not want those terms does not take it, and keeps everything else. The line is written out in [Special vouchers](special-vouchers.md#one-line-at-2x1).
 
 Only Growth capacity is Mesita's money. Prepaid capacity caps what the place owes its own guests.
 
@@ -61,12 +61,14 @@ Premier and today's Settings (the team, and Transfer and Remove) are here too si
 
 ## The prices
 
-Set by Pato on 2026-12-26 (MESITA-8044). The first row is live since MESITA-8046: the two vouchers a place sells give 5% and 10% today ([Vouchers](../vouchers/README.md)). The second row is the plan's numbers.
+Set by Pato on 2026-12-26 (MESITA-8044). The first row is live since MESITA-8046: the two vouchers a place sells give 5% and 10% today ([Vouchers](../vouchers/README.md)). The second row is the plan.
 
 | | Guest's bonus, Small | Guest's bonus, Big | Mesita buys at |
 |---|---|---|---|
 | Voucher the place sold | 5% | 10% | Nothing: the place sells it |
-| Special voucher, from Mesita Capital | 30% | 40% | 50% off (2x1) |
+| The same voucher, from Mesita Capital | The same | The same | 50% off (2x1) |
+
+One list, two sellers. A guest sees one voucher list at a place. While Mesita holds unsold credit there, the purchase comes out of Mesita's stock and Mesita is the seller; when it runs out, the place sells its own again. The place repays Mesita in food only, never in money.
 
 Mesita's 5% fee on each sale does not change. The bonus is small on purpose: the place brings its own guests to Mesita Mini, so a small bonus that brings them back is easy for it to accept. If few guests prepay before they arrive, 10% and 20% is the next thing to try.
 
@@ -89,7 +91,6 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 - **How long the guest has to post the story,** and how Mesita reads it from a private Instagram account.
 - **Who issues the cards,** and whether a card can be funded from the place's Stripe balance the same day.
 - **How big the first Mesita Capital purchase at a place is,** now that no smaller line comes before it.
-- **How the place pays Mesita back.** In food only, as guests spend what Mesita resold, or also in money: Pato's idea (2026-12-27) is that the place passes Mesita half of each payment it receives until the purchase is covered.
 
 ## The order it is built in
 

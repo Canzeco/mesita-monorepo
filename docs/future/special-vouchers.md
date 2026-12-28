@@ -1,6 +1,6 @@
 # Special vouchers: what is not built
 
-**State: built, switched off, with these parts still to do.** Special vouchers shipped in MESITA-7718, 7725, 7726 and 7727 and are off: how it works is in [Special vouchers](../vouchers/special.md). This file is the list of what is still missing. Nothing here is live, and none of it is promised.
+**State: built, switched off, and no longer the plan for guests.** Since 2026-12-27 Mesita Capital resells as the place's plain vouchers ([One line, at 2x1](#one-line-at-2x1)); the parts below were written for a Special voucher a guest would see. Special vouchers shipped in MESITA-7718, 7725, 7726 and 7727 and are off: how it works is in [Special vouchers](../vouchers/special.md). This file is the list of what is still missing. Nothing here is live, and none of it is promised.
 
 ## The screens
 
@@ -41,25 +41,30 @@ Route C is a third, an idea only: Mesita pays the advance and takes its share ou
 
 ## One line, at 2x1
 
-Set by Pato on 2026-12-27 (MESITA-8084). Mesita Capital is one line at one price: Mesita pays 1 and receives 2 in the place's food and drinks. It is optional: a place that does not want those terms does not take it. Nothing here is built beyond what [Special vouchers](../vouchers/special.md) describes.
+Set by Pato on 2026-12-27 (MESITA-8084, MESITA-8085). Mesita Capital is one line at one price: Mesita pays 1 and receives 2 in the place's food and drinks. It is optional: a place that does not want those terms does not take it. This is the plan; what is built is still the Special voucher of [Special vouchers](../vouchers/special.md), switched off.
 
 | | Mesita Capital |
 |---|---|
 | Mesita buys the place's credit at | 50% off (2x1) |
-| Resold to guests as | A Special voucher |
-| Guest's bonus, Small and Big | 30% and 40% |
-| Cycle | One year |
+| Resold to guests as | The same vouchers the place sells |
+| Guest's bonus | The same as the place's own vouchers |
+| The seller | Mesita, on its own Stripe account |
+| The place pays Mesita back | In food only |
 | How it starts | By hand, always |
 
-- **Mesita buys credit, not money.** One purchase is one bag of the place's credit. Small or Big come out of it as guests buy, so nothing is split ahead.
-- **It is a resale.** Mesita is the seller of what it bought, and the place invoices Mesita for the bag. On a voucher the place sells itself, the place is the seller and Mesita takes its 5%. This is route A of [Money](../diagrams/money.md#what-is-proposed), not the route built today. Pato wants Mesita to be the merchant of record (2026-12-27); who must invoice the guest waits on the tax adviser (MESITA-8050).
+- **No Special voucher for guests** (2026-12-27, MESITA-8085). A guest sees one voucher list at a place, with one bonus for each size, whether the credit is the place's or Mesita's. The plan before this resold Mesita's credit as a Special voucher at +30% and +40%.
+- **Mesita's stock sells first.** While Mesita holds unsold credit at a place, a guest's purchase comes out of it. The place's own sales start again when it runs out.
+- **Two sellers behind one button.** Mesita is the merchant of record on what it bought: the charge is on Mesita's Stripe account and all of it is Mesita's. On the place's own vouchers the place is the seller and Mesita takes its 5%. The guest holds the same credit either way; the card statement and the invoice name the seller.
+- **The place repays in food only.** No money goes back to Mesita: what the place owes falls as guests spend the credit.
+- **No refunds, as on every voucher.** Credit is not refundable. On its own stock Mesita answers the bank disputes; the place answers its own.
+- **Mesita buys credit, not money.** One purchase is one bag of the place's credit, and the place invoices Mesita for it. This is route A of [Money](../diagrams/money.md#what-is-proposed), not the route built today. Who must invoice the guest waits on the tax adviser (MESITA-8050).
 - **It has its own agreement,** with the owner's personal guarantee; the base Merchant agreement has none. This waits on the lawyer (MESITA-8057).
-- **A guest reads Special on the voucher,** never Mesita Capital.
-- **Advance is gone** (2026-12-27, MESITA-8084): a weekly line, bought at 20% off and resold as the place's plain voucher, planned on 2026-12-26 and never built.
+- **A bigger bonus is a setting, not a product.** Mesita may raise the bonus at one place when its stock there does not sell.
+- **Advance is gone** (2026-12-27, MESITA-8084): a weekly line, bought at 20% off, planned on 2026-12-26 and never built.
 
-**What changes in what is built.** `special_config` holds one bonus, 33.33%, and one share for the place: the bonus becomes one for each size. `special_advances` and the place's capacity stay as they are, one line and one number. The sale runs on the place's Stripe account with Mesita's share as the fee: a resale runs on Mesita's.
+**What changes in what is built.** The Special keys, `special_config` and its bonus are no longer what a guest buys: a sale of Mesita's stock uses the plain voucher keys and the place's bonus, and draws on `special_advances`. The sale runs on the place's Stripe account with Mesita's share as the fee: a resale runs on Mesita's. Whether the Special code is reshaped or removed is a build of its own.
 
-**Open questions.** How big is the capacity, and who sets it? How big is the first purchase at a place? Does the place pay Mesita back in food only, or also in money: Pato's idea (2026-12-27) is half of each payment the place receives, until the purchase is covered?
+**Open questions.** How big is the capacity, and who sets it? How big is the first purchase at a place? Can a Mexican guest pay Mesita's US company, or does the resale need a Mexican one?
 
 **Suggestion:** the first purchase at a place is small, and the next ones grow as guests eat what Mesita bought.
 
