@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { creditsHelp } from "@/generated/shared/lib/credits-help";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
@@ -14,13 +13,13 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { features } from "@/lib/app-features";
 import { EdgeError } from "@/lib/edge";
-import { usePlaceT } from "@/lib/i18n/place-catalog";
-import { useLocale, useT } from "@/lib/i18n/useT";
+import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { canRemoveCard, onlyLocked, refundPath, removeLoyaltyCard, SETTLING_READ_MS, toWallet, WALLET_KEY, walletQuery, type LoyaltyCard } from "../api";
 import { MyPlaceActions, Round } from "../components/card-actions";
 import { CardFace, CardPanel } from "../components/card-face";
+import { HowItWorks } from "../components/how-it-works";
 import { Tickets } from "../components/place-tickets-panel";
 import { landsIn, nextLanding } from "../entries";
 import { PoweredBy } from "../components/powered-by";
@@ -163,44 +162,6 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   );
 }
 
-/** HOW IT WORKS AT THE BOTTOM (MESITA-5302, the web's CreditsHowItWorks):
- *  in person only first, then the rules, one source (credits-help) in the
- *  guest's language. Closed until tapped. */
-function HowItWorks() {
-  const pt = usePlaceT();
-  const help = creditsHelp(useLocale());
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={styles.panel}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={styles.howHead}>
-        <Icon name="info" size={18} />
-        <Text role="strong" style={styles.flex}>{pt("creditsHowTitle")}</Text>
-        <Icon name={open ? "chevron-down" : "chevron-right"} size={18} color={colors.muted} />
-      </Pressable>
-      {open ? (
-        <>
-          <Text role="small" tone="muted">{pt("creditsHowLead")}</Text>
-          <View style={styles.inPerson}>
-            <Text role="label">{help.inPerson.title}</Text>
-            <Text role="small">{help.inPerson.text}</Text>
-          </View>
-          {help.rules.map((rule, i) => (
-            <View key={rule.title} style={styles.rule}>
-              <View style={styles.ruleNumber}>
-                <Text role="caption" tone="onInk">{i + 1}</Text>
-              </View>
-              <View style={styles.flex}>
-                <Text role="label">{rule.title}</Text>
-                <Text role="small" tone="muted">{rule.text}</Text>
-              </View>
-            </View>
-          ))}
-        </>
-      ) : null}
-    </View>
-  );
-}
-
 /** THE STAMPS UNDER THE CREDITS (MESITA-7772). Nothing where there is no card
  *  of the guest's to show; a bone while they load; one line when they fail,
  *  which asks again on a tap unless Mesita's key is the reason. */
@@ -318,13 +279,7 @@ const styles = StyleSheet.create({
   stampsBone: { height: 64, borderRadius: radius.xl },
   stampsRetry: { minHeight: 44, justifyContent: "center" },
   actions: { flexDirection: "row", gap: 2 },
-  // The system's SectionCard on the grey page: 22 corner, 20 in, no border.
-  panel: { backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.card, gap: space.sm },
   remove: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
-  howHead: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44 },
-  inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.fill, borderRadius: radius.xl },
-  rule: { flexDirection: "row", gap: space.sm },
-  ruleNumber: { width: 24, height: 24, borderRadius: radius.full, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   cardBone: { width: "100%", aspectRatio: 1.586, borderRadius: radius.panel },
   roundBone: { width: 52, height: 52, borderRadius: radius.full },
   listBone: { height: 200, borderRadius: radius.panel },

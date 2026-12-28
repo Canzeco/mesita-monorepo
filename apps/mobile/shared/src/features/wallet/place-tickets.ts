@@ -1,21 +1,23 @@
 import type { TicketStatus } from "@/components/status-box";
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
+import { giftTicketStatus, ticketStatus, visitTicketStatus, voucherTicketStatus, type TicketStatusKey } from "@/generated/shared/lib/ticket-catalog";
 import i18n from "@/lib/i18n/config";
 import { catalogStatus, statusFrom } from "@/lib/ticket-status";
 
-import type { GuestVisit, LoyaltyCard, WalletEntry, WalletGift } from "./api";
+import type { GuestVisit, LoyaltyCard, WalletEntry, WalletGift, WalletRead } from "./api";
 import { availableIn, entryDate, entryPath, landsIn } from "./entries";
 
 // THIS PLACE'S TICKETS (MESITA-6292, on the Loyalty Card,
 // MESITA-4279):
-// Vouchers · Bids · Visits · Gifts, one row per thing done here (the bids
-// come from features/pay, which this feature cannot read). A voucher carries
+// Vouchers · Bids · Bills · Gifts, one row per thing done here (the bids
+// come from features/pay, which this feature cannot read); Mesita Mini's card
+// adds Refunds and has no Bids (MESITA-8095). The Bills tab keeps the key
+// `visits`: its rows are the guest's visits and the payments beside them. A voucher carries
 // its bonus; a payment that paid a visit is written on that visit (one meal,
 // one ticket); a gift is the server's gift, sender to receiver. Every amount
 // is the server's; this file only groups and formats.
 
-export type PlaceTicketTab = "vouchers" | "bids" | "visits" | "gifts";
+export type PlaceTicketTab = "vouchers" | "bids" | "visits" | "gifts" | "refunds";
 
 export type PlaceTicketRow = {
   key: string;
@@ -169,4 +171,26 @@ export function giftRows(gifts: WalletGift[]): PlaceTicketRow[] {
       muted: g.status === "taken_back",
     };
   });
+}
+
+/** Refunds (MESITA-7131, on Mini's card since MESITA-8095): what Mesita owes
+ *  the guest for credit locked at this place, newest first; a row opens its
+ *  Refund ticket. A status this app does not know yet draws no row. */
+export function refundRows(refunds: WalletRead["refunds"], placeId: string): PlaceTicketRow[] {
+  return refunds
+    .flatMap((r): PlaceTicketRow[] => {
+      if (r.place_id !== placeId || !ticketStatus("refund", r.ticket_status)) return [];
+      const at = r.paid_at ?? r.ended_at;
+      return [{
+        key: `r-${r.refund_id}`,
+        title: i18n.t("tickets.label.refund"),
+        big: moneyLabel(r.amount_cents, r.currency),
+        sign: null,
+        line: entryDate(at),
+        status: catalogStatus("refund", r.ticket_status as TicketStatusKey<"refund">),
+        at,
+        path: `/tickets/refund?id=${encodeURIComponent(r.refund_id)}`,
+      }];
+    })
+    .sort(newestFirst);
 }

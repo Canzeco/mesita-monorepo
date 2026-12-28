@@ -394,7 +394,7 @@
       "viewPlace": "View Place",
       "vouchers": "Vouchers",
       "bids": "Bids",
-      "visits": "Visits",
+      "visits": "Bills",
       "gifts": "Gifts",
       "newGift": "New gift",
       "takeBack": "Take back",
@@ -429,7 +429,6 @@
     "mini": {
       "title": "Wallet",
       "poweredBy": "Con tecnología de Mesita",
-      "allCards": "Todas las tarjetas",
       "loadFailed": "No pudimos cargar tus tarjetas.",
       "creditsSafe": "Tus créditos están seguros.",
       "emptyTitle": "Escanea el QR del restaurante",
@@ -467,6 +466,14 @@
         "confirming": "Confirmando",
         "refund": "Reembolso de {{amount}} en camino",
         "refundShort": "{{amount}} de reembolso"
+      },
+      "card": {
+        "soon": "Pronto",
+        "more": "+{{n}} más",
+        "bonusIn": "{{amount}} en {{time}}",
+        "upTo": "Hasta +{{pct}}% de bono",
+        "atPlace": "En el lugar",
+        "toFriend": "A un amigo"
       }
     }
   },
@@ -1732,7 +1739,7 @@
     },
     "empty": {
       "gifts": "Aún no hay regalos",
-      "visits": "Aún no hay visitas",
+      "visits": "Aún no hay cuentas",
       "vouchers": "Aún no hay vouchers",
       "vouchersLine": "Los vouchers que compras en un lugar llegan aquí.",
       "visitsLine": "Cada comida que pagas con Mesita llega aquí.",
@@ -1744,7 +1751,8 @@
       "refundsLine": "A veces un restaurante cierra cuando todavía tienes créditos ahí. Es poco común.\n\nNormalmente el restaurante devuelve ese dinero y te lo enviamos a tu banco. Si no lo hace, Mesita le da seguimiento y hace todo lo legalmente posible para recuperar tu dinero. Aquí puedes seguirlo.",
       "bids": "Aún no hay ofertas",
       "bidsLine": "Envía una oferta por créditos y deja que los lugares compitan por aceptar.",
-      "bidsAction": "Enviar una oferta"
+      "bidsAction": "Enviar una oferta",
+      "refundsHere": "No hay reembolsos aquí"
     },
     "moved": "Puede que haya cambiado desde que se cargó la lista.",
     "days": "{{n}} días",
@@ -1921,7 +1929,7 @@
       "refund": "Refund",
       "vouchers": "Vouchers",
       "bids": "Bids",
-      "visits": "Visits",
+      "visits": "Bills",
       "gifts": "Gifts",
       "refunds": "Refunds",
       "confirming": "Confirming…",

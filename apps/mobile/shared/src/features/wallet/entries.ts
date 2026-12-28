@@ -46,6 +46,22 @@ export function nextLanding(entries: Pick<WalletEntry, "pending" | "available_at
   return next;
 }
 
+/** EVERY CREDIT STILL TO LAND, the soonest first (MESITA-8095): one line each
+ *  on a place's card in Mesita Mini. The same rule as nextLanding: pending, an
+ *  amount, and a time still ahead. */
+export function landings(entries: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[], now: number): { cents: number; at: string }[] {
+  return entries
+    .flatMap((e) => (e.pending && e.available_at && e.amount_cents > 0 && Date.parse(e.available_at) > now ? [{ cents: e.amount_cents, at: e.available_at }] : []))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+/** "48 min", "2 h 47 min": the time a credit still takes, to the minute. */
+export function leftIn(iso: string, now: number): string {
+  const min = Math.max(1, Math.ceil((Date.parse(iso) - now) / 60_000));
+  if (min < 60) return `${min} min`;
+  return min % 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min / 60} h`;
+}
+
 /** "2:41" under an hour, "2 h 41 min" from one: what a bonus pill counts. */
 export function landsIn(iso: string, now: number): string {
   const sec = Math.max(0, Math.ceil((Date.parse(iso) - now) / 1000));

@@ -394,7 +394,7 @@
       "viewPlace": "View Place",
       "vouchers": "Vouchers",
       "bids": "Bids",
-      "visits": "Visits",
+      "visits": "Bills",
       "gifts": "Gifts",
       "newGift": "New gift",
       "takeBack": "Take back",
@@ -429,7 +429,6 @@
     "mini": {
       "title": "Wallet",
       "poweredBy": "Powered by Mesita",
-      "allCards": "All cards",
       "loadFailed": "We could not load your cards.",
       "creditsSafe": "Your credits are safe.",
       "emptyTitle": "Scan the restaurant's QR",
@@ -467,6 +466,14 @@
         "confirming": "Confirming",
         "refund": "{{amount}} refund on its way",
         "refundShort": "{{amount}} refund"
+      },
+      "card": {
+        "soon": "Soon",
+        "more": "+{{n}} more",
+        "bonusIn": "{{amount}} in {{time}}",
+        "upTo": "Up to +{{pct}}% bonus",
+        "atPlace": "At the place",
+        "toFriend": "To a friend"
       }
     }
   },
@@ -1721,7 +1728,7 @@
     },
     "empty": {
       "gifts": "No gifts yet",
-      "visits": "No visits yet",
+      "visits": "No bills yet",
       "vouchers": "No vouchers yet",
       "vouchersLine": "Vouchers you buy at a place land here.",
       "visitsLine": "Every meal you pay with Mesita lands here.",
@@ -1733,7 +1740,8 @@
       "refundsLine": "Sometimes a restaurant closes while you still have credits there. It's rare.\n\nNormally the restaurant pays that money back and we send it to your bank. If it doesn't, Mesita follows up and does everything legally possible to recover your money. You can follow it here.",
       "bids": "No bids yet",
       "bidsLine": "Bid for credits and let places compete to accept.",
-      "bidsAction": "Send a bid"
+      "bidsAction": "Send a bid",
+      "refundsHere": "No refunds here"
     },
     "moved": "It may have moved since the list loaded.",
     "days": "{{n}} days",
@@ -1910,7 +1918,7 @@
       "refund": "Refund",
       "vouchers": "Vouchers",
       "bids": "Bids",
-      "visits": "Visits",
+      "visits": "Bills",
       "gifts": "Gifts",
       "refunds": "Refunds",
       "confirming": "Confirming…",

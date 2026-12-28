@@ -25,21 +25,39 @@
       "page": "two",
       "is_interactive": true
     },
+    "BuyPick1.dc.html": {
+      "x": 3760,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Buy: choose a place",
+      "page": "two",
+      "is_interactive": true
+    },
+    "PayPick1.dc.html": {
+      "x": 4230,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Pay: choose a place",
+      "page": "two",
+      "is_interactive": true
+    },
+    "PayQr1.dc.html": {
+      "x": 4700,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Pay: your QR, after choosing the place",
+      "page": "two",
+      "is_interactive": true
+    },
     "Me3.dc.html": {
       "x": 3290,
       "y": 0,
       "w": 390,
       "h": 844,
       "title": "Me",
-      "page": "two",
-      "is_interactive": true
-    },
-    "Place1.dc.html": {
-      "x": 2820,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "A place: Place tab",
       "page": "two",
       "is_interactive": true
     },
@@ -61,33 +79,25 @@
       "page": "two",
       "is_interactive": true
     },
-    "BuyPick1.dc.html": {
-      "x": 3760,
+    "Place1.dc.html": {
+      "x": 2820,
       "y": 0,
       "w": 390,
       "h": 844,
-      "title": "Buy: choose a place",
-      "page": "two",
-      "is_interactive": true
-    },
-    "PayQr1.dc.html": {
-      "x": 4230,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Pay: your QR",
+      "title": "A place: Place tab",
       "page": "two",
       "is_interactive": true
     }
   },
   "order": [
     "CardsTint.dc.html",
+    "BuyPick1.dc.html",
+    "PayPick1.dc.html",
+    "PayQr1.dc.html",
     "Me3.dc.html",
-    "Place1.dc.html",
     "PlaceNext.dc.html",
     "Offers1.dc.html",
-    "BuyPick1.dc.html",
-    "PayQr1.dc.html"
+    "Place1.dc.html"
   ],
   "notes": {
     "final": {

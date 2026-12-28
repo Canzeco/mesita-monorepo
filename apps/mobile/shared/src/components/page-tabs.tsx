@@ -14,13 +14,13 @@ import { colors, pressedStyle, radius, shadow } from "@/theme";
  *
  *    <PageTabs tabs={[{ id: "gifts", label: "Gifts", icon: "gift" }]} on={tab} onPick={setTab} />
  */
-export function PageTabs<T extends string>({ tabs, on, onPick }: { tabs: readonly { id: T; label: string; icon: IconName }[]; on: T; onPick: (id: T) => void }) {
+export function PageTabs<T extends string>({ tabs, on, onPick, label }: { tabs: readonly { id: T; label: string; icon: IconName }[]; on: T; onPick: (id: T) => void; /** What the tabs are, heard where no heading says it. */ label?: string }) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const places = useRef(new Map<T, number>());
   const show = (id: T, animated: boolean) => scroller.current?.scrollTo({ x: Math.max(0, (places.current.get(id) ?? 0) - 48), animated });
   return (
     <View style={styles.bar}>
-      <ScrollView ref={scroller} horizontal alwaysBounceHorizontal={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityRole="tablist">
+      <ScrollView ref={scroller} horizontal alwaysBounceHorizontal={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityRole="tablist" accessibilityLabel={label}>
         {tabs.map((tab) => {
           const lit = tab.id === on;
           return (
