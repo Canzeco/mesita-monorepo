@@ -1,7 +1,7 @@
 // A visit's modal body (MESITA-5379; its own file so a test
 // can render it): the bill's breakdown, every part
-// the server sent; a zero part reads "—", except Cashback earned, which has
-// no line on a visit that earned none (MESITA-6065). A cancelled visit says why, and the
+// the server sent; a zero part reads "—". No bill earns credit back, so it
+// has no cashback line (MESITA-8088). A cancelled visit says why, and the
 // waiter's note under the reason.
 
 import { cancelNote, cancelReason, cardPart, cardPartText, collectedCents, isSplit, isStampOnly, money, payloadNumber, type MonitorRow } from "@/lib/monitor";
@@ -31,7 +31,6 @@ export function paymentRefs(row: MonitorRow): string[] {
 /** `t` is the console's (useT in the modal); a test renders it in English. */
 export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFunction }) {
   const part = (k: string) => (payloadNumber(row, k) > 0 ? money(payloadNumber(row, k), row.currency) : "—");
-  const cashbackLine = payloadNumber(row, "cashback_cents") > 0 ? <Line label={t("monitor.label.cashbackEarned")} value={part("cashback_cents")} muted /> : null;
   // MESITA-8065: what the visit did on the guest's card, when it did anything.
   const cardLine = cardPart(row) ? <Line label={t("monitor.label.stamps")} value={cardPartText(row)} muted /> : null;
   if (isStampOnly(row)) return <dl className="flex flex-col">{cardLine}</dl>;
@@ -40,7 +39,6 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
       <dl className="flex flex-col">
         <Line label={t("monitor.label.shares")} value={String(payloadNumber(row, "shares"))} />
         <Line label={t("monitor.label.tip")} value={part("tip_cents")} />
-        {cashbackLine}
         <Line label={t("monitor.label.total")} value={money(payloadNumber(row, "shares_total_cents"), row.currency)} strong top />
       </dl>
     );
@@ -70,7 +68,6 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
         <Line key={ref} label={t("monitor.label.stripeReference")} value={ref} muted />
       ))}
       <Line label={t("monitor.label.creditInMesita")} value={part("credit_cents")} />
-      {cashbackLine}
       {cardLine}
       <Line label={t("monitor.label.total")} value={billed ? money(collectedCents(row), row.currency) : "—"} strong top />
     </dl>

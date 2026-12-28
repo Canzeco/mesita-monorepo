@@ -112,10 +112,6 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
             ? "—"
             : money(collectedCents(r), r.currency),
     },
-    // The credit this bill earned (MESITA-4698), from the bill's cashback entry.
-    // The CSV keeps it (MESITA-6032); the Visits screen is VisitRows, whose
-    // modal shows it only on a visit that earned one (MESITA-6065).
-    { get label() { return word("monitor.label.cashback"); }, numeric: true, csvOnly: true, text: (r) => dash(payloadNumber(r, "cashback_cents"), r.currency) },
     { get label() { return word("monitor.label.ticket2"); }, csvOnly: true, text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
     // MESITA-8065: what the visit did on the guest's card, "4 of 7 · Story".
     { card: true, get label() { return word("monitor.label.stamps"); }, text: (r) => cardPartText(r) },

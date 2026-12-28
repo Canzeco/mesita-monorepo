@@ -8,7 +8,7 @@
 // count on top, "Showing N of M" and Older at the bottom. A row still opens as
 // a row (MESITA-4732): a click opens its
 // modal (MESITA-5379; it expanded in place before) with the bill's breakdown
-// (bill, tip, card, cash, credit, cashback), the ticket and the
+// (bill, tip, card, cash, credit), the ticket and the
 // visit's id, and buttons to the guest and the rows it links to. Same data,
 // filters (?id=, ?customer=) and Older paging as every Monitor list; the
 // server names guests (masked).

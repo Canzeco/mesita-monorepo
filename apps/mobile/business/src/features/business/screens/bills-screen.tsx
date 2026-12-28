@@ -90,12 +90,10 @@ function breakdown(row: MonitorRow, t: BusinessT): DetailLine[] {
   const card: DetailLine[] = cardPart(row) ? [{ label: t("monitor.label.stamps"), value: cardPartText(row, t), muted: true }] : [];
   if (isStampOnly(row)) return card;
   const part = (k: string) => (cents(row, k) > 0 ? money(cents(row, k), row.currency) : "—");
-  const cashback: DetailLine[] = cents(row, "cashback_cents") > 0 ? [{ label: "Cashback earned", value: part("cashback_cents"), muted: true }] : [];
   if (isSplit(row)) {
     return [
       { label: "Shares", value: String(cents(row, "shares")) },
       { label: "Tip", value: part("tip_cents") },
-      ...cashback,
       { label: "Total", value: money(cents(row, "shares_total_cents"), row.currency), strong: true, rule: true },
     ];
   }
@@ -120,7 +118,6 @@ function breakdown(row: MonitorRow, t: BusinessT): DetailLine[] {
     // MESITA-8051: Stripe's id of each card payment, the one the guest's ticket shows.
     ...(Array.isArray(row.payload.payment_refs) ? row.payload.payment_refs.filter((r): r is string => typeof r === "string" && r.length > 0) : []).map((ref) => ({ label: "Stripe reference", value: ref, muted: true })),
     { label: "Credit in Mesita", value: part("credit_cents") },
-    ...cashback,
     ...card,
     { label: "Total", value: billed ? money(collectedCents(row), row.currency) : "—", strong: true, rule: true },
   ];
