@@ -40,6 +40,8 @@ const OWN_TOP_BAND = {
   // Sign in, on the photo.
   "sign-in/index.tsx": "features/auth/components/cover-page.tsx",
   "sign-in/code.tsx": "features/auth/components/cover-page.tsx",
+  // A new account's steps, pink to the top (MESITA-8098).
+  "onboarding.tsx": "features/identity/screens/onboarding-screen.tsx",
   // The floating windows.
   "categories.tsx": "components/window.tsx",
   "add-card.tsx": "components/window.tsx",
@@ -106,6 +108,8 @@ const BUSINESS_OWN_TOP_BAND = {
 
 /** The same, for Mesita Mini's tree, mini/src/app (MESITA-8063). */
 const MINI_OWN_TOP_BAND = {
+  // A new account's steps, pink to the top (MESITA-8098).
+  "onboarding.tsx": "features/identity/screens/onboarding-screen.tsx",
   // The three pages under Mini's own header, which pads the status bar.
   "(tabs)/(wallet)/index.tsx": "components/mini-header.tsx",
   "(tabs)/buy/index.tsx": "components/mini-header.tsx",

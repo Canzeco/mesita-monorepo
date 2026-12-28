@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.onInkLine,
+    borderColor: colors.onPhotoLine,
   },
   rowOn: { borderWidth: 2, borderColor: colors.onPhoto },
   letter: {
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.onInkLine,
+    borderColor: colors.onPhotoLine,
   },
   primary: { flex: 1 },
   quiet: { minHeight: 44, alignItems: "center", justifyContent: "center" },
