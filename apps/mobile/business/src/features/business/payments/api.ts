@@ -91,7 +91,7 @@ const read = z.object({
   account: account.catch({ state: "none", livemode: false, country: null, charges_enabled: false, details_submitted: false, payouts_enabled: false, requirements_due: 0 }),
   settings: settings.catch({}),
   /** MESITA-8097: null from an older server or a failed read: no picker. */
-  card: z.object({ color: z.unknown().transform(cardColorOf), name: z.string().nullish().catch(null), photo: z.string().nullish().catch(null) }).nullish().catch(null),
+  card: z.object({ color: z.unknown().optional().transform(cardColorOf), name: z.string().nullish().catch(null), photo: z.string().nullish().catch(null) }).nullish().catch(null),
   currency: z.string().catch("MXN"),
   currency_open: z.boolean().catch(false),
   contract: contractSchema.nullish().catch(null),
@@ -209,7 +209,7 @@ export async function setPayment(placeId: string, key: PaymentKey, enabled: bool
 
 /** The colour of the place's card, saved by the switches' door (MESITA-8097). */
 export async function setCardColor(placeId: string, color: CardColor): Promise<CardColor> {
-  const r = await callBusiness("business-payment-set", { place_id: placeId, card_color: color }, z.object({ card_color: z.unknown().transform(cardColorOf) }));
+  const r = await callBusiness("business-payment-set", { place_id: placeId, card_color: color }, z.object({ card_color: z.unknown().optional().transform(cardColorOf) }));
   return r.card_color;
 }
 

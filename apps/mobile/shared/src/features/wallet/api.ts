@@ -55,7 +55,7 @@ const balanceSchema = z.object({
       /** Absent from an older server (MESITA-8099): the card shows none. */
       address: z.string().nullish().catch(null),
       /** The card's colour; pink from an older server (MESITA-8097). */
-      card_color: z.unknown().transform(cardColorOf),
+      card_color: z.unknown().optional().transform(cardColorOf),
       /** The green Mesita Pay mark (MESITA-3514): a $0 card still shows. */
       mesita_pay: z.boolean().nullish().catch(null),
     })

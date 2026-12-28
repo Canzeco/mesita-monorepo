@@ -15,7 +15,7 @@ const myPlaceSchema = z.object({
   name: z.string().nullish().transform((v) => v ?? null),
   photo_url: z.string().nullish().transform((v) => v ?? null),
   /** The card's colour; pink from an older server (MESITA-8097). */
-  card_color: z.unknown().transform(cardColorOf),
+  card_color: z.unknown().optional().transform(cardColorOf),
   currency: z.string(),
   // Money: a row without its amounts fails the read instead of showing 0.
   credits_cents: z.number(),
