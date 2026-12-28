@@ -1,11 +1,10 @@
 // Settling a mixed payment against Stripe (MESITA-3305, W2b): the twin of
-// settlePurchase in wallet.ts for wallet_payments. Four importers, one rule:
+// settlePurchase in wallet.ts for wallet_payments. Three importers, one rule:
 // the Connect receiver (connect-event-dispatch.ts), the settle cron
-// (settle-cron.ts, also admin-settle-retry's), consumer-payment-get
-// (payment-poll.ts, a read of the payment the guest came back to) and the
-// card bill (bill-card.ts) all read the payment on the place's connected
-// account (its Checkout session, or its PaymentIntent) and call the same
-// replay-safe RPCs, so two deliveries of one event write the spend once.
+// (settle-cron.ts, also admin-settle-retry's) and consumer-payment-get
+// (payment-poll.ts, a read of the payment the guest came back to) all read
+// the payment on the place's connected account (its Checkout session, or its
+// PaymentIntent) and call the same replay-safe RPCs, so two deliveries of one event write the spend once.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCheckoutSession } from "../wallet/checkout-session.ts";
@@ -13,9 +12,6 @@ import { WALLET_CHECKOUT_TTL_SEC } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { markHoldCancelled } from "./pay.ts";
 import { tellPlace } from "../business/place-live.ts";
-import { runInBackground } from "../core/background.ts";
-import { sendBillPaidPush } from "./bill-paid-push.ts";
-import { countBillVisit } from "../rewards/bill-visit.ts";
 
 export type OpenPayment = {
   id: string;
@@ -35,12 +31,12 @@ const PI_TTL_MS = 10 * 60_000;
 
 export type PaymentSettleOutcome = "paid" | "already_paid" | "pending" | "expired" | "mismatch" | "late_completion";
 
-type SettleAnswer = { ok?: boolean; outcome?: string; code?: string; bill_id?: string } | null;
+type SettleAnswer = { ok?: boolean; outcome?: string; code?: string } | null;
 
 /** Stripe said paid: the hold becomes the spend (MESITA-3909).
  *  Idempotent through the RPC. The one door every paid payment passes (the
  *  Connect receiver's checkout.session.completed and payment_intent.succeeded,
- *  the settle cron, the guest's payment poll, the card bill's charge), so the place is told here
+ *  the settle cron, the guest's payment poll), so the place is told here
  *  (MESITA-5892): a fresh paid row sends one { kind: "payment", id } to its
  *  topic and the open Money/Payments page re-reads; a replay sends nothing. */
 export async function settlePaidPayment(admin: SupabaseClient, paymentId: string, paymentIntent: string | null): Promise<PaymentSettleOutcome> {
@@ -49,20 +45,8 @@ export async function settlePaidPayment(admin: SupabaseClient, paymentId: string
   const res = data as SettleAnswer;
   if (!res?.ok) throw new Error(`wallet_settle_payment: ${res?.code ?? "unknown"}`);
   if (res.outcome === "already_paid") return "already_paid";
-  if (res.outcome === "late_completion") {
-    // MESITA-6653: money for a card bill's row already let go: flagged.
-    if (res.bill_id) console.error("[settle-payment] bill_card_late_completion", JSON.stringify({ payment_id: paymentId, bill_id: res.bill_id }));
-    return "late_completion";
-  }
+  if (res.outcome === "late_completion") return "late_completion";
   await tellPlace(admin, "payment", paymentId);
-  // MESITA-6653: a card bill's row paid its bill (pay_bill_card_paid): the
-  // place's Monitor re-reads the visit and the guest's bill_paid row is pushed.
-  if (typeof res.bill_id === "string") {
-    await tellPlace(admin, "bill", res.bill_id);
-    runInBackground(sendBillPaidPush(admin, res.bill_id));
-    // MESITA-8039, One QR: the paid bill is also today's visit on the guest's card.
-    runInBackground(countBillVisit(admin, res.bill_id));
-  }
   return "paid";
 }
 
@@ -116,15 +100,13 @@ export async function settlePayment(
  *  the connected account. succeeded → settle; canceled → release; still in
  *  flight → pending for PI_TTL_MS, then cancel it FIRST and release only when
  *  Stripe answers canceled (a PI that succeeded meanwhile settles, never
- *  fails). `letGo`: its guest asked to pay another way (MESITA-6799), so one
- *  that waits on THEM is cancelled now, the same way; one Stripe is working
- *  on still waits. */
+ *  fails). */
 export async function settleByPaymentIntent(
   admin: SupabaseClient,
   stripe: StripeCall,
   payment: OpenPayment,
   nowMs: number,
-  opts?: { signal?: AbortSignal; letGo?: boolean },
+  opts?: { signal?: AbortSignal },
 ): Promise<PaymentSettleOutcome> {
   const piId = payment.stripe_payment_intent_id as string;
   const account = payment.stripe_account_id as string;
@@ -147,8 +129,7 @@ export async function settleByPaymentIntent(
   if (first) return first;
   // A held card waits: no bill captures one.
   if (pi.status === "requires_capture") return "pending";
-  const letGo = opts?.letGo === true && (pi.status === "requires_action" || pi.status === "requires_payment_method");
-  if (pi.status === "processing" || (!letGo && nowMs - Date.parse(payment.created_at) < PI_TTL_MS)) return "pending";
+  if (pi.status === "processing" || nowMs - Date.parse(payment.created_at) < PI_TTL_MS) return "pending";
 
   let after: Record<string, unknown>;
   try {

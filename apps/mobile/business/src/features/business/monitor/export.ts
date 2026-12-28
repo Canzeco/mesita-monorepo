@@ -37,9 +37,8 @@ const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
   visits: [
     at("When"),
     { label: "Status", cell: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)) },
+    { label: "Credits used", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "credit_cents"), r.currency)) },
     { label: "Outside Mesita", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "outside_cents"), r.currency)) },
-    { label: "Card", group: "In Mesita", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "card_cents"), r.currency)) },
-    { label: "Credit", group: "In Mesita", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "credit_cents"), r.currency)) },
     { label: "Tip", cell: (r) => dash(n(r, "tip_cents"), r.currency) },
     {
       label: "Total",

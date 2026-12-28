@@ -3,7 +3,6 @@ export { paidWithLabel } from "./method";
 export { heldBuyOf, midBuy } from "./mid-buy";
 export { PAY_UNKNOWN, payTruthView } from "./pay-truth";
 export { checkPayment } from "./voucher-api";
-export { addedCards } from "./card-charge";
 export { legacyPayTarget } from "./legacy-address";
 export { BIDS_KEY, bidCredited, bidWon, readBids } from "./bids";
 export { usePayBillOn } from "./use-pay-bill-on";

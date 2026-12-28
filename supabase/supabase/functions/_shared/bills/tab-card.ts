@@ -1,13 +1,10 @@
 // The guest's saved card and the next step a card payment hands the screen
-// (MESITA-3563). Three payments use it:
+// (MESITA-3563). Two payments use it:
 //   - the voucher buy (consumer-voucher-buy; _shared/wallet/voucher-buy.ts,
 //     voucher-card.ts, voucher-card-steps.ts, voucher-card-gates.ts);
-//   - the bill's Pay by card (MESITA-6653; consumer-bill-answer,
-//     guest-bill.ts, bill-card.ts);
 //   - bids, which only check the card is the guest's own
 //     (_shared/wallet/bid-guest.ts, bid-accept.ts).
-// MESITA-4708 removed the older card part of a bill (Pay at the table T2b,
-// the guest's ticket hold, Apple Pay / Google Pay on a bill).
+// No card pays a bill (MESITA-8096).
 //
 // The guest's card lives on Mesita's platform customer (saved cards,
 // MESITA-3523), in the PAYMENTS mode (PAYMENTS_STRIPE_MODE), never the

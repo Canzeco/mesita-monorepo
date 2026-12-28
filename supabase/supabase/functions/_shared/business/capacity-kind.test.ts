@@ -285,7 +285,7 @@ Deno.test("live: asked with no kind (Stripe's webhook, the page), each kind's wa
 Deno.test("live: a first special line stores Pay Bill on and never a voucher switch; a first standard one stores Small on", async () => {
   const s = world([waiting("special-line", "special")]);
   await putApprovedLimitLive(s.client, PLACE, { env: ENV, rate: () => Promise.resolve(RATE) });
-  assertEquals([s.switches.some((x) => x.cash_payments === true && x.pay_cards === true), vouchers(s.switches)], [true, 0]);
+  assertEquals([s.switches.some((x) => x.cash_payments === true), vouchers(s.switches)], [true, 0]);
   const t = world([waiting("standard-line")]);
   await putApprovedLimitLive(t.client, PLACE, { env: ENV, rate: () => Promise.resolve(RATE) });
   assertEquals(vouchers(t.switches), 1);

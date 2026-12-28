@@ -15,7 +15,7 @@ function bill(patch: Partial<GuestBill>): GuestBill {
     notMine: false,
     cancelReason: null,
     topic: null,
-    cardPay: false, testMode: false,
+    testMode: false,
     tender: null,
     notReceived: false,
     paidAt: null,
@@ -51,7 +51,7 @@ test("a failed re-read hides the payable total", () => {
 });
 
 test("a lost connection after a payment was given or sent says not to pay again", () => {
-  expect(connectionLine(bill({ state: "sent" }), true)).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
+  expect(connectionLine(bill({ state: "confirming" }))).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
   expect(connectionLine(bill({ state: "accepted" }))).toBe("Checking… Don't pay again. Ask your waiter if it went through.");
   expect(connectionLine(bill({ state: "sent" }))).toBe("No connection. If it stays, pay normally: nothing was used.");
 });

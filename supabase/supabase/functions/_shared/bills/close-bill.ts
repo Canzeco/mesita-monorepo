@@ -81,8 +81,7 @@ export async function closeBillAction(
   // Cancel: the waiter's ✕, with the reason they picked (required since
   // MESITA-5828) and a note (MESITA-5777), stored in the statement that ends
   // the bill. A missing or bad reason, or a bad note, ends nothing. No
-  // Stripe here: while a card pays the bill (MESITA-6653, bill-card.ts),
-  // pay_bill_end answers confirming and nothing ends.
+  // Stripe here: no card pays a bill (MESITA-8096).
   const why = cancelWhy(body);
   if (!why.ok) {
     log("bad_request");

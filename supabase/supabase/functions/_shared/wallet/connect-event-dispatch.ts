@@ -236,8 +236,7 @@ export async function dispatch(
         return { status: 200, body: { ok: true, payment_id: row.id, outcome: "payment_failed_logged" } };
       }
       if (event.type === "payment_intent.succeeded") {
-        // A card bill (MESITA-6653): the payment settles and the SQL pays its
-        // bill (pay_bill_card_paid).
+        // Only a charge from before MESITA-8096: no new one is made for a bill.
         const outcome = await settlePaidPayment(admin, row.id, piId);
         // MESITA-6656: Stripe's own fee on the bill's charge, by the one
         // writer, for Business › Payments' Bill row. Never throws.

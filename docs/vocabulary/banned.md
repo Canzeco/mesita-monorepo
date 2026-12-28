@@ -55,7 +55,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **Cashback** → nothing. No bill earns credit back.
 - **Welcome** (a voucher) → nothing.
 - **Story · Stories · Story Reward · Post** → nothing, as a thing a guest does or earns: no story earns a stamp today. The solution's name held the word, **Visit & Story Rewards**, from MESITA-8008 until MESITA-8022; it is **Rewards** now ([Products](products.md)).
-- **App Payments** → Mesita Payments: the place's switch (`pay_cards`) for a guest's bill paid by card through Mesita.
+- **App Payments**, **Mesita Payments** → nothing: no card pays a bill through Mesita (MESITA-8096). Say credits, or outside Mesita.
 - **Cash Payments** → Pay Bill.
 - **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits.
 - **House Credits** → Credits. **Loyalty Cards**, as a name for the credits themselves → Credits. The **loyalty card** is the place's card in the guest app ([Money](money.md)); the visits card on the web is Rewards.

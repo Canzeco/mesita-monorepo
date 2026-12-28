@@ -58,7 +58,6 @@ describe("the landing's prices", () => {
       "utf8",
     );
     expect(money).toContain(`MESITA_FEE_BPS_VOUCHER = ${MESITA_FEE_BPS.voucher};`);
-    expect(money).toContain(`MESITA_FEE_BPS_BILL = ${MESITA_FEE_BPS.bill};`);
     expect(money).toContain(`MESITA_FEE_BPS_BID = ${MESITA_FEE_BPS.bid};`);
   });
 

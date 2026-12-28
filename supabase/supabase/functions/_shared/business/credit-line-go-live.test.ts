@@ -66,7 +66,7 @@ Deno.test("live: the increase alone, at the day's rate, accepted by the owner wh
   assertEquals(await go(client), true);
   // MESITA-7661: Pay Bill is always on from the moment a limit is live.
   // A raise (ROW builds on a live US$1,000) writes no voucher switch (MESITA-7697).
-  assertEquals(switches.map((s) => [s.cash_payments, s.pay_cards, s.updated_by]), [[true, true, OWNER]]);
+  assertEquals(switches.map((s) => [s.cash_payments, "pay_cards" in s, s.updated_by]), [[true, false, OWNER]]);
   assertEquals(switches.some((s) => "voucher_200" in s || "voucher_5000" in s), false);
   const w = writes[0];
   assertEquals([w.p_line_id, w.p_place_id, w.p_livemode, w.p_fx_rate, w.p_fx_date, w.p_fx_source, w.p_local_cents], [
@@ -108,7 +108,7 @@ Deno.test("live: the first limit stores Small and Medium on and never writes Big
   assertEquals(vouchers.map((s) => [s.voucher_200, s.voucher_1000, s.prepayments, s.stripe_payments, s.updated_by]), [[true, true, true, true, OWNER]]);
   assertEquals(first.switches.some((s) => "voucher_5000" in s), false, "Big stays at its column default, off");
   // Pay Bill is still its own write, so a refused voucher never takes it down.
-  assertEquals(first.switches.filter((s) => "pay_cards" in s).length, 1);
+  assertEquals(first.switches.filter((s) => "cash_payments" in s).length, 1);
 
   // A second call for the same first limit is a replay: the owner may have
   // turned Small off since, so nothing is written for the vouchers.

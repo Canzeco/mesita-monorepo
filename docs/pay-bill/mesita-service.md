@@ -12,7 +12,6 @@ The page is hidden from search engines, white on every screen, and speaks the wa
   - declined: "{name} says the amount is wrong"; the keys are up to fix it and send again;
   - accepted, at the table: "{name} says they paid you" over the amount, then **I received MX$X** and **Not yet**. Neither exists before the guest's I paid;
   - confirming: the payment is going through; no ✕ and no clock;
-  - a card bill (`tender` card): "{name} is paying by card", nothing to collect and nothing to tap ([Paying by card through Mesita](paying-by-card.md));
   - paid: the green Paid box with how it was paid, the lines and Done, which closes the page; another guest scans their own QR;
   - cancelled or expired: the red "Checkout ended" box with why and "Mesita charged nothing.", and Send again, which opens a new ticket for the same guest. When the clock ended it, the box also asks "Did {name} already pay you?".
 

@@ -19,7 +19,7 @@ Mesita holds no balance for payouts today: Stripe Global Payouts needs two finan
 
 | # | What | Who pays whom | How it moves | The seller | State |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Pay Bill, the card part | Guest → place | Card charge on the place's Stripe account | The place | Live, where the place turned card bills on |
+| 1 | Pay Bill, what credits do not cover | Guest → place | Outside Mesita: cash or the place's own terminal | The place | Live |
 | 2 | Buy Credits | Guest → place | The same | The place | Live |
 | 3 | Bid Credits | Guest → place | The same, when the place accepts | The place | Live |
 | 4 | Gift Credits | Guest → guest | No money. Credit moves in the ledger, at the same place | Nobody | Live |
@@ -30,7 +30,7 @@ Mesita holds no balance for payouts today: Stripe Global Payouts needs two finan
 | 14 | The debt of an ended Merchant account | Place → Mesita | Card charge on Mesita's own Stripe account | — | Built and off |
 | 15 | A Special voucher | Guest → place, and Mesita's share place → Mesita | Card charge on the place's Stripe account; Mesita's share (90% of the price) is the application fee on it | The place | Built and off |
 
-- **Mesita's fee on rows 1 to 3** is 5% (of a bill's card part, of a voucher's or a bid's price), carried by the charge as Stripe's application fee. It is built and off (`money_config.collect_fee`): Stripe refused it from a US platform on a Mexican account. Today the place keeps the whole price, less Stripe's card fee, which the place pays.
+- **Mesita's fee on rows 2 and 3** is 5% (of a voucher's or a bid's price), carried by the charge as Stripe's application fee. It is built and off (`money_config.collect_fee`): Stripe refused it from a US platform on a Mexican account. Today the place keeps the whole price, less Stripe's card fee, which the place pays.
 - **Rows 7 and 13** wait for the flag `global_payouts`, which waits for Stripe to approve Mesita; no payout has ever been sent. Row 7 also waits for Referrals itself (`genesis_partners`, off). Row 14 waits for `commerce_terminate`.
 - **Row 15** is the sale side of rows 8 and 11, built in MESITA-7718: credit a place sells out of a Mesita Capital purchase ([Special vouchers](../vouchers/special.md)). It waits for the flag `special_vouchers` and for `money_config.collect_special_share`, and that switch waits for the same answer from Stripe as the 5%. The advance itself (row 8) is still paid outside Mesita, by bank: staff only record it, and no code sends it. A refund comes off the place's Stripe balance, and Mesita then owes the place back its share of that sale; a person settles it.
 - **Row 6** has no Pro and no Max: Premier is the one paid plan. On the phone the same two prices are built for Apple's and Google's sheet, off (`store_purchases`).

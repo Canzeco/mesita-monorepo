@@ -136,8 +136,7 @@
     "bill": "Bill",
     "collected": "Collected",
     "outsideMesita": "Outside Mesita",
-    "cardInMesita": "Card in Mesita",
-    "creditInMesita": "Credit in Mesita",
+    "creditsUsed": "Credits used",
     "ticket": "Ticket {{ticket}}",
     "gift": "Gift",
     "credit": "Credit",
@@ -146,7 +145,6 @@
     "activity": "Activity",
     "locked": "Locked",
     "activityPage": "Activity page",
-    "inMesita": "In Mesita",
     "ticket2": "Ticket",
     "id": "ID",
     "voucher": "Voucher",
@@ -210,5 +208,6 @@
     "story": "Historia",
     "given": "Recompensa entregada",
     "full": "Tarjeta llena"
-  }
+  },
+  "creditsCoverBill": "Si los créditos cubren toda la cuenta, regístralos como descuento en tu terminal y deja {{one}} por cobrar fuera de Mesita."
 }

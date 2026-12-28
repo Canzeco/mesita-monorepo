@@ -157,8 +157,7 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
     bill_version: t.bill_version,
     ticket: t.ticket,
     spendable_cents: extra.spendableCents,
-    // Cash only. Whether a card can pay the bill (MESITA-6653, behind
-    // pay_cards) is consumer-pay-code-get's bill.card_pay.
+    // Cash only: no card pays a bill (MESITA-8096).
     rates: { cash_available: extra.cashOk },
     ...money,
     // MESITA-3780: each part's money, so the Visit page

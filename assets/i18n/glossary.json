@@ -257,6 +257,18 @@
       "reason": "A verb in a sentence (pay at the table), not the Pay tab or button (MESITA-7096)."
     },
     {
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
+      "key": "pay.bill.payAtTable",
+      "term": "Pay",
+      "reason": "A verb in a sentence (pay at the table), not the Pay tab or button (MESITA-8096)."
+    },
+    {
+      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
+      "key": "pay.label.payAtTableInstead",
+      "term": "Pay",
+      "reason": "A verb in a sentence (pay at the table), not the Pay tab or button (MESITA-8096)."
+    },
+    {
       "file": "apps/web-landing/src/i18n/locales/es-MX.json",
       "key": "guest.apps.investors.guests.prepaid",
       "term": "Pay",

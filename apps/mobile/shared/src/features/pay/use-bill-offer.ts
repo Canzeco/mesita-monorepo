@@ -18,7 +18,7 @@ import {
   billOfferRequestId,
   buyAnswerLost,
   buyUntilAnswered,
-  CARD_INSTEAD_AFTER_MS,
+  STOP_AFTER_MS,
   endPrepay,
   errorOfCode,
   firstShow,
@@ -35,7 +35,7 @@ import { cardDots, type MethodCard } from "./method";
 import { VOUCHERS } from "./places";
 import type { GuestBill } from "./visit";
 
-type Phase = "idle" | "processing" | "bought" | "dismissed" | "card";
+type Phase = "idle" | "processing" | "bought" | "dismissed" | "ended";
 
 /** What the box draws. `offer`'s card is the one Buy charges. */
 type BillOfferView =
@@ -59,8 +59,8 @@ export type BillOfferState = {
 /**
  * PREPAY INSIDE PAY BILL (MESITA-5145), its state and its actions; BillBox
  * draws it (MESITA-6785). Pay is locked while a Prepay processes. `card` is
- * the card Pay Bill has on, else the default one: Buy charges that card, or
- * the one a purchase with no answer was already sent with.
+ * the guest's default card: Buy charges that card, or the one a purchase with
+ * no answer was already sent with.
  */
 export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: GuestBill | null; active: boolean; card: MethodCard | null; refresh: () => Promise<unknown> }): BillOfferState {
   const billId = bill?.id ?? "";
@@ -139,7 +139,7 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
       }
       setAttempt((n) => n + 1);
       setError(end === "expired" ? "expired" : "declined");
-      setPhase("card");
+      setPhase("ended");
     },
     [refresh],
   );
@@ -151,7 +151,7 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
     [placeId, finish],
   );
 
-  // While a Prepay processes: the clock for "Pay by card instead" and the
+  // While a Prepay processes: the clock for "Pay at the table instead" and the
   // status read every 5 seconds (never a replay of the buy).
   useEffect(() => {
     if (phase !== "processing") return;
@@ -202,14 +202,14 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
       });
       if (sent.end === "lost") {
         // Not a decline: the purchase may exist. The id stays, so a later
-        // buy for this bill reads the same purchase; card pay opens, and a
+        // buy for this bill reads the same purchase; Pay opens, and a
         // Prepay that lands stays as credits ("expired"'s line says so).
         // Kept outside the screen with its card, so it is finished before
         // another one is offered.
         lostPrepays.set(bill.id, { requestId, card, offer });
         report(new Error("prepay_answer_lost"), { bill_id: bill.id, request_id: requestId });
         setError("expired");
-        setPhase("card");
+        setPhase("ended");
         return;
       }
       lostPrepays.clear(bill.id);
@@ -256,7 +256,7 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
         return;
       }
       setError(why);
-      setPhase("card");
+      setPhase("ended");
       return;
     }
     if (why === "price_changed") {
@@ -274,13 +274,13 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
       setLimitLine(t(`pay.${reopen.key}`, reopen.values));
     }
     setError(why);
-    setPhase("card");
+    setPhase("ended");
   };
 
-  const cardInstead = async () => {
+  const stop = async () => {
     const open = openPrepays.get(placeId);
     if (!open) {
-      setPhase("card");
+      setPhase("ended");
       return;
     }
     try {
@@ -292,9 +292,9 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
       }
       openPrepays.clear(placeId);
       setAttempt((n) => n + 1);
-      setPhase("card");
+      setPhase("ended");
     } catch {
-      // The cancel did not land: the Prepay may still go through, so card pay stays locked.
+      // The cancel did not land: the Prepay may still go through, so Pay stays locked.
     }
   };
 
@@ -310,21 +310,21 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
       const open = openPrepays.get(placeId);
       return {
         show: "processing",
-        canStop: !!open && now - open.startedAt >= CARD_INSTEAD_AFTER_MS,
+        canStop: !!open && now - open.startedAt >= STOP_AFTER_MS,
         line: billGone || error ? billOfferErrorLine(billGone ? "bill_expired" : (error ?? "bill_expired")) : null,
       };
     }
     if (phase === "bought") {
       return { show: "bought", partCents, line: error === "credited" ? billOfferErrorLine("credited") : charged ? t("pay.offer.chargedTo", { card: charged }) : null };
     }
-    if (phase === "card" || (phase === "idle" && !offer && error)) return error ? { show: "line", line: line(error, newPrice) } : { show: "none" };
+    if (phase === "ended" || (phase === "idle" && !offer && error)) return error ? { show: "line", line: line(error, newPrice) } : { show: "none" };
     // Holds the box's space while the place's offer loads; a bill with no
     // place, or a read that failed, shows no box.
     if (phase === "idle" && placeId && context.isLoading) return { show: "loading" };
     if (showing && offer && card) return { show: "offer", offer, card, line: error ? line(error, newPrice) : null };
     return { show: "none" };
   })();
-  return { view, currency, processing: phase === "processing", bought: phase === "bought", buy: () => void buy(), notNow, payInstead: () => void cardInstead() };
+  return { view, currency, processing: phase === "processing", bought: phase === "bought", buy: () => void buy(), notNow, payInstead: () => void stop() };
 }
 
 /** The new price a `price_changed` refusal carries, when it carries one. */

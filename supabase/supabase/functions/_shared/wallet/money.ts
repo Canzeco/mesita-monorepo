@@ -1,14 +1,14 @@
 // Money constants and arithmetic (MESITA-3302). Server only: clients never
 // compute a price, a bonus or a fee; they show what an EF answered.
 //
-// Mesita's fee is 5% of what the guest pays on a voucher and on a bill paid
-// by card through Mesita, and on the price of an accepted bid: one rate
-// (a bid's was 10% until MESITA-7647)
-// (MESITA_FEE_BPS_VOUCHER / MESITA_FEE_BPS_BILL / MESITA_FEE_BPS_BID; Pato,
-// 2026-12-11, MESITA-6699 / MESITA-6725). Each row records its fee when it
+// Mesita's fee is 5% of what the guest pays on a voucher and on the price of
+// an accepted bid: one rate (a bid's was 10% until MESITA-7647)
+// (MESITA_FEE_BPS_VOUCHER / MESITA_FEE_BPS_BID; Pato, 2026-12-11, MESITA-6699
+// / MESITA-6725). A bill carries none: no card pays one (MESITA-8096). Each
+// row records its fee when it
 // opens (application_fee_cents; a voucher's computed in fee.ts alone,
-// voucherFeeCents, MESITA-5610; a card bill's and a bid's by their SQL
-// twins). The fee is taken AT THE CHARGE, never billed later (Pato,
+// voucherFeeCents, MESITA-5610; a bid's by its SQL
+// twin). The fee is taken AT THE CHARGE, never billed later (Pato,
 // 2026-12-13, MESITA-6768): the guest's charge on the place's account
 // carries it as Stripe's application_fee_amount, so the place receives the
 // price less the fee; Stripe's card fee is paid by the account's payer
@@ -26,16 +26,8 @@ import { type MoneyVoucherKey, SPECIAL_PRICE_OF, type SpecialVoucherKey, type St
  *  voucher fee column holds the same number under a CHECK. */
 export const MESITA_FEE_BPS_VOUCHER = 500;
 
-/** Mesita's fee on a bill paid by card through Mesita, in basis points: 5%
- *  of the card part of the bill, never of the tip or the credit part
- *  (MESITA-6725). A bill paid with credit or at the table carries none.
- *  pay_bill_accept_card writes the same number on the row; taken at the
- *  card charge (MESITA-6768, bills/bill-card.ts). Shown on Business ›
- *  Payments (MESITA-6713). Changing it is a PR. */
-export const MESITA_FEE_BPS_BILL = 500;
-
 /** Mesita's fee on a bid, in basis points: 5% of what the guest paid, the
- *  same rate as a voucher and a card bill (Pato, 2026-12-21, MESITA-7647:
+ *  same rate as a voucher (Pato, 2026-12-21, MESITA-7647:
  *  "the fees must always be 5%, no matter what, even on bids"; it was 10%).
  *  Taken at the charge (MESITA-6768, wallet/bid-charge.ts).
  *  wallet_bid_accept_open writes the same number. */

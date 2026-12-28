@@ -1,6 +1,5 @@
 // THE ONE NOTICE OF PAY BILL (MESITA-6786): a single slot under the header,
-// one line at a time, the one that matters most. A refused card speaks on its
-// own row (pay-choice.ts), never here. No React, no network.
+// one line at a time, the one that matters most. No React, no network.
 
 export type BillNotice = { tone: "amber" | "red" | "grey"; text: string };
 

@@ -31,8 +31,8 @@ const view = (b: BillRow, nowMs: number) => ({
   // A PAYMENT STUCK IN CONFIRMING (MESITA-5274): past the review cap Mesita
   // settles it by hand; both phones say so instead of a spinner forever.
   checking: billState(b, nowMs) === "confirming" && !!b.needs_review_at,
-  // MESITA-6653: how the guest paid (credits | card | cash), null before Pay.
-  // A card bill is Stripe's: the waiter collects nothing for it.
+  // MESITA-6653: how the guest paid (credits | cash), null before Pay.
+  // `card` is only on a bill from before MESITA-8096.
   tender: b.tender ?? null,
 });
 
@@ -55,7 +55,7 @@ export function guestBillView(b: BillRow, nowMs: number, grace: PayBillGrace) {
  *  (MESITA-5740): the bill's Realtime topic, or null. Pure. */
 export function staffBillView(b: BillRow, nowMs: number, grace: PayBillGrace, topic: string | null = null) {
   const q = b.status === "accepted" || b.status === "paid" || b.status === "sent" ? b.quote : null;
-  // MESITA-6653: a card bill (paid by card through Mesita) has nothing to
+  // MESITA-6653: a card bill (from before MESITA-8096) has nothing to
   // collect at the table: its outside part is the card's.
   const card = b.tender === "card" && (b.status === "accepted" || b.status === "paid");
   return {

@@ -74,8 +74,8 @@ const OFFER_ROWS: OfferRow[] = [
 const pct = (bps: number) => `${bps / 100}%`;
 
 /** Every switch on this page: the three vouchers and Bid (`bids`). Pay Bill
- *  (`pay_cards`, the row's key) is always on and has none (MESITA-7661). */
-const CARDS_KEY = "pay_cards" as const;
+ *  (`cash_payments`, the row's key) is always on and has none (MESITA-7661). */
+const PAY_BILL_KEY = "cash_payments" as const;
 const BIDS_KEY = "bids" as const;
 type SwitchKey = OfferKey | typeof BIDS_KEY;
 
@@ -195,10 +195,10 @@ export function PaymentsPanel({
 
   const rows: SwitchRow[] = [
     {
-      key: CARDS_KEY,
+      key: PAY_BILL_KEY,
       kind: "bill",
       name: PAYMENT_NAMES.bill,
-      explanation: t(initial.fee_charged ? "offers.explainBill" : "offers.explainBillNoFee"),
+      explanation: t("offers.explainBill"),
       // Always on (MESITA-7661, Pato 2026-12-22): a pill and one line, never
       // a switch. The server turns it on when the first limit goes live.
       // Only Mesita's own switch stops it: the pill says so.

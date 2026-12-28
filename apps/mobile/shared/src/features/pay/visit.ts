@@ -42,12 +42,10 @@ export type GuestBill = {
   /** MESITA-5740: the bill's public Realtime topic while it runs and the flag
    *  is on, else null; the screen joins it (MESITA-5939). */
   topic: string | null;
-  /** MESITA-6656: on the Payment step, the place takes Pay by card now. */
-  cardPay: boolean;
   /** The place's Stripe test mode: no real money moves. */
   testMode: boolean;
-  /** How the guest paid (MESITA-6653): credits, cash at the table, or card. */
-  tender: "credits" | "card" | "cash" | null;
+  /** How the guest paid (MESITA-6653): credits, or outside Mesita at the table. */
+  tender: "credits" | "cash" | null;
   /** When it was paid, the receipt's date. */
   paidAt: string | null;
   place: { id: string | null; name: string | null; photo: string | null };
@@ -106,10 +104,9 @@ export function ranOut(bill: GuestBill): boolean {
 }
 
 /** THE 10 MINUTES RAN OUT ON A BILL PAID AT THE TABLE, OR MAYBE (MESITA-7096):
- *  the guest saw the amount and no card was charging, so the ended screen says
- *  what to do with money already handed over. */
+ *  the guest saw the amount, so the ended screen says what to do with money already handed over. */
 export function maybePaidAtTable(bill: GuestBill): boolean {
-  return ranOut(bill) && bill.version > 0 && bill.tender !== "card";
+  return ranOut(bill) && bill.version > 0;
 }
 
 /** The server's clock minus this phone's, at a read; null without one. */
@@ -155,9 +152,9 @@ export function hidePayable(misses: number): boolean {
   return misses >= 2;
 }
 
-export function connectionLine(bill: GuestBill | null, unanswered = false): string {
-  // A payment already given, or one sent with no answer: paying again is the harm.
-  if (bill?.state === "accepted" || bill?.state === "confirming" || unanswered) {
+export function connectionLine(bill: GuestBill | null): string {
+  // A payment already given: paying again is the harm.
+  if (bill?.state === "accepted" || bill?.state === "confirming") {
     return i18n.t("pay.code.offlineHeld");
   }
   return i18n.t("pay.code.offline");

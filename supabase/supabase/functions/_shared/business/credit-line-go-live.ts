@@ -19,10 +19,9 @@
 //
 // PAY BILL IS ALWAYS ON (MESITA-7661, Pato 2026-12-22): a place with a live
 // limit owes food, and guests spend their credits by paying the bill. So the
-// moment a limit is live this also stores both of Pay Bill's switches On
-// (`cash_payments`, `pay_cards`): the owner has no switch for either and
-// business-payment-set refuses Off. Stripe charges by then, so the SQL Stripe
-// guard lets `pay_cards` through. A failed write is logged and never undoes
+// moment a limit is live this also stores Pay Bill's switch On
+// (`cash_payments`): the owner has no switch for it and business-payment-set
+// refuses Off. A failed write is logged and never undoes
 // the limit.
 //
 // SMALL AND MEDIUM START ON, BIG STARTS OFF (MESITA-7697, Pato 2026-12-22:
@@ -143,7 +142,7 @@ async function putLineLive(admin: SupabaseClient, placeId: string, livemode: boo
   });
   if (!written.ok) return log(written.code), false;
   log(written.replay ? "already_live" : "live", { local_cents: local, fx_date: fx.rate_date });
-  const on = await writePlaceSwitches(admin, placeId, { cash_payments: true, pay_cards: true, updated_at: new Date().toISOString(), updated_by: line.signed_by });
+  const on = await writePlaceSwitches(admin, placeId, { cash_payments: true, updated_at: new Date().toISOString(), updated_by: line.signed_by });
   if (on.error) log("pay_bill_on_failed", { error: on.error.message });
   if (!written.replay && kind === "standard" && firstLimit(line)) {
     const small = await writePlaceSwitches(admin, placeId, { ...SETUP_VOUCHERS, updated_at: new Date().toISOString(), updated_by: line.signed_by });

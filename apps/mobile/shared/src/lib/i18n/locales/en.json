@@ -150,8 +150,8 @@
       "confirmingBank": "Confirming with your bank…",
       "credited": "Your credit purchase went through; credits applied.",
       "dailyLimit": "You've reached the purchase limit for now. Try again later.",
-      "declined": "Your card was declined. Pay this bill by card.",
-      "expired": "We couldn't confirm your credit purchase. Pay by card; if it lands, it stays as credits.",
+      "declined": "Your card was declined. Your bill is the same: pay it at the table.",
+      "expired": "We couldn't confirm your credit purchase. Pay at the table; if it lands, it stays as credits.",
       "heading": "Buy credits for {{price}} here and pay this bill with it",
       "pays": "{{amount}} pays this bill",
       "placeCap": "This place's credit limit is reached.",
@@ -261,30 +261,11 @@
     "tab": {
       "plusTip": "{{bill}} + {{tip}} tip"
     },
-    "billCard": {
-      "declined": "Declined, not charged",
-      "needsAuth": "Your bank needs to check this card. You can pay at the table.",
-      "off": "This place takes the bill at the table. You can pay there.",
-      "minimum": "This amount is too small for a card. You can pay at the table.",
-      "inProgress": "Your payment is still going through. Wait a moment.",
-      "failed": "The card did not go through. Try again or pay at the table."
-    },
     "choice": {
       "credits": "Pay with my credits",
-      "card": "Pay {{amount}} with card",
       "table": "Continue",
-      "choose": "Choose how to pay",
       "cashOrTerminal": "Cash or card terminal",
-      "cardsLoading": "Loading your cards",
-      "cardsFailed": "Couldn't load your cards. Try again",
-      "addCard": "Add a card",
-      "cardGone": "That card is no longer saved. Choose how to pay.",
-      "placeStopped": "This place just stopped taking cards. You can pay at the table.",
-      "lost": "Don't pay again yet.",
-      "lostAsk": "We can't see your payment yet. Check with your waiter before paying.",
-      "bankCheck": "Continue",
-      "otherWay": "Pay another way",
-      "otherWayFailed": "Couldn't stop the card payment. Try again."
+      "lost": "Don't pay again yet."
     },
     "method": {
       "title": "Method"
@@ -300,8 +281,6 @@
       "notMineKeep": "Keep this bill",
       "nothingElse": "Nothing else to pay.",
       "askedFix": "You said the amount is wrong",
-      "paying": "Paying {{amount}}…",
-      "card": "Card",
       "leftHere": "Credits left here",
       "done": "Done",
       "newQr": "Show a new QR",
@@ -320,16 +299,12 @@
       "withTip": "Bill {{bill}} · Tip {{tip}}",
       "noTip": "Bill {{bill}} · No tip",
       "useCredits": "Use my credits",
-      "payWith": "Pay the {{amount}} with",
       "atTable": "At the table",
       "payWaiter": "Pay your waiter",
       "iPaid": "I paid",
-      "changeMethod": "Change method",
       "youPaid": "You paid",
       "notReceived": "Your waiter hasn't received it",
       "payAgain": "Pay at the table, then tap again.",
-      "bankTitle": "Confirm with your bank",
-      "bankLine": "Your bank wants to check it's you.",
       "checking": "Checking your payment",
       "fixing": "Your waiter is fixing it.",
       "total": "Total",
@@ -338,7 +313,9 @@
       "timeOut": "The 10 minutes ran out. Mesita charged nothing.",
       "timeOutBack": "The 10 minutes ran out. Mesita charged nothing and your {{amount}} of credits are back.",
       "creditsBack": "Your {{amount}} of credits are back.",
-      "alreadyPaid": "Already paid at the table? Show your waiter this screen."
+      "alreadyPaid": "Already paid at the table? Show your waiter this screen.",
+      "payAtTable": "Pay {{amount}} at the table",
+      "backToBill": "Back to the bill"
     },
     "giftPick": {
       "tip": "Buy credits first, then gift them."
@@ -363,7 +340,6 @@
       "giftCredits": "Gift Credits",
       "credits": "credits",
       "mesita": "{{mainText}}, {{notOn}} Mesita",
-      "payByCardInstead": "Pay by card instead",
       "seen": "Seen · {{seen}}",
       "paid3": "Paid · {{paidAt}}",
       "ticket": "Ticket {{ticket}}",
@@ -392,7 +368,8 @@
       "paymentMethods": "Payment methods",
       "howItWorks": "How it works",
       "creditFromAFriend": "Credit from a friend",
-      "thisPlace": "this place"
+      "thisPlace": "this place",
+      "payAtTableInstead": "Pay at the table instead"
     },
     "truth": {
       "confirmedTitle": "Paid",

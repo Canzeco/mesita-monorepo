@@ -42,7 +42,7 @@ export function PrepayLine({ offer, place, outsideCents }: { offer: BillOfferSta
         </View>
         {view.line ? <Text role="label" tone="danger">{view.line}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !view.canStop }} disabled={!view.canStop} onPress={offer.payInstead} style={styles.link}>
-          <Text role="label" tone={view.canStop ? "ink" : "muted"}>{t("pay.label.payByCardInstead")}</Text>
+          <Text role="label" tone={view.canStop ? "ink" : "muted"}>{t("pay.label.payAtTableInstead")}</Text>
         </Pressable>
       </View>
     );

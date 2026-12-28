@@ -17,13 +17,11 @@ type Bill = {
   /** The credit the bill uses, from the moment it is sent. */
   credit_cents: number;
   outside_bill_cents: number | null;
-  /** What to collect at the table; 0 on a card bill. */
+  /** What to collect at the table; 0 when credits cover it all. */
   outside_cents: number | null;
-  /** How the guest pays: credits alone, cash at the table, or a card through
-   *  Mesita. Null until the guest's Pay. */
-  tender?: "credits" | "card" | "cash" | null;
-  /** A card bill's charge (the rest of the bill and the tip); null otherwise. */
-  card_cents?: number | null;
+  /** How the guest pays: credits alone, or outside Mesita at the table.
+   *  Null until the guest's Pay. */
+  tender?: "credits" | "cash" | null;
   expires_at: string;
   updated_at: string;
   test_mode: boolean;

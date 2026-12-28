@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { listRewardEvents } from "@/lib/api/rewards";
 import { placeTabHref, tabOn } from "@/lib/routes";
 import { RewardEventsList } from "../rewards/RewardEventsList";
-import { customerParam, monitorPageHref, uuidParam } from "@/lib/monitor";
+import { customerParam, money, monitorPageHref, uuidParam } from "@/lib/monitor";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { MonitorAnalytics } from "@/components/place-manage/MonitorAnalytics";
 import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorFrame";
@@ -55,6 +55,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       {/* MESITA-6728: the period over the numbers and the lists. */}
       <PeriodPicker value={period} />
       {analytics && r ? <MonitorAnalytics analytics={analytics} currency={r.data.currency} /> : null}
+      {/* MESITA-8096: a terminal cannot close a bill at zero. */}
+      {r && !filtered ? <p className="text-muted-foreground text-ds-subhead">{word("monitor.creditsCoverBill", { one: money(100, r.data.currency) })}</p> : null}
       {r ? (
         <MonitorCard>
           <VisitRows

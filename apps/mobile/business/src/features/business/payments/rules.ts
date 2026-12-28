@@ -14,10 +14,7 @@ export type OfferKey = (typeof OFFER_KEYS)[number];
 
 /** Pay Bill's stored key (renaming it resets live config). */
 export const PAY_BILL_KEY = "cash_payments" as const;
-/** Mesita Payments (MESITA-6656): the guest pays the bill by card through
- *  Mesita; the place pays only Stripe's fee. The key is never renamed. */
-export const CARDS_KEY = "pay_cards" as const;
-export type SwitchKey = OfferKey | typeof PAY_BILL_KEY | typeof CARDS_KEY;
+export type SwitchKey = OfferKey | typeof PAY_BILL_KEY;
 
 /** The package Mesita ships, in basis points, when the server sent none. */
 export const PACKAGE_SEED = { returning_bps: 500, small_bonus_bps: 500, medium_bonus_bps: 1000, big_bonus_bps: 2000 } as const;

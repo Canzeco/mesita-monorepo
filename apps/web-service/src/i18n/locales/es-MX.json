@@ -76,8 +76,6 @@
     "choosingLine": "Todavía no cobres nada.",
     "notPaid": "Esperando a que {{name}} te pague",
     "notPaidLine": "Cuando te pague, tocará I paid.",
-    "card": "{{name}} está pagando con tarjeta",
-    "cardLine": "Nada que cobrar.",
     "checking": "Revisando el pago",
     "checkingLine": "No lo cobres todavía.",
     "says": "{{name}} dice que ya te pagó",
@@ -87,13 +85,10 @@
     "bill": "Cuenta",
     "tip": "Propina",
     "credits": "Credits",
-    "card": "Tarjeta",
     "atTable": "En la mesa"
   },
   "paid": {
     "credits": "Pagado con Credits · no cobres nada",
-    "card": "Pagado con tarjeta · no cobres nada",
-    "creditsCard": "Credits y tarjeta · no cobres nada",
     "table": "{{amount}} recibidos",
     "creditsTable": "{{credits}} en Credits · {{amount}} recibidos"
   },

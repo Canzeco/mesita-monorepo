@@ -9,16 +9,16 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **An admin editor for the Merchant account terms.** A new version is one reviewed insert into `credit_account_terms`.
 - **An admin section for the texts of the balance limit decision email.**
 - **Lowering a place's balance limit.** A limit only grows; the brake is switching its selling off ([It only grows](../credit-lines/README.md#it-only-grows)).
-- **A per-place fee.** The fee is the same at every place and on every sale: 5% on vouchers, card bills and bids.
+- **A per-place fee.** The fee is the same at every place and on every sale: 5% on vouchers and bids.
 - **Gift expiry.** An open gift link stays open until a friend takes it or the sender takes it back.
 
 ## Gone
 
 - **Cashback on a bill**: gone 2026-12-04, and for good on 2026-12-27 (Pato: "there are no cashbacks anymore"). A bonus is earned only by prepaying. `loyalty_cards` is refused as a switch and the SQL guard refuses turning it on; Business shows no cashback line on a bill and no cashback column in its export (MESITA-8088). The stored names stay (`cashback_cents`, `cashback_bps`, `cashback_defaults`).
-- **Card bill pay with a fee**: gone 2026-12-04; card bill pay returned; its 5% of the card part is taken at the charge, off at every place until its owner turns `pay_cards` on ([Pay bill](../pay-bill/README.md)).
+- **Paying a bill by card through Mesita**: gone 2026-12-28 (Pato, MESITA-8096), with its 5%. Credits pay the bill and the rest is paid outside ([No card pays a bill](../pay-bill/paying-by-card.md)).
 - **The Welcome voucher** and its requirements: deleted for good 2026-12-19 (MESITA-7490, Pato: "forever"). Small, Medium and Big are the only three ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 - **The Medium voucher at MX$1,000**: off sale 2026-12-11 (MESITA-6667). Medium sells again at MX$500 +10% (MESITA-8092).
-- **The 95% split** (the place nets 95% of every purchase): replaced by Mesita's fee, 5% on vouchers, card bills and bids, taken at the charge ([Mesita's fee](../pricing/mesitas-fee.md)).
+- **The 95% split** (the place nets 95% of every purchase): replaced by Mesita's fee, 5% on vouchers and bids, taken at the charge ([Mesita's fee](../pricing/mesitas-fee.md)).
 - **Discount**: gone 2026-11-27.
 - **VIP and split bills**: dropped from the schema 2026-12-02. **The Story reward**: gone.
 - **The fee invoice through Stripe Billing**: off 2026-12-01.

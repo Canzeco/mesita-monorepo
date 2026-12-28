@@ -22,11 +22,10 @@
 // (MESITA-5455): an unknown key, refused the same way.
 //
 // The other switches keep their own keys (how a guest pays the bill):
-//   - Mesita Payments (pay_cards, shown as Pay Bill) On needs the Stripe
-//     account charging; Off is refused (409 pay_bill_always_on, MESITA-7557).
+//   - pay_cards is retired (MESITA-8096): no card pays a bill, whatever it says.
 //   - Pay Bill (cash_payments, MESITA-5605: the Visit Checkout switch): On is
 //     refused while Mesita holds Pay Bill off there (409 pay_off_by_mesita);
-//     Off is refused too since MESITA-7557 (409 pay_bill_always_on): guests
+//     Off is refused since MESITA-7557 (409 pay_bill_always_on): guests
 //     who hold the place's credit spend it on the bill.
 //   - Accept Stripe Payments (stripe_payments) Off is refused while any offer
 //     is on (409 offers_on: offers need card payments).

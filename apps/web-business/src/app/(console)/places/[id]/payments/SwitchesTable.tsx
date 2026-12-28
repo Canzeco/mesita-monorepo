@@ -7,7 +7,7 @@
 // beside it (a voucher On that is not selling), and a second line (`note`). Settings
 // only, never money totals (those are ./Analytics; Pato: "swtiches and
 // analytcs are not the sfucking same"). Rows, in this order:
-//   Pay Bill         black tile   `pay_cards`: the bill by card in the app
+//   Pay Bill         black tile   `cash_payments`: credits, the rest outside Mesita
 //   Small Voucher    green tile   `voucher_200`
 //   Medium Voucher   green tile   `voucher_1000`
 //   Big Voucher      green tile   `voucher_5000` (one icon for every voucher)
