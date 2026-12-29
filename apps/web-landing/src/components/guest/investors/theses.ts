@@ -6,7 +6,7 @@ import { MESITA_FEE_BPS } from "@/lib/platform-prices";
 // Pato, 2026-12-28: "I think we need two thesis. One for why prepayments and
 // the other for GTM"), the text of thesis/thesis.md: the first says why a
 // place should be prepaid, the second how Mesita gets there, in four
-// crusades. Each has its own page (MESITA-8114); /investors opens both. The
+// crusades. Each has its own page (MESITA-8114); the Mesita page opens both. The
 // fee in the text is the server's (lib/platform-prices.ts); the other figures
 // are Pato's own words.
 

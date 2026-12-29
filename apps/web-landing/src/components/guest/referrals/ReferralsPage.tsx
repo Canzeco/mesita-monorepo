@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import { referralEarnCents, usdCents } from "@/lib/platform-prices";
 import { PhoneMesitaHeader } from "../BrandHeader";
-import { routeHref } from "../routes";
+import { GET_APP_HREF, routeHref } from "../routes";
 
 // THE REFERRALS PAGE (MESITA-7099, Pato 2026-12-15: "keep that clean"): Add's
 // twin. One photo (a restaurant at dusk, its owner at the door), the title,
@@ -93,12 +93,12 @@ export function ReferralsPage() {
             </li>
           ))}
         </ol>
-        <Link
-          href={routeHref("consumerApp")}
+        <a
+          href={GET_APP_HREF}
           className="bg-ds-tint text-ds-ink focus-visible:ring-ds-paper flex h-14 items-center justify-center rounded-full px-8 text-base font-bold transition outline-none hover:opacity-90 focus-visible:ring-2 active:scale-[0.98] md:text-[17px]/[22px]"
         >
           {t("guest.referralsPage.get")}
-        </Link>
+        </a>
         <p className="text-ds-on-dark/85 text-center text-[15px] leading-6">
           {t("guest.addYours.ask")}{" "}
           <Link

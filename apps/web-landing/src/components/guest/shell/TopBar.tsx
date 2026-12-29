@@ -21,20 +21,13 @@ import { openContact } from "./contact";
 //          (MESITA-7442: "try kind dark", "I like D"): an `ink` band, from lg
 //          only. 64px tall, not the spec's 60: every wide page's height is
 //          the window less 4rem (WIDE_PAGE_H).
-//   light  For Consumers, For Businesses and For Investors (MESITA-8114,
-//          designs/three-pages): white, ink words, a grey pill on the page
+//   light  the Mesita page and its theses (MESITA-8114, MESITA-8123): white, ink words, a grey pill on the page
 //          you are on, a hairline once the page scrolls. It is there at
 //          every width: under lg only the mark and Contact, because the
 //          bottom bar holds the pages.
 //
 // Below lg every other page draws its own phone header (MESITA-7103, Pato
 // 2026-12-15: "if the screen is narrow, bottom menu").
-
-const LIGHT: ReadonlySet<GuestTab> = new Set([
-  "consumerApp",
-  "businessPortal",
-  "investors",
-]);
 
 const FOCUS = {
   dark: "outline-none focus-visible:ring-2 focus-visible:ring-ds-pink-200",
@@ -45,7 +38,7 @@ type Look = keyof typeof FOCUS;
 
 export function TopBar() {
   const lit = useLitTab();
-  return lit && LIGHT.has(lit) ? <LightBar lit={lit} /> : <DarkBar lit={lit} />;
+  return lit === "mesita" ? <LightBar lit={lit} /> : <DarkBar lit={lit} />;
 }
 
 function DarkBar({ lit }: { lit: GuestTab | null }) {
@@ -78,7 +71,7 @@ function DarkBar({ lit }: { lit: GuestTab | null }) {
         <Languages look="dark" />
         <button
           type="button"
-          onClick={openContact}
+          onClick={() => openContact()}
           className={cn(
             "bg-ds-tint text-ds-on-tint active:opacity-ds-pressed flex h-10 cursor-pointer items-center rounded-full px-5 text-[15px] leading-5 font-semibold whitespace-nowrap transition",
             FOCUS.dark,
@@ -133,7 +126,7 @@ function LightBar({ lit }: { lit: GuestTab }) {
           <Languages look="light" className="hidden lg:flex" />
           <button
             type="button"
-            onClick={openContact}
+            onClick={() => openContact()}
             className={cn(
               "hover:bg-ds-page -mr-3 flex h-11 cursor-pointer items-center rounded-full px-3 text-[15px] leading-5 font-semibold whitespace-nowrap",
               FOCUS.light,

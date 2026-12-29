@@ -4,8 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { H2, PAGE, SMALL, WRAP } from "../pitch/look";
-import { PICTURE, PICTURE_SIZES } from "./InvestorsPage";
+import {
+  H2,
+  PAGE,
+  PICTURE,
+  PICTURE_SIZES,
+  SMALL,
+  WRAP,
+} from "../pitch/look";
 import { BackToInvestors, OldAnchor } from "./parts";
 import { paragraph, THESES, thesisFacts, type ThesisId } from "./theses";
 
