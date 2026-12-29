@@ -168,7 +168,9 @@
       "referrals": "Referrals",
       "bids": "Bid Credits",
       "investors": "Mesita for Investors",
-      "investorsThesis": "The Mesita thesis"
+      "investorsThesis": "The Mesita thesis",
+      "investorsStrategy": "The Mesita thesis: the strategy",
+      "investorsQuestions": "Questions from investors"
     },
     "addYours": {
       "ask": "Your place isn't on Mesita?",
@@ -215,14 +217,13 @@
       "consumerLine": "Discover more and pay less.",
       "consumerWhere": "Restaurants, cafés, and bars in your city.",
       "businessLine": "Get discovered and get prepaid.",
-      "forConsumers": "Mesita for Consumers",
-      "forBusinesses": "Mesita for Businesses",
       "platform": {
         "iphone": "iPhone",
         "android": "Android",
         "web": "Web"
       },
       "openPortal": "Open Mesita for Businesses",
+      "seePlaces": "See the Places",
       "soonLine": "For iPhone and Android.",
       "listing": {
         "consumerHeader": "Download the app for iPhone and Android.",
@@ -257,12 +258,9 @@
           "badge": "Not available yet",
           "line": "Mesita pays you ahead for food and drinks you serve later, then brings you the customers. It is for places that already sell with Mesita."
         },
-        "scanShort": "Scan with your phone",
-        "scanMesita": "Scan to download Mesita",
         "two": {
           "mesita": "Mesita App",
           "mini": "Mesita Mini App",
-          "without": "No Discovery",
           "consumer": {
             "title": "There are two apps.",
             "line": "One account works in both.",
@@ -375,6 +373,39 @@
               "a": "No. With Capital, Mesita will buy food and drinks from you ahead of time, and you will serve them later to the customers it brings you. It is not available yet. It will be for places that already sell with Mesita."
             }
           }
+        },
+        "scenes": {
+          "cards": "Three places' cards in the app, each with the credit left there",
+          "bar": "Your bar",
+          "taqueria": "Your taquería",
+          "cafe": "Your café",
+          "credit": "Credit",
+          "call": "Mesita phones the place and the table is confirmed",
+          "calling": "Phone call",
+          "confirmed": "Table confirmed",
+          "when": "Friday, 8:00 p.m. · 4 people",
+          "map": "A map with places near you",
+          "cafeFacts": "Café · 400 m · Open",
+          "cafeCounts": "64 photos · 128 reviews",
+          "profile": "Your place's profile on Mesita, with its photo, hours and menu",
+          "place": "Your place",
+          "hours": "Open · 8:00 a.m. to 10:00 p.m.",
+          "dish1": "Cortado",
+          "dish2": "Sweet bread",
+          "dish3": "Chilaquiles",
+          "payment": "A customer pays ahead and the money reaches your account",
+          "paid": "Prepayment · Today",
+          "account": "Your payment account",
+          "received": "Payment received",
+          "capital": "Mesita pays today for food and drinks from your kitchen",
+          "today": "Today",
+          "foodDrinks": "Food and drinks"
+        },
+        "phones": {
+          "place": "Mesita App: a restaurant's profile",
+          "home": "Mesita App: places near you",
+          "wallet": "Mesita Mini App: a card for each of your places",
+          "business": "Mesita for Businesses: a place's prepayments"
         }
       },
       "businessIphone": "Mesita Business for iPhone",
@@ -383,11 +414,11 @@
         "header": "Mesita for Investors",
         "headerLine": "How Mesita works and earns.",
         "hero": {
-          "eyebrow": "For investors",
           "title": "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars.",
           "contact": "Get in Touch",
+          "questions": "Frequently Asked Questions",
           "thesis": "Read the Thesis",
-          "photo": "A full restaurant at night, every table taken, guests eating and talking under warm lights"
+          "photo": "A full restaurant at night, every table taken, customers eating and talking under warm lights"
         },
         "thesis": {
           "eyebrow": "Thesis",
@@ -499,11 +530,12 @@
           },
           "raise": {
             "q": "Is the round open?",
-            "a": "Not yet. We will soon raise our seed round. Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. Leave your details below and we will write to you when it opens."
+            "a": "Not yet. We will soon raise our seed round. Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp.",
+            "link": "Get in touch",
+            "after": "and we will write to you when it opens."
           }
         },
         "raise": {
-          "eyebrow": "Contact",
           "title": "We will soon raise our seed round.",
           "line": "Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. Leave your details and we will write to you when the round opens.",
           "name": "Name",
@@ -514,14 +546,14 @@
           "sending": "Sending…",
           "needName": "Write your name.",
           "sent": "Thanks, we got it.",
-          "sentLine": "We'll answer at {{email}}.",
-          "formTitle": "Write to us"
+          "sentLine": "We'll answer at {{email}}."
         },
         "essay": {
-          "title": "The Mesita thesis",
           "back": "For Investors",
           "first": "First thesis",
-          "second": "Second thesis"
+          "second": "Second thesis",
+          "minutes": "{{minutes}} min read",
+          "next": "Keep reading"
         }
       }
     },

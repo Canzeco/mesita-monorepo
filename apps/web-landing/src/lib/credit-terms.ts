@@ -22,6 +22,16 @@ export const VOUCHERS: Record<
   big: { price_cents: 2_000_00, bonus_bps: 2000 },
 };
 
+/** What a voucher gives to spend: its price and the bonus on top. */
+export function creditOf(voucher: {
+  price_cents: number;
+  bonus_bps: number;
+}): number {
+  return (
+    voucher.price_cents + (voucher.price_cents * voucher.bonus_bps) / 10_000
+  );
+}
+
 /** The two amounts a guest can bid: the Small Bid and the Big Bid. */
 export const BID_AMOUNTS_CENTS = [20000, 200000] as const;
 

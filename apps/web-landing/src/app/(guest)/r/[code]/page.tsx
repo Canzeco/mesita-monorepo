@@ -49,5 +49,7 @@ export async function generateMetadata({ params }: Props, parent: ResolvingMetad
 export default async function ReferralPage({ params }: Props) {
   if (!REFERRALS_OPEN) redirect("/add");
   const code = referralCodeOf(safeDecode((await params).code));
-  return <ReferralCodeView code={code} appLink={code ? guestAppLink(`/r/${code}`, new URLSearchParams()) : null} />;
+  // A link with no code a person could type goes to the app's own page.
+  if (!code) redirect("/consumer-app");
+  return <ReferralCodeView code={code} appLink={guestAppLink(`/r/${code}`, new URLSearchParams())} />;
 }
