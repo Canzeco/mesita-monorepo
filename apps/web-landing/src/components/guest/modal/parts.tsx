@@ -10,7 +10,7 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { cn } from "@/lib/utils";
-import { AndroidMark, AppleMark } from "../AppListing";
+import { AndroidMark, AppleMark } from "../pitch/store-marks";
 import { AppQr } from "../AppQr";
 
 // THE GUEST WEB'S MODAL PARTS (MESITA-6946, Pato on the Design canvas's

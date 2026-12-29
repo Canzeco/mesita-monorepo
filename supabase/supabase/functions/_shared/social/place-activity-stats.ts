@@ -1,7 +1,8 @@
-// Profile Stats (MESITA-2735): Mesita Views and Mesita Likes of a place.
-// EVERY OPEN IS A VIEW (Pato, MESITA-3422: "if someone sees one profile twice,
-// it counts as two view events"): views come from place_view_counts, which
-// counts place_events (one row per open, the number Business shows). Likes
+// Profile Stats (MESITA-2735): a place's Views, opens and likes.
+// VIEWS ARE NOT OPENS (Pato, MESITA-8117: "views general, no a las opens"):
+// `views` is the card seen on a screen (place_impressions, the number Business
+// calls Views), the one customers read. `viewed` is every open (MESITA-3422,
+// place_view_counts), kept for Admin and for phones that shipped with it. Likes
 // stay one per member (place_activity, kind saved), and only the ones guests
 // see: a quiet save (MESITA-2460's backfill) is no like (MESITA-6190).
 
@@ -11,6 +12,18 @@ type PlaceProfileStats = {
   viewed: number;
   saved: number;
 };
+
+/** Every time the place's card was on a screen. Null when the read failed:
+ *  customers see no number rather than a false 0. */
+async function countSeen(admin: SupabaseClient, placeId: string): Promise<number | null> {
+  const { data, error } = await admin.rpc("place_impressions_sources", { p_place_id: placeId });
+  if (error) {
+    console.error("[place-activity-stats] seen:", error.message);
+    return null;
+  }
+  return ((data ?? []) as { impressions: number | string }[])
+    .reduce((sum, r) => sum + (Number(r.impressions) || 0), 0);
+}
 
 async function countSaved(admin: SupabaseClient, placeId: string): Promise<number> {
   const { count, error } = await admin
@@ -43,16 +56,18 @@ async function viewCounts(
   return out;
 }
 
-/** Best-effort counts for admin Profile Stats. Errors read as 0. */
+/** Best-effort counts for one place. A failed open or like read is 0; a failed
+ *  views read is null. */
 export async function fetchPlaceProfileStats(
   admin: SupabaseClient,
   placeId: string,
-): Promise<PlaceProfileStats> {
-  const [views, saved] = await Promise.all([
+): Promise<PlaceProfileStats & { views: number | null }> {
+  const [views, opens, saved] = await Promise.all([
+    countSeen(admin, placeId),
     viewCounts(admin, [placeId]),
     countSaved(admin, placeId),
   ]);
-  return { viewed: views?.get(placeId) ?? 0, saved };
+  return { views, viewed: opens?.get(placeId) ?? 0, saved };
 }
 
 /** Views and likes for many places at once — the Single Place table

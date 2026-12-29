@@ -19,9 +19,9 @@
 | `/place/<slug>`, `/place/<slug>/contact`, `/place/<slug>/menu/<n>` | A place and its sub-pages ([A place on the web](place.md)) |
 | `/add` | Add a place: find a place and pay to add it ([Add a place](add-a-place.md)); `/create` answers 308 here with its query (MESITA-6890) |
 | `/referrals` | Goes on to `/add` while Referrals is closed. Open: what a referral code earns and where to get one ([Referrals](app-and-business.md#referrals)) |
-| `/consumer-app` | The For Consumers page: the phone app and what it does; the address the QR points at; `/app` and `/consumers` are 308s to it |
+| `/consumer-app` | The For Consumers page: the phone apps and what they do; the address the QR points at; `/app` and `/consumers` are 308s to it |
 | `/business-portal` | The For Businesses page, the pitch to restaurants; `/business`, `/businesses` and `/about` are 308s to it |
-| `/investors` | The For Investors page: what Mesita sells and how it earns ([For Investors](investors.md)); linked from the wide top bar only; `/investors/thesis` is the thesis on its own page |
+| `/investors` | The For Investors page ([For Investors](investors.md)); linked from the wide top bar only. `/investors/thesis` and `/investors/strategy` are the two theses, `/investors/questions` the questions |
 | `/g/<token>`, `/r/<CODE>`, `/guarantor/<key>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
 | `/pricing` | [Plans and prices](../pricing/plans-and-prices-page.md) |
 | `/terms`, `/privacy` | The legal pages |

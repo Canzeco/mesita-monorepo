@@ -33,7 +33,7 @@ import { word } from "@/i18n/word";
 export const ACTIVITY_META: { label: string; icon: Icon } = { get label() { return word("tabs.label.activity"); }, icon: ChartBarIcon };
 
 /** Prepaid (Pato, 2026-12-27, MESITA-8091): the menu row and page title over
- *  Payments' `manage` page, what guests can buy ahead. No PlaceTab of its own.
+ *  Payments' `manage` and `google` pages: Vouchers and Google. No PlaceTab of its own.
  *  Its icon is the guest apps' Buy Credits mark, never the voucher's ticket, and
  *  Business is a briefcase, never a dollar (Pato, 2026-12-28, MESITA-8100). */
 export const PREPAID_META: { label: string; icon: Icon } = { get label() { return word("tabs.label.prepaid"); }, icon: PercentIcon };

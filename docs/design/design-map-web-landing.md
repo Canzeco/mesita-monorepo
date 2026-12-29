@@ -42,8 +42,8 @@ Since MESITA-7629 every guest page and the landing kit write their own classes w
 
 ## The app pages
 
-`/app` and `/business` are the Consumers and Businesses pages (`components/guest/AppListing.tsx`), one layout read like an app store listing (Pato, 2026-12-14): on white, a photo with the slogan, the wine Mesita tile and the app's name, a hairline grid of what it does and black store buttons, under the shell's menus. Consumers ends in a grey row for Mesita Mini, text with a **Not available yet** capsule ([the pages](../guest-web/app-and-business.md), MESITA-8066).
+For Consumers, For Businesses and For Investors with its subpages are the site's light pages (MESITA-8114): white, a light header, display titles in ink, one picture a section, phones drawn in CSS around real app screens. The measures they share are `components/guest/pitch/look.ts`; the design is `designs/three-pages/` ([the pages](../guest-web/app-and-business.md), [For Investors](../guest-web/investors.md)).
 
 ## Where the code lives
 
-`src/proxy.ts` (the switch at `/`), `src/app/(guest)/layout.tsx` (the guest group), `components/guest/*` (the guest web: `GuestShell`, `BrandHeader`, `BottomBar`, `nav-items.ts`, `routes.ts`, `chrome.ts`, `shell/TopBar`, `overlay/`, `place/`, `search/`, `create/`, `add/`, `app/`), `components/landing/*`, `components/brand/*` (generated: `MesitaLogo`, `MesitaMark`, `MesitaBetaTag`).
+`src/proxy.ts` (the switch at `/`), `src/app/(guest)/layout.tsx` (the guest group), `components/guest/*` (the guest web: `GuestShell`, `BrandHeader`, `BottomBar`, `nav-items.ts`, `routes.ts`, `chrome.ts`, `shell/TopBar`, `pitch/`, `consumers/`, `business/`, `investors/`, `overlay/`, `place/`, `search/`, `create/`, `add/`, `app/`), `components/landing/*`, `components/brand/*` (generated: `MesitaLogo`, `MesitaMark`, `MesitaBetaTag`).

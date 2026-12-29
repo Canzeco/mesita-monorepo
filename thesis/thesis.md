@@ -1,6 +1,6 @@
 # Mesita Thesis 8.0
 
-Two theses. The first says why a restaurant, cafe, or bar should be prepaid. The second says how Mesita gets there. mesita.ai prints both at `/investors` and at `/investors/thesis`. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
+Two theses. The first says why a restaurant, cafe, or bar should be prepaid. The second says how Mesita gets there. mesita.ai prints them at `/investors/thesis` and `/investors/strategy`. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
 ## First thesis
 

@@ -71,18 +71,18 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
   };
 
   return (
-    <LocalDialog open={open} onClose={close} ariaLabel={t("guest.contact.title")}>
+    <LocalDialog open={open} onClose={close} ariaLabel={t("guest.contact.title")} fit>
       <CloseButton onClick={close} />
       {sentTo ? (
-        <div className="flex flex-col items-center gap-3 px-6 py-10 text-center" role="status" data-contact-sent>
-          <span className="flex size-14 items-center justify-center rounded-full bg-ds-tint text-ds-on-tint">
+        <div className="flex min-h-0 flex-col items-center gap-3 overflow-y-auto px-6 py-10 text-center" role="status" data-contact-sent>
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-ds-tint text-ds-on-tint">
             <Check aria-hidden className="size-7" strokeWidth={2.8} />
           </span>
           <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">{t("guest.contact.sent")}</p>
           <p className="text-[15px] leading-5 break-words text-ds-muted">{t("guest.contact.sentLine", { email: sentTo })}</p>
         </div>
       ) : (
-        <form onSubmit={send} noValidate className="flex flex-col gap-3 p-6" data-contact-form>
+        <form onSubmit={send} noValidate className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-6 *:shrink-0" data-contact-form>
           <div className="flex flex-col gap-2 pr-10 pb-1">
             <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">{t("guest.contact.title")}</p>
             <p className="text-[15px] leading-5 text-ds-muted">{t("guest.contact.line")}</p>
