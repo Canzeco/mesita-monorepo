@@ -11,6 +11,8 @@
 // Response: { ok: true, money: { test_mode, currency, charges_enabled, vouchers,
 //                               sell, unavailable, catalog, balance, paused },
 //            in_wallet?: boolean (MESITA-3582, signed in only),
+//            quick_checkout: boolean (MESITA-8110: a visitor with no account
+//            may buy here; only then does the web show that door),
 //            cashback: null | { returning_bps,
 //                               line: returning|null } }
 //   MESITA-5583 (Genesis B4): money.place_credit = { available_cents,
@@ -54,6 +56,7 @@ import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { voucherOffer } from "../_shared/wallet/vouchers.ts";
+import { quickCheckoutOpen } from "../_shared/wallet/quick-start.ts";
 import { inWallet } from "../_shared/wallet/loyalty-cards.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../_shared/wallet/cashback.ts";
@@ -73,10 +76,11 @@ serveJson("consumer-vouchers-list", async (req) => {
   if (!placeRes.place) return json({ ok: false, error: "Place not found" }, 404);
 
   const livemode = paymentsLivemode();
-  const [money, card] = await Promise.all([
+  const [money, card, quick] = await Promise.all([
     // MESITA-7718: the marker asks; voucherOffer reads the gate only then.
     voucherOffer(admin, placeRes.place, user?.id ?? null, livemode, bodyRes.body.special === true ? { special: true } : undefined),
     user ? inWallet(admin, user.id, placeId, livemode) : Promise.resolve(null),
+    quickCheckoutOpen(admin, placeId),
   ]);
   // in_wallet (MESITA-3582): this place's Loyalty Card is in the caller's
   // Wallet (pinned or holding entries). Absent when signed out; a failed
@@ -90,5 +94,5 @@ serveJson("consumer-vouchers-list", async (req) => {
     loyaltyCards: (money as { loyalty_cards?: boolean }).loyalty_cards === true,
     who: "consumer-vouchers-list",
   });
-  return json({ ok: true, money: { ...money, cashback }, ...(card && card.ok ? { in_wallet: card.in_wallet } : {}) });
+  return json({ ok: true, money: { ...money, cashback }, quick_checkout: quick, ...(card && card.ok ? { in_wallet: card.in_wallet } : {}) });
 });

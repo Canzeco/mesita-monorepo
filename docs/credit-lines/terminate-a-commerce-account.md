@@ -27,7 +27,7 @@ The owner confirms in three steps in one dialog: what it does, how much the rest
 
 1. **Bids.** The place leaves every live bid. A bid sent only to this place ends unaccepted, and its guest is told as for any expired bid. No card was charged.
 2. **Gift links.** Every open link of the account goes back to the guest who sent it. A link whose sender's account is gone stays unclaimable, and its amount stays in the debt.
-3. **Refunds.** One `commerce_refunds` row per guest: the credit they hold in this account at face value, bonus still pending included. Credit no guest can be named for is one row with no guest.
+3. **Refunds.** One `commerce_refunds` row per guest: the credit they hold in this account at face value, bonus still pending included. Credit no guest can be named for is one row with no guest; a [Quick Checkout](../vouchers/quick-checkout.md) voucher nobody took is in it.
 4. **The debt.** `owed_cents` is the sum of those rows, in the place's currency. The account becomes `payment_due`, or `settled` when nothing is owed. Who ended it, when, as owner or staff, and the note are written once.
 5. **Everything stops.** The signature ends, a balance limit request still waiting is withdrawn, and Mesita's two switches (Vouchers and Pay Bill) go off and stay locked until staff open the next account.
 
@@ -62,6 +62,8 @@ A card refund from the place's Stripe dashboard, a lost dispute or a charge that
 - **Once the place has paid** (`clearing`, `settled`), nothing changes, and staff get the finding `commerce_late_money` on Admin › Issues ([Money issues](../disputes-and-refunds/money-issues.md)).
 
 The refunds always sum to the debt. If the payment is later refunded or disputed the account is unpaid again and the first rule applies, except to a refund on its way or paid, which keeps its amount. One whose payout failed or came back was not sent.
+
+**A voucher nobody took** can still be taken after the end. Its share moves out of the row with no guest to the person who takes it, as a Refund, with the debt unchanged. Two cases go to staff instead, with the finding `voucher_unclaimed_after_close`: that person's refund already left, or the voucher was paid after the place paid Mesita.
 
 ## The next account, and deleting
 

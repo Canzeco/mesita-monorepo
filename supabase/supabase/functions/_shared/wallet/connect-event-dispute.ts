@@ -7,7 +7,7 @@ import { flagPurchaseDispute } from "./purchases.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 
 /** The purchase rows a dispute's PaymentIntent names (a basket: several). */
-export type DisputedPurchase = { id: string; amount_cents: number; voucher: string | null };
+export type DisputedPurchase = { id: string; amount_cents: number; voucher: string | null; paid_by?: string | null };
 
 /** The hold on the guest's credit while a purchase is disputed (MESITA-5578).
  *  Open: charge.dispute.created holds min(the guest's credit at the place,
@@ -29,6 +29,15 @@ export async function disputeHold(
   const res = data as { ok?: boolean; code?: string; outcome?: string; held_cents?: number; freed_cents?: number } | null;
   if (!res?.ok) throw new Error(`${fn}: ${res?.code ?? "unknown"}`);
   return res;
+}
+
+/** A dispute's status as Stripe holds it now, for a Quick Checkout purchase
+ *  (MESITA-8110): events can arrive out of order, and an old "opened" must
+ *  not block a voucher whose dispute already ended. A read failure throws. */
+export async function disputeStatusNow(stripe: StripeCall, account: string, disputeId: string): Promise<{ status: string | null; over: boolean }> {
+  const d = await stripe("GET", `disputes/${encodeURIComponent(disputeId)}`, undefined, { stripeAccount: account });
+  const status = typeof d.status === "string" ? d.status : null;
+  return { status, over: ["won", "lost", "warning_closed", "charge_refunded"].includes(status ?? "") };
 }
 
 /** Flags every voucher purchase on this PaymentIntent with Stripe's own

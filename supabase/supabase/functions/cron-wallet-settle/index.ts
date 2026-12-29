@@ -11,6 +11,9 @@
 // It also reads every payment of a Commerce debt Stripe may have news of, and
 // settles the ones whose money is available (MESITA-7128, commerce-debt-sync.ts);
 // it never reads the commerce_terminate flag, so money taken is finished.
+// It also settles vouchers bought with no account (Quick Checkout,
+// MESITA-8110) and, last, sends the emails with their link that are due: a slow
+// email provider holds up no money.
 // It ends no visit ticket: that is cron-bills-sweep, every minute (MESITA-5720).
 //
 // Body: {}  (the bounds come from app_config.money_config)
@@ -22,8 +25,11 @@ import { requireInternalRequest } from "../_shared/core/request.ts";
 import { readAppConfig } from "../_shared/admin/write-config.ts";
 import { runSettleTick, settleConfigFrom } from "../_shared/bills/settle-cron.ts";
 import { runDebtTick } from "../_shared/business/commerce-debt-sync.ts";
+import { sendVoucherLinkEmails } from "../_shared/wallet/voucher-link-email.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
+
+const EMAILS_PER_TICK = 20;
 
 serveJson("cron-wallet-settle", async (req) => {
   const ctx = requireInternalRequest(req);
@@ -47,6 +53,10 @@ serveJson("cron-wallet-settle", async (req) => {
     console.error("[cron-wallet-settle] commerce_debt", errorMessage(err));
     return null;
   });
-  console.log("[cron-wallet-settle]", JSON.stringify({ ...report, commerce_debt }));
-  return json({ ok: true, ...report, commerce_debt });
+  const voucher_emails = await sendVoucherLinkEmails(admin, { limit: EMAILS_PER_TICK }).catch((err) => {
+    console.error("[cron-wallet-settle] voucher_emails", errorMessage(err));
+    return null;
+  });
+  console.log("[cron-wallet-settle]", JSON.stringify({ ...report, commerce_debt, voucher_emails }));
+  return json({ ok: true, ...report, commerce_debt, voucher_emails });
 });

@@ -4,12 +4,23 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { purchasesByPaymentIntent, spreadGone } from "./purchase-pi.ts";
+import { isUuid } from "../places/place-id.ts";
 import { stripeObjectId } from "../integrations/stripe/stripe.ts";
 import { fromStripeAmount } from "./money.ts";
 import { type FeeLedgerRow, recordFeeReturned } from "./fee.ts";
 import type { EventDeps } from "./connect-event-shape.ts";
 
 export type LedgerRow = { kind: "purchase" | "payment"; id: string };
+
+/** True when a session's metadata names a purchase or a payment by something
+ *  that is not a uuid: the place's own sale on the same Stripe account, never
+ *  one of Mesita's (MESITA-8110). Asking Postgres for that id would fail, and
+ *  Stripe would retry the event for days. */
+export function sessionNotOurs(session: Record<string, unknown>): boolean {
+  const meta = (session.metadata ?? {}) as Record<string, unknown>;
+  const id = typeof meta.payment_id === "string" ? meta.payment_id : meta.purchase_id;
+  return typeof id === "string" && !isUuid(id);
+}
 
 /** The ledger row a session names: metadata first, the stored session id
  *  second (a completed event can arrive before the id is stored). */

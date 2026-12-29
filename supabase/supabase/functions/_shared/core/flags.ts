@@ -167,6 +167,13 @@ export const FLAGS = {
     reader:
       "consumer-voucher-buy (_shared/core/web-places.ts webBuyOn, _shared/wallet/voucher-buy.ts): a buy with channel web opens only with the flag on and the place listed in app_config.web_places, else 404 not_available before any row, limit slot or Stripe call; a purchase already open is answered to its end. A buy with no channel never reads it (MESITA-8078)",
   },
+  // MESITA-8110: a visitor with no account buys a voucher on mesita.ai.
+  // docs/vouchers/quick-checkout.md.
+  quick_checkout: {
+    about: "Quick Checkout: a visitor with no account buys a voucher on mesita.ai and takes it later through its link. Only at the places Mesita has switched on. Off, no new purchase starts; paid vouchers can still be taken.",
+    reader:
+      "consumer-voucher-quick-start (_shared/core/web-places.ts quickCheckoutOn, _shared/wallet/quick-start.ts): a purchase opens only with the flag on and the place listed in app_config.web_places, else 404 not_available before any row, limit slot or Stripe call; consumer-vouchers-list: quick_checkout says whether the page may offer it. The other Quick Checkout doors, the webhook and the settle cron never read it (MESITA-8110)",
+  },
   // MESITA-8062: Mesita Mini's own notifications. Off until Mini's push keys
   // are in place and it is in guests' hands. docs/notifications/notifications-and-push.md.
   mini_push: {

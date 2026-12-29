@@ -33,6 +33,8 @@ The checks:
 | `commerce_debt_overpaid` | A payment that settled a Commerce debt with money to spare |
 | `commerce_debt_disputed` | The bank took back the payment of a Commerce debt; the account owes again |
 | `credit_on_unpaid_purchase` | Credit on the ledger for a purchase that was never paid |
+| `voucher_unclaimed_after_close` | Someone opened the link of a [Quick Checkout](../vouchers/quick-checkout.md) voucher after the place's ended account was paid out, and the refund could not be given to them: staff finish it by hand |
+| `voucher_taken_unchecked` | A Quick Checkout voucher was taken while Stripe refused Mesita the place's account: check in Stripe that its payment still stands |
 | `partner_debt_other_currency`, `partner_commission_held` | Referral money that needs a person ([Taking a commission back](../referrals/taking-a-commission-back.md)) |
 
 ## Failed cron calls

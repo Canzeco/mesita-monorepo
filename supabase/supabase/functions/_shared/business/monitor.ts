@@ -78,6 +78,9 @@ export type VoucherMoneyRow = {
   pay_with: string | null;
   /** MESITA-8051: Stripe's id for the payment, in the place's own Stripe account. */
   stripe_payment_intent_id?: string | null;
+  /** MESITA-8110: a Quick Checkout voucher has no guest until it is taken. */
+  paid_by?: string | null;
+  claimed_at?: string | null;
 };
 
 export type VoucherBreakdown = {

@@ -6,7 +6,9 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 import { commerceNoticeEvent } from "./commerce-notices.ts";
-import { type CommerceActor, handleCommerceTerminate } from "./commerce-terminate.ts";
+import { type CommerceActor, handleCommerceTerminate, settleFirst } from "./commerce-terminate.ts";
+import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { fakeAdmin } from "../testing/fake-admin.ts";
 import type { PayoutRow } from "../payouts/payout.ts";
 import { lockedByPlace, withLocked } from "../wallet/locked-credit.ts";
 import { balancesOf } from "../wallet/wallet.ts";
@@ -65,6 +67,27 @@ Deno.test("a moved amount is refused with the new one; a deadlock is tried once 
       : { data: { ok: true, already: true, status: "payment_due", owed_cents: 44000 }, error: null });
   assertEquals((await handleCommerceTerminate(locked.admin, STAFF, END, "t")).status, 200);
   assertEquals(locked.ends().length, 2);
+});
+
+Deno.test("a Quick Checkout payment Stripe already took is credited before the end; one Stripe cannot read stops nothing", async () => {
+  const quick = (n: number) => ({ id: id(n), paid_by: "quick_checkout", status: "open", voucher: "voucher_200", amount_cents: 20000, currency: "mxn", livemode: false, stripe_account_id: "acct_1", stripe_checkout_session_id: `cs_${n}`, created_at: "2026-12-28T18:00:00Z" });
+  const db = fakeAdmin({
+    table: (op) => {
+      if (op.table !== "wallet_purchases" || op.kind !== "select") return { data: op.single ? null : [] };
+      if (!op.single) return { data: op.filters.commerce_account_id === ACCOUNT ? [quick(5), quick(6)] : [] };
+      return { data: op.columns?.startsWith("id, paid_by") ? quick(op.filters.id === id(5) ? 5 : 6) : null };
+    },
+    rpc: (name) => ({ data: name === "wallet_quick_settle" ? { ok: true, outcome: "credited" } : null }),
+  });
+  const stripe: StripeCall = (_m, path) =>
+    path === "checkout/sessions/cs_5" ? Promise.reject(new Error("down")) : Promise.resolve(
+      path !== "checkout/sessions/cs_6" ? {} : {
+        id: "cs_6", metadata: { purchase_id: id(6) }, amount_total: 20000, currency: "mxn", livemode: false, status: "complete", payment_status: "paid",
+        payment_intent: { id: "pi_6", latest_charge: { id: "ch_6", created: 1_800_000_000, amount: 20000, currency: "mxn", amount_refunded: 0, disputed: false } },
+      },
+    );
+  await settleFirst(db.client, stripe, false, ACCOUNT);
+  assertEquals(db.rpcs.filter((c) => c.name === "wallet_quick_settle").map((c) => c.args.p_purchase_id), [id(6)]);
 });
 
 Deno.test("locked credit sits beside the balances, never in them", () => {

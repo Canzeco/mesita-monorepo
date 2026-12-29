@@ -12,10 +12,12 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { runInBackground } from "../core/background.ts";
+import { errorMessage } from "../core/errors.ts";
 import { flagOn } from "../core/flags.ts";
 import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { paymentsLivemode, paymentsStripeKey, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
+import { QUICK, settleQuick } from "../wallet/quick-settle.ts";
 import { type OpenPurchase, settleAll } from "../wallet/wallet.ts";
 import { sendCommerceNotices } from "./commerce-notices.ts";
 
@@ -104,15 +106,24 @@ export async function readCommerceState(admin: SupabaseClient, placeId: string):
 
 /** Settles the account's open purchases at Stripe. Best effort: one still
  *  open makes the end answer purchase_in_flight. */
-async function settleFirst(admin: SupabaseClient, accountId: string): Promise<void> {
-  const livemode = paymentsLivemode();
-  const key = paymentsStripeKey();
-  if (!key) return;
+export async function settleFirst(admin: SupabaseClient, stripe: StripeCall, livemode: boolean, accountId: string): Promise<void> {
   const { data, error } = await admin.from("wallet_purchases")
-    .select("id, stripe_checkout_session_id, stripe_account_id, created_at, voucher, stripe_payment_intent_id")
+    .select("id, stripe_checkout_session_id, stripe_account_id, created_at, voucher, stripe_payment_intent_id, paid_by")
     .eq("commerce_account_id", accountId).eq("livemode", livemode).in("status", ["opening", "open"]).limit(100);
   if (error) throw new Error(`wallet_purchases: ${error.message}`);
-  if (data?.length) await settleAll(admin, stripeClient(key), data as OpenPurchase[], Date.now(), SETTLE_BUDGET_MS);
+  const rows = (data ?? []) as Array<OpenPurchase & { paid_by: string }>;
+  const started = Date.now();
+  // MESITA-8110: a Quick Checkout purchase has its own settle step.
+  for (const { id } of rows.filter((r) => r.paid_by === QUICK)) {
+    if (Date.now() - started > SETTLE_BUDGET_MS) return;
+    try {
+      await settleQuick({ admin, stripe, livemode }, id);
+    } catch (err) {
+      console.error("[commerce-terminate] quick_settle", JSON.stringify({ purchase_id: id, error: errorMessage(err) }));
+    }
+  }
+  const others = rows.filter((r) => r.paid_by !== QUICK);
+  if (others.length) await settleAll(admin, stripe, others, Date.now(), Math.max(0, SETTLE_BUDGET_MS - (Date.now() - started)));
 }
 
 type TerminateResult = {
@@ -148,7 +159,8 @@ export async function handleCommerceTerminate(
   }
   if (staff && (!actor.note || actor.note.length > NOTE_MAX)) return terminateRefusal("note_required");
 
-  await settleFirst(admin, accountId);
+  const key = paymentsStripeKey();
+  if (key) await settleFirst(admin, stripeClient(key), paymentsLivemode(), accountId);
   const call = () =>
     admin.rpc("commerce_account_terminate", {
       p_place_id: placeId,
