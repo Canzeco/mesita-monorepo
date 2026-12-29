@@ -11,7 +11,7 @@ const SCREENS = {
   place: "mesita-place",
   home: "mesita-home",
   wallet: "mini-wallet",
-  business: "business-today",
+  business: "mesita-business",
 } as const;
 
 /** AN IPHONE AROUND A REAL SCREEN, drawn in CSS. Every measure is a multiple
