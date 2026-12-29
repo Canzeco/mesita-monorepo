@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { GET_APP_HREF } from "@/components/guest/routes";
 import { useLocale, useT } from "@/i18n/useT";
 import type { GuarantorLink } from "@/lib/guarantor-link";
 
@@ -66,12 +66,12 @@ export function GuarantorLinkView({
       </div>
       {signed ? null : (
         <>
-          <Link
-            href="/consumer-app"
+          <a
+            href={GET_APP_HREF}
             className="bg-foreground text-background rounded-ds-md flex h-12 w-full items-center justify-center px-5 text-base font-semibold"
           >
             {t("guest.guarantor.get")}
-          </Link>
+          </a>
           <p className="text-muted-foreground text-center text-[15px]/5">
             {t("guest.guarantor.signing")} {t("guest.gift.after")}
           </p>

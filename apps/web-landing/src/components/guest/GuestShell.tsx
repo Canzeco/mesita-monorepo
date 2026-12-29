@@ -12,12 +12,12 @@ import { TopBar } from "./shell/TopBar";
 //
 //   lg and up   the top bar (shell/TopBar), then the page under it
 //   below lg    one column: the page (each draws its own header), then the
-//               bottom bar (Discover · Add · Referrals · Consumers · Businesses)
+//               bottom bar (Mesita · Discover · Add)
 //   md and up   an open place is a white modal centred over a light dim
 //               (overlay/SlideOverShell); below md it is the whole screen
 //
-// For Consumers, For Businesses and For Investors have a light top bar, at
-// every width (MESITA-8114).
+// The Mesita page and its theses have a light top bar, at every width
+// (MESITA-8114).
 //
 // It also mounts the modals any page can open: Add a place, the app modals
 // and Contact.

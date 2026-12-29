@@ -15,8 +15,7 @@ export const HEADER_BAND_HEIGHT = "h-14";
  *  MESITA-7155). A literal: the viewport meta cannot read a CSS variable. */
 export const GUEST_THEME_COLOR = "#1a0708";
 
-/** The pages with the light header (For Consumers, For Businesses, For
- *  Investors; MESITA-8114): the browser's chrome is white with it. */
+/** The pages with the light header (Mesita and its theses; MESITA-8114): the browser's chrome is white with it. */
 export const lightViewport: Viewport = { themeColor: "#ffffff" };
 
 /** FROM lg THE MENU IS A 64px BAR AT THE TOP (shell/TopBar, MESITA-7434), so a

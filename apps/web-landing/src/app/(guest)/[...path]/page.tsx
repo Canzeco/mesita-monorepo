@@ -14,7 +14,7 @@ import { siteCapabilities } from "@/lib/site-capabilities";
 //   /sign              307 to /consumer-app: Sign in is the download page (MESITA-6435)
 //   any other guest root (pay, wallet, me, reserve, reservation,
 //   reservations, saved, …)
-//                      the For Consumers page in the frame, with the same path in the
+//                      the app hand-off in the frame, with the same path in the
 //                      app (mesita://…) for a phone that has it
 //                      A link that starts something of a product that is
 //                      off is a 404 (lib/hidden-links.ts, MESITA-7724)

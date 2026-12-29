@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useT } from "@/i18n/useT";
 
-/** The way back to /investors, at the top of its subpages. */
+/** The way back to For Investors, at the top of a thesis. */
 export function BackToInvestors() {
   const t = useT();
   return (
     <Link
-      href="/investors"
+      href="/mesita#investors"
       className="text-ds-muted hover:text-ds-ink focus-visible:ring-ds-ink rounded-ds-sm -ml-1 inline-flex items-center gap-1.5 py-3 pr-2 text-[15px] leading-5 font-semibold outline-none focus-visible:ring-2"
     >
       <ChevronLeft aria-hidden className="size-[18px]" strokeWidth={2.4} />
