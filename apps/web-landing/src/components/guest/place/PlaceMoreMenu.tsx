@@ -13,7 +13,7 @@ import { PlaceDialog } from "./Dialog";
 import { usePlaceCopy } from "./copy";
 import { businessClaimHref, placeUpgradePath } from "./place-links";
 
-// THE THREE DOTS (MESITA-4621) AND THE CLAIM TILE (MESITA-7221): Claim this
+// THE MORE TILE'S MENU (MESITA-4621, MESITA-8120): Claim this
 // business, Upgrade to Premier, and Cancel. Both rows always show
 // (MESITA-6904, Pato 2026-12-14: the profile already exists, so upgrading and
 // claiming are two different things): the web has no session, so the place
@@ -30,7 +30,7 @@ const ROW =
   "flex w-full items-center gap-4 border-t border-ds-separator px-4 py-4 text-left transition outline-none hover:bg-ds-fill focus-visible:bg-ds-fill";
 const TILE = "flex size-10 shrink-0 items-center justify-center rounded-ds-md";
 
-/** The dots' handler and the menu to mount beside the place. `onMore` is
+/** The More tile's handler and the menu to mount beside the place. `onMore` is
  *  undefined for a place with no menu (not a Mesita place). */
 export function usePlaceMoreMenu(
   place: PlaceDetail,

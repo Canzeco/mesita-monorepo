@@ -8,7 +8,7 @@ import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 
 import { openBusinessClaim } from "../business-url";
 
-/** The dots' and the Claim tile's menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-6292):
+/** The More tile's menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-8120):
  *  Upgrade opens Premier's Upgrade page (MESITA-6568), Claim this business opens Mesita Business's claim page,
  *  Report opens its own page (MESITA-7392), Cancel closes. */
 export function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: boolean; placeId: string; onClose: () => void; onUpgrade: (() => void) | null; onReport: () => void }) {

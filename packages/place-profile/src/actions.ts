@@ -49,13 +49,12 @@ export type PlaceActions = {
   saved?: boolean;
   onContact?: () => void;
   onShare?: () => void;
-  /** Claim, the fifth tile (MESITA-7221): the menu onMore opens, with claim,
-   *  upgrade and report. The tile is never hidden; absent, it is drawn and
-   *  inert. */
-  onClaim?: () => void;
-  /** The top bar's three dots: a menu of the place's actions, Report last
-   *  (MESITA-2692; they opened Report alone, MESITA-2684). */
+  /** More, the fifth tile (MESITA-8120): the menu of the place's actions:
+   *  claim, upgrade, report. Absent, the tile is drawn and inert, unless
+   *  `moreHidden`. */
   onMore?: () => void;
+  /** No More tile: the host has no menu for this place. */
+  moreHidden?: boolean;
   onReserve?: () => void;
   /** The place takes a bid NOW (MESITA-7775): the host's bids read
    *  (consumer-bids-list) lists it with a bid left. Only then, where the
