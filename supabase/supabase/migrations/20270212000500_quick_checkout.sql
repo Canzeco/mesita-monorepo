@@ -22,7 +22,7 @@
 -- Patched in place (pg_get_functiondef, one exact match each)
 --   wallet_credit_purchase        refuses a Quick row outside wallet_quick_settle
 --   wallet_refund_purchase        a refund of unclaimed credit cancels it
---   wallet_entries_append_only    the claim may name the owner of nameless credit
+--   internal.wallet_entries_append_only  the claim may name the owner of nameless credit
 --   wallet_dispute_hold_close     remembers a dispute that closed before the claim
 --   internal.commerce_refunds_guard  a claim may split the nameless refund of
 --                                 an account whose place already paid
@@ -631,7 +631,7 @@ begin
        || E'  else\n'
        || E'    v_avail := greatest(coalesce(v_avail, 0) - v_bill_held, 0);\n'
        || E'  end if;\n'),
-      ('public.wallet_entries_append_only()'::regprocedure,
+      ('internal.wallet_entries_append_only()'::regprocedure,
        E'  raise exception ''wallet_entries is append-only (MESITA-3097)'';\n',
        E'  -- MESITA-8110: and the claim of a Quick Checkout voucher naming its owner.\n'
        || E'  -- The claim writes the purchase first, so this passes only inside one.\n'
