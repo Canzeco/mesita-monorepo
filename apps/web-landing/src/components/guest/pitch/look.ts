@@ -12,7 +12,6 @@ export const H2 =
   "text-[38px] leading-[1.04] font-bold tracking-[-0.036em] text-balance lg:text-[clamp(36px,4.2vw,60px)]";
 export const SMALL = "text-ds-muted text-[15px] leading-[22px]";
 
-
 const BUTTON =
   "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-7 py-4 text-[17px] leading-6 font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 active:opacity-ds-pressed";
 export const PINK_BUTTON = `${BUTTON} bg-ds-tint text-ds-on-tint hover:opacity-90`;
