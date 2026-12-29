@@ -4,7 +4,7 @@ Besides Discover, the place and Add, mesita.ai has three kinds of fixed pages: `
 
 ## `/mesita`
 
-`components/guest/mesita/MesitaPage.tsx`, the menu's first item (Pato, 2026-12-28, MESITA-8123: "5 secciones"). White, with the light header ([The frame](frame.md#the-light-header)), one 1200px column, the same words at every width. It has **exactly five sections**, and its words are `guest.mesita.*`:
+`components/guest/mesita/MesitaPage.tsx`, the menu's first item (Pato, 2026-12-28, MESITA-8123: "5 secciones"). A white page under the black bar ([The frame](frame.md)), one 1200px column, the same words at every width. It has **exactly five sections**, and its words are `guest.mesita.*`:
 
 1. **Hero**: "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars.", the pink button **Discover places** to `/discover`, and a photo of a full restaurant at night.
 2. **For Consumers** (`#consumers`): "Discover places on the web. Prepay in the app.", the Wallet on a phone, and the store buttons, each only once its address is set (none is today).

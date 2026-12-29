@@ -26,6 +26,7 @@ import {
   WRAP,
 } from "../pitch/look";
 import { PhoneFrame } from "../pitch/PhoneFrame";
+import { PhoneHeader } from "../pitch/PhoneHeader";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
 import { openContact } from "../shell/contact";
@@ -40,12 +41,13 @@ import { openContact } from "../shell/contact";
 
 const M = "guest.mesita";
 /** The room over and under a section; its anchor stops under the header. */
-const SECTION = "scroll-mt-14 py-14 lg:scroll-mt-[72px] lg:py-24";
+const SECTION = "scroll-mt-14 py-14 lg:scroll-mt-16 lg:py-24";
 
 export function MesitaPage() {
   const t = useT();
   return (
     <div className={PAGE} data-guest-mesita>
+      <PhoneHeader />
       <header className={cn(WRAP, "pt-8 pb-14 lg:pt-16 lg:pb-24")}>
         <h1 className="text-[clamp(38px,4.9vw,70px)] leading-[1.04] font-bold tracking-[-0.04em] text-balance">
           {t(`${M}.title`)}

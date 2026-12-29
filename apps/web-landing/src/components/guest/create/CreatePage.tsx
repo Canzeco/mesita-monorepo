@@ -24,7 +24,7 @@ import { codeFromLink } from "@/lib/referral-code";
 import { routeHref } from "../routes";
 
 // THE CREATE PAGE (MESITA-6706): a photo page (MESITA-6836), the title,
-// three numbered steps and one big search field (MESITA-6941).
+// three steps and one big search field (MESITA-6941).
 // MESITA-6712 (Pato: "fix this stupid ugly ass interface … only places from
 // google"): no popup while searching. As the guest types, the places the map
 // knows by that name (the suggest lane, places only, no addresses) list
@@ -39,7 +39,8 @@ const LOOKUP_REST_MS = 250;
 // Pato: "call text search every second without typing … also autocomplete,
 // to show more possible results"): autocomplete plus text search, one list.
 const DEEP_REST_MS = 1000;
-// Three numbered steps in place of the long line and the six "what the AI
+// Three steps, plain lines with no number discs (MESITA-8126, Pato
+// 2026-12-29: "remove the three icons"), in place of the long line and the six "what the AI
 // gathers" words (MESITA-6941, Pato 2026-12-14, the Design canvas's "Add ·
 // centered": "remove photos hours location reviews prices, contact and all
 // that"; "order and mention visible to everyone").
@@ -196,18 +197,13 @@ export function CreatePage() {
           <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[56px] md:leading-none md:tracking-[-0.04em] lg:text-[56px] xl:text-[56px]">
             {t("guest.create.title")}
           </h1>
-          <ol className="flex flex-col gap-3 text-left md:gap-3">
-            {STEPS.map((k, i) => (
-              <li key={k} className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  className="bg-ds-tint text-ds-ink flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold md:size-7 md:text-[15px]/5"
-                >
-                  {i + 1}
-                </span>
-                <span className="text-ds-ink text-[17px] leading-6 font-semibold tracking-[-0.01em] md:text-[17px] lg:text-xl">
-                  {t(`guest.create.steps.${k}`)}
-                </span>
+          <ol className="flex flex-col gap-3">
+            {STEPS.map((k) => (
+              <li
+                key={k}
+                className="text-ds-ink text-[17px] leading-6 font-semibold tracking-[-0.01em] lg:text-xl"
+              >
+                {t(`guest.create.steps.${k}`)}
               </li>
             ))}
           </ol>
