@@ -1,12 +1,12 @@
 # For Investors
 
-**For Investors** is the fourth section of [the Mesita page](app-and-business.md) (`/mesita#investors`; Pato, 2026-12-28, MESITA-8123). It holds the two theses side by side from `lg`, stacked under it: each a photo and its title (MESITA-8127), and all of it opens the thesis's own page, `/investors/thesis` or `/investors/strategy`. That page says "First thesis" and its reading time, counted from the text in the visitor's language, 230 words a minute (`thesisFacts` in `theses.ts`). The investors' questions are in the page's one list. `/investors` and `/investors/questions` were pages; they go on to these sections.
+**Investors** is the fourth section of [the Mesita page](app-and-business.md) (`/mesita#investors`; Pato, 2026-12-28, MESITA-8123). Under "We will raise our seed round soon." it holds one box, a photo with **Get in Touch**, and below it "Read our thesis" and the two titles as links (Pato, 2026-12-29, MESITA-8127), to `/investors/thesis` and `/investors/strategy`. That page says "First thesis" and its reading time, counted from the text in the visitor's language, 230 words a minute (`thesisFacts` in `theses.ts`). The investors' questions are in the page's one list. `/investors` and `/investors/questions` were pages; they go on to these sections.
 
 ## Getting in touch
 
 `InvestorContactDialog.tsx` is one window: **We will soon raise our seed round.**, said as coming and never as open, one line of who we are (Canzeco Inc, a pre-seed Delaware C-Corp; MESITA-7569) and the form: name, email and notes (all three required, because the `reports` table keeps no investor report without a note) and fund (optional). It goes to `consumer-contact-send` with `topic: "investor"`, which files one report, category `investor`, on Admin › Reports as **Investors** ([Reports](../admins/reports.md)). What was typed stays while the window is closed, and the window scrolls on a small phone.
 
-One thing opens it, with `openContact("investor")`: the link in the answer about the round (the section's own button went in MESITA-8127). Contact, in the header or at the end of the Mesita page, opens Write to Mesita on every page ([The frame](frame.md)).
+Two things open it, with `openContact("investor")`: the section's **Get in Touch** and the link in the answer about the round. Contact, in the header or at the end of the Mesita page, opens Write to Mesita on every page ([The frame](frame.md)).
 
 ## What the pages say and never say
 

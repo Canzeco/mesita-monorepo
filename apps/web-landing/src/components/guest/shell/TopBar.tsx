@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Wordmark } from "@/components/brand/Wordmark";
 import { chooseLanguage, useGuestLanguage } from "@/i18n/GuestLanguageProvider";
 import { APP_LANGUAGES } from "@/i18n/language";
 import { useT } from "@/i18n/useT";
@@ -38,16 +39,13 @@ export function TopBar() {
       <Link
         href={routeHref("discover")}
         className={cn(
-          "rounded-ds-sm text-ds-on-dark relative z-10 flex items-center gap-2 py-1 text-[22px] tracking-[-0.03em]",
+          "rounded-ds-sm relative z-10 flex h-10 items-center",
           FOCUS,
         )}
+        aria-label="Mesita"
         data-home-wordmark
       >
-        <span
-          aria-hidden
-          className="size-7 bg-white [mask:url(/brand/mark-white.svg)_center/contain_no-repeat]"
-        />
-        <span className="font-extrabold">Mesita</span>
+        <Wordmark />
       </Link>
       <Pages
         lit={lit}

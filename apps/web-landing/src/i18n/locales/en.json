@@ -217,7 +217,6 @@
         "android": "Android",
         "web": "Web"
       },
-      "openPortal": "Open Mesita for Businesses",
       "soonLine": "For iPhone and Android.",
       "listing": {
         "find": {
@@ -400,18 +399,22 @@
     "mesita": {
       "title": "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars.",
       "photo": "A full restaurant at night, every table taken, customers eating and talking under warm lights",
+      "discover": "Discover places",
+      "soon": "Coming soon",
       "consumers": {
-        "title": "For Consumers",
-        "line": "Discover places on the web. Prepay in the app.",
+        "title": "Consumers",
+        "line": "Discover places on the web.\nPrepay in the app.",
         "phone": "The Mesita app: a card for each of your places"
       },
       "businesses": {
-        "title": "For Businesses",
-        "line": "Get discovered on the web. Get prepaid in the app.",
+        "title": "Businesses",
+        "line": "One app to get discovered,\nget prepaid,\nand get capital.",
         "phone": "Mesita for Businesses: a place's prepayments"
       },
       "investors": {
-        "title": "For Investors"
+        "title": "Investors",
+        "line": "We will raise our seed round soon.",
+        "read": "Read our thesis"
       },
       "faq": {
         "title": "Questions",

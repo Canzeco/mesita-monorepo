@@ -4,13 +4,15 @@ Besides Discover, the place and Add, mesita.ai has three kinds of fixed pages: `
 
 ## `/mesita`
 
-`components/guest/mesita/MesitaPage.tsx`, the menu's first item (Pato, 2026-12-28, MESITA-8123: "5 secciones"). A white page under the black bar ([The frame](frame.md)), everything centred, the same words at every width; the drawing is `designs/mesita-page/`, board A (Pato, 2026-12-28, MESITA-8127: "cleaner this too", then "la blanca"). It says each thing once: no button to Discover, which the bar has, and one **Contact**, a grey button at the very end, so neither the phone header nor the top bar shows Contact here. It has **exactly five sections**, and its words are `guest.mesita.*`:
+`components/guest/mesita/MesitaPage.tsx`, the menu's first item (Pato, 2026-12-28, MESITA-8123: "5 secciones"). A page under the black bar ([The frame](frame.md)), everything centred, the same words at every width; the drawing is `designs/mesita-page/` (MESITA-8127). The first four of its **five sections** are one height, 720px, on white and grey by turns (Pato, 2026-12-29: "one section per item, all divided equally"). **Contact** is a grey button at the very end, so neither the phone header nor the top bar shows it here. The words are `guest.mesita.*`:
 
 1. **Hero**: "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars.", then a photo of a full restaurant at night from edge to edge.
-2. **For Consumers** (`#consumers`), a grey block: "Discover places on the web. Prepay in the app.", the top of the Wallet on a phone, and the store buttons, each only once its address is set (none is today).
-3. **For Businesses** (`#businesses`), its equal, beside it from `lg` and under it on a phone: "Get discovered on the web. Get prepaid in the app.", a place's prepayments on a phone, and the underlined link **Open Mesita for Businesses** to business.mesita.ai; the page never prints that host (MESITA-7297). The Business phone app is [not in the stores yet](../mobile-app/business-app-later.md); once it is (`BUSINESS_APP_OPEN`), its store buttons take that link's place.
-4. **For Investors** (`#investors`): the two theses, each a photo and its title ([For Investors](investors.md)).
+2. **Consumers** (`#consumers`): "Discover places on the web. Prepay in the app.", the pink **Discover places** to `/discover`, the two store buttons and the top of the Wallet on a phone.
+3. **Businesses** (`#businesses`): "One app to get discovered, get prepaid, and get capital." on three lines, the two store buttons and a place's prepayments on a phone. Mesita Capital is not available yet; the questions say so. The page has no link to business.mesita.ai and never prints that host (MESITA-7297).
+4. **Investors** (`#investors`): "We will raise our seed round soon.", one photo with **Get in Touch**, and under it the two theses as links ([For Investors](investors.md)).
 5. **Questions** (`#questions`, `Faq.tsx`): one list of twenty with long answers, no groups, each opening in place, all closed at first. Customers' questions come first, then a place's, then Mesita's own.
+
+**Store buttons** (`pitch/StoreButtons.tsx`) show in both app sections. Each opens its store once that address is set on Vercel (`lib/app-stores.ts`); none is today, so a press changes its words to Coming soon. The Business phone app is [not in the stores yet](../mobile-app/business-app-later.md).
 
 The phone is drawn in CSS around a real screen (`pitch/PhoneFrame.tsx`): `public/guest/screens/<screen>-<en|es>.webp`, 1206 by 2622 pixels, in the page's language. When an app's screen changes much, shoot it again. The photos are in `public/guest/pages/`, generated from text in one pass; to change one, generate it again, never edit it.
 

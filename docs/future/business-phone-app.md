@@ -42,7 +42,7 @@ Everything else that differs is a control the phone has of its own: a sheet inst
 3. Pato finishes the store listings and the production keys (MESITA-6833).
 4. A push is seen reaching a team.
 5. It is built for iPhone and Android when Pato says "build", and passes review.
-6. The store URLs are set on Vercel and `BUSINESS_APP_OPEN` turns true: the bar and the listing show the store buttons (MESITA-7592).
+6. The store URLs are set on Vercel: the bar shows the store buttons and the Mesita page's open the stores (MESITA-7592).
 
 ## Where the detail lives
 

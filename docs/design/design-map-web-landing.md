@@ -8,7 +8,7 @@ The server-only switch `GUEST_WEB` (`src/lib/guest-web.ts`, read by `guestWebOn(
 
 ## Type and shape
 
-Inter for every word: the app loads no display face, and `.font-display` maps to Inter. Outfit 700 is loaded as `--font-wordmark` (`preload: false`), but no element uses it: the word "Mesita" in the menus is Inter extrabold. The landing kit's `--radius` is 0.875rem (14px). The guest web redeclares a smaller scale inside `.guest-web`, snapped to the design system's corners (MESITA-7625): sm and md 6, lg 8, xl 12, 2xl 16, 3xl 22, panel 12.
+Inter for every word: the app loads no display face, and `.font-display` maps to Inter. Outfit 700 is loaded as `--font-wordmark` (`preload: false`), but no element uses it: the word "mesita." in the menus is the brand's drawing (`brand/Wordmark.tsx`). The landing kit's `--radius` is 0.875rem (14px). The guest web redeclares a smaller scale inside `.guest-web`, snapped to the design system's corners (MESITA-7625): sm and md 6, lg 8, xl 12, 2xl 16, 3xl 22, panel 12.
 
 ## The landing kit: the brand at full strength
 
