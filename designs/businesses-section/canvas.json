@@ -1,0 +1,60 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-29T18:00:00Z"
+ },
+ "title": "Mesita Business web",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 720,
+   "title": "A · One screen, computer"
+  },
+  "PhoneA.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 720,
+   "title": "A · One screen, phone"
+  },
+  "DesktopB.dc.html": {
+   "x": 0,
+   "y": 840,
+   "w": 1280,
+   "h": 720,
+   "title": "B · Tap each promise, computer",
+   "is_interactive": true
+  },
+  "PhoneB.dc.html": {
+   "x": 1360,
+   "y": 840,
+   "w": 390,
+   "h": 720,
+   "title": "B · Tap each promise, phone",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PhoneA.dc.html",
+  "DesktopB.dc.html",
+  "PhoneB.dc.html"
+ ],
+ "notes": {},
+ "designSystems": [
+  {
+   "title": "Mesita Design System",
+   "namespace": "mesita",
+   "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+   "version": null,
+   "copiedAt": "2026-12-29T18:00:00Z"
+  }
+ ]
+}

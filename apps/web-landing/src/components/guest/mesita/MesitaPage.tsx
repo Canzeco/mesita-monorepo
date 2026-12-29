@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { useT } from "@/i18n/useT";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/app-stores";
@@ -11,11 +11,11 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 import { Faq } from "../Faq";
 import { THESIS_HREF } from "../investors/theses";
 import { BUTTON_ROW, PAGE, ROW_CONTACT, ROW_PINK, WRAP } from "../pitch/look";
-import { BrowserFrame } from "../pitch/BrowserFrame";
 import { PhoneFrame } from "../pitch/PhoneFrame";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
 import { openContact } from "../shell/contact";
+import { Portal, type Promise3 } from "./Portal";
 
 // /mesita, THE MESITA PAGE (MESITA-8123; Pato, 2026-12-28: "5 secciones"):
 // the hero, Consumers, Businesses, Investors and one list of questions. Drawn
@@ -23,8 +23,8 @@ import { openContact } from "../shell/contact";
 // equally", designs/mesita-page/): the first four are one height and their
 // grounds take turns. It ends with the last question: no Contact there (Pato,
 // 2026-12-29, MESITA-8128). Businesses is a web portal, never an app (Pato,
-// the same day, MESITA-8132): its button opens Mesita Business, whose address
-// is never printed.
+// the same day, MESITA-8132); each of its three promises is a button that
+// shows its screen (MESITA-8133).
 
 const M = "guest.mesita";
 /** An anchor stops under the header. */
@@ -60,7 +60,16 @@ export function MesitaPage() {
           />
         </div>
       </header>
-      <Product id="consumers">
+      <section
+        id="consumers"
+        className={cn(
+          ANCHOR,
+          "bg-ds-page flex h-[720px] flex-col items-center overflow-hidden px-5 pt-12 lg:pt-16",
+        )}
+        data-section="consumers"
+      >
+        <h2 className={TITLE}>{t(`${M}.consumers.title`)}</h2>
+        <p className={LINE}>{t(`${M}.consumers.line`)}</p>
         <div className={cn(BUTTON_ROW, "lg:max-w-[516px] lg:grid-cols-3")}>
           <Link
             href={routeHref("discover")}
@@ -76,19 +85,8 @@ export function MesitaPage() {
           label={t(`${M}.consumers.phone`)}
           className="mt-8 [--u:min(7.73px,calc((100vw-40px)/41.4))] lg:mt-10 lg:[--u:8.2px]"
         />
-      </Product>
-      <Product id="businesses">
-        <div className={BUTTON_ROW}>
-          <a href={BUSINESS_URL} className={ROW_PINK} data-open-portal>
-            {t(`${M}.businesses.open`)}
-          </a>
-          <GetInTouch kind="general" />
-        </div>
-        <BrowserFrame
-          label={t(`${M}.businesses.portal`)}
-          className="mt-8 lg:mt-10"
-        />
-      </Product>
+      </section>
+      <Businesses />
       <section
         id="investors"
         className={cn(
@@ -152,29 +150,65 @@ function GetInTouch({ kind }: { kind: "general" | "investor" }) {
   );
 }
 
-/** Consumers or Businesses: its name, its lines, then its buttons and its
- *  picture, cut by the section's foot. */
-function Product({
-  id,
-  children,
-}: {
-  id: "consumers" | "businesses";
-  children: ReactNode;
-}) {
+const PROMISES: readonly Promise3[] = ["discovered", "prepaid", "capital"];
+
+/** Businesses: three promises, one pressed, and its screen of the portal. On
+ *  a computer the words are at the left and the window runs off the right
+ *  edge; on a phone the promises are one bar over the window. */
+function Businesses() {
   const t = useT();
+  const [promise, setPromise] = useState<Promise3>("prepaid");
   return (
     <section
-      id={id}
+      id="businesses"
       className={cn(
         ANCHOR,
-        "flex h-[720px] flex-col items-center overflow-hidden px-5 pt-12 lg:pt-16",
-        id === "consumers" ? "bg-ds-page" : "bg-ds-paper",
+        "bg-ds-paper flex h-[720px] flex-col items-center overflow-hidden px-5 pt-12 lg:flex-row lg:items-stretch lg:gap-11 lg:pt-16 lg:pr-0 lg:pl-[max(40px,calc((100vw-1200px)/2))]",
       )}
-      data-section={id}
+      data-section="businesses"
     >
-      <h2 className={TITLE}>{t(`${M}.${id}.title`)}</h2>
-      <p className={LINE}>{t(`${M}.${id}.line`)}</p>
-      {children}
+      <div className="flex w-full flex-none flex-col items-center lg:w-[344px] lg:items-stretch lg:justify-center lg:pb-16">
+        <h2 className={cn(TITLE, "lg:text-left")}>
+          {t(`${M}.businesses.title`)}
+        </h2>
+        <p className={cn(LINE, "lg:text-left")}>{t(`${M}.businesses.line`)}</p>
+        <div
+          role="group"
+          aria-label={t(`${M}.businesses.title`)}
+          className="bg-ds-page order-1 mt-6 grid w-full max-w-[390px] grid-cols-3 rounded-2xl p-1 lg:order-none lg:-mx-[18px] lg:mt-7 lg:flex lg:w-auto lg:max-w-none lg:flex-col lg:gap-2 lg:bg-transparent lg:p-0"
+        >
+          {PROMISES.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={promise === id}
+              onClick={() => setPromise(id)}
+              className={cn(
+                "focus-visible:ring-ds-ink h-11 cursor-pointer rounded-xl text-[13px] leading-[18px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 lg:h-auto lg:rounded-2xl lg:px-[18px] lg:py-4 lg:text-left lg:text-[22px] lg:leading-7 lg:font-bold",
+                promise === id
+                  ? "bg-ds-paper lg:bg-ds-pink-100"
+                  : "lg:hover:bg-ds-page",
+              )}
+              data-promise={id}
+            >
+              {t(`${M}.businesses.${id}.name`)}
+              <span className="text-ds-muted mt-0.5 hidden text-[16px] leading-[21px] font-normal whitespace-normal lg:block">
+                {t(`${M}.businesses.${id}.line`)}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className={cn(BUTTON_ROW, "lg:mt-8 lg:max-w-none")}>
+          <a href={BUSINESS_URL} className={ROW_PINK} data-open-portal>
+            {t(`${M}.businesses.open`)}
+          </a>
+          <GetInTouch kind="general" />
+        </div>
+      </div>
+      <Portal
+        promise={promise}
+        className="mt-4 min-h-0 w-full max-w-[390px] flex-1 lg:mt-0 lg:w-auto lg:max-w-none lg:min-w-[828px] lg:rounded-tr-none lg:border-r-0"
+      />
     </section>
   );
 }
