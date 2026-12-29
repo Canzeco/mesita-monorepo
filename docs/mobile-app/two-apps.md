@@ -21,7 +21,7 @@
 | Scheme | `mesita`, `mesita-dev` | `mesita-business`, `mesita-business-dev` | `mesita-mini`, `mesita-mini-dev` |
 | Folder | `consumer/` | `business/` | `mini/` |
 | Route tree | `consumer/src/app` | `business/src/app` | `mini/src/app` |
-| EAS project | `mesita-mobile-consumer` | `mesita-business` | `mesita-mini`, not made yet: a local build runs, an EAS build stops |
+| EAS project | `mesita-mobile-consumer` | `mesita-business` | `mesita-mini` |
 | EAS profiles | `development` · `simulator` · `preview` · `production` (`consumer/eas.json`) | the same four (`business/eas.json`) | the same four (`mini/eas.json`) |
 | Icon | the white table mark on pink `#fb2b7b` | the white table mark on the console's wine `#940543` ([how they are drawn](../brand/system.md#the-app-icons)) | the white table mark on ink `#190607` |
 | Sign in | Apple, Google, phone | Google or an email code | as Mesita |
@@ -59,4 +59,4 @@ Mini is built from Mesita's screens and Mesita Business's pieces; a route in `mi
 
 Mesita Business has its EAS project (`@canzeco/mesita-business`, its id in `business/app.config.ts`) and its App Store Connect record (its id in `business/eas.json`); its first builds went to TestFlight on 2026-12-16. Its EAS `preview` environment has the Maps key; `production` still needs the Maps key and the Sentry DSN, and a production build stops without them (`shared/app-config.js`). The Play listing, the store text, and `mesita-business://**` and `mesita-business-dev://**` in the Supabase Auth redirect allow-list are Pato's.
 
-Mesita Mini has none of it yet. It needs, from Pato: its EAS project (its id goes in `mini/app.config.ts`) with the Maps key, the Sentry DSN and the Apple Pay merchant id in its environments; its App Store Connect record (its id goes in `mini/eas.json`) and its Play listing; `com.mesita.mini` and `com.mesita.mini.dev` among Supabase's Apple client ids; `mesita-mini://**` and `mesita-mini-dev://**` in the Supabase Auth redirect allow-list; Apple's and Google's push credentials; and an Apple Pay certificate for its merchant id in Stripe.
+Mesita Mini has its EAS project (`@canzeco/mesita-mini`, its id in `mini/app.config.ts`), the Maps key in its EAS `preview` environment, its App Store Connect record (its id in `mini/eas.json`) and Apple's push key; its first build for TestFlight was made on 2026-12-28. It still needs, from Pato: `com.mesita.mini` and `com.mesita.mini.dev` among Supabase's Apple client ids, for Sign in with Apple; `mesita-mini://**` and `mesita-mini-dev://**` in the Supabase Auth redirect allow-list, for Google; the Maps key, the Sentry DSN and the Apple Pay merchant id in its `production` environment; its Play listing and Google's push credentials; and an Apple Pay certificate for its merchant id in Stripe.
