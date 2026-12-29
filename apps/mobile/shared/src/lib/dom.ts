@@ -2,9 +2,9 @@
 // phone's TypeScript holds no browser globals (tsconfig lib), so the few this
 // app uses are named here. Only `.web` files import this one.
 
-type El = {
+export type El = {
   textContent: string | null;
-  style: { cssText: string };
+  style: { cssText: string; opacity?: string };
   disabled?: boolean;
   onclick: ((event: { target: unknown }) => void) | null;
   onkeydown: ((event: { key: string; stopPropagation(): void }) => void) | null;

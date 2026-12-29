@@ -143,6 +143,11 @@
 //   this place) · 409 in_progress (the request id is a phone purchase's, or a
 //   phone tap names a web purchase's) · 409 closed (also: too many declines).
 //
+// MESITA-8140: THE APP IN A BROWSER (app.mesita.ai) buys exactly as the phone
+// does, with `card_pm_id`, and adds `browser: true`: the PaymentIntent then
+// ALWAYS asks the bank for 3-D Secure, whatever the basket. Nothing is stored.
+// 400 bad_body field=browser: any value but true, or sent with channel/express.
+//
 // MESITA-7718: SPECIAL VOUCHERS (`special_small` at Small's price,
 // `special_big` at Big's; docs/vouchers/special.md). Credit a place sells out
 // of a Mesita Capital purchase; the bonus is app_config.special_config's. Sold only
@@ -187,7 +192,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { channelGate, expressBodyGate, voucherBuyGate } from "../_shared/wallet/voucher-card-gates.ts";
+import { browserGate, channelGate, expressBodyGate, voucherBuyGate } from "../_shared/wallet/voucher-card-gates.ts";
 import { parseBasket, parseOrigin } from "../_shared/wallet/voucher-basket.ts";
 import { buyVoucher, heldPurchaseDoor } from "../_shared/wallet/voucher-buy.ts";
 
@@ -219,6 +224,9 @@ serveJson("consumer-voucher-buy", async (req) => {
   const chan = channelGate(bodyRes.body, basket.items.map((i) => i.voucher));
   if (!chan.ok) return json({ ok: false, code: chan.code, field: chan.field, error: chan.error }, chan.status);
   const web = chan.channel === "web";
+  // MESITA-8140: app.mesita.ai pays with a saved card and always asks the bank.
+  const inBrowser = browserGate(bodyRes.body);
+  if (!inBrowser.ok) return json({ ok: false, code: "bad_body", field: "browser", error: inBrowser.error }, 400);
   // MESITA-5145: where the buy started, stored on the purchase (Admin's
   // bill-offer counts and the bill's processing lock read it).
   const originRes = parseOrigin(bodyRes.body.origin);
@@ -235,5 +243,5 @@ serveJson("consumer-voucher-buy", async (req) => {
     cardPmId = gate.cardPmId;
   }
 
-  return await buyVoucher(admin, userId, { placeId, requestId, items: basket.items, origin: originRes.origin, express, cardPmId, heldOnly: door.heldOnly, channel: chan.channel });
+  return await buyVoucher(admin, userId, { placeId, requestId, items: basket.items, origin: originRes.origin, express, cardPmId, heldOnly: door.heldOnly, channel: chan.channel, browser: inBrowser.browser });
 });
