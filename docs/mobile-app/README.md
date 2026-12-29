@@ -41,6 +41,7 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 - [The Wallet, Buy and Pay tabs](wallet-buy-pay.md)
 - [The money screens](buy-and-pay-screens.md)
 - [The phone apps: Mesita and Mesita Business](two-apps.md)
+- [Mesita on the web: app.mesita.ai](web.md)
 - [Mesita Business on the phone: the website's twin, paused](business-app-later.md)
 - [The Business side: Mesita Business](business-side.md)
 - [The Business side, page by page](business-pages.md)

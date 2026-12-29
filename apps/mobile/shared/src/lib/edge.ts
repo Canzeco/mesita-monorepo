@@ -1,4 +1,5 @@
 import { fetch } from "expo/fetch";
+import { Platform } from "react-native";
 import { z } from "zod";
 
 import { anonymousGate } from "@/generated/shared/lib/anonymous-gate";
@@ -146,7 +147,10 @@ async function send(name: string, body: unknown, token: Token, opts: CallOptions
         Authorization: `Bearer ${token.kind === "member" ? token.token : env.supabaseKey}`,
         // A form sets its own multipart type and boundary (expo/fetch).
         ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
-        "x-mesita-contract": String(CONTRACT),
+        // A browser may only send the headers the functions' CORS answer names,
+        // and this one is not among them (MESITA-8138); a call without it is
+        // never refused for its version, and the web is always the newest build.
+        ...(Platform.OS === "web" ? {} : { "x-mesita-contract": String(CONTRACT) }),
       },
       body: body instanceof FormData ? body : JSON.stringify(body),
       signal: abort.signal,

@@ -130,6 +130,9 @@ function appConfig(own) {
   // association file names. Takes effect in the next native build.
   const links = name !== "development" ? traits.links : null;
 
+  // The browser build, asked for by `pnpm export:web` alone (MESITA-8138).
+  const web = own.app === "consumer" && process.env.MESITA_WEB === "1";
+
   /** @type {import("expo/config").ExpoConfig} */
   const config = {
     name: variant.name,
@@ -137,7 +140,12 @@ function appConfig(own) {
     slug: own.slug,
     owner: "canzeco",
     version: "2.0.0",
-    platforms: ["ios", "android"],
+    // Web is Mesita's alone (MESITA-8138): the same app in a browser at
+    // app.mesita.ai, one page that the router drives. Only `pnpm export:web`
+    // asks for it (MESITA_WEB), so a phone build's config, and with it the
+    // fingerprint that pairs an update to a build, is what it was.
+    platforms: web ? ["ios", "android", "web"] : ["ios", "android"],
+    ...(web ? { web: { bundler: "metro", output: "single" } } : {}),
     orientation: "portrait",
     userInterfaceStyle: "light",
     scheme: variant.scheme,
