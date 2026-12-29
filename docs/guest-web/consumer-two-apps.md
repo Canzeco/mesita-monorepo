@@ -16,6 +16,8 @@ Rendered from the real component with the built CSS, the page shows no scroll at
 
 `/business-portal` has four points too (MESITA-8070), the promise in order: "Get discovered, get regulars, and get prepaid." is Discovery, Rewards, Prepayments, and then Capital under its **Not available yet** capsule. It uses the same tight rows and the same 58px QR. A phone prints: "First, more customers find your place."; "Then regulars: a stamp for every visit."; "Then they pay you today, spend it later."; "Liquidity that comes with customers.". From `md` each `say` is one line at 1280px, so the page shows no scroll at the four sizes above, in both languages.
 
+Under Prepayments stand the three vouchers as three small grey boxes: **Small** MX$200 +5%, **Medium** MX$500 +10%, **Big** MX$2,000 +20% (Pato, 2026-12-28, MESITA-8106). They show what a guest pays and the bonus on top, from the pinned twins in `src/lib/credit-terms.ts`; the names stay English in Spanish, and they are text, never buttons.
+
 The page has no Mesita Mini row: a place has one product, Mesita Business, and it serves both guest apps by itself (Pato, 2026-12-26).
 
 ## The Mesita Mini row
