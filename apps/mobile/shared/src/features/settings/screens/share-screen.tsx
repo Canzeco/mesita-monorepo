@@ -41,7 +41,7 @@ export function ShareScreen() {
         <SettingsRow icon="sparkles" mark={<InstagramChannelMark />} label="Instagram" sub={t("me.share.instagramSub")} onPress={instagram} />
         <SettingsRow icon="message" mark={<MessagesChannelMark />} label={t("settings.label.messages")} onPress={messages} />
         <SettingsRow icon="link-2" label={t("settings.label.copyLink")} onPress={copy} />
-        <SettingsRow icon="more-horizontal" label={t("settings.label.more")} onPress={more} />
+        <SettingsRow icon="layout-grid" label={t("settings.label.more")} onPress={more} />
       </SettingsGroup>
       {said ? <Text role="small">{t(said)}</Text> : null}
     </ScrollView>

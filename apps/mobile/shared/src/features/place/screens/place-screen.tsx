@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { useT } from "@/lib/i18n/useT";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -62,7 +62,7 @@ type Nav = {
    *  place confirmed it. Null without one. */
   table?: { when: string; confirmed: boolean; label: string } | null;
   /** Premier's Upgrade page (MESITA-6289): a row of the menu
-   *  the Claim tile and the dots open (MESITA-7221). */
+   *  the More tile opens (MESITA-8120). */
   onUpgrade: () => void;
   /** Report: what is wrong with the place, and a note (MESITA-7392). */
   onReport: () => void;
@@ -128,7 +128,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
   const [drop, setDrop] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const claimable = isMesitaPlaceId(place.id);
-  // MESITA-7700: Premier off, no Claim tile and no Upgrade row in the menu.
+  // MESITA-7700: Premier off, no Upgrade row in the menu.
   const premierOn = capabilityOn(place, "premier");
   // Open or closed on the phone's clock, read again every ten minutes (the
   // web's useLiveOpenState); Overview's Hours reads the same.
@@ -156,22 +156,15 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
   return (
     <View style={styles.screen}>
       {/* THE TOP BAR, drawn, never the system's (MESITA-5102): 56pt, the
-          name left-aligned next to the chevron (MESITA-5111). The dots
-          open a small menu: Claim this business, Upgrade (MESITA-6568),
-          Report (MESITA-7392), Cancel (MESITA-4621). A Google-only place
-          has nothing to claim or upgrade: no dots. */}
-      <TopBar title={place.name} onBack={onBack}>
-        {claimable ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t("place.claim.more", { place: place.name })} onPress={() => setMoreOpen(true)} style={styles.iconBtn} testID="place-more">
-            <Icon strokeWidth={2.25} name="more-horizontal" size={24} />
-          </Pressable>
-        ) : null}
-      </TopBar>
+          chevron and the name centred, nothing at the right (MESITA-8120). */}
+      <TopBar title={place.name} onBack={onBack} />
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} testID="place">
         {/* The white band on the grey page (MESITA-5111): identity, facts,
-            then the five black tiles, Like · Maps · Contact · Share · Claim
-            (the web's ProfileActions; Claim always drawn and always that
-            word, claimed or not, MESITA-7221; it opens the dots' menu). Not pinned — only the Mesita row (Credits,
+            then the five black tiles, Like · Maps · Contact · Share · More
+            (the web's ProfileActions). More opens a small menu: Claim this
+            business, Upgrade (MESITA-6568), Report (MESITA-7392), Cancel;
+            never three dots (MESITA-8120). A Google-only place has nothing
+            to claim or upgrade: no More. Not pinned — only the Mesita row (Credits,
             Reserve, Buy Bonus) and the tab strip stick, as on the
             web (PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS wraps
             MesitaActions + PlaceTabBar, not the tiles above them). */}
@@ -228,7 +221,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
             {/* WhatsApp's own mark when the place has WhatsApp, else the phone. */}
             <Black label={t("app.label.contact")} icon="phone" whatsapp={Boolean(place.channels.whatsapp_url)} onPress={onContact} />
             <Black label={pt("wordShare")} icon="share-2" onPress={share} />
-            {premierOn ? <Black label={pt("wordClaim")} icon="store" onPress={() => setMoreOpen(claimable)} /> : null}
+            {claimable ? <Black label={pt("wordMore")} spoken={t("place.claim.more", { place: place.name })} icon="layout-grid" onPress={() => setMoreOpen(true)} /> : null}
           </View>
         </View>
         {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
@@ -278,10 +271,10 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
 }
 
 /** The drawn top bar (PlaceTopBar.tsx): 56pt under the status bar, 6pt
- *  sides, no hairline, the chevron, the name 16pt bold tight beside it.
+ *  sides, no hairline, the chevron, the name 16pt bold tight, centred.
  *  `loading`: a 16×160 bone where the name goes (PlaceDetailTitle's
  *  skeleton). */
-function TopBar({ title, onBack, loading = false, children }: { title: string; onBack: () => void; loading?: boolean; children?: ReactNode }) {
+function TopBar({ title, onBack, loading = false }: { title: string; onBack: () => void; loading?: boolean }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
@@ -296,7 +289,8 @@ function TopBar({ title, onBack, loading = false, children }: { title: string; o
       ) : (
         <Text role="barTitle" numberOfLines={1} style={styles.topName}>{title}</Text>
       )}
-      {children}
+      {/* The chevron's width again, so the name is centred on the bar. */}
+      <View style={styles.iconBtn} />
     </View>
   );
 }
@@ -419,8 +413,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: space.lg },
   // The drawn top bar, the web's 56pt (PlaceTopBar.tsx h-14; MESITA-5111).
   top: { flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: barSidePad, height: 56, backgroundColor: colors.paper },
-  // Left-aligned, next to the chevron (PlaceDetailTitle.tsx; MESITA-5111).
-  topName: { flex: 1, textAlign: "left" },
+  // Centred on the bar (PlaceDetailTitle.tsx; MESITA-8120).
+  topName: { flex: 1, textAlign: "center", alignItems: "center" },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   // The white band (PROFILE_SUMMARY_BAND_CLASS: p-4 pb-2, 16pt between
   // its groups).

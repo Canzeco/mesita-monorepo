@@ -6,8 +6,8 @@ A **report** is something a person tells Mesita: a place closed or is wrong on M
 
 | Category | Who sends it | From where | Function |
 |---|---|---|---|
-| `place_closed` | a guest | **Report** › Closed for good, a place's three dots ([Finding out a place closed](../closure/finding-out.md)) | `consumer-place-report` |
-| `place_problem` | a guest | **Report** › Wrong information, Wrong photos or Something else, a place's three dots ([The place screen](../mobile-app/place-screen.md)) | `consumer-place-report` |
+| `place_closed` | a guest | **Report** › Closed for good, a place's More ([Finding out a place closed](../closure/finding-out.md)) | `consumer-place-report` |
+| `place_problem` | a guest | **Report** › Wrong information, Wrong photos or Something else, a place's More ([The place screen](../mobile-app/place-screen.md)) | `consumer-place-report` |
 | `credits_not_accepted` | a guest | **The place didn't take my credits**, under a closed visit or a paid voucher in Tickets (`/tickets/report`) | `consumer-report-send` |
 | `person_reported` | a guest | Report on a person in Social ([Block and report](../social/block-and-report.md)) | `consumer-person-report` |
 | `guest_reported_by_business` | an owner, editor or Mesita staff | **Report guest**, on one guest's card on Customers in Mesita Business, web and phone ([Monitor](../business-app/monitor.md)) | `business-guest-report` |

@@ -44,8 +44,7 @@ export function PlaceView({
       <PlaceProfile
         place={place}
         onBack={onBack}
-        actions={{ ...actions, onMore: more.onMore, onClaim: more.onMore, renderSocial }}
-        hideMore={!more.onMore}
+        actions={{ ...actions, onMore: more.onMore, moreHidden: !more.onMore, renderSocial }}
       />
       <GetAppBar />
       <SlideOverTitle>{place.name}</SlideOverTitle>
