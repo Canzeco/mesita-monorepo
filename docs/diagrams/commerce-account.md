@@ -17,6 +17,7 @@ A place is the big box: its profile, its reviews, its reservations. Its **Mercha
 - **The signature brings no amount.** The owner requests a balance limit and Mesita approves it; it is live once Stripe is ready too, and it only grows. The only text signed today asks for no guarantor.
 - **Built, and off until the contract text is published:** Terminate, by the place's owner or Mesita staff, paying the debt, and collection, all behind the flag `commerce_terminate`. While it is off no account ends, so every account is `open`.
 - **What Terminate does, at once:** the place leaves its live bids, open gift links go back to their senders, each guest's credit locks as one refund, and their sum is the debt, fixed. Nothing sells or spends there afterwards.
+- **Credit nobody took** ([Quick Checkout](../vouchers/quick-checkout.md), built and off) is part of the debt too, held as one refund with no owner until someone opens its link.
 - **An open advance closes with the account.** Terminate closes every advance of [Special vouchers](../vouchers/special.md) first; the place owes nothing for credit that was not sold.
 - **Paying the debt:** by card, on Stripe's page, for the whole debt plus Stripe's fee; Settled only when Stripe says the money is available. Or by a bank transfer a super admin saw arrive: Settled at once.
 - **Settled can go back to Payment due,** only when the payment that settled it was refunded or disputed: a card can be disputed after the money was released. A dispute won brings it back.
