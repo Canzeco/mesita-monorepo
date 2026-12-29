@@ -1,4 +1,4 @@
--- MESITA-8062 — a guest's own places, the one rule Mesita Mini shows places by.
+-- MESITA-8062 — a guest's own places, the one rule Mesita's Wallet shows places by.
 -- Pins who it protects: a guest never loses sight of money (every reason lists
 -- its place), never sees a place that is not theirs, and removing a card is
 -- refused, writing nothing, for each reason but a pin and an unfilled card.

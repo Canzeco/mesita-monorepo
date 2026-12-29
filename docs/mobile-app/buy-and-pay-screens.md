@@ -1,16 +1,16 @@
 # The money screens
 
-How the phone shows money: the Pay tab's place lists, a place's offers and the native checkout, a place's card and Send Gift, Pay Bill's QR, Bid Credits, a gift link, and paying to add a place. The money systems live elsewhere: [Vouchers](../vouchers/README.md) (Buy Credits), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md), [Gifts](../gifts/README.md), [Credits](../credits/README.md) and [Tickets](../tickets/README.md). The data rules are [Data: money](data-money.md). Every money screen is members only.
+How the phone shows money: the Pay tab's place lists, a place's offers and the native checkout, Send Gift, Pay Bill's QR, Bid Credits, a gift link, and paying to add a place. The money systems live elsewhere: [Vouchers](../vouchers/README.md) (Buy Credits), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md), [Gifts](../gifts/README.md), [Credits](../credits/README.md) and [Tickets](../tickets/README.md). The data rules are [Data: money](data-money.md). Every money screen is members only.
 
-## The Buy and Pay tabs
+## The tabs and a place's card
 
-**Buy** and **Pay** are one screen, `own-places-screen.tsx`, over the guest's own places ([Mesita Mini](mesita-mini.md) describes it; MESITA-8122). In Mesita the live bid stands over both lists, also with no place yet, and a failed list never hides an open bill or a bid. `/wallet/send` is the same list for Gift Credits. With none, Scan QR.
+The Wallet, Buy and Pay tabs, Scan and a place's card (`/wallet/place/<id>`) are [The Wallet, Buy and Pay tabs](wallet-buy-pay.md).
 
 ## The place lists
 
 Hidden while Discovery is in Me: `/pay/places` opens the Buy or Pay tab, and the earlier Pay tab (`pay-screen.tsx`) returns with `discoveryInBar` ([Mobile Discovery](mobile-discovery.md)).
 
-Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) and Gift Credits (`/wallet/send`, `gift-places-screen.tsx`) each list every place in one card (`place-box.tsx`, MESITA-7257): a round photo, name, where it is, the guest's credits, then the button. Buy Credits and Pay Bill look like Mini's lists, header included, plus a search; **the guest's own places come first, the nearest on top**, then every other place in its order ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The three draw one button (`place-button.tsx`, MESITA-7473), in the door's color; where a place cannot do it, it is grey and blocked, with a lock and **Not available**. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", without a button. On Pay Bill a green strip between the header and the search ("Tip: Buy credits first and get a bonus.") opens the Buy Credits list (MESITA-7233); Buy Credits shows it too, without arrow or tap.
+Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) and Gift Credits (`/wallet/send`, `gift-places-screen.tsx`) each list every place in one card (`place-box.tsx`, MESITA-7257): a round photo, name, where it is, the guest's credits, then the button. Buy Credits and Pay Bill look like the Buy and Pay tabs' lists, header included, plus a search; **the guest's own places come first, the nearest on top**, then every other place in its order ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The three draw one button (`place-button.tsx`, MESITA-7473), in the door's color; where a place cannot do it, it is grey and blocked, with a lock and **Not available**. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", without a button. On Pay Bill a green strip between the header and the search ("Tip: Buy credits first and get a bonus.") opens the Buy Credits list (MESITA-7233); Buy Credits shows it too, without arrow or tap.
 
 - **On Buy Credits** a card has one green button per voucher, **Small** and **Big**, each with its bonus percent and its price; it opens the place's offers with that voucher picked. A voucher the place does not sell is blocked. The prices are `offers.voucher_cents` from `consumer-pay-places-list`, in the place's currency.
 - **On Pay Bill** a card has one wide black Pay Bill, which opens the QR for that place (`/pay/code`). Places that can take a bill come first ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)); the rest show it blocked.
@@ -31,10 +31,9 @@ Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) 
 
 The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`), the native checkout for 1 to 5 of one voucher: what you pay and get in all, the saved card in use (Change opens Payment methods; no card, Add a card), and Pay {price}. Apple Pay or Google Pay sits above the card where on. It sends `consumer-voucher-buy` with `card_pm_id`, the quantity and one unit's `expected_cents`, so a changed price answers 409 `price_changed` and the pick stays. It runs the bank's check when asked, reads the purchase until paid (up to a minute), then opens the place's card. Several that no longer fit (`place_cap`) ask for fewer; past the guest's own limit (`guest_cap`), to spend first. One request id per guest, voucher, quantity, card, price, kept across an unknown outcome.
 
-## A place's card and Send Gift
+## Send Gift
 
-- `/wallet/place/<id>` is the guest's **card at one place**, one screen for Mesita and Mesita Mini (`features/wallet/screens/place-card-screen.tsx`, MESITA-8095, MESITA-8099), described in [Mesita Mini](mesita-mini.md): the card with its pending bonuses, the squares Buy Credits · Pay Bill · Gift Credits, and the place's tickets, Vouchers · Bills · Gifts · Refunds. It has no Remove, stamps or Bids tab. A card whose place left Mesita, or whose credit is all locked, offers none of the three. Credit locked because the place's Merchant account ended shows with a lock and a line saying Mesita pays when the restaurant pays; See your Refund opens [its ticket](../tickets/refund.md) ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)).
-- `/wallet/place/<id>/send` is **Send Gift**: open gifts first, the twelve-key pad, Pack, then WhatsApp · Instagram · Messages · Copy link, and Take it back. A sent gift ends on its ticket with the share sheet open.
+`/wallet/place/<id>/send` is **Send Gift**: open gifts first, the twelve-key pad, Pack, then WhatsApp · Instagram · Messages · Copy link, and Take it back. A sent gift ends on its ticket with the share sheet open.
 
 ## A gift link
 

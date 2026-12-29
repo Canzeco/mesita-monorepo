@@ -137,7 +137,7 @@ type Brand = {
   };
   targets: { web: string[]; native: string[]; components?: Record<string, string[] | string> };
   appIcons: Record<string, string>;
-  phoneIcons: { consumer: string; business: string; mini: string };
+  phoneIcons: { consumer: string; business: string };
 };
 
 const brandSource: unknown = JSON.parse(await Deno.readTextFile(brandPath));
@@ -680,7 +680,6 @@ const phoneIcon = (scale: number, tile?: string) =>
   `    <path d="${mark.d}"/>\n  </g>\n</svg>\n`;
 await write("assets/brand/svg/phone-icon-consumer.svg", phoneIcon(0.74, brand.phoneIcons.consumer));
 await write("assets/brand/svg/phone-icon-business.svg", phoneIcon(0.74, brand.phoneIcons.business));
-await write("assets/brand/svg/phone-icon-mini.svg", phoneIcon(0.74, brand.phoneIcons.mini));
 await write("assets/brand/svg/phone-android-foreground.svg", phoneIcon(0.5));
 
 // ── 2. canonical token layer ───────────────────────────────────────────────

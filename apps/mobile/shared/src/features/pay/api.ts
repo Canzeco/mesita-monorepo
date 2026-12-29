@@ -280,7 +280,7 @@ export function readPayCode(
   }));
 }
 
-/** The bill open now, at any place: the Pay tile and Mini's cards share it. */
+/** The bill open now, at any place: the Pay tile and the Wallet's cards share it. */
 export const openBillQuery = {
   queryKey: ["open-bill"] as const,
   queryFn: ({ signal }: { signal?: AbortSignal }) => readPayCode({}, signal),

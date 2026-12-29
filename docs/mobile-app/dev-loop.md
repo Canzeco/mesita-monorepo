@@ -12,7 +12,7 @@ Expo Simulators and Expo Workflows' Maestro jobs need a paid Expo plan.
 
 ## Commands
 
-The `package.json` scripts are the only commands: `check`, `lint`, `typecheck`, `test`, `export`, `install-check`, `icons`, `start` (Mesita's Metro, development variant), `start:mini` and `start:business` (the other two apps'), `sim`, `shot`, `step-end`, `screens`. Packages are added with `pnpm exec expo install`, never by hand. The app runs on Node 22 like the web apps (`engines`, and pnpm's runtime in `devEngines`). `eas` runs through `pnpm dlx eas-cli` at a pinned version, as Expo advises, and every `eas` command carries `--non-interactive --json`.
+The `package.json` scripts are the only commands: `check`, `lint`, `typecheck`, `test`, `export`, `install-check`, `icons`, `start` (Mesita's Metro, development variant), `start:business` (Mesita Business's), `sim`, `shot`, `step-end`, `screens`. Packages are added with `pnpm exec expo install`, never by hand. The app runs on Node 22 like the web apps (`engines`, and pnpm's runtime in `devEngines`). `eas` runs through `pnpm dlx eas-cli` at a pinned version, as Expo advises, and every `eas` command carries `--non-interactive --json`.
 
 ## Screenshots of the phone
 

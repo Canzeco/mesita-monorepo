@@ -19,7 +19,7 @@ const LOOK = {
 export function PlaceButton({ look, name, icon, line, label, tight = false, onPress }: {
   look: keyof typeof LOOK;
   name: string;
-  /** A mark before the name: the QR on Mini's Pay Bill (Pato, 2026-12-27,
+  /** A mark before the name: the QR on the Pay tab's Pay Bill (Pato, 2026-12-27,
    *  MESITA-8094). Blocked, the lock takes its place. */
   icon?: IconName;
   /** A short line under the name: a voucher's price. */

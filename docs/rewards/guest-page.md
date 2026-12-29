@@ -27,7 +27,7 @@ A state with no QR says why: the place's card is off, or Rewards is paused, and 
 
 ## On the phone
 
-Mesita Mini has the visits card itself, with the QR the staff scan ([Mesita Mini](../mobile-app/mesita-mini.md)). Mesita shows no stamps anywhere: a place's card there is its credits (Pato, 2026-12-28, MESITA-8099).
+The phone app has no visits card with a QR: the QR the staff scan is on this page. The app's [Wallet](../mobile-app/wallet-buy-pay.md#the-wallet) draws the stamps on a place's card there; the place's own card page is its credits, with no stamps (Pato, 2026-12-28, MESITA-8099).
 
 ## Two ways in, two accounts
 

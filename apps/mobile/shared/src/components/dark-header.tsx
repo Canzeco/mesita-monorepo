@@ -7,22 +7,20 @@ import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-// MESITA MINI'S HEADER (Pato, 2026-12-26: "like apple wallet here. no top
-// menu. just some header that says Mesita"; then "better header more
-// contrast"): a dark band from the top of the phone, the wordmark at its left.
-// Every one of Mini's four pages wears it (Pato, 2026-12-27: "todos tienen que
-// tener el header de Mesita"), and none names itself there: the bottom bar
-// says which page it is (MESITA-8094). The wordmark opens the Wallet from
-// another page. On Wallet, Buy and Pay its right holds one chip, a credit
-// card and the word Method, which opens Payment methods (Pato: "solo ponle
-// method ... y una tarjeta de crédito"); Me keeps that door among its cells.
-// Mesita's Pay page and its two lists wear it too (MESITA-8099): there the
+// THE DARK HEADER (Pato, 2026-12-26: "like apple wallet here. no top menu.
+// just some header that says Mesita"; then "better header more contrast"): a
+// dark band from the top of the phone, the wordmark at its left. Each of the
+// bar's four pages wears it, and none names itself there: the bar says which
+// page it is (MESITA-8094, MESITA-8122). The wordmark opens the Wallet from
+// another page. On Wallet, Buy and Pay its right holds one chip, a credit card
+// and the word Method, which opens Payment methods; Me has none. With
+// Discovery in the bar, Pay and its two lists wear it (MESITA-8099): there the
 // wordmark opens Pay, and a list has a round Back before it.
 
-export function MiniHeader({ home = false, cards = "/", onBack, onMethod }: {
+export function DarkHeader({ home = false, cards = "/", onBack, onMethod }: {
   /** The guest's cards themselves: the wordmark leads nowhere. */
   home?: boolean;
-  /** Where the wordmark leads, the guest's cards: Mini's Wallet, or Mesita's Pay. */
+  /** Where the wordmark leads, the guest's cards: the Wallet, or Pay with Discovery in the bar. */
   cards?: "/" | "/pay";
   /** A page over the cards: a round Back before the wordmark. */
   onBack?: () => void;

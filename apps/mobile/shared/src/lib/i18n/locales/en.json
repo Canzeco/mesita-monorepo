@@ -223,9 +223,7 @@
     },
     "stamps": {
       "title": "Stamps",
-      "count": "{{filled}} of {{total}}",
-      "full": "Card full",
-      "paused": "Stamps are paused here. Yours are kept."
+      "count": "{{filled}} of {{total}}"
     },
     "strip": {
       "bill": "Bill",
@@ -390,7 +388,6 @@
     },
     "mini": {
       "title": "Wallet",
-      "poweredBy": "Powered by Mesita",
       "loadFailed": "We could not load your cards.",
       "creditsSafe": "Your credits are safe.",
       "emptyTitle": "Scan the restaurant's QR",
@@ -403,8 +400,6 @@
       "profileNeeded": "Your name and birth year are needed first.",
       "addFailed": "We could not add this card. Try again.",
       "openProfile": "Open my profile",
-      "useReward": "Use my reward",
-      "countVisit": "Count my visit",
       "scanTitle": "Scan the place's QR",
       "scanLine": "It is on the table or at the counter.",
       "cameraOff": "Camera is off",
@@ -413,13 +408,6 @@
       "openSettings": "Open Settings",
       "lightOn": "Turn light on",
       "lightOff": "Turn light off",
-      "addCard": "Add this card",
-      "addCardLine": "Its card goes into your wallet.",
-      "visitsFailed": "We could not load your visits card.",
-      "noVisits": "No visits card here",
-      "visitsQr": "Your visits card's QR",
-      "visitsPicture": "Your visits card",
-      "showStaff": "Show this to the staff.",
       "noPlaces": "Scan a restaurant's QR first.",
       "note": {
         "bill": "Bill to pay",
@@ -2084,8 +2072,7 @@
     },
     "mini": {
       "headline": "Your restaurant cards in one place.",
-      "line": "Sign in to see your cards and credits.",
-      "cardHeadline": "Your card at {{place}}"
+      "line": "Sign in to see your cards and credits."
     }
   },
   "upgrade": {

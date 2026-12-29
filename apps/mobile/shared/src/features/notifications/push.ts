@@ -35,7 +35,6 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
-import { features } from "@/lib/app-features";
 import { businessWebUrl, openOtherApp, thisApp, type App } from "@/lib/other-app";
 import { pushEpoch, registerPush } from "@/lib/push";
 import { report } from "@/lib/report";
@@ -204,13 +203,13 @@ function tappedPushPath(data: unknown): string {
     && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
     return `/business/place/${d.place_id}/bids?open=${d.bid_id}`;
   }
-  if (features.bids && (d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
+  if ((d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
     return `/tickets/bid?id=${d.bid_id}`;
   }
   // MESITA-7131: locked credit and every notice of a Refund open it.
   if (typeof d.refund_id === "string" && UUID.test(d.refund_id)) return `/tickets/refund?id=${d.refund_id}`;
   // MESITA-7607: bids opened, Send a bid.
-  if (features.bids && d.kind === "bids_open") return "/pay/bid";
+  if (d.kind === "bids_open") return "/pay/bid";
   return "/me/notifications";
 }
 

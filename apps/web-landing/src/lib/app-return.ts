@@ -11,15 +11,14 @@
 
 /** The store builds' link scheme, and the other builds', chosen with `app=`
  *  (apps/mobile app.config.ts): `dev` is Mesita's development build,
- *  business and business-dev are Mesita Business's (MESITA-6832), mini and
- *  mini-dev Mesita Mini's (MESITA-8062). All are Mesita's own. */
+ *  business and business-dev are Mesita Business's (MESITA-6832). All are
+ *  Mesita's own. */
 const APP_SCHEME = "mesita";
 /** The other builds' `app=`, each the scheme mesita-<app>. */
-const OTHER_APP = /^(dev|business|business-dev|mini|mini-dev)$/;
+const OTHER_APP = /^(dev|business|business-dev)$/;
 
 /** The app a return link opens, by its name on the phone. */
 function appName(link: string): string {
-  if (/^mesita-mini(-dev)?:/.test(link)) return "Mesita Mini";
   if (/^mesita-business(-dev)?:/.test(link)) return "Mesita Business";
   return "Mesita";
 }
@@ -34,7 +33,8 @@ export function isAppPath(to: string | null | undefined): to is string {
 
 /** The app link for a return address's query, or null when `to` is not an
  *  app path or `app` names an app this page does not know: opening Mesita
- *  instead would lose a payment made in the other app (MESITA-8062). Every other parameter rides along after `to`'s own. */
+ *  instead would lose a payment made in the other app (MESITA-8062). Every
+ *  other parameter rides along after `to`'s own. */
 export function appReturnLink(query: URLSearchParams): string | null {
   const to = query.get("to");
   if (!isAppPath(to)) return null;

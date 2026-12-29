@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { MiniHeader } from "@/components/mini-header";
+import { DarkHeader } from "@/components/dark-header";
 import { PageLoading } from "@/components/page-loading";
 import { TaskHeader } from "@/components/task-header";
 import { useCapabilities } from "@/features/auth";
@@ -22,16 +22,15 @@ import { PlaceButton, placeButtonRow } from "./place-button";
 
 type OwnDoor = "pay" | "prepay" | "gift";
 
-/** PAY BILL, BUY CREDITS AND GIFT CREDITS OVER THE GUEST'S OWN PLACES (Mesita Mini,
- *  MESITA-8063; Mesita, MESITA-8122): the
- *  three lists' own boxes and buttons, over the guest's own places alone. No
- *  search and no place they did not add.
+/** PAY BILL, BUY CREDITS AND GIFT CREDITS OVER THE GUEST'S OWN PLACES (MESITA-8063,
+ *  MESITA-8122): the three lists' own boxes and buttons, over the guest's own
+ *  places alone. No search and no place they did not add.
  *
  *  PAY BILL AND BUY CREDITS ARE THE PAY AND BUY TABS (MESITA-8094; Pato,
  *  2026-12-27: "en Pay también tienes que seleccionar en qué lugar pagar … que
  *  se parezca a la móvil app"). With no `onBack` the list is a tab's own page:
- *  Mini's dark header, no Back, and the bar under it.
- *  Pay Bill reads as Mesita's own list does: the green tip into Buy Credits,
+ *  the dark header, no Back, and the bar under it.
+ *  Pay Bill reads as the list of every place does (places-screen.tsx): the green tip into Buy Credits,
  *  what can take a bill first and the rest grey; each Pay Bill button wears
  *  the QR it opens (Pato: "igual y un botón de QR"). A bill that already waits for
  *  the guest and a live bid are one tap away, over the list, also while it is
@@ -46,7 +45,7 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod, 
   onBuy?: () => void;
   /** A tab's header has the Method chip; it opens Payment methods. */
   onMethod?: () => void;
-  /** Mesita: opens the live bid, whose row shows while one waits. */
+  /** Opens the live bid, whose row shows while one waits. */
   onBid?: () => void;
 }) {
   const t = useT();
@@ -59,7 +58,7 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod, 
   const rows = read.data;
   return (
     <View style={styles.page}>
-      {onBack ? <TaskHeader title={name} back={onBack} /> : <MiniHeader onMethod={payments ? onMethod : undefined} />}
+      {onBack ? <TaskHeader title={name} back={onBack} /> : <DarkHeader onMethod={payments ? onMethod : undefined} />}
       {door === "pay" && onBuy ? <BuyTip line={t("pay.pick.tip")} onPress={onBuy} /> : null}
       {payments ? (
         <View style={styles.now}>

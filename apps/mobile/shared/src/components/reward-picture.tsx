@@ -8,9 +8,8 @@ import { colors, radius } from "@/theme";
 const W = 375;
 const H = 144;
 
-/** The guest's visits card as a picture, on Business's Rewards and on the
- *  guest's own card in Mesita Mini (MESITA-8063) (the system's RewardCard, the web's
- *  RewardPicture), as the server draws it in supabase
+/** The guest's visits card as a picture, on Business's Rewards (the system's
+ *  RewardCard, the web's RewardPicture), as the server draws it in supabase
  *  `_shared/rewards/card-picture.ts`: the place's photo, darker toward its
  *  foot, and one centred row of circles, white once visited. With no photo,
  *  ink with the brand's glow. No words sit on it. */

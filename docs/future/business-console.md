@@ -1,6 +1,6 @@
 # Mesita Business, the new structure
 
-**State: designed, not built.** What Mesita Business is today is in [Business app](../business-app/README.md). This file is where it is going (Pato, 2026-12-26, MESITA-8033), so that one place set up once serves both guest apps, Mesita and [Mesita Mini](mesita-mini.md).
+**State: designed, not built.** What Mesita Business is today is in [Business app](../business-app/README.md). This file is where it is going (Pato, 2026-12-26, MESITA-8033).
 
 Where this plan and the backend refactor disagree, this plan wins (Pato, the same day): it is the product a person sees.
 
@@ -16,7 +16,7 @@ What happened at the place. Records, nothing to set. Nine pages, in this order:
 
 1. **Customers.** Who the place's guests are.
 2. **Notifications.** What was sent to them: each one, how many it reached.
-3. **Views.** Who saw the place, and from where: Mesita Mini or Mesita's discovery, with likes and profile opens.
+3. **Views.** Who saw the place, with likes and profile opens.
 4. **Reservations.**
 5. **Prepayments.** Every voucher sold. A voucher has one of three kinds: standard (the place sold it), Mesita (Mesita bought it ahead and resold it) and bid. Bids live inside this page.
 6. **Injections.** What Mesita paid the place ahead, through Mesita Capital.
@@ -28,7 +28,7 @@ There is no Payments page: money in is on Prepayments and Bills, money out on Pa
 
 ## Profile
 
-What a guest sees of the place, the same in Mesita and in Mesita Mini: today's Basics, Photos, Location, Hours, Links and Reviews, with Preview.
+What a guest sees of the place: today's Basics, Photos, Location, Hours, Links and Reviews, with Preview.
 
 **Suggestion:** Reservations (the table requests switch and the booking phone) moves to Business, since it is a setting and not something a guest sees.
 
@@ -74,7 +74,7 @@ Set by Pato on 2026-12-26 (MESITA-8044). The first row is live since MESITA-8046
 
 One list, two sellers. A guest sees one voucher list at a place. While Mesita holds unsold credit there, the purchase comes out of Mesita's stock and Mesita is the seller; when it runs out, the place sells its own again. The place repays Mesita in food only, never in money.
 
-Mesita's 5% fee on each sale does not change. The bonus is small on purpose: the place brings its own guests to Mesita Mini, so a small bonus that brings them back is easy for it to accept. If few guests prepay before they arrive, 10% and 20% is the next thing to try.
+Mesita's 5% fee on each sale does not change. The bonus is small on purpose: the place brings its own guests to Mesita, so a small bonus that brings them back is easy for it to accept. If few guests prepay before they arrive, 10% and 20% is the next thing to try.
 
 ## Card
 
@@ -87,7 +87,6 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 - **One QR.** A guest shows one QR, never two. A paid bill gives the visit's stamp by itself, whether it was paid with credits or outside the app with the waiter's I received. Built (MESITA-8039): [Rewards](../rewards/README.md) says how.
 - **A story counts double.** After a visit the guest has a set time to post an Instagram Story that tags the place and Mesita. A visit with a story gives two stamps. There is one card and one kind of stamp. A story with no visit gives nothing. [The Story stamp](../rewards/story-stamp.md) says what is built.
 - **The bonus.** A small bonus on every prepayment, to bring the guest back; the bigger voucher gives double. The numbers are in The prices, above.
-- **Gifts open the app they came from.** A gift sent from Mesita Mini opens in Mesita Mini, one sent from Mesita opens in Mesita.
 
 ## Open questions
 

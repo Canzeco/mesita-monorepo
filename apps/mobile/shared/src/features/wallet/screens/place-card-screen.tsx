@@ -23,30 +23,28 @@ import { Square } from "../components/card-actions";
 import { HowItWorks } from "../components/how-it-works";
 import { PlaceCard } from "../components/place-card";
 import { Tickets } from "../components/place-tickets-panel";
-import { PoweredBy } from "../components/powered-by";
 import { landings } from "../entries";
 import { useCardHolder } from "../holder";
 import { cardNote, cardOfMine, myPlacesQuery } from "../my-places";
 import { refundRows } from "../place-tickets";
 
-// A PLACE'S CARD, IN MESITA MINI (MESITA-8095; the canvas board PlaceNext) AND
-// IN MESITA (MESITA-8099; Pato, 2026-12-28: "haz el mismo diseño"). A
+// A PLACE'S CARD (MESITA-8095, MESITA-8099; the canvas board PlaceNext). A
 // card tapped in the Wallet pushes this page: it slides in from the right as
 // every pushed page does, and the phone's own Reduce Motion stills it. Top to
 // bottom: the dark band with Back; on the same dark ground the place's card
 // (its credits, one line for each bonus still to land, the guest's name) and
 // three squares of one size, Buy Credits green, Pay Bill pink, Gift Credits
 // white; then this place's tickets, Vouchers · Bills · Gifts · Refunds; How it
-// works. Mesita's band has one pill, Card, at the right (Pato: "deja Card y
-// ya", no Place beside it) and the card's own name opens the place's page; in
-// Mini there is no such page. Bids are not here: a live one is on Pay, all of
+// works. With Discovery in the bar, the band has one pill, Card, at the right
+// (Pato: "deja Card y ya", no Place beside it) and the card's own name opens
+// the place's page; hidden, it has neither (MESITA-8122). Bids are not here: a live one is on Pay, all of
 // them in Me › Tickets. No stamps and nothing of Loyalty (off, MESITA-8090), and no
 // Remove from Wallet (Pato, 2026-12-27: a card is never removed). Every
 // amount and every yes or no is the server's.
 
 /** The clocks on the card count minutes. */
 const TICK_MS = 15_000;
-/** Where the guest's cards are: Pay in Mesita, the Wallet in Mini. */
+/** Where the guest's cards are: the Wallet, or Pay with Discovery in the bar. */
 const HOME = features.discoveryInBar ? "/pay" : "/";
 
 /** The card page's view of the one wallet read: the loyalty cards, this
@@ -55,12 +53,12 @@ function view(read: WalletRead) {
   return { ...toWallet(read), refunds: read.refunds, confirming: read.purchases.filter((p) => p.ticket_status !== "failed").map((p) => p.place_id) };
 }
 
-export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
+export function PlaceCardScreen({ placeId, billPlaceId, takesBids }: {
   placeId: string;
   /** The place of an open bill (features/pay reads it), or null. */
   billPlaceId: string | null;
   /** The place takes a bid now (features/pay reads it): Buy Credits is on. */
-  takesBids?: boolean;
+  takesBids: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -225,7 +223,6 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
       <Tickets card={card} gifts={wallet.data.gifts.filter((g) => g.place_id === card.placeId)} refunds={refundRows(wallet.data.refunds, card.placeId)} now={now} go={go} />
       <View style={styles.foot}>
         <HowItWorks grey />
-        <PoweredBy />
       </View>
     </ScrollView>,
   );
@@ -234,7 +231,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
 const styles = StyleSheet.create({
   digits: { fontVariant: ["tabular-nums"] },
   page: { flex: 1, backgroundColor: colors.paper },
-  // Mini's dark band (mini-header.tsx), with Back where the wordmark stands.
+  // The dark header's band (components/dark-header.tsx), with Back where the wordmark stands.
   band: { backgroundColor: colors.ink },
   bar: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
   track: { minHeight: 44, padding: space.xs, borderRadius: radius.full, backgroundColor: colors.subPageTrack },

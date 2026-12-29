@@ -11,7 +11,7 @@ import { colors, radius, text, weight } from "@/theme";
 /** The design system's CountBubble: a 22pt tint capsule ringed in paper, an
  *  11pt bold number in dark (caption-2), "99+" past 99. Drawn, not read:
  *  what wears it says the count in its own label. */
-export function CountBubble({ count, ring }: { count: number; /** The ground it sits on, when that is not paper (Mini's dark bar). */ ring?: string }) {
+export function CountBubble({ count, ring }: { count: number; /** The ground it sits on, when that is not paper (the dark bar). */ ring?: string }) {
   if (count <= 0) return null;
   return (
     <View style={[styles.bubble, ring ? { borderColor: ring } : null]} accessible={false}>

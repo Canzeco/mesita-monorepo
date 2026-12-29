@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-my-place-remove
 //
-// MESITA-8062: takes a place off the guest's own places (Mesita Mini): the
+// MESITA-8062: takes a place off the guest's own places (Wallet): the
 // visits card is left (coming back finds its count) and the credits card's pin
 // is deleted, in one transaction. A place with credits, a bill or anything
 // still moving stays, and nothing is written. The rule is SQL's

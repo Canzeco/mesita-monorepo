@@ -2,7 +2,7 @@
 
 > Part of [Vouchers](README.md). The phone's purchase is [Buy Credits: how a purchase runs](buy-credits.md); this page is only what differs.
 
-A guest buys a Small voucher at one place in the browser, on the one-place web app (`rewards.mesita.ai/<place id>`), with a card they type. There is nothing to download. The guest is signed in and owns the purchase at once; buying with no account, on mesita.ai, is [Quick Checkout](quick-checkout.md). It is how the Mesita Mini pilot sells credits from a place's printed QR (Pato, 2026-12-27, MESITA-8064).
+A guest buys a Small voucher at one place in the browser, on the one-place web app (`rewards.mesita.ai/<place id>`), with a card they type. There is nothing to download. The guest is signed in and owns the purchase at once; buying with no account, on mesita.ai, is [Quick Checkout](quick-checkout.md). It is how a pilot place sells credits from its printed QR (Pato, 2026-12-27, MESITA-8064).
 
 **State: the server is built and switched off (MESITA-8078). The page is not built yet (MESITA-8081).** Nothing is sold on the web today.
 

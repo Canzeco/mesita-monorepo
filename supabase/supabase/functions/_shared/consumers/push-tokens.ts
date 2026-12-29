@@ -5,16 +5,16 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { pushLocaleOf } from "../notifications/push-text.ts";
 
-/** Which app registered a token (MESITA-6834): Mesita, Mesita Mini
- *  (MESITA-8062) or Mesita Business. */
-type PushApp = "consumer" | "business" | "mini";
+/** Which app registered a token (MESITA-6834): Mesita or Mesita
+ *  Business. */
+type PushApp = "consumer" | "business";
 
 /** The body's `app`, or "consumer": a build from before MESITA-6834 sends
  *  none. Null for a name this server does not know: its token is not kept, or
  *  that app would get Mesita's pushes. */
 export function pushAppOf(raw: unknown): PushApp | null {
   if (raw === undefined || raw === null || raw === "") return "consumer";
-  return raw === "consumer" || raw === "business" || raw === "mini" ? raw : null;
+  return raw === "consumer" || raw === "business" ? raw : null;
 }
 
 /** Upsert one install's token for the guest, keyed by (consumer_id, install_id),

@@ -7,7 +7,7 @@ import { WALLET_KEY, type LoyaltyCard } from "./api";
 
 // THE GUEST'S OWN PLACES (MESITA-8063, docs/functions/my-places.md): the ones
 // they added or hold something at, last used first, and which actions are on
-// at each. Mesita Mini shows these and never another place. Every amount and
+// at each. The Wallet, Buy and Pay tabs show these and no other place. Every amount and
 // every yes or no is the server's.
 
 const myPlaceSchema = z.object({
@@ -48,8 +48,8 @@ const addSchema = z.object({
 });
 
 /** Asking again is safe: the server adds a place once. */
-export function addMyPlace(placeId: string, source: "scan" | "link"): Promise<z.infer<typeof addSchema>> {
-  return callEdge("consumer-my-place-add", { place_id: placeId, source }, addSchema, { mutation: true });
+export function addMyPlace(placeId: string): Promise<z.infer<typeof addSchema>> {
+  return callEdge("consumer-my-place-add", { place_id: placeId, source: "scan" }, addSchema, { mutation: true });
 }
 
 /** Why a place could not be added: the catalog key of its line, and whether
