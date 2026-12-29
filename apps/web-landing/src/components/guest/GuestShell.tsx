@@ -12,7 +12,7 @@ import { TopBar } from "./shell/TopBar";
 //
 //   lg and up   the top bar (shell/TopBar), then the page under it
 //   below lg    one column: the page (each draws its own header), then the
-//               bottom bar (Mesita · Discover · Add)
+//               bottom bar (Apps · Discover · Add)
 //   md and up   an open place is a white modal centred over a light dim
 //               (overlay/SlideOverShell); below md it is the whole screen
 //

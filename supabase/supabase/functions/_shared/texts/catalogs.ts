@@ -4001,7 +4001,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
   "en": {
    "guest.nav.label": "Menu",
    "guest.nav.home": "Home",
-   "guest.nav.mesita": "Mesita",
+   "guest.nav.mesita": "Apps",
    "guest.nav.discover": "Discover",
    "guest.nav.referrals": "Referrals",
    "guest.nav.create": "Add",
@@ -4446,7 +4446,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
   "es-MX": {
    "guest.nav.label": "Menú",
    "guest.nav.home": "Home",
-   "guest.nav.mesita": "Mesita",
+   "guest.nav.mesita": "Apps",
    "guest.nav.discover": "Descubre",
    "guest.nav.referrals": "Referrals",
    "guest.nav.create": "Agregar",

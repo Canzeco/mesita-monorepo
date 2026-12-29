@@ -30,6 +30,8 @@ Enter picks the first row, or pays for the chosen one. "Searching…" shows whil
 - **Paid.** Stripe returns to `/add` with `?place_create=<row>`. The dialog removes the parameter, reads "Paid. Adding {name}" and "Its page opens here when it is ready." (guests never read that a place is building: Pato, 2026-12-18, MESITA-7433), and polls `consumer-place-create-anonymous-get` with `row_id` every 3 seconds. When the place is `created`, it opens `/place/<slug>`. A payment that ends `refunded`, `refund_pending`, `expired` or `disputed` reads "This place wasn't added" and "Your payment was refunded or never went through." A failed read simply waits for the next one.
 - **Cancelled.** Coming back with `cancel=1` tells the server to end the unpaid Checkout (`cancel: true`) and shows nothing.
 
+While the place is being made, after a payment or a free test, the window draws **a small robot that builds a page piece by piece** over its one line (`add/BuilderRobot.tsx`, Pato, MESITA-8139): drawn in code, still and finished for a guest who asks for reduced motion.
+
 Escape or Close leaves at any time.
 
 The look is the frame's modal sheet ([The frame](frame.md#the-modals-look)): a white sheet over a darker blurred window, a bottom sheet on a phone and 460px across from `md`. It opens with a tile: a green check when the place is paid, a red alert when it was not added.

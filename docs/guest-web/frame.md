@@ -7,12 +7,12 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 `components/guest/shell/TopBar.tsx` is the design system's WebNav (MESITA-7625): an `ink` `#1a0708` 64px band across the window's top (the system's is 60px; every wide page's height is the window less 4rem), sticky, with 15px semibold `on-dark-muted` words, the lit one a `pink-950` capsule with `pink-200` words (Pato, 2026-12-18, MESITA-7442: "try kind dark", "I like D", replacing MESITA-7441's white; earlier: Pato, 2026-12-18, MESITA-7434: "move sidebar menu to the top … sidebar looks no professional", replacing MESITA-7100's side bar; white, MESITA-7441: "that gray and menu look like a 2010s page", replacing MESITA-7435's wine). There is no side menu. It is the same black bar, with the same items and no Contact (Pato, 2026-12-29, MESITA-8135: "use same header always"), on every guest route, the Mesita page and its theses included (Pato, 2026-12-29, MESITA-8126: "keep the bar always black"; they wore it in white for a day). Mesita at the left, the phone bar's items (`nav-items.ts`) centred in the band, plain words with no icons and no sub-rows, and at the right **EN / ES** (the visitor's language choice, kept a year in the `mesita_lang` cookie; it wins over the device's language). Writing to Mesita is **Get in Touch** on the Mesita page, which opens the contact window: `openContact()` (`shell/contact.ts`) from any button, one window in the shell (`shell/ContactWindow.tsx`), the investors' form when an investor's button asks for it ([For Investors](investors.md#getting-in-touch)) and `shell/ContactDialog.tsx` (MESITA-7445) for every other: name (optional), email and message, sent through `consumer-contact-send` to Admin › Reports ([Reports](../admins/reports.md)), then "Message sent" with the address the answer goes to (`decision:` an email until a contact page exists):
 
 - the wordmark, "mesita." alone, white with a pink dot as in the phone app (`brand/Wordmark.tsx`, MESITA-8127): a link to `/discover`;
-- **Mesita** (the M), a link to `/mesita` ([the page](app-and-business.md));
+- **Apps** (the M; it read Mesita until MESITA-8139), a link to `/mesita` ([the page](app-and-business.md));
 - **Discover** (a compass), a link to `/discover`;
 - **Add** (a plus in a circle), a link to `/add`;
 - **Referrals** (a gift), hidden while Referrals is closed (`REFERRALS_OPEN`), a link to `/referrals` ([the page](app-and-business.md#referrals)).
 
-The menu is **Mesita · Discover · Add** at every width (Pato, 2026-12-28, MESITA-8123). For Consumers, For Businesses and For Investors were items of their own; they are sections of the Mesita page.
+The menu is **Apps · Discover · Add** at every width (Pato, 2026-12-29, MESITA-8139). For Consumers, For Businesses and For Investors were items of their own; they are sections of the Mesita page.
 
 Items are 40px pills, 15px, white at 80%; a hover lays a faint white pill.
 
@@ -47,6 +47,8 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 
 ## The place modal
+
+**The page behind an open window never scrolls** (Pato, 2026-12-29, MESITA-8139: "i don't like that you can scroll over the modals"). Every window carries `aria-modal` while it is open, and one rule in `globals.css` holds the document still for all of them; a new window gets it by saying `aria-modal`. The window's own content scrolls.
 
 A place opened from a card, or a pasted `/place/<slug>`, is from `md` a plain white modal centred over a light dim (`overlay/SlideOverShell.tsx`), up to 440px wide and 880px tall. It appears and closes at once, with no slide, scale or fade, and the page under it (Discover's map) stays sharp, never blurred, and does not move. The scrim, Escape or the place's Back closes it; closing goes back in history. Below `md` the place is a full screen of its own (`place/PlaceLayer.tsx`) with Back, over the shell and its bottom bar.
 
