@@ -231,21 +231,15 @@
         "businessWeb": "Web, iPhone y Android.",
         "find": {
           "title": "Discovery",
-          "line": "Restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
-          "say": "Restaurantes, cafés y bares a tu alrededor, en un mapa.",
-          "short": "Restaurantes, cafés y bares cerca de ti."
+          "line": "Restaurantes, cafés y bares cerca de ti, con fotos y reseñas."
         },
         "book": {
           "title": "Reservations",
-          "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa.",
-          "say": "Nuestra IA llama al lugar y consigue tu mesa.",
-          "short": "Nuestra IA llama al lugar y reserva."
+          "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa."
         },
         "save": {
           "title": "Discounts",
-          "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo.",
-          "say": "Paga por adelantado y recibe hasta 20% extra para gastar.",
-          "short": "Paga antes y recibe hasta 20% más."
+          "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo."
         },
         "gift": {
           "title": "Gift Credits",
@@ -253,47 +247,78 @@
         },
         "discovery": {
           "title": "Discovery",
-          "line": "Primero, más clientes: los comensales cercanos encuentran tu lugar cuando eligen a dónde ir.",
-          "say": "Primero, más clientes: los comensales cercanos ven tu lugar.",
-          "short": "Primero, más clientes encuentran tu lugar."
+          "line": "Clientes nuevos encuentran tu lugar en Mesita cuando eligen a dónde ir, con tus fotos, tu menú y tus horarios."
         },
         "prepaid": {
           "title": "Prepayments",
-          "line": "Luego te pagan hoy y lo gastan contigo después. Sin banco, sin préstamo.",
-          "say": "Luego compran crédito hoy, con un bono, y lo gastan después.",
-          "short": "Luego te pagan hoy y lo gastan después."
+          "line": "Te pagan hoy y lo gastan en tu lugar después. El dinero va a tu propia cuenta de cobro."
         },
         "advance": {
           "title": "Capital",
           "badge": "Aún no disponible",
-          "line": "Liquidez que llega con clientes. Para lugares que ya venden con Mesita.",
-          "say": "Luego Mesita te paga hoy comida y bebidas que sirves después.",
-          "short": "Liquidez que llega con clientes."
-        },
-        "vouchers": {
-          "small": "Small",
-          "medium": "Medium",
-          "big": "Big"
+          "line": "Mesita te paga por adelantado comida y bebidas que sirves después, y luego te trae a los clientes. Es para lugares que ya venden con Mesita."
         },
         "scanShort": "Escanea con tu teléfono",
-        "reward": {
-          "title": "Rewards",
-          "line": "Un sello por cada visita y una recompensa al llenar la tarjeta.",
-          "short": "Un sello por cada visita.",
-          "say": "Un sello por cada visita y una recompensa al llenar la tarjeta."
-        },
-        "mini": {
-          "title": "Mesita Mini",
-          "badge": "Aún no disponible",
-          "line": "Solo tus lugares. Agrega uno escaneando su QR.",
-          "say": "Discounts, Rewards y Reservations en tus lugares. Agrega uno escaneando su QR."
-        },
         "scanMesita": "Escanea para descargar Mesita",
-        "regulars": {
-          "title": "Rewards",
-          "line": "Luego clientes frecuentes: un sello por cada visita hace que regresen.",
-          "short": "Luego regresan: un sello por cada visita.",
-          "say": "Luego clientes frecuentes: un sello por cada visita hace que regresen."
+        "two": {
+          "mesita": "Mesita",
+          "mini": "Mesita Mini",
+          "without": "Sin Discovery",
+          "consumer": {
+            "title": "Hay dos apps.",
+            "line": "Una sola cuenta sirve en las dos.",
+            "mesita": "Todos los lugares en Mesita. Encuentra uno nuevo y conserva los que ya te gustan.",
+            "mini": "Solo tus lugares. Agrega uno escaneando su QR.",
+            "whyTitle": "¿Por qué dos?",
+            "why": "Los restaurantes comparten Mesita Mini con sus propios clientes, así que dentro de ella no podemos mostrarte otros lugares, ni siquiera decirte que Mesita existe. Lo sabemos, no es lo ideal. Por eso te lo decimos aquí: hay dos apps, y Mesita es la que lo tiene todo."
+          },
+          "business": {
+            "title": "Tus clientes tienen dos apps.",
+            "line": "Tú usas una: Mesita para Negocios funciona con las dos.",
+            "mesita": "Para descubrir. Clientes nuevos encuentran tu lugar entre todos los demás.",
+            "mini": "Para la lealtad. Tus propios clientes escanean tu QR y guardan tu tarjeta. Solo muestra los lugares a los que cada cliente ya va.",
+            "whyTitle": "¿Por qué dos?",
+            "why": "Para que compartas Mesita Mini con tus clientes sin mandarlos con un competidor. Nunca sugiere otro lugar. Los clientes nuevos te llegan por Mesita."
+          }
+        },
+        "faq": {
+          "title": "Preguntas frecuentes.",
+          "consumer": {
+            "where": {
+              "q": "¿Dónde puedo gastar mi crédito?",
+              "a": "En el lugar donde lo compraste, y solo ahí."
+            },
+            "bonus": {
+              "q": "¿Cuándo recibo el bono?",
+              "a": "Tres horas después de pagar. Lo que pagaste lo puedes gastar de inmediato."
+            },
+            "expire": {
+              "q": "¿Mi crédito vence?",
+              "a": "No. Es tuyo hasta que lo gastes."
+            },
+            "gift": {
+              "q": "¿Se lo puedo dar a un amigo?",
+              "a": "Sí. Envía parte de tu crédito con un enlace, y es suyo para gastarlo en ese lugar."
+            }
+          },
+          "business": {
+            "paid": {
+              "q": "¿Quién recibe el dinero?",
+              "a": "Tú. Un prepago va a la cuenta de cobro de tu lugar."
+            },
+            "owe": {
+              "q": "¿Qué le debo al cliente?",
+              "a": "Comida y bebidas por el crédito que tiene: lo que pagó, más su bono. Nunca efectivo."
+            },
+            "capital": {
+              "q": "¿Capital es un préstamo?",
+              "a": "No. Mesita te compra comida y bebidas por adelantado. Tú las sirves después."
+            },
+            "apps": {
+              "q": "¿Tengo que manejar dos apps?",
+              "a": "No. Usas Mesita para Negocios, y funciona con Mesita y con Mesita Mini."
+            }
+          }
         }
       },
       "businessIphone": "Mesita Business para iPhone",
