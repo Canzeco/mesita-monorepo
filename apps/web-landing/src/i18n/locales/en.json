@@ -269,7 +269,7 @@
           "lede": "Mesita will be the marketplace to discover, prepay, and visit restaurants, cafes, and bars. A customer finds a restaurant and pays it before going. In return they receive credits to spend there, worth more than they paid.",
           "market": {
             "p1": "A marketplace has two sides. The supply is the restaurants. The demand is the customers. Most marketplaces fail on the chicken-and-egg problem. Customers will not join without restaurants, and restaurants will not join without customers.",
-            "p2": "Mesita does not fight for both sides at once. It fights four crusades, one at a time, with one app. Each crusade is won before the next begins."
+            "p2": "Mesita does not fight for both sides at once. It fights three crusades, one at a time, with one app. Each crusade is won before the next begins."
           },
           "first": {
             "title": "First crusade. Restaurants bring their own customers.",
@@ -291,11 +291,6 @@
             "p2": "Consumer Prepayments keep running beside it. Mesita now earns a spread as well as a fee.",
             "p3": "Buying credits ahead takes capital, and that capital will not come from equity. Mesita Capital will be funded with debt, most likely from investment banks and credit funds. Equity builds the company. Debt funds the purchases. This lets a small amount of equity carry a large volume of prepayments.",
             "p4": "This page is written for equity investors and angel investors, who fund the company itself. It is not written for the banks that will finance Mesita Capital. They will be approached separately, once the network is in place."
-          },
-          "fourth": {
-            "title": "Fourth crusade. Only Mesita Capital.",
-            "p1": "In time Mesita Capital may become the only way a restaurant is prepaid on Mesita. Consumer Prepayments would be turned off. Mesita would buy every credit and sell every credit, and keep the spread on all of them. The restaurant would always be paid ahead. The customer would still load the same card.",
-            "p2": "This step is a choice, not a promise. Mesita takes it only once the network is strong, and only if it serves restaurants better than what they have today."
           },
           "outcome": {
             "title": "The outcome",

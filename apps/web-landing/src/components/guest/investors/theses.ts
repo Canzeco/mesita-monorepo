@@ -5,7 +5,7 @@ import { MESITA_FEE_BPS } from "@/lib/platform-prices";
 // THE MESITA THESIS (MESITA-7553), the text of thesis/thesis.md: one thesis in
 // two parts (Pato, 2026-12-29, MESITA-8127: "part one up, part two below, but
 // only one thesis"; two theses from MESITA-8104 until then). Part one says why
-// a place should be prepaid, part two how Mesita gets there, in four crusades.
+// a place should be prepaid, part two how Mesita gets there, in three crusades.
 // The fee in the text is the server's (lib/platform-prices.ts); the other
 // figures are Pato's own words.
 
@@ -62,7 +62,6 @@ export const THESES: Record<ThesisId, Thesis> = {
         heading: "numbered",
         paragraphs: ["p1", "p2", "p3", "p4"],
       },
-      { part: "fourth", heading: "numbered", paragraphs: ["p1", "p2"] },
       { part: "outcome", heading: "plain", paragraphs: ["p1", "p2"] },
     ],
   },
