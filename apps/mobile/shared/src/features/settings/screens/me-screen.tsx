@@ -51,10 +51,13 @@ type MeNav = {
   /** Business: Mesita Business's own page, business.mesita.ai, never the
    *  guest web inside the app (Pato, MESITA-8073). */
   onBusiness: () => void;
+  /** Discovery, Home and Search (MESITA-8122): Mesita's one door to them while
+   *  they are not in the bar. */
+  onDiscovery: () => void;
 };
 
 /** A cell opens a page. Labels stay English in every language (glossary). */
-type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: IconName };
+type Tile = { key: Exclude<keyof MeNav, "onPartners" | "onDiscovery">; label: string; icon: IconName };
 
 /** THE GRID IS NINE CELLS, THREE BY THREE (Pato, MESITA-7145: Feedback is the
  *  ninth, "visible, not hidden in Settings"; eight in pairs before it). Plan
@@ -105,7 +108,7 @@ const NOT_IN_MINI = ["onSaved", "onBusiness", "onPartners"] as const;
 /** Me: the identity card, the nine cells, then the Referrals box while
  *  Referrals is open (lib/referrals-open.ts). */
 export function MeScreen({ nav }: {
-  nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback"> & Partial<Pick<MeNav, "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback">>;
+  nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback" | "onDiscovery"> & Partial<Pick<MeNav, "onDiscovery" | "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback">>;
 }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
@@ -117,9 +120,9 @@ export function MeScreen({ nav }: {
   // a bid or a purchase of credits (MESITA-7728) is in flight, and one line,
   // which opens nothing, says the credits.
   const paymentsOn = useCapabilities().payments;
-  // Mesita Mini's header, on each of its four pages (MESITA-8094): it pads the
+  // The dark header, on each of the four tabs (MESITA-8094, MESITA-8122): it pads the
   // status bar, so the page does not. No Method chip here: it is a cell below.
-  const band = features.discovery ? undefined : <MiniHeader />;
+  const band = features.discoveryInBar ? undefined : <MiniHeader />;
   const tables = useReservationHalf("upcoming");
   // The newest page of visits; only a visit Tickets shows counts
   // (applied in listTickets, MESITA-6292).
@@ -263,6 +266,20 @@ export function MeView({
               );
             })}
           </View>
+          {/* DISCOVERY'S ONE DOOR (Pato, 2026-12-28, MESITA-8122: "simply hide
+              it. The only way to enter there is inside Me"; the button "must
+              have Home and Search"). */}
+          {nav?.onDiscovery ? (
+            <Pressable testID="me-discovery" accessibilityRole="button" onPress={nav.onDiscovery} style={({ pressed }) => [styles.card, pressed && pressedStyle]}>
+              <View style={styles.cardText}>
+                <Text role="title" tone="ink">Discovery</Text>
+                <Text role="label" tone="muted">{`${t("app.label.home")} · ${t("app.label.search")}`}</Text>
+              </View>
+              <View style={styles.go}>
+                <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.onInk} />
+              </View>
+            </Pressable>
+          ) : null}
           {credits ? (
             <View testID="me-credits" accessible style={styles.card}>
               <View style={styles.cardText}>

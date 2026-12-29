@@ -17,10 +17,10 @@ import { addMyPlace, addRefusal, MY_PLACES_KEY } from "../my-places";
 
 type Said = { key: string; retry: string | null; profile: boolean };
 
-/** SCAN THE PLACE'S QR (Mesita Mini, MESITA-8063): scanning is the guest's
+/** SCAN THE PLACE'S QR (Mesita Mini, MESITA-8063; Mesita, MESITA-8122): scanning is the guest's
  *  yes, so the place is added at once and its card opens. Only a place's own
  *  code counts, rewards.mesita.ai/<place id>; any other says so and the camera
- *  stays on. Only Mini's route draws this, so only Mini carries expo-camera. */
+ *  stays on. */
 export function ScanScreen({ onClose, onAdded, onProfile }: { onClose: () => void; onAdded: (placeId: string) => void; onProfile: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();

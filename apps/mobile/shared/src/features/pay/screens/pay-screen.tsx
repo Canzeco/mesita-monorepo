@@ -15,10 +15,9 @@ import { openBillQuery, payWalletFrom } from "../api";
 import { pendingLine } from "../open-bill";
 import type { PayDoor } from "../places";
 import { clockSkew, needsGuest } from "../visit";
-import { bidSizeKey, clockLabel, liveBid, secondsLeftAt, wholePct } from "../bids";
-import { useBids } from "../use-bids";
 import { OPEN_BILL_READ_MS } from "../use-open-bill";
 import { CARDS_BOX_MIN, CardsBox } from "./cards-box";
+import { LiveBid } from "./live-bid";
 
 /** The cards count minutes: they are drawn again four times in one, while the
  *  page's own clocks tick every second. */
@@ -68,14 +67,9 @@ export function PayScreen({
     refetchInterval: focused ? OPEN_BILL_READ_MS : false,
   });
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;
-  // BIDS (MESITA-6543): a live bid has its row, with its time left and its
-  // fixed bonus (MESITA-7662). Pay has no Bid Credits tile (Pato, 2026-12-23,
-  // MESITA-7775): Bid is a choice of a place's Buy Credits.
-  const bids = useBids(true).query;
-  const live = bids.data ? liveBid(bids.data.bids) : null;
   const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
   const landing = credits.data?.credits.some((row) => nextLanding(row.pending, now)) ?? false;
-  const ticking = focused && (!!bill || !!live || landing);
+  const ticking = focused && (!!bill || landing);
   useEffect(() => {
     if (!ticking) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -122,14 +116,7 @@ export function PayScreen({
               onPress={() => (bill ? onCode(bill.place.id ?? "") : onList("pay"))}
             />
           </View>
-          {live && bids.data ? (
-            <LiveBidRow
-              time={clockLabel(Math.floor(secondsLeftAt(live, bids.data.readAt, now)))}
-              size={bidSizeKey(live)}
-              pct={wholePct(live.bonus_bps)}
-              onPress={onBid}
-            />
-          ) : null}
+          <LiveBid onPress={onBid} />
         </View>
         <CardsBox
           cards={credits.data?.credits}
@@ -167,26 +154,7 @@ function Tile({ fill, title, lines, mark, onPress, testID }: { fill: string; tit
   );
 }
 
-/** The live bid (MESITA-6779): its clock, its size and its bonus; opens it. */
-function LiveBidRow({ time, size, pct, onPress }: { time: string; size: "small" | "big" | null; pct: string; onPress: () => void }) {
-  const t = useT();
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.live, pressed && pressedStyle]}>
-      <View style={styles.liveMark}>
-        <Icon strokeWidth={2} name="timer" size={22} color={colors.onInk} />
-      </View>
-      <View style={styles.flex}>
-        <Text role="small" tone="muted" style={styles.digits}>{t("bids.row.time", { time })}</Text>
-        <Text role="payLine">{size ? `${t(`bids.size.${size}`)} · ${t("bids.row.bonus", { pct })}` : t("bids.row.bonus", { pct })}</Text>
-      </View>
-      <Icon strokeWidth={2} name="chevron-right" size={20} color={colors.muted} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  digits: { fontVariant: ["tabular-nums"] },
   page: { flex: 1, backgroundColor: colors.paper },
   body: { flex: 1 },
   content: { padding: space.lg, gap: space.md },
@@ -196,6 +164,4 @@ const styles = StyleSheet.create({
   tileLine: { textAlign: "center", fontVariant: ["tabular-nums"] },
   mark: { width: 48, height: 48, borderRadius: radius.full, marginBottom: space.sm, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink },
   percent: { fontWeight: weight.bold, color: colors.prepay },
-  live: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.lg, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
-  liveMark: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
 });

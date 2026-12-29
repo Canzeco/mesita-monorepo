@@ -16,12 +16,17 @@ import ts from "typescript";
 /** A route file under consumer/src/app → the file under shared/src whose top band pads the
  *  status bar. Null: the page has no top band at all. */
 const OWN_TOP_BAND = {
-  // The tabs' first pages: Home draws its band; Search and Pay draw their own.
-  "(tabs)/(home)/index.tsx": "features/discovery/components/home-header.tsx",
-  "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
-  // Pay and its two lists wear Mesita Mini's dark header (MESITA-8099).
+  // The four tabs wear the dark header (MESITA-8099, MESITA-8122).
+  "(tabs)/(home)/index.tsx": "components/mini-header.tsx",
+  "(tabs)/buy/index.tsx": "components/mini-header.tsx",
   "(tabs)/pay/index.tsx": "components/mini-header.tsx",
   "pay/places.tsx": "components/mini-header.tsx",
+  "scan.tsx": "features/wallet/screens/scan-screen.tsx",
+  // Discovery, inside Me: Home and Search draw their own bands under its bar
+  // (components/discovery-bar.tsx), and alone while they are tabs.
+  "(tabs)/me/discovery/index.tsx": "features/discovery/components/home-header.tsx",
+  "(tabs)/me/discovery/search.tsx": "features/discovery/screens/search-screen.tsx",
+  "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
   // A task's small header (MESITA-6786).
   "pay/code.tsx": "components/task-header.tsx",
   // Tickets, each ticket, and a place's credits and offers (MESITA-6794).
@@ -35,8 +40,7 @@ const OWN_TOP_BAND = {
   "tickets/bid.tsx": "components/task-header.tsx",
   "tickets/referral.tsx": "components/task-header.tsx",
   "tickets/refund.tsx": "components/task-header.tsx",
-  // Me: no title bar, its card under the clock.
-  "(tabs)/me/index.tsx": "features/settings/screens/me-screen.tsx",
+  "(tabs)/me/index.tsx": "components/mini-header.tsx",
   // Sign in, on the photo.
   "sign-in/index.tsx": "features/auth/components/cover-page.tsx",
   "sign-in/code.tsx": "features/auth/components/cover-page.tsx",

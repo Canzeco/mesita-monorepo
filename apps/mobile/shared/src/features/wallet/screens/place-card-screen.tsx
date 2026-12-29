@@ -47,7 +47,7 @@ import { refundRows } from "../place-tickets";
 /** The clocks on the card count minutes. */
 const TICK_MS = 15_000;
 /** Where the guest's cards are: Pay in Mesita, the Wallet in Mini. */
-const HOME = features.discovery ? "/pay" : "/";
+const HOME = features.discoveryInBar ? "/pay" : "/";
 
 /** The card page's view of the one wallet read: the loyalty cards, this
  *  guest's refunds, and where a purchase is still being confirmed. */
@@ -103,7 +103,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
           <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.back")} hitSlop={space.sm} onPress={back} style={({ pressed }) => [styles.back, pressed && pressedStyle]}>
             <Icon name="chevron-left" size={22} strokeWidth={2} color={colors.onInk} />
           </Pressable>
-          {features.discovery ? (
+          {features.discoveryInBar ? (
             <View style={styles.track}>
               <View style={styles.pill}>
                 <Text role="paySmall" accessibilityRole="header" maxFontSizeMultiplier={1.3}>{t("app.label.card")}</Text>
@@ -183,7 +183,8 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
           more={more}
           holder={holder}
           label={said}
-          onPlace={features.discovery && !card.gone ? { label: `${t("pay.label.viewPlace")}, ${card.name}`, onPress: () => go(placePath(card.placeId)) } : undefined}
+          // Discovery's one door is in Me: the card leads to no place page (MESITA-8122).
+          onPlace={features.discoveryInBar && !card.gone ? { label: `${t("pay.label.viewPlace")}, ${card.name}`, onPress: () => go(placePath(card.placeId)) } : undefined}
         />
         <View style={styles.squares}>
           <Square
@@ -224,7 +225,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
       <Tickets card={card} gifts={wallet.data.gifts.filter((g) => g.place_id === card.placeId)} refunds={refundRows(wallet.data.refunds, card.placeId)} now={now} go={go} />
       <View style={styles.foot}>
         <HowItWorks grey />
-        {features.discovery ? null : <PoweredBy />}
+        <PoweredBy />
       </View>
     </ScrollView>,
   );

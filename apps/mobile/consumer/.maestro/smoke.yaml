@@ -13,14 +13,14 @@ appId: com.mesita.consumer
 - extendedWaitUntil: { visible: { id: "code" }, timeout: 20000 }
 # Six digits sign in by themselves.
 - inputText: ${MAESTRO_TEST_CODE}
-- extendedWaitUntil: { visible: "Home", timeout: 30000 }
+- extendedWaitUntil: { visible: "Wallet", timeout: 30000 }
 # The label is "Me, 3 unseen" when the bubble shows.
 - tapOn: "Me(, .*)?"
 - scrollUntilVisible: { element: { id: "me-tile-Settings" } }
 - tapOn: { id: "me-tile-Settings" }
 - scrollUntilVisible: { element: { id: "sign-out" } }
-- assertVisible: "Home"
-- assertVisible: "Search"
+- assertVisible: "Wallet"
+- assertVisible: "Buy"
 - tapOn: { id: "sign-out" }
 # iOS leaves the row and the dialog button both named Sign out, and the
 # first match is the row, so the dialog stays up.
