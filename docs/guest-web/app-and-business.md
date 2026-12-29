@@ -7,13 +7,13 @@ Besides Discover, the place and Add, mesita.ai has three kinds of fixed pages: `
 Both app pages are one component, `components/guest/AppListing.tsx`. They scroll, and say the same words at every width: only the layout changes (Pato, 2026-12-28, MESITA-8107; one screen that never scrolled, with shorter words on a phone, before). Three parts, in order:
 
 - **The pitch.** On a phone, the app's own dark plum header (the Mesita tile, a link to Discover; the app's name; how to get it) stays at the top. Under it the photo, 60% of the window and at most 480px tall, with the slogan on it in white; a white sheet with rounded top corners laps over its foot and holds the rows and the buttons. From `md`, the photo is a rounded card on the left with no words on it, and on the right stand the slogan, the rows between hairlines, the buttons and a QR to the page itself (`AppQr.tsx`; "Scan to download Mesita" on Consumers).
-- **The two guest apps**, Mesita and Mesita Mini, on both pages: [Two guest apps on the app pages](consumer-two-apps.md).
+- **The two guest apps**, Mesita App and Mesita Mini App, on both pages: [Two guest apps on the app pages](consumer-two-apps.md).
 - **Frequently asked questions** (`guest.apps.listing.faq.*`), four a page, each opening in place. Consumers: where credit is spent, when the bonus comes, whether credit expires, giving it to a friend. Businesses: who receives the money, what the place owes, whether Capital is a loan, whether there are two apps to manage.
 
 **What it does** (`guest.apps.listing.*`). Each row is a dark icon on a pink tile, the product's name (one word, English in every language) and one line, `line`, which the app dialogs read too.
 
 - Consumers has three, in this order: Discounts, Reservations, Discovery. Businesses has three: Discovery, Prepayments, Capital. Rewards is on neither.
-- **The three vouchers** stand under Discounts, on Consumers only (Pato, 2026-12-28, MESITA-8108), as three small grey boxes: **Small** MX$200 +5%, **Medium** MX$500 +10%, **Big** MX$2,000 +20%. They show the price and the bonus on top, from the twins in `credit-terms.ts`; their names stay English in Spanish, and they are text, never buttons.
+- Discounts is a row like the others: the page shows no voucher, price or bonus box (Pato, 2026-12-28, MESITA-8116).
 - Capital sits under a grey **Not available yet** capsule because it is not built. It is a purchase, never credit or a loan ([Products](../vocabulary/products.md)).
 - The lines promise no city we have not filled, never say "every restaurant", and say food and drinks, never meals: a place may be a bar. A gift is part of the credit the sender holds at one place.
 

@@ -257,16 +257,11 @@
           "badge": "Not available yet",
           "line": "Mesita pays you ahead for food and drinks you serve later, then brings you the customers. It is for places that already sell with Mesita."
         },
-        "vouchers": {
-          "small": "Small",
-          "medium": "Medium",
-          "big": "Big"
-        },
         "scanShort": "Scan with your phone",
         "scanMesita": "Scan to download Mesita",
         "two": {
-          "mesita": "Mesita",
-          "mini": "Mesita Mini",
+          "mesita": "Mesita App",
+          "mini": "Mesita Mini App",
           "without": "No Discovery",
           "consumer": {
             "title": "There are two apps.",
@@ -274,15 +269,15 @@
             "mesita": "Every place on Mesita. Find somewhere new, and keep the places you already love.",
             "mini": "Only your places. Add one by scanning its QR.",
             "whyTitle": "Why two?",
-            "why": "Restaurants share Mesita Mini with their own customers, so inside it we can't show you other places, or even tell you that Mesita exists. We know, it's not ideal. So we tell you here: there are two apps, and Mesita is the one with everything."
+            "why": "Restaurants share Mesita Mini App with their own customers, so inside it we can't show you other places, or even tell you that Mesita App exists. We know, it's not ideal. So we tell you here: there are two apps, and Mesita App is the one with everything."
           },
           "business": {
-            "title": "Your customers have two apps.",
+            "title": "Your customers have two apps: Mesita App and Mesita Mini App.",
             "line": "You use one: Mesita for Businesses works with both.",
             "mesita": "For discovery. New customers find your place among all the others.",
             "mini": "For loyalty. Your own customers scan your QR and keep your card. It shows only the places each customer already goes to.",
             "whyTitle": "Why two?",
-            "why": "So you can share Mesita Mini with your customers without sending them to a competitor. It never suggests another place. New customers reach you through Mesita."
+            "why": "So you can share Mesita Mini App with your customers without sending them to a competitor. It never suggests another place. New customers reach you through Mesita App."
           }
         },
         "faq": {
@@ -320,7 +315,7 @@
             },
             "apps": {
               "q": "Do I need to manage two apps?",
-              "a": "No. You use Mesita for Businesses, and it works with both Mesita and Mesita Mini."
+              "a": "No. You use Mesita for Businesses, and it works with both Mesita App and Mesita Mini App."
             }
           }
         }
