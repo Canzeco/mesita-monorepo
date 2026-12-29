@@ -117,6 +117,30 @@ export const MONEY_CODES = [
   // MESITA-5760 (Genesis M3, point 24): the guest's voucher purchases today
   // reached app_limits voucher_buys_per_guest_day (429, with retry_at)
   "daily_limit",
+  // Quick Checkout (MESITA-8110), a voucher bought with no account. Starting:
+  // too many unfinished purchases at the place, or from this address (429);
+  // the address limit (429, with retry_at); no address seen; the request_id
+  // belongs to another purchase, or was already paid (with session_id); no
+  // email sender; Stripe did not answer
+  "quick_busy",
+  "address_busy",
+  "slow_down",
+  "address_unknown",
+  "request_used",
+  "already_paid",
+  "email_not_ready",
+  "stripe_unavailable",
+  "bad_body",
+  // Its link: the payment was not made, was paid back or is disputed; the
+  // place's account ended and paid out; the address is not an email, or was
+  // changed three times
+  "not_paid",
+  "refunded",
+  "disputed",
+  "place_closed",
+  "not_ready",
+  "email",
+  "too_many_changes",
 ] as const;
 
 export type MoneyCode = (typeof MONEY_CODES)[number];

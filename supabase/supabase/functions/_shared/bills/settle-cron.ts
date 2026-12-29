@@ -38,6 +38,12 @@
 //     is cancelled first and closed only when Stripe answers canceled;
 //     succeeded is credited (settlePurchaseByPaymentIntent); anything else,
 //     or a PaymentIntent Stripe does not know, stays for staff
+//   a Quick Checkout purchase (MESITA-8110) is the one voucher that names a
+//     Checkout session: settleQuick reads it before the give-up. A second
+//     pass looks again at its unpaid needs_review rows (7 days) and at the
+//     ones that ended unpaid in the last day, so a late payment is never
+//     lost. Then the emails with its link that are due go out, in their own
+//     try: an email that fails never stops the settling
 //   each tick logs the needs_review count with console.error
 //   Pending credit that turned Available writes one Me › Notifications row
 //     per guest, place and ready time (wallet_notify_ready_credit_rows,
@@ -55,6 +61,8 @@ import { errorMessage } from "../core/errors.ts";
 import { BID_ACCEPT_TIMEOUT_MS, timeOutBidAccept } from "../wallet/bid-charge.ts";
 import { purchaseStore, settlePurchaseByPaymentIntent } from "../wallet/purchase-pi.ts";
 import { type ReadyRow, sendBonusReadyPushes } from "../wallet/credit-push.ts";
+import { QUICK, settleQuick } from "../wallet/quick-settle.ts";
+import { type LinkEmailDeps, sendVoucherLinkEmails } from "../wallet/voucher-link-email.ts";
 
 type SettleConfig = {
   settle_rows: number;
@@ -78,6 +86,11 @@ export const OPENING_STALE_MS = 10 * 60_000;
 /** MESITA-6776: how far back an unpaid `needs_review` purchase is read again
  *  each tick. Older ones stay on Admin › Offers › Money issues for staff. */
 export const REVIEW_LOOKBACK_MS = 7 * 24 * 60 * 60_000;
+
+/** MESITA-8110: how far back a Quick Checkout purchase that ended unpaid is
+ *  read again, and the most emails one tick sends. */
+export const QUICK_LOOKBACK_MS = 24 * 60 * 60_000;
+const EMAILS_PER_TICK = 20;
 
 /** The bounds, from the money section's blob; a missing or bad key reads as
  *  its default, never as zero. */
@@ -148,6 +161,11 @@ type TickReport = {
   outside_expired: number;
   /** credit_ready notifications written this tick (MESITA-3293). */
   credit_ready_notified: number;
+  /** MESITA-8110: Quick Checkout purchases the second look credited, and the
+   *  emails with a voucher's link. */
+  quick_settled: number;
+  emails_sent: number;
+  emails_failed: number;
   ms: number;
 };
 
@@ -156,6 +174,8 @@ type TickDeps = {
   stripe: StripeCall;
   livemode: boolean;
   now: () => number;
+  /** The email sender's seams, for the tests. */
+  email?: LinkEmailDeps;
 };
 
 /** One row's fate. Exported for the tests; the tick runs it under the
@@ -202,6 +222,10 @@ export async function settleRow(deps: TickDeps, cfg: SettleConfig, row: BatchRow
     }
     return "failed_stale";
   }
+
+  // MESITA-8110: a Quick Checkout purchase is read before it is given up on.
+  const quick = await settleQuickRow(deps, cfg, row);
+  if (quick) return quick;
 
   // A timed-out bid row reaches here only when Stripe said succeeded: it is
   // credited, never given up.
@@ -260,6 +284,51 @@ export async function settleRow(deps: TickDeps, cfg: SettleConfig, row: BatchRow
     }
     throw err;
   }
+}
+
+/** A purchase that names a Checkout session, settled by its one settle step
+ *  (MESITA-8110). Null when it is not a Quick one, or is still unpaid
+ *  once its tries ran out: the rules below take it from there. */
+async function settleQuickRow(deps: TickDeps, cfg: SettleConfig, row: BatchRow): Promise<RowOutcome | null> {
+  if (row.kind !== "purchase" || !row.stripe_checkout_session_id) return null;
+  try {
+    const outcome = await settleQuick(deps, row.id);
+    if (outcome === "not_quick") return null;
+    if (outcome === "waiting" || outcome === "ignored") return row.settle_tries > cfg.settle_give_up_ticks ? null : "pending";
+    return outcome;
+  } catch (err) {
+    // Stripe does not know the session: nothing will ever pay it.
+    if (err instanceof StripeError && err.httpStatus === 404) {
+      await giveUp(deps.admin, row, err.code || "resource_missing");
+      return "needs_review";
+    }
+    throw err;
+  }
+}
+
+/** MESITA-8110: the second look at Quick Checkout purchases the batch no
+ *  longer hands out. Answers how many it credited. */
+async function runQuickPass(deps: TickDeps, cfg: SettleConfig, started: number): Promise<number> {
+  const since = (ms: number) => new Date(deps.now() - ms).toISOString();
+  const unpaid = (statuses: string[], ms: number) =>
+    deps.admin.from("wallet_purchases").select("id")
+      .eq("paid_by", QUICK).in("status", statuses).is("paid_at", null).eq("livemode", deps.livemode)
+      .not("stripe_checkout_session_id", "is", null).gte("created_at", since(ms))
+      .order("created_at", { ascending: false }).limit(cfg.settle_rows);
+  const reads = await Promise.all([unpaid(["needs_review"], REVIEW_LOOKBACK_MS), unpaid(["failed", "expired"], QUICK_LOOKBACK_MS)]);
+  let credited = 0;
+  for (const { data, error } of reads) {
+    if (error) console.error("[settle-cron] quick read", error.message);
+    for (const { id } of (Array.isArray(data) ? data : []) as Array<{ id: string }>) {
+      if (deps.now() - started > cfg.settle_deadline_ms) return credited;
+      try {
+        if (await settleQuick(deps, id) === "credited") credited++;
+      } catch (err) {
+        console.error("[settle-cron] quick row", JSON.stringify({ id, error: errorMessage(err) }));
+      }
+    }
+  }
+  return credited;
 }
 
 async function giveUp(admin: SupabaseClient, row: BatchRow, error: string): Promise<void> {
@@ -396,6 +465,11 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
   await Promise.all(Array.from({ length: Math.max(1, Math.min(cfg.settle_concurrency, rows.length || 1)) }, worker));
 
   const review = await runReviewPass(deps, cfg, started);
+  const quickSettled = await runQuickPass(deps, cfg, started);
+  const emails = await sendVoucherLinkEmails(deps.admin, { limit: EMAILS_PER_TICK }, deps.email).catch((err) => {
+    console.error("[settle-cron] voucher emails", errorMessage(err));
+    return { sent: 0, failed: 0 };
+  });
 
   let expired = 0;
   const sweep = await deps.admin.rpc("wallet_expire_outside");
@@ -432,5 +506,5 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
   const needsReview = (p.count ?? 0) + (y.count ?? 0);
   if (needsReview > 0) console.error("[settle-cron] needs_review", JSON.stringify({ count: needsReview }));
 
-  return { rows: rows.length, outcomes, review, needs_review_total: needsReview, outside_expired: expired, credit_ready_notified: notified, ms: deps.now() - started };
+  return { rows: rows.length, outcomes, review, needs_review_total: needsReview, outside_expired: expired, credit_ready_notified: notified, quick_settled: quickSettled, emails_sent: emails.sent, emails_failed: emails.failed, ms: deps.now() - started };
 }

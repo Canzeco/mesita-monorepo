@@ -201,7 +201,7 @@ Deno.test("the tick ends no visit ticket: it never reads pay_bills and never cal
   assertEquals(r.outcomes.paid + r.outcomes.credited, 2);
   assertEquals(fake.ops.filter((o) => o.table === "pay_bills"), []);
   assertEquals(fake.rpcs.filter((c) => c.name.startsWith("pay_bill_")), []);
-  assertEquals(Object.keys(r).sort(), ["credit_ready_notified", "ms", "needs_review_total", "outcomes", "outside_expired", "review", "rows"]);
+  assertEquals(Object.keys(r).sort(), ["credit_ready_notified", "emails_failed", "emails_sent", "ms", "needs_review_total", "outcomes", "outside_expired", "quick_settled", "review", "rows"]);
 });
 
 // ── An in-app card part settles by its PaymentIntent (MESITA-3568) ─────────
@@ -627,4 +627,69 @@ Deno.test("review: a paid needs_review row (a refund shortfall) is never closed,
   assertEquals(o.review.failed, 0);
   assertEquals(old.now().status, "needs_review");
   assertEquals(calls.length, 1);
+});
+
+// ── Quick Checkout (MESITA-8110) ───────────────────────────────────────────
+
+const Q = "00000000-0000-4000-8000-000000008110";
+const LATE = "00000000-0000-4000-8000-000000008111";
+const quickRow = (id: string) => ({ id, place_id: "p", paid_by: "quick_checkout", status: "open", voucher: "voucher_200", amount_cents: 20000, currency: "mxn", livemode: false, stripe_account_id: "acct_place", stripe_checkout_session_id: `cs_${id}` });
+
+function quickTick(o: { batch: BatchRow[]; late?: string[]; paid?: boolean; http?: number; email?: "fails" }) {
+  const fake = fakeAdmin({
+    table: (op) => {
+      if (op.table !== "wallet_purchases" || op.kind !== "select") return { data: op.kind === "update" ? [{ id: Q }] : op.single ? null : [], count: 0 };
+      if (op.single) return { data: typeof op.filters.id === "string" && op.columns?.includes("paid_by") ? quickRow(op.filters.id) : null };
+      // The second look asks only for unpaid Quick purchases that name a session.
+      if (op.filters.paid_by === "quick_checkout") {
+        assertEquals([op.filters["paid_at:is"], op.filters["stripe_checkout_session_id:not"], op.filters.livemode], [null, "is:null", false]);
+        return { data: (op.filters["status:in"] as string[]).includes("needs_review") ? (o.late ?? []).map((id) => ({ id })) : [] };
+      }
+      return { data: [], count: 0 };
+    },
+    rpc: (name) => {
+      if (name === "wallet_settle_batch") return { data: o.batch };
+      if (name === "wallet_expire_outside") return { data: 0 };
+      if (name === "wallet_quick_settle") return { data: { ok: true, outcome: "credited", state: "ready" } };
+      if (name === "voucher_link_email_take") return o.email === "fails" ? { error: { message: "queue down" } } : { data: [] };
+      return { data: { ok: true } };
+    },
+  });
+  const stripe: StripeCall = (_m, path) => {
+    if (o.http) return Promise.reject(new StripeError(path, "invalid_request_error", "resource_missing", o.http, "no such session"));
+    const id = path.split("cs_")[1];
+    return Promise.resolve(
+      !id ? {} : {
+        id: `cs_${id}`, metadata: { purchase_id: id }, amount_total: 20000, currency: "mxn", livemode: false,
+        status: o.paid === false ? "open" : "complete", payment_status: o.paid === false ? "unpaid" : "paid",
+        payment_intent: { id: "pi_q", latest_charge: { id: "ch_q", created: T0 / 1000, amount: 20000, currency: "mxn", amount_refunded: 0, disputed: false } },
+      },
+    );
+  };
+  const env = (k: string) => (k.startsWith("EMAIL_") ? "set" : undefined);
+  return { fake, run: () => runSettleTick({ admin: fake.client, stripe, livemode: false, now: () => T0, email: { env, secret: "s" } }, SETTLE_DEFAULTS) };
+}
+const quickBatch = (over: Partial<BatchRow> = {}) => row(1, { id: Q, consumer_id: null, stripe_checkout_session_id: `cs_${Q}`, ...over });
+
+Deno.test("quick: the tick credits a paid one, and a late one under review; the emails are asked for after", async () => {
+  const t = quickTick({ batch: [quickBatch()], late: [LATE] });
+  const r = await t.run();
+  assertEquals([r.outcomes.credited, r.quick_settled], [1, 1]);
+  assertEquals(t.fake.rpcs.filter((c) => c.name === "wallet_quick_settle").map((c) => c.args.p_purchase_id), [Q, LATE]);
+  assertEquals(t.fake.rpcs.at(-1)?.name === "voucher_link_email_take" || t.fake.rpcs.some((c) => c.name === "voucher_link_email_take" && c.args.p_purchase_id === null), true);
+});
+
+Deno.test("quick: unpaid waits until its tries run out; a session Stripe does not know goes to a person", async () => {
+  const waiting = quickTick({ batch: [quickBatch()], paid: false });
+  assertEquals((await waiting.run()).outcomes.pending, 1);
+  const spent = quickTick({ batch: [quickBatch({ settle_tries: SETTLE_DEFAULTS.settle_give_up_ticks + 1 })], paid: false });
+  assertEquals((await spent.run()).outcomes.needs_review, 1);
+  const unknown = quickTick({ batch: [quickBatch()], http: 404 });
+  assertEquals((await unknown.run()).outcomes.needs_review, 1);
+  assertEquals(unknown.fake.rpcs.some((c) => c.name === "wallet_quick_settle"), false);
+});
+
+Deno.test("quick: an email queue that is down never stops the money", async () => {
+  const r = await quickTick({ batch: [quickBatch()], email: "fails" }).run();
+  assertEquals([r.outcomes.credited, r.emails_sent, r.emails_failed], [1, 0, 0]);
 });

@@ -11,6 +11,8 @@
 // It also reads every payment of a Commerce debt Stripe may have news of, and
 // settles the ones whose money is available (MESITA-7128, commerce-debt-sync.ts);
 // it never reads the commerce_terminate flag, so money taken is finished.
+// It also settles vouchers bought with no account (Quick Checkout,
+// MESITA-8110) and sends the emails with their link that are due.
 // It ends no visit ticket: that is cron-bills-sweep, every minute (MESITA-5720).
 //
 // Body: {}  (the bounds come from app_config.money_config)

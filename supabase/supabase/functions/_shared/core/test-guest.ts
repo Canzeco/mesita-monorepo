@@ -43,6 +43,13 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-bid-cancel": "open",
   "consumer-bids-list": "open",
   "consumer-gift-claim": "credit",
+  // MESITA-8110, Quick Checkout: the test guest holds no credit, so it takes
+  // no voucher. The other four read no session: nobody is signed in there.
+  "consumer-voucher-link-claim": "credit",
+  "consumer-voucher-link-get": "open",
+  "consumer-voucher-quick-start": "open",
+  "consumer-voucher-quick-get": "open",
+  "consumer-voucher-quick-email-set": "open",
   // MESITA-7125: the test guest is nobody's guarantor; reading a link is harmless.
   "consumer-guarantor-link-get": "open",
   "consumer-guarantor-sign": "sign",
