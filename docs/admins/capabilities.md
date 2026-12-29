@@ -59,7 +59,7 @@ Clients never read the column. The reads they already call carry the answer:
 - A payment already taken lands, and a place is still paid.
 - Referrals earn from Payments, so they follow it when they reopen ([Referrals](../referrals/README.md)).
 
-**Premier.** Hidden: the Premier page in the Business app, the Upgrade pages, every seal and mention, the Claim tile on a place, and on mesita.ai's Pricing the Premier price, how it works and who pays. **Stays:** claiming a place, in its ⋯ menu, a paid year's Discovery slot and factor ([Signals](../discovery/signals.md#the-premier-factor)), its days counting down, and the page a payment comes back to from Stripe.
+**Premier.** Hidden: the Premier page in the Business app, the Upgrade pages, every seal and mention, and on mesita.ai's Pricing the Premier price, how it works and who pays. **Stays:** claiming a place, in its More menu, a paid year's Discovery slot and factor ([Signals](../discovery/signals.md#the-premier-factor)), its days counting down, and the page a payment comes back to from Stripe.
 
 **Card.** Hidden: the Card row in the Business menu and its page, which says Card isn't available yet (MESITA-7758). The place's own Mesita card is designed and not built, so nothing runs behind it. Default off.
 

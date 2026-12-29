@@ -79,8 +79,8 @@ function LineBars({ type, widths }: { type: string; widths: string[] }) {
   );
 }
 
-/** PlaceTopBar with the name still on its way: the real bar (its chevron
- *  and three dots, the dots inert), a bone where the name goes. A given
+/** PlaceTopBar with the name still on its way: the real bar (its
+ *  chevron), a bone where the name goes. A given
  *  `onBack` makes the chevron the live Back the loaded bar wears, so a slow
  *  load can still be left. */
 export function PlaceTopBarSkeleton({ onBack }: { onBack?: () => void }) {
@@ -120,7 +120,7 @@ function ProfileSummarySkeleton() {
         ))}
       </div>
       {/* ProfileActions: the five grey tiles, Like · Maps · Contact · Share ·
-          Claim (MESITA-7221). Reserve · Buy Credits ride in the
+          More (MESITA-8120). Reserve · Buy Credits ride in the
           sticky block under the band (MESITA-3330). */}
       <div className={PROFILE_ACTIONS_CLASS}>
         <div className={PROFILE_TILES_ROW_CLASS}>

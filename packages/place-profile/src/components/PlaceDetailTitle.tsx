@@ -3,10 +3,9 @@
 import { cn } from "../lib/cn";
 import { PLACE_BONE_CLASS } from "../lib/ui";
 
-// The place-name title for the detail header (page + modal). Since
-// MESITA-2619 it sits at the LEFT beside the back chevron in bold sans, the
-// way Instagram sets a profile's username; it was centred in the serif
-// display face.
+// The place-name title for the detail header (page + modal). Centred on the
+// bar in bold sans (Pato, 2026-12-28, MESITA-8120); it sat at the left
+// beside the chevron since MESITA-2619.
 // The name stays clean in the top chrome: no build state (a place guests
 // open is built, MESITA-6926) and no seal: the Premier tag before the category
 // says it (MESITA-5101).
@@ -24,7 +23,7 @@ export function PlaceDetailTitle({
   return (
     <h1
       className={cn(
-        "m-0 flex min-w-0 flex-1 items-center gap-ds-sm text-ds-callout font-bold tracking-tight",
+        "m-0 flex min-w-0 flex-1 items-center justify-center gap-ds-sm text-ds-callout font-bold tracking-tight",
         className,
       )}
     >

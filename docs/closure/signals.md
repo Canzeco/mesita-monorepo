@@ -15,7 +15,7 @@ The order is **Commerce first, then Remove**: an owner removes a place only when
 
 | Signal | Where it comes from | Counted as |
 | --- | --- | --- |
-| **Reported closed** | A guest, on a place's three dots › Report › Closed for good (`place_closed`, [Finding out](finding-out.md)) | Distinct guests with a waiting report in the window |
+| **Reported closed** | A guest, on a place's More › Report › Closed for good (`place_closed`, [Finding out](finding-out.md)) | Distinct guests with a waiting report in the window |
 | **Not accepting credits** | A guest, in Tickets › The place didn't take my credits (`credits_not_accepted`, [Reports](../admins/reports.md)) | Distinct guests with a waiting report in the window |
 | **Google says closed** | Google's `business_status`, read on every build and Fast Update | Yes or no |
 

@@ -1,6 +1,6 @@
 import { openOtherApp } from "@/lib/other-app";
 
-/** "Is this your business?" (the place's three dots, Upgrade's owner box)
+/** "Is this your business?" (the place's More tile, Upgrade's owner box)
  *  opens Claim in the Mesita Business app when it is installed, else on
  *  business.mesita.ai (docs/mobile-app/two-apps.md). */
 export function openBusinessClaim(placeId: string, flowId?: string | null): void {

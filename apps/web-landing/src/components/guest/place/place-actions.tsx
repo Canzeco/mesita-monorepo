@@ -17,7 +17,7 @@ import { ShareModal } from "./ShareModal";
 
 // THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
-// Share, Maps, Contact, Claim and a menu work on the web; Like, Reserve,
+// Share, Maps, Contact, More and a menu work on the web; Like, Reserve,
 // Buy Credits and Credits open the Get the app modal. Claim is the fifth
 // tile, always drawn (MESITA-7221); PlaceView points it at the dots menu. Bid has no button here (MESITA-7775): it is a choice inside Buy Credits, in the app. No voucher or reservation read, no Social, no Pay, no
 // distance or score.

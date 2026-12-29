@@ -1,17 +1,17 @@
 "use client";
 
-import { ChevronLeft, MoreHorizontal } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 import { inertButtonProps } from "../actions";
 import { PlaceDetailTitle } from "./PlaceDetailTitle";
 import { usePlaceProfileT } from "../i18n";
 
-// THE PLACE SCREEN'S TOP BAR, Instagram's profile bar: a bare chevron, the
-// name in bold sans at its left and the three dots at the right edge. The
-// dots open the host's sheet of the place's actions, Report last.
-// PlaceProfile (the guest web's place page and the Business preview) and
-// PlaceTopBarSkeleton draw it; the phone draws its own twin (apps/mobile
-// place-screen.tsx).
+// THE PLACE SCREEN'S TOP BAR: a bare chevron and the name centred on the
+// bar, nothing at the right (Pato, 2026-12-28, MESITA-8120: "remove the top
+// right three dots always"). The place's menu opens from the More tile
+// (ProfileActions). PlaceProfile (the guest web's place page and the Business
+// preview) and PlaceTopBarSkeleton draw it; the phone draws its own twin
+// (apps/mobile place-screen.tsx).
 //
 // A missing callback leaves its button visible and inert. A null name is
 // the bar while the place loads: this same bar, a bone where the name goes
@@ -19,15 +19,9 @@ import { usePlaceProfileT } from "../i18n";
 export function PlaceTopBar({
   name,
   onBack,
-  onMore,
-  moreHidden = false,
 }: {
   name: string | null;
   onBack?: () => void;
-  onMore?: () => void;
-  /** No three-dot button: the host has no menu to open, so a 44px spacer
-   *  keeps the name where it stands. */
-  moreHidden?: boolean;
 }) {
   const t = usePlaceProfileT();
   return (
@@ -45,19 +39,8 @@ export function PlaceTopBar({
         <ChevronLeft className="h-6 w-6" strokeWidth={2.25} />
       </button>
       <PlaceDetailTitle placeName={name} />
-      {moreHidden ? (
-        <span className="h-11 w-11 shrink-0" aria-hidden />
-      ) : (
-        <button
-          type="button"
-          aria-label={t("wordMoreOptions")}
-          aria-haspopup="dialog"
-          className="text-foreground hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-ds-full transition"
-          {...(onMore ? { onClick: onMore } : inertButtonProps(false))}
-        >
-          <MoreHorizontal className="h-6 w-6" strokeWidth={2.25} />
-        </button>
-      )}
+      {/* The chevron's width again, so the name is centred on the bar. */}
+      <span className="h-11 w-11 shrink-0" aria-hidden />
     </header>
   );
 }
