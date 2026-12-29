@@ -8,6 +8,8 @@
       "create": "Agregar",
       "consumerApp": "Para usuarios",
       "businessApp": "Para negocios",
+      "consumersShort": "Usuarios",
+      "businessesShort": "Negocios",
       "investors": "Para inversionistas"
     },
     "getApp": {
