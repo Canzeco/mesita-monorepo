@@ -2,7 +2,7 @@ import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentRef } from "react";
 import { Alert, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
-import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
+import MapView, { Marker, PROVIDER_GOOGLE } from "@/lib/maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Pulse } from "@/components/skeleton";

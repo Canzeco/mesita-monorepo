@@ -12,6 +12,9 @@
 // file uses, once a test reads that file whole; an export only a test imports,
 // when a local of the same name stands in its file; and files that only import
 // each other through type-only imports.
+// A browser's twin (`x.web.ts` beside `x.ts`, MESITA-8138) is read for what it
+// imports and never reported: the web build takes it in place of its base, so
+// its exports are the base's. Any other platform file still stops the check.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -34,6 +37,7 @@ const isReported = (file) =>
   !/^(consumer|business)\/src\/app\//.test(file) &&
   !/^\w+\/src\/generated\//.test(file) &&
   !isTest(file) &&
+  !PLATFORM.test(file) &&
   !file.endsWith(".d.ts");
 
 /** Every script under `folder`, by its path from `root`. */
@@ -204,11 +208,14 @@ function repairOf(entry, own, testNames) {
  *  cannot read the app, else the findings in it. */
 function exportProblems(root, keep) {
   const found = FOLDERS.flatMap((folder) => scripts(root, folder)).sort();
-  const files = new Set(found.filter((file) => !PLATFORM.test(file)));
+  // A browser's twin stands beside the file it replaces, with the SAME ending:
+  // Metro tries x.ts before x.web.tsx, so a twin of another ending is never used.
+  const isTwin = (file) => /\.web\.\w+$/.test(file) && found.includes(file.replace(/\.web(\.\w+)$/, "$1"));
+  const files = new Set(found.filter((file) => !PLATFORM.test(file) || isTwin(file)));
   const modules = new Map([...files].map((file) => [file, readModule(root, files, file)]));
   const broken = [
     ...(found.length < FEWEST ? [`read ${found.length} source files under ${FOLDERS.join(", ")}, expected at least ${FEWEST}`] : []),
-    ...found.filter((file) => PLATFORM.test(file)).map((file) => `${file} is a platform file, which this check cannot resolve yet`),
+    ...found.filter((file) => PLATFORM.test(file) && !isTwin(file)).map((file) => `${file} is a platform file, which this check cannot resolve yet`),
     ...[...modules.values()].flatMap((module) => module.broken),
   ];
 

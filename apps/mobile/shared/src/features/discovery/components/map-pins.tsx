@@ -1,5 +1,5 @@
 import { Platform, StyleSheet, View } from "react-native";
-import { Marker } from "react-native-maps";
+import { Marker } from "@/lib/maps";
 
 import { Text } from "@/components/text";
 import { colors, radius, text, weight } from "@/theme";

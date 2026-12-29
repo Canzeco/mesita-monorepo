@@ -1,4 +1,4 @@
-import { confirmPlatformPayPayment, isPlatformPaySupported, PlatformPay } from "@stripe/stripe-react-native";
+import { confirmPlatformPayPayment, isPlatformPaySupported, PlatformPay } from "@/lib/stripe-sdk";
 
 import { env } from "@/lib/env";
 import { startStripe } from "@/lib/stripe";

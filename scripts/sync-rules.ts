@@ -435,7 +435,8 @@ export const TARGETS: Target[] = [
   { label: "apps/web-rewards", dir: join(repoRoot, "apps", "web-rewards"), quickstart: false, budget: 80 },
   // The phone app: the layer rule, the commands, the nevers (MESITA-4930);
   // ceilingFor(242) since the Business app was deprecated (Rules §2, MESITA-7226).
-  { label: "apps/mobile", dir: join(repoRoot, "apps", "mobile"), quickstart: false, budget: 267 },
+  // 267 → 280 (MESITA-8138): the card gained its Web line, Mesita in a browser.
+  { label: "apps/mobile", dir: join(repoRoot, "apps", "mobile"), quickstart: false, budget: 280 },
   // The deploy path, the ACL and the RLS rules no test pins.
   { label: "supabase", dir: join(repoRoot, "supabase"), quickstart: false, budget: 351 },
   // The place screen's package: its generated copies and what feeds them.

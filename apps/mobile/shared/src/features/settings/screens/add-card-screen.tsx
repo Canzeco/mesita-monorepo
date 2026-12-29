@@ -7,7 +7,7 @@ import {
   PaymentSheetError,
   presentPaymentSheet,
   retrieveSetupIntent,
-} from "@stripe/stripe-react-native";
+} from "@/lib/stripe-sdk";
 
 import { Button } from "@/components/button";
 import { Spinner } from "@/components/spinner";

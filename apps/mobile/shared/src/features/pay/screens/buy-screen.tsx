@@ -4,7 +4,7 @@ import * as Crypto from "expo-crypto";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
-import { PlatformPay, PlatformPayButton } from "@stripe/stripe-react-native";
+import { PlatformPay, PlatformPayButton } from "@/lib/stripe-sdk";
 
 import { creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { moneyLabel } from "@/generated/shared/lib/money";
