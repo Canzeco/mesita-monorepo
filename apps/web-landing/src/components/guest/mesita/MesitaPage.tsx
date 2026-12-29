@@ -13,14 +13,7 @@ import { cn } from "@/lib/utils";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { Faq } from "../Faq";
 import { THESIS_HREF } from "../investors/theses";
-import {
-  BUTTON_ROW,
-  PAGE,
-  ROW_GREY,
-  ROW_INK,
-  ROW_PINK,
-  WRAP,
-} from "../pitch/look";
+import { BUTTON_ROW, PAGE, ROW_CONTACT, ROW_PINK, WRAP } from "../pitch/look";
 import { PhoneFrame } from "../pitch/PhoneFrame";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
@@ -30,8 +23,8 @@ import { openContact } from "../shell/contact";
 // the hero, Consumers, Businesses, Investors and one list of questions. Drawn
 // again in MESITA-8127 (Pato, 2026-12-29: "one section per item, all divided
 // equally", designs/mesita-page/): the first four are one height and their
-// grounds take turns. Contact is at the end, and only there. The page never
-// prints the address of Mesita Business (MESITA-7297).
+// grounds take turns. It ends with the last question: no Contact there (Pato,
+// 2026-12-29, MESITA-8128). The page never prints the address of Mesita Business (MESITA-7297).
 
 const M = "guest.mesita";
 /** An anchor stops under the header. */
@@ -94,14 +87,7 @@ export function MesitaPage() {
           <Link href={THESIS_HREF} className={ROW_PINK} data-read-thesis>
             {t(`${M}.investors.read`)}
           </Link>
-          <button
-            type="button"
-            onClick={() => openContact("investor")}
-            className={ROW_INK}
-            data-investors-contact
-          >
-            {t("guest.apps.investors.raise.send")}
-          </button>
+          <GetInTouch kind="investor" />
         </div>
         <div className="relative mt-8 min-h-[300px] w-full max-w-[880px] flex-1 overflow-hidden rounded-[22px] lg:mt-10">
           <Image
@@ -124,16 +110,6 @@ export function MesitaPage() {
       >
         <h2 className={cn(TITLE, "mb-6 lg:mb-10")}>{t(`${M}.faq.title`)}</h2>
         <Faq />
-        <div className="mt-12 flex justify-center lg:mt-14">
-          <button
-            type="button"
-            onClick={() => openContact()}
-            className={cn(ROW_GREY, "max-w-[164px]")}
-            data-mesita-contact
-          >
-            {t("place.page.contact")}
-          </button>
-        </div>
       </section>
     </div>
   );
@@ -143,8 +119,30 @@ export function MesitaPage() {
 const LINE =
   "text-ds-muted mt-3 text-center text-[20px] leading-[26px] text-balance whitespace-pre-line lg:text-[22px] lg:leading-7";
 
+/** The one way to write to us, the same in Businesses and in Investors: a
+ *  place writes to Mesita, an investor gets the investors' form. */
+function GetInTouch({
+  kind,
+  className,
+}: {
+  kind: "general" | "investor";
+  className?: string;
+}) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={() => openContact(kind)}
+      className={cn(ROW_CONTACT, className)}
+      data-get-in-touch={kind}
+    >
+      {t("guest.apps.investors.raise.send")}
+    </button>
+  );
+}
+
 /** One of the two apps: its name, its lines, the customers' way to Discover on
- *  the web, its two stores and the top of the app on a phone, cut by the section's foot. */
+ *  the web, its two stores, a place's Get in Touch and the top of the app on a phone, cut by the section's foot. */
 function App({
   id,
   screen,
@@ -169,12 +167,7 @@ function App({
     >
       <h2 className={TITLE}>{t(`${M}.${id}.title`)}</h2>
       <p className={LINE}>{t(`${M}.${id}.line`)}</p>
-      <div
-        className={cn(
-          BUTTON_ROW,
-          id === "consumers" && "lg:max-w-[516px] lg:grid-cols-3",
-        )}
-      >
+      <div className={cn(BUTTON_ROW, "lg:max-w-[516px] lg:grid-cols-3")}>
         {id === "consumers" ? (
           <Link
             href={routeHref("discover")}
@@ -185,6 +178,9 @@ function App({
           </Link>
         ) : null}
         <StoreButtons apple={apple} play={play} />
+        {id === "businesses" ? (
+          <GetInTouch kind="general" className="col-span-2 lg:col-span-1" />
+        ) : null}
       </div>
       <PhoneFrame
         screen={screen}
