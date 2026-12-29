@@ -645,6 +645,13 @@
   }
 }
 
+/* THE PAGE BEHIND A WINDOW HOLDS STILL (Pato, MESITA-8139: "i don't like that
+   you can scroll over the modals"). Every window says aria-modal while it is
+   open, so one rule serves them all; a window's own content still scrolls. */
+html:has([aria-modal="true"]) {
+  overflow: hidden;
+}
+
 /* No double-tap zoom on the guest pages (MESITA-6849); a pinch still
    reaches the map. */
 [data-guest-shell] {

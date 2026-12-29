@@ -190,6 +190,7 @@ function CitiesPanel({
     // when chosen); the modal adds the title, the line and a round close.
     <section
       role="dialog"
+      aria-modal={wide || undefined}
       aria-label={t("guest.search.cities.title")}
       className={cn(
         "rounded-ds-xl bg-ds-paper shadow-ds-float relative flex max-h-full min-h-0 w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 p-4",

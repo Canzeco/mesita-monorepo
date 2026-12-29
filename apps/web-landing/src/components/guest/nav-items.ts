@@ -4,7 +4,7 @@ import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { MesitaMark } from "./MesitaMark";
 import { routeHref, type GuestTab } from "./routes";
 
-// THE MENU (MESITA-8123, Pato 2026-12-28): Mesita · Discover · Add, with
+// THE MENU (MESITA-8123, Pato 2026-12-28): Apps · Discover · Add, with
 // Referrals after them while it is open (MESITA-7215). The phone's bottom bar
 // and the wide top bar draw this same list. The web never signs anyone in.
 

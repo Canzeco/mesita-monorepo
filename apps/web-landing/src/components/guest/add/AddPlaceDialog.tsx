@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Check, Loader2, X } from "lucide-react";
+import { AlertCircle, Check, X } from "lucide-react";
 
 import { addPayment } from "@/lib/api/add-place";
 import { placeHref } from "@/lib/place-route";
@@ -10,6 +10,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { useT } from "@/i18n/useT";
 
 import { GHOST } from "../modal/parts";
+import { BuilderRobot } from "./BuilderRobot";
 
 // BACK FROM STRIPE (MESITA-6612): Add a place finds and pays on the /add page
 // (create/CreatePage.tsx), and every Add opens that page (MESITA-7174, Pato:
@@ -192,12 +193,9 @@ export function AddPlaceDialog() {
         ) : step.building ? (
           <p
             role="status"
-            className="rounded-ds-lg bg-ds-fill flex items-center gap-3 px-4 py-4 text-[15px] font-semibold"
+            className="text-ds-muted flex flex-col gap-4 text-center text-[15px]"
           >
-            <Loader2
-              aria-hidden
-              className="text-ds-ink size-4 shrink-0 animate-spin"
-            />
+            <BuilderRobot />
             {t("guest.addPlace.building")}
           </p>
         ) : (

@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 
+import { BuilderRobot } from "@/components/guest/add/BuilderRobot";
 import {
   CodeField,
   useReferralCode,
@@ -253,12 +254,10 @@ export function CreateDialog({
       {waiting || test === "slow" ? (
         <p
           role="status"
-          className="text-ds-muted flex items-center gap-3 p-5 pb-6 text-[15px] leading-[1.35] md:p-6"
+          className="text-ds-muted flex flex-col gap-4 p-5 pb-6 text-center text-[15px] leading-[1.35] md:p-6"
           data-create-free-test-wait
         >
-          {waiting ? (
-            <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden />
-          ) : null}
+          {waiting ? <BuilderRobot /> : null}
           {t(
             waiting ? "guest.addPlace.building" : "guest.addPlace.buildingSlow",
           )}
