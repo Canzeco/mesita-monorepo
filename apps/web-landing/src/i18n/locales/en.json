@@ -258,6 +258,11 @@
           "badge": "Not available yet",
           "line": "Mesita pays you ahead for food and drinks you serve later, then brings you the customers. It is for places that already sell with Mesita."
         },
+        "vouchers": {
+          "small": "Small",
+          "medium": "Medium",
+          "big": "Big"
+        },
         "scanShort": "Scan with your phone",
         "scanMesita": "Scan to download Mesita",
         "two": {

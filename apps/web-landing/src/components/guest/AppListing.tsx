@@ -29,6 +29,7 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
+import { mxn, pct, VOUCHERS } from "@/lib/credit-terms";
 import { APP_URL, AppQr } from "./AppQr";
 
 // THE APP PAGES (MESITA-6889): /consumer-app is For Consumers and
@@ -318,6 +319,37 @@ function Questions({ kind }: { kind: Kind }) {
   );
 }
 
+const VOUCHER_SIZES = ["small", "medium", "big"] as const;
+
+/** THE THREE VOUCHERS (MESITA-8108, Pato 2026-12-28), under Discounts on the
+ *  consumers page only (the business page names none, MESITA-8107): what a
+ *  guest pays and the bonus on top. The numbers are the server's twins
+ *  (lib/credit-terms.ts), never typed here. */
+function Vouchers() {
+  const t = useT();
+  return (
+    <ul
+      className="grid w-full grid-cols-3 gap-2 md:pl-[68px]"
+      data-guest-vouchers
+    >
+      {VOUCHER_SIZES.map((size) => (
+        <li
+          key={size}
+          className="bg-ds-fill min-w-0 rounded-(--ds-radius-md) px-2 py-1.5 md:px-1.5 lg:px-3"
+        >
+          <span className="text-ds-muted flex justify-between gap-1 text-[13px] leading-[18px]">
+            <span>{t(`guest.apps.listing.vouchers.${size}`)}</span>
+            <span>+{pct(VOUCHERS[size].bonus_bps)}</span>
+          </span>
+          <span className="text-ds-ink block text-[15px] leading-5 font-bold">
+            {mxn(VOUCHERS[size].price_cents)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function AppListing({ kind }: { kind: Kind }) {
   const t = useT();
   const consumer = kind === "consumer";
@@ -399,7 +431,7 @@ export function AppListing({ kind }: { kind: Kind }) {
             {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
               <li
                 key={key}
-                className={`flex items-start gap-4 py-4 md:gap-5 md:py-5 ${i ? "border-ds-separator border-t" : ""}`}
+                className={`flex flex-wrap items-start gap-x-4 gap-y-3 py-4 md:gap-x-5 md:py-5 ${i ? "border-ds-separator border-t" : ""}`}
               >
                 <span className="bg-ds-tint text-ds-ink flex size-11 shrink-0 items-center justify-center rounded-(--ds-radius-md) md:size-12">
                   <Icon aria-hidden className="size-6" strokeWidth={2} />
@@ -417,6 +449,7 @@ export function AppListing({ kind }: { kind: Kind }) {
                     {t(`guest.apps.listing.${key}.line`)}
                   </p>
                 </div>
+                {key === "save" ? <Vouchers /> : null}
               </li>
             ))}
           </ul>

@@ -258,6 +258,11 @@
           "badge": "Aún no disponible",
           "line": "Mesita te paga por adelantado comida y bebidas que sirves después, y luego te trae a los clientes. Es para lugares que ya venden con Mesita."
         },
+        "vouchers": {
+          "small": "Small",
+          "medium": "Medium",
+          "big": "Big"
+        },
         "scanShort": "Escanea con tu teléfono",
         "scanMesita": "Escanea para descargar Mesita",
         "two": {
