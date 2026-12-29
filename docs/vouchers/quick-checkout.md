@@ -97,7 +97,7 @@ Know before switching it on:
 
 - **The place can see the payer's email in its own Stripe dashboard.** Stripe's page on the place's account always does this. Mesita itself never gives it to the place.
 - **If the service key changes, links already sent keep working.** Only the sealed copy is lost: the return page cannot show the link again, and an email not sent yet cannot go out. The browser that paid can ask for a new link; a buyer who never got the email and lost that page needs staff, and there is no staff tool for it.
-- A purchase being paid holds up ending the place's Merchant account, about half an hour as a rule: the end reads Stripe first and settles what it can. One that Stripe will not let Mesita read holds it until staff close it on Money issues, as for any voucher.
+- A purchase being paid holds up ending the place's Merchant account, about half an hour as a rule: the end reads Stripe first and settles what it can. One that Stripe will not let Mesita read holds it for as long as that lasts, and after 4 hours it is on Money issues for staff, as any voucher is.
 - A refunded purchase nobody took keeps the payer's email. No clean-up is built.
 
 Turning the flag off, or taking the place out of the list, stops new purchases. One already open is paid, settled, emailed and taken as before.
