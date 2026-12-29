@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 
 // THE PORTAL ON A COMPUTER (MESITA-8136; Pato, 2026-12-29: "leave a computer
 // still, not portal floating", designs/businesses-section/): Mesita Business
-// on Prepayments, on the screen of a drawn laptop, as Consumers has its
-// phone. It is a picture, with example names and amounts, in English in both
+// on Prepayments, on the screen of a drawn laptop, in the metal and
+// black of Consumers' phone (pitch/PhoneFrame.tsx). It is a picture, with example names and amounts, in English in both
 // languages, as the console's page names are. The screen is laid out 960px
 // wide and shrunk whole. When the console's look changes much, draw it again.
 
@@ -66,13 +66,18 @@ export function Computer({
       )}
       data-computer
     >
-      <div className="bg-ds-ink rounded-t-[20px] p-2.5 pt-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]">
-        <div className="h-[600px] w-[960px] [zoom:0.64] overflow-hidden rounded-[8px]">
-          <Screen />
+      {/* The lid: a metal edge, a black bezel with the camera, the screen. */}
+      <div className="relative rounded-t-[22px] bg-[#0a0708] p-4 pt-5 shadow-[inset_0_0_0_2px_#8d8487,inset_0_0_0_4px_#2b2426,0_60px_90px_-36px_rgba(26,7,8,0.42)]">
+        <span className="absolute inset-x-0 top-[7px] mx-auto size-[7px] rounded-full bg-[#2b2426] shadow-[inset_0_0_0_1.5px_#4b4346]" />
+        <div className="rounded-[7px] shadow-[0_0_0_1px_#4b4346]">
+          <div className="h-[600px] w-[960px] [zoom:0.62] overflow-hidden rounded-[11px]">
+            <Screen />
+          </div>
         </div>
       </div>
-      <div className="from-ds-paper relative h-4 w-full rounded-b-[14px] bg-linear-to-b to-[#b9b6b6] shadow-[inset_0_1px_0_rgba(26,7,8,0.18),inset_0_-1px_0_rgba(26,7,8,0.22)]">
-        <span className="bg-ds-ink/15 absolute inset-x-0 top-0 mx-auto h-[7px] w-[112px] rounded-b-[8px]" />
+      {/* The base, seen from the front, with the notch that opens the lid. */}
+      <div className="relative h-[18px] w-full rounded-t-[3px] rounded-b-[16px] bg-[linear-gradient(#8d8487,#4b4346_18%,#2b2426_60%,#0c090a)] shadow-[0_24px_30px_-16px_rgba(26,7,8,0.4)]">
+        <span className="absolute inset-x-0 top-0 mx-auto h-2 w-[116px] rounded-b-[9px] bg-[linear-gradient(90deg,#1d181a,#3f383a_12%_88%,#1d181a)]" />
       </div>
     </div>
   );
