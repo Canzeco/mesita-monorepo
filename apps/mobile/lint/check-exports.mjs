@@ -208,8 +208,9 @@ function repairOf(entry, own, testNames) {
  *  cannot read the app, else the findings in it. */
 function exportProblems(root, keep) {
   const found = FOLDERS.flatMap((folder) => scripts(root, folder)).sort();
-  // A browser's twin stands beside the file it replaces.
-  const isTwin = (file) => /\.web\.\w+$/.test(file) && ENDINGS.some((ending) => found.includes(file.replace(/\.web\.\w+$/, ending)));
+  // A browser's twin stands beside the file it replaces, with the SAME ending:
+  // Metro tries x.ts before x.web.tsx, so a twin of another ending is never used.
+  const isTwin = (file) => /\.web\.\w+$/.test(file) && found.includes(file.replace(/\.web(\.\w+)$/, "$1"));
   const files = new Set(found.filter((file) => !PLATFORM.test(file) || isTwin(file)));
   const modules = new Map([...files].map((file) => [file, readModule(root, files, file)]));
   const broken = [
