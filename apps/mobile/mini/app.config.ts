@@ -7,8 +7,7 @@ import { appConfig } from "../shared/app-config.js";
 export default appConfig({
   app: "mini",
   slug: "mesita-mini",
-  // Empty until the EAS project exists: a local build runs, an EAS build stops.
-  projectId: "",
+  projectId: "252e5031-920c-4c29-8174-c5fff365861b",
   variants: {
     development: { name: "Mesita Mini Dev", id: "com.mesita.mini.dev", scheme: "mesita-mini-dev" },
     preview: { name: "Mesita Mini", id: "com.mesita.mini", scheme: "mesita-mini" },
