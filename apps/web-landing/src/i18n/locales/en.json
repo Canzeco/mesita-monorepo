@@ -565,6 +565,7 @@
       "stripe": "You pay on Stripe's own page; the receipt goes to your email.",
       "pay": "Add it to Mesita · {{price}}",
       "payNoPrice": "Continue",
+      "freeTest": "Test: add it free",
       "backTitle": "Paid. Adding {{name}}",
       "backLine": "Its page opens here when it is ready.",
       "building": "Adding it to Mesita… This takes about two minutes.",
