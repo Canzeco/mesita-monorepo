@@ -12,8 +12,8 @@ import { NAV_ITEMS } from "./nav-items";
 import { barShowsOn } from "./routes";
 
 // THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Discover · Add ·
-// Referrals · For Consumers · For Businesses (nav-items.ts). The web is browse-only and counts no
-// tap. Below lg (MESITA-7103, Pato 2026-12-15: "if the
+// Referrals · Consumers · Businesses (nav-items.ts), all the same width.
+// The web is browse-only and counts no tap. Below lg (MESITA-7103, Pato 2026-12-15: "if the
 // screen is narrow, bottom menu"); from lg it is the top bar (shell/TopBar).
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
@@ -37,7 +37,7 @@ export function BottomBar() {
         // bar), in the design system's WebNav colours (MESITA-7625): an
         // `ink` band, `on-dark-muted` words, the lit item `pink-200` on a
         // `pink-950` circle.
-        "guest-web fixed bg-ds-ink text-ds-on-dark-muted inset-x-0 bottom-0 px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden",
+        "guest-web fixed bg-ds-ink text-ds-on-dark-muted inset-x-0 bottom-0 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden",
         // A place owns the whole phone screen (routes.ts says where the bar
         // shows); from md it is a modal, so the bar stays under its dim.
         !barShowsOn(pathname) && "max-md:hidden",
@@ -45,18 +45,17 @@ export function BottomBar() {
       )}
       data-guest-bar
     >
-      <div className="flex items-end justify-around">
+      <div className="flex items-end">
         {NAV_ITEMS.filter((item) => !item.wideOnly).map((item) => {
           const { Icon } = item;
-          const label = t(item.labelKey);
+          const label = t(item.phoneLabelKey ?? item.labelKey);
           const active = litTab === item.tab;
           // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a `pink-950` circle
           // with a `pink-200` icon, a semibold `pink-200` label and a 4px
           // bar on top.
-          // Each item is as wide as its word, so "For Businesses" fits on a
-          // small phone (MESITA-7264).
+          // Every item has the same width, 25% with four (Pato, MESITA-8119).
           const className = cn(
-            "type-label relative flex min-w-0 flex-auto flex-col items-center gap-1 rounded-ds-sm px-0.5 py-1 font-semibold transition",
+            "type-label relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-ds-sm px-0.5 py-1 font-semibold transition",
             active ? "text-ds-pink-200" : "text-ds-on-dark-muted hover:text-ds-on-dark",
           );
           const here = pathname === item.href;
