@@ -3,13 +3,15 @@
 import {
   ArrowUpRight,
   Banknote,
+  Check,
+  ChevronRight,
   Compass,
   Globe,
   HandCoins,
   type LucideIcon,
   MapPin,
+  Minus,
   Phone,
-  Stamp,
   Store as Shop,
   Tag,
 } from "lucide-react";
@@ -22,47 +24,33 @@ import {
   APP_STORE_URL,
   BUSINESS_APP_STORE_URL,
   BUSINESS_PLAY_STORE_URL,
+  MINI_APP_STORE_URL,
+  MINI_PLAY_STORE_URL,
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
-import { mxn, pct, VOUCHERS } from "@/lib/credit-terms";
 import { APP_URL, AppQr } from "./AppQr";
 
-// THE APP PAGES (MESITA-6889, Pato 2026-12-14 picked "E, refined" on the
-// canvas, then "image left, content right"): /app is the Consumer App, and
-// /business the Business App. One layout, read like an app store listing.
+// THE APP PAGES (MESITA-6889): /consumer-app is For Consumers and
+// /business-portal For Businesses. One layout for both.
 //
-// Phone: the photo fills the top with only the slogan on it, white; under
-// it, on white, the app's name (the wine Mesita tile, "Mesita for …", where
-// it runs), what it does and the black store buttons over a hairline, then
-// the bottom bar. One screen that never scrolls ("make it not scrollable"):
-// the photo gives up the room the rest needs.
-// THE CANVAS OF 2026-12-14 04:45 (MESITA-6984, Pato: "instead of the
-// headers, put Mesita for Businesses and download the app … same for Mesita
-// for Consumers"): on a phone the wine header names the app and says how to
-// get it, so the sheet drops its name row; what it does is rows split by
-// hairlines (Consumers: three UVPs, "better just mention 3"); the store
-// buttons carry an outbound arrow ("like external links").
-// From md: two halves under the top bar, the photo (a rounded card, the
-// slogan on it) on the left, the name, the grid and big buttons on the
-// right ("50% contents, and at the right the image", then swapped).
-//
-// DESIGN D (MESITA-7457, Pato 2026-12-18 on design B, live for an hour: "I
-// don't like the text said, generate better options, also the layout", then
-// "Build D" on the canvas), from md only: the photo carries no words; the
-// right half is the slogan as a big headline, each point as its product's name
-// in big type (MESITA-7459; one word, Find, Book, Save, for an hour before)
-// and one short sentence beside it, between hairlines,
-// then the buttons with a small QR beside them. No label row, no line under
-// the headline. Each point keeps its pink icon tile (MESITA-7458). A phone keeps its sheet, its icons, the
-// products' names and its short lines.
+// Since MESITA-8107 (Pato by voice, 2026-12-28: "hazlas scrolleables
+// siempre", "que contengan la misma información") a page scrolls and says the
+// same words at every width; only the layout changes. Three parts:
+//   1. The pitch: the photo, the slogan, what it does and the buttons. Under
+//      md the photo is on top with the slogan on it, and a white sheet laps
+//      over its foot; from md the photo is a rounded card on the left, and
+//      the slogan, the rows, the buttons and a QR are on the right.
+//   2. The two guest apps, Mesita and Mesita Mini, side by side from md: what
+//      each has and, on For Consumers, its store buttons and why there are
+//      two. Mini names no other app, so this page is where a guest reads it.
+//   3. Frequently asked questions, each opening in place.
 //
 // A store button links its store once its address is set
-// (lib/app-stores.ts); until then it opens the Get the app modal. Web is
-// always business.mesita.ai. While the Business App is later (MESITA-7225)
-// /business-portal offers only the web, in its one button, "Open Mesita
-// for Businesses" (never "portal" or "web", MESITA-7384; Pato: "don't
-// mention business.mesita.ai", MESITA-7297).
+// (lib/app-stores.ts); until then it is inert. While the Business App is
+// later (MESITA-7225) /business-portal offers only the web, in its one
+// button, "Open Mesita for Businesses" (never "portal" or "web",
+// MESITA-7384; Pato: "don't mention business.mesita.ai", MESITA-7297).
 
 /** The title, all white (MESITA-6862); the catalogs may still star words,
  *  which drop here. */
@@ -186,55 +174,147 @@ const UNBUILT =
 
 // `unbuilt` marks a product a place cannot get yet: it wears a grey capsule
 // (`<key>.badge`), because a public page never shows an unbuilt product as
-// live. Mesita Capital is the same name Business and For Investors use
-// (Forward Sales until MESITA-7773, Mesita Resale until MESITA-7719; Pato, 2026-12-22, MESITA-7683: "as a third perk add credit"): Mesita
-// pays today for food and drinks the place serves later. It is a purchase,
-// never a loan, so its words never say credit, lend or loan.
+// live. Capital is a purchase, never a loan, so its words never say credit,
+// lend or loan. Discovery comes last for a guest: the reason to come is what
+// buying ahead gives them (MESITA-8107).
 const FEATURES: Record<
   Kind,
   { key: string; Icon: LucideIcon; unbuilt?: boolean }[]
 > = {
   consumer: [
-    { key: "find", Icon: Compass },
     { key: "save", Icon: Tag },
-    { key: "reward", Icon: Stamp },
     { key: "book", Icon: Phone },
+    { key: "find", Icon: Compass },
   ],
   business: [
     { key: "discovery", Icon: MapPin },
-    { key: "regulars", Icon: Stamp },
     { key: "prepaid", Icon: Banknote },
     { key: "advance", Icon: HandCoins, unbuilt: true },
   ],
 };
 
-const VOUCHER_SIZES = ["small", "medium", "big"] as const;
+const QUESTIONS: Record<Kind, readonly string[]> = {
+  consumer: ["where", "bonus", "expire", "gift"],
+  business: ["paid", "owe", "capital", "apps"],
+};
 
-/** THE THREE VOUCHERS (MESITA-8106, Pato 2026-12-28), under Prepayments on
- *  the business page: what a guest pays, and the credit they get on top. The
- *  numbers are the server's twins (lib/credit-terms.ts), never typed here. */
-function Vouchers() {
+const APPS = ["mesita", "mini"] as const;
+
+const BAND = "px-5 py-14 md:px-8 md:py-20 lg:px-14 xl:px-[72px]";
+const H2 =
+  "text-ds-ink text-[28px] leading-[34px] font-bold tracking-[-0.03em] text-balance md:text-[44px] md:leading-[50px]";
+
+/** THE TWO GUEST APPS, one box each with the same three products, so what
+ *  Mini leaves out is seen and not explained. */
+function TwoApps({ kind }: { kind: Kind }) {
   const t = useT();
+  const T = `guest.apps.listing.two.${kind}`;
+  const consumer = kind === "consumer";
   return (
-    <ul
-      className="grid w-full grid-cols-3 gap-2 md:col-start-2 2xl:col-span-2"
-      data-guest-vouchers
+    <section
+      id="two-apps"
+      className={`${BAND} bg-ds-fill flex scroll-mt-16 flex-col gap-8 md:gap-10`}
+      data-guest-two-apps
     >
-      {VOUCHER_SIZES.map((size) => (
-        <li
-          key={size}
-          className="bg-ds-fill min-w-0 rounded-(--ds-radius-md) px-2 py-1.5 md:px-1.5 md:py-0.5 lg:px-3 2xl:py-1.5"
-        >
-          <span className="text-ds-muted flex justify-between gap-1 text-[13px] leading-[18px]">
-            <span>{t(`guest.apps.listing.vouchers.${size}`)}</span>
-            <span>+{pct(VOUCHERS[size].bonus_bps)}</span>
-          </span>
-          <span className="text-ds-ink block text-[15px] leading-5 font-bold">
-            {mxn(VOUCHERS[size].price_cents)}
-          </span>
-        </li>
-      ))}
-    </ul>
+      <div className="flex max-w-[720px] flex-col gap-3 md:gap-4">
+        <h2 className={H2}>{t(`${T}.title`)}</h2>
+        <p className="text-ds-muted text-[17px] leading-[26px] text-pretty">
+          {t(`${T}.line`)}
+        </p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 md:gap-6">
+        {APPS.map((app) => (
+          <div
+            key={app}
+            className="bg-ds-paper flex flex-col gap-4 rounded-(--ds-radius-xl) p-6 md:p-8"
+            data-guest-app-box={app}
+          >
+            <div className="flex flex-col gap-2">
+              <h3 className="text-[22px] leading-7 font-bold tracking-[-0.02em]">
+                {t(`guest.apps.listing.two.${app}`)}
+              </h3>
+              <p className="text-ds-muted text-[17px] leading-[26px] text-pretty">
+                {t(`${T}.${app}`)}
+              </p>
+            </div>
+            <ul className="flex flex-col gap-2 text-[17px] leading-6 font-semibold">
+              {FEATURES.consumer.map(({ key }) => {
+                const has = app === "mesita" || key !== "find";
+                const Mark = has ? Check : Minus;
+                return (
+                  <li
+                    key={key}
+                    className={`flex items-center gap-2.5 ${has ? "" : "text-ds-muted font-normal"}`}
+                  >
+                    <Mark
+                      aria-hidden
+                      className="size-5 shrink-0"
+                      strokeWidth={2.4}
+                    />
+                    {has
+                      ? t(`guest.apps.listing.${key}.title`)
+                      : t("guest.apps.listing.two.without")}
+                  </li>
+                );
+              })}
+            </ul>
+            {consumer ? (
+              <div className="mt-auto flex gap-2 pt-2 md:gap-3">
+                <Store
+                  href={app === "mini" ? MINI_APP_STORE_URL : APP_STORE_URL}
+                  icon={<AppleMark />}
+                  label={t("guest.apps.platform.iphone")}
+                />
+                <Store
+                  href={app === "mini" ? MINI_PLAY_STORE_URL : PLAY_STORE_URL}
+                  icon={<AndroidMark />}
+                  label={t("guest.apps.platform.android")}
+                />
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <div className="flex max-w-[720px] flex-col gap-2">
+        <h3 className="text-[22px] leading-7 font-bold tracking-[-0.02em]">
+          {t(`${T}.whyTitle`)}
+        </h3>
+        <p className="text-ds-muted text-[17px] leading-[26px] text-pretty">
+          {t(`${T}.why`)}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function Questions({ kind }: { kind: Kind }) {
+  const t = useT();
+  const Q = `guest.apps.listing.faq`;
+  return (
+    <section
+      id="questions"
+      className={`${BAND} flex scroll-mt-16 flex-col gap-8 lg:grid lg:grid-cols-[5fr_7fr] lg:items-start lg:gap-[72px]`}
+      data-guest-questions
+    >
+      <h2 className={H2}>{t(`${Q}.title`)}</h2>
+      <div className="border-ds-separator border-b">
+        {QUESTIONS[kind].map((q) => (
+          <details key={q} className="border-ds-separator group border-t">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] leading-6 font-semibold [&::-webkit-details-marker]:hidden">
+              {t(`${Q}.${kind}.${q}.q`)}
+              <ChevronRight
+                aria-hidden
+                className="size-5 shrink-0 transition-transform group-open:rotate-90"
+                strokeWidth={2.4}
+              />
+            </summary>
+            <p className="text-ds-muted pb-6 text-[17px] leading-[26px] text-pretty">
+              {t(`${Q}.${kind}.${q}.a`)}
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -248,7 +328,7 @@ export function AppListing({ kind }: { kind: Kind }) {
   const android = t("guest.apps.platform.android");
   return (
     <main
-      className="guest-web bg-ds-paper text-ds-ink flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:gap-8 md:overflow-y-auto md:p-6 lg:h-[calc(100dvh-4rem)] lg:gap-12 lg:p-8 lg:pr-14 xl:gap-16 xl:pr-[72px]"
+      className="guest-web bg-ds-paper text-ds-ink flex min-h-full flex-col"
       {...{ [consumer ? "data-guest-app" : "data-guest-business"]: true }}
     >
       <AppHeader
@@ -263,191 +343,144 @@ export function AppListing({ kind }: { kind: Kind }) {
               : "guest.apps.listing.businessWeb",
         )}
       />
-      {/* THE PHOTO, the slogan on it and nothing else ("I like the idea of a
+      <div className="flex flex-col md:grid md:min-h-[600px] md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:gap-8 md:p-6 lg:min-h-[min(760px,calc(100dvh-4rem))] lg:gap-12 lg:p-8 lg:pr-14 xl:gap-16 xl:pr-[72px]">
+        {/* THE PHOTO, the slogan on it and nothing else ("I like the idea of a
           clean image"): friends under the Cerro de la Silla, or a chef-owner
           in his busy restaurant. */}
-      <section className="bg-ds-ink text-ds-on-dark relative isolate flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-5 pb-[46px] md:rounded-(--ds-radius-xl) md:p-10">
-        <Image
-          src={
-            consumer ? "/guest/app-consumer.webp" : "/guest/app-business.webp"
-          }
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 768px) 50vw, 100vw"
-          className={`-z-20 object-cover ${consumer ? "object-[50%_45%]" : "object-[72%_15%]"}`}
-        />
+        <section className="bg-ds-ink text-ds-on-dark relative isolate flex h-[min(60dvh,480px)] flex-col justify-end overflow-hidden px-5 pb-[46px] md:h-auto md:rounded-(--ds-radius-xl) md:p-10">
+          <Image
+            src={
+              consumer ? "/guest/app-consumer.webp" : "/guest/app-business.webp"
+            }
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 768px) 50vw, 100vw"
+            className={`-z-20 object-cover ${consumer ? "object-[50%_45%]" : "object-[72%_15%]"}`}
+          />
+          <div
+            aria-hidden
+            className={`absolute inset-0 -z-10 md:hidden ${consumer ? "bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0)_55%)]" : "bg-[linear-gradient(to_top,rgba(0,0,0,0.78),rgba(0,0,0,0)_72%)]"}`}
+          />
+          <h1 className="text-[44px] leading-[1] font-extrabold tracking-[-0.045em] text-balance md:hidden">
+            <Accent
+              text={t(
+                consumer
+                  ? "guest.apps.consumerLine"
+                  : "guest.apps.businessLine",
+              )}
+            />
+          </h1>
+        </section>
+
+        {/* On a phone the white sheet rounds over the photo's foot (the canvas). */}
         <div
-          aria-hidden
-          className={`absolute inset-0 -z-10 md:hidden ${consumer ? "bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0)_55%)]" : "bg-[linear-gradient(to_top,rgba(0,0,0,0.78),rgba(0,0,0,0)_72%)]"}`}
-        />
-        <h1 className="text-[44px] leading-[1] font-extrabold tracking-[-0.045em] text-balance md:hidden [@media(max-height:700px)]:text-[28px]">
-          <Accent
-            text={t(
-              consumer ? "guest.apps.consumerLine" : "guest.apps.businessLine",
-            )}
-          />
-        </h1>
-      </section>
-
-      {/* On a phone the white sheet rounds over the photo's foot (the canvas). */}
-      <div
-        className={`bg-ds-paper relative z-10 -mt-6 flex shrink-0 flex-col rounded-t-(--ds-radius-xl) px-5 pt-3 pb-4 md:mt-0 md:justify-center md:gap-8 md:rounded-none md:bg-transparent md:p-0 lg:gap-8 md:[@media(max-height:800px)]:gap-4`}
-      >
-        {/* FROM MD (design D): the slogan as the headline. A phone's photo
-            carries it. */}
-        <p
-          role="heading"
-          aria-level={1}
-          className={`text-ds-ink hidden text-[44px] leading-none font-bold tracking-[-0.045em] text-balance md:block lg:text-[56px] xl:text-[56px] md:[@media(max-height:800px)]:text-[44px]`}
+          className={`bg-ds-paper relative z-10 -mt-6 flex shrink-0 flex-col rounded-t-(--ds-radius-xl) px-5 pt-3 pb-10 md:mt-0 md:justify-center md:gap-8 md:rounded-none md:bg-transparent md:p-0 lg:gap-8`}
         >
-          <Accent
-            text={t(
-              consumer ? "guest.apps.consumerLine" : "guest.apps.businessLine",
-            )}
-          />
-        </p>
+          {/* FROM MD (design D): the slogan as the headline. A phone's photo
+            carries it. */}
+          <p
+            role="heading"
+            aria-level={1}
+            className={`text-ds-ink hidden text-[44px] leading-none font-bold tracking-[-0.045em] text-balance md:block lg:text-[56px] xl:text-[56px]`}
+          >
+            <Accent
+              text={t(
+                consumer
+                  ? "guest.apps.consumerLine"
+                  : "guest.apps.businessLine",
+              )}
+            />
+          </p>
 
-        {/* WHAT IT DOES: rows split by hairlines (MESITA-6984). A phone: an
-            icon, the product's name, a short line. From md: the pink icon
-            (back since MESITA-7458, Pato on D without them: "keep the pink
-            icons"), one big word and one sentence, the words in one column
-            (a subgrid). Under 2xl the sentence sits under its word: the
-            names are long (MESITA-8008), and beside them it ran to eight
-            lines and pushed the third row off the one screen (MESITA-8014).
-            Not a min-[…px] breakpoint: Tailwind emits those before md, and
-            md wins (MESITA-8016). */}
-        <ul className="md:border-ds-separator flex flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-5 md:border-y 2xl:grid-cols-[auto_minmax(0,max-content)_minmax(11rem,1fr)]">
-          {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
-            <li
-              key={key}
-              className={`flex flex-wrap gap-x-3 gap-y-2 py-2.5 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 md:py-4 2xl:col-span-3 [@media(max-height:700px)]:py-2 md:[@media(max-height:800px)]:py-2.5 ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
-            >
-              <span className="bg-ds-tint text-ds-ink flex size-9 shrink-0 items-center justify-center rounded-(--ds-radius-md) md:row-span-2 md:size-12 md:self-center md:rounded-(--ds-radius-md) 2xl:row-span-1">
-                <Icon
-                  aria-hidden
-                  className="size-[19px] md:size-6"
-                  strokeWidth={2}
-                />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col md:hidden">
-                <span className="flex flex-wrap items-center gap-x-2 text-[15px] leading-5 font-bold">
-                  {t(`guest.apps.listing.${key}.title`)}
-                  {unbuilt ? (
-                    <span className={UNBUILT}>
-                      {t(`guest.apps.listing.${key}.badge`)}
-                    </span>
-                  ) : null}
+          {/* WHAT IT DOES: rows split by hairlines, each the product's icon on
+            pink, its name and one line, the same words at every width. */}
+          <ul className="md:border-ds-separator flex flex-col md:border-y">
+            {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
+              <li
+                key={key}
+                className={`flex items-start gap-4 py-4 md:gap-5 md:py-5 ${i ? "border-ds-separator border-t" : ""}`}
+              >
+                <span className="bg-ds-tint text-ds-ink flex size-11 shrink-0 items-center justify-center rounded-(--ds-radius-md) md:size-12">
+                  <Icon aria-hidden className="size-6" strokeWidth={2} />
                 </span>
-                <span className="text-ds-muted text-[13px] leading-[19px]">
-                  {t(`guest.apps.listing.${key}.short`)}
-                </span>
-              </span>
-              {/* The product's name, as a phone prints it (MESITA-7459, Pato:
-                  "use words"; Discovery, Discounts, Reservations, in that order
-                  since MESITA-7540, one word each since MESITA-8022). */}
-              <span className="text-ds-ink hidden text-[22px] leading-[1.1] font-bold tracking-[-0.03em] md:flex md:flex-col md:items-start md:gap-1.5 lg:text-[22px] xl:text-[28px]">
-                {t(`guest.apps.listing.${key}.title`)}
-                {unbuilt ? (
-                  <span className={UNBUILT} data-guest-unbuilt>
-                    {t(`guest.apps.listing.${key}.badge`)}
-                  </span>
-                ) : null}
-              </span>
-              <span className="text-ds-muted hidden text-[17px] leading-[1.4] md:col-start-2 md:block md:text-pretty 2xl:col-start-auto 2xl:pl-2 2xl:text-[20px]">
-                {t(`guest.apps.listing.${key}.say`)}
-              </span>
-              {key === "prepaid" ? <Vouchers /> : null}
-            </li>
-          ))}
-        </ul>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <h2 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[20px] leading-6 font-bold tracking-[-0.02em] md:text-[22px] md:leading-7">
+                    {t(`guest.apps.listing.${key}.title`)}
+                    {unbuilt ? (
+                      <span className={UNBUILT} data-guest-unbuilt>
+                        {t(`guest.apps.listing.${key}.badge`)}
+                      </span>
+                    ) : null}
+                  </h2>
+                  <p className="text-ds-muted text-[17px] leading-6 text-pretty">
+                    {t(`guest.apps.listing.${key}.line`)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
 
-        {/* THE STORES, over a hairline on a phone ("a line also dividing").
+          {/* THE STORES, over a hairline on a phone ("a line also dividing").
             Three do not fit one row until 2xl: Web takes
             its own. */}
-        <div className="md:flex md:flex-wrap md:items-center md:gap-x-6 md:gap-y-4">
-          <div
-            className={`border-ds-separator mt-2 flex border-t pt-4 md:mt-0 md:min-w-[300px] md:flex-1 md:gap-3 md:border-0 md:pt-0 ${consumer || !stores ? "gap-2" : "three gap-2 md:grid md:grid-cols-2 2xl:flex"}`}
-          >
-            {stores ? (
-              <>
-                <Store
-                  href={consumer ? APP_STORE_URL : BUSINESS_APP_STORE_URL}
-                  icon={<AppleMark />}
-                  label={iphone}
-                />
-                <Store
-                  href={consumer ? PLAY_STORE_URL : BUSINESS_PLAY_STORE_URL}
-                  icon={<AndroidMark />}
-                  label={android}
-                />
-              </>
-            ) : null}
-            {consumer ? null : (
-              <a href={BUSINESS_URL} className={`${BUTTON} md:col-span-2`}>
-                <WebIcon
-                  aria-hidden
-                  className="size-[18px] shrink-0 md:size-5"
-                  strokeWidth={2.2}
-                />
-                <span className="truncate">
-                  {stores
-                    ? t("guest.apps.platform.web")
-                    : t("guest.apps.openPortal")}
-                </span>
-                {OUT}
-              </a>
-            )}
-          </div>
+          <div className="md:flex md:flex-wrap md:items-center md:gap-x-6 md:gap-y-4">
+            <div
+              className={`border-ds-separator mt-2 flex border-t pt-4 md:mt-0 md:min-w-[300px] md:flex-1 md:gap-3 md:border-0 md:pt-0 ${consumer || !stores ? "gap-2" : "three gap-2 md:grid md:grid-cols-2 2xl:flex"}`}
+            >
+              {stores ? (
+                <>
+                  <Store
+                    href={consumer ? APP_STORE_URL : BUSINESS_APP_STORE_URL}
+                    icon={<AppleMark />}
+                    label={iphone}
+                  />
+                  <Store
+                    href={consumer ? PLAY_STORE_URL : BUSINESS_PLAY_STORE_URL}
+                    icon={<AndroidMark />}
+                    label={android}
+                  />
+                </>
+              ) : null}
+              {consumer ? null : (
+                <a href={BUSINESS_URL} className={`${BUTTON} md:col-span-2`}>
+                  <WebIcon
+                    aria-hidden
+                    className="size-[18px] shrink-0 md:size-5"
+                    strokeWidth={2.2}
+                  />
+                  <span className="truncate">
+                    {stores
+                      ? t("guest.apps.platform.web")
+                      : t("guest.apps.openPortal")}
+                  </span>
+                  {OUT}
+                </a>
+              )}
+            </div>
 
-          {/* FROM MD ONLY ("in the web view, only in the web view, add qr"):
+            {/* FROM MD ONLY ("in the web view, only in the web view, add qr"):
             a small QR to this page beside the buttons (design B, kept in D; a grey box
             under them before). No Terms or Privacy (MESITA-6915). */}
-          <div className="hidden shrink-0 items-center gap-3 md:flex">
-            <AppQr
-              size={58}
-              value={consumer ? APP_URL : "https://mesita.ai/business-portal"}
-              className="border-ds-separator shrink-0 rounded-(--ds-radius-md) p-2"
-            />
-            <p className="text-ds-muted max-w-[100px] text-[15px] leading-5">
-              {t(
-                consumer
-                  ? "guest.apps.listing.scanMesita"
-                  : "guest.apps.listing.scanShort",
-              )}
-            </p>
+            <div className="hidden shrink-0 items-center gap-3 md:flex">
+              <AppQr
+                size={58}
+                value={consumer ? APP_URL : "https://mesita.ai/business-portal"}
+                className="border-ds-separator shrink-0 rounded-(--ds-radius-md) p-2"
+              />
+              <p className="text-ds-muted max-w-[100px] text-[15px] leading-5">
+                {t(
+                  consumer
+                    ? "guest.apps.listing.scanMesita"
+                    : "guest.apps.listing.scanShort",
+                )}
+              </p>
+            </div>
           </div>
         </div>
-
-        {/* MESITA MINI (MESITA-8066, Pato 2026-12-26: "show both"): the other
-            guest app, one place's own, said once as a grey row and never as a
-            second pitch: it shares Discounts, Rewards and Reservations with
-            Mesita, and nothing on this page can open it (a guest gets it from
-            the QR at a place). Not built yet, so it wears the capsule; it is
-            text, never a button. */}
-        {consumer ? (
-          <p
-            className="bg-ds-fill text-ds-muted mt-3 rounded-(--ds-radius-md) px-3 py-2.5 text-[13px] leading-[18px] md:mt-0 md:px-4 md:py-3 md:text-[15px] md:leading-[22px]"
-            data-guest-mini
-          >
-            <span className="text-ds-ink mr-2 inline-flex flex-wrap items-center gap-x-2 align-middle text-[15px] leading-5 font-bold md:text-[17px]">
-              {t("guest.apps.listing.mini.title")}
-              <span
-                className="bg-ds-paper text-ds-muted flex h-6 shrink-0 items-center rounded-full px-2 text-[13px] leading-[18px] font-semibold tracking-normal"
-                data-guest-unbuilt
-              >
-                {t("guest.apps.listing.mini.badge")}
-              </span>
-            </span>
-            <span className="block md:hidden">
-              {t("guest.apps.listing.mini.line")}
-            </span>
-            <span className="hidden md:block">
-              {t("guest.apps.listing.mini.say")}
-            </span>
-          </p>
-        ) : null}
       </div>
+      <TwoApps kind={kind} />
+      <Questions kind={kind} />
     </main>
   );
 }
