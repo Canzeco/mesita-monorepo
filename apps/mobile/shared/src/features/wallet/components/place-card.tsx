@@ -10,15 +10,15 @@ import { Mark } from "./mark";
 /** The place's picture: big, as on the Wallet's cards. */
 const MARK = 48;
 
-/** A PLACE'S CARD IN MESITA MINI (MESITA-8095, the canvas board PlaceNext):
+/** A PLACE'S CARD (MESITA-8095, the canvas board PlaceNext):
  *  the place, its address and the guest's credits there; under a rule, what
  *  waits here and one line for each bonus still to land, a clock, the time
  *  left and the amount in green; under a second rule the guest's name as they
  *  wrote it (Pato, 2026-12-28: never all capitals) and the wordmark. The
  *  ground is the place's own colour (MESITA-8097). No stamps: Loyalty is off
  *  (MESITA-8090). Read as one picture; `label` says it.
- *  Mesita's Pay page stacks it (card-stack.tsx); on the card's own page there
- *  the place's name has a small arrow that opens the place (`onPlace`,
+ *  With Discovery in the bar, Pay stacks it (card-stack.tsx) and on the card's
+ *  own page the place's name has a small arrow that opens the place (`onPlace`,
  *  MESITA-8099). */
 export function PlaceCard({ place, amount, locked, landing = false, note, bonuses, more, holder, label, onPlace }: {
   place: { name: string; photo: string | null; address: string | null; color: CardColor };

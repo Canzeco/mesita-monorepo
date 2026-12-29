@@ -17,7 +17,7 @@ import { addMyPlace, addRefusal, MY_PLACES_KEY } from "../my-places";
 
 type Said = { key: string; retry: string | null; profile: boolean };
 
-/** SCAN THE PLACE'S QR (Mesita Mini, MESITA-8063; Mesita, MESITA-8122): scanning is the guest's
+/** SCAN THE PLACE'S QR (MESITA-8063, MESITA-8122): scanning is the guest's
  *  yes, so the place is added at once and its card opens. Only a place's own
  *  code counts, rewards.mesita.ai/<place id>; any other says so and the camera
  *  stays on. */
@@ -39,7 +39,7 @@ export function ScanScreen({ onClose, onAdded, onProfile }: { onClose: () => voi
     setBusy(true);
     setSaid(null);
     try {
-      const { place } = await addMyPlace(placeId, "scan");
+      const { place } = await addMyPlace(placeId);
       await client.invalidateQueries({ queryKey: MY_PLACES_KEY });
       onAdded(place.place_id);
     } catch (err) {

@@ -1,7 +1,0 @@
-{
-  "ios": {
-    "NSCameraUsageDescription": "Mesita Mini usa la cámara para leer el QR de un restaurante, escanear una tarjeta de pago o tomar tu foto de perfil.",
-    "NSLocationWhenInUseUsageDescription": "Mesita Mini usa tu ubicación para mostrarte qué tan lejos está un restaurante.",
-    "NSPhotoLibraryUsageDescription": "Mesita Mini usa tus fotos para poner tu foto de perfil."
-  }
-}

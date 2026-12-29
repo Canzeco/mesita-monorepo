@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { MiniHeader } from "@/components/mini-header";
+import { DarkHeader } from "@/components/dark-header";
 import { Text } from "@/components/text";
 import { suggestPlaces, useActiveLocation, type Suggestion } from "@/features/discovery";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -25,8 +25,8 @@ import { PlaceButton, placeButtonRow } from "./place-button";
  *  with the photo, the name, where it is and the guest's credits.
  *  The guest's own places come first, the nearest on top, then every other
  *  (Pato, 2026-12-28, MESITA-8099: "tus lugares primero"), the server's order.
- *  Both wear Pay's dark header, with Back and Method, as Mesita Mini's Buy and
- *  Pay do; no title, the buttons say what each list is for.
+ *  Both wear Pay's dark header, with Back and Method, as the Buy and
+ *  Pay tabs do; no title, the buttons say what each list is for.
  *  Pay Bill: one Pay Bill button with the QR it opens, under a green tip strip
  *  that turns the list into Buy Credits. Buy Credits: the two vouchers as two green
  *  buttons, each with its bonus and price; one opens the place's offers with
@@ -107,7 +107,7 @@ export function PlacesScreen({
 
   return (
     <View style={styles.page}>
-      <MiniHeader cards="/pay" onBack={onBack} onMethod={onMethod} />
+      <DarkHeader cards="/pay" onBack={onBack} onMethod={onMethod} />
       <BuyTip line={t("pay.pick.tip")} onPress={door === "pay" ? onBuy : undefined} />
       <TextInput
         value={query}

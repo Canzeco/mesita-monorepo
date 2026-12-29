@@ -22,7 +22,7 @@ const TRIED = "mesita.update.tried";
 // eas.json's submit.production.ios.ascAppId.
 // Each app is its own Expo project (docs/mobile-app/two-apps.md); Mesita
 // Business has no store release yet.
-const EXPO_PROJECT: Record<App, string> = { consumer: "mesita-mobile-consumer", business: "mesita-business", mini: "mesita-mini" };
+const EXPO_PROJECT: Record<App, string> = { consumer: "mesita-mobile-consumer", business: "mesita-business" };
 const EXPO_BUILDS = `https://expo.dev/accounts/canzeco/projects/${EXPO_PROJECT[thisApp]}/builds`;
 const STORE: { page: string; web: string } =
   STORE_RELEASED && variant === "production" && thisApp === "consumer"

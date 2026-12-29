@@ -20,7 +20,7 @@ import { colors, radius, space } from "@/theme";
 // (24pt, ringed in `tint-text` when lit) and the count bubble on its top
 // right. The bar pads the bottom safe area.
 //
-// THE DARK TONE (Mesita Mini, MESITA-8094; Pato, 2026-12-27: the bottom menu
+// THE DARK TONE (MESITA-8094, MESITA-8122; Pato, 2026-12-27: the bottom menu
 // dark): the same bar on `ink` with no hairline. Resting items are
 // `onInkSoft`; the lit item is an `ink` icon on the same tint capsule, its
 // word `onInk`; Me's lit ring is the tint, and the count bubble is ringed in
@@ -49,7 +49,7 @@ type Props = {
   /** The unseen count as the screen reader speaks it ("3 unseen"), in the
    *  language on screen; Me's label carries it while the bubble shows. */
   unseenSpoken: string;
-  /** Mesita Mini's bar; left out, the system's light bar. */
+  /** The bar with Discovery hidden; left out, the system's light bar. */
   tone?: "dark";
 };
 

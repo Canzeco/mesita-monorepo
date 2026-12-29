@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Icon } from "@/components/icon";
-import { MiniHeader } from "@/components/mini-header";
+import { DarkHeader } from "@/components/dark-header";
 import { Text } from "@/components/text";
 import { nextLanding, SETTLING_READ_MS, walletQuery } from "@/features/wallet";
 import { useT } from "@/lib/i18n/useT";
@@ -24,7 +24,7 @@ import { LiveBid } from "./live-bid";
 const CARDS_TICK_MS = 15_000;
 
 /** THE PAY PAGE (Pato, 2026-12-28, MESITA-8099; the canvas "Mesita app: Pay
- *  page", designs/pay-page): Mesita Mini's dark header with the Method chip;
+ *  page", designs/pay-page): the dark header with the Method chip;
  *  Buy Credits in green and Pay Bill in pink, which reads See your bill while
  *  one is open; a live bid; then the black box with the guest's cards. Gift
  *  Credits is inside each card, Method is the chip, Tickets are inside each
@@ -78,7 +78,7 @@ export function PayScreen({
 
   return (
     <View style={styles.page}>
-      <MiniHeader home onMethod={onMethod} />
+      <DarkHeader home onMethod={onMethod} />
       <ScrollView
         style={styles.body}
         alwaysBounceVertical={false}

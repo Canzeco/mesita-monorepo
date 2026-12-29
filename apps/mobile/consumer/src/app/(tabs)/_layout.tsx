@@ -8,7 +8,7 @@ import { useMeNews } from "@/features/notifications";
 import { useWarmBids } from "@/features/pay";
 import { useT } from "@/lib/i18n/useT";
 import { features } from "@/lib/app-features";
-import { CONSUMER_TABS, MINI_TABS, type ConsumerTabId, type MiniTabId } from "@/lib/route-map";
+import { CONSUMER_TABS, HIDDEN_DISCOVERY_TABS, type CardsTabId, type ConsumerTabId } from "@/lib/route-map";
 import { report } from "@/lib/report";
 import i18n from "@/lib/i18n/config";
 
@@ -18,13 +18,13 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 // Mesita's own bar, not the system's glass one. CONSUMER_TABS
 // (lib/route-map.ts, MESITA-5109) is the bar's tab list, in order. THE BAR IS
 // WALLET · BUY · PAY · ME, dark (Pato, 2026-12-28, MESITA-8122: "Mesita.
-// (Wallet. Buy. Pay. Me)"), Mini's own list, and Home and Search are inside
+// (Wallet. Buy. Pay. Me)"), and Home and Search are inside
 // Me's Discovery; features.discoveryInBar (lib/app-features.ts) puts back
 // Home · Search · Pay · Me (MESITA-6688). The chrome below (the expo-router segment
 // name, the label, the icon) is set here; CHROME's keys are checked against
 // the list below, so a tab added, dropped or reordered in one place
 // fails loudly here.
-const CHROME: Record<ConsumerTabId | MiniTabId, TabItem> = {
+const CHROME: Record<ConsumerTabId | CardsTabId, TabItem> = {
   // The Wallet and Home are both the page at `/` ((home)/index.tsx).
   wallet: { route: "(home)", get label() { return i18n.t("pay.mini.title"); }, icon: "wallet" },
   buy: { route: "buy", get label() { return i18n.t("app.label.buy"); }, icon: "circle-percent" },
@@ -34,7 +34,7 @@ const CHROME: Record<ConsumerTabId | MiniTabId, TabItem> = {
   me: { route: "me", get label() { return i18n.t("app.label.me"); }, icon: "user" },
 };
 
-const TABS: readonly (ConsumerTabId | MiniTabId)[] = features.discoveryInBar ? CONSUMER_TABS : MINI_TABS;
+const TABS: readonly (ConsumerTabId | CardsTabId)[] = features.discoveryInBar ? CONSUMER_TABS : HIDDEN_DISCOVERY_TABS;
 const TONE = features.discoveryInBar ? undefined : "dark";
 
 for (const tab of TABS) {

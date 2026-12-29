@@ -2,7 +2,7 @@
 
 Rewards is a free visits card a place gives its guests. Every card takes **7 stamps**, at every place (Pato, 2026-12-26, MESITA-8068: "always 7 stamps"). The guest shows the card on each visit, the staff scan it, and the visit counts. When the card is full the place gives the guest whatever it wants, staff tap Given, and the card starts again.
 
-It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places. The same page can also show the guest's credits there and pay a bill, built and switched off ([Credits and Pay Bill on the web](pay-page.md)). That one-place page is where [Mesita Mini](../future/mesita-mini.md) starts.
+It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places. The same page can also show the guest's credits there and pay a bill, built and switched off ([Credits and Pay Bill on the web](pay-page.md)).
 
 **State: built, switched off in production since 2026-12-27** (on from 2026-12-23 until then). Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Turning it on is Pato's, on Admin › Capabilities (read in production on 2026-12-27: `rewards` is false, with no test place). While it is off it can be opened at a few [test places](doors.md#test-places). Off, no one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. Built: the model, the doors, the card's pictures, the staff's scan, the guest's page, Business › Loyalty ([The owner's side](business-page.md)) and Activity › Rewards. The [wallet passes](wallet-passes.md) are built and never opened on a device: they wait on Apple's and Google's accounts (MESITA-7734, MESITA-7735). Still to come (MESITA-7701): the test places on the admin page.
 
@@ -68,4 +68,4 @@ It walks every card under every switch, the order of the staff's checks, a forge
 - [Reading the trial](trial.md)
 - [The Story stamp](story-stamp.md): a visit with a Story counts two stamps; the rule is in the database, the checking is not built
 
-Mesita shows no stamps; Mesita Mini has the visits card, QR included ([The guest's page](guest-page.md#on-the-phone)). What is still only a plan, one scan for the visit and the bill and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).
+The phone app has no visits card to show the staff; that is the web page's ([The guest's page](guest-page.md#on-the-phone)). What is still only a plan, one scan for the visit and the bill and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).

@@ -147,9 +147,6 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // The calendar feed (MESITA-3954): the token owner's upcoming tables, the
   // same columns Upcoming lists minus notes and names. Error checked.
   "_shared/reservations/ical-feed.ts",
-  // Mesita Mini's push rule (MESITA-8062): one reservation's place_id, named
-  // directly, error checked; its notice carries the reservation and no place.
-  "_shared/notifications/mini-push.ts",
 ];
 
 Deno.test("RESERVATION READ: no new raw reader of reservations outside the allowlist", async () => {

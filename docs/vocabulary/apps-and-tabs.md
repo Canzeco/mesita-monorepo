@@ -2,7 +2,7 @@
 
 The apps by the names people use, and the tab and menu words inside each. How each app is built is in its own folder: [Mobile app](../mobile-app/README.md), [Business app](../business-app/README.md), [Admins](../admins/README.md), [Guest web](../guest-web/README.md).
 
-- **Guest app** — `apps/mobile`, the phone app. It has no guest mode: signed out it shows only the sign-in page, and signed in four tabs, **Wallet · Buy · Pay · Me** (`MINI_TABS`, `src/app/(tabs)/_layout.tsx`; MESITA-8122).
+- **Guest app** — `apps/mobile`, the phone app. It has no guest mode: signed out it shows only the sign-in page, and signed in four tabs, **Wallet · Buy · Pay · Me** (`src/app/(tabs)/_layout.tsx`; MESITA-8122).
   - **Wallet** — the cards of the guest's own places, one each, and Scan QR.
   - **Buy** — **Buy Credits** at those places; a place's Buy Credits offers **Small**, **Medium**, **Big** and, where it takes bids, **Bid**.
   - **Pay** — **Pay Bill** at those places, with an open bill on top. **Method** is the chip in the header of these three.

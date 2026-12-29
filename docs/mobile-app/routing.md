@@ -26,7 +26,6 @@ The file tree under `consumer/src/app` is the route table: one file is one addre
 - **Unknown paths.** An `https://mesita.ai` link from outside that no rule knows opens that page in the in-app browser, never a blank screen. An unknown `mesita://` link or bare `next` path opens the Wallet.
 - **App links (Android only for now).** Five `https://mesita.ai` prefixes open the installed app: `/place/`, `/g/` (a gift, MESITA-6907), `/me/tickets`, `/me/partners` and `/me/referrals` (Mesita's `links` row in `shared/app-config.js`; both Referrals paths open the `partners` screen, a gift opens `pay/gift/[token]`). A referral link, `/r/<CODE>`, is not one: it opens the web. Only preview and production Android builds declare them (an `autoVerify` intent filter); the development client has its own id. mesita.ai serves the two association files with the same prefixes ([Guest web › links](../guest-web/links.md#the-apps-association-files)). A build declares the prefixes it was made with, so `/g/` waits for the next native build. A ticket, a gift and Referrals are members' screens, so a signed-out guest lands on sign-in with the path remembered.
 - **iPhone: one build with an Apple sign-in.** The iOS app declares no Associated Domains yet, so on an iPhone every https link still opens the web. The capability has to be in the provisioning profile, and the profile EAS holds was made before the app asked for it. EAS renews a profile only while signed in to Apple, which an unattended build (`--non-interactive`) is not; declared before that, every iOS build fails at signing. So, once: the change that turns `ios` on in Mesita's `links` row in `shared/app-config.js` (it adds `applinks:mesita.ai` to the store variant only) is built with `eas build -p ios --profile production` in `consumer/`, in a terminal, without `--non-interactive`, and Pato signs in to Apple when it asks (Apple ID, password, the six-digit code). EAS turns Associated Domains on for `com.mesita.consumer` and renews the profile; every later build runs unattended again.
-- **Mesita Mini's links.** Mini declares its own host, `rewards.mesita.ai`, on both platforms, so its first profile carries the capability ([Mesita Mini](mesita-mini.md)). The site serves no association files yet, so no https link opens Mini today. What a link opens is `readMiniLink`: a restaurant's printed QR opens Add this card, a gift its claim, one of Mini's own pages itself, anything else the Wallet, and another site's page nothing.
 
 ## The tree
 
@@ -75,23 +74,6 @@ consumer/src/app/
   wallet/
     send.tsx                                  pick a place, then send
     place/[id]/ index (Credits) buy send
-```
-
-Mesita Mini's tree is its own root of Mesita's screens and four of its own ([Mesita Mini](mesita-mini.md)). It has no `/place/[id]` page, no Search, no Social and no list of places; Buy Credits, Reserve and Pay Bill open only for one of the guest's own places:
-
-```txt
-mini/src/app/
-  _layout.tsx  +native-intent.tsx  +not-found.tsx  sign-in/  onboarding.tsx  update.tsx  add-card.tsx
-  (tabs)/                                     Wallet · Buy · Pay · Me
-    (wallet)/index.tsx                        the Wallet (answers "/")
-    buy/index.tsx  pay/index.tsx
-    me/ index profile phone instagram notifications reservations settings contact integrations feedback delete
-  scan.tsx                                    the camera, for a place's QR
-  place/[id]/ add offers                      Add this card; Buy Credits
-  pay/ places code methods saved-card gift/[token]
-  tickets/ index visit credit gift refund receipt report
-  wallet/ send, place/[id]/ index buy send visits
-  reserve/[placeId]  reservations/ index, [id]/ index reschedule
 ```
 
 Mesita Business's tree is its own root ([The phone apps](two-apps.md)):

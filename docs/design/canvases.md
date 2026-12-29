@@ -98,7 +98,7 @@ Left out of the snapshot: the two sections on the card's outside partners.
 
 ## The phone apps
 
-`designs/mini-wallet/`: [Mini's canvas](mini-canvas.md). `designs/pay-page/`: [Mesita's Pay page](../pay-bill/mobile-pay-tab.md#its-canvas).
+`designs/mini-wallet/`: [the wallet canvas](mini-canvas.md). `designs/pay-page/`: [Mesita's Pay page](../pay-bill/mobile-pay-tab.md#its-canvas).
 
 ## What stays out
 

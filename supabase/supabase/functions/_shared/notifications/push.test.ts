@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
-import { type Delivery, deliverPush, type PushMessage } from "./push.ts";
+import { type Delivery, deliverPush, membersDevices, type PushMessage, sendPush } from "./push.ts";
 
 const MESSAGE: PushMessage = { title: "A", body: "Confirmed your table.", data: { state: "confirmed" } };
 
@@ -86,3 +86,45 @@ Deno.test("a 200 with no tickets is no answer: the same body is tried again", as
   assertEquals([broken, calls], [NOT_SENT, 3]);
 });
 
+
+// A row the retired Mini app left behind (MESITA-8124) is not a Mesita install.
+Deno.test("a stored row of an app that is gone gets no guest push and no team push", async () => {
+  let claims = 0;
+  const admin = (apps: string[]) => {
+    const rows: Record<string, unknown> = {
+      consumer_push_tokens: apps.map((app) => ({ consumer_id: "c1", token: app, locale: null, app })),
+    };
+    return {
+      from: (table: string) => {
+        const found = { data: rows[table] ?? null, error: null };
+        const q: Record<string, unknown> = { then: (ok: (a: unknown) => unknown) => Promise.resolve(found).then(ok) };
+        for (const step of ["select", "eq", "update", "in", "maybeSingle"]) q[step] = () => q;
+        return q;
+      },
+      rpc: () => {
+        claims += 1;
+        return Promise.resolve({ data: true, error: null });
+      },
+      // deno-lint-ignore no-explicit-any
+    } as any;
+  };
+  const reached = async (apps: string[]) => {
+    const sent: string[] = [];
+    await sendPush(admin(apps), {
+      notificationId: "n1",
+      consumerId: "c1",
+      eventType: "bonus_credited",
+      subjectId: "s1",
+      message: () => MESSAGE,
+    }, (_url, init) => {
+      const tokens = (JSON.parse(init.body) as { to: string }[]).map((push) => push.to);
+      sent.push(...tokens);
+      return Promise.resolve(answer(tokens.map(() => OK)));
+    });
+    return sent;
+  };
+  assertEquals([await reached(["consumer", "mini", "business"]), claims], [["consumer"], 1]);
+  // No Mesita install: nothing is sent and no try is used.
+  assertEquals([await reached(["mini"]), claims], [[], 1]);
+  assertEquals((await membersDevices(admin(["mini"]), ["c1"]))?.size, 0);
+});

@@ -181,13 +181,6 @@ export const FLAGS = {
     reader:
       "consumer-place-create-anonymous-start with free_test (_shared/places/free-test-add.ts freeTestOpen): off, 404 not_available before anything is counted or created; consumer-place-create-anonymous-get: free_test says whether the box shows the button (MESITA-8121)",
   },
-  // MESITA-8062: Mesita Mini's own notifications. Off until Mini's push keys
-  // are in place and it is in guests' hands. docs/notifications/notifications-and-push.md.
-  mini_push: {
-    about: "Mesita Mini: notifications about the guest's own places reach the Mini app too. Off, Mini shows them in Me › Notifications only.",
-    reader:
-      "miniMayHear (_shared/notifications/mini-push.ts), for every guest push: on, a guest's Mini installs get the notices about their own places, never one about a bid, a team or a guarantor; off, they get none. A token is stored either way (MESITA-8062)",
-  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

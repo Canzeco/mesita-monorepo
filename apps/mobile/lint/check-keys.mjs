@@ -190,7 +190,7 @@ if (broken.length > 0) {
 
 const LOCALES = "shared/src/lib/i18n/locales";
 const catalogs = [`${LOCALES}/en.json`, `${LOCALES}/es-MX.json`];
-const failures = keyProblems(app, catalogs, ["shared/src", "consumer/src", "business/src", "mini/src"], FAMILIES);
+const failures = keyProblems(app, catalogs, ["shared/src", "consumer/src", "business/src"], FAMILIES);
 if (failures.length > 0) {
   console.error(failures.map((failure) => `${failure}\n${REPAIR[failure.split(":")[0]]}`).join("\n\n"));
   process.exit(1);

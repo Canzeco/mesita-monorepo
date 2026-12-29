@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { MiniHeader } from "@/components/mini-header";
+import { DarkHeader } from "@/components/dark-header";
 import { CountBubble } from "@/components/count-bubble";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
@@ -42,8 +42,6 @@ type MeNav = {
   onInstagram: () => void;
   onNotifications: () => void;
   onTickets: () => void;
-  /** Payment methods: Mesita Mini, whose Pay page holds only its three doors. */
-  onMethod: () => void;
   onSaved: () => void;
   onSettings: () => void;
   onPartners: () => void;
@@ -70,23 +68,9 @@ const ME_TILES: readonly Tile[] = [
   { key: "onSaved", get label() { return i18n.t("app.label.liked"); }, icon: "heart" },
   { key: "onReservations", get label() { return i18n.t("settings.label.reservations"); }, icon: "calendar-check" },
   { key: "onTickets", get label() { return i18n.t("app.label.tickets"); }, icon: "ticket" },
-  { key: "onMethod", get label() { return i18n.t("pay.label.paymentMethods"); }, icon: "wallet" },
   { key: "onNotifications", get label() { return i18n.t("settings.label.notifications"); }, icon: "bell" },
   { key: "onBusiness", get label() { return i18n.t("settings.label.business"); }, icon: "store" },
   { key: "onFeedback", get label() { return i18n.t("settings.label.feedback"); }, icon: "message-square" },
-  { key: "onSettings", get label() { return i18n.t("settings.label.settings"); }, icon: "settings" },
-];
-
-/** MESITA MINI'S SIX CELLS, TWO ROWS OF THREE (Pato, 2026-12-27, MESITA-8094:
- *  "mueve método arriba a la derecha ... deja notifications, reservations,
- *  settings"; "quita feedback de ahí"; the cell says Method, "no le pongas
- *  payment method"). Mesita's own grid above does not change. */
-const MINI_TILES: readonly Tile[] = [
-  { key: "onProfile", get label() { return i18n.t("settings.label.profile"); }, icon: "user" },
-  { key: "onInstagram", label: "Instagram", icon: "instagram" },
-  { key: "onMethod", get label() { return i18n.t("pay.method.title"); }, icon: "card" },
-  { key: "onNotifications", get label() { return i18n.t("settings.label.notifications"); }, icon: "bell" },
-  { key: "onReservations", get label() { return i18n.t("settings.label.reservations"); }, icon: "calendar-check" },
   { key: "onSettings", get label() { return i18n.t("settings.label.settings"); }, icon: "settings" },
 ];
 
@@ -102,13 +86,10 @@ function spokenTile(tile: Tile, signal: Signal | undefined, t: ReturnType<typeof
   return [tile.label, fresh, signal?.note].filter(Boolean).join(", ");
 }
 
-/** Mesita Mini knows no place the guest did not add and sells no other app (MESITA-8063). */
-const NOT_IN_MINI = ["onSaved", "onBusiness", "onPartners"] as const;
-
 /** Me: the identity card, the nine cells, then the Referrals box while
  *  Referrals is open (lib/referrals-open.ts). */
 export function MeScreen({ nav }: {
-  nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback" | "onDiscovery"> & Partial<Pick<MeNav, "onDiscovery" | "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback">>;
+  nav: Omit<MeNav, "onBusiness" | "onDiscovery"> & Partial<Pick<MeNav, "onDiscovery">>;
 }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
@@ -121,13 +102,13 @@ export function MeScreen({ nav }: {
   // which opens nothing, says the credits.
   const paymentsOn = useCapabilities().payments;
   // The dark header, on each of the four tabs (MESITA-8094, MESITA-8122): it pads the
-  // status bar, so the page does not. No Method chip here: it is a cell below.
-  const band = features.discoveryInBar ? undefined : <MiniHeader />;
+  // status bar, so the page does not. No Method chip here: the other three have it.
+  const band = features.discoveryInBar ? undefined : <DarkHeader />;
   const tables = useReservationHalf("upcoming");
   // The newest page of visits; only a visit Tickets shows counts
   // (applied in listTickets, MESITA-6292).
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
-  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn && features.bids });
+  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn });
   const held = useQuery({ ...walletQuery(heldByCurrency), enabled: !paymentsOn });
   const buying = useQuery({ ...walletQuery(undecidedPurchases), enabled: !paymentsOn });
   const state = (): MeState => {
@@ -147,7 +128,7 @@ export function MeScreen({ nav }: {
     onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
   const inFlight = open > 0 || (bids.data?.bids.some((b) => b.status === "live") ?? false) || (buying.data ?? 0) > 0;
-  const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_MINI), ...(nav.onMethod && paymentsOn ? [] : ["onMethod" as const]), ...(paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners" as const])];
+  const hidden: (keyof MeNav)[] = paymentsOn ? [] : inFlight ? ["onPartners"] : ["onTickets", "onPartners"];
   const credits = paymentsOn ? null : (held.data ?? []).filter((c) => c.cents > 0).map((c) => moneyLabel(c.cents, c.currency)).join(" · ") || null;
 
   const onBusiness = () => void openOtherApp("/business/places", businessWebUrl("/business/places"));
@@ -258,7 +239,7 @@ export function MeView({
             </Pressable>
           ) : null}
           <View style={styles.grid}>
-            {(features.discovery ? ME_TILES : MINI_TILES).filter((tile) => !hidden.includes(tile.key)).map((tile) => {
+            {ME_TILES.filter((tile) => !hidden.includes(tile.key)).map((tile) => {
               const signal = signals[tile.key];
               return (
                 <Pressable

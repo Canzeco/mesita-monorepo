@@ -37,7 +37,7 @@ A dark bar with four tabs. No tab shows a place the person has nothing to do wit
 
 A place becomes theirs when they scan its QR, buy or receive credits there, pay a bill there, or have a reservation or a bid under way ([a guest's own places](../functions/my-places.md)). With none yet, Wallet, Buy and Pay each show one thing: **Scan QR**.
 
-A live bid shows on Buy and on Pay, above the list. How the money screens work is [The money screens](buy-and-pay-screens.md).
+A live bid shows on Buy and on Pay, above the list. How these tabs work is [The Wallet, Buy and Pay tabs](wallet-buy-pay.md); what their buttons open, [The money screens](buy-and-pay-screens.md).
 
 ## Discovery, inside Me
 
@@ -57,7 +57,7 @@ They are the app's own Home and Search, unchanged ([how they work](home-search-c
 1. A person finds a place on mesita.ai/discover, or opens a link a friend sent.
 2. A button that needs the app (Reserve, Like, Buy Bonus) says so and shows the stores and a QR.
 3. That QR, and every Get the app, is **mesita.ai/consumer-app**. It never changes. On a phone it goes to that phone's store once the app's store address is set; until then, and on a computer, it opens Consumers on the Mesita page.
-4. They install, sign in, and add the place: its QR at the table, or the link again.
+4. They install and sign in. Scanning the QR at the table adds the place.
 
 **A link when the app is installed.** On Android a link to a place, a gift, a ticket or Referrals opens the app; on an iPhone it opens the web for now ([Routing](routing.md#incoming-links)). In the app a link opens its real screen:
 
@@ -68,7 +68,7 @@ They are the app's own Home and Search, unchanged ([how they work](home-search-c
 | Search, or a list on Home | Me › Discovery, on that tab | Me |
 | An old Buy Credits or Pay Bill list | The Buy or the Pay tab | It is a tab |
 
-The web cannot tell the app which place a person was reading before they installed, so after installing they open the link again.
+The web cannot tell the app which place a person was reading before they installed, so after installing they open the link again. It opens the place's page and does not add the place.
 
 ## Bringing Discovery back to the bar
 
@@ -79,9 +79,9 @@ One switch, `discoveryInBar` in `apps/mobile/shared/src/lib/app-features.ts`. Se
 - the Buy Credits, Pay Bill and Gift Credits lists of every place, with their search;
 - View place on a card, and Find a place on Reservations with none.
 
-The button in Me goes away, since the bar has both. It is a JavaScript change, so it can reach phones as an update with no store review ([Environments, builds, release](environments-builds-release.md)). Another switch, `discovery`, says whether an app has Discovery at all: it stays on for Mesita and off for Mesita Mini.
+The button in Me goes away, since the bar has both. It is a JavaScript change, so it can reach phones as an update with no store review ([Environments, builds, release](environments-builds-release.md)).
 
-## What is changing around it
+## The apps around it
 
-- **Mesita Mini is to be retired** (MESITA-8124). Its four tabs are Mesita's now, so one app does both jobs. Until then Mini is still in the repo, and has no Discovery ([Mesita Mini](mesita-mini.md)).
-- **The Business web app is to be retired** (MESITA-8125). Until then an owner works at business.mesita.ai, and Me › Business opens it ([The phone apps](two-apps.md)).
+- **There is one customer app, Mesita** ([The phone apps](two-apps.md)).
+- **An owner works at business.mesita.ai**, and Me › Business opens it. The Business web app stays, beside the Mesita Business phone app.

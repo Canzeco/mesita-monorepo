@@ -175,7 +175,6 @@ const GATE_ROOTS = [
   "apps/mobile/shared/src",
   "apps/mobile/consumer/src",
   "apps/mobile/business/src",
-  "apps/mobile/mini/src",
   ".github/workflows",
 ];
 
