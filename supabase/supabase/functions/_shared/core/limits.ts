@@ -51,6 +51,7 @@ export const LIMITS = {
   partner_code_checks_per_session: { counts: "Partner-code checks", per: "session" },
   credit_requests_per_place_month: { counts: "Capacity requests", per: "place" },
   place_notices_per_place_week: { counts: "Notifications to card holders", per: "place" },
+  free_test_adds_per_day: { counts: "Free test adds on mesita.ai", per: "everyone together" },
   google_suggests_per_caller_hour: { counts: "Google search suggestions", per: "caller" },
   reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
   ask_turns_per_member_day: { counts: "Ask turns", per: "member" },

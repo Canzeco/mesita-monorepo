@@ -333,6 +333,7 @@
       "stripe": "Pagas en la página de Stripe; el recibo llega a tu correo.",
       "pay": "Agrégalo a Mesita · {{price}}",
       "payNoPrice": "Continuar",
+      "freeTest": "Prueba: agrégalo gratis",
       "backTitle": "Pagado. Agregando {{name}}",
       "backLine": "Su página se abre aquí cuando esté lista.",
       "building": "Agregándolo a Mesita… Tarda unos dos minutos.",

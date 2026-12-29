@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, MapPin, Sparkles, X } from "lucide-react";
 
 import {
@@ -8,6 +8,7 @@ import {
   useReferralCode,
 } from "@/components/guest/create/CodeField";
 import {
+  freeTestAdd,
   startAdd,
   type AddPreview,
   type AddPricing,
@@ -20,7 +21,14 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { useLocale, useT } from "@/i18n/useT";
 import { inMexico, pesosAbout } from "@/lib/pesos";
 import { cn } from "@/lib/utils";
-import { PRIMARY_INK } from "../modal/parts";
+import { GHOST, PRIMARY_INK } from "../modal/parts";
+
+/** The free test (MESITA-8121, temporary): how often the box looks for the
+ *  place, how long it waits for its page, and how many empty looks after a
+ *  broken call mean it was never made. */
+const TEST_POLL_MS = 3000;
+const TEST_WAIT_MS = 5 * 60 * 1000;
+const TEST_EMPTY_LOOKS = 10;
 
 // THE PRE-CHECKOUT (MESITA-6759): the place, what adding it gives and costs,
 // a referral code (CodeField) and Continue to Stripe with the total. It sells
@@ -105,6 +113,79 @@ export function CreateDialog({
     else setError(answer.error ?? t("guest.addPlace.failed"));
   };
 
+  // THE FREE TEST (MESITA-8121, temporary): add the place with no payment.
+  // The server decides; once it takes the add, the box waits for the page.
+  const [test, setTest] = useState<
+    "idle" | "asking" | "building" | "unsure" | "slow"
+  >("idle");
+  const open = useRef<(href: string) => void>(() => {});
+  useEffect(() => {
+    open.current = (href) => {
+      onClose();
+      onOpenPlace(href);
+    };
+  });
+
+  // Closed while the server answers: nothing opens on its own.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
+  const addFree = async () => {
+    setTest("asking");
+    setError(null);
+    const answer = await freeTestAdd(browserSupabase(), place.placeId);
+    if (!here.current) return;
+    if (answer.kind === "place" && !answer.building) {
+      open.current(placeHref(answer.slug || answer.id));
+    } else if (answer.kind === "place") setTest("building");
+    else if (answer.kind === "unsure") setTest("unsure");
+    else {
+      setTest("idle");
+      setError(
+        (answer.kind === "refused" ? answer.message?.[language] : null) ??
+          t("guest.addPlace.failed"),
+      );
+    }
+  };
+
+  const waiting = test === "building" || test === "unsure";
+  const failedText = t("guest.addPlace.failed");
+  useEffect(() => {
+    if (!waiting) return;
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let made = test === "building";
+    let empty = 0;
+    const until = Date.now() + TEST_WAIT_MS;
+    const look = async () => {
+      const answer = await freeTestAdd(browserSupabase(), place.placeId, true);
+      if (gone) return;
+      if (answer.kind === "place") {
+        made = true;
+        if (!answer.building) {
+          open.current(placeHref(answer.slug || answer.id));
+          return;
+        }
+      } else if (!made && ++empty >= TEST_EMPTY_LOOKS) {
+        setTest("idle");
+        setError(failedText);
+        return;
+      }
+      if (Date.now() >= until) setTest("slow");
+      else timer = setTimeout(() => void look(), TEST_POLL_MS);
+    };
+    timer = setTimeout(() => void look(), TEST_POLL_MS);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, [waiting, test, place.placeId, failedText]);
+
   const name = preview?.name || place.mainText;
   const where = [preview?.category, preview?.address || place.secondaryText]
     .filter(Boolean)
@@ -162,127 +243,158 @@ export function CreateDialog({
         </button>
       </div>
 
-      <div className="flex flex-col gap-4 p-5 pb-6 md:gap-5 md:p-6">
-        {listCents !== null || pricePending ? (
-          <div className="flex flex-col gap-4 md:gap-5" data-create-price>
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-                  {listCents === null ? (
-                    <span
-                      className="rounded-ds-sm bg-ds-fill animate-pulse text-[34px] leading-[1.1] font-bold tracking-[-0.035em] text-transparent select-none motion-reduce:animate-none md:text-[44px]"
-                      aria-hidden
-                    >
-                      {usdCents(2000)}
-                    </span>
-                  ) : (
-                    <span className="text-[34px] leading-[1.1] font-bold tracking-[-0.035em] whitespace-nowrap md:text-[44px]">
-                      {show(charge(listCents))}
-                    </span>
-                  )}
-                  {listCents !== null && charge(listCents) !== listCents ? (
-                    <s className="text-ds-muted text-[17px] font-semibold">
-                      {show(listCents)}
-                    </s>
-                  ) : null}
-                </span>
-                {canSwitch ? (
-                  <div
-                    role="group"
-                    aria-label={t("guest.create.currency.label")}
-                    className="bg-ds-fill flex h-11 shrink-0 items-center rounded-full px-1"
-                    data-create-currency
-                  >
-                    {([false, true] as const).map((mx) => (
-                      <button
-                        key={String(mx)}
-                        type="button"
-                        aria-pressed={pesos === mx}
-                        onClick={() => setWantsPesos(mx)}
-                        className="group flex h-11 items-center outline-none"
-                      >
-                        <span
-                          className={cn(
-                            "group-focus-visible:ring-ds-ink flex h-9 items-center rounded-full px-3 text-[15px]/5 font-semibold transition-colors group-focus-visible:ring-2 md:px-4",
-                            pesos === mx
-                              ? "bg-ds-ink text-ds-on-dark"
-                              : "text-ds-muted",
-                          )}
-                        >
-                          {t(
-                            mx
-                              ? "guest.create.currency.pesos"
-                              : "guest.create.currency.dollars",
-                          )}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-              <span className="text-ds-muted text-[15px]/5 text-balance">
-                {pesos ? `${t("guest.create.currency.today")} · ` : ""}
-                {t("guest.create.choice.once")}
-              </span>
-            </div>
-            <ul className="flex flex-col gap-3 text-balance md:gap-3">
-              {["built", "facts", "map", "reserve", "claim"].map((k) => (
-                <li
-                  key={k}
-                  className="text-ds-muted flex gap-3 text-[15px] leading-[1.35] md:text-[15px]"
-                >
-                  <Check
-                    className="text-ds-tint mt-px size-[18px] shrink-0"
-                    strokeWidth={2.6}
-                    aria-hidden
-                  />
-                  <span>{t(`guest.create.choice.createGets.${k}`)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {code.on ? (
-          <CodeField code={code} listCents={listCents} saved={saved} />
-        ) : null}
-
-        <div className="flex flex-col gap-3">
-          {error ? (
-            <p
-              role="alert"
-              className="text-ds-danger text-[15px] font-semibold"
-            >
-              {error}
-            </p>
+      {waiting || test === "slow" ? (
+        <p
+          role="status"
+          className="text-ds-muted flex items-center gap-3 p-5 pb-6 text-[15px] leading-[1.35] md:p-6"
+          data-create-free-test-wait
+        >
+          {waiting ? (
+            <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden />
           ) : null}
-          <button
-            type="button"
-            disabled={paying || pricePending || code.checking}
-            onClick={() => void pay()}
-            className={PRIMARY_INK}
-            data-create-pay
-          >
-            {paying || pricePending ? (
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-            ) : (
-              <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-            )}
-            {listCents !== null
-              ? t("guest.addPlace.pay", {
-                  price: `${pesos ? "≈\u00a0" : ""}${show(charge(listCents))}`,
-                })
-              : t("guest.addPlace.payNoPrice")}
-          </button>
-          <p className="text-ds-muted text-center text-[13px] leading-[1.45] text-balance">
-            {pesos && listCents !== null
-              ? t("guest.create.currency.foot", {
-                  price: usdCents(charge(listCents)),
-                })
-              : t("guest.addPlace.stripe")}
-          </p>
+          {t(
+            waiting ? "guest.addPlace.building" : "guest.addPlace.buildingSlow",
+          )}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-4 p-5 pb-6 md:gap-5 md:p-6">
+          {listCents !== null || pricePending ? (
+            <div className="flex flex-col gap-4 md:gap-5" data-create-price>
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                    {listCents === null ? (
+                      <span
+                        className="rounded-ds-sm bg-ds-fill animate-pulse text-[34px] leading-[1.1] font-bold tracking-[-0.035em] text-transparent select-none motion-reduce:animate-none md:text-[44px]"
+                        aria-hidden
+                      >
+                        {usdCents(2000)}
+                      </span>
+                    ) : (
+                      <span className="text-[34px] leading-[1.1] font-bold tracking-[-0.035em] whitespace-nowrap md:text-[44px]">
+                        {show(charge(listCents))}
+                      </span>
+                    )}
+                    {listCents !== null && charge(listCents) !== listCents ? (
+                      <s className="text-ds-muted text-[17px] font-semibold">
+                        {show(listCents)}
+                      </s>
+                    ) : null}
+                  </span>
+                  {canSwitch ? (
+                    <div
+                      role="group"
+                      aria-label={t("guest.create.currency.label")}
+                      className="bg-ds-fill flex h-11 shrink-0 items-center rounded-full px-1"
+                      data-create-currency
+                    >
+                      {([false, true] as const).map((mx) => (
+                        <button
+                          key={String(mx)}
+                          type="button"
+                          aria-pressed={pesos === mx}
+                          onClick={() => setWantsPesos(mx)}
+                          className="group flex h-11 items-center outline-none"
+                        >
+                          <span
+                            className={cn(
+                              "group-focus-visible:ring-ds-ink flex h-9 items-center rounded-full px-3 text-[15px]/5 font-semibold transition-colors group-focus-visible:ring-2 md:px-4",
+                              pesos === mx
+                                ? "bg-ds-ink text-ds-on-dark"
+                                : "text-ds-muted",
+                            )}
+                          >
+                            {t(
+                              mx
+                                ? "guest.create.currency.pesos"
+                                : "guest.create.currency.dollars",
+                            )}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+                <span className="text-ds-muted text-[15px]/5 text-balance">
+                  {pesos ? `${t("guest.create.currency.today")} · ` : ""}
+                  {t("guest.create.choice.once")}
+                </span>
+              </div>
+              <ul className="flex flex-col gap-3 text-balance md:gap-3">
+                {["built", "facts", "map", "reserve", "claim"].map((k) => (
+                  <li
+                    key={k}
+                    className="text-ds-muted flex gap-3 text-[15px] leading-[1.35] md:text-[15px]"
+                  >
+                    <Check
+                      className="text-ds-tint mt-px size-[18px] shrink-0"
+                      strokeWidth={2.6}
+                      aria-hidden
+                    />
+                    <span>{t(`guest.create.choice.createGets.${k}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {code.on ? (
+            <CodeField code={code} listCents={listCents} saved={saved} />
+          ) : null}
+
+          <div className="flex flex-col gap-3">
+            {error ? (
+              <p
+                role="alert"
+                className="text-ds-danger text-[15px] font-semibold"
+              >
+                {error}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              disabled={
+                paying || pricePending || code.checking || test === "asking"
+              }
+              onClick={() => void pay()}
+              className={PRIMARY_INK}
+              data-create-pay
+            >
+              {paying || pricePending ? (
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+              ) : (
+                <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+              )}
+              {listCents !== null
+                ? t("guest.addPlace.pay", {
+                    price: `${pesos ? "≈\u00a0" : ""}${show(charge(listCents))}`,
+                  })
+                : t("guest.addPlace.payNoPrice")}
+            </button>
+            <p className="text-ds-muted text-center text-[13px] leading-[1.45] text-balance">
+              {pesos && listCents !== null
+                ? t("guest.create.currency.foot", {
+                    price: usdCents(charge(listCents)),
+                  })
+                : t("guest.addPlace.stripe")}
+            </p>
+            {pricing?.paid && pricing.freeTest ? (
+              <button
+                type="button"
+                disabled={paying || code.checking || test === "asking"}
+                onClick={() => void addFree()}
+                className={cn(GHOST, "gap-2 disabled:opacity-60")}
+                data-create-free-test
+              >
+                {test === "asking" ? (
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                ) : null}
+                {t("guest.addPlace.freeTest")}
+              </button>
+            ) : null}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
