@@ -10,7 +10,7 @@ One column (`payments/GooglePanel.tsx`), drawn by `CommercePage.tsx` like Vouche
 |---|---|
 | The place is not onboarded | Both of Prepaid's chips, Vouchers and Google, wear a padlock and the page is the "Activate Payments first" panel with a button to Account |
 | The account ended | The ended-account card, as at every Payments address |
-| No voucher is On | "Turn a voucher on in Sell to show it on Google." and **Go to Sell**, which opens Vouchers. Nothing to post |
+| No voucher is On | "Turn a voucher on in Vouchers to show it on Google." and **Go to Vouchers**, which opens Vouchers. Nothing to post |
 | A voucher is On | The preview, the kit and the count, below |
 
 1. **How it looks on Google**: the Offer's title, its dates, its details and Google's link label, with a language picker, Español or English, that starts on the console's language. It changes the preview and the kit together, so an owner who works in English can post in Spanish.

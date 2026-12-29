@@ -168,8 +168,8 @@
   "google": {
     "title": "Your vouchers on Google",
     "sub": "Post an offer on your Google profile. It sends people to your Mesita page, where they buy your vouchers.",
-    "noVoucher": "Turn a voucher on in Sell to show it on Google.",
-    "goToSell": "Go to Sell",
+    "noVoucher": "Turn a voucher on in Vouchers to show it on Google.",
+    "goToSell": "Go to Vouchers",
     "lockedBody": "Finish the steps in Account, then post your vouchers on Google from here.",
     "previewTitle": "How it looks on Google",
     "previewButton": "Redeem online",
