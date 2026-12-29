@@ -18,7 +18,7 @@ Both talk to the same backend, so a place, its photos and its hours are the same
 
 The menu has three items at every width ([the frame](../guest-web/frame.md)):
 
-- **Mesita** (`/mesita`) says what Mesita is, in five sections: the hero, For Consumers, For Businesses, For Investors with its two theses, and twenty questions with their answers ([the page](../guest-web/app-and-business.md)).
+- **Mesita** (`/mesita`) says what Mesita is: the hero, Consumers, Businesses, Investors, and twenty questions with their answers ([the page](../guest-web/app-and-business.md)).
 - **Discover** (`/discover`, where `/` goes) is the map, the search and the places in one screen ([Discover](../guest-web/discover.md)). Tapping a place opens its page, `/place/<name>`.
 - **Add** (`/add`) adds a place Mesita does not have yet, paid by card with no account ([Add a place on the web](../guest-web/add-a-place.md)).
 
@@ -56,7 +56,7 @@ They are the app's own Home and Search, unchanged ([how they work](home-search-c
 
 1. A person finds a place on mesita.ai/discover, or opens a link a friend sent.
 2. A button that needs the app (Reserve, Like, Buy Bonus) says so and shows the stores and a QR.
-3. That QR, and every Get the app, is **mesita.ai/consumer-app**. It never changes. On a phone it goes to that phone's store once the app's store address is set; until then, and on a computer, it opens For Consumers on the Mesita page.
+3. That QR, and every Get the app, is **mesita.ai/consumer-app**. It never changes. On a phone it goes to that phone's store once the app's store address is set; until then, and on a computer, it opens Consumers on the Mesita page.
 4. They install, sign in, and add the place: its QR at the table, or the link again.
 
 **A link when the app is installed.** On Android a link to a place, a gift, a ticket or Referrals opens the app; on an iPhone it opens the web for now ([Routing](routing.md#incoming-links)). In the app a link opens its real screen:
