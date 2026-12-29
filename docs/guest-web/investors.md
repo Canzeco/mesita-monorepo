@@ -6,7 +6,7 @@
 
 `InvestorContactDialog.tsx` is one window: **We will soon raise our seed round.**, said as coming and never as open, one line of who we are (Canzeco Inc, a pre-seed Delaware C-Corp; MESITA-7569) and the form: name, email and notes (all three required, because the `reports` table keeps no investor report without a note) and fund (optional). It goes to `consumer-contact-send` with `topic: "investor"`, which files one report, category `investor`, on Admin › Reports as **Investors** ([Reports](../admins/reports.md)). What was typed stays while the window is closed, and the window scrolls on a small phone.
 
-Two things open it, with `openContact("investor")`: the section's **Get in Touch** and the link in the answer about the round. Contact, in the header of the other pages, opens Write to Mesita on every page ([The frame](frame.md)).
+Two things open it, with `openContact("investor")`: the section's **Get in Touch** and the link in the answer about the round. Businesses' Get in Touch opens Write to Mesita ([The frame](frame.md)).
 
 ## What the pages say and never say
 

@@ -3,7 +3,7 @@
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { H2, PAGE, SMALL, WRAP } from "../pitch/look";
-import { PhoneHeader } from "../pitch/PhoneHeader";
+import { PhoneMesitaHeader } from "../BrandHeader";
 import { BackToInvestors } from "./parts";
 import { paragraph, PARTS, readingTime, THESES, type ThesisId } from "./theses";
 
@@ -57,7 +57,7 @@ export function ThesisPage() {
   const t = useT();
   return (
     <div className={PAGE} data-guest-investors-thesis>
-      <PhoneHeader />
+      <PhoneMesitaHeader />
       <article className="pb-20 lg:pb-32">
         <header className={cn(WRAP, "pt-4 lg:pt-6")}>
           <BackToInvestors />
