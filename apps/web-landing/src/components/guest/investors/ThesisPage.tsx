@@ -1,16 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { H2, PAGE, PICTURE, PICTURE_SIZES, SMALL, WRAP } from "../pitch/look";
+import { H2, PAGE, SMALL, WRAP } from "../pitch/look";
 import { PhoneHeader } from "../pitch/PhoneHeader";
 import { BackToInvestors } from "./parts";
 import { paragraph, PARTS, readingTime, THESES, type ThesisId } from "./theses";
 
 // THE THESIS (/investors/thesis): one page, part one above part two
-// (MESITA-8127). Each part is its photo, its number, its title and its text in
-// one 680px column. /investors/strategy goes to part two (next.config.ts).
+// (MESITA-8127). Each part is its number, its title and its text in one
+// 680px column, with no photo (Pato, 2026-12-29, MESITA-8129). /investors/strategy goes to part two (next.config.ts).
 
 const I = "guest.apps.investors";
 
@@ -78,28 +77,18 @@ export function ThesisPage() {
 /** One part of the thesis. */
 function PartOf({ id }: { id: ThesisId }) {
   const t = useT();
-  const { parts, photo, order } = THESES[id];
+  const { parts, order } = THESES[id];
   const first = id === PARTS[0];
   return (
     <section
       id={id}
       className={cn(
         "scroll-mt-14 lg:scroll-mt-16",
-        first ? "pt-8 lg:pt-14" : "pt-20 lg:pt-28",
+        first ? "pt-12 lg:pt-20" : "pt-20 lg:pt-28",
       )}
       data-thesis={id}
     >
-      <div className={cn(WRAP, PICTURE)}>
-        <Image
-          src={photo}
-          alt=""
-          fill
-          priority={first}
-          sizes={PICTURE_SIZES}
-          className="object-cover object-[50%_65%]"
-        />
-      </div>
-      <div className="mx-auto mt-11 w-[calc(100%-40px)] max-w-[680px] text-[18px] leading-[30px] lg:mt-[72px] lg:text-[19px] lg:leading-8">
+      <div className="mx-auto w-[calc(100%-40px)] max-w-[680px] text-[18px] leading-[30px] lg:text-[19px] lg:leading-8">
         <h2 className="mb-6 text-[32px] leading-[36px] font-bold tracking-[-0.035em] text-balance lg:mb-8 lg:text-[42px] lg:leading-[46px]">
           <span className="text-ds-muted block">
             {t(`${I}.essay.${order}`)}

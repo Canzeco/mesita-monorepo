@@ -24,7 +24,6 @@ type Part = {
 };
 
 type Thesis = {
-  photo: string;
   /** The words over the title, under guest.apps.investors.essay. */
   order: "one" | "two";
   parts: readonly Part[];
@@ -32,7 +31,6 @@ type Thesis = {
 
 export const THESES: Record<ThesisId, Thesis> = {
   thesis: {
-    photo: "/guest/pages/essay-1.webp",
     order: "one",
     parts: [
       { part: "problems", heading: "plain", paragraphs: ["p1", "p2", "p3"] },
@@ -46,7 +44,6 @@ export const THESES: Record<ThesisId, Thesis> = {
     ],
   },
   strategy: {
-    photo: "/guest/pages/essay-2.webp",
     order: "two",
     parts: [
       { part: "market", heading: "none", paragraphs: ["p1", "p2"] },
