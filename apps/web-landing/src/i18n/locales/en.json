@@ -467,7 +467,7 @@
           },
           "mesita": {
             "q": "What is Mesita?",
-            "a": "A way for restaurants, cafes, and bars to be paid before the visit. A customer prepays a place and receives credits to spend there, worth more than they paid. For example, {{big}} buys {{bigTotal}} of food and drinks. Credits do not expire."
+            "a": "A way for restaurants, cafes, and bars to be paid before the visit. A customer prepays a place and receives credits to spend there, worth more than they paid. For example, {{big}} buys {{bigTotal}} of food and drinks. They do not expire."
           },
           "apps": {
             "q": "Why are there two apps?",

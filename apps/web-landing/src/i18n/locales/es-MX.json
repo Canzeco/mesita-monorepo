@@ -467,7 +467,7 @@
           },
           "mesita": {
             "q": "¿Qué es Mesita?",
-            "a": "Una forma de que a los restaurantes, cafés y bares les paguen antes de la visita. Un cliente le prepaga a un lugar y recibe créditos para gastar ahí, que valen más de lo que pagó. Por ejemplo, {{big}} compran {{bigTotal}} de comida y bebidas. Los créditos no vencen."
+            "a": "Una forma de que a los restaurantes, cafés y bares les paguen antes de la visita. Un cliente le prepaga a un lugar y recibe créditos para gastar ahí, que valen más de lo que pagó. Por ejemplo, {{big}} compran {{bigTotal}} de comida y bebidas. No vencen."
           },
           "apps": {
             "q": "¿Por qué hay dos apps?",
