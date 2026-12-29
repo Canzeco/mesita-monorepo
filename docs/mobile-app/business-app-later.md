@@ -1,28 +1,28 @@
-# Mesita Business on the phone: the website's twin, catching up
+# Mesita Business on the phone: the website's twin, paused
 
-**Mesita Business on the phone is the Business website as an app.** It has the same pages, boxes, words, rules and server as business.mesita.ai, and it decides nothing of its own. **It is back in the MVP** (Pato, 2026-12-21, MESITA-7577: "return business app", "yes, both for the mvp"), which reverses MESITA-7225 and MESITA-7226. From 2026-12-17 to 2026-12-21 it was deprecated and nobody changed it, so it is behind the website; MESITA-7577 brings it level, then opens it to places. The plan's short version is [Future › Business phone app](../future/business-phone-app.md).
+**Mesita Business on the phone is the Business website as an app.** It has the same pages, boxes, words, rules and server as business.mesita.ai, and it decides nothing of its own. **It is paused** (Pato, 2026-12-29, MESITA-8132: "Sí, déjala pausada"): no build, no store release and no page that offers it until he says so. It is not removed: its code stays and CI keeps compiling it. Places use the website. It was deprecated from 2026-12-17 to 2026-12-21, then returned to the MVP (MESITA-7577), and is behind the website. The plan's short version is [Future › Business phone app](../future/business-phone-app.md).
 
 ## Two surfaces, one rule
 
-Business has two surfaces again, the website and this app (Rules §2). A relevant change to one lands on the other, in the same PR or a linked one. A PR that changes one side only carries a line of its own in its body, which `closes.yml` checks:
+Business has two surfaces, the website and this app (Rules §2). A PR that changes one side only carries a line of its own in its body, which `closes.yml` checks:
 
 - `Business: MESITA-<id>`, the issue that carries the twin;
 - `Business: none — <why>`, at least four words, when the other side needs nothing.
 
-The phone side is `apps/mobile/business/src` (its routes and features) and `apps/mobile/shared/src/components/side-menu.tsx`; the web side is `apps/web-business/src`. Test files do not count. **While the app catches up, every web change may carry `Business: MESITA-7577`**, so web work is never blocked on the phone.
+The phone side is `apps/mobile/business/src` (its routes and features) and `apps/mobile/shared/src/components/side-menu.tsx`; the web side is `apps/web-business/src`. Test files do not count. **While the app is paused, a web change carries `Business: none — the phone app is paused`**, so web work is never blocked on the phone.
 
 ## Who uses what
 
 | Who | Uses | Where |
 | --- | --- | --- |
 | Guests | Mesita, the phone app | The App Store and Google Play |
-| Places | Mesita Business, the website, and the app once it opens | business.mesita.ai; the stores |
+| Places | Mesita Business, the website | business.mesita.ai |
 | Waiters | Mesita Service, a web page | Opens when they scan a guest's Pay Bill QR ([Mesita Service](../pay-bill/mesita-service.md)) |
 
 ## Why both
 
 - The website needs no download and no store review, and a fix reaches every place at once.
-- The app can push to a place's team, and a live bid must be answered within 10 minutes. Bids come back for the MVP too ([Bids](../bids/README.md)).
+- The app can push to a place's team, and a live bid must be answered within 10 minutes ([Bids](../bids/README.md)). While it is paused, that push goes to the owner's Mesita app instead, and a tap opens the bid on business.mesita.ai.
 
 ## How the twin works
 
@@ -42,14 +42,15 @@ How each page is built on the phone is [The Business side](business-side.md) and
 
 ## The catch-up
 
-MESITA-7577 splits it into pieces, each catching one area up to the website as it is that day: the rule and this check (A1), the frame (menu, routes, links, look), sign-in, Places and Account, Profile, Team, Activity, Payments, Premier and Admin, then the phone Docs. Since the freeze the website gained Team, Reservations, the Commerce words, Admin's Lifecycle and the new Photos, and lost organizations.
+When the pause ends, MESITA-7577 splits the work into pieces, each catching one area up to the website as it is that day: the rule and this check (A1), the frame (menu, routes, links, look), sign-in, Places and Account, Profile, Team, Activity, Payments, Premier and Admin, then the phone Docs. Since the freeze the website gained Team, Reservations, the Commerce words, Admin's Lifecycle and the new Photos, and lost organizations.
 
 ## What opening it takes
 
-Until then the Businesses section of [the Mesita page](../guest-web/app-and-business.md) shows both store buttons and each says Coming soon when pressed, and Mesita opens every Business link on business.mesita.ai. The bar on top of business.mesita.ai already shows, with one **Get the app** button to that listing until a store address is set ([The app bar](../design/console-kits.md)).
+Until then nothing offers it: the Businesses section of [the Mesita page](../guest-web/app-and-business.md) shows the web portal, the bar on top of business.mesita.ai is hidden ([The app bar](../design/console-kits.md)), Account there says nothing of phone notifications, and Mesita opens every Business link on business.mesita.ai.
 
+0. Pato ends the pause.
 1. The catch-up above lands.
 2. The stores are finished: the Google Play listing, the store text, the `production` keys of its EAS project and the Auth redirect allow-list ([Two apps](two-apps.md#still-to-do-outside-the-repo)); Pato's, MESITA-6833.
 3. Pushes are seen reaching a team's phones.
 4. Both platforms are built when Pato says "build", and pass review.
-5. `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` are set on Vercel, which puts the store buttons in the bar and makes the Mesita page's open the stores (MESITA-7592).
+5. `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` are set on Vercel, which brings back the bar with its store buttons and Account's Notifications line (MESITA-7592). Whether the Mesita page offers the app beside the portal is Pato's call then.

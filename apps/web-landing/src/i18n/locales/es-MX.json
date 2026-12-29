@@ -402,8 +402,9 @@
       },
       "businesses": {
         "title": "Negocios",
-        "line": "Una app para que te descubran,\nte prepaguen\ny recibas capital.",
-        "phone": "Mesita para Negocios: los prepagos de un lugar"
+        "line": "Un portal web para que te descubran,\nte prepaguen\ny recibas capital.",
+        "open": "Abrir el portal",
+        "portal": "Mesita para Negocios en la web: los prepagos de un lugar"
       },
       "investors": {
         "title": "Inversionistas",

@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
  *  (public/guest/screens/<file>-<en|es>.webp). */
 const SCREENS = {
   wallet: "mesita-wallet",
-  business: "mesita-business",
 } as const;
 
 /** AN IPHONE AROUND A REAL SCREEN, drawn in CSS. Every measure is a multiple

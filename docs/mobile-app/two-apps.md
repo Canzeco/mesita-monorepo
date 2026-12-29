@@ -1,6 +1,6 @@
 # The phone apps: Mesita and Mesita Business
 
-`apps/mobile` is two store apps. **Mesita** is the guest's; **Mesita Business** is a place's. They are two apps since 2026-12-13 (Pato, MESITA-6832: "we are going to have two apps"). **Mesita Business is in the MVP** (Pato, 2026-12-21, MESITA-7577: "return business app"): it is the website's twin, [catching up with it](business-app-later.md) before it opens to places. The website, business.mesita.ai, stays beside it. Both apps share one account, one backend and every line of shared code; neither draws a screen of the other. What Mesita Business shows, page by page, is [The Business side](business-side.md).
+`apps/mobile` is two store apps. **Mesita** is the guest's; **Mesita Business** is a place's. They are two apps since 2026-12-13 (Pato, MESITA-6832: "we are going to have two apps"). **Mesita Business is paused** (Pato, 2026-12-29, MESITA-8132): it is the website's twin, neither built nor released until he says so ([paused](business-app-later.md)). Places use the website, business.mesita.ai. Both apps share one account, one backend and every line of shared code; neither draws a screen of the other. What Mesita Business shows, page by page, is [The Business side](business-side.md).
 
 **There is one customer app** (Pato, 2026-12-28). A second one, Mesita Mini, held only the guest's own places; it was never in the stores and was removed (MESITA-8124). Mesita wears its screens ([The Wallet, Buy and Pay tabs](wallet-buy-pay.md)), and Discovery is inside Me ([Mobile Discovery](mobile-discovery.md)).
 

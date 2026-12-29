@@ -402,8 +402,9 @@
       },
       "businesses": {
         "title": "Businesses",
-        "line": "One app to get discovered,\nget prepaid,\nand get capital.",
-        "phone": "Mesita for Businesses: a place's prepayments"
+        "line": "One web portal to get discovered,\nget prepaid,\nand get capital.",
+        "open": "Open the portal",
+        "portal": "Mesita for Businesses on the web: a place's prepayments"
       },
       "investors": {
         "title": "Investors",
