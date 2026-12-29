@@ -1,4 +1,4 @@
-# Mesita Thesis 8.2
+# Mesita Thesis 8.3
 
 One thesis in two parts. Part one says why a restaurant, cafe, or bar should be prepaid. Part two says how Mesita gets there. mesita.ai prints it at `/investors/thesis`. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
@@ -50,7 +50,7 @@ Mesita will be the marketplace to discover, prepay, and visit restaurants, cafes
 
 A marketplace has two sides. The supply is the restaurants. The demand is the customers. Most marketplaces fail on the chicken-and-egg problem. Customers will not join without restaurants, and restaurants will not join without customers.
 
-Mesita does not fight for both sides at once. It fights four crusades, one at a time, with one app. Each crusade is won before the next begins.
+Mesita does not fight for both sides at once. It fights three crusades, one at a time, with one app. Each crusade is won before the next begins.
 
 ### First crusade. Restaurants bring their own customers.
 
@@ -82,12 +82,6 @@ Buying credits ahead takes capital, and that capital will not come from equity. 
 
 This page is written for equity investors and angel investors, who fund the company itself. It is not written for the banks that will finance Mesita Capital. They will be approached separately, once the network is in place.
 
-### Fourth crusade. Only Mesita Capital.
-
-In time Mesita Capital may become the only way a restaurant is prepaid on Mesita. Consumer Prepayments would be turned off. Mesita would buy every credit and sell every credit, and keep the spread on all of them. The restaurant would always be paid ahead. The customer would still load the same card.
-
-This step is a choice, not a promise. Mesita takes it only once the network is strong, and only if it serves restaurants better than what they have today.
-
 ### The outcome
 
 Each crusade pays for the next. The restaurants bring the first customers. Those restaurants give new customers a reason to stay. Both together give Mesita Capital somewhere to sell what it buys. Mesita never has to win two sides at once, and it never spends on a step before the one beneath it holds.
@@ -100,6 +94,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 8.3 | 2026-12-29 | Three crusades. The fourth, which turned Consumer Prepayments off, leaves: prepayments are never turned off. |
 | 8.2 | 2026-12-29 | One app; Discovery comes to its front in the second crusade. |
 | 8.1 | 2026-12-29 | One thesis in two parts, on one page. No sentence changes. |
 | 8.0 | 2026-12-28 | Two theses. The first, "Prepaid beats borrowed: cheaper capital, committed customers.", says why a place should be prepaid: two problems, the prepayment as the solution, the prepaid card as the product, and the outcome. It names Mesita's 5% fee and a 10% to 30% spread. The second, "Win the restaurants, then the customers, then the spread.", is the go-to-market in four crusades, with the Mesita-Mini-App and the Mesita-App, and says Mesita Capital will be funded with debt. |
