@@ -117,7 +117,6 @@ export function settingsHref(placeId: string, view: SettingsView): string {
  *  sells ahead. It opens on Vouchers, Payments' `manage`; Google is beside it
  *  (MESITA-8112). Both keep their Payments addresses. */
 export const PREPAID_VIEWS: readonly CommerceView[] = ["manage", "google"];
-
 export function prepaidHref(placeId: string): string {
   return commerceHref(placeId, "manage");
 }
