@@ -114,8 +114,10 @@ export function settingsHref(placeId: string, view: SettingsView): string {
 }
 
 /** Prepaid (Pato, 2026-12-27, MESITA-8091): the menu row for what the place
- *  sells ahead. Its page is Payments' `manage`, at its old address; Business's
- *  bar no longer lists it. */
+ *  sells ahead. It opens on Vouchers, Payments' `manage`; Google is beside it
+ *  (MESITA-8112). Both keep their Payments addresses. */
+export const PREPAID_VIEWS: readonly CommerceView[] = ["manage", "google"];
+
 export function prepaidHref(placeId: string): string {
   return commerceHref(placeId, "manage");
 }

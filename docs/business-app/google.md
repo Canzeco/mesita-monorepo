@@ -1,23 +1,23 @@
-# Payments › Google
+# Prepaid › Google
 
-Payments' third sub-page (`/places/<id>/payments/google`, MESITA-7684, Pato 2026-12-22) puts a place's vouchers on its Google profile. Google has no voucher or ticket listing for a restaurant, so the one allowed route is an **Offer** the place posts on its own Google Business Profile, with a link to its page on mesita.ai, where the voucher is bought. Today the owner posts it by hand and this page hands over every word. Mesita posting it for the owner is a later issue (below).
+Prepaid's second sub-page, beside Vouchers (Pato, 2026-12-28, MESITA-8112), puts a place's vouchers on its Google profile. Its address is `/places/<id>/payments/google` (MESITA-7684). Google has no voucher or ticket listing for a restaurant, so the one allowed route is an **Offer** the place posts on its own Google Business Profile, with a link to its page on mesita.ai, where the voucher is bought. Today the owner posts it by hand and this page hands over every word. Mesita posting it for the owner is a later issue (below).
 
 ## What the page shows
 
-One column (`payments/GooglePanel.tsx`), drawn by `CommercePage.tsx` like Account and Sell. No capacity bar sits over it.
+One column (`payments/GooglePanel.tsx`), drawn by `CommercePage.tsx` like Vouchers and Account. No capacity bar sits over it.
 
 | State | The page |
 |---|---|
-| The place is not onboarded | The pill wears Sell's padlock and the page is the "Activate Payments first" panel with a button to Account |
+| The place is not onboarded | Both of Prepaid's chips, Vouchers and Google, wear a padlock and the page is the "Activate Payments first" panel with a button to Account |
 | The account ended | The ended-account card, as at every Payments address |
-| No voucher is On | "Turn a voucher on in Sell to show it on Google." and **Go to Sell**. Nothing to post |
+| No voucher is On | "Turn a voucher on in Sell to show it on Google." and **Go to Sell**, which opens Vouchers. Nothing to post |
 | A voucher is On | The preview, the kit and the count, below |
 
 1. **How it looks on Google**: the Offer's title, its dates, its details and Google's link label, with a language picker, Español or English, that starts on the console's language. It changes the preview and the kit together, so an owner who works in English can post in Spanish.
 2. **Post it yourself**: three steps (open the place on Google, a link built from the place's Google id; choose Add update, then Offer; copy each line), then one row per field of Google's Offer form, in Google's order: Offer title, Start date (today), End date (90 days on, in the place's time zone), Offer details, Link to redeem offer. Each row has **Copy**, which reads Copied for two seconds and is announced to a screen reader. If the browser refuses the clipboard, the text is left selected. The field names were written from Google's Offer form as of 2026-12-22; check them against the live form when it changes.
 3. **Opens from Google, last 30 days**: the number, with "Times your Mesita page was opened from this offer's link." At zero it says "No opens from Google yet."; when the count cannot be read it says so and never shows 0.
 
-Sell shows one quiet link under its table, **Show these on Google**, while a voucher is On.
+Vouchers shows one quiet link under its table, **Show these on Google**, while a voucher is On.
 
 ## The Offer's words
 

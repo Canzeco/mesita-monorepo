@@ -31,6 +31,8 @@ import { CreditDecisionNotice } from "./CreditDecisionNotice";
 //   google     Google (MESITA-7684): the Offer the place posts on its Google
 //              profile and the opens it brought (./GooglePanel); the same
 //              padlock as Sell until the place is onboarded; no balance bar
+// The menu's Prepaid holds manage (its chip reads Vouchers) and google; setup
+// is Business's (MESITA-8091, MESITA-8112).
 // Ending the account is Settings › Place's (MESITA-7751).
 // `/payments` alone has no view: it opens the one the place needs now
 // (commerceLanding), so the steps still swap to the switches when the owner
@@ -60,7 +62,7 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
     <div className="flex flex-col gap-4 sm:gap-6">
       {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
-      {/* An ended account is one page: the header drops Account · Sell (MESITA-7676). */}
+      {/* An ended account is one page: the header drops its bar (MESITA-7676). */}
       {ended ? <HideSubPages /> : null}
       {/* MESITA-7239: what is left to sell, over both Account and Sell. */}
       {payments.ok && !ended && view !== "google" ? <CreditBar placeId={id} payments={payments.data} t={t} /> : null}
