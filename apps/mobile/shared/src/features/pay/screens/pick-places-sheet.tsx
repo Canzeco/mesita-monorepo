@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { FlatList, Keyboard, Pressable, StyleSheet, TextInput, View } from "react-native";
-import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
+import MapView, { Marker, PROVIDER_GOOGLE } from "@/lib/maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TaskHeader } from "@/components/task-header";

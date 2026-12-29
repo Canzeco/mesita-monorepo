@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { isPlatformPaySupported } from "@stripe/stripe-react-native";
+import { isPlatformPaySupported } from "@/lib/stripe-sdk";
 
 import { PageLoading } from "@/components/page-loading";
 import { CardMark } from "@/components/card-mark";

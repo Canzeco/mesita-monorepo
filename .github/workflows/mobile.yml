@@ -51,7 +51,8 @@ jobs:
       - uses: ./.github/actions/pnpm-check
         with:
           dir: apps/mobile
-          scripts: lint typecheck test export
+          # export:web is Mesita in a browser, app.mesita.ai (MESITA-8138).
+          scripts: lint typecheck test export export:web
       # Every package of each app is at the version this Expo SDK pins.
       - name: expo install --check
         working-directory: apps/mobile

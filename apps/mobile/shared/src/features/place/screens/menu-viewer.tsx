@@ -3,7 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useT } from "@/lib/i18n/useT";
 import { useState } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { WebView } from "react-native-webview";
+import { WebView } from "@/lib/webview";
 
 import { Text } from "@/components/text";
 import { drivePreviewUrl } from "@/generated/shared/lib/menu-url";

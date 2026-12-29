@@ -4,7 +4,7 @@ import { usePlaceT } from "@/lib/i18n/place-catalog";
 import type { ComponentRef, ReactNode } from "react";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
+import MapView, { Marker, PROVIDER_GOOGLE } from "@/lib/maps";
 
 import { FacebookLogo, GoogleG, InstagramLogo, OpenTableMark, UberBadge, UberEatsMark, WhatsAppChannelMark } from "@/components/channel-marks";
 import { familyPicture } from "@/components/family-pictures";

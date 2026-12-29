@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 import { thisApp, type App } from "./other-app";
 
 // WHAT EACH APP HAS (docs/mobile-app/two-apps.md). Where a shared screen
@@ -14,7 +16,10 @@ type AppFeatures = {
 };
 
 const APP_FEATURES: Record<App, AppFeatures> = {
-  consumer: { discoveryInBar: false },
+  // Mesita on the web is the whole app, Discovery in its bar (Pato, MESITA-8138:
+  // "Consumers only on web, Consumers Mini only on mobile"); the phone's stays
+  // the prepay app until he turns it into the big one.
+  consumer: { discoveryInBar: Platform.OS === "web" },
   business: { discoveryInBar: true },
 };
 

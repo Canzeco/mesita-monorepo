@@ -8,7 +8,7 @@
 - **Owners and editors of a place** use the Mesita Business app, signed in with Google ([The Business side](business-side.md)).
 - **Mesita staff** see every place in Mesita Business, plus its Admin page.
 
-mesita.ai's browse-only guest pages are a separate app, `apps/web-landing` ([Guest web](../guest-web/README.md)). There is no web guest app that signs in; do not rebuild one.
+mesita.ai's browse-only guest pages are a separate app, `apps/web-landing` ([Guest web](../guest-web/README.md)). The guest app itself also runs in a browser, at app.mesita.ai, from this same code ([Mesita on the web](web.md)); there is no other web guest app that signs in, and none is to be built.
 
 ## How a guest moves through it
 

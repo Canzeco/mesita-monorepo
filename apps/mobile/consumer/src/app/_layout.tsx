@@ -20,6 +20,7 @@ import { useOpenTappedPush, useRegisterPush } from "@/features/notifications";
 import { useReservationsLive } from "@/features/reservations";
 import { useFollowLanguage } from "@/features/settings";
 import { useWalletLive } from "@/features/wallet";
+import { loadFonts } from "@/lib/fonts";
 import { followTexts } from "@/lib/i18n/served-texts";
 import { queryClient } from "@/lib/query";
 import { RealtimeProvider } from "@/lib/realtime";
@@ -34,6 +35,7 @@ export { RouteError as ErrorBoundary };
 export const unstable_settings = { anchor: "(tabs)" };
 
 startReporting();
+loadFonts();
 void SplashScreen.preventAutoHideAsync();
 
 // A PAGE SLIDES IN FROM THE RIGHT (Pato, MESITA-7135: "eso tiene que ser un

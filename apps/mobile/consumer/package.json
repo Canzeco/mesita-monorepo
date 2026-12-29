@@ -14,6 +14,7 @@
     "screens": "pnpm dlx eas-cli@27.11.0 workflow:run .eas/workflows/screens.yml --wait --non-interactive"
   },
   "dependencies": {
+    "@expo/metro-runtime": "~58.0.19",
     "@expo/ui": "~58.2.1",
     "@react-native-community/datetimepicker": "9.2.1",
     "@sentry/react-native": "~8.28.1",
@@ -24,6 +25,7 @@
     "aes-js": "^3.1.2",
     "expo": "~58.1.5",
     "expo-apple-authentication": "~58.0.3",
+    "expo-asset": "~58.0.21",
     "expo-build-properties": "~58.0.12",
     "expo-camera": "~58.0.15",
     "expo-clipboard": "~58.0.4",
@@ -52,6 +54,7 @@
     "expo-web-browser": "~58.1.0",
     "i18next": "^27.2.15",
     "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-i18next": "^18.0.4",
     "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
@@ -61,6 +64,7 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "react-native-svg": "15.16.0",
+    "react-native-web": "^0.21.4",
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.13.3",
     "zod": "^4.6.7"
