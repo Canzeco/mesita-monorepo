@@ -34,7 +34,7 @@ What a guest sees of the place, the same in Mesita and in Mesita Mini: today's B
 
 ## Prepaid
 
-What the place sells ahead, and the bonus: the voucher switches. One page today.
+What the place sells ahead, and the bonus. On the web, two pages: **Vouchers**, the voucher switches, and **Google**, the Offer the place posts on its Google profile ([Prepaid › Google](../business-app/google.md)).
 
 ## Loyalty
 

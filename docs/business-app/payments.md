@@ -4,13 +4,13 @@ Payments (`/places/<id>/payments`) is where a place sets up and switches its mon
 
 ## Account, Sell and Google
 
-Three pages. Account and Google are in Business's bar ([The page header](page-header.md)); Sell is the menu's **Prepaid** row, with no bar (MESITA-8091). Account and Sell (Pato, 2026-12-17, MESITA-7260; the second was called Payments until MESITA-7557, 2026-12-20: "build it, call it Sell"); ending the account is a page Account links to. Each has its address, and one file draws them all (`payments/CommercePage.tsx`):
+Three pages. Account is in Business's bar ([The page header](page-header.md)); Sell and Google are the menu's **Prepaid** row, whose bar calls them **Vouchers · Google** (MESITA-8112). Account and Sell (Pato, 2026-12-17, MESITA-7260; the second was called Payments until MESITA-7557, 2026-12-20: "build it, call it Sell"); ending the account is a page Account links to. Each has its address, and one file draws them all (`payments/CommercePage.tsx`):
 
-| Pill | Address | Shows |
+| Page | Address | Shows |
 |---|---|---|
 | **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, told step by step in [Onboarding: Payments](onboarding-payments.md)). After, the accounts those steps opened (`SetupPanel.tsx`) |
 | **Sell** | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded the page is one "Activate Payments first" panel with a button to Account |
-| **Google** | `/payments/google` | The Offer the place posts on its Google profile, every line ready to copy, and the opens it brought ([Payments › Google](google.md), MESITA-7684). The same padlock and panel as Sell until the place is onboarded |
+| **Google** | `/payments/google` | The Offer the place posts on its Google profile, every line ready to copy, and the opens it brought ([Prepaid › Google](google.md), MESITA-7684). The same padlock and panel as Sell until the place is onboarded |
 
 `/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Account while the place is in its steps or comes back from Stripe, else Sell, at `/payments/manage`. So when the capacity goes live the steps swap to the switches without a reload. Any other sub-address is a 404.
 

@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Banknote,
   Check,
-  ChevronRight,
   Compass,
   Globe,
   HandCoins,
@@ -20,6 +19,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { useT } from "@/i18n/useT";
+import { Faq } from "@/components/guest/Faq";
 import {
   APP_STORE_URL,
   BUSINESS_APP_STORE_URL,
@@ -29,7 +29,6 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
-import { mxn, pct, VOUCHERS } from "@/lib/credit-terms";
 import { APP_URL, AppQr } from "./AppQr";
 
 // THE APP PAGES (MESITA-6889): /consumer-app is For Consumers and
@@ -42,7 +41,7 @@ import { APP_URL, AppQr } from "./AppQr";
 //      md the photo is on top with the slogan on it, and a white sheet laps
 //      over its foot; from md the photo is a rounded card on the left, and
 //      the slogan, the rows, the buttons and a QR are on the right.
-//   2. The two guest apps, Mesita and Mesita Mini, side by side from md: what
+//   2. The two guest apps, Mesita App and Mesita Mini App, side by side from md: what
 //      each has and, on For Consumers, its store buttons and why there are
 //      two. Mini names no other app, so this page is where a guest reads it.
 //   3. Frequently asked questions, each opening in place.
@@ -194,11 +193,6 @@ const FEATURES: Record<
   ],
 };
 
-const QUESTIONS: Record<Kind, readonly string[]> = {
-  consumer: ["where", "bonus", "expire", "gift"],
-  business: ["paid", "owe", "capital", "apps"],
-};
-
 const APPS = ["mesita", "mini"] as const;
 
 const BAND = "px-5 py-14 md:px-8 md:py-20 lg:px-14 xl:px-[72px]";
@@ -290,63 +284,15 @@ function TwoApps({ kind }: { kind: Kind }) {
 
 function Questions({ kind }: { kind: Kind }) {
   const t = useT();
-  const Q = `guest.apps.listing.faq`;
   return (
     <section
       id="questions"
       className={`${BAND} flex scroll-mt-16 flex-col gap-8 lg:grid lg:grid-cols-[5fr_7fr] lg:items-start lg:gap-[72px]`}
       data-guest-questions
     >
-      <h2 className={H2}>{t(`${Q}.title`)}</h2>
-      <div className="border-ds-separator border-b">
-        {QUESTIONS[kind].map((q) => (
-          <details key={q} className="border-ds-separator group border-t">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] leading-6 font-semibold [&::-webkit-details-marker]:hidden">
-              {t(`${Q}.${kind}.${q}.q`)}
-              <ChevronRight
-                aria-hidden
-                className="size-5 shrink-0 transition-transform group-open:rotate-90"
-                strokeWidth={2.4}
-              />
-            </summary>
-            <p className="text-ds-muted pb-6 text-[17px] leading-[26px] text-pretty">
-              {t(`${Q}.${kind}.${q}.a`)}
-            </p>
-          </details>
-        ))}
-      </div>
+      <h2 className={H2}>{t("guest.apps.listing.faq.title")}</h2>
+      <Faq page={kind} />
     </section>
-  );
-}
-
-const VOUCHER_SIZES = ["small", "medium", "big"] as const;
-
-/** THE THREE VOUCHERS (MESITA-8108, Pato 2026-12-28), under Discounts on the
- *  consumers page only (the business page names none, MESITA-8107): what a
- *  guest pays and the bonus on top. The numbers are the server's twins
- *  (lib/credit-terms.ts), never typed here. */
-function Vouchers() {
-  const t = useT();
-  return (
-    <ul
-      className="grid w-full grid-cols-3 gap-2 md:pl-[68px]"
-      data-guest-vouchers
-    >
-      {VOUCHER_SIZES.map((size) => (
-        <li
-          key={size}
-          className="bg-ds-fill min-w-0 rounded-(--ds-radius-md) px-2 py-1.5 md:px-1.5 lg:px-3"
-        >
-          <span className="text-ds-muted flex justify-between gap-1 text-[13px] leading-[18px]">
-            <span>{t(`guest.apps.listing.vouchers.${size}`)}</span>
-            <span>+{pct(VOUCHERS[size].bonus_bps)}</span>
-          </span>
-          <span className="text-ds-ink block text-[15px] leading-5 font-bold">
-            {mxn(VOUCHERS[size].price_cents)}
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -431,7 +377,7 @@ export function AppListing({ kind }: { kind: Kind }) {
             {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
               <li
                 key={key}
-                className={`flex flex-wrap items-start gap-x-4 gap-y-3 py-4 md:gap-x-5 md:py-5 ${i ? "border-ds-separator border-t" : ""}`}
+                className={`flex items-start gap-4 py-4 md:gap-5 md:py-5 ${i ? "border-ds-separator border-t" : ""}`}
               >
                 <span className="bg-ds-tint text-ds-ink flex size-11 shrink-0 items-center justify-center rounded-(--ds-radius-md) md:size-12">
                   <Icon aria-hidden className="size-6" strokeWidth={2} />
@@ -449,7 +395,6 @@ export function AppListing({ kind }: { kind: Kind }) {
                     {t(`guest.apps.listing.${key}.line`)}
                   </p>
                 </div>
-                {key === "save" ? <Vouchers /> : null}
               </li>
             ))}
           </ul>

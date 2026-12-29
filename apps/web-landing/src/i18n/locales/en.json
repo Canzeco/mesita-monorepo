@@ -257,16 +257,11 @@
           "badge": "Not available yet",
           "line": "Mesita pays you ahead for food and drinks you serve later, then brings you the customers. It is for places that already sell with Mesita."
         },
-        "vouchers": {
-          "small": "Small",
-          "medium": "Medium",
-          "big": "Big"
-        },
         "scanShort": "Scan with your phone",
         "scanMesita": "Scan to download Mesita",
         "two": {
-          "mesita": "Mesita",
-          "mini": "Mesita Mini",
+          "mesita": "Mesita App",
+          "mini": "Mesita Mini App",
           "without": "No Discovery",
           "consumer": {
             "title": "There are two apps.",
@@ -274,53 +269,110 @@
             "mesita": "Every place on Mesita. Find somewhere new, and keep the places you already love.",
             "mini": "Only your places. Add one by scanning its QR.",
             "whyTitle": "Why two?",
-            "why": "Restaurants share Mesita Mini with their own customers, so inside it we can't show you other places, or even tell you that Mesita exists. We know, it's not ideal. So we tell you here: there are two apps, and Mesita is the one with everything."
+            "why": "Restaurants share Mesita Mini App with their own customers, so inside it we can't show you other places, or even tell you that Mesita App exists. We know, it's not ideal. So we tell you here: there are two apps, and Mesita App is the one with everything."
           },
           "business": {
-            "title": "Your customers have two apps.",
+            "title": "Your customers have two apps: Mesita App and Mesita Mini App.",
             "line": "You use one: Mesita for Businesses works with both.",
             "mesita": "For discovery. New customers find your place among all the others.",
             "mini": "For loyalty. Your own customers scan your QR and keep your card. It shows only the places each customer already goes to.",
             "whyTitle": "Why two?",
-            "why": "So you can share Mesita Mini with your customers without sending them to a competitor. It never suggests another place. New customers reach you through Mesita."
+            "why": "So you can share Mesita Mini App with your customers without sending them to a competitor. It never suggests another place. New customers reach you through Mesita App."
           }
         },
         "faq": {
           "title": "Frequently asked questions.",
           "consumer": {
-            "where": {
-              "q": "Where can I spend my credit?",
-              "a": "At the place you bought it from, and only there."
+            "groups": {
+              "credit": "Your credit",
+              "money": "Your money",
+              "apps": "The apps"
+            },
+            "why": {
+              "q": "Why would I prepay a place?",
+              "a": "Because your money buys more there. You pay today for a place you already plan to go to, and you receive credit worth more than you paid. {{big}} gives you {{bigTotal}} to spend on food and drinks."
             },
             "bonus": {
-              "q": "When do I get the bonus?",
-              "a": "Three hours after you pay. What you paid is ready to spend at once."
+              "q": "How big is the bonus, and when do I get it?",
+              "a": "It depends on how much you buy: {{small}} gives you {{smallPct}} more, {{medium}} gives you {{mediumPct}} and {{big}} gives you {{bigPct}}. What you paid is ready to spend at once. The bonus arrives three hours later."
+            },
+            "where": {
+              "q": "Where and how do I spend it?",
+              "a": "At the place you bought it from, and only there. When the bill comes, you show a QR in the app, the waiter scans it and your credit pays. Credit does not cover the tip. If the bill is more than your credit, you pay the rest at the place as always."
             },
             "expire": {
               "q": "Does my credit expire?",
-              "a": "No. It stays yours until you spend it."
+              "a": "No, and neither does the bonus. It is yours at that place until you spend it or give it to a friend."
             },
             "gift": {
               "q": "Can I give it to a friend?",
-              "a": "Yes. Send part of your credit with a link, and it is theirs to spend at that place."
+              "a": "Yes. Choose an amount in the app and send the link. The first person who opens it in the app and takes it can spend it at that same place. Until someone takes it, you can take it back."
+            },
+            "cost": {
+              "q": "What does it cost me?",
+              "a": "Nothing to look for places, book a table or pay with your credit. When you buy credit, you pay its price and nothing more. Adding a place that is not on Mesita yet costs {{create}}, one time."
+            },
+            "refund": {
+              "q": "Can I get my money back?",
+              "a": "No. Credit is not refundable and cannot be exchanged for cash, so buy it at a place you plan to go to. It does not expire, and you can give it to a friend. Your payment goes straight to the place, so only the place can decide to return it."
+            },
+            "which": {
+              "q": "Which app is for me?",
+              "a": "Mesita App, if you want to find new places. It also keeps the ones you like. Mesita Mini App shows only your places, and you add one by scanning its QR. One account works in both."
+            },
+            "reserve": {
+              "q": "How does a reservation work?",
+              "a": "In Mesita App you choose the day, the time and how many of you are going. Our AI calls the place, asks for the table and brings the answer to the app. If the place offers another time, you take it or cancel. You can make 10 requests a month, and changing a table counts as one."
+            },
+            "account": {
+              "q": "Do I need an account to look around?",
+              "a": "Not on mesita.ai. You can see the map and every place's profile without one. To like a place, book, buy credit or pay, use the app and sign in with Apple, Google or your phone."
             }
           },
           "business": {
-            "paid": {
-              "q": "Who receives the money?",
-              "a": "You do. A prepayment goes to your place's own payment account."
+            "groups": {
+              "start": "Getting started",
+              "money": "The money"
             },
-            "owe": {
-              "q": "What do I owe the customer?",
-              "a": "Food and drinks for the credit they hold: what they paid, plus their bonus. Never cash."
+            "why": {
+              "q": "What do I gain from prepayments?",
+              "a": "You are paid before the visit, and the customer already has a reason to come back: credit they can only spend with you. The bonus you give is food and drinks, not cash, and you serve it when they come."
             },
-            "capital": {
-              "q": "Is Capital a loan?",
-              "a": "No. Mesita buys food and drinks from you ahead of time. You serve them later."
+            "how": {
+              "q": "How do I start?",
+              "a": "Open Mesita for Businesses and find your place, or add it if it is not there. Prove it is yours with a call to the place, or ask Mesita to check it. Then sign the agreement, connect Stripe and ask for how much credit you want to sell. Once Mesita approves it and Stripe is ready, your customers can buy."
+            },
+            "cost": {
+              "q": "What does it cost to join?",
+              "a": "Claiming your place is free and there is no monthly fee. If your place is not on Mesita yet, adding it costs {{create}}, one time. Stripe charges its own card fee on each prepayment."
+            },
+            "team": {
+              "q": "What does my team have to do?",
+              "a": "Very little. When a customer pays with credit, the waiter scans their QR with any phone, types the bill and sees when it is paid. No app, account or code is needed. For reservations, your team answers the phone when Mesita calls."
             },
             "apps": {
               "q": "Do I need to manage two apps?",
-              "a": "No. You use Mesita for Businesses, and it works with both Mesita and Mesita Mini."
+              "a": "No. You use Mesita for Businesses, and it works with both apps your customers have: Mesita App and Mesita Mini App."
+            },
+            "paid": {
+              "q": "Who receives the money?",
+              "a": "You do. Every prepayment is charged in your own place's Stripe account. Mesita never holds that money."
+            },
+            "when": {
+              "q": "When does it reach me?",
+              "a": "It enters your Stripe account when the customer pays, before the visit. Then Stripe sends it to your bank. In Mesita for Businesses you see each deposit, its amount and the date it should arrive."
+            },
+            "owe": {
+              "q": "What do I owe the customer?",
+              "a": "Food and drinks for the credit they hold: what they paid plus their bonus. Someone who pays {{big}} has {{bigTotal}} to spend with you. Credit does not expire and is never paid in cash. Mesita limits how much credit your customers can hold at one time."
+            },
+            "refund": {
+              "q": "What if a customer asks for a refund?",
+              "a": "Credit is not refundable and Mesita makes no refunds. If you decide to return a payment, you do it in your own Stripe account and it comes out of your balance. Mesita then removes the bonus and the credit the customer had not spent."
+            },
+            "capital": {
+              "q": "Is Capital a loan?",
+              "a": "No. With Capital, Mesita will buy food and drinks from you ahead of time, and you will serve them later to the customers it brings you. It is not available yet. It will be for places that already sell with Mesita."
             }
           }
         }
@@ -408,29 +460,46 @@
         },
         "faq": {
           "title": "Frequently asked questions.",
+          "groups": {
+            "company": "The company",
+            "business": "The business",
+            "capital": "Mesita Capital and the round"
+          },
           "mesita": {
             "q": "What is Mesita?",
-            "a": "A way for restaurants, cafes, and bars to be paid before the visit. A customer prepays a place and receives credits worth a little more than they paid, to spend there."
-          },
-          "money": {
-            "q": "Who receives the customer's money?",
-            "a": "The place. With Consumer Prepayments the payment goes to the place's own payment account, and Mesita charges its fee."
-          },
-          "loan": {
-            "q": "Is Mesita Capital a loan?",
-            "a": "No. Mesita buys a place's credits at a lower price and resells them to customers. The place owes food and drink, not cash."
-          },
-          "capital": {
-            "q": "When does Mesita Capital start?",
-            "a": "In the third crusade, once restaurants and customers are both on Mesita. It will be funded with debt, apart from the equity that builds the company."
+            "a": "A way for restaurants, cafes, and bars to be paid before the visit. A customer prepays a place and receives credits to spend there, worth more than they paid. For example, {{big}} buys {{bigTotal}} of food and drinks. They do not expire."
           },
           "apps": {
             "q": "Why are there two apps?",
-            "a": "The Mesita-Mini-App is for loyalty: a customer sees only the places they already go to. The Mesita-App is for discovery: a customer can find any place. One account works in both."
+            "a": "Each one wins a different side of the market. The Mesita-Mini-App shows a customer only the places they already go to, so a place is glad to share it. The Mesita-App lets them discover any place on Mesita. One account works in both."
+          },
+          "start": {
+            "q": "Where does Mesita start?",
+            "a": "In Monterrey, Mexico, where Mesita is in beta. The product is made for three countries from the start: a place in Mexico, the United States or Canada can connect its payment account and sell in its own currency."
+          },
+          "earn": {
+            "q": "How does Mesita make money?",
+            "a": "In two ways. In Consumer Prepayments, Mesita's fee is {{fee}} of what the customer pays, never of the bonus. In Mesita Capital Prepayments, which come later, it earns the spread between what it pays the place and what customers pay. That spread goes from 10% to 30%."
+          },
+          "money": {
+            "q": "Who receives the customer's money?",
+            "a": "The place. With Consumer Prepayments, the payment goes straight to the place's own Stripe account, before the visit. Mesita does not hold it. Mesita keeps the record of what each customer is owed."
+          },
+          "close": {
+            "q": "What if a place closes while customers hold credit?",
+            "a": "The credit is the place's debt, under an agreement it signs before it sells. Mesita limits that debt from the start: a place asks for US$1,000 or US$10,000 of credit, and Mesita has to approve it. When customers hold that amount, sales pause until they spend. If the place closes, the debt is still the place's, and Mesita does not repay it."
+          },
+          "loan": {
+            "q": "Is Mesita Capital a loan?",
+            "a": "No. Mesita buys a place's credits at a lower price and resells them to customers. The place pays with food and drinks, not with cash, and with no due date. Mesita carries the wait and the risk until they are sold."
+          },
+          "capital": {
+            "q": "When does Mesita Capital start?",
+            "a": "In the third crusade, once restaurants and customers are both on Mesita. It does not operate today. Its purchases will be funded with debt, apart from the equity that builds the company."
           },
           "raise": {
             "q": "Is the round open?",
-            "a": "Not yet. We will soon raise our seed round. Leave your details below and we will write to you when it opens."
+            "a": "Not yet. We will soon raise our seed round. Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. Leave your details below and we will write to you when it opens."
           }
         },
         "raise": {

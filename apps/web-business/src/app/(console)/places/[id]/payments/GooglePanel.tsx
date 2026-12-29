@@ -1,6 +1,6 @@
 "use client";
 
-// Commerce › Google (MESITA-7684; docs/business-app/google.md). Google has no
+// Prepaid › Google (MESITA-7684, MESITA-8112; docs/business-app/google.md). Google has no
 // voucher listing for a restaurant, so the place posts an Offer on its own
 // Google Business Profile that links to its Mesita page. One column:
 //   the title and what the page does
@@ -11,7 +11,7 @@
 //   Opens from Google, last 30 days   views of the place's page that arrived
 //              by this link (place_events.source); a count Mesita cannot
 //              verify, and "could not be read" is never shown as 0
-// No voucher On: one line and a button to Sell, nothing to post.
+// No voucher On: one line and a button to Vouchers, nothing to post.
 // THE WORDS OF THE OFFER are the server's (business-payments-get `google`,
 // _shared/business/google-offer.ts): this page never composes them.
 // Connecting Google so Mesita posts it is a later issue (Wave 2).
