@@ -26,7 +26,8 @@ export function PlaceTabTitle({ placeId, owner, onboarded }: { placeId: string; 
   // Activity is one page (MESITA-7147): its sub-pages share its name, and
   // each keeps its own line.
   // Business is one page too (MESITA-8037): Premier and Settings wear its name.
-  // Prepaid is Payments' `manage` page under its own name (MESITA-8091).
+  // Prepaid is Payments' `manage` and `google` pages under its own name
+  // (MESITA-8091, MESITA-8112).
   const prepaid = onPrepaid(tab, view);
   const { label } = prepaid ? PREPAID_META : MONITOR_TABS.includes(tab) ? ACTIVITY_META : BUSINESS_TABS.includes(tab) ? PLACE_TAB_META.payments : PLACE_TAB_META[tab];
   // The name stays English; its one line reads in the owner's language (MESITA-5832).

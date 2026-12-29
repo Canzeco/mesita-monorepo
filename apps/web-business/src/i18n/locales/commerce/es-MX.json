@@ -168,8 +168,8 @@
   "google": {
     "title": "Tus vouchers en Google",
     "sub": "Publica una oferta en tu perfil de Google. Lleva a la gente a tu página de Mesita, donde compran tus vouchers.",
-    "noVoucher": "Enciende un voucher en Sell para mostrarlo en Google.",
-    "goToSell": "Ir a Sell",
+    "noVoucher": "Enciende un voucher en Vouchers para mostrarlo en Google.",
+    "goToSell": "Ir a Vouchers",
     "lockedBody": "Termina los pasos en Account y después publica tus vouchers en Google desde aquí.",
     "previewTitle": "Así se ve en Google",
     "previewButton": "Canjear en línea",

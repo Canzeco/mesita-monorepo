@@ -1,14 +1,16 @@
 import { notFound } from "next/navigation";
-import { COMMERCE_VIEWS } from "@/lib/routes";
+import { COMMERCE_VIEWS, PREPAID_VIEWS } from "@/lib/routes";
 import { CommercePage } from "../CommercePage";
 import { word } from "@/i18n/word";
 import { requireTab } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 
-// `manage` is the menu's Prepaid (MESITA-8091); the others are Business's.
+// `manage` and `google` are the menu's Prepaid (MESITA-8091, MESITA-8112);
+// `setup` is Business's.
 export async function generateMetadata({ params }: { params: Promise<{ view: string }> }) {
-  return { title: word((await params).view === "manage" ? "tabs.label.prepaid" : "common.label.commerce") };
+  const { view } = await params;
+  return { title: word(PREPAID_VIEWS.some((v) => v === view) ? "tabs.label.prepaid" : "common.label.commerce") };
 }
 
 /** One of Commerce's sub-pages: setup, manage or google (MESITA-7230, MESITA-7684). */

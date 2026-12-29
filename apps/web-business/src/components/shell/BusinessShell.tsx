@@ -77,6 +77,7 @@ import {
   BUSINESS_TABS,
   MONITOR_TABS,
   PLACES,
+  PREPAID_VIEWS,
   capabilitiesAt,
   commerceHref,
   prepaidHref,
@@ -137,10 +138,10 @@ function menu(
   // reads a switch itself, so a row cannot forget it.
   const row = (key: PlaceTab, extra: Partial<Row> = {}): Row[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
   // MESITA-8091: what the place sells ahead is Prepaid's, a row of its own at
-  // Payments' `manage` address: Prepaid is lit there, Business is not, and
-  // Business opens on Account.
+  // Payments' `manage` and `google` addresses: Prepaid is lit there, Business
+  // is not, and Business opens on Account.
   const paymentsOn = tabOn("payments", capabilities);
-  const onPrepaid = paymentsOn && !!placeId && under(prepaidHref(placeId));
+  const onPrepaid = paymentsOn && !!placeId && PREPAID_VIEWS.some((v) => under(commerceHref(placeId, v)));
   const business = (extra: Partial<Row>): Row[] => {
     const first = BUSINESS_TABS.find((k) => tabOn(k, capabilities));
     if (!first) return [];
