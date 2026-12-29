@@ -269,32 +269,32 @@
           "lede": "Mesita será el marketplace para descubrir, prepagar y visitar restaurantes, cafés y bares. Un cliente encuentra un restaurante y le paga antes de ir. A cambio recibe créditos para gastar ahí, que valen más de lo que pagó.",
           "market": {
             "p1": "Un marketplace tiene dos lados. La oferta son los restaurantes. La demanda son los clientes. La mayoría de los marketplaces fracasa por el problema del huevo y la gallina. Los clientes no llegan sin restaurantes, y los restaurantes no llegan sin clientes.",
-            "p2": "Mesita no pelea por los dos lados a la vez. Pelea cuatro cruzadas, una por una, con dos apps que comparten una sola cuenta. Cada cruzada se gana antes de empezar la siguiente."
+            "p2": "Mesita no pelea por los dos lados a la vez. Pelea cuatro cruzadas, una por una, con una sola app. Cada cruzada se gana antes de empezar la siguiente."
           },
           "first": {
             "title": "Primera cruzada. Los restaurantes traen a sus propios clientes.",
-            "p1": "La primera app es la Mesita-Mini-App. Solo tiene Prepayments. Le muestra a un cliente los restaurantes a los que ya va, y ningún otro.",
+            "p1": "La Mesita-App empieza con Prepayments. Abre en los restaurantes a los que un cliente ya va. Discovery está ahí, pero se queda en segundo plano.",
             "p2": "Un equipo de ventas da de alta a los restaurantes. Un restaurante entra por una razón: que le prepaguen los clientes que ya tiene. Les muestra un código QR. Cada cliente que lo escanea recibe la tarjeta de prepago de ese restaurante.",
-            "p3": "El restaurante hace el marketing. Como la app no muestra a ningún competidor, el dueño la promueve con gusto a cada cliente que entra. Mesita paga por dar de alta al restaurante, no por encontrar a sus clientes.",
-            "p4": "Esto le da a Mesita una oferta abierta y una demanda cerrada. La oferta es abierta porque cualquier restaurante puede entrar. La demanda es cerrada porque cada cliente solo ve sus propios restaurantes. Una vez que sus clientes prepagan con Mesita, el restaurante se queda."
+            "p3": "El restaurante hace el marketing. Como ningún competidor aparece junto a su tarjeta, el dueño promueve la app con gusto a cada cliente que entra. Mesita paga por dar de alta al restaurante, no por encontrar a sus clientes.",
+            "p4": "Esto le da a Mesita una oferta abierta y una demanda cerrada. La oferta es abierta porque cualquier restaurante puede entrar. La demanda es cerrada porque cada cliente llega por un restaurante que ya conoce. Una vez que sus clientes prepagan con Mesita, el restaurante se queda."
           },
           "second": {
             "title": "Segunda cruzada. Mesita trae clientes nuevos.",
-            "p1": "La segunda app es la Mesita-App. Tiene Discovery más Prepayments. Un cliente puede encontrar y prepagar cualquier restaurante en Mesita.",
+            "p1": "Después, Mesita pasa Discovery al frente de la misma app. Un cliente puede encontrar y prepagar cualquier restaurante en Mesita.",
             "p2": "Mesita hace campañas de marketing para llevar clientes a ella. Esta es una demanda abierta: clientes que son nuevos para todos los restaurantes.",
-            "p3": "La primera cruzada hace que la segunda se pueda ganar. Todo restaurante en la Mesita-Mini-App ya está en la Mesita-App. Un cliente nuevo encuentra mucho por descubrir desde el primer día, así que se queda.",
+            "p3": "La primera cruzada hace que la segunda se pueda ganar. Los restaurantes ya están ahí, y sus clientes también. Un cliente nuevo encuentra mucho por descubrir desde el primer día, así que se queda.",
             "p4": "Ahora cada lado atrae al otro. Un restaurante conserva a sus propios clientes y recibe nuevos. Más restaurantes traen más clientes, y más clientes traen más restaurantes."
           },
           "third": {
-            "title": "Tercera cruzada. Mesita Capital en las dos apps.",
-            "p1": "Con los restaurantes y los clientes en un solo lugar, Mesita enciende Mesita Capital Prepayments en las dos apps. Mesita compra primero los créditos de un restaurante, a un precio más bajo. Luego los revende a los clientes que ya tiene. Al restaurante le pagan por adelantado. El cliente no ve ninguna diferencia.",
+            "title": "Tercera cruzada. Mesita Capital.",
+            "p1": "Con los restaurantes y los clientes en un solo lugar, Mesita enciende Mesita Capital Prepayments. Mesita compra primero los créditos de un restaurante, a un precio más bajo. Luego los revende a los clientes que ya tiene. Al restaurante le pagan por adelantado. El cliente no ve ninguna diferencia.",
             "p2": "Consumer Prepayments sigue funcionando a su lado. Mesita ahora gana un diferencial además de una comisión.",
             "p3": "Comprar créditos por adelantado requiere capital, y ese capital no vendrá de los accionistas. Mesita Capital se fondeará con deuda, muy probablemente de bancos de inversión y fondos de crédito. El capital de los accionistas construye la empresa. La deuda fondea las compras. Así, poco capital de accionistas sostiene un gran volumen de prepagos.",
             "p4": "Esta página está escrita para inversionistas de capital e inversionistas ángel, que fondean a la empresa misma. No está escrita para los bancos que financiarán Mesita Capital. A ellos se les buscará aparte, cuando la red ya exista."
           },
           "fourth": {
             "title": "Cuarta cruzada. Solo Mesita Capital.",
-            "p1": "Con el tiempo, Mesita Capital puede volverse la única forma en que a un restaurante le prepagan en Mesita. Consumer Prepayments se apagaría en las dos apps. Mesita compraría cada crédito y vendería cada crédito, y se quedaría con el diferencial de todos. Al restaurante siempre le pagarían por adelantado. El cliente seguiría cargando la misma tarjeta.",
+            "p1": "Con el tiempo, Mesita Capital puede volverse la única forma en que a un restaurante le prepagan en Mesita. Consumer Prepayments se apagaría. Mesita compraría cada crédito y vendería cada crédito, y se quedaría con el diferencial de todos. Al restaurante siempre le pagarían por adelantado. El cliente seguiría cargando la misma tarjeta.",
             "p2": "Este paso es una decisión, no una promesa. Mesita lo da solo cuando la red es fuerte, y solo si les sirve a los restaurantes mejor que lo que tienen hoy."
           },
           "outcome": {
