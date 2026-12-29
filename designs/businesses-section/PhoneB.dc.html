@@ -11,6 +11,9 @@
 <helmet>
 <style>
 body{margin:0}
+@keyframes screen-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pill{transition:transform .35s cubic-bezier(.25,.1,.25,1)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 a{color:#1a0708;text-decoration:none}a:hover{color:#1a0708;opacity:.85}
 </style>
 </helmet>
@@ -26,6 +29,7 @@ v['on_' + k] = this.state.on === k;
 v['bg_' + k] = this.state.on === k ? '#ffffff' : 'transparent';
 v['pick_' + k] = () => this.setState({ on: k });
 }
+v.slide = ({ views: '0%', pre: '100%', cap: '200%' })[this.state.on];
 return v;
 }
 }

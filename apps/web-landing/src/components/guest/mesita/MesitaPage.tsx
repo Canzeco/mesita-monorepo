@@ -33,7 +33,7 @@ const ANCHOR = "scroll-mt-14 lg:scroll-mt-16";
 const EQUAL = "min-h-[720px]";
 /** Every section's title, one size. */
 const TITLE =
-  "text-center text-[34px] leading-[38px] font-bold tracking-[-0.035em] lg:text-[48px] lg:leading-[52px]";
+  "text-center text-[34px] leading-[38px] font-bold tracking-[-0.035em] lg:text-[64px] lg:leading-[68px] lg:tracking-[-0.04em]";
 
 export function MesitaPage() {
   const t = useT();
@@ -132,7 +132,7 @@ export function MesitaPage() {
 
 /** A section's words under its title; a line break in the words is kept. */
 const LINE =
-  "text-ds-muted mt-3 text-center text-[20px] leading-[26px] text-balance whitespace-pre-line lg:text-[22px] lg:leading-7";
+  "text-ds-muted mt-3 text-center text-[20px] leading-[26px] text-balance whitespace-pre-line lg:mt-2 lg:text-[24px] lg:leading-[30px]";
 
 /** The one way to write to us, the same in Businesses and in Investors: a
  *  place writes to Mesita, an investor gets the investors' form. */
@@ -152,9 +152,9 @@ function GetInTouch({ kind }: { kind: "general" | "investor" }) {
 
 const PROMISES: readonly Promise3[] = ["discovered", "prepaid", "capital"];
 
-/** Businesses: three promises, one pressed, and its screen of the portal. On
- *  a computer the words are at the left and the window runs off the right
- *  edge; on a phone the promises are one bar over the window. */
+/** Businesses: three promises in one bar, one pressed, and its screen of the
+ *  portal below: the same column on a phone and on a computer (Pato,
+ *  2026-12-29: "like the mobile view. must feel like apple", MESITA-8134). */
 function Businesses() {
   const t = useT();
   const [promise, setPromise] = useState<Promise3>("prepaid");
@@ -163,51 +163,46 @@ function Businesses() {
       id="businesses"
       className={cn(
         ANCHOR,
-        "bg-ds-paper flex h-[720px] flex-col items-center overflow-hidden px-5 pt-12 lg:flex-row lg:items-stretch lg:gap-11 lg:pt-16 lg:pr-0 lg:pl-[max(40px,calc((100vw-1200px)/2))]",
+        "bg-ds-paper flex h-[720px] flex-col items-center overflow-hidden px-5 pt-12 lg:px-10 lg:pt-14",
       )}
       data-section="businesses"
     >
-      <div className="flex w-full flex-none flex-col items-center lg:w-[344px] lg:items-stretch lg:justify-center lg:pb-16">
-        <h2 className={cn(TITLE, "lg:text-left")}>
-          {t(`${M}.businesses.title`)}
-        </h2>
-        <p className={cn(LINE, "lg:text-left")}>{t(`${M}.businesses.line`)}</p>
-        <div
-          role="group"
-          aria-label={t(`${M}.businesses.title`)}
-          className="bg-ds-page order-1 mt-6 grid w-full max-w-[390px] grid-cols-3 rounded-2xl p-1 lg:order-none lg:-mx-[18px] lg:mt-7 lg:flex lg:w-auto lg:max-w-none lg:flex-col lg:gap-2 lg:bg-transparent lg:p-0"
-        >
-          {PROMISES.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={promise === id}
-              onClick={() => setPromise(id)}
-              className={cn(
-                "focus-visible:ring-ds-ink h-11 cursor-pointer rounded-xl text-[13px] leading-[18px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 lg:h-auto lg:rounded-2xl lg:px-[18px] lg:py-4 lg:text-left lg:text-[22px] lg:leading-7 lg:font-bold",
-                promise === id
-                  ? "bg-ds-paper lg:bg-ds-pink-100"
-                  : "lg:hover:bg-ds-page",
-              )}
-              data-promise={id}
-            >
-              {t(`${M}.businesses.${id}.name`)}
-              <span className="text-ds-muted mt-0.5 hidden text-[16px] leading-[21px] font-normal whitespace-normal lg:block">
-                {t(`${M}.businesses.${id}.line`)}
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className={cn(BUTTON_ROW, "lg:mt-8 lg:max-w-none")}>
-          <a href={BUSINESS_URL} className={ROW_PINK} data-open-portal>
-            {t(`${M}.businesses.open`)}
-          </a>
-          <GetInTouch kind="general" />
-        </div>
+      <h2 className={TITLE}>{t(`${M}.businesses.title`)}</h2>
+      <p className={LINE}>{t(`${M}.businesses.line`)}</p>
+      <div className={BUTTON_ROW}>
+        <a href={BUSINESS_URL} className={ROW_PINK} data-open-portal>
+          {t(`${M}.businesses.open`)}
+        </a>
+        <GetInTouch kind="general" />
+      </div>
+      <div
+        role="group"
+        aria-label={t(`${M}.businesses.title`)}
+        className="bg-ds-page relative mt-6 grid w-full max-w-[390px] flex-none grid-cols-3 rounded-full p-1 lg:mt-7 lg:max-w-[480px]"
+      >
+        <span
+          aria-hidden
+          className="bg-ds-paper absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-full shadow-(--ds-shadow-segment) motion-safe:transition-transform motion-safe:duration-300"
+          style={{
+            transform: `translateX(${PROMISES.indexOf(promise) * 100}%)`,
+          }}
+        />
+        {PROMISES.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={promise === id}
+            onClick={() => setPromise(id)}
+            className="focus-visible:ring-ds-ink relative h-11 cursor-pointer rounded-full text-[13px] leading-[18px] font-semibold whitespace-nowrap outline-none focus-visible:ring-2 lg:text-[16px] lg:leading-[22px]"
+            data-promise={id}
+          >
+            {t(`${M}.businesses.${id}`)}
+          </button>
+        ))}
       </div>
       <Portal
         promise={promise}
-        className="mt-4 min-h-0 w-full max-w-[390px] flex-1 lg:mt-0 lg:w-auto lg:max-w-none lg:min-w-[828px] lg:rounded-tr-none lg:border-r-0"
+        className="mt-4 min-h-0 w-full max-w-[390px] flex-1 lg:mt-7 lg:max-w-[1040px]"
       />
     </section>
   );

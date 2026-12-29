@@ -404,18 +404,9 @@
         "title": "Businesses",
         "line": "One web portal for all three.",
         "open": "Open the portal",
-        "discovered": {
-          "name": "Get discovered",
-          "line": "See the views and likes your place gets."
-        },
-        "prepaid": {
-          "name": "Get prepaid",
-          "line": "Customers pay you before they come."
-        },
-        "capital": {
-          "name": "Get capital",
-          "line": "Mesita buys from you ahead."
-        },
+        "discovered": "Get discovered",
+        "prepaid": "Get prepaid",
+        "capital": "Get capital",
         "screen": {
           "discovered": "The portal: a place's views, opens and likes",
           "prepaid": "The portal: a place's prepayments",

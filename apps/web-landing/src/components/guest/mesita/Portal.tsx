@@ -104,7 +104,10 @@ export function Portal({
         </span>
         <span className="w-[42px]" />
       </div>
-      <div className="flex min-h-0 flex-1">
+      <div
+        key={promise}
+        className="flex min-h-0 flex-1 motion-safe:animate-[portal-in_.45s_ease] lg:[zoom:0.86]"
+      >
         <div className="bg-ds-ink hidden w-[184px] flex-none flex-col gap-1 border-r border-white/15 px-2.5 py-[18px] lg:flex">
           <span className="text-ds-on-dark px-3 pb-2.5 text-[17px] leading-[22px] font-bold">
             Mesita
@@ -208,7 +211,7 @@ function Views() {
           Mesita Views
         </span>
         <span className={cn(NOTE, "block")}>{t(`${P}.days`)}</span>
-        <div className="border-ds-separator mt-3.5 flex h-[90px] items-end gap-1 border-b lg:h-[250px] lg:gap-2">
+        <div className="border-ds-separator mt-3.5 flex h-[90px] items-end gap-1 border-b lg:h-[100px] lg:gap-2">
           {DAYS.map((height, day) => (
             <span
               key={day}
@@ -276,7 +279,7 @@ function Prepayments() {
 function Capital() {
   const t = useT();
   return (
-    <>
+    <div className="grid gap-3.5 lg:grid-cols-2">
       <Capacity
         name="Growth capacity"
         line={t(`${P}.growth`)}
@@ -292,7 +295,7 @@ function Capital() {
         left={t(`${P}.prepayLeft`)}
         used={24}
       />
-    </>
+    </div>
   );
 }
 
