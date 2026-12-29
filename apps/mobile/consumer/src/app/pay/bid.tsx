@@ -20,7 +20,7 @@ export default function Route() {
       // The bill at the place that accepted, as the bid's ticket opens it.
       onPayBill={(placeId) => router.push({ pathname: "/pay/code", params: { placeId } })}
       // No place accepted: Buy Credits' list of places.
-      onBuy={() => router.push({ pathname: "/pay/places", params: { door: "prepay" } })}
+      onBuy={() => router.navigate("/buy")}
     />
   );
 }

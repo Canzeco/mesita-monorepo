@@ -32,7 +32,7 @@ import i18n from "@/lib/i18n/config";
 // (Pato, 2026-12-17, MESITA-7220).
 // Each tab wears its icon, also on its empty page.
 const TABS = [
-  { id: "vouchers", get label() { return i18n.t("tickets.label.vouchers"); }, icon: "percent", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
+  { id: "vouchers", get label() { return i18n.t("tickets.label.vouchers"); }, icon: "percent", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: features.discoveryInBar ? "tickets.empty.vouchersAction" : "app.label.buyCredits" },
   { id: "bids", get label() { return i18n.t("tickets.label.bids"); }, icon: "gavel", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
   { id: "visits", get label() { return i18n.t("tickets.label.visits"); }, icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
   { id: "gifts", get label() { return i18n.t("tickets.label.gifts"); }, icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },

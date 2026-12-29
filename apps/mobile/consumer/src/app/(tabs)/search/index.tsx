@@ -1,22 +1,15 @@
-import { useRouter } from "expo-router";
+import { Redirect } from "expo-router";
 
-import { SearchScreen } from "@/features/discovery/screens/search-screen";
+import { DISCOVERY_IN_BAR } from "@/features/auth";
 
-import { reserveHref, useLiveTables } from "@/features/reservations";
+import SearchRoute from "../me/discovery/search";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-export default function Route() {
-  const router = useRouter();
-  const live = useLiveTables();
-  return (
-    <SearchScreen
-      onAsk={() => router.push("/ask")}
-      onMenu={() => router.push({ pathname: "/categories", params: { from: "search" } })}
-      onOpen={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
-      onReserve={(id) => router.push(reserveHref(live, id))}
-      onOffers={(id) => router.push({ pathname: "/place/[id]/offers", params: { id } })}
-      onAdd={(at, q) => router.push(`/place/add?${new URLSearchParams({ ...(at ? { lat: String(at.lat), lng: String(at.lng) } : {}), ...(q ? { q } : {}) }).toString()}`)}
-    />
-  );
+/** `/search`: the Search tab while Discovery is in the bar; else an old link,
+ *  which opens Search inside Me's Discovery (MESITA-8122). */
+export default DISCOVERY_IN_BAR ? SearchRoute : ToDiscovery;
+
+function ToDiscovery() {
+  return <Redirect href="/me/discovery/search" />;
 }

@@ -30,7 +30,7 @@ Limits: App Store name and subtitle 30 characters, promotional text 170, keyword
 >
 > Reservations: ask for a table and Mesita's AI agent calls the restaurant for you. You see the answer in Tickets, and Mesita tells you if the restaurant cancels or asks to change your table.
 >
-> Discover: Home and Search show the restaurants near you, with their photos, hours and offers.
+> Discover: in Me, Home and Search show the restaurants near you, with their photos, hours and offers.
 >
 > Run a restaurant? Get Mesita Business to see your visits, your vouchers and your team.
 >

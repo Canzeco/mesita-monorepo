@@ -30,7 +30,7 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 | Update | The update gate | `update` |
 | Signed out | The open gate with no session | `sign-in` |
 | Onboarding | A session that owes its profile | `onboarding` |
-| Member | An account past onboarding | `(tabs)`, `add-card`, `ask`, `categories`, `location`, `pay`, `place`, `reserve`, `reservations`, `social`, `tickets`, `wallet` |
+| Member | An account past onboarding | `(tabs)`, `add-card`, `ask`, `categories`, `location`, `pay`, `place`, `reserve`, `reservations`, `scan`, `social`, `tickets`, `wallet` |
 
 ```ts
 <Stack>
@@ -41,7 +41,7 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 </Stack>
 ```
 
-`signedIn` means a session exists; `member` means an account past onboarding. `wall` is `/sign-in` signed out and `/onboarding` for a new account, so a link to any screen lands on the one screen that gate has. No screen inside the app checks for an account: the bar is always Home · Search · Pay · Me, and there is no "Sign in to …" card, Welcome window or signed-out view of a tab.
+`signedIn` means a session exists; `member` means an account past onboarding. `wall` is `/sign-in` signed out and `/onboarding` for a new account, so a link to any screen lands on the one screen that gate has. No screen inside the app checks for an account: the bar is always Wallet · Buy · Pay · Me, and there is no "Sign in to …" card, Welcome window or signed-out view of a tab.
 
 A screen left out of the table could not be opened at all, and one in two groups would be open to the wrong people, so a jest test (`features/auth/rules.test.ts`) walks `consumer/src/app` and fails unless every root route is in exactly one group. It walks `business/src/app` the same way.
 
