@@ -76,19 +76,21 @@ export function TagsBox({ place }: { place: PlaceDetail }) {
 
 // Pato, MESITA-2866: "how many people in mesita have viewed that profile and
 // how many people have liked/saved that profile — below tags". Views are
-// every open (MESITA-3422: "if someone sees one profile twice, it counts as
-// two view events"); likes are one per member. Counts only, never who. No counts on the payload, no box.
+// the card seen on a screen, not the profile opened (MESITA-8117); likes are
+// one per member. Counts only, never who. No counts on the payload, no box.
 // Titled "Mesita Stats" (MESITA-2867): these are Mesita members, not Google.
 // MESITA-2958 (Pato: "same for stats but call them Mesita Views and Mesita
 // Likes"): the card is "Stats" and the cells carry the Mesita word instead.
-// A profile open is a VIEW, never a visit: "visit" is reserved for a guest
+// A view is never a visit: "visit" is reserved for a guest
 // physically at the place.
 export function StatsBox({ place }: { place: PlaceDetail }) {
   const t = usePlaceProfileT();
   const stats = place.profile_stats;
   if (!stats) return null;
   const cells = [
-    { key: "viewed", label: t("wordMesitaViews"), n: stats.viewed, Icon: Eye },
+    ...(stats.views === undefined
+      ? []
+      : [{ key: "views", label: t("wordMesitaViews"), n: stats.views, Icon: Eye }]),
     { key: "saved", label: t("wordMesitaLikes"), n: stats.saved, Icon: Heart },
   ];
   return (

@@ -296,7 +296,7 @@ function Stats({ place }: { place: PlaceDetail }) {
   const stats = place.profile_stats;
   if (!stats) return null;
   const cells = [
-    { key: "viewed", label: pt("wordMesitaViews"), n: stats.viewed, icon: "eye" as const },
+    ...(stats.views === undefined ? [] : [{ key: "views", label: pt("wordMesitaViews"), n: stats.views, icon: "eye" as const }]),
     { key: "saved", label: pt("wordMesitaLikes"), n: stats.saved, icon: "heart" as const },
   ];
   return (
