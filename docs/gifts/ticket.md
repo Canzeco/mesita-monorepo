@@ -17,7 +17,19 @@ flowchart LR
 
 A gift has no hold status of its own: the friend's credit lands the moment they take it.
 
-**The row.** On the phone (`giftTickets` in `features/settings/wallet-lines.ts`) open gifts come first. Each row names the place, says who the gift is with from where the guest stands ("From Ana", "Waiting for a friend", "To Ana", "Sent"), the amount with a minus for the sender and a plus for the recipient once taken, and a Take back action on the sender's own open link. The gift screen (`features/settings/screens/gift-screen.tsx`) shows the same status with its steps, in the one ticket design ([Ticket pages](../tickets/ticket-steps.md)).
+**One list, and the row says which way it went.** There are only gifts, never "gifts in" and "gifts out" (Pato, 2026-12-28, MESITA-8115). The guest's Tickets and Mesita Business draw the same row:
+
+| Left | Middle | Right |
+| --- | --- | --- |
+| Who sent it: face and name | The amount over an arrow that points right, to whoever keeps the credit | Who has it: face and name |
+
+- The guest's own side reads "You". On the phone the amount has a minus when the guest sent it and a plus when they received it, once taken.
+- While nobody has taken it, the right side is an empty dashed circle and "Nobody yet". A gift taken back keeps the empty circle.
+- Under the arrow goes the place's name, because a gift is worth something only there. Mesita Business shows the date instead: the place is already known.
+- Below, the status, and Take back on the sender's own open link. Open gifts come first.
+- A screen reader hears one sentence: who, to whom, how much, where, status.
+
+The phone's rows come from `giftTickets` in `features/settings/wallet-lines.ts`; the names and photos from the wallet read's `sender` and `recipient`. The wallet's movements call both sides "Gift", and the sign gives the direction. The gift screen (`features/settings/screens/gift-screen.tsx`) shows the same status with its steps, in the one ticket design ([Ticket pages](../tickets/ticket-steps.md)). A voucher bought for a friend is a voucher, not a gift.
 
 **On the web** the link card at `mesita.ai/g/<key>` draws the same three statuses in the same colours ([Gift links](gift-links.md)).
 
