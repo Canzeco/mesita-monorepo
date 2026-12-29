@@ -16,7 +16,6 @@ import { THESIS_HREF } from "../investors/theses";
 import {
   BUTTON_ROW,
   PAGE,
-  ROW_GREY,
   ROW_INK,
   ROW_PINK,
   WRAP,
@@ -30,8 +29,8 @@ import { openContact } from "../shell/contact";
 // the hero, Consumers, Businesses, Investors and one list of questions. Drawn
 // again in MESITA-8127 (Pato, 2026-12-29: "one section per item, all divided
 // equally", designs/mesita-page/): the first four are one height and their
-// grounds take turns. Contact is at the end, and only there. The page never
-// prints the address of Mesita Business (MESITA-7297).
+// grounds take turns. It ends with the last question: no Contact there (Pato,
+// 2026-12-29, MESITA-8128). The page never prints the address of Mesita Business (MESITA-7297).
 
 const M = "guest.mesita";
 /** An anchor stops under the header. */
@@ -124,16 +123,6 @@ export function MesitaPage() {
       >
         <h2 className={cn(TITLE, "mb-6 lg:mb-10")}>{t(`${M}.faq.title`)}</h2>
         <Faq />
-        <div className="mt-12 flex justify-center lg:mt-14">
-          <button
-            type="button"
-            onClick={() => openContact()}
-            className={cn(ROW_GREY, "max-w-[164px]")}
-            data-mesita-contact
-          >
-            {t("place.page.contact")}
-          </button>
-        </div>
       </section>
     </div>
   );
