@@ -402,24 +402,9 @@
       },
       "businesses": {
         "title": "Businesses",
-        "line": "One web portal for all three.",
+        "line": "One web portal to get discovered,\nget prepaid,\nand get capital.",
         "open": "Open the portal",
-        "discovered": "Get discovered",
-        "prepaid": "Get prepaid",
-        "capital": "Get capital",
-        "screen": {
-          "discovered": "The portal: a place's views, opens and likes",
-          "prepaid": "The portal: a place's prepayments",
-          "capital": "The portal: a place's Growth capacity and Prepaid capacity",
-          "days": "Each bar is one day",
-          "from": "Two weeks ago",
-          "today": "Today",
-          "growth": "How much Mesita can pay you ahead.",
-          "growthLeft": "free for a new Mesita Capital purchase",
-          "soon": "Coming soon",
-          "prepay": "How much credit your customers can hold at once.",
-          "prepayLeft": "left to sell"
-        }
+        "portal": "Mesita for Businesses on the web: a place's prepayments"
       },
       "investors": {
         "title": "Investors",
