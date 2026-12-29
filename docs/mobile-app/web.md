@@ -29,7 +29,7 @@ A file the browser cannot run has a twin beside it, `x.web.ts` next to `x.ts`; t
 | Base | The phone's | The browser's twin |
 | --- | --- | --- |
 | `lib/storage.ts` | SQLite, sealed with a Keychain key | The page's `localStorage`, for the session too |
-| `lib/stripe-sdk.ts` | `@stripe/stripe-react-native` | The same names; cards do not pay on the web yet |
+| `lib/stripe-sdk.ts` | `@stripe/stripe-react-native` | The same names over Stripe.js, loaded from Stripe the first time a payment needs it |
 | `lib/maps.tsx` | `react-native-maps` | The map's box, empty for now |
 | `lib/webview.tsx` | `react-native-webview` | A frame |
 | `lib/browser.ts` | Nothing: the phone has all three | Before the first screen: the fonts, the box `Alert.alert` asks in, and Share copying its words where a browser has no share sheet |
@@ -45,11 +45,20 @@ A browser's types are not in the phone's TypeScript (`lib: ["ESNext"]`), so a tw
 - **The contract header.** `lib/edge.ts` leaves `x-mesita-contract` off on the web: the functions' CORS answer does not allow it, a call without it is never refused for its version, and the web is always the newest build.
 - **The session** is in `localStorage` at app.mesita.ai, its own address, shared with no other Mesita site.
 
+## Paying with a card
+
+Built in MESITA-8140. The browser pays as the phone does, with a card saved on the guest's account.
+
+- **Add a card** opens Stripe's own fields in Mesita's window. Mesita never sees the number.
+- **Buying** sends the same body as the phone plus `browser: true`, and `consumer-voucher-buy` then asks the bank for 3-D Secure on every charge, a Small included: a browser is where a stolen card is easiest to use.
+- **The bank's check** opens in Stripe's window, on the place's account for a purchase and on Mesita's for a saved card.
+- **No Apple Pay or Google Pay** in a browser yet.
+
 ## Not built yet
 
 Each is its own issue under MESITA-8138:
 
-- Paying with a card (Stripe.js for the card sheet, the bank check and the saved card), so Buy works. Until then the web shows the screens and cannot charge.
+- Apple Pay and Google Pay in a browser.
 - The map in Search, a place and Pay's place picker.
 - Google sign-in in a browser (its return address in Supabase Auth); the phone code works as on the phone. Apple sign-in stays the phone's.
 - Notifications and in-app updates have no meaning in a browser and stay off.
