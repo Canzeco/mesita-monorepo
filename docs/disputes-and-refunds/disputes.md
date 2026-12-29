@@ -14,6 +14,8 @@ A dispute on a bill payment flags nothing on the guest's credit: only a purchase
 - The hold covers the guest's credit at that place up to the purchase's face value still standing. It is a balance hold, not tracking of particular credit: the held amount is worked out at read time by `wallet_balance` and `wallet_balances`, so a later spend, refund or cancelled bill moves it with the balance.
 - Pay Bill and sending credit to a friend cannot spend held credit.
 
+**A voucher nobody took yet** ([Quick Checkout](../vouchers/quick-checkout.md)) has no guest's credit to hold: the open dispute blocks taking it instead. Won, it can be taken; lost, the credit is cancelled as a refund does. For these the webhook reads the dispute as Stripe holds it now, so an "opened" that arrives late never holds credit for a dispute already over.
+
 ## The outcome
 
 - **Won** (or `warning_closed`): the hold is released. No credit moves.

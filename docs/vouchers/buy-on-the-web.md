@@ -2,13 +2,13 @@
 
 > Part of [Vouchers](README.md). The phone's purchase is [Buy Credits: how a purchase runs](buy-credits.md); this page is only what differs.
 
-A guest buys a Small voucher at one place in the browser, on the one-place web app (`rewards.mesita.ai/<place id>`), with a card they type. There is nothing to download. It is how the Mesita Mini pilot sells credits from a place's printed QR (Pato, 2026-12-27, MESITA-8064).
+A guest buys a Small voucher at one place in the browser, on the one-place web app (`rewards.mesita.ai/<place id>`), with a card they type. There is nothing to download. The guest is signed in and owns the purchase at once; buying with no account, on mesita.ai, is [Quick Checkout](quick-checkout.md). It is how the Mesita Mini pilot sells credits from a place's printed QR (Pato, 2026-12-27, MESITA-8064).
 
 **State: the server is built and switched off (MESITA-8078). The page is not built yet (MESITA-8081).** Nothing is sold on the web today.
 
 ## When it is on
 
-Two things must hold, both moved by a migration and both Pato's: the flag `place_web_buy` ([Feature flags](../operations/feature-flags.md)), which is the kill switch for every place, and the place's id in `app_config.web_places`, the same list [Pay Bill on the web](../rewards/pay-page.md) reads under its own flag. `_shared/core/web-places.ts` is the one reader; a failed read is off. The list is empty.
+Two things must hold, both moved by a migration and both Pato's: the flag `place_web_buy` ([Feature flags](../operations/feature-flags.md)), which is the kill switch for every place, and the place's id in `app_config.web_places`, the same list [Pay Bill on the web](../rewards/pay-page.md) and [Quick Checkout](quick-checkout.md) read under their own flags. `_shared/core/web-places.ts` is the one reader; a failed read is off. The list is empty.
 
 ## The door
 

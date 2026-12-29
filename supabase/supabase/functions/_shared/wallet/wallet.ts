@@ -145,10 +145,10 @@ export async function settlePurchase(
     }
     return "pending";
   }
-  // MESITA-7962: nothing opens a Stripe Checkout for a voucher (MESITA-4065)
-  // and no row names a session. One that did is neither credited nor expired
-  // here: it stays open and logged, and the cron hands it to a person
-  // (needs_review) once its tries run out.
+  // MESITA-7962: only a Quick Checkout purchase names a session, and it is
+  // settled by settleQuick alone (quick-settle.ts, MESITA-8110). Here it is
+  // neither credited nor expired: it stays open and logged, and the cron
+  // hands it to a person (needs_review) once its tries run out.
   console.error("[wallet] checkout_session_row", JSON.stringify({ purchase_id: purchase.id, session_id: sessionId }));
   return "pending";
 }

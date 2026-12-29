@@ -15,7 +15,7 @@
 //   state: waiting (not seen as paid yet: ask again) | ready | taken |
 //          expired (not paid) | refunded | disputed | checking
 //   The amounts are what is left after a partial refund. bonus_at is null
-//   until it is paid. kind is refund when the place's Commerce account has
+//   until it is paid. kind is refund when the place's Merchant account has
 //   ended: whoever takes it gets money back, not credit.
 //   key, link, email (masked) and email_changes_left come only with ready. A
 //   null key and link: offer consumer-voucher-quick-email-set for a new link.

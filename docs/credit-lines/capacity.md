@@ -35,6 +35,8 @@ A purchase still being paid counts in the outstanding for its own pay window plu
 
 Two guests racing for the last room get exactly one success: `wallet_open_purchase` reads the limit itself inside the place's lock (`internal.place_capacity_lock`, the advisory key `wallet_purchase_cap`).
 
+**Quick Checkout.** A voucher bought with [no account](../vouchers/quick-checkout.md) counts like any other: held while it is being paid, owed from the payment, taken or not. While they are unpaid, these purchases together may hold at most a quarter of the place's limit, and at most 10 at a time (the first always passes), so strangers cannot use up a place's room.
+
 ## Oldest line first, both ways
 
 Lines are ordered by `signed_at` (when the request was sent), then id. Credit sold draws on the oldest live line with room; one waiting for Stripe is never drawn on. Credit removed repays the oldest line of its own Merchant account that is owed, an ended line included. The balance limit terms (`balance-2026-12`) say the same.

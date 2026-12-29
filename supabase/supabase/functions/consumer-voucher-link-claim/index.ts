@@ -12,7 +12,7 @@
 //             kind: "credit" | "refund", purchase_id, place_id, voucher,
 //             currency, price_cents, bonus_cents, bonus_at, bonus_landed,
 //             test_mode }
-//   kind refund: the place's Commerce account has ended, so the person gets
+//   kind refund: the place's Merchant account has ended, so the person gets
 //   the money back through the normal refund steps, not credit.
 //   400 bad_body (+field)   401 sign_in   403 test_guest   404 gone
 //   409 claimed (by someone else) · not_paid · refunded · disputed · place_closed
