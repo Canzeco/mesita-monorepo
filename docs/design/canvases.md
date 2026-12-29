@@ -46,6 +46,13 @@ The buttons at the top right of a Mesita Business page ([The page header](../bus
 - **A, built in MESITA-7763:** `Main.dc.html` (Activity), `AProfile.dc.html` (Profile) and `APhone.dc.html` (a phone). The buttons stay top right and take the bar's grey, its chip's height and its corner; the bar runs the full width, so both end on one line. On a phone they share one row.
 - **B, not picked:** `BActivity.dc.html` and `BProfile.dc.html`. The buttons sit at the end of the bar's own row. Activity's eight sub-pages get tight there and would scroll on a small laptop.
 
+### `mesita-page`, a canvas
+
+[The Mesita page](../guest-web/app-and-business.md), drawn on 2026-12-29 because Pato asked for it cleaner. Four boards.
+
+- **A, built in MESITA-8127:** `Main.dc.html` (the first screen on a phone), `PhonePage.dc.html` (the whole page on a phone) and `Desktop.dc.html` (on a computer). White, the title centred, the photo from edge to edge, two equal grey blocks, two theses, the questions, one Contact at the end. The built page also keeps the link to Mesita for Businesses, which the boards left out.
+- **B, not picked:** `Photo.dc.html`. The photo fills the first screen and the title stands on it in white.
+
 ### `three-pages`
 
 [The app and investor pages](../guest-web/app-and-business.md), approved 2026-12-28 (MESITA-8114).

@@ -13,124 +13,118 @@ import {
 } from "@/lib/app-stores";
 import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
 import { cn } from "@/lib/utils";
+import { PhoneMesitaHeader } from "../BrandHeader";
 import { Faq } from "../Faq";
-import { THESES, thesisFacts, type ThesisId } from "../investors/theses";
-import {
-  GREY_BUTTON,
-  H2,
-  PAGE,
-  PICTURE,
-  PICTURE_SIZES,
-  PINK_BUTTON,
-  SMALL,
-  WRAP,
-} from "../pitch/look";
+import { THESES, type ThesisId } from "../investors/theses";
+import { GREY_BUTTON, PAGE, WRAP } from "../pitch/look";
 import { PhoneFrame } from "../pitch/PhoneFrame";
-import { PhoneHeader } from "../pitch/PhoneHeader";
 import { StoreButtons } from "../pitch/StoreButtons";
-import { routeHref } from "../routes";
 import { openContact } from "../shell/contact";
 
 // /mesita, THE MESITA PAGE (MESITA-8123; Pato, 2026-12-28: "5 secciones"):
 // the hero, For Consumers, For Businesses, For Investors with the two theses,
-// and one list of questions. Nothing else.
+// and one list of questions. Nothing else. Drawn again cleaner in MESITA-8127
+// (Pato: "la blanca", designs/mesita-page/): everything centred, the photo
+// from edge to edge, no button to Discover (the bar has it) and one Contact,
+// at the end.
 //
-// While the Business phone app is not in the stores the businesses' button is
+// While the Business phone app is not in the stores the businesses' link is
 // "Open Mesita for Businesses" (never "portal" or "web", MESITA-7384), and
 // the page never prints its address (MESITA-7297).
 
 const M = "guest.mesita";
-/** The room over and under a section; its anchor stops under the header. */
-const SECTION = "scroll-mt-14 py-14 lg:scroll-mt-16 lg:py-24";
+/** An anchor stops under the header. */
+const ANCHOR = "scroll-mt-14 lg:scroll-mt-16";
+/** Every section's title, one size. */
+const TITLE =
+  "text-center text-[34px] leading-[38px] font-bold tracking-[-0.03em] lg:text-[40px] lg:leading-[44px]";
 
 export function MesitaPage() {
   const t = useT();
   return (
     <div className={PAGE} data-guest-mesita>
-      <PhoneHeader />
-      <header className={cn(WRAP, "pt-8 pb-14 lg:pt-16 lg:pb-24")}>
-        <h1 className="text-[clamp(38px,4.9vw,70px)] leading-[1.04] font-bold tracking-[-0.04em] text-balance">
-          {t(`${M}.title`)}
-        </h1>
-        <Link
-          href={routeHref("discover")}
-          className={cn(PINK_BUTTON, "mt-6 mb-9 lg:mt-9 lg:mb-16")}
-        >
-          {t(`${M}.discover`)}
-        </Link>
-        <div className={PICTURE}>
-          <Image
-            src="/guest/pages/investors-hero.webp"
-            alt={t(`${M}.photo`)}
-            fill
-            priority
-            sizes={PICTURE_SIZES}
-            className="object-cover object-[55%_50%] lg:object-center"
-          />
-        </div>
-      </header>
-      <Side id="consumers" screen="wallet">
-        <StoreButtons apple={APP_STORE_URL} play={PLAY_STORE_URL} />
-      </Side>
-      <Side id="businesses" screen="business" phoneFirst>
-        {BUSINESS_APP_OPEN ? (
-          <StoreButtons
-            apple={BUSINESS_APP_STORE_URL}
-            play={BUSINESS_PLAY_STORE_URL}
-          />
-        ) : (
-          <a href={BUSINESS_URL} className={GREY_BUTTON}>
-            {t("guest.apps.openPortal")}
-          </a>
+      <PhoneMesitaHeader />
+      <h1
+        className={cn(
+          WRAP,
+          "py-9 text-center text-[34px] leading-[38px] font-bold tracking-[-0.035em] text-balance lg:max-w-[1060px] lg:py-[72px] lg:text-[clamp(48px,4.7vw,60px)] lg:leading-[1.07] lg:tracking-[-0.04em]",
         )}
-      </Side>
+      >
+        {t(`${M}.title`)}
+      </h1>
+      <div className="relative h-[108vw] max-h-[620px] lg:h-[48vw] lg:max-h-[760px]">
+        <Image
+          src="/guest/pages/investors-hero.webp"
+          alt={t(`${M}.photo`)}
+          fill
+          priority
+          sizes="(min-width: 1024px) 100vw, 170vw"
+          className="object-cover object-[38%_50%] lg:object-[50%_55%]"
+        />
+      </div>
+      <div className="grid gap-3 pt-3 lg:grid-cols-2">
+        <Side id="consumers" screen="wallet">
+          <StoreButtons apple={APP_STORE_URL} play={PLAY_STORE_URL} />
+        </Side>
+        <Side id="businesses" screen="business">
+          {BUSINESS_APP_OPEN ? (
+            <StoreButtons
+              apple={BUSINESS_APP_STORE_URL}
+              play={BUSINESS_PLAY_STORE_URL}
+            />
+          ) : (
+            <a
+              href={BUSINESS_URL}
+              className="focus-visible:ring-ds-ink rounded-ds-xs flex h-11 items-center font-semibold underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-2"
+            >
+              {t("guest.apps.openPortal")}
+            </a>
+          )}
+        </Side>
+      </div>
       <section
         id="investors"
-        className={cn(WRAP, SECTION)}
+        className={cn(WRAP, ANCHOR, "pt-16 lg:pt-24")}
         data-section="investors"
       >
-        <div className="mb-9 flex flex-wrap items-center justify-between gap-5 lg:mb-14">
-          <h2 className={H2}>{t(`${M}.investors.title`)}</h2>
-          <button
-            type="button"
-            onClick={() => openContact("investor")}
-            className={GREY_BUTTON}
-            data-investors-contact
-          >
-            {t(`${M}.investors.contact`)}
-          </button>
-        </div>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">
+        <h2 className={TITLE}>{t(`${M}.investors.title`)}</h2>
+        <div className="mt-8 grid gap-8 lg:mt-10 lg:grid-cols-2">
           <Thesis id="thesis" />
           <Thesis id="strategy" />
         </div>
       </section>
       <section
         id="questions"
-        className={cn(WRAP, SECTION, "max-w-[840px]")}
+        className={cn(WRAP, ANCHOR, "max-w-[720px] py-16 lg:max-w-[720px] lg:py-24")}
         data-section="questions"
       >
-        <h2 className={cn(H2, "mb-9 text-center lg:mb-14")}>
-          {t(`${M}.faq.title`)}
-        </h2>
+        <h2 className={cn(TITLE, "mb-6 lg:mb-10")}>{t(`${M}.faq.title`)}</h2>
         <Faq />
+        <div className="mt-12 flex justify-center lg:mt-14">
+          <button
+            type="button"
+            onClick={() => openContact()}
+            className={GREY_BUTTON}
+            data-mesita-contact
+          >
+            {t("place.page.contact")}
+          </button>
+        </div>
       </section>
     </div>
   );
 }
 
-/** One side of Mesita: its name, one line, its buttons, and its app on a
- *  phone; side by side from lg, stacked and centred under it. */
+/** One side of Mesita on a grey ground: its name, two short lines, its way
+ *  in while there is one, and the top of its app on a phone. */
 function Side({
   id,
   screen,
-  phoneFirst = false,
   children,
 }: {
   id: "consumers" | "businesses";
   screen: "wallet" | "business";
-  phoneFirst?: boolean;
-  /** The buttons. */
+  /** The store buttons or the link. */
   children: ReactNode;
 }) {
   const t = useT();
@@ -138,54 +132,50 @@ function Side({
     <section
       id={id}
       className={cn(
-        WRAP,
-        SECTION,
-        "flex flex-col items-center gap-10 text-center lg:grid lg:grid-cols-2 lg:gap-16 lg:text-left",
+        ANCHOR,
+        "bg-ds-page flex flex-col items-center px-5 pt-12 text-center lg:pt-16",
       )}
       data-section={id}
     >
-      <div className="min-w-0">
-        <h2 className="text-ds-muted text-[19px] leading-7 font-semibold lg:text-[21px] lg:leading-8">
-          {t(`${M}.${id}.title`)}
-        </h2>
-        {/* Two sentences, web and app, each on its own line. */}
-        <p className={cn(H2, "mt-3 lg:mt-4")}>
-          {t(`${M}.${id}.line`)
-            .split(/(?<=\.)\s/)
-            .map((sentence) => (
-              <span key={sentence} className="block">
-                {sentence}{" "}
-              </span>
-            ))}
-        </p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3 empty:hidden lg:mt-9 lg:justify-start">
-          {children}
+      <h2 className={TITLE}>{t(`${M}.${id}.title`)}</h2>
+      {/* Two sentences, web and app, each on its own line. */}
+      <p className="text-ds-muted mt-3 leading-6">
+        {t(`${M}.${id}.line`)
+          .split(/(?<=\.)\s/)
+          .map((sentence) => (
+            <span key={sentence} className="block">
+              {sentence}{" "}
+            </span>
+          ))}
+      </p>
+      <div className="mt-2 flex flex-wrap justify-center gap-3 empty:hidden">
+        {children}
+      </div>
+      {/* Pushed to the foot, so the two phones stand on one line. */}
+      <div className="mt-auto pt-8 lg:pt-10">
+        <div className="-mx-2 h-[420px] overflow-hidden px-2 lg:h-[480px]">
+          <PhoneFrame
+            screen={screen}
+            label={t(`${M}.${id}.phone`)}
+            className="[--u:6.5px] lg:[--u:8px]"
+          />
         </div>
       </div>
-      <PhoneFrame
-        screen={screen}
-        label={t(`${M}.${id}.phone`)}
-        className={cn(
-          "[--u:min(7.6px,calc((100vw-46px)/41.4))] lg:justify-self-center lg:[--u:8.4px]",
-          phoneFirst && "lg:-order-1",
-        )}
-      />
     </section>
   );
 }
 
-/** One thesis: its photo, its title, its opening. All of it opens its page. */
+/** One thesis: its photo and its title. All of it opens its page. */
 function Thesis({ id }: { id: ThesisId }) {
   const t = useT();
   const { href, photo } = THESES[id];
-  const { order, time } = thesisFacts(t, id);
   return (
     <Link
       href={href}
-      className="focus-visible:ring-ds-ink group block rounded-[28px] outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
+      className="focus-visible:ring-ds-ink block rounded-[22px] outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
       data-thesis={id}
     >
-      <span className="relative block aspect-[1.5] overflow-hidden rounded-[28px]">
+      <span className="relative block aspect-[1.5] overflow-hidden rounded-[22px]">
         <Image
           src={photo}
           alt=""
@@ -194,17 +184,8 @@ function Thesis({ id }: { id: ThesisId }) {
           className="object-cover object-[50%_65%]"
         />
       </span>
-      <span className={cn(SMALL, "mt-6 block")}>
-        {order} · {time}
-      </span>
-      <span className="mt-2 block text-[26px] leading-8 font-bold tracking-[-0.028em] text-balance lg:text-[30px] lg:leading-9">
+      <span className="mt-4 block text-[20px] leading-[25px] font-semibold tracking-[-0.01em] text-balance lg:text-[22px] lg:leading-7">
         {t(`guest.apps.investors.${id}.title`)}
-      </span>
-      <span className="text-ds-muted mt-3 block text-pretty">
-        {t(`guest.apps.investors.${id}.lede`)}
-      </span>
-      <span className="mt-4 block font-semibold underline underline-offset-4 group-hover:no-underline">
-        {t(`${M}.investors.read`)}
       </span>
     </Link>
   );

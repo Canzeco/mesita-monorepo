@@ -1,0 +1,61 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-29T06:16:27Z"
+  },
+  "title": "Mesita page, cleaner",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A \u00b7 White"
+    },
+    "Photo.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "B \u00b7 Photo"
+    },
+    "PhonePage.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 4364,
+      "title": "A, whole page on the phone",
+      "is_interactive": true
+    },
+    "Desktop.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 1280,
+      "h": 3831,
+      "title": "A, whole page on a computer",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Photo.dc.html",
+    "PhonePage.dc.html",
+    "Desktop.dc.html"
+  ],
+  "notes": {},
+  "designSystems": [
+    {
+      "title": "Mesita Design System",
+      "namespace": "mesita",
+      "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+      "version": null,
+      "copiedAt": "2026-12-29T06:16:27Z"
+    }
+  ]
+}

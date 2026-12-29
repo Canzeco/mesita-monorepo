@@ -400,7 +400,6 @@
     "mesita": {
       "title": "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars.",
       "photo": "A full restaurant at night, every table taken, customers eating and talking under warm lights",
-      "discover": "Discover places",
       "consumers": {
         "title": "For Consumers",
         "line": "Discover places on the web. Prepay in the app.",
@@ -412,12 +411,10 @@
         "phone": "Mesita for Businesses: a place's prepayments"
       },
       "investors": {
-        "title": "For Investors",
-        "contact": "Get in Touch",
-        "read": "Read the Thesis"
+        "title": "For Investors"
       },
       "faq": {
-        "title": "Frequently asked questions.",
+        "title": "Questions",
         "mesita": {
           "q": "What is Mesita?",
           "a": "Mesita is a marketplace for restaurants, cafes and bars. On mesita.ai you look at places on a map, with their photos, their hours and their menu. In the Mesita app you pay a place before you go and receive credit to spend there, worth more than you paid. For example, {{big}} gives you {{bigTotal}} of food and drinks. The place is paid today, and you eat and drink more for the same money."

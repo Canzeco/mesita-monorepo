@@ -6,7 +6,7 @@ import { openContact } from "./shell/contact";
 
 // THE QUESTIONS of the Mesita page (MESITA-8123; Pato: "una sola lista ...
 // 20 preguntas ... muy largas"): customers' first, then a place's, then
-// Mesita's own. Each opens in place and the first one is open. Every price
+// Mesita's own. Each opens in place; all start closed. Every price
 // and percent in an answer is a variable filled from the config twins here,
 // never typed into the words.
 
@@ -51,21 +51,17 @@ export function Faq() {
   const t = useT();
   return (
     <div className="border-ds-separator border-t">
-      {QUESTIONS.map((q, i) => (
-        <details
-          key={q}
-          open={i === 0}
-          className="border-ds-separator group border-b"
-        >
-          <summary className="focus-visible:ring-ds-ink rounded-ds-xs flex cursor-pointer list-none items-start justify-between gap-6 py-[18px] text-[18px] leading-[26px] font-semibold tracking-[-0.01em] outline-none focus-visible:ring-2 lg:py-5 lg:pr-2 lg:text-[19px] lg:leading-7 [&::-webkit-details-marker]:hidden">
+      {QUESTIONS.map((q) => (
+        <details key={q} className="border-ds-separator group border-b">
+          <summary className="focus-visible:ring-ds-ink rounded-ds-xs flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] leading-[22px] font-semibold outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
             {t(`${F}.${q}.q`)}
             <ChevronDown
               aria-hidden
-              className="text-ds-muted mt-[3px] size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none lg:mt-1"
-              strokeWidth={2.4}
+              className="text-ds-faint size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              strokeWidth={2.5}
             />
           </summary>
-          <p className="text-ds-muted pr-4 pb-[26px] text-pretty lg:pr-12">
+          <p className="text-ds-muted pr-8 pb-5 leading-[26px] text-pretty">
             {t(`${F}.${q}.a`, NUMBERS)}
             {q === "raise" ? (
               <>
