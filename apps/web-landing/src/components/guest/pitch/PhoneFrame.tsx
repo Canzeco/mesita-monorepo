@@ -1,16 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useLocale, useT } from "@/i18n/useT";
+import { useLocale } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
 /** The screens shot from the apps, one file a language, each a whole iPhone
  *  screen of 1206 by 2622 with its status bar
  *  (public/guest/screens/<file>-<en|es>.webp). */
 const SCREENS = {
-  place: "mesita-place",
-  home: "mesita-home",
-  wallet: "mini-wallet",
+  wallet: "mesita-wallet",
   business: "mesita-business",
 } as const;
 
@@ -19,14 +17,14 @@ const SCREENS = {
  *  `className`: 9px is a phone 373px wide. */
 export function PhoneFrame({
   screen,
-  priority = false,
+  label,
   className,
 }: {
   screen: keyof typeof SCREENS;
-  priority?: boolean;
+  /** What a screen reader says. */
+  label: string;
   className?: string;
 }) {
-  const t = useT();
   const language = useLocale() === "es-MX" ? "es" : "en";
   return (
     <div
@@ -42,9 +40,8 @@ export function PhoneFrame({
       <div className="bg-ds-fill relative size-full overflow-hidden rounded-[calc(var(--u)*5.4)]">
         <Image
           src={`/guest/screens/${SCREENS[screen]}-${language}.webp`}
-          alt={t(`guest.apps.listing.phones.${screen}`)}
+          alt={label}
           fill
-          priority={priority}
           sizes="390px"
           className="object-cover"
         />

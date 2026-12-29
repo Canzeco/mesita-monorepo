@@ -11,8 +11,8 @@ import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
 import { barShowsOn } from "./routes";
 
-// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Discover · Add ·
-// Referrals · Consumers · Businesses (nav-items.ts), all the same width.
+// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Mesita ·
+// Discover · Add (nav-items.ts), all the same width.
 // The web is browse-only and counts no tap. Below lg (MESITA-7103, Pato 2026-12-15: "if the
 // screen is narrow, bottom menu"); from lg it is the top bar (shell/TopBar).
 export function BottomBar() {
@@ -46,14 +46,14 @@ export function BottomBar() {
       data-guest-bar
     >
       <div className="flex items-end">
-        {NAV_ITEMS.filter((item) => !item.wideOnly).map((item) => {
+        {NAV_ITEMS.map((item) => {
           const { Icon } = item;
-          const label = t(item.phoneLabelKey ?? item.labelKey);
+          const label = t(item.labelKey);
           const active = litTab === item.tab;
           // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a `pink-950` circle
           // with a `pink-200` icon, a semibold `pink-200` label and a 4px
           // bar on top.
-          // Every item has the same width, 25% with four (Pato, MESITA-8119).
+          // Every item has the same width (Pato, MESITA-8119).
           const className = cn(
             "type-label relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-ds-sm px-0.5 py-1 font-semibold transition",
             active ? "text-ds-pink-200" : "text-ds-on-dark-muted hover:text-ds-on-dark",

@@ -65,7 +65,7 @@ Clients never read the column. The reads they already call carry the answer:
 
 **Rewards.** Hidden: getting a card, and the owner's page, Loyalty. **Stays:** a full card, which is owed, with its QR, its scan and Given; a part-filled card, with its count and no QR; leaving. Default off; off in production since 2026-12-27.
 
-**Pages that describe Mesita** (About, For Businesses, Investors, the terms) keep their words under every switch: they say what Mesita is, not what is on sale today. Pricing is the exception, because it is a price list.
+**Pages that describe Mesita** (Mesita, the theses, the terms) keep their words under every switch: they say what Mesita is, not what is on sale today. Pricing is the exception, because it is a price list.
 
 ## How a Business page gets its switch
 

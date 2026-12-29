@@ -116,6 +116,8 @@ export type AddPricing = {
   /** About how many pesos Stripe asks for a dollar, for the "≈ MX$" label
    *  (MESITA-7534); null or absent: dollars only. The charge is dollars. */
   pesosPerUsd?: number | null;
+  /** The free test button shows (MESITA-8121, temporary). */
+  freeTest?: boolean;
 };
 
 /** What adding costs now, or null when it can't be read. */
@@ -123,7 +125,7 @@ export async function addPricing(
   client: SupabaseClient,
 ): Promise<AddPricing | null> {
   try {
-    const res = await invokeAddEF<{ paid?: unknown; price_cents?: unknown; partner_codes?: unknown; approx_pesos_per_usd?: unknown }>(
+    const res = await invokeAddEF<{ paid?: unknown; price_cents?: unknown; partner_codes?: unknown; approx_pesos_per_usd?: unknown; free_test?: unknown }>(
       client,
       "consumer-place-create-anonymous-get",
       {},
@@ -141,6 +143,7 @@ export async function addPricing(
       priceCents: cents,
       codesOn: res.partner_codes === true,
       pesosPerUsd: typeof pesos === "number" && pesos > 0 ? pesos : null,
+      freeTest: res.free_test === true,
     };
   } catch {
     return null;
@@ -249,6 +252,45 @@ export async function startAdd(
       kind: "refused",
       error: err instanceof Error ? err.message : null,
     };
+  }
+}
+
+/** The free test (MESITA-8121, temporary). `unsure`: the call broke, so the
+ *  place may still have been made; the box looks for it. */
+type FreeTestAnswer =
+  | { kind: "place"; id: string; slug: string; building: boolean }
+  | { kind: "none" }
+  | { kind: "refused"; message: Sentence | null }
+  | { kind: "unsure" };
+
+/** Add the place with no payment, or with `check` only look it up. */
+export async function freeTestAdd(
+  client: SupabaseClient,
+  googlePlaceId: string,
+  check = false,
+): Promise<FreeTestAnswer> {
+  try {
+    const res = await invokeAddEF<{
+      place?: { id?: unknown; slug?: unknown; building?: unknown };
+    }>(client, "consumer-place-create-anonymous-start", {
+      google_place_id: googlePlaceId,
+      ...(check ? { free_test_check: true } : { free_test: true }),
+    });
+    const id = str(res.place?.id);
+    if (!id) return { kind: "none" };
+    return {
+      kind: "place",
+      id,
+      slug: str(res.place?.slug) ?? "",
+      building: res.place?.building === true,
+    };
+  } catch (err) {
+    const status = (err as { status?: unknown })?.status;
+    const answered = typeof status === "number" && status < 500;
+    const message = errorSentence(err);
+    return answered || (message && status === null)
+      ? { kind: "refused", message }
+      : { kind: "unsure" };
   }
 }
 
