@@ -257,16 +257,11 @@
           "badge": "Aún no disponible",
           "line": "Mesita te paga por adelantado comida y bebidas que sirves después, y luego te trae a los clientes. Es para lugares que ya venden con Mesita."
         },
-        "vouchers": {
-          "small": "Small",
-          "medium": "Medium",
-          "big": "Big"
-        },
         "scanShort": "Escanea con tu teléfono",
         "scanMesita": "Escanea para descargar Mesita",
         "two": {
-          "mesita": "Mesita",
-          "mini": "Mesita Mini",
+          "mesita": "Mesita App",
+          "mini": "Mesita Mini App",
           "without": "Sin Discovery",
           "consumer": {
             "title": "Hay dos apps.",
@@ -274,15 +269,15 @@
             "mesita": "Todos los lugares en Mesita. Encuentra uno nuevo y conserva los que ya te gustan.",
             "mini": "Solo tus lugares. Agrega uno escaneando su QR.",
             "whyTitle": "¿Por qué dos?",
-            "why": "Los restaurantes comparten Mesita Mini con sus propios clientes, así que dentro de ella no podemos mostrarte otros lugares, ni siquiera decirte que Mesita existe. Lo sabemos, no es lo ideal. Por eso te lo decimos aquí: hay dos apps, y Mesita es la que lo tiene todo."
+            "why": "Los restaurantes comparten Mesita Mini App con sus propios clientes, así que dentro de ella no podemos mostrarte otros lugares, ni siquiera decirte que Mesita App existe. Lo sabemos, no es lo ideal. Por eso te lo decimos aquí: hay dos apps, y Mesita App es la que lo tiene todo."
           },
           "business": {
-            "title": "Tus clientes tienen dos apps.",
+            "title": "Tus clientes tienen dos apps: Mesita App y Mesita Mini App.",
             "line": "Tú usas una: Mesita para Negocios funciona con las dos.",
             "mesita": "Para descubrir. Clientes nuevos encuentran tu lugar entre todos los demás.",
             "mini": "Para la lealtad. Tus propios clientes escanean tu QR y guardan tu tarjeta. Solo muestra los lugares a los que cada cliente ya va.",
             "whyTitle": "¿Por qué dos?",
-            "why": "Para que compartas Mesita Mini con tus clientes sin mandarlos con un competidor. Nunca sugiere otro lugar. Los clientes nuevos te llegan por Mesita."
+            "why": "Para que compartas Mesita Mini App con tus clientes sin mandarlos con un competidor. Nunca sugiere otro lugar. Los clientes nuevos te llegan por Mesita App."
           }
         },
         "faq": {
@@ -320,7 +315,7 @@
             },
             "apps": {
               "q": "¿Tengo que manejar dos apps?",
-              "a": "No. Usas Mesita para Negocios, y funciona con Mesita y con Mesita Mini."
+              "a": "No. Usas Mesita para Negocios, y funciona con Mesita App y con Mesita Mini App."
             }
           }
         }
