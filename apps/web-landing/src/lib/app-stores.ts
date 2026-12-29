@@ -39,6 +39,16 @@ export const PLAY_STORE_URL = storeUrl(
   process.env.NEXT_PUBLIC_PLAY_STORE_URL,
 );
 
+// Mesita Mini's own two addresses (MESITA-8107), under the same rule.
+export const MINI_APP_STORE_URL = storeUrl(
+  "appStore",
+  process.env.NEXT_PUBLIC_MINI_APP_STORE_URL,
+);
+export const MINI_PLAY_STORE_URL = storeUrl(
+  "playStore",
+  process.env.NEXT_PUBLIC_MINI_PLAY_STORE_URL,
+);
+
 /** Mesita Business's two store addresses (MESITA-6841; the apps split in
  *  MESITA-6832): the same rules, their own env values. */
 export const BUSINESS_APP_STORE_URL = storeUrl(

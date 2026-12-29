@@ -31,12 +31,13 @@ describe("the Business page's credit numbers", () => {
   // CONNECT_COUNTRIES moved with the payments.ts split (MESITA-7042).
   const payments = read("business/payments-connect.ts");
 
-  it("the two vouchers on sale equal the server's catalog (MESITA-6667)", () => {
+  it("the three vouchers on sale equal the server's catalog (MESITA-8105)", () => {
     const keys = {
       small: "voucher_200",
+      medium: "voucher_1000",
       big: "voucher_5000",
     };
-    for (const size of ["small", "big"] as const) {
+    for (const size of ["small", "medium", "big"] as const) {
       expect(VOUCHERS[size].price_cents).toBe(
         num(money, new RegExp(`${keys[size]}: \\{ price_cents: ([0-9_]+)`)),
       );

@@ -5,85 +5,43 @@ import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/i18n/useT";
 import { EFError, invokeOpenEF } from "@/lib/api/_invoke";
-import { BID_BONUS, VOUCHERS, pct } from "@/lib/credit-terms";
-import { MESITA_FEE_BPS, usd } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { PhoneMesitaHeader } from "../BrandHeader";
-import { THESIS_PARTS, ThesisWords } from "./ThesisEssay";
+import {
+  STRATEGY_PARTS,
+  THESIS_PARTS,
+  THESIS_VALUES,
+  ThesisWords,
+} from "./ThesisEssay";
 
-// /investors, MESITA FOR INVESTORS (MESITA-7543, Pato 2026-12-20: "add a
-// third section called for investors, but only visible on web"). The wide top
-// bar links it after For Businesses; the phone's bottom bar leaves it out
-// (nav-items.ts `wideOnly`), though the address opens on any screen.
-//
-// SEVEN SECTIONS, each on its own ground (MESITA-7794, Pato 2026-12-25:
-// "divide each section with different background", "WE ARE SELLING"), laid
-// out so no two neighbours look alike (MESITA-7797, board H of the canvas in
-// designs/investors). Bands run to the window's edges; the content stays
-// within 1312px, centred. The sides alternate down the page.
-//   1. Hero, dark: the line and two buttons on the left (Get in Touch jumps
-//      to the form, Read the Thesis to section 2); from 1024px the
+// /investors, FOR INVESTORS (MESITA-7543; cut to five bands in MESITA-8104,
+// Pato by voice, 2026-12-28: the button to get in touch, the two theses and
+// frequently asked questions, "eso es todo"). Bands run to the window's
+// edges; the content stays within 1312px, centred.
+//   1. Hero, dark: the line and two buttons on the left; from 1024px the
 //      photo of a full restaurant fills the right, up to the window's edge.
 //      Below that the photo is a strip under the text.
-//   2. Thesis, white: the photo of empty tables in its box beside the whole
-//      thesis, version 7.0 (MESITA-8007, Pato 2026-12-25: "just write mini
-//      thesis there for investors"; MESITA-8025): its title, a two-sentence
-//      opening, then Why, How, What and The result, the same keys
-//      /investors/thesis prints. The text is far taller than the photo, so
-//      from 768px the photo starts at the top and stays in view beside it. No
-//      button to a longer text, since there is none; the hero's thesis button
-//      jumps here.
-//   3. For restaurants, soft pink: heading left, four cards right (1280px up).
-//   4. For consumers, grey: four rows under hairlines left, heading right.
-//   5. Mission, wine: three panels, each leading to the next.
-//   6. Revenue, light pink: the one row of four cards, the figure first.
-//   7. Contact, the page's one Mesita-pink band: the raise, said as coming
+//   2. First thesis, white, and 3. Second thesis, grey: each whole, the same
+//      keys /investors/thesis prints. From 1024px the title stays in view on
+//      the left while the text scrolls on the right. No photo.
+//   4. Questions, light pink: each opens in place.
+//   5. Contact, the page's one Mesita-pink band: the raise, said as coming
 //      ("we will soon raise", never "we are raising"; MESITA-7693), who we
-//      are (MESITA-7569) and the form in a white box, sent to consumer-contact-send with
-//      `topic: "investor"` (one `investor` report on Admin › Reports).
-// The page sells: it no longer marks what is built or charged (Pato: "FUCK
-// THE WHAT IS BUILD AND WHAT IS NOT PROVEN"). Headings are sentences, in
-// sentence case; in English only buttons and row names are in title case.
+//      are (MESITA-7569) and the form in a white box, sent to
+//      consumer-contact-send with `topic: "investor"` (one `investor` report
+//      on Admin › Reports).
+// Every width holds the same words. Headings are sentences, in sentence
+// case; in English only buttons are in title case.
 
-// The fee, the prices and the four bonuses come from the price and fee twins
-// (lib/platform-prices.ts and lib/credit-terms.ts, each pinned to the server
-// by its test), never typed into words.
-const FEE = pct(MESITA_FEE_BPS.voucher);
-const BONUS = {
-  small: pct(VOUCHERS.small.bonus_bps),
-  big: pct(VOUCHERS.big.bonus_bps),
-  bidSmall: pct(BID_BONUS.small_bonus_bps),
-  bidBig: pct(BID_BONUS.big_bonus_bps),
-};
-const L = "guest.apps.listing";
 const I = "guest.apps.investors";
 const R = `${I}.raise`;
-// Four products a side: the name is the app listing's `.title` (each listing key
-// is an object; Rewards is this page's own string), the line is this page's. One word
-// each. A place's four follow its one line, "Get discovered, get regulars, and get
-// prepaid." (Pato, 2026-12-26, MESITA-8071): Rewards before Prepayments, Capital last.
-const PLACE = [
-  { key: "discovery", name: `${L}.discovery.title` },
-  { key: "loyalty", name: `${I}.loyalty` },
-  { key: "prepaid", name: `${L}.prepaid.title` },
-  { key: "capital", name: `${L}.advance.title` },
-] as const;
-const GUEST = [
-  { key: "discovery", name: `${L}.find.title` },
-  { key: "prepaid", name: `${L}.save.title` },
-  { key: "loyalty", name: `${I}.loyalty` },
-  { key: "agent", name: `${L}.book.title` },
-] as const;
-const CHAPTERS = [
-  { key: "c1", n: "I" },
-  { key: "c2", n: "II" },
-  { key: "c3", n: "III" },
-] as const;
-const EARNS = [
-  { key: "spread", figure: null },
-  { key: "sale", figure: FEE },
-  { key: "add", figure: usd("place_create_cents") },
-  { key: "premier", figure: usd("premier_pro_cents") },
+const QUESTIONS = [
+  "mesita",
+  "money",
+  "loan",
+  "capital",
+  "apps",
+  "raise",
 ] as const;
 
 const EYEBROW =
@@ -91,8 +49,6 @@ const EYEBROW =
 const H2 =
   "text-[28px] leading-[34px] font-bold tracking-[-0.3px] text-balance md:text-[44px] md:leading-[50px] md:tracking-[-1.2px]";
 const H3 = "text-[22px] leading-7 font-bold tracking-[-0.3px]";
-// The heading beside a list (sections 3 and 4, 1280px up) is a step smaller.
-const H2_SPLIT = "xl:text-[34px] xl:leading-[41px] xl:tracking-[-0.4px]";
 // One band: its colour runs to the window's edges, its content does not. The
 // hero uses the two halves apart (its photo touches the edge), so nothing here
 // relies on one padding class beating another.
@@ -162,175 +118,37 @@ export function InvestorsPage() {
         </div>
       </header>
 
-      {/* 2. THESIS, white: the empty room beside the whole thesis: its title,
-          its opening and its four parts. */}
-      <section
-        id="thesis"
-        className={`${BAND} flex scroll-mt-16 flex-col gap-8 md:grid md:grid-cols-[6fr_5fr] md:items-start md:gap-[72px]`}
-      >
-        <div className="rounded-ds-xl bg-ds-fill-strong relative order-2 aspect-[3/2] w-full overflow-hidden md:sticky md:top-24 md:order-none">
-          <Image
-            src="/guest/investors-empty-tables.webp"
-            alt={t(`${I}.thesis.photo`)}
-            fill
-            sizes="(min-width: 768px) 50vw, 100vw"
-            className="object-cover object-center"
-          />
-        </div>
-        <div className="flex flex-col items-start gap-5">
-          <p className={`${EYEBROW} text-ds-muted`}>
-            {t(`${I}.thesis.eyebrow`)}
-          </p>
-          <h2 className={H2}>{t(`${I}.thesis.title`)}</h2>
-          <p
-            className="text-[17px] leading-[26px] font-semibold"
-            data-thesis-lede
-          >
-            {t(`${I}.thesis.lede`)}
-          </p>
-          {THESIS_PARTS.map(({ part, paragraphs }) => (
-            <div
-              key={part}
-              className="flex flex-col gap-3"
-              data-thesis-part={part}
-            >
-              <h3 className="text-[17px] leading-[26px] font-bold">
-                {t(`${I}.thesis.${part}.title`)}
-              </h3>
-              {paragraphs.map((p) => (
-                <p key={p} className="text-ds-muted text-[17px] leading-[26px]">
-                  <ThesisWords
-                    at={`${part}.${p}`}
-                    text={t(`${I}.thesis.${part}.${p}`)}
-                  />
-                </p>
-              ))}
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* 2 and 3. THE TWO THESES, whole. */}
+      <ThesisBand id="thesis" parts={THESIS_PARTS} ground="" />
+      <ThesisBand id="strategy" parts={STRATEGY_PARTS} ground="bg-ds-page" />
 
-      {/* 3. FOR RESTAURANTS, soft pink: the heading beside four cards. */}
+      {/* 4. QUESTIONS, light pink: the heading beside the list. */}
       <section
-        className={`${BAND} bg-ds-pink-50 flex flex-col gap-8 md:gap-14 xl:grid xl:grid-cols-[5fr_7fr] xl:items-start xl:gap-[72px]`}
-        data-investors-side="places"
+        id="questions"
+        className={`${BAND} bg-ds-pink-50 flex scroll-mt-16 flex-col gap-8 lg:grid lg:grid-cols-[5fr_7fr] lg:items-start lg:gap-[72px]`}
+        data-investors-questions
       >
-        <div className="flex flex-col gap-3 md:gap-5">
-          <p className={`${EYEBROW} text-ds-pink-700`}>
-            {t(`${I}.places.eyebrow`)}
-          </p>
-          <h2 className={`${H2} ${H2_SPLIT}`}>{t(`${I}.places.title`)}</h2>
-        </div>
-        <ul className="grid gap-4 sm:grid-cols-2 md:gap-6">
-          {PLACE.map(({ key, name }) => (
-            <li
-              key={key}
-              className="rounded-ds-xl bg-ds-paper flex flex-col gap-3 p-7 xl:p-8"
-            >
-              <h3 className={H3}>{t(name)}</h3>
-              <p className="text-ds-muted text-[17px] leading-[26px]">
-                {t(`${I}.places.${key}`, BONUS)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* 4. FOR CONSUMERS, grey: the mirror, and rows instead of cards, so the
-          two sides do not read as one template. The heading stays first in
-          the markup and moves right from 1280px. */}
-      <section
-        className={`${BAND} bg-ds-page flex flex-col gap-8 md:gap-14 xl:grid xl:grid-cols-[7fr_5fr] xl:items-start xl:gap-[72px]`}
-        data-investors-side="guests"
-      >
-        <div className="flex flex-col gap-3 md:gap-5 xl:order-2">
-          <p className={`${EYEBROW} text-ds-muted`}>
-            {t(`${I}.guests.eyebrow`)}
-          </p>
-          <h2 className={`${H2} ${H2_SPLIT}`}>{t(`${I}.guests.title`)}</h2>
-        </div>
-        <ul className="flex flex-col">
-          {GUEST.map(({ key, name }) => (
-            <li
-              key={key}
-              className="border-ds-border flex flex-col gap-2 border-t py-6 last:border-b sm:flex-row sm:gap-8"
-            >
-              <h3 className={`${H3} sm:w-60 sm:shrink-0`}>{t(name)}</h3>
-              <p className="text-ds-muted max-w-[640px] text-[17px] leading-[26px]">
-                {t(`${I}.guests.${key}`, BONUS)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* 5. MISSION, wine: three panels, each leading to the next. Three
-          across only from 1024px: narrower, a panel cannot hold its name. */}
-      <section
-        className={`${BAND} bg-ds-pink-950 text-ds-on-dark flex flex-col gap-8 md:gap-14`}
-      >
-        <div className="flex flex-col gap-3 md:gap-5">
-          <p className={`${EYEBROW} text-ds-pink-200`}>
-            {t(`${I}.mission.eyebrow`)}
-          </p>
-          <h2 className={H2}>{t(`${I}.mission.title`)}</h2>
-          <p className="text-ds-on-dark/78 max-w-[760px] text-[17px] leading-[26px] md:text-[20px] md:leading-[30px]">
-            {t(`${I}.mission.line`)}
-          </p>
-        </div>
-        <ol className="flex flex-col gap-10 lg:grid lg:grid-cols-3 lg:gap-16">
-          {CHAPTERS.map(({ key, n }, i) => (
-            <li
-              key={key}
-              className="bg-ds-paper/8 rounded-ds-xl relative flex flex-col gap-3 p-8"
-            >
-              <span className={`${EYEBROW} text-ds-pink-200`}>
-                {t(`${I}.mission.chapter`, { n })}
-              </span>
-              <h3 className={H3}>{t(`${I}.mission.${key}.name`)}</h3>
-              <p className="text-ds-on-dark/78 text-[17px] leading-[26px]">
-                {t(`${I}.mission.${key}.say`)}
-              </p>
-              {i < CHAPTERS.length - 1 && (
+        <h2 className={H2}>{t(`${I}.faq.title`)}</h2>
+        <div className="border-ds-border border-b">
+          {QUESTIONS.map((q) => (
+            <details key={q} className="border-ds-border group border-t">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] leading-6 font-semibold [&::-webkit-details-marker]:hidden">
+                {t(`${I}.faq.${q}.q`)}
                 <ChevronRight
                   aria-hidden
-                  className="text-ds-pink-200 absolute -bottom-8 left-1/2 size-6 -translate-x-1/2 rotate-90 lg:top-1/2 lg:-right-11 lg:bottom-auto lg:left-auto lg:translate-x-0 lg:-translate-y-1/2 lg:rotate-0"
+                  className="size-5 shrink-0 transition-transform group-open:rotate-90"
+                  strokeWidth={2.4}
                 />
-              )}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* 6. REVENUE, light pink: four cards, the figure first. */}
-      <section
-        className={`${BAND} bg-ds-pink-100 flex flex-col gap-8 md:gap-14`}
-      >
-        <div className="flex flex-col gap-3 md:gap-5">
-          <p className={`${EYEBROW} text-ds-pink-700`}>
-            {t(`${I}.revenue.eyebrow`)}
-          </p>
-          <h2 className={H2}>{t(`${I}.revenue.title`)}</h2>
-        </div>
-        <ul className="grid gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
-          {EARNS.map(({ key, figure }) => (
-            <li
-              key={key}
-              className="rounded-ds-xl bg-ds-paper flex flex-col gap-3 p-6 md:p-7"
-            >
-              <span className="text-ds-tint-text mb-1 flex items-end text-[34px] leading-[41px] font-bold tracking-[-0.4px] tabular-nums sm:min-h-[82px]">
-                {figure ?? t(`${I}.revenue.${key}.figure`)}
-              </span>
-              <h3 className={H3}>{t(`${I}.revenue.${key}.name`)}</h3>
-              <p className="text-ds-muted text-[17px] leading-[26px]">
-                {t(`${I}.revenue.${key}.say`)}
+              </summary>
+              <p className="text-ds-muted pb-6 text-[17px] leading-[26px] text-pretty">
+                {t(`${I}.faq.${q}.a`)}
               </p>
-            </li>
+            </details>
           ))}
-        </ul>
+        </div>
       </section>
 
-      {/* 7. CONTACT, the page's one Mesita-pink band: the raise beside the
+      {/* 5. CONTACT, the page's one Mesita-pink band: the raise beside the
           form, which is a white box on the pink (Pato: "box inside box, must
           look like a form"). Every word on the pink is ink. */}
       <section
@@ -352,6 +170,64 @@ export function InvestorsPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** One thesis, whole: the title on the left, in view while the text scrolls
+ *  (1024px up; on top below that), its opening and its parts on the right. */
+function ThesisBand({
+  id,
+  parts,
+  ground,
+}: {
+  id: "thesis" | "strategy";
+  parts: typeof THESIS_PARTS;
+  ground: string;
+}) {
+  const t = useT();
+  return (
+    <section
+      id={id}
+      className={`${BAND} ${ground} flex scroll-mt-16 flex-col gap-6 lg:grid lg:grid-cols-[5fr_7fr] lg:items-start lg:gap-[72px]`}
+      data-thesis={id}
+    >
+      <div className="flex flex-col gap-3 md:gap-5 lg:sticky lg:top-24">
+        <p className={`${EYEBROW} text-ds-muted`}>
+          {t(`${I}.essay.${id === "thesis" ? "first" : "second"}`)}
+        </p>
+        <h2 className={H2}>{t(`${I}.${id}.title`)}</h2>
+      </div>
+      <div className="flex max-w-[720px] flex-col gap-8">
+        <p
+          className="text-[19px] leading-[29px] font-semibold text-pretty"
+          data-thesis-lede
+        >
+          {t(`${I}.${id}.lede`)}
+        </p>
+        {parts.map(({ part, titled, paragraphs }) => (
+          <div
+            key={part}
+            className="flex flex-col gap-4"
+            data-thesis-part={part}
+          >
+            {titled ? (
+              <h3 className={H3}>{t(`${I}.${id}.${part}.title`)}</h3>
+            ) : null}
+            {paragraphs.map((p) => (
+              <p
+                key={p}
+                className="text-ds-muted text-[17px] leading-[26px] text-pretty"
+              >
+                <ThesisWords
+                  at={`${id}.${part}.${p}`}
+                  text={t(`${I}.${id}.${part}.${p}`, THESIS_VALUES)}
+                />
+              </p>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
