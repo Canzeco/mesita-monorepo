@@ -232,10 +232,11 @@ export type PlaceDetail = {
    *  box (an older EF sends none). */
   families: Array<{ key: string; label: string; emoji: string }>;
 
-  /** Overview's Stats box (MESITA-2866): unique members who opened this
-   *  profile and who liked (saved) it, from place_activity. Absent when the
-   *  payload carries no counts (admin Preview, an older EF): no box. */
-  profile_stats?: { viewed: number; saved: number };
+  /** Overview's Stats box (MESITA-2866): how many times this place's card was
+   *  seen (MESITA-8117: views, never opens) and how many members liked it.
+   *  No `views` when it could not be read or is below the likes: Likes alone.
+   *  Absent when the payload carries no counts (admin Preview): no box. */
+  profile_stats?: { views?: number; saved: number };
 
   /** Overview's Score box (MESITA-3319), under Stats: the server's ranking
    *  breakdown for this guest's location, as the consumer read it from

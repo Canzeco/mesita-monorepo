@@ -619,7 +619,7 @@
       "loadMoreFailed": "Couldn't load more.",
       "row": {
         "saved": "<who>{{who}}</who> liked this place",
-        "viewed": "<who>{{who}}</who> viewed this place"
+        "viewed": "<who>{{who}}</who> opened this place"
       }
     },
     "page": {

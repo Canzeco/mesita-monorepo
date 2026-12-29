@@ -39,7 +39,7 @@ How many times a place is seen, opened or not (MESITA-7470). It is a count, not 
 
 ## Counts a place shows
 
-The Stats card on a place's Overview tab shows **Mesita Opens** (every open, signed out included) and **Mesita Likes** (every like that is not quiet), read by `_shared/social/place-activity-stats.ts`. These are counts for the place, not Social: they include Private members. The likes preview on Home uses a different total that counts only shown members ([Where the data lives](where-the-data-lives.md)).
+The Stats card on a place's Overview tab shows **Mesita Views** (every time the place's card was on a screen, the same Views as Mesita Business) and **Mesita Likes** (every like that is not quiet), read by `_shared/social/place-activity-stats.ts`. Opens are never a number customers see (Pato, 2026-12-28, MESITA-8117); the feed is where an open shows, as an event beside likes. Views are counted since December 2026, so a place with fewer views than likes, or whose views could not be read, shows only its likes. These are counts for the place, not Social: they include Private members. The likes preview on Home uses a different total that counts only shown members ([Where the data lives](where-the-data-lives.md)).
 
 ## Code
 

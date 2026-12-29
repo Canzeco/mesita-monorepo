@@ -23,7 +23,7 @@ In `supabase/supabase/functions/_shared/social/`:
 - `social-level.ts` — the privacy rule in TypeScript ([Privacy levels](privacy-levels.md)).
 - `social-blocks.ts`, `social-subject.ts` — blocks both ways, and finding the member behind an event.
 - `activity-record.ts`, `activity-feed.ts`, `activity-cursor.ts`, `person-card.ts`, `place-likers.ts` — the bodies of the functions above.
-- `place-activity-stats.ts` — a place's Mesita Opens and Mesita Likes counts, read by the place detail and Admin's place search.
+- `place-activity-stats.ts` — a place's views, opens and likes: the place detail shows Mesita Views and Mesita Likes, Admin's place search shows opens and likes.
 
 The `instagram-*` and `share-*` files in the same folder belong to [Consumers](../consumers/README.md) (Instagram on the account) and to place sharing.
 
