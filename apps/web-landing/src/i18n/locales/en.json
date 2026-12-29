@@ -310,85 +310,98 @@
         },
         "thesis": {
           "eyebrow": "Thesis",
-          "title": "Prepaid beats borrowed.",
-          "lede": "A restaurant's cheapest capital is its own future sales. Mesita is the global marketplace where restaurants, cafes, and bars get discovered, get regulars, and get prepaid, then repay in food and drink instead of cash.",
-          "why": {
-            "title": "Why",
-            "p1": "Restaurants, cafes, and bars form one of the world's largest and most fragmented industries, run mostly by independent owners. Their costs are largely fixed: rent and wages are due whether the tables are full or empty, while serving one more guest costs little more than the ingredients. Sales rise and fall but costs do not, so every place has weeks when cash runs short.",
-            "p2": "The usual answer is a bank loan. But a loan brings no customers, and the bank wants its cash back with interest on fixed dates, even in slow weeks. It adds one more fixed cost to a business that already has too many."
+          "title": "Prepaid beats borrowed: cheaper capital, committed customers.",
+          "lede": "A prepayment gives a restaurant two things at once. The first is cheaper capital. It is cheaper than a loan because it is repaid in food, and food costs a fraction of the menu price. The second is a customer who has committed to come. Mesita is how restaurants, cafes, and bars get prepaid.",
+          "problems": {
+            "title": "The problems",
+            "p1": "Restaurants, cafes, and bars are one of the world's largest industries. It is also one of the most fragmented, run mostly by independent owners. They share two problems.",
+            "p2": "The first is cash. They have high fixed costs and low marginal costs. Rent, staff, and equipment are paid whether customers come or not. Serving one more customer costs little. Their sales are not fixed. A good week leaves a healthy profit. A bad week can leave a place short of cash or losing money. The usual answer is a loan. A loan is repaid in cash, in full and with interest. Its payments are one more fixed cost for a place that already has too many.",
+            "p3": "The second is customers. Little ties a customer to a place. Every visit is a new decision, and a competitor is one street away. No place can tell who will come next week."
           },
-          "how": {
-            "title": "How",
-            "p1": "The better answer is to get paid today for tomorrow's food. The place pays back in food and drink instead of cash, and food and drink cost it only a fraction of the menu price. And every repayment arrives as a guest at the table, so the capital brings customers with it.",
-            "p2": "The problem is that no independent place can do this at scale on its own. It needs guests to find it, a way to take their money in advance, and a record of what each guest is owed."
+          "solution": {
+            "title": "The solution: prepayments",
+            "p1": "A prepayment solves both.",
+            "p2": "It solves cash with cheaper capital. The money arrives before the visit. The place repays it in food and drink instead of cash. Because its marginal costs are low, that food and drink cost the place a fraction of the menu price. It gives back less than it received, with no due date.",
+            "p3": "It solves customers with commitment. Someone who pays today for tomorrow's food has decided to come. They have put money behind that decision. The place gets a customer it can count on. Every repayment arrives as that customer coming through the door, and they may buy more once there."
           },
-          "what": {
-            "title": "What",
-            "p1": "Mesita is the marketplace built for exactly that: it brings the guests, takes their prepayments, and tracks their credits. Places get prepaid in two ways.",
-            "p2": "The first is Consumer Prepayments. A guest finds a place on Mesita, prepays, and receives credits worth more than they paid; the more they prepay, the bigger the bonus. The bonus is the guest's reason to pay early, and the place gives up a little margin in exchange for cash up front. Credits work only at that place, so the guest returns, or gifts them to a friend who comes instead.",
-            "p3": "The second is Mesita Capital. Mesita itself prepays the place for a large amount of food and drink at a wholesale price, then resells those credits to guests on the marketplace. The place gets more cash, sooner, and Mesita keeps sending it customers until the food debt is repaid.",
-            "p4": "Mesita earns on both. On Consumer Prepayments, the place pays a small fee on each prepayment. On Mesita Capital, Mesita keeps the spread between the wholesale price it pays and the price guests pay."
+          "product": {
+            "title": "The product: the prepaid card",
+            "p1": "The big chains already do this. Their own apps and prepaid cards take customers' money in advance. An independent place will not build that in-house. So Mesita gives every place a prepaid card for its customers.",
+            "p2": "A customer loads a place's prepaid card on Mesita. They pay today and receive credits. The credits can be spent only at that place, or sent to a friend. Why would a customer do it? Because they get a small bonus: the credits are worth a little more than they paid.",
+            "p3": "Behind the card, a place can be prepaid in two ways. The customer sees no difference: either way they load the same card and receive the same credits. Mesita earns on both.",
+            "p4": "The first is Consumer Prepayments. The customer's money goes straight to the place, and the place gives the bonus. Mesita puts up no capital and carries no risk. It runs the card, the payment, and the record of what each customer is owed. For that it earns a fee of {{fee}}. A normal card terminal charges about 3% just to process a payment.",
+            "p5": "The second is Mesita Capital Prepayments. Mesita buys the place's credits first, at a lower price, and resells them to customers. The place is paid before any customer buys. Mesita carries the wait and the risk, and earns the spread: the difference between what it pays the place and what customers pay Mesita. The spread runs from 10% to 30%. It depends on the size of the deal and on how long the credits take to sell, from weeks to months."
           },
-          "result": {
-            "title": "The result",
-            "p1": "Prepaid beats borrowed for two reasons. The place repays in food and drink, which costs it a fraction of the menu price, with no interest and no due date. And every repayment brings a guest to the table. It is capital that comes with customers."
-          },
-          "photo": "A restaurant dining room between lunch and dinner, every table set and empty"
-        },
-        "loyalty": "Rewards",
-        "places": {
-          "eyebrow": "For restaurants",
-          "title": "Get discovered, get regulars, and get prepaid.",
-          "discovery": "Every restaurant is listed before it signs up. The owner claims the profile for free.",
-          "loyalty": "Free, with no app for its guests. The restaurant sets the stamps and the reward.",
-          "prepaid": "The restaurant is the seller. The money reaches its own account before the visit.",
-          "capital": "Mesita buys food and drinks wholesale and pays ahead. Liquidity that comes with customers."
-        },
-        "guests": {
-          "eyebrow": "For consumers",
-          "title": "Discover more and pay less.",
-          "discovery": "Thousands of restaurants, cafés and bars, each with a profile written and kept up to date by AI agents.",
-          "loyalty": "A free card for each place, in Apple Wallet or Google Wallet. Visits and verified Instagram stories earn stamps.",
-          "prepaid": "Pay before the visit and get credit plus a bonus: {{small}}, {{medium}} or {{big}} on a voucher, {{bidSmall}} or {{bidBig}} on a bid.",
-          "agent": "An AI agent phones the restaurant and books the table."
-        },
-        "mission": {
-          "eyebrow": "Mission",
-          "title": "Our mission in 3 chapters.",
-          "line": "Each chapter pays for the next. Discovery brings restaurants and their guests. Prepayments turn those guests into cash for the restaurant. Capital scales what works.",
-          "chapter": "Chapter {{n}}",
-          "c1": {
-            "name": "Discovery",
-            "say": "Mesita lists every restaurant and gives it a free loyalty card. The restaurant hands the card to its own regulars, so guests join Mesita without ads."
-          },
-          "c2": {
-            "name": "Prepayments",
-            "say": "Those guests pay the restaurant before they visit, with vouchers and bids. The restaurant gets cash early, and Mesita earns a fee on each sale."
-          },
-          "c3": {
-            "name": "Capital",
-            "say": "Mesita buys food and drinks from the restaurant ahead of time, at a wholesale price, and resells them to guests. The restaurant gets cash today, and Mesita earns the difference."
+          "outcome": {
+            "title": "The outcome",
+            "p1": "Everyone at the table gains. The place is paid before the visit and repays in food, which costs it a fraction of what it received. The customer gets more than they paid for, at a place they already chose. Mesita earns on every prepayment, a fee when the customer pays the place and a spread when Mesita pays it first.",
+            "p2": "The best capital a restaurant can raise is the money of the people who already want to eat there."
           }
         },
-        "revenue": {
-          "eyebrow": "Revenue",
-          "title": "Four revenue streams.",
-          "spread": {
-            "figure": "The Spread",
-            "name": "Mesita Capital",
-            "say": "The difference between what Mesita pays a restaurant and what guests pay for the credit."
+        "strategy": {
+          "title": "Win the restaurants, then the customers, then the spread.",
+          "lede": "Mesita will be the marketplace to discover, prepay, and visit restaurants, cafes, and bars. A customer finds a restaurant and pays it before going. In return they receive credits to spend there, worth more than they paid.",
+          "market": {
+            "p1": "A marketplace has two sides. The supply is the restaurants. The demand is the customers. Most marketplaces fail on the chicken-and-egg problem. Customers will not join without restaurants, and restaurants will not join without customers.",
+            "p2": "Mesita does not fight for both sides at once. It fights four crusades, one at a time, with two apps that share one account. Each crusade is won before the next begins."
           },
-          "sale": {
-            "name": "Every Prepaid Sale",
-            "say": "A fee on each voucher and each bid."
+          "first": {
+            "title": "First crusade. Restaurants bring their own customers.",
+            "p1": "The first app is the Mesita-Mini-App. It has only Prepayments. It shows a customer the restaurants they already go to, and no others.",
+            "p2": "A sales team signs restaurants onto it. A restaurant joins for one reason: to be prepaid by the customers it already has. It shows them a QR code. Each customer who scans it gets that restaurant's prepaid card.",
+            "p3": "The restaurant does the marketing. Because the app shows no competitor, the owner is glad to promote it to every customer who walks in. Mesita pays to sign the restaurant, not to find its customers.",
+            "p4": "This gives Mesita an open supply and a closed demand. The supply is open because any restaurant can join. The demand is closed because each customer sees only their own restaurants. Once its customers prepay through Mesita, the restaurant stays."
           },
-          "add": {
-            "name": "Add a Place",
-            "say": "A guest adds a place that Mesita does not list yet. One payment."
+          "second": {
+            "title": "Second crusade. Mesita brings new customers.",
+            "p1": "The second app is the Mesita-App. It has Discovery plus Prepayments. A customer can find and prepay any restaurant on Mesita.",
+            "p2": "Mesita runs marketing campaigns to bring customers to it. This is an open demand: customers who are new to every restaurant.",
+            "p3": "The first crusade makes the second one winnable. Every restaurant on the Mesita-Mini-App is already on the Mesita-App. A new customer finds plenty to discover on the first day, so they stay.",
+            "p4": "Now each side attracts the other. A restaurant keeps its own customers and gets new ones. More restaurants bring more customers, and more customers bring more restaurants."
           },
-          "premier": {
-            "name": "Premier",
-            "say": "A restaurant buys one year of Premier. One payment, no renewal."
+          "third": {
+            "title": "Third crusade. Mesita Capital on both apps.",
+            "p1": "With restaurants and customers in one place, Mesita turns on Mesita Capital Prepayments in both apps. Mesita buys a restaurant's credits first, at a lower price. Then it resells them to the customers it already has. The restaurant is paid ahead. The customer sees no difference.",
+            "p2": "Consumer Prepayments keep running beside it. Mesita now earns a spread as well as a fee.",
+            "p3": "Buying credits ahead takes capital, and that capital will not come from equity. Mesita Capital will be funded with debt, most likely from investment banks and credit funds. Equity builds the company. Debt funds the purchases. This lets a small amount of equity carry a large volume of prepayments.",
+            "p4": "This page is written for equity investors and angel investors, who fund the company itself. It is not written for the banks that will finance Mesita Capital. They will be approached separately, once the network is in place."
+          },
+          "fourth": {
+            "title": "Fourth crusade. Only Mesita Capital.",
+            "p1": "In time Mesita Capital may become the only way a restaurant is prepaid on Mesita. Consumer Prepayments would be turned off in both apps. Mesita would buy every credit and sell every credit, and keep the spread on all of them. The restaurant would always be paid ahead. The customer would still load the same card.",
+            "p2": "This step is a choice, not a promise. Mesita takes it only once the network is strong, and only if it serves restaurants better than what they have today."
+          },
+          "outcome": {
+            "title": "The outcome",
+            "p1": "Each crusade pays for the next. The restaurants bring the first customers. Those restaurants give new customers a reason to stay. Both together give Mesita Capital somewhere to sell what it buys. Mesita never has to win two sides at once, and it never spends on a step before the one beneath it holds.",
+            "p2": "The restaurant that joined to be prepaid by its own customers ends up with new customers and with capital."
+          }
+        },
+        "faq": {
+          "title": "Frequently asked questions.",
+          "mesita": {
+            "q": "What is Mesita?",
+            "a": "A way for restaurants, cafes, and bars to be paid before the visit. A customer prepays a place and receives credits worth a little more than they paid, to spend there."
+          },
+          "money": {
+            "q": "Who receives the customer's money?",
+            "a": "The place. With Consumer Prepayments the payment goes to the place's own payment account, and Mesita charges its fee."
+          },
+          "loan": {
+            "q": "Is Mesita Capital a loan?",
+            "a": "No. Mesita buys a place's credits at a lower price and resells them to customers. The place owes food and drink, not cash."
+          },
+          "capital": {
+            "q": "When does Mesita Capital start?",
+            "a": "In the third crusade, once restaurants and customers are both on Mesita. It will be funded with debt, apart from the equity that builds the company."
+          },
+          "apps": {
+            "q": "Why are there two apps?",
+            "a": "The Mesita-Mini-App is for loyalty: a customer sees only the places they already go to. The Mesita-App is for discovery: a customer can find any place. One account works in both."
+          },
+          "raise": {
+            "q": "Is the round open?",
+            "a": "Not yet. We will soon raise our seed round. Leave your details below and we will write to you when it opens."
           }
         },
         "raise": {
@@ -408,7 +421,9 @@
         },
         "essay": {
           "title": "The Mesita thesis",
-          "back": "For Investors"
+          "back": "For Investors",
+          "first": "First thesis",
+          "second": "Second thesis"
         }
       }
     },
