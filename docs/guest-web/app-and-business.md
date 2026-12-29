@@ -12,7 +12,8 @@ Both app pages are one component, `components/guest/AppListing.tsx`. They scroll
 
 **What it does** (`guest.apps.listing.*`). Each row is a dark icon on a pink tile, the product's name (one word, English in every language) and one line, `line`, which the app dialogs read too.
 
-- Consumers has three, in this order: Discounts, Reservations, Discovery. Businesses has three: Discovery, Prepayments, Capital. Rewards is on neither, and the vouchers are not listed on either.
+- Consumers has three, in this order: Discounts, Reservations, Discovery. Businesses has three: Discovery, Prepayments, Capital. Rewards is on neither.
+- **The three vouchers** stand under Discounts, on Consumers only (Pato, 2026-12-28, MESITA-8108), as three small grey boxes: **Small** MX$200 +5%, **Medium** MX$500 +10%, **Big** MX$2,000 +20%. They show the price and the bonus on top, from the twins in `credit-terms.ts`; their names stay English in Spanish, and they are text, never buttons.
 - Capital sits under a grey **Not available yet** capsule because it is not built. It is a purchase, never credit or a loan ([Products](../vocabulary/products.md)).
 - The lines promise no city we have not filled, never say "every restaurant", and say food and drinks, never meals: a place may be a bar. A gift is part of the credit the sender holds at one place.
 
