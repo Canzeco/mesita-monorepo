@@ -629,6 +629,14 @@
   }
 }
 
+/* The portal's screen in Businesses, when its promise is pressed. */
+@keyframes portal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 /* The sound of Mesita's call on For Consumers (pitch/scenes.tsx). */
 @keyframes call-wave {
   to {
