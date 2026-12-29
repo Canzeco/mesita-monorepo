@@ -12,8 +12,15 @@ import {
 import { cn } from "@/lib/utils";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { Faq } from "../Faq";
-import { THESES, type ThesisId } from "../investors/theses";
-import { GREY_BUTTON, PAGE, PINK_BUTTON, WRAP } from "../pitch/look";
+import { THESIS_HREF } from "../investors/theses";
+import {
+  BUTTON_ROW,
+  PAGE,
+  ROW_GREY,
+  ROW_INK,
+  ROW_PINK,
+  WRAP,
+} from "../pitch/look";
 import { PhoneFrame } from "../pitch/PhoneFrame";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
@@ -83,28 +90,28 @@ export function MesitaPage() {
       >
         <h2 className={TITLE}>{t(`${M}.investors.title`)}</h2>
         <p className={LINE}>{t(`${M}.investors.line`)}</p>
-        <div className="relative mt-8 flex min-h-[300px] w-full max-w-[880px] flex-1 items-end justify-center overflow-hidden rounded-[22px] pb-6 lg:mt-10">
-          <Image
-            src={THESES.strategy.photo}
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 880px, 150vw"
-            className="object-cover object-[50%_60%]"
-          />
+        <div className={BUTTON_ROW}>
+          <Link href={THESIS_HREF} className={ROW_PINK} data-read-thesis>
+            {t(`${M}.investors.read`)}
+          </Link>
           <button
             type="button"
             onClick={() => openContact("investor")}
-            className="bg-ds-paper text-ds-ink focus-visible:ring-ds-ink active:opacity-ds-pressed relative h-[50px] cursor-pointer rounded-full px-7 text-[17px] leading-[22px] font-semibold transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
+            className={ROW_INK}
             data-investors-contact
           >
             {t("guest.apps.investors.raise.send")}
           </button>
         </div>
-        <p className="text-ds-muted mt-6 mb-1 text-[15px] leading-5">
-          {t(`${M}.investors.read`)}
-        </p>
-        <ThesisLink id="thesis" />
-        <ThesisLink id="strategy" />
+        <div className="relative mt-8 min-h-[300px] w-full max-w-[880px] flex-1 overflow-hidden rounded-[22px] lg:mt-10">
+          <Image
+            src="/guest/pages/essay-2.webp"
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 880px, 150vw"
+            className="object-cover object-[50%_60%]"
+          />
+        </div>
       </section>
       <section
         id="questions"
@@ -121,7 +128,7 @@ export function MesitaPage() {
           <button
             type="button"
             onClick={() => openContact()}
-            className={GREY_BUTTON}
+            className={cn(ROW_GREY, "max-w-[164px]")}
             data-mesita-contact
           >
             {t("place.page.contact")}
@@ -162,14 +169,16 @@ function App({
     >
       <h2 className={TITLE}>{t(`${M}.${id}.title`)}</h2>
       <p className={LINE}>{t(`${M}.${id}.line`)}</p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
+      <div
+        className={cn(
+          BUTTON_ROW,
+          id === "consumers" && "lg:max-w-[516px] lg:grid-cols-3",
+        )}
+      >
         {id === "consumers" ? (
           <Link
             href={routeHref("discover")}
-            className={cn(
-              PINK_BUTTON,
-              "h-[50px] w-full max-w-[316px] py-0 lg:w-auto",
-            )}
+            className={cn(ROW_PINK, "col-span-2 lg:col-span-1")}
             data-discover-places
           >
             {t(`${M}.discover`)}
@@ -180,22 +189,8 @@ function App({
       <PhoneFrame
         screen={screen}
         label={t(`${M}.${id}.phone`)}
-        className="mt-8 [--u:min(7.25px,calc((100vw-56px)/41.4))] lg:mt-10 lg:[--u:8.2px]"
+        className="mt-8 [--u:min(7.73px,calc((100vw-40px)/41.4))] lg:mt-10 lg:[--u:8.2px]"
       />
     </section>
-  );
-}
-
-/** One thesis, as the link that opens it. */
-function ThesisLink({ id }: { id: ThesisId }) {
-  const t = useT();
-  return (
-    <Link
-      href={THESES[id].href}
-      className="focus-visible:ring-ds-ink rounded-ds-sm py-2 text-center text-[16px] leading-[22px] font-semibold text-balance underline decoration-1 underline-offset-4 outline-none focus-visible:ring-2 lg:text-[17px]"
-      data-thesis={id}
-    >
-      {t(`guest.apps.investors.${id}.title`)}
-    </Link>
   );
 }

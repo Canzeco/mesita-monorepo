@@ -21,7 +21,7 @@
 | `/referrals` | Goes on to `/add` while Referrals is closed. Open: what a referral code earns and where to get one ([Referrals](app-and-business.md#referrals)) |
 | `/mesita` | The Mesita page: what Mesita is, For Consumers, For Businesses, For Investors, the questions ([the page](app-and-business.md)) |
 | `/consumer-app` | Getting the app, the address the QR points at: the phone's store once its address is set, else `/mesita#consumers`; `/app` and `/consumers` are 308s to it |
-| `/investors/thesis`, `/investors/strategy` | The two theses ([For Investors](investors.md)) |
+| `/investors/thesis` | The thesis, in two parts ([For Investors](investors.md)) |
 | `/business-portal`, `/investors`, `/investors/questions` | Old pages, 307s to their sections of `/mesita` ([Old addresses](app-and-business.md#old-addresses)) |
 | `/g/<token>`, `/r/<CODE>`, `/guarantor/<key>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
 | `/pricing` | [Plans and prices](../pricing/plans-and-prices-page.md) |

@@ -2,15 +2,18 @@ import type { useT } from "@/i18n/useT";
 import { pct } from "@/lib/credit-terms";
 import { MESITA_FEE_BPS } from "@/lib/platform-prices";
 
-// THE TWO MESITA THESES (MESITA-7553; two since version 8.0, MESITA-8104,
-// Pato, 2026-12-28: "I think we need two thesis. One for why prepayments and
-// the other for GTM"), the text of thesis/thesis.md: the first says why a
-// place should be prepaid, the second how Mesita gets there, in four
-// crusades. Each has its own page (MESITA-8114); the Mesita page opens both. The
-// fee in the text is the server's (lib/platform-prices.ts); the other figures
-// are Pato's own words.
+// THE MESITA THESIS (MESITA-7553), the text of thesis/thesis.md: one thesis in
+// two parts (Pato, 2026-12-29, MESITA-8127: "part one up, part two below, but
+// only one thesis"; two theses from MESITA-8104 until then). Part one says why
+// a place should be prepaid, part two how Mesita gets there, in four crusades.
+// The fee in the text is the server's (lib/platform-prices.ts); the other
+// figures are Pato's own words.
 
+export const THESIS_HREF = "/investors/thesis";
+
+/** The parts, in the order they are read; each is also its key and its #. */
 export type ThesisId = "thesis" | "strategy";
+export const PARTS: readonly ThesisId[] = ["thesis", "strategy"];
 
 type Part = {
   part: string;
@@ -21,21 +24,16 @@ type Part = {
 };
 
 type Thesis = {
-  href: string;
   photo: string;
   /** The words over the title, under guest.apps.investors.essay. */
-  order: "first" | "second";
-  /** The one to read after it. */
-  next: ThesisId;
+  order: "one" | "two";
   parts: readonly Part[];
 };
 
 export const THESES: Record<ThesisId, Thesis> = {
   thesis: {
-    href: "/investors/thesis",
     photo: "/guest/pages/essay-1.webp",
-    order: "first",
-    next: "strategy",
+    order: "one",
     parts: [
       { part: "problems", heading: "plain", paragraphs: ["p1", "p2", "p3"] },
       { part: "solution", heading: "plain", paragraphs: ["p1", "p2", "p3"] },
@@ -48,10 +46,8 @@ export const THESES: Record<ThesisId, Thesis> = {
     ],
   },
   strategy: {
-    href: "/investors/strategy",
     photo: "/guest/pages/essay-2.webp",
-    order: "second",
-    next: "thesis",
+    order: "two",
     parts: [
       { part: "market", heading: "none", paragraphs: ["p1", "p2"] },
       {
@@ -87,24 +83,17 @@ export function paragraph(t: T, id: ThesisId, part: string, p: string): string {
 
 const WORDS_A_MINUTE = 230;
 
-/** "First thesis" and how long it takes to read, counted from its words. */
-export function thesisFacts(
-  t: T,
-  id: ThesisId,
-): { order: string; time: string } {
-  const { order, parts } = THESES[id];
-  const words = [
+/** How long the whole thesis takes to read, counted from its words. */
+export function readingTime(t: T): string {
+  const words = PARTS.flatMap((id) => [
     t(`guest.apps.investors.${id}.lede`),
-    ...parts.flatMap(({ part, paragraphs }) =>
+    ...THESES[id].parts.flatMap(({ part, paragraphs }) =>
       paragraphs.map((p) => paragraph(t, id, part, p)),
     ),
-  ]
+  ])
     .join(" ")
     .split(/\s+/).length;
-  return {
-    order: t(`guest.apps.investors.essay.${order}`),
-    time: t("guest.apps.investors.essay.minutes", {
-      minutes: Math.max(1, Math.round(words / WORDS_A_MINUTE)),
-    }),
-  };
+  return t("guest.apps.investors.essay.minutes", {
+    minutes: Math.max(1, Math.round(words / WORDS_A_MINUTE)),
+  });
 }

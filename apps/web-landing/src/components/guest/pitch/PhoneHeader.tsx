@@ -4,7 +4,7 @@ import { useT } from "@/i18n/useT";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { openContact } from "../shell/contact";
 
-/** The phone's Mesita header on the two theses, with Contact
+/** The phone's Mesita header on the thesis, with Contact
  *  at its right; from lg the top bar holds it. */
 export function PhoneHeader() {
   const t = useT();

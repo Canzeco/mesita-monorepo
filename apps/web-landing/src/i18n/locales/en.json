@@ -165,7 +165,6 @@
       "referrals": "Referrals",
       "bids": "Bid Credits",
       "investorsThesis": "The Mesita thesis",
-      "investorsStrategy": "The Mesita thesis: the strategy",
       "mesita": "Mesita"
     },
     "addYours": {
@@ -318,11 +317,11 @@
           "sentLine": "We'll answer at {{email}}."
         },
         "essay": {
-          "back": "For Investors",
-          "first": "First thesis",
-          "second": "Second thesis",
-          "minutes": "{{minutes}} min read",
-          "next": "Keep reading"
+          "back": "Investors",
+          "title": "The Mesita thesis",
+          "one": "Part one.",
+          "two": "Part two.",
+          "minutes": "{{minutes}} min read"
         }
       }
     },

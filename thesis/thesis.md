@@ -1,8 +1,8 @@
-# Mesita Thesis 8.0
+# Mesita Thesis 8.1
 
-Two theses. The first says why a restaurant, cafe, or bar should be prepaid. The second says how Mesita gets there. mesita.ai prints them at `/investors/thesis` and `/investors/strategy`. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
+One thesis in two parts. Part one says why a restaurant, cafe, or bar should be prepaid. Part two says how Mesita gets there. mesita.ai prints it at `/investors/thesis`. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
-## First thesis
+## Part one
 
 **Prepaid beats borrowed: cheaper capital, committed customers.**
 
@@ -42,7 +42,7 @@ Everyone at the table gains. The place is paid before the visit and repays in fo
 
 The best capital a restaurant can raise is the money of the people who already want to eat there.
 
-## Second thesis
+## Part two
 
 **Win the restaurants, then the customers, then the spread.**
 
@@ -100,6 +100,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 8.1 | 2026-12-29 | One thesis in two parts, on one page: part one above, part two below. No sentence changes. |
 | 8.0 | 2026-12-28 | Two theses. The first, "Prepaid beats borrowed: cheaper capital, committed customers.", says why a place should be prepaid: two problems, the prepayment as the solution, the prepaid card as the product, and the outcome. It names Mesita's 5% fee and a 10% to 30% spread. The second, "Win the restaurants, then the customers, then the spread.", is the go-to-market in four crusades, with the Mesita-Mini-App and the Mesita-App, and says Mesita Capital will be funded with debt. |
 | 7.2 | 2026-12-26 | The opening says places "get discovered, get regulars, and get prepaid". It said "get discovered and get paid in advance". |
 | 7.1 | 2026-12-26 | How opens on "The better answer is to get paid today for tomorrow's food." It said "sell future food and drink today". |
