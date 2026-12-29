@@ -1,11 +1,13 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useT } from "@/i18n/useT";
-import { VOUCHERS, mxn, pct } from "@/lib/credit-terms";
+import { VOUCHERS, creditOf, mxn, pct } from "@/lib/credit-terms";
 import { MESITA_FEE_BPS, usd } from "@/lib/platform-prices";
+import { H3 } from "./pitch/look";
+import { openContact } from "./shell/contact";
 
 // THE QUESTIONS of For Consumers, For Businesses and For Investors
 // (MESITA-8118; Pato: "más elaboradas ... pon más, y con más info"), in named
-// groups, each opening in place. Every price and percent in an answer is a
+// groups, each opening in place; the first is open (MESITA-8114). Every price and percent in an answer is a
 // variable filled from the config twins here, never typed into the words.
 
 type Page = "consumer" | "business" | "investors";
@@ -28,9 +30,6 @@ const FAQ: Record<Page, readonly Group[]> = {
   ],
 };
 
-const total = (v: { price_cents: number; bonus_bps: number }) =>
-  mxn(v.price_cents + (v.price_cents * v.bonus_bps) / 10_000);
-
 const NUMBERS = {
   small: mxn(VOUCHERS.small.price_cents),
   smallPct: pct(VOUCHERS.small.bonus_bps),
@@ -38,7 +37,7 @@ const NUMBERS = {
   mediumPct: pct(VOUCHERS.medium.bonus_bps),
   big: mxn(VOUCHERS.big.price_cents),
   bigPct: pct(VOUCHERS.big.bonus_bps),
-  bigTotal: total(VOUCHERS.big),
+  bigTotal: mxn(creditOf(VOUCHERS.big)),
   create: usd("place_create_cents"),
   fee: pct(MESITA_FEE_BPS.voucher),
 };
@@ -49,26 +48,44 @@ export function Faq({ page }: { page: Page }) {
     page === "investors"
       ? "guest.apps.investors.faq"
       : `guest.apps.listing.faq.${page}`;
+  // On /investors/questions the page's title is the h1; elsewhere the groups
+  // sit under the section's h2.
+  const Heading = page === "investors" ? "h2" : "h3";
   return (
-    <div className="flex flex-col gap-10">
-      {FAQ[page].map((group) => (
+    <div className="flex flex-col gap-11 lg:gap-14">
+      {FAQ[page].map((group, g) => (
         <div key={group.key}>
-          <h3 className="text-ds-ink pb-3 text-[20px] leading-[26px] font-bold">
-            {t(`${Q}.groups.${group.key}`)}
-          </h3>
-          <div className="border-ds-separator border-b">
-            {group.questions.map((q) => (
-              <details key={q} className="border-ds-separator group border-t">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] leading-6 font-semibold [&::-webkit-details-marker]:hidden">
+          <Heading className={H3}>{t(`${Q}.groups.${group.key}`)}</Heading>
+          <div className="border-ds-separator mt-3 border-t">
+            {group.questions.map((q, i) => (
+              <details
+                key={q}
+                open={g === 0 && i === 0}
+                className="border-ds-separator group border-b"
+              >
+                <summary className="focus-visible:ring-ds-ink rounded-ds-xs flex cursor-pointer list-none items-start justify-between gap-6 py-[18px] text-[18px] leading-[26px] font-semibold tracking-[-0.01em] outline-none focus-visible:ring-2 lg:py-5 lg:pr-2 lg:text-[19px] lg:leading-7 [&::-webkit-details-marker]:hidden">
                   {t(`${Q}.${q}.q`)}
-                  <ChevronRight
+                  <ChevronDown
                     aria-hidden
-                    className="size-5 shrink-0 transition-transform group-open:rotate-90"
+                    className="text-ds-muted mt-[3px] size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none lg:mt-1"
                     strokeWidth={2.4}
                   />
                 </summary>
-                <p className="text-ds-muted pb-6 text-[17px] leading-[26px] text-pretty">
+                <p className="text-ds-muted pr-4 pb-[26px] text-pretty lg:pr-12">
                   {t(`${Q}.${q}.a`, NUMBERS)}
+                  {q === "raise" ? (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        onClick={openContact}
+                        className="text-ds-ink focus-visible:ring-ds-ink rounded-ds-xs cursor-pointer font-semibold underline underline-offset-[3px] outline-none focus-visible:ring-2"
+                      >
+                        {t(`${Q}.raise.link`)}
+                      </button>{" "}
+                      {t(`${Q}.raise.after`)}
+                    </>
+                  ) : null}
                 </p>
               </details>
             ))}

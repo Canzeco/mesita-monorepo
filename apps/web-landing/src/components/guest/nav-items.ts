@@ -7,7 +7,7 @@ import { routeHref, type GuestTab } from "./routes";
 // For Businesses (Pato, MESITA-7384), with Referrals after Add while it is open (MESITA-7215). The
 // wide top bar draws the same list (shell/TopBar), plus For Investors, which
 // the phone bar leaves out (`wideOnly`, MESITA-7543).
-// For Consumers opens /consumer-app, the page with Get the app's QR; the web
+// For Consumers opens /consumer-app, the page about the two apps; the web
 // never signs anyone in.
 
 type NavItem = {

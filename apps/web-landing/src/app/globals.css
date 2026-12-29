@@ -615,10 +615,17 @@
   html:has([data-guest-shell]) {
     background-color: var(--ds-ink);
   }
+  /* The light header's pages (MESITA-8114) bounce white. */
+  html:has([data-light-header]) {
+    background-color: var(--ds-paper);
+  }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
+  }
+  body:has([data-light-header]) {
+    background-color: var(--ds-paper);
   }
   h1,
   h2,
@@ -626,6 +633,13 @@
   .font-display {
     font-family: var(--font-body);
     letter-spacing: -0.015em;
+  }
+}
+
+/* The sound of Mesita's call on For Consumers (pitch/scenes.tsx). */
+@keyframes call-wave {
+  to {
+    transform: scaleY(0.45);
   }
 }
 

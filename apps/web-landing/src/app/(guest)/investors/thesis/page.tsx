@@ -1,14 +1,14 @@
-import { ThesisEssay } from "@/components/guest/investors/ThesisEssay";
+import { ThesisPage } from "@/components/guest/investors/ThesisPage";
 import { titledMetadata } from "@/lib/request-language";
 
-// /investors/thesis (MESITA-7553, Pato 2026-12-20: "a 1000 words thesis of
-// what is mesita"): the long thesis, linked from Our thesis on /investors,
-// which must fit one screen and so cannot hold it.
+// /investors/thesis (MESITA-7553): the first thesis, why prepayments.
+
+export { lightViewport as viewport } from "@/components/guest/chrome";
 
 export const generateMetadata = titledMetadata("investorsThesis", {
   alternates: { canonical: "/investors/thesis" },
 });
 
-export default function InvestorsThesisRoute() {
-  return <ThesisEssay />;
+export default function ThesisRoute() {
+  return <ThesisPage id="thesis" />;
 }

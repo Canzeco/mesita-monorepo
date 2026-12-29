@@ -14,7 +14,7 @@ import { siteUrl } from "@/lib/site";
 // with the page's content.
 //
 // The guest pages (/discover, /business-portal, /add, /referrals, /consumer-app,
-// /investors)
+// /investors and its subpages)
 // are listed in both switch states: an entry that 404s while the switch is
 // off is harmless, and one list keeps the test honest. `/` has no page of
 // its own (proxy.ts sends it to /discover), so it is not listed.
@@ -49,6 +49,8 @@ export function staticSitemap({
     entry("/consumer-app", "monthly", 0.5),
     entry("/investors", "monthly", 0.4),
     entry("/investors/thesis", "monthly", 0.4),
+    entry("/investors/strategy", "monthly", 0.4),
+    entry("/investors/questions", "monthly", 0.4),
     entry("/pricing", "monthly", 0.5),
     entry("/terms", "yearly", 0.3),
     entry("/privacy", "yearly", 0.3),
