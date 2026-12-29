@@ -6,8 +6,6 @@ import { titledMetadata } from "@/lib/request-language";
 // /investors and /investors/questions, which land on its sections
 // (next.config.ts, app/consumer-app/route.ts).
 
-export { lightViewport as viewport } from "@/components/guest/chrome";
-
 export const generateMetadata = titledMetadata("mesita", {
   alternates: { canonical: "/mesita" },
 });

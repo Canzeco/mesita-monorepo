@@ -1,5 +1,3 @@
-import type { Viewport } from "next";
-
 // The guest web's chrome constants (MESITA-6435).
 
 /** The phone's bottom bar sits over the page (the old scale's 40). */
@@ -14,9 +12,6 @@ export const HEADER_BAND_HEIGHT = "h-14";
  *  installed app's title bar is one with the top bar; never wine (Pato,
  *  MESITA-7155). A literal: the viewport meta cannot read a CSS variable. */
 export const GUEST_THEME_COLOR = "#1a0708";
-
-/** The pages with the light header (Mesita and its theses; MESITA-8114): the browser's chrome is white with it. */
-export const lightViewport: Viewport = { themeColor: "#ffffff" };
 
 /** FROM lg THE MENU IS A 64px BAR AT THE TOP (shell/TopBar, MESITA-7434), so a
  *  page that fills the window (Discover) is the window's height less the bar;

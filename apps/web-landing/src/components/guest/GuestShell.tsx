@@ -16,9 +16,6 @@ import { TopBar } from "./shell/TopBar";
 //   md and up   an open place is a white modal centred over a light dim
 //               (overlay/SlideOverShell); below md it is the whole screen
 //
-// The Mesita page and its theses have a light top bar, at every width
-// (MESITA-8114).
-//
 // It also mounts the modals any page can open: Add a place, the app modals
 // and Contact.
 // NARROW OR WIDE IS CSS ALONE (the menu at lg 1024px, MESITA-7103; the
