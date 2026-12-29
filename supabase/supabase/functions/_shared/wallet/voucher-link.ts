@@ -1,13 +1,15 @@
 // The link of a voucher bought with no account (Quick Checkout, MESITA-8110):
 // its key, the paying browser's own secret, and how each is kept.
 //
-// The key is 32 random bytes. The database holds its keyed hash, to find the
+// The key is 32 random bytes. The database holds its hash, to find the
 // voucher, and a sealed copy, to show and email the link again; Stripe and
-// the logs never see it. Hashing and sealing are Mesita's one sealer for a
-// link's key, imported here under this feature's own names.
+// the logs never see it. Sealing is Mesita's one sealer for a link's key,
+// under the service key. The hash is plain SHA-256: 32 random bytes cannot be
+// guessed, and a hash with no server key in it means that a change of the
+// service key kills no link and no paying browser, only the sealed copy.
 
 import { newLinkToken } from "../core/link-token.ts";
-import { hmacGiftToken as keyedHash, openGiftToken as unseal, sealGiftToken as seal } from "./gift-seal.ts";
+import { openGiftToken as unseal, sealGiftToken as seal } from "./gift-seal.ts";
 
 const KEY_RE = /^[A-Za-z0-9_-]{43}$/;
 
@@ -16,20 +18,25 @@ export function isVoucherKey(v: unknown): v is string {
   return typeof v === "string" && KEY_RE.test(v);
 }
 
-export function hashVoucherKey(key: string, secret: string): Promise<string> {
-  return keyedHash(`voucher-link:${key}`, secret);
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function hashVoucherKey(key: string): Promise<string> {
+  return sha256Hex(`voucher-link:${key}`);
 }
 
 /** The secret the paying browser made and keeps. Prefixed, so it can never
  *  stand in for a link's key. */
-export function hashBrowserKey(key: string, secret: string): Promise<string> {
-  return keyedHash(`browser:${key}`, secret);
+export function hashBrowserKey(key: string): Promise<string> {
+  return sha256Hex(`voucher-browser:${key}`);
 }
 
 /** A new key with the two forms the database keeps. */
 export async function newVoucherKey(secret: string): Promise<{ key: string; hash: string; sealed: string }> {
   const key = newLinkToken();
-  return { key, hash: await hashVoucherKey(key, secret), sealed: await seal(key, secret) };
+  return { key, hash: await hashVoucherKey(key), sealed: await seal(key, secret) };
 }
 
 /** The key back from its sealed copy, or null when it cannot be opened. */

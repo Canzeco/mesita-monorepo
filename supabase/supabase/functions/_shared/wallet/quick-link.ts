@@ -66,7 +66,7 @@ async function payersLink(deps: QuickDoorDeps, body: Record<string, unknown>): P
     .eq("purchase_id", purchase.id).maybeSingle();
   if (linkError) throw new Error(`voucher_link_read: ${linkError.message}`);
   const link = l as LinkRow | null;
-  if (!link || !timingSafeEqual(link.browser_hash, await hashBrowserKey(body.browser_key, deps.secret))) return GONE();
+  if (!link || !timingSafeEqual(link.browser_hash, await hashBrowserKey(body.browser_key))) return GONE();
   return { link, paid: purchase.paid_at !== null };
 }
 
@@ -165,7 +165,7 @@ async function linkByKey(deps: QuickDoorDeps, keyHash: string): Promise<LinkStat
 /** consumer-voucher-link-get: looks at a link. It takes nothing. */
 export async function readLink(deps: QuickDoorDeps, body: Record<string, unknown>): Promise<Response> {
   if (!isVoucherKey(body.key)) return badBody("key");
-  const state = await linkByKey(deps, await hashVoucherKey(body.key, deps.secret));
+  const state = await linkByKey(deps, await hashVoucherKey(body.key));
   if (!state || state.state === "waiting" || state.state === "expired") return GONE();
   return json({ ok: true, ...(await voucherFacts(deps.admin, state)) });
 }
@@ -190,7 +190,7 @@ const claimRefusal = (code: string | undefined): Response => {
 export async function claimLink(deps: QuickDoorDeps, userId: string, body: Record<string, unknown>): Promise<Response> {
   const { admin } = deps;
   if (!isVoucherKey(body.key)) return badBody("key");
-  const keyHash = await hashVoucherKey(body.key, deps.secret);
+  const keyHash = await hashVoucherKey(body.key);
   const state = await linkByKey(deps, keyHash);
   if (!state) return claimRefusal("gone");
   // Taken already: the database says by whom, with no slot and no Stripe.

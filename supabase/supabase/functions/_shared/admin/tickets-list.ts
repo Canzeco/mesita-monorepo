@@ -14,6 +14,7 @@ import { type BillRow, billTicket } from "../bills/pay-bill.ts";
 import { giftTicketStatus, voucherTicketStatus } from "../tickets/catalog.ts";
 import { isUuid } from "../places/place-id.ts";
 import { maskGuest } from "../wallet/mask-guest.ts";
+import { NOT_TAKEN, notTaken } from "../wallet/quick-settle.ts";
 import { readBonusTimes, readPlaceNames } from "./place-names.ts";
 
 export const TICKET_LISTS = ["views", "likes", "visits", "vouchers", "gifts", "payouts"] as const;
@@ -131,14 +132,14 @@ async function readList(admin: SupabaseClient, list: Exclude<TicketList, "payout
     });
   } else if (list === "vouchers") {
     got = await page(
-      admin.from("wallet_purchases").select("id, created_at, place_id, consumer_id, status, dispute_status, paid_at, voucher, amount_cents, bonus_cents, currency")
+      admin.from("wallet_purchases").select("id, created_at, place_id, consumer_id, status, dispute_status, paid_at, voucher, amount_cents, bonus_cents, currency, paid_by, claimed_at")
         .eq("livemode", livemode).not("paid_at", "is", null),
       "purchases_read",
       before,
     );
     const bonusAt = await readBonusTimes(admin, "admin-tickets-list", got.rows.map((r) => String(r.id)));
     shape = (r, name) => ({
-      guest: name(r.consumer_id),
+      guest: notTaken(r) ? NOT_TAKEN : name(r.consumer_id),
       status: voucherTicketStatus({
         status: String(r.status),
         dispute_status: r.dispute_status as string | null,

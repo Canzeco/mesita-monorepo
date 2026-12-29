@@ -1216,3 +1216,11 @@ Deno.test("quick: a late 'dispute opened' for a dispute already won holds nothin
   const r = await handleConnectEvent({ admin: fake.client, stripe: quickStripe({}), livemode: false }, event("charge.dispute.created", dispute("needs_response", { payment_intent: "pi_q" })));
   assertEquals([r.status, r.body.dispute_status, fake.rpcs], [200, "won", []]);
 });
+
+Deno.test("quick: the place's own Checkout, whose purchase_id is not ours, is acknowledged and never asked of the database", async () => {
+  for (const [type, payment_status] of [["completed", "unpaid"], ["completed", "paid"], ["expired", "unpaid"]]) {
+    const fake = quickFake();
+    const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event(`checkout.session.${type}`, { id: "cs_other", metadata: { purchase_id: "order-17" }, payment_status }));
+    assertEquals([r.status, r.body.ignored, fake.rpcs, fake.ops.filter((o) => o.table === "wallet_purchases")], [200, "not_mesita", [], []]);
+  }
+});

@@ -30,6 +30,14 @@ import { availableAtFor } from "./wallet.ts";
 
 export const QUICK = "quick_checkout";
 
+/** What a list shows where a voucher's guest would be, while nobody took it. */
+export const NOT_TAKEN = "Not taken yet";
+
+/** Unclaimed: never "no consumer_id", which a closed account leaves too. */
+export function notTaken(row: Record<string, unknown>): boolean {
+  return row.paid_by === QUICK && row.claimed_at == null;
+}
+
 /** voucher_link_state's answer: the voucher as its link sees it. */
 export type LinkState = {
   purchase_id: string;

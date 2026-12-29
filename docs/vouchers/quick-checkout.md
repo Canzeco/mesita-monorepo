@@ -18,9 +18,9 @@ Small (MX$200) and Medium (MX$500) only, one voucher per payment, by card only, 
 
 It is an ordinary `wallet_purchases` row with `paid_by = 'quick_checkout'`, `channel = 'web'`, an empty `consumer_id`, and where the visitor came from in `source` (`google`, `instagram`, `qr`, or null). Its entries on [the ledger](../credits/the-ledger.md) are written when it is paid, with no owner, so the place owes the credit from that moment and it counts in its [capacity](../credit-lines/capacity.md).
 
-**Not taken yet** means `paid_by = 'quick_checkout'` and `claimed_at` is null. Never test for an empty `consumer_id`: someone who took a voucher and later closed their account leaves it empty too, and that voucher can never be taken again.
+**Not taken yet** means `paid_by = 'quick_checkout'` and `claimed_at` is null. Those are the words the place's Prepayments list and Admin's voucher list show where the guest would be; "Deleted guest" stays for a closed account. Never test for an empty `consumer_id`: someone who took a voucher and later closed their account leaves it empty too, and that voucher can never be taken again.
 
-`voucher_links` holds one row per purchase: the key (as a keyed hash, and sealed so the link can be shown and emailed again), the paying browser's own secret, the payer's email and the state of the email. The purchase and its link are written together, before Stripe is asked for anything, so a payment can never exist without a way to take it.
+`voucher_links` holds one row per purchase: the key (as a hash, and sealed so the link can be shown and emailed again), the paying browser's own secret (as a hash), the payer's email and the state of the email. The purchase and its link are written together, before Stripe is asked for anything, so a payment can never exist without a way to take it.
 
 ## Who can take it
 
@@ -47,7 +47,9 @@ What the page reads (`voucher_link_state`):
 
 `settleQuick` (`_shared/wallet/quick-settle.ts`) is the only code that makes such a purchase paid. The Connect webhook, the settle cron, the return page and the claim all call it. It reads the purchase's own session from Stripe, on the place's account, and compares the purchase, the amount, the currency and the mode. Then `wallet_quick_settle` writes everything at once: the credit, any refund or dispute already known, and the email in its queue. An event that is not this purchase's is ignored; a session that is this purchase's and does not match goes to [Money issues](../disputes-and-refunds/money-issues.md).
 
-The cron looks again at unpaid ones under review for 7 days, and at ones that ended unpaid for one day. A payment that arrives late is still credited.
+When Stripe cannot be read for 4 hours, as when the place cuts Mesita off from its Stripe account, the purchase goes to Money issues like any other. The cron looks again at unpaid ones under review for 7 days, so a payment found late is still credited. One that ended unpaid is not read again: Stripe had said its page expired, and an expired page takes no payment.
+
+A dispute's state is read before the purchase is locked, so an older read never reopens a dispute already over; a dispute opened later does block again.
 
 ## Refunds and disputes
 
@@ -63,7 +65,7 @@ Credit nobody takes never expires.
 ## Limits
 
 - 10 starts an hour from one address, and 10 vouchers taken a day by one account ([Limits](../admins/limits.md)).
-- At one place: 3 unpaid purchases from one address, 10 in all, and at most a quarter of the place's limit held by them. The first one always passes the quarter.
+- At one place: 6 unpaid purchases from one address (guests on a restaurant's Wi-Fi share one), 10 in all, and at most a quarter of the room the place has left held by them. The first one always passes the quarter.
 - Stripe's page closes 31 minutes after the purchase opens; the place's room is held for 35 plus the usual 20.
 - A browser that starts a second purchase closes the page of its first.
 - The guest's own limit (10 Big vouchers at a place) and the daily purchase limit do not apply: there is no guest yet.
@@ -94,8 +96,8 @@ The Connect webhook should hear `checkout.session.completed` and `checkout.sessi
 Know before switching it on:
 
 - **The place can see the payer's email in its own Stripe dashboard.** Stripe's page on the place's account always does this. Mesita itself never gives it to the place.
-- **If the service key changes, open links stop working.** The browser that paid can ask for a new one; a buyer who has only the email needs staff, and there is no staff tool for it.
-- A purchase being paid holds up ending the place's Merchant account, about half an hour at most.
+- **If the service key changes, links already sent keep working.** Only the sealed copy is lost: the return page cannot show the link again, and an email not sent yet cannot go out. The browser that paid can ask for a new link; a buyer who never got the email and lost that page needs staff, and there is no staff tool for it.
+- A purchase being paid holds up ending the place's Merchant account, about half an hour as a rule: the end reads Stripe first and settles what it can. One that Stripe will not let Mesita read holds it until staff close it on Money issues, as for any voucher.
 - A refunded purchase nobody took keeps the payer's email. No clean-up is built.
 
 Turning the flag off, or taking the place out of the list, stops new purchases. One already open is paid, settled, emailed and taken as before.

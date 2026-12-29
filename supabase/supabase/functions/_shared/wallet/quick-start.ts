@@ -51,6 +51,10 @@ const CHECKOUT_MINUTES = 31;
 const PAY_WINDOW_MINUTES = 35;
 /** Past this, a retry of a create would ask for less than Stripe's floor. */
 const CREATE_AGAIN_MS = 60_000;
+/** Unpaid purchases at one place: in all, and from one address. Guests on a
+ *  restaurant's Wi-Fi share one address, so it is more than one table needs. */
+const MAX_OPEN = 10;
+const MAX_OPEN_ADDRESS = 6;
 const START_LIMIT = "quick_checkout_starts_per_address_hour";
 
 export const QUICK_VOUCHERS = ["voucher_200", "voucher_1000"] as const;
@@ -59,7 +63,7 @@ const SOURCES = ["google", "instagram", "qr"];
 
 export type QuickDoorDeps = {
   admin: SupabaseClient;
-  /** Hashes and seals the link's key: the service key. */
+  /** Seals the link's key: the service key. */
   secret: string;
   /** Null when payments are not configured. */
   stripe: StripeCall | null;
@@ -203,7 +207,7 @@ export async function startQuick(
   const off = await capabilityRefusal(admin, "payments");
   if (off) return off;
 
-  const browser = await hashBrowserKey(input.browserKey, deps.secret);
+  const browser = await hashBrowserKey(input.browserKey);
   const again = await answerSameTap(deps, input, browser);
   if (again) return again;
 
@@ -259,6 +263,8 @@ export async function startQuick(
       p_browser_hash: browser,
       p_address_hash: subject,
       p_language: input.language,
+      p_max_open: MAX_OPEN,
+      p_max_open_address: MAX_OPEN_ADDRESS,
     });
     if (error) throw new Error(`wallet_quick_open: ${error.message}`);
     const res = data as { ok?: boolean; code?: string; purchase_id?: string } | null;
@@ -271,7 +277,7 @@ export async function startQuick(
         case "request_used":
           return REQUEST_USED();
         case "address_busy":
-          return refuse(429, "address_busy", "You have unfinished purchases here. Finish one or try again in a few minutes.");
+          return refuse(429, "address_busy", "Too many purchases were left unfinished from this connection. Try again in a few minutes.");
         case "quick_busy":
           return refuse(409, "quick_busy", "Too many people are buying here right now. Try again in a few minutes.");
       }

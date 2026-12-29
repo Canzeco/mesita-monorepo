@@ -14,12 +14,12 @@ Deno.test("a key: 32 random bytes, found by its hash, opened only with the secre
   const b = await newVoucherKey(SECRET);
   assert(isVoucherKey(a.key));
   assertNotEquals(a.key, b.key);
-  assertEquals(a.hash, await hashVoucherKey(a.key, SECRET));
+  assertEquals(a.hash, await hashVoucherKey(a.key));
   assertEquals(await openVoucherKey(a.sealed, SECRET), a.key);
   assertEquals(await openVoucherKey(a.sealed, "another"), null);
   assert(!a.sealed.includes(a.key) && !a.hash.includes(a.key));
   // A browser's secret never stands in for a key.
-  assertNotEquals(await hashBrowserKey(a.key, SECRET), a.hash);
+  assertNotEquals(await hashBrowserKey(a.key), a.hash);
 });
 
 Deno.test("an address is shown masked", () => {

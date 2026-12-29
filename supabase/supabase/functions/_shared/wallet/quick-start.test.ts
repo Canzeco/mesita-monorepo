@@ -141,7 +141,7 @@ async function start(o: Opts = {}) {
     givenBack: db.ops.filter((x) => x.table === "app_limit_takes" && x.kind === "delete").length,
   };
 }
-const browserHash = await hashBrowserKey(BROWSER, SECRET);
+const browserHash = await hashBrowserKey(BROWSER);
 const refusal = (r: { status: number; body: { code?: string } }) => [r.status, r.body.code];
 
 Deno.test("open: one purchase, one session on the place's account, and its address", async () => {
@@ -163,6 +163,7 @@ Deno.test("open: one purchase, one session on the place's account, and its addre
     pay_window_minutes: 35,
   });
   assertEquals([open.p_source, open.p_browser_hash, open.p_language], ["google", browserHash, "es"]);
+  assertEquals([open.p_max_open, open.p_max_open_address], [10, 6]);
   assertEquals(r.givenBack, 0);
 });
 

@@ -13,7 +13,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(66);
+select plan(70);
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -22,7 +22,7 @@ create function pg_temp.beto() returns uuid language sql immutable as $$ select 
 create function pg_temp.carla() returns uuid language sql immutable as $$ select pg_temp.id('f8110'); $$;
 create function pg_temp.owner() returns uuid language sql immutable as $$ select pg_temp.id('c8110'); $$;
 create function pg_temp.staff() returns uuid language sql immutable as $$ select pg_temp.id('d8110'); $$;
--- Place n: 1 sells and is refunded, 2 opens only, 3 is small, 4 ends its account.
+-- Place n: 1 sells and is refunded, 2 opens only, 3 is small, 4 ends its account, 5 sold half its limit.
 create function pg_temp.place(p_n integer) returns uuid language sql immutable as $$ select pg_temp.id(p_n || '8110'); $$;
 create function pg_temp.hash(p text) returns text language sql immutable as $$ select encode(sha256(p::bytea), 'hex'); $$;
 
@@ -30,17 +30,17 @@ insert into auth.users (id) select x from unnest(array[pg_temp.ana(), pg_temp.be
 insert into public.consumers (id) select x from unnest(array[pg_temp.ana(), pg_temp.beto(), pg_temp.carla(), pg_temp.owner(), pg_temp.staff()]) x
   on conflict do nothing;
 insert into public.places (id, slug, status, content_status, currency, name, business_status)
-select pg_temp.place(g), 'mesita-8110-' || g, 'active', 'generating', 'MXN', 'Quick Probe ' || g, 'OPERATIONAL' from generate_series(1, 4) g;
+select pg_temp.place(g), 'mesita-8110-' || g, 'active', 'generating', 'MXN', 'Quick Probe ' || g, 'OPERATIONAL' from generate_series(1, 5) g;
 insert into public.place_members (place_id, consumer_id, role, method) values (pg_temp.place(4), pg_temp.owner(), 'owner', 'review');
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled) values
   (pg_temp.place(4), 'acct_test_8110', false, true);
 insert into public.place_credit_lines (place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date,
                                        fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps,
                                        terms_version, text_sha256, status, signed_at, decided_at)
-select pg_temp.place(g), false, gen_random_uuid(), 100000, 'mxn', 18, current_date, 'ecb', case g when 3 then 100000 else 1800000 end,
+select pg_temp.place(g), false, gen_random_uuid(), 100000, 'mxn', 18, current_date, 'ecb', case g when 3 then 100000 when 5 then 200000 else 1800000 end,
        200, 1000, 500, 'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
        'approved', now() - interval '2 days', now() - interval '2 days'
-  from generate_series(1, 4) g;
+  from generate_series(1, 5) g;
 
 -- Purchase n: its own request, browser, address and key unless a case says so.
 create function pg_temp.open(p_n integer, p_place integer default 1, p_address text default null, p_browser text default null,
@@ -51,7 +51,7 @@ create function pg_temp.open(p_n integer, p_place integer default 1, p_address t
       'request_id', pg_temp.id('e' || p_n), 'stripe_account_id', 'acct_test_8110',
       'voucher', case when p_big then 'voucher_1000' else 'voucher_200' end, 'application_fee_cents', 0, 'pay_window_minutes', 35),
     p_limit, 'google', pg_temp.hash('key' || p_n), 'sealed' || p_n, pg_temp.hash(coalesce(p_browser, 'browser' || p_n)),
-    pg_temp.hash(coalesce(p_address, 'address' || p_n)), 'es'); $$;
+    pg_temp.hash(coalesce(p_address, 'address' || p_n)), 'es', 10, 3); $$;
 create function pg_temp.answer(r jsonb) returns text language sql as $$ select coalesce(r ->> 'code', r ->> 'outcome', r ->> 'ok'); $$;
 create function pg_temp.buy(p_n integer) returns uuid language sql as $$
   select id from public.wallet_purchases where request_id = pg_temp.id('e' || p_n) and paid_by = 'quick_checkout'; $$;
@@ -108,7 +108,7 @@ select is(
   (select concat_ws('|', r ->> 'code', (r ->> 'purchase_id')::uuid = pg_temp.buy(201)) from pg_temp.open(201, 2) r),
   'duplicate|t', 'the same tap from the same browser finds its own purchase');
 select is(pg_temp.open(201, 2, p_browser => 'other'), '{"ok": false, "code": "request_used"}'::jsonb, 'another browser learns nothing of it');
-select is(concat_ws('|', pg_temp.answer(pg_temp.open(202, 2, p_limit => 40000)), pg_temp.buy(202)), 'place_cap', 'over the place''s limit nothing is written');
+select is(concat_ws('|', pg_temp.answer(pg_temp.open(202, p_limit => 20000)), pg_temp.buy(202)), 'place_cap', 'over the place''s limit nothing is written');
 
 select is(
   (select string_agg(pg_temp.answer(pg_temp.open(g, 2, p_address => 'one')), '|') from generate_series(211, 215) g),
@@ -121,6 +121,16 @@ update public.wallet_purchases set created_at = now() - interval '56 minutes' wh
 select is(pg_temp.answer(pg_temp.open(228, 2)), 'true', 'one left unpaid past its window stops counting');
 select is(concat_ws('|', pg_temp.answer(pg_temp.open(301, 3, p_big => true)), pg_temp.answer(pg_temp.open(302, 3))), 'true|quick_busy',
   'a small place sells the first, and unpaid ones never pass a quarter of its limit');
+-- Place 5: MX$1,050 of its MX$2,000 is sold. A quarter of the limit is MX$500,
+-- a quarter of the room that is left is under MX$240.
+select pg_temp.sold(g, 5) from generate_series(501, 505) g;
+select is(concat_ws('|', pg_temp.answer(pg_temp.open(506, 5)), pg_temp.answer(pg_temp.open(507, 5))), 'true|quick_busy',
+  'nor a quarter of the room a place that sold half still has');
+select is(
+  public.wallet_open_purchase(jsonb_build_object('consumer_id', pg_temp.ana(), 'place_id', pg_temp.place(5), 'amount_cents', 50000,
+    'bonus_cents', 5000, 'currency', 'mxn', 'livemode', false, 'request_id', pg_temp.id('5d8110'), 'stripe_account_id', 'acct_test_8110',
+    'voucher', 'voucher_1000', 'application_fee_cents', 0), '[]'::jsonb, null) ->> 'ok',
+  'true', 'so a guest in the app still buys');
 
 -- ━━━ What a Quick purchase can be ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -194,6 +204,13 @@ select is(
   concat_ws('|', public.wallet_dispute_hold_close('dp_8110_13', 'pi_8110_13', 'released') ->> 'outcome', pg_temp.answer(pg_temp.settle(13, p_dispute => 'won')),
             pg_temp.claim(13, pg_temp.ana()), public.wallet_dispute_hold_open('dp_8110_13', 'pi_8110_13') ->> 'outcome', pg_temp.holds(pg_temp.ana())),
   'released|already_paid|claimed|credit|20000|1000|already|20000|1000|0|20000', 'won, it is taken, and a late open holds nothing');
+select pg_temp.open(17);
+select pg_temp.settle(17, p_dispute => 'won');
+select is(concat_ws('|', pg_temp.answer(pg_temp.settle(17, p_dispute => 'needs_response')), pg_temp.state(17)), 'already_paid|ready|20000|1000',
+  'an older read of a dispute already won never blocks it again');
+update public.wallet_purchases set disputed_at = now() - interval '1 day' where id = pg_temp.buy(17);
+select is(concat_ws('|', pg_temp.answer(pg_temp.settle(17, p_dispute => 'needs_response')), pg_temp.state(17)), 'already_paid|disputed|20000|1000',
+  'a dispute opened after that one does');
 select pg_temp.open(14);
 select is(concat_ws('|', pg_temp.answer(pg_temp.settle(14, p_gone => 20000, p_reason => 'dispute_lost', p_dispute => 'lost')), pg_temp.claim(14, pg_temp.ana())),
   'credited|refunded', 'lost, there is nothing to take');
@@ -329,8 +346,8 @@ select lives_ok('select pg_temp.whole()', 'through all of it the refunds sum to 
 -- ━━━ Never the other mechanism ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(
-  (select count(*)::integer from public.wallet_gifts where place_id in (select pg_temp.place(g) from generate_series(1, 4) g))
-    + (select count(*)::integer from public.wallet_entries where place_id in (select pg_temp.place(g) from generate_series(1, 4) g)
+  (select count(*)::integer from public.wallet_gifts where place_id in (select pg_temp.place(g) from generate_series(1, 5) g))
+    + (select count(*)::integer from public.wallet_entries where place_id in (select pg_temp.place(g) from generate_series(1, 5) g)
         and kind not in ('voucher', 'bonus', 'reversal')),
   0, 'no gift row and no gift entry: a voucher, from start to end');
 

@@ -14,7 +14,7 @@ const SECRET = "service-key-for-tests";
 const BROWSER = "b".repeat(43);
 const NOW = Date.parse("2026-12-28T18:00:00Z");
 const link = await newVoucherKey(SECRET);
-const browserHash = await hashBrowserKey(BROWSER, SECRET);
+const browserHash = await hashBrowserKey(BROWSER);
 
 const STATE = {
   purchase_id: ID, place_id: PLACE, voucher: "voucher_200", currency: "mxn", livemode: false, state: "ready", kind: "credit",
@@ -128,7 +128,7 @@ Deno.test("another address: a new key is stored, and every refusal has its code"
   const r = await read(setQuickEmail(t.deps, { ...both, email: " Luis@Example.com " }));
   assertEquals([r.status, r.body.email_status, r.body.email_changes_left], [200, "pending", 2]);
   const args = t.db.rpcs.find((c) => c.name === "voucher_link_email_replace")?.args;
-  assertEquals(args?.p_key_hash, await hashVoucherKey(r.body.key, SECRET));
+  assertEquals(args?.p_key_hash, await hashVoucherKey(r.body.key));
   assert(r.body.key !== link.key && !JSON.stringify(args).includes(r.body.key));
   for (const [code, status] of [["claimed", 409], ["refunded", 409], ["disputed", 409], ["not_ready", 409], ["too_many_changes", 429], ["gone", 404]] as const) {
     const no = await read(setQuickEmail(door({ replace: { ok: false, code } }).deps, { ...both, email: "x@y.com" }));
@@ -192,4 +192,12 @@ Deno.test("a paid voucher is still owed when the place cut Stripe off: taken fro
   const unpaid = door({ stripe: cut, state: { state: "waiting" } });
   assertEquals((await read(claimLink(unpaid.deps, GUEST, { key: link.key }))).body.code, "stripe_unavailable");
   assertEquals(unpaid.names().includes("wallet_voucher_claim"), false);
+});
+
+Deno.test("a changed service key loses the shown link and nothing else: the browser gets a new one, and the old one still gives the credit", async () => {
+  const after = (o: Opts = {}) => ({ ...door(o).deps, secret: "another-service-key" });
+  const page = await read(readQuick(after(), both));
+  assertEquals([page.status, page.body.state, page.body.key], [200, "ready", null]);
+  assertEquals((await read(setQuickEmail(after(), { ...both, email: "x@y.com" }))).status, 200);
+  assertEquals((await read(claimLink(after(), GUEST, { key: link.key }))).body.outcome, "claimed");
 });

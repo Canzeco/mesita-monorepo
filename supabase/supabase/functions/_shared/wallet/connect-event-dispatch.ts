@@ -17,7 +17,7 @@ import { type StripeCall, stripeObjectId } from "../integrations/stripe/stripe.t
 import { billStripeFeeStore, recordStripeFee, stripeFeeStore } from "./stripe-fee.ts";
 import { availableAtFor, type CreditPart } from "./wallet.ts";
 import { type ConnectEvent, type EventAnswer, type EventDeps, failed, ignored } from "./connect-event-shape.ts";
-import { feeReturned, goneCents, paymentForIntent, paymentIntentOf, refundGone, resolveSession, rowByPaymentIntent } from "./connect-event-ledger.ts";
+import { feeReturned, goneCents, paymentForIntent, paymentIntentOf, refundGone, resolveSession, rowByPaymentIntent, sessionNotOurs } from "./connect-event-ledger.ts";
 import { disputeHold, type DisputedPurchase, disputeStatusNow, flagVoucherDispute, lostDisputeCents } from "./connect-event-dispute.ts";
 import { QUICK, settleQuick } from "./quick-settle.ts";
 import { isUuid } from "../places/place-id.ts";
@@ -33,6 +33,7 @@ export async function dispatch(
 
   switch (event.type) {
     case "checkout.session.completed": {
+      if (sessionNotOurs(obj)) return ignored("not_mesita");
       const row = await resolveSession(admin, obj);
       if (!row) {
         // Ours by account, not by any row: Stripe retries while the id is
@@ -74,6 +75,7 @@ export async function dispatch(
     }
 
     case "checkout.session.expired": {
+      if (sessionNotOurs(obj)) return ignored("not_mesita");
       const row = await resolveSession(admin, obj);
       if (!row) {
         console.log("[connect-events] expired_unknown", tag, String(obj.id ?? ""));

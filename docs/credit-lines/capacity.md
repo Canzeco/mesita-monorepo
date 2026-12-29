@@ -35,7 +35,7 @@ A purchase still being paid counts in the outstanding for its own pay window plu
 
 Two guests racing for the last room get exactly one success: `wallet_open_purchase` reads the limit itself inside the place's lock (`internal.place_capacity_lock`, the advisory key `wallet_purchase_cap`).
 
-**Quick Checkout.** A voucher bought with [no account](../vouchers/quick-checkout.md) counts like any other: held while it is being paid, owed from the payment, taken or not. While they are unpaid, these purchases together may hold at most a quarter of the place's limit, and at most 10 at a time (the first always passes), so strangers cannot use up a place's room.
+**Quick Checkout.** A voucher bought with [no account](../vouchers/quick-checkout.md) counts like any other: held while it is being paid, owed from the payment, taken or not. While they are unpaid, these purchases together may hold at most a quarter of the room the place would have without them, and at most 10 at a time. The first always passes, so a small place still sells; when little room is left, that one voucher can hold all of it until its page ends.
 
 ## Oldest line first, both ways
 

@@ -103,11 +103,11 @@ create trigger voucher_links_set_updated_at before update on public.voucher_link
 comment on table public.voucher_links is
   'MESITA-8110: the link of a Quick Checkout voucher, mesita.ai/v/<key>, one row per purchase, written in the same transaction as the purchase. The key is stored hashed and sealed, never in clear and never sent to Stripe. The payer''s email is never given to the place. EF-only.';
 comment on column public.voucher_links.key_hash is
-  'Keyed hash of the link''s key. Kept after the voucher is taken, so the same link can say so.';
+  'SHA-256 of the link''s key, which is 32 random bytes. No server key is in it, so a change of the service key kills no link. Kept after the voucher is taken, so the same link can say so.';
 comment on column public.voucher_links.key_sealed is
   'The key, sealed, so the return page and the email can show the link. Null once taken.';
 comment on column public.voucher_links.browser_hash is
-  'Keyed hash of a secret the paying browser keeps. Only that browser reads the return page or changes the address.';
+  'SHA-256 of a secret the paying browser keeps. Only that browser reads the return page or changes the address.';
 comment on column public.voucher_links.address_hash is
   'Keyed hash of the network address that started the purchase: wallet_quick_open counts its unpaid purchases at the place. Null once taken.';
 comment on column public.voucher_links.payer_email is
@@ -127,7 +127,7 @@ on conflict (key) do nothing;
 create or replace function public.wallet_quick_open(
   p_lead jsonb, p_limit_cents bigint, p_source text, p_key_hash text, p_key_sealed text,
   p_browser_hash text, p_address_hash text, p_language text,
-  p_max_open integer default 10, p_max_open_address integer default 3)
+  p_max_open integer, p_max_open_address integer)
  returns jsonb
  language plpgsql
  security definer
@@ -143,10 +143,12 @@ declare
   v_open integer;
   v_open_cents bigint;
   v_open_address integer;
+  v_room bigint;
   v_answer jsonb;
 begin
   if v_place is null or v_livemode is null or v_request is null or v_credit is null
-     or p_key_sealed is null or p_browser_hash is null or p_address_hash is null then
+     or p_key_sealed is null or p_browser_hash is null or p_address_hash is null
+     or p_max_open is null or p_max_open_address is null then
     return jsonb_build_object('ok', false, 'code', 'bad_request');
   end if;
   perform internal.place_capacity_lock(v_place);
@@ -175,9 +177,13 @@ begin
   if v_open_address >= p_max_open_address then
     return jsonb_build_object('ok', false, 'code', 'address_busy');
   end if;
-  -- The first one always passes the quarter, so a small place still sells.
-  if v_open >= p_max_open
-     or (v_open > 0 and (v_open_cents + v_credit) * 4 > coalesce(public.place_credit_limit(v_place, v_livemode), 0)) then
+  -- The room this place would have with no unpaid Quick purchase: a quarter of
+  -- it, not of the whole limit, or a place that sold most of its limit could
+  -- lose the rest to people who never pay. The first one always passes, so a
+  -- small place still sells.
+  v_room := least(coalesce(public.place_credit_limit(v_place, v_livemode), 0), p_limit_cents)
+            - (public.place_standard_outstanding(v_place, p_lead ->> 'currency', v_livemode) - v_open_cents);
+  if v_open >= p_max_open or (v_open > 0 and (v_open_cents + v_credit) * 4 > v_room) then
     return jsonb_build_object('ok', false, 'code', 'quick_busy');
   end if;
 
@@ -201,7 +207,7 @@ begin
 end;
 $function$;
 comment on function public.wallet_quick_open(jsonb, bigint, text, text, text, text, text, text, integer, integer) is
-  'MESITA-8110: opens a Quick Checkout purchase with no owner, and its link, in one transaction. Codes: bad_request, duplicate (same request and browser, with purchase_id), request_used, address_busy (3 unpaid from one address at the place), quick_busy (10 unpaid, or a quarter of the place''s limit), and wallet_open_purchase''s own refusals (place_cap). Service role only.';
+  'MESITA-8110: opens a Quick Checkout purchase with no owner, and its link, in one transaction. Codes: bad_request, duplicate (same request and browser, with purchase_id), request_used, address_busy (p_max_open_address unpaid from one address at the place), quick_busy (p_max_open unpaid, or more than a quarter of the room the place has without them), and wallet_open_purchase''s own refusals (place_cap). Service role only.';
 
 -- ── 5. What the link is worth now ──────────────────────────────────────────
 
@@ -306,8 +312,13 @@ begin
   end if;
   if p_dispute_status is not null then
     update public.wallet_purchases
-       set dispute_status = p_dispute_status, disputed_at = coalesce(disputed_at, p_disputed_at, now()), updated_at = now()
-     where id = v.id and dispute_status is distinct from p_dispute_status;
+       set dispute_status = p_dispute_status, disputed_at = coalesce(greatest(disputed_at, p_disputed_at), now()), updated_at = now()
+     where id = v.id and dispute_status is distinct from p_dispute_status
+       -- Stripe was read before the lock, so an older read may arrive after the
+       -- dispute ended: it never reopens it. A dispute opened later does.
+       and not (coalesce(dispute_status, '') in ('won', 'lost', 'warning_closed', 'charge_refunded')
+                and p_dispute_status not in ('won', 'lost', 'warning_closed', 'charge_refunded')
+                and coalesce(p_disputed_at <= disputed_at, true));
   end if;
   -- In the same transaction as the credit: nobody ever sees credit of a
   -- payment that was already given back. Cumulative, so a repeat adds nothing.
