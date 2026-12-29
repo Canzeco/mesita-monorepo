@@ -150,6 +150,17 @@ Deno.test("money already given back, or disputed, goes with the credit", async (
   assertEquals([a.p_gone_cents, a.p_dispute_status, a.p_disputed_at], [0, "needs_response", iso(CHARGED + 60)]);
   assertEquals(disputed.calls.find((c) => c.path === "disputes")?.account, ACCT);
 
+  // Two on one charge: the open one decides, dated by this read, so the other's
+  // later closing never passes for newer news.
+  const before = new Date().toISOString();
+  const both = setup({ session: session({}, charge({ disputed: true })), disputes: [
+    { id: "dp_2", status: "won", created: CHARGED + 90, amount: 10000 },
+    { id: "dp_1", status: "needs_response", created: CHARGED + 60, amount: 10000 },
+  ] });
+  await both.run();
+  const two = both.settled()[0].args;
+  assertEquals([two.p_dispute_status, String(two.p_disputed_at) >= before], ["needs_response", true]);
+
   const lost = setup({ session: session({}, charge({ disputed: true })), disputes: [{ id: "dp_1", status: "lost", created: CHARGED, amount: 20000 }] });
   await lost.run();
   assertEquals([lost.settled()[0].args.p_gone_cents, lost.settled()[0].args.p_gone_reason], [20000, "dispute_lost"]);

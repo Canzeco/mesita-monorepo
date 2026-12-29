@@ -189,15 +189,24 @@ async function afterCredit(deps: QuickDeps, purchaseId: string, account: string,
   }
 }
 
+/** A dispute that has ended, as wallet_quick_settle lists them. */
+const DISPUTE_ENDED = ["won", "lost", "warning_closed", "charge_refunded"];
+
 /** The charge's dispute as Stripe holds it now, and what a lost one took. */
 async function readDisputes(stripe: StripeCall, account: string, chargeId: string): Promise<{ status: string | null; at: string | null; lost: number }> {
+  const readAt = new Date().toISOString();
   const list = await stripe("GET", "disputes", { charge: chargeId, limit: 10 }, { stripeAccount: account });
   const rows = Array.isArray(list.data) ? (list.data as Record<string, unknown>[]) : [];
-  // Newest first: the one that decides whether the voucher can be taken.
-  const last = rows[0];
+  // Newest first. One still open decides whether the voucher can be taken,
+  // whichever came last.
+  const open = rows.find((d) => typeof d.status === "string" && !DISPUTE_ENDED.includes(d.status));
+  const last = open ?? rows[0];
+  // Beside one that ended, the open one is dated by this read: the stored date
+  // is when the other CLOSED, which can be after this one opened.
+  const besideEnded = open !== undefined && rows.some((d) => DISPUTE_ENDED.includes(String(d.status)));
   return {
     status: typeof last?.status === "string" ? last.status : null,
-    at: typeof last?.created === "number" ? new Date(last.created * 1000).toISOString() : null,
+    at: besideEnded ? readAt : typeof last?.created === "number" ? new Date(last.created * 1000).toISOString() : null,
     lost: rows.reduce((sum, d) => sum + (d.status === "lost" && typeof d.amount === "number" ? d.amount : 0), 0),
   };
 }
