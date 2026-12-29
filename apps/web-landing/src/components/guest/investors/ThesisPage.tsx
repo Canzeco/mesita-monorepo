@@ -12,6 +12,7 @@ import {
   SMALL,
   WRAP,
 } from "../pitch/look";
+import { PhoneHeader } from "../pitch/PhoneHeader";
 import { BackToInvestors, OldAnchor } from "./parts";
 import { paragraph, THESES, thesisFacts, type ThesisId } from "./theses";
 
@@ -67,6 +68,7 @@ export function ThesisPage({ id }: { id: ThesisId }) {
   const { order, time } = thesisFacts(t, id);
   return (
     <div className={PAGE} data-guest-investors-thesis={id}>
+      <PhoneHeader />
       {id === "thesis" ? (
         <OldAnchor anchor="#strategy" to={THESES.strategy.href} />
       ) : null}
