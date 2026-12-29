@@ -1,6 +1,6 @@
 # A guest's own places
 
-Mesita Mini shows a guest **their own places** and never another one. Which places those are is one rule in the database, `guest_own_places` (MESITA-8062), and everything that asks reads it: the list, whether a card can be removed, the remove door, and which notices reach a Mini install.
+Mesita's Wallet, Buy and Pay tabs show a guest **their own places**; Mesita Mini shows never another one. Which places those are is one rule in the database, `guest_own_places` (MESITA-8062), and everything that asks reads it: the list, whether a card can be removed, the remove door, and which notices reach a Mini install.
 
 ## Which places are a guest's own
 

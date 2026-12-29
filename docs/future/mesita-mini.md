@@ -1,6 +1,6 @@
 # Mesita Mini
 
-**State: being built.** The server side is live: [a guest's own places](../functions/my-places.md). The phone app is written, in `apps/mobile/mini`, and waits on its store records ([how it is built](../mobile-app/mesita-mini.md)). The web side is MESITA-8064; [credits and Pay Bill on the web](../rewards/pay-page.md) exist, switched off.
+**State: to be retired (MESITA-8124).** Mesita has Mini's four tabs since 2026-12-28 ([Mobile Discovery](../mobile-app/mobile-discovery.md)); what follows is how Mini was planned. The server side is live: [a guest's own places](../functions/my-places.md). The phone app is written, in `apps/mobile/mini`, and waits on its store records ([how it is built](../mobile-app/mesita-mini.md)). The web side is MESITA-8064; [credits and Pay Bill on the web](../rewards/pay-page.md) exist, switched off.
 
 ## What it is
 
