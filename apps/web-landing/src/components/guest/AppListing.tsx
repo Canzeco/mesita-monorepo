@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Banknote,
   Check,
-  ChevronRight,
   Compass,
   Globe,
   HandCoins,
@@ -20,6 +19,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { useT } from "@/i18n/useT";
+import { Faq } from "@/components/guest/Faq";
 import {
   APP_STORE_URL,
   BUSINESS_APP_STORE_URL,
@@ -193,11 +193,6 @@ const FEATURES: Record<
   ],
 };
 
-const QUESTIONS: Record<Kind, readonly string[]> = {
-  consumer: ["where", "bonus", "expire", "gift"],
-  business: ["paid", "owe", "capital", "apps"],
-};
-
 const APPS = ["mesita", "mini"] as const;
 
 const BAND = "px-5 py-14 md:px-8 md:py-20 lg:px-14 xl:px-[72px]";
@@ -289,31 +284,14 @@ function TwoApps({ kind }: { kind: Kind }) {
 
 function Questions({ kind }: { kind: Kind }) {
   const t = useT();
-  const Q = `guest.apps.listing.faq`;
   return (
     <section
       id="questions"
       className={`${BAND} flex scroll-mt-16 flex-col gap-8 lg:grid lg:grid-cols-[5fr_7fr] lg:items-start lg:gap-[72px]`}
       data-guest-questions
     >
-      <h2 className={H2}>{t(`${Q}.title`)}</h2>
-      <div className="border-ds-separator border-b">
-        {QUESTIONS[kind].map((q) => (
-          <details key={q} className="border-ds-separator group border-t">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] leading-6 font-semibold [&::-webkit-details-marker]:hidden">
-              {t(`${Q}.${kind}.${q}.q`)}
-              <ChevronRight
-                aria-hidden
-                className="size-5 shrink-0 transition-transform group-open:rotate-90"
-                strokeWidth={2.4}
-              />
-            </summary>
-            <p className="text-ds-muted pb-6 text-[17px] leading-[26px] text-pretty">
-              {t(`${Q}.${kind}.${q}.a`)}
-            </p>
-          </details>
-        ))}
-      </div>
+      <h2 className={H2}>{t("guest.apps.listing.faq.title")}</h2>
+      <Faq page={kind} />
     </section>
   );
 }

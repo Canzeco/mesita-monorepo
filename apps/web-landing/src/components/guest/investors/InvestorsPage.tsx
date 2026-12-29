@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, ChevronRight } from "lucide-react";
+import { Check } from "lucide-react";
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/i18n/useT";
+import { Faq } from "@/components/guest/Faq";
 import { EFError, invokeOpenEF } from "@/lib/api/_invoke";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { PhoneMesitaHeader } from "../BrandHeader";
@@ -35,15 +36,6 @@ import {
 
 const I = "guest.apps.investors";
 const R = `${I}.raise`;
-const QUESTIONS = [
-  "mesita",
-  "money",
-  "loan",
-  "capital",
-  "apps",
-  "raise",
-] as const;
-
 const EYEBROW =
   "text-[13px] leading-[18px] font-semibold tracking-[0.05em] uppercase";
 const H2 =
@@ -129,23 +121,7 @@ export function InvestorsPage() {
         data-investors-questions
       >
         <h2 className={H2}>{t(`${I}.faq.title`)}</h2>
-        <div className="border-ds-border border-b">
-          {QUESTIONS.map((q) => (
-            <details key={q} className="border-ds-border group border-t">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] leading-6 font-semibold [&::-webkit-details-marker]:hidden">
-                {t(`${I}.faq.${q}.q`)}
-                <ChevronRight
-                  aria-hidden
-                  className="size-5 shrink-0 transition-transform group-open:rotate-90"
-                  strokeWidth={2.4}
-                />
-              </summary>
-              <p className="text-ds-muted pb-6 text-[17px] leading-[26px] text-pretty">
-                {t(`${I}.faq.${q}.a`)}
-              </p>
-            </details>
-          ))}
-        </div>
+        <Faq page="investors" />
       </section>
 
       {/* 5. CONTACT, the page's one Mesita-pink band: the raise beside the

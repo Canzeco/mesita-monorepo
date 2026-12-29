@@ -8,7 +8,7 @@ Both app pages are one component, `components/guest/AppListing.tsx`. They scroll
 
 - **The pitch.** On a phone, the app's own dark plum header (the Mesita tile, a link to Discover; the app's name; how to get it) stays at the top. Under it the photo, 60% of the window and at most 480px tall, with the slogan on it in white; a white sheet with rounded top corners laps over its foot and holds the rows and the buttons. From `md`, the photo is a rounded card on the left with no words on it, and on the right stand the slogan, the rows between hairlines, the buttons and a QR to the page itself (`AppQr.tsx`; "Scan to download Mesita" on Consumers).
 - **The two guest apps**, Mesita App and Mesita Mini App, on both pages: [Two guest apps on the app pages](consumer-two-apps.md).
-- **Frequently asked questions** (`guest.apps.listing.faq.*`), four a page, each opening in place. Consumers: where credit is spent, when the bonus comes, whether credit expires, giving it to a friend. Businesses: who receives the money, what the place owes, whether Capital is a loan, whether there are two apps to manage.
+- **Frequently asked questions** (`components/guest/Faq.tsx`, `guest.apps.listing.faq.<page>.*`), ten a page in named groups, each opening in place with a full answer (Pato, 2026-12-28, MESITA-8118: more of them, with more information). Consumers: Your credit, Your money, The apps. Businesses: Getting started, The money. Every price and percent is a variable filled from the config twins. No answer says what Mesita charges a place, nor that there is no fee.
 
 **What it does** (`guest.apps.listing.*`). Each row is a dark icon on a pink tile, the product's name (one word, English in every language) and one line, `line`, which the app dialogs read too.
 
