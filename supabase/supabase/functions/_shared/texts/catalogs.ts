@@ -9120,6 +9120,11 @@ export const GLOSSARY_TERMS: readonly string[] = ["Home","Search","Pay","Me","Ti
 export const GLOSSARY_EXCEPTIONS: readonly { app: string; key: string; term: string }[] = [
  {
   "app": "web",
+  "key": "guest.mesita.consumers.line",
+  "term": "Prepay"
+ },
+ {
+  "app": "web",
   "key": "place.page.upgradeExpired",
   "term": "Checkout"
  },

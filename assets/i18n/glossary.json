@@ -42,6 +42,12 @@
   "exceptions": [
     {
       "file": "apps/web-landing/src/i18n/locales/es-MX.json",
+      "key": "guest.mesita.consumers.line",
+      "term": "Prepay",
+      "reason": "A sentence that starts with the verb, not the product's name (MESITA-8123)."
+    },
+    {
+      "file": "apps/web-landing/src/i18n/locales/es-MX.json",
       "key": "place.page.upgradeExpired",
       "term": "Checkout",
       "reason": "Stripe's payment page ran out of time, not Mesita's Checkout (MESITA-6437)."
