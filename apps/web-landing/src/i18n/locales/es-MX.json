@@ -260,7 +260,7 @@
         "prepaid": {
           "title": "Prepayments",
           "line": "Luego te pagan hoy y lo gastan contigo después. Sin banco, sin préstamo.",
-          "say": "Luego compran crédito hoy y lo gastan en tus mesas después.",
+          "say": "Luego compran crédito hoy, con un bono, y lo gastan después.",
           "short": "Luego te pagan hoy y lo gastan después."
         },
         "advance": {
@@ -269,6 +269,11 @@
           "line": "Liquidez que llega con clientes. Para lugares que ya venden con Mesita.",
           "say": "Luego Mesita te paga hoy comida y bebidas que sirves después.",
           "short": "Liquidez que llega con clientes."
+        },
+        "vouchers": {
+          "small": "Small",
+          "medium": "Medium",
+          "big": "Big"
         },
         "scanShort": "Escanea con tu teléfono",
         "reward": {

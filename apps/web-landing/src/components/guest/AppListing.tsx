@@ -25,6 +25,7 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { BUSINESS_APP_OPEN } from "@/lib/business-app-open";
+import { mxn, pct, VOUCHERS } from "@/lib/credit-terms";
 import { APP_URL, AppQr } from "./AppQr";
 
 // THE APP PAGES (MESITA-6889, Pato 2026-12-14 picked "E, refined" on the
@@ -207,6 +208,36 @@ const FEATURES: Record<
   ],
 };
 
+const VOUCHER_SIZES = ["small", "medium", "big"] as const;
+
+/** THE THREE VOUCHERS (MESITA-8106, Pato 2026-12-28), under Prepayments on
+ *  the business page: what a guest pays, and the credit they get on top. The
+ *  numbers are the server's twins (lib/credit-terms.ts), never typed here. */
+function Vouchers() {
+  const t = useT();
+  return (
+    <ul
+      className="grid w-full grid-cols-3 gap-2 md:col-start-2 2xl:col-span-2"
+      data-guest-vouchers
+    >
+      {VOUCHER_SIZES.map((size) => (
+        <li
+          key={size}
+          className="bg-ds-fill min-w-0 rounded-(--ds-radius-md) px-2 py-1.5 md:px-1.5 md:py-0.5 lg:px-3 2xl:py-1.5"
+        >
+          <span className="text-ds-muted flex justify-between gap-1 text-[13px] leading-[18px]">
+            <span>{t(`guest.apps.listing.vouchers.${size}`)}</span>
+            <span>+{pct(VOUCHERS[size].bonus_bps)}</span>
+          </span>
+          <span className="text-ds-ink block text-[15px] leading-5 font-bold">
+            {mxn(VOUCHERS[size].price_cents)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function AppListing({ kind }: { kind: Kind }) {
   const t = useT();
   const consumer = kind === "consumer";
@@ -290,7 +321,7 @@ export function AppListing({ kind }: { kind: Kind }) {
           {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
             <li
               key={key}
-              className={`flex gap-3 py-2.5 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 md:py-4 2xl:col-span-3 [@media(max-height:700px)]:py-2 md:[@media(max-height:800px)]:py-2.5 ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
+              className={`flex flex-wrap gap-x-3 gap-y-2 py-2.5 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 md:py-4 2xl:col-span-3 [@media(max-height:700px)]:py-2 md:[@media(max-height:800px)]:py-2.5 ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
             >
               <span className="bg-ds-tint text-ds-ink flex size-9 shrink-0 items-center justify-center rounded-(--ds-radius-md) md:row-span-2 md:size-12 md:self-center md:rounded-(--ds-radius-md) 2xl:row-span-1">
                 <Icon
@@ -299,7 +330,7 @@ export function AppListing({ kind }: { kind: Kind }) {
                   strokeWidth={2}
                 />
               </span>
-              <span className="flex min-w-0 flex-col md:hidden">
+              <span className="flex min-w-0 flex-1 flex-col md:hidden">
                 <span className="flex flex-wrap items-center gap-x-2 text-[15px] leading-5 font-bold">
                   {t(`guest.apps.listing.${key}.title`)}
                   {unbuilt ? (
@@ -326,6 +357,7 @@ export function AppListing({ kind }: { kind: Kind }) {
               <span className="text-ds-muted hidden text-[17px] leading-[1.4] md:col-start-2 md:block md:text-pretty 2xl:col-start-auto 2xl:pl-2 2xl:text-[20px]">
                 {t(`guest.apps.listing.${key}.say`)}
               </span>
+              {key === "prepaid" ? <Vouchers /> : null}
             </li>
           ))}
         </ul>
