@@ -71,7 +71,8 @@ export function useSignHeadline(): { headline: string; line: string } | null {
     const key = `signIn.gift.${g.claimed ? "claimed" : "open"}${g.placeName ? "" : "NoPlace"}`;
     return { headline: t("signIn.gift.headline"), line: t(key, { amount, place: g.placeName ?? "" }) };
   }
-  if (!features.discovery) return { headline: t("signIn.mini.headline"), line: t("signIn.mini.line") };
+  // The app opens on the guest's cards: so says its sign-in (MESITA-8122).
+  if (!features.discoveryInBar) return { headline: t("signIn.mini.headline"), line: t("signIn.mini.line") };
   return null;
 }
 

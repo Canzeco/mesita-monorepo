@@ -64,7 +64,7 @@ const APPS = {
     links: { host: "mesita.ai", paths: ["/place/", "/g/", "/me/tickets", "/me/partners", "/me/referrals"], ios: false },
     spanishPrompts: true,
     tile: "#fb2b7b",
-    camera: "Mesita uses the camera to scan a payment card or take your profile photo.",
+    camera: "Mesita uses the camera to read a restaurant's QR, scan a payment card or take your profile photo.",
     location: "Mesita uses your location to show the places near you.",
     photos: "Mesita uses your photos to set your profile picture.",
   },
@@ -261,8 +261,8 @@ function appConfig(own) {
       "expo-localization",
       "expo-web-browser",
       ...(traits.appleSignIn ? ["expo-apple-authentication"] : []),
-      // Mesita Mini reads a restaurant's QR (MESITA-8063); it records no sound.
-      ...(own.app === "mini" ? [["expo-camera", { cameraPermission: traits.camera, microphonePermission: false, recordAudioAndroid: false }]] : []),
+      // Mesita and Mesita Mini read a restaurant's QR (MESITA-8063, MESITA-8122); they record no sound.
+      ...(own.app !== "business" ? [["expo-camera", { cameraPermission: traits.camera, microphonePermission: false, recordAudioAndroid: false }]] : []),
       [
         "expo-location",
         {

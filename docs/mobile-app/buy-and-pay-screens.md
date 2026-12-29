@@ -2,11 +2,13 @@
 
 How the phone shows money: the Pay tab's place lists, a place's offers and the native checkout, a place's card and Send Gift, Pay Bill's QR, Bid Credits, a gift link, and paying to add a place. The money systems live elsewhere: [Vouchers](../vouchers/README.md) (Buy Credits), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md), [Gifts](../gifts/README.md), [Credits](../credits/README.md) and [Tickets](../tickets/README.md). The data rules are [Data: money](data-money.md). Every money screen is members only.
 
-## The Pay tab
+## The Buy and Pay tabs
 
-The Pay tab (`features/pay/screens/pay-screen.tsx`) has the black header with a Method chip, two tiles, green **Buy Credits** and pink **Pay Bill** (Pay Bill buttons elsewhere stay `payBill` black), the live bid while there is one, and a black box with the guest's cards, which scroll inside it (MESITA-8099). Its look: [the phone's Pay tab](../pay-bill/mobile-pay-tab.md).
+**Buy** and **Pay** are one screen, `own-places-screen.tsx`, over the guest's own places ([Mesita Mini](mesita-mini.md) describes it; MESITA-8122). In Mesita the live bid stands over both lists, also with no place yet, and a failed list never hides an open bill or a bid. `/wallet/send` is the same list for Gift Credits. With none, Scan QR.
 
 ## The place lists
+
+Hidden while Discovery is in Me: `/pay/places` opens the Buy or Pay tab, and the earlier Pay tab (`pay-screen.tsx`) returns with `discoveryInBar` ([Mobile Discovery](mobile-discovery.md)).
 
 Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) and Gift Credits (`/wallet/send`, `gift-places-screen.tsx`) each list every place in one card (`place-box.tsx`, MESITA-7257): a round photo, name, where it is, the guest's credits, then the button. Buy Credits and Pay Bill look like Mini's lists, header included, plus a search; **the guest's own places come first, the nearest on top**, then every other place in its order ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The three draw one button (`place-button.tsx`, MESITA-7473), in the door's color; where a place cannot do it, it is grey and blocked, with a lock and **Not available**. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", without a button. On Pay Bill a green strip between the header and the search ("Tip: Buy credits first and get a bonus.") opens the Buy Credits list (MESITA-7233); Buy Credits shows it too, without arrow or tap.
 
@@ -31,7 +33,7 @@ The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`
 
 ## A place's card and Send Gift
 
-- `/wallet/place/<id>` is the guest's **card at one place**, one screen for Mesita and Mesita Mini (`features/wallet/screens/place-card-screen.tsx`, MESITA-8095, MESITA-8099), described in [Mesita Mini](mesita-mini.md): the card with its pending bonuses, the squares Buy Credits · Pay Bill · Gift Credits, and the place's tickets, Vouchers · Bills · Gifts · Refunds. In Mesita its band has a **Card** pill, always on, and the arrow beside the place's name opens the place's page. It has no Remove, stamps or Bids tab. A card whose place left Mesita, or whose credit is all locked, offers none of the three. Credit locked because the place's Merchant account ended shows with a lock and a line saying Mesita pays when the restaurant pays; See your Refund opens [its ticket](../tickets/refund.md) ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)).
+- `/wallet/place/<id>` is the guest's **card at one place**, one screen for Mesita and Mesita Mini (`features/wallet/screens/place-card-screen.tsx`, MESITA-8095, MESITA-8099), described in [Mesita Mini](mesita-mini.md): the card with its pending bonuses, the squares Buy Credits · Pay Bill · Gift Credits, and the place's tickets, Vouchers · Bills · Gifts · Refunds. It has no Remove, stamps or Bids tab. A card whose place left Mesita, or whose credit is all locked, offers none of the three. Credit locked because the place's Merchant account ended shows with a lock and a line saying Mesita pays when the restaurant pays; See your Refund opens [its ticket](../tickets/refund.md) ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)).
 - `/wallet/place/<id>/send` is **Send Gift**: open gifts first, the twelve-key pad, Pack, then WhatsApp · Instagram · Messages · Copy link, and Take it back. A sent gift ends on its ticket with the share sheet open.
 
 ## A gift link

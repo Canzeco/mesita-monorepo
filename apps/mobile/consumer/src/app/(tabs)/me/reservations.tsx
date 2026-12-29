@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import { DISCOVERY_IN_BAR } from "@/features/auth";
 import { ReservationsScreen, reservationsTab } from "@/features/settings/screens/reservations-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -15,7 +16,8 @@ export default function Route() {
       key={tab ?? ""}
       initialTab={reservationsTab(tab)}
       onReservation={(id) => router.push({ pathname: "/reservations/[id]", params: { id } })}
-      onFind={() => router.navigate("/")}
+      // Me's Discovery button is the one door to Home (MESITA-8122).
+      onFind={DISCOVERY_IN_BAR ? () => router.navigate("/") : undefined}
     />
   );
 }

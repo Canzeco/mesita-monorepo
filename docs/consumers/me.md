@@ -1,6 +1,6 @@
 # Me
 
-Me is the phone app's last tab, where a guest sees and runs their own account. Signed out, the tab is labelled Sign and opens sign-in. Signed in it has no title bar (Pato, MESITA-7168); it shows, from right under the clock down: the identity card, and a grid of nine cells. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
+Me is the phone app's last tab, where a guest sees and runs their own account. Signed out there is no bar. It has no title (Pato, MESITA-7168): under the dark band with the wordmark it shows the identity card, the Discovery button and a grid of nine cells. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
 
 ## The top card
 
@@ -11,6 +11,10 @@ One full-width white card with a hairline, everything centred (Pato's sketch, ME
 - **The Instagram row** shows `@handle` with its mark ([Instagram on the account](instagram.md)), on grey, or a white "Connect Instagram" on Instagram's own gradient (Pato, MESITA-7393); it opens Me › Instagram.
 
 The card never shows the Plan, a follower count or the phone. If the profile read fails, Me shows the error with Retry, never guessed facts.
+
+## The Discovery button
+
+One wide white card, "Discovery" with "Home · Search" under it and a round arrow (Pato, 2026-12-28, MESITA-8122). It opens `/me/discovery` and is the app's only door to Home and Search ([Mobile Discovery](../mobile-app/mobile-discovery.md)). It stands over the cells so nobody has to scroll to it.
 
 ## The nine cells
 
@@ -36,7 +40,7 @@ Each cell is an icon over an English label (labels stay English in every languag
 
 Under the cells, in a white box with a hairline and a wine arrow: "Referrals" small, "Earn 50%" big, a line about bringing restaurants with your code, and a round arrow. It opens `/me/partners`, the referral program (internally "partners"; [Me › Referrals](../referrals/me-referrals.md)).
 
-Payment methods (`/pay/methods`) is not on Me: it opens from Pay's method card and from Buy's Change.
+Payment methods (`/pay/methods`) is not on Me: it opens from the Method chip on Wallet, Buy and Pay, and from Buy's Change.
 
 ## The pages the cells open
 
@@ -47,6 +51,6 @@ Instagram and Phone share one shape: a centred hero (the icon in a grey circle, 
 - **Instagram** (`instagram-screen.tsx`, Pato, MESITA-7390): a card in Instagram's own gradient, blue and purple to pink with orange in the bottom right corner (`instagram-wash.tsx`), with the white Instagram logo, a white tag for the state, the mark's own words ([The mark](instagram.md)), "Your Instagram" and `@handle` big. Under it one card of rows: **Change handle** (the edit form), **Use my Instagram photo** (asks first, the photo's state under its words; hidden for a guest whose privacy is locked, a minor or no year) and **Remove Instagram** in red (asks first). Then **Why Instagram?** (Pato, MESITA-7402): so people on Social know who you are; a Public profile shows the handle and opens the Instagram, a Private one does not. While verifying is off, a quiet grey line: "Verification is coming soon." While it is live, Verify follows. With no handle the page says the same why and asks for one (the @ is fixed).
 - **Phone** (`phone-screen.tsx`): the hero is the phone icon, the number or "No phone yet", a Verified or Not verified pill, and "Optional. Only you and Mesita see it." No number: an Add phone button. A number: one card of rows, **Verify** (until verified), **Change** and **Remove**.
 - **Notifications** (`features/notifications/screens/notices-screen.tsx`): rows edge to edge with a photo, the sentence with its age, and a View button; "Allow notifications" sits above them while the phone can still ask.
-- **Reservations** (`reservations-screen.tsx`): four tabs, Upcoming · Past · Calendar · Limits, opening on Upcoming ([The guest's side](../reservations/guest-side.md)); no table ahead, Find a place.
+- **Reservations** (`reservations-screen.tsx`): four tabs, Upcoming · Past · Calendar · Limits, opening on Upcoming ([The guest's side](../reservations/guest-side.md)); with no table ahead it says so.
 - **Tickets** (`tickets-screen.tsx`): a round Back and the title, then pill filters, Vouchers · Bids · Bills · Gifts · Refunds (Bids only while the `bids` flag is on; Vouchers opens first), and one white card of rows under Now and Earlier, Load more at the end.
 - **Settings** (`settings-screen.tsx`): small labels outside the cards, each card only rows. **Account**: the phone, or how the guest signs in when there is no phone (Google or Email, with the address); Language while `guest_language` is on; Subscriptions, only while the guest pays Premier for a place; Calendar, which opens Integrations (the guest's calendars). **Help**: FAQs (a tap opens the questions in place, a tap on one its answer), Contact, Share Mesita. **Legal**: Terms of use, Privacy policy. Then Sign out, which asks first, and a quiet Delete account that opens its own page ([Closing an account](closing-an-account.md)).

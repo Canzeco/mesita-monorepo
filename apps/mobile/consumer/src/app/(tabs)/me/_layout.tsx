@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { headerOptions } from "@/components/header";
 import { ME_PAGES } from "@/features/auth";
+import { features } from "@/lib/app-features";
 import { useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 
@@ -31,6 +32,7 @@ const TITLE: Record<string, string> = {
   instagram: "Instagram",
   get delete() { return i18n.t("app.label.deleteAccount"); },
   get saved() { return i18n.t("app.label.liked"); },
+  discovery: "Discovery",
   get guarantor() { return i18n.t("app.label.guarantor"); },
 };
 
@@ -39,10 +41,13 @@ export default function MeLayout() {
   const t = useT();
   return (
     <Stack screenOptions={headerOptions}>
-      {/* Me's own page has no title bar: its card starts at the top (Pato,
-          2026-12-16). The title is what Back says out loud. */}
-      <Stack.Screen name="index" options={{ title: t("app.label.me"), headerShown: false }} />
-      {ME_PAGES.map((name) => (
+      {/* Me's own page has no title bar: the dark header of the four tabs
+          (MESITA-8122), or its card alone (Pato, 2026-12-16). The title is
+          what Back says out loud. */}
+      <Stack.Screen name="index" options={{ title: t("app.label.me"), headerShown: false, statusBarStyle: features.discoveryInBar ? "dark" : "light" }} />
+      {/* Home and Search draw their own bar (discovery/_layout.tsx). */}
+      <Stack.Screen name="discovery" options={{ title: TITLE.discovery, headerShown: false, statusBarStyle: "dark" }} />
+      {ME_PAGES.filter((name) => name !== "discovery").map((name) => (
         <Stack.Screen key={name} name={name} options={{ title: TITLE[name] ?? name }} />
       ))}
     </Stack>

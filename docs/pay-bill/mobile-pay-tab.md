@@ -1,6 +1,8 @@
 # The phone's Pay tab
 
-The Pay tab is where a guest starts every money action in the phone app, and where their cards are: one for each place they hold credits at. This page is the tab's look in Mesita; what each button opens, including Pay Bill's QR screen, is [Mobile app › the money screens](../mobile-app/buy-and-pay-screens.md), and Mesita Mini has its own tabs ([Mesita Mini](../mobile-app/mesita-mini.md)). The tab is drawn in `apps/mobile/shared/src/features/pay/screens/pay-screen.tsx`, its black box in `cards-box.tsx` beside it.
+**Hidden since 2026-12-28 (MESITA-8122).** Mesita's bar is Wallet · Buy · Pay · Me, and its Pay tab is the list of the guest's own places ([The money screens](../mobile-app/buy-and-pay-screens.md#the-buy-and-pay-tabs)). The page below is kept in the code and comes back when Discovery returns to the bar ([Mobile Discovery](../mobile-app/mobile-discovery.md#bringing-discovery-back-to-the-bar)).
+
+Here the Pay tab is where a guest starts every money action, and where their cards are: one for each place they hold credits at. This page is the tab's look in Mesita; what each button opens, including Pay Bill's QR screen, is [Mobile app › the money screens](../mobile-app/buy-and-pay-screens.md), and Mesita Mini has its own tabs ([Mesita Mini](../mobile-app/mesita-mini.md)). The tab is drawn in `apps/mobile/shared/src/features/pay/screens/pay-screen.tsx`, its black box in `cards-box.tsx` beside it.
 
 The look is the canvas Pato approved on 2026-12-28 (MESITA-8099), kept in the repo ([its canvas](#its-canvas)). It follows Mesita Mini's, so the two apps read as one. Top to bottom:
 

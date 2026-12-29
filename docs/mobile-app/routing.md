@@ -6,7 +6,7 @@ The file tree under `consumer/src/app` is the route table: one file is one addre
 
 0. **Every page slides in from the right, and nothing rises from the bottom** (Pato, 2026-12-16, MESITA-7135). A route takes the stack's own push: no route sets `presentation` or `animation`, except the small windows and sign-in, which fade. A full-screen `Sheet` (`components/sheet.tsx`) slides the same way. A small card over the dimmed screen fades. The stock share sheet and Stripe's own sheets are the system's.
 1. **A tab's stack holds what stays under the tab bar.** The tab's screen and the pages browsed with the bar showing (all of Me's pages). A tap on a tab whose stack has pages pushed pops it back to its first page, from that tab or another: Me opens Me, never the Referrals page left open (`Bar` in `app/(tabs)/_layout.tsx`). The bar also puts a tab's own page beneath a nested page that a link or a push opened alone, so both the tap and Back reach it (MESITA-7172).
-2. **A task or an object opens above the tabs.** The place screen, a reservation, everything Pay opens (`pay/`: Method, the place lists, the QR, Bid Credits) and every ticket (`tickets/`). Pay opens these from its tab and so do a place, a push and Me, so they belong to no tab: Back returns to whoever opened them. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's own page (its index) shows no Back, since `canGoBack()` would reach into the tab bar (MESITA-6689); any other page has one, even first in its stack, so Me › Referrals › Back returns to Me (MESITA-6724).
+2. **A task or an object opens above the tabs.** The place screen, a reservation, everything Pay opens (`pay/`: Method, the place lists, the QR, Bid Credits) and every ticket (`tickets/`). They belong to no tab: Back returns to whoever opened them. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's own page (its index) shows no Back, since `canGoBack()` would reach into the tab bar (MESITA-6689); any other page has one, even first in its stack, so Me › Referrals › Back returns to Me (MESITA-6724).
 3. **A folder is one root screen.** Each root folder has its own `_layout.tsx` stack, so the root Stack's screen name exists and its guard applies once to the whole folder (`pay`, `tickets`, `reserve`, sign-in). Leaving a task that holds typed input asks to discard it first, by ✕, swipe or Android Back.
 4. **A passing choice is a window or a sheet.** Categories and Add card are root routes drawn as a window (a `transparentModal` fading in over the dimmed screen). Location is not one: its two pages, Location and Save an address, carry the drawn header and Back ([Home, Search and the cards](home-search-cards.md)). Smaller choices (a place's More menu, Pick places, a picker) are a `Sheet` inside their screen. A screen that changes another writes to that feature's context, provided at the root: Location writes to `discovery`'s.
 5. **A chip is a search param, never a route.** Home's lens and family chips, the ticket kinds (`?tab=`). So it deep-links and restores.
@@ -23,7 +23,7 @@ The file tree under `consumer/src/app` is the route table: one file is one addre
 - **Sign-in links.** `/sign?next=` keeps its return address: `next` is read as a same-site link and remembered.
 - **Purchases that leave the app.** Premier's Upgrade (`/place/<id>/upgrade`), Add a place (`/search/add` → `/place/add`, `/search/add/done` → `/place/add-done`) and the guest plan (`/me/plan`) open their native screens, and a Stripe Checkout return (`?refill=`, `?place_create=`, `?pro=1&plan=`) rides along for the screen to settle (`lib/web-return.ts`). `/search/generate?gid=` opens that place's Add page. Stripe's bank-check return (`<scheme>://safepay`) is left to Stripe.
 - **Business addresses.** A business.mesita.ai link opens in Mesita's browser. In Mesita Business (`readBusinessLink`), `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>`, `/money` to `card-payments`; the web's Activity addresses, `/places/<id>/activity/<tab>`, are first read as `/places/<id>/<tab>` (`flatActivityLink`, called by Business's `+native-intent.tsx`), since the phone's routes stay one level deep ([Two apps](two-apps.md)).
-- **Unknown paths.** An `https://mesita.ai` link from outside that no rule knows opens that page in the in-app browser, never a blank screen. An unknown `mesita://` link or bare `next` path opens Home.
+- **Unknown paths.** An `https://mesita.ai` link from outside that no rule knows opens that page in the in-app browser, never a blank screen. An unknown `mesita://` link or bare `next` path opens the Wallet.
 - **App links (Android only for now).** Five `https://mesita.ai` prefixes open the installed app: `/place/`, `/g/` (a gift, MESITA-6907), `/me/tickets`, `/me/partners` and `/me/referrals` (Mesita's `links` row in `shared/app-config.js`; both Referrals paths open the `partners` screen, a gift opens `pay/gift/[token]`). A referral link, `/r/<CODE>`, is not one: it opens the web. Only preview and production Android builds declare them (an `autoVerify` intent filter); the development client has its own id. mesita.ai serves the two association files with the same prefixes ([Guest web › links](../guest-web/links.md#the-apps-association-files)). A build declares the prefixes it was made with, so `/g/` waits for the next native build. A ticket, a gift and Referrals are members' screens, so a signed-out guest lands on sign-in with the path remembered.
 - **iPhone: one build with an Apple sign-in.** The iOS app declares no Associated Domains yet, so on an iPhone every https link still opens the web. The capability has to be in the provisioning profile, and the profile EAS holds was made before the app asked for it. EAS renews a profile only while signed in to Apple, which an unattended build (`--non-interactive`) is not; declared before that, every iOS build fails at signing. So, once: the change that turns `ios` on in Mesita's `links` row in `shared/app-config.js` (it adds `applinks:mesita.ai` to the store variant only) is built with `eas build -p ios --profile production` in `consumer/`, in a terminal, without `--non-interactive`, and Pato signs in to Apple when it asks (Apple ID, password, the six-digit code). EAS turns Associated Domains on for `com.mesita.consumer` and renews the profile; every later build runs unattended again.
 - **Mesita Mini's links.** Mini declares its own host, `rewards.mesita.ai`, on both platforms, so its first profile carries the capability ([Mesita Mini](mesita-mini.md)). The site serves no association files yet, so no https link opens Mini today. What a link opens is `readMiniLink`: a restaurant's printed QR opens Add this card, a gift its claim, one of Mini's own pages itself, anything else the Wallet, and another site's page nothing.
@@ -36,13 +36,14 @@ consumer/src/app/
   +native-intent.tsx          every incoming link
   +not-found.tsx
   (tabs)/
-    _layout.tsx               the bar: Home · Search · Pay · Me
-    (home)/index.tsx          Home (answers "/")
-    search/index.tsx          Search: map, bar, results
-    pay/index.tsx             the Pay tab
+    _layout.tsx               the bar: Wallet · Buy · Pay · Me
+    (home)/index.tsx          the Wallet (answers "/")
+    buy/index.tsx  pay/index.tsx
+    search/index.tsx          an old address: Me's Discovery
     me/
       _layout.tsx             Me's stack
-      index.tsx               Me; Reservations is a tile (MESITA-6716)
+      index.tsx               Me
+      discovery/ index search Home and Search under one bar
       profile plan instagram phone notifications reservations saved settings partners
       contact integrations share delete guarantor feedback
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
@@ -52,8 +53,9 @@ consumer/src/app/
   categories.tsx  add-card.tsx                windows (Add card: Stripe's card sheet over the page that asked)
   location/                                   index (Location), save (Save an address)
   ask.tsx                                     Memo (closed today: goes to Search)
+  scan.tsx                                    the camera, for a place's QR
   pay/                                        everything Pay opens, over the bar
-    places.tsx                                the list of places: ?door=pay (Pay Bill) or prepay (Buy Credits)
+    places.tsx                                goes to the Buy or Pay tab
     code.tsx                                  the guest's QR, and the bill it opens
     methods.tsx  saved-card.tsx               Payment methods
     bid.tsx  bid-how.tsx                      Bid Credits: send a bid, the live bid; How it works
@@ -117,7 +119,7 @@ export default function Route() {
 
 ## Where things land
 
-The root layout anchors `(tabs)`, so a screen opened cold from a link has the tabs beneath it and Back lands on Home.
+The root layout anchors `(tabs)`, so a screen opened cold from a link has the tabs beneath it and Back lands on the Wallet.
 
 | A finished task | Ends on |
 | --- | --- |
@@ -127,13 +129,13 @@ The root layout anchors `(tabs)`, so a screen opened cold from a link has the ta
 | Sending a gift | The gift's ticket, with the share sheet open |
 | Adding a card | Back where it was opened, the new card chosen |
 | A paid Add a place | `place/add-done`, which settles the Checkout return |
-| Sign-in, onboarding | The remembered target, or Home |
+| Sign-in, onboarding | The remembered target, or the Wallet |
 
 Each ends with a success haptic. A draft that must survive sign-in lives in its route's search params (Reserve's date, time and party), and the remembered target keeps them.
 
 | When the gate or member changes | The guest lands on | Kept |
 | --- | --- | --- |
-| Signs in with nothing remembered | Home | Nothing was open |
+| Signs in with nothing remembered | The Wallet | Nothing was open |
 | Signs out, or deletes the account | Sign-in | Nothing personal |
 | The session dies mid-task (401) | Sign-in: "You were signed out. Sign in again." | The path and its params |
-| An update is required mid-task | `update`, then Home | Server state; the re-read shows the truth |
+| An update is required mid-task | `update`, then the Wallet | Server state; the re-read shows the truth |
