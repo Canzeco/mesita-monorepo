@@ -116,6 +116,8 @@ export async function buyVoucher(
     heldOnly?: boolean;
     /** MESITA-8078: "web" for the one-place web app; absent, the phone. */
     channel?: PurchaseChannel | null;
+    /** MESITA-8140: from app.mesita.ai, the app in a browser. */
+    browser?: boolean;
   },
 ): Promise<Response> {
   const { placeId, requestId, express, cardPmId } = input;
@@ -184,6 +186,7 @@ export async function buyVoucher(
         // MESITA-7718: the switch of the STORED row's kind (a Special
         // purchase follows collect_special_share, never collect_fee).
         collectFee: collectSwitchFor(replay.voucher, money),
+        browser: input.browser,
         // The gates above do not run again, but the owner may have changed.
         sellsOn: await sellingAccount(admin, placeId),
       });
@@ -275,6 +278,7 @@ export async function buyVoucher(
       // MESITA-7718: collect_special_share for a Special voucher, collect_fee
       // for every other one; never both (a Special voucher is bought alone).
       collectFee: collectSwitchFor(voucher, money),
+      browser: input.browser,
       // MESITA-5659: the pay window as saved now, kept on the purchase.
       payWindowMinutes: money.guest_pay_window_minutes,
       // MESITA-5551: the lines priceChanged just passed; the row's own price

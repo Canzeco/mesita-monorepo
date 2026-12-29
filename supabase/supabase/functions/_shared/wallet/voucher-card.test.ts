@@ -9,7 +9,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { ownCard } from "../bills/tab-card.ts";
 import { runVoucherCard } from "./voucher-card.ts";
-import { channelGate, replayStatus, threeDSecureFor, voucherBuyGate } from "./voucher-card-gates.ts";
+import { browserGate, channelGate, replayStatus, threeDSecureFor, voucherBuyGate } from "./voucher-card-gates.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 
 type Call = { method: string; path: string; params?: Record<string, unknown>; opts?: Record<string, unknown> };
@@ -544,6 +544,26 @@ Deno.test("3-D Secure: a basket with a Big, or one whose total reaches Big's pri
   });
   await runVoucherCard(small.store, plain.stripe, { ...ARGS, voucher: "voucher_200" });
   assertEquals("payment_method_options" in plain.calls.find((c) => c.path === "payment_intents")!.params!, false);
+});
+
+// MESITA-8140 (money): app.mesita.ai pays with a saved card from a browser.
+Deno.test("a buy from the browser: a Small on a saved card asks the bank for 3-D Secure; the phone's does not; a wrong `browser` never buys", async () => {
+  const askOf = async (browser?: boolean) => {
+    const { stripe, calls } = fakeStripe((c) => {
+      if (c.path === "payment_methods") return { id: "pm_cloned" };
+      if (c.path === "payment_intents") return { id: "pi_b", status: "requires_confirmation" };
+      return { id: "pi_b", status: "requires_action", client_secret: "pi_b_secret" };
+    });
+    await runVoucherCard(fakeStore(row({ voucher: "voucher_200", amount_cents: 20_000, bonus_cents: 1_000 })).store, stripe, { ...ARGS, voucher: "voucher_200", browser });
+    return calls.find((c) => c.path === "payment_intents")!.params!.payment_method_options;
+  };
+  assertEquals(await askOf(true), { card: { request_three_d_secure: "any" } });
+  assertEquals(await askOf(), undefined);
+  assertEquals(browserGate({}), { ok: true, browser: false });
+  assertEquals(browserGate({ browser: true, card_pm_id: "pm_1AbCdEfGh" }), { ok: true, browser: true });
+  for (const body of [{ browser: "true" }, { browser: false }, { browser: true, channel: "web" }, { browser: true, express: true }]) {
+    assertEquals(browserGate(body).ok, false, JSON.stringify(body));
+  }
 });
 
 // MESITA-7978 (money): the cancel of a purchase that cannot go on, as Stripe
