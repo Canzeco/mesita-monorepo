@@ -242,6 +242,21 @@ export function MeView({
               {handle ? <InstagramMark verified={state.profile.instagramProvedAt != null} /> : null}
             </Pressable>
           </View>
+          {/* DISCOVERY'S ONE DOOR (Pato, 2026-12-28, MESITA-8122: "simply hide
+              it. The only way to enter there is inside Me"; the button "must
+              have Home and Search"). Over the cells, so nobody has to scroll
+              to it. */}
+          {nav?.onDiscovery ? (
+            <Pressable testID="me-discovery" accessibilityRole="button" onPress={nav.onDiscovery} style={({ pressed }) => [styles.card, pressed && pressedStyle]}>
+              <View style={styles.cardText}>
+                <Text role="title" tone="ink">Discovery</Text>
+                <Text role="label" tone="muted">{`${t("app.label.home")} · ${t("app.label.search")}`}</Text>
+              </View>
+              <View style={styles.go}>
+                <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.onInk} />
+              </View>
+            </Pressable>
+          ) : null}
           <View style={styles.grid}>
             {(features.discovery ? ME_TILES : MINI_TILES).filter((tile) => !hidden.includes(tile.key)).map((tile) => {
               const signal = signals[tile.key];
@@ -266,20 +281,6 @@ export function MeView({
               );
             })}
           </View>
-          {/* DISCOVERY'S ONE DOOR (Pato, 2026-12-28, MESITA-8122: "simply hide
-              it. The only way to enter there is inside Me"; the button "must
-              have Home and Search"). */}
-          {nav?.onDiscovery ? (
-            <Pressable testID="me-discovery" accessibilityRole="button" onPress={nav.onDiscovery} style={({ pressed }) => [styles.card, pressed && pressedStyle]}>
-              <View style={styles.cardText}>
-                <Text role="title" tone="ink">Discovery</Text>
-                <Text role="label" tone="muted">{`${t("app.label.home")} · ${t("app.label.search")}`}</Text>
-              </View>
-              <View style={styles.go}>
-                <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.onInk} />
-              </View>
-            </Pressable>
-          ) : null}
           {credits ? (
             <View testID="me-credits" accessible style={styles.card}>
               <View style={styles.cardText}>
