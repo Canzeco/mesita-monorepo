@@ -2,18 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
-import {
-  APP_STORE_URL,
-  BUSINESS_APP_STORE_URL,
-  BUSINESS_PLAY_STORE_URL,
-  PLAY_STORE_URL,
-} from "@/lib/app-stores";
+import { BUSINESS_URL } from "@/components/landing/urls";
+import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/app-stores";
 import { cn } from "@/lib/utils";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { Faq } from "../Faq";
 import { THESIS_HREF } from "../investors/theses";
 import { BUTTON_ROW, PAGE, ROW_CONTACT, ROW_PINK, WRAP } from "../pitch/look";
+import { BrowserFrame } from "../pitch/BrowserFrame";
 import { PhoneFrame } from "../pitch/PhoneFrame";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
@@ -24,7 +22,9 @@ import { openContact } from "../shell/contact";
 // again in MESITA-8127 (Pato, 2026-12-29: "one section per item, all divided
 // equally", designs/mesita-page/): the first four are one height and their
 // grounds take turns. It ends with the last question: no Contact there (Pato,
-// 2026-12-29, MESITA-8128). The page never prints the address of Mesita Business (MESITA-7297).
+// 2026-12-29, MESITA-8128). Businesses is a web portal, never an app (Pato,
+// the same day, MESITA-8132): its button opens Mesita Business, whose address
+// is never printed.
 
 const M = "guest.mesita";
 /** An anchor stops under the header. */
@@ -60,18 +60,35 @@ export function MesitaPage() {
           />
         </div>
       </header>
-      <App
-        id="consumers"
-        screen="wallet"
-        apple={APP_STORE_URL}
-        play={PLAY_STORE_URL}
-      />
-      <App
-        id="businesses"
-        screen="business"
-        apple={BUSINESS_APP_STORE_URL}
-        play={BUSINESS_PLAY_STORE_URL}
-      />
+      <Product id="consumers">
+        <div className={cn(BUTTON_ROW, "lg:max-w-[516px] lg:grid-cols-3")}>
+          <Link
+            href={routeHref("discover")}
+            className={cn(ROW_PINK, "col-span-2 lg:col-span-1")}
+            data-discover-places
+          >
+            {t(`${M}.discover`)}
+          </Link>
+          <StoreButtons apple={APP_STORE_URL} play={PLAY_STORE_URL} />
+        </div>
+        <PhoneFrame
+          screen="wallet"
+          label={t(`${M}.consumers.phone`)}
+          className="mt-8 [--u:min(7.73px,calc((100vw-40px)/41.4))] lg:mt-10 lg:[--u:8.2px]"
+        />
+      </Product>
+      <Product id="businesses">
+        <div className={BUTTON_ROW}>
+          <a href={BUSINESS_URL} className={ROW_PINK} data-open-portal>
+            {t(`${M}.businesses.open`)}
+          </a>
+          <GetInTouch kind="general" />
+        </div>
+        <BrowserFrame
+          label={t(`${M}.businesses.portal`)}
+          className="mt-8 lg:mt-10"
+        />
+      </Product>
       <section
         id="investors"
         className={cn(
@@ -121,19 +138,13 @@ const LINE =
 
 /** The one way to write to us, the same in Businesses and in Investors: a
  *  place writes to Mesita, an investor gets the investors' form. */
-function GetInTouch({
-  kind,
-  className,
-}: {
-  kind: "general" | "investor";
-  className?: string;
-}) {
+function GetInTouch({ kind }: { kind: "general" | "investor" }) {
   const t = useT();
   return (
     <button
       type="button"
       onClick={() => openContact(kind)}
-      className={cn(ROW_CONTACT, className)}
+      className={ROW_CONTACT}
       data-get-in-touch={kind}
     >
       {t("guest.apps.investors.raise.send")}
@@ -141,18 +152,14 @@ function GetInTouch({
   );
 }
 
-/** One of the two apps: its name, its lines, the customers' way to Discover on
- *  the web, its two stores, a place's Get in Touch and the top of the app on a phone, cut by the section's foot. */
-function App({
+/** Consumers or Businesses: its name, its lines, then its buttons and its
+ *  picture, cut by the section's foot. */
+function Product({
   id,
-  screen,
-  apple,
-  play,
+  children,
 }: {
   id: "consumers" | "businesses";
-  screen: "wallet" | "business";
-  apple: string | null;
-  play: string | null;
+  children: ReactNode;
 }) {
   const t = useT();
   return (
@@ -167,26 +174,7 @@ function App({
     >
       <h2 className={TITLE}>{t(`${M}.${id}.title`)}</h2>
       <p className={LINE}>{t(`${M}.${id}.line`)}</p>
-      <div className={cn(BUTTON_ROW, "lg:max-w-[516px] lg:grid-cols-3")}>
-        {id === "consumers" ? (
-          <Link
-            href={routeHref("discover")}
-            className={cn(ROW_PINK, "col-span-2 lg:col-span-1")}
-            data-discover-places
-          >
-            {t(`${M}.discover`)}
-          </Link>
-        ) : null}
-        <StoreButtons apple={apple} play={play} />
-        {id === "businesses" ? (
-          <GetInTouch kind="general" className="col-span-2 lg:col-span-1" />
-        ) : null}
-      </div>
-      <PhoneFrame
-        screen={screen}
-        label={t(`${M}.${id}.phone`)}
-        className="mt-8 [--u:min(7.73px,calc((100vw-40px)/41.4))] lg:mt-10 lg:[--u:8.2px]"
-      />
+      {children}
     </section>
   );
 }

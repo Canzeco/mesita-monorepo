@@ -2,6 +2,7 @@
 
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { PlainCard, ROW_ACTION_CLASS } from "@/components/place-manage/SettingsRows";
+import { BUSINESS_APP_STORE_URL, BUSINESS_PLAY_STORE_URL } from "@/lib/business-app-stores";
 import { CONSUMER_URL } from "@/lib/routes";
 import { ACCOUNT_LINE } from "./AccountCard";
 import { pillClass } from "@/lib/ui-classes";
@@ -48,13 +49,16 @@ export function AccountSettings() {
           </div>
         ) : null}
         {/* Yours, like language (MESITA-7660): the switches are on the phone
-            app's Account, the only place a push arrives (MESITA-7231). */}
-        <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
-          <div className="min-w-0 flex-[1_1_14rem]">
-            <p className="text-ds-headline font-semibold">{t("account.notifications")}</p>
-            <p className="text-ds-muted">{t("account.notificationsWeb")}</p>
+            app's Account, the only place a push arrives (MESITA-7231). No
+            line while that app is in no store (paused, MESITA-8132). */}
+        {BUSINESS_APP_STORE_URL || BUSINESS_PLAY_STORE_URL ? (
+          <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
+            <div className="min-w-0 flex-[1_1_14rem]">
+              <p className="text-ds-headline font-semibold">{t("account.notifications")}</p>
+              <p className="text-ds-muted">{t("account.notificationsWeb")}</p>
+            </div>
           </div>
-        </div>
+        ) : null}
         <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
           <div className="min-w-0 flex-[1_1_14rem]">
             <p className="text-ds-headline font-semibold">{t("tabs.label.guestApp")}</p>

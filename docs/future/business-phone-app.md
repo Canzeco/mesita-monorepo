@@ -1,6 +1,6 @@
 # Mesita Business, the phone app
 
-**State: coming back for the MVP** (Pato, 2026-12-21, MESITA-7577: "return business app", "yes, both for the mvp"). It is built, never released, and was deprecated from 2026-12-17 to 2026-12-21. Until it opens, places use the website, business.mesita.ai. The PR that opens it (MESITA-7592) moves what is left here into `docs/` and deletes this file.
+**State: paused** (Pato, 2026-12-29, MESITA-8132: "Sí, déjala pausada"): no build and no store release until he says so. It is built and never released; its code stays and CI keeps compiling it. Places use the website, business.mesita.ai. The PR that opens it (MESITA-7592) moves what is left here into `docs/` and deletes this file.
 
 ## What it is
 
@@ -14,9 +14,9 @@
 | Owners and teams | business.mesita.ai | The website or the app |
 | Waiters | A web page that opens when they scan the guest's QR | The same |
 
-## The rule is back
+## The rule while it is paused
 
-Business has two surfaces again (Rules §2). A change to the website is made in the app too, in the same PR or a linked one, and `closes.yml` asks a one-side PR for a `Business:` line. While the app catches up, a web change carries `Business: MESITA-7577` ([the twin, catching up](../mobile-app/business-app-later.md)).
+`closes.yml` asks a PR that changes one side of Business for a `Business:` line. While the app is paused, a web change carries `Business: none — the phone app is paused` ([the twin, paused](../mobile-app/business-app-later.md)).
 
 ## The two real differences
 
@@ -37,13 +37,13 @@ Everything else that differs is a control the phone has of its own: a sheet inst
 
 ## Steps to open it
 
-1. The rule is back (MESITA-7579, done with this page).
+1. Pato ends the pause.
 2. Each page is compared with the website and corrected.
 3. Pato finishes the store listings and the production keys (MESITA-6833).
 4. A push is seen reaching a team.
 5. It is built for iPhone and Android when Pato says "build", and passes review.
-6. The store URLs are set on Vercel: the bar shows the store buttons and the Mesita page's open the stores (MESITA-7592).
+6. The store URLs are set on Vercel: the bar on business.mesita.ai comes back with the store buttons (MESITA-7592).
 
 ## Where the detail lives
 
-[The website's twin, catching up](../mobile-app/business-app-later.md) · [Two apps](../mobile-app/two-apps.md) · [Mesita Business](../business-app/README.md), the website.
+[The website's twin, paused](../mobile-app/business-app-later.md) · [Two apps](../mobile-app/two-apps.md) · [Mesita Business](../business-app/README.md), the website.
