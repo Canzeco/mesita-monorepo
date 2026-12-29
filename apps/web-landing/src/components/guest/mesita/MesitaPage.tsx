@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 import { useT } from "@/i18n/useT";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/app-stores";
@@ -15,7 +14,7 @@ import { PhoneFrame } from "../pitch/PhoneFrame";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
 import { openContact } from "../shell/contact";
-import { Portal, type Promise3 } from "./Portal";
+import { Computer } from "./Computer";
 
 // /mesita, THE MESITA PAGE (MESITA-8123; Pato, 2026-12-28: "5 secciones"):
 // the hero, Consumers, Businesses, Investors and one list of questions. Drawn
@@ -23,8 +22,7 @@ import { Portal, type Promise3 } from "./Portal";
 // equally", designs/mesita-page/): the first four are one height and their
 // grounds take turns. It ends with the last question: no Contact there (Pato,
 // 2026-12-29, MESITA-8128). Businesses is a web portal, never an app (Pato,
-// the same day, MESITA-8132); each of its three promises is a button that
-// shows its screen (MESITA-8133).
+// the same day, MESITA-8132), on a computer's screen (MESITA-8136).
 
 const M = "guest.mesita";
 /** An anchor stops under the header. */
@@ -150,14 +148,10 @@ function GetInTouch({ kind }: { kind: "general" | "investor" }) {
   );
 }
 
-const PROMISES: readonly Promise3[] = ["discovered", "prepaid", "capital"];
-
-/** Businesses: three promises in one bar, one pressed, and its screen of the
- *  portal below: the same column on a phone and on a computer (Pato,
- *  2026-12-29: "like the mobile view. must feel like apple", MESITA-8134). */
+/** Businesses: a web portal, on a computer as Consumers is on a phone. The
+ *  line is three on a phone and one from lg. */
 function Businesses() {
   const t = useT();
-  const [promise, setPromise] = useState<Promise3>("prepaid");
   return (
     <section
       id="businesses"
@@ -168,41 +162,18 @@ function Businesses() {
       data-section="businesses"
     >
       <h2 className={TITLE}>{t(`${M}.businesses.title`)}</h2>
-      <p className={LINE}>{t(`${M}.businesses.line`)}</p>
+      <p className={cn(LINE, "lg:whitespace-normal")}>
+        {t(`${M}.businesses.line`)}
+      </p>
       <div className={BUTTON_ROW}>
         <a href={BUSINESS_URL} className={ROW_PINK} data-open-portal>
           {t(`${M}.businesses.open`)}
         </a>
         <GetInTouch kind="general" />
       </div>
-      <div
-        role="group"
-        aria-label={t(`${M}.businesses.title`)}
-        className="bg-ds-page relative mt-6 grid w-full max-w-[390px] flex-none grid-cols-3 rounded-full p-1 lg:mt-7 lg:max-w-[480px]"
-      >
-        <span
-          aria-hidden
-          className="bg-ds-paper absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-full shadow-(--ds-shadow-segment) motion-safe:transition-transform motion-safe:duration-300"
-          style={{
-            transform: `translateX(${PROMISES.indexOf(promise) * 100}%)`,
-          }}
-        />
-        {PROMISES.map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={promise === id}
-            onClick={() => setPromise(id)}
-            className="focus-visible:ring-ds-ink relative h-11 cursor-pointer rounded-full text-[13px] leading-[18px] font-semibold whitespace-nowrap outline-none focus-visible:ring-2 lg:text-[16px] lg:leading-[22px]"
-            data-promise={id}
-          >
-            {t(`${M}.businesses.${id}`)}
-          </button>
-        ))}
-      </div>
-      <Portal
-        promise={promise}
-        className="mt-4 min-h-0 w-full max-w-[390px] flex-1 lg:mt-7 lg:max-w-[1040px]"
+      <Computer
+        label={t(`${M}.businesses.portal`)}
+        className="my-auto max-md:[zoom:0.48] md:mt-8 md:mb-0"
       />
     </section>
   );

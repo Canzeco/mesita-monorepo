@@ -402,24 +402,9 @@
       },
       "businesses": {
         "title": "Negocios",
-        "line": "Un portal web para las tres cosas.",
+        "line": "Un portal web para que te descubran,\nte prepaguen\ny recibas capital.",
         "open": "Abrir el portal",
-        "discovered": "Te descubren",
-        "prepaid": "Te prepagan",
-        "capital": "Recibes capital",
-        "screen": {
-          "discovered": "El portal: las vistas, aperturas y likes de un lugar",
-          "prepaid": "El portal: los prepagos de un lugar",
-          "capital": "El portal: Growth capacity y Prepaid capacity de un lugar",
-          "days": "Cada barra es un día",
-          "from": "Hace dos semanas",
-          "today": "Hoy",
-          "growth": "Cuánto te puede pagar Mesita por adelantado.",
-          "growthLeft": "libres para una compra de Mesita Capital",
-          "soon": "Próximamente",
-          "prepay": "Cuánto crédito pueden tener tus clientes a la vez.",
-          "prepayLeft": "por vender"
-        }
+        "portal": "Mesita para Negocios en la web: los prepagos de un lugar"
       },
       "investors": {
         "title": "Inversionistas",
