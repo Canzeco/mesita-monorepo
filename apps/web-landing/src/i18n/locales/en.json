@@ -269,32 +269,32 @@
           "lede": "Mesita will be the marketplace to discover, prepay, and visit restaurants, cafes, and bars. A customer finds a restaurant and pays it before going. In return they receive credits to spend there, worth more than they paid.",
           "market": {
             "p1": "A marketplace has two sides. The supply is the restaurants. The demand is the customers. Most marketplaces fail on the chicken-and-egg problem. Customers will not join without restaurants, and restaurants will not join without customers.",
-            "p2": "Mesita does not fight for both sides at once. It fights four crusades, one at a time, with two apps that share one account. Each crusade is won before the next begins."
+            "p2": "Mesita does not fight for both sides at once. It fights four crusades, one at a time, with one app. Each crusade is won before the next begins."
           },
           "first": {
             "title": "First crusade. Restaurants bring their own customers.",
-            "p1": "The first app is the Mesita-Mini-App. It has only Prepayments. It shows a customer the restaurants they already go to, and no others.",
+            "p1": "The Mesita-App starts with Prepayments. It opens on the restaurants a customer already goes to. Discovery is there, but it stays in the background.",
             "p2": "A sales team signs restaurants onto it. A restaurant joins for one reason: to be prepaid by the customers it already has. It shows them a QR code. Each customer who scans it gets that restaurant's prepaid card.",
-            "p3": "The restaurant does the marketing. Because the app shows no competitor, the owner is glad to promote it to every customer who walks in. Mesita pays to sign the restaurant, not to find its customers.",
-            "p4": "This gives Mesita an open supply and a closed demand. The supply is open because any restaurant can join. The demand is closed because each customer sees only their own restaurants. Once its customers prepay through Mesita, the restaurant stays."
+            "p3": "The restaurant does the marketing. Because no competitor appears beside its card, the owner is glad to promote the app to every customer who walks in. Mesita pays to sign the restaurant, not to find its customers.",
+            "p4": "This gives Mesita an open supply and a closed demand. The supply is open because any restaurant can join. The demand is closed because each customer comes for a restaurant they already know. Once its customers prepay through Mesita, the restaurant stays."
           },
           "second": {
             "title": "Second crusade. Mesita brings new customers.",
-            "p1": "The second app is the Mesita-App. It has Discovery plus Prepayments. A customer can find and prepay any restaurant on Mesita.",
+            "p1": "Then Mesita brings Discovery to the front of the same app. A customer can find and prepay any restaurant on Mesita.",
             "p2": "Mesita runs marketing campaigns to bring customers to it. This is an open demand: customers who are new to every restaurant.",
-            "p3": "The first crusade makes the second one winnable. Every restaurant on the Mesita-Mini-App is already on the Mesita-App. A new customer finds plenty to discover on the first day, so they stay.",
+            "p3": "The first crusade makes the second one winnable. The restaurants are already there, and so are their customers. A new customer finds plenty to discover on the first day, so they stay.",
             "p4": "Now each side attracts the other. A restaurant keeps its own customers and gets new ones. More restaurants bring more customers, and more customers bring more restaurants."
           },
           "third": {
-            "title": "Third crusade. Mesita Capital on both apps.",
-            "p1": "With restaurants and customers in one place, Mesita turns on Mesita Capital Prepayments in both apps. Mesita buys a restaurant's credits first, at a lower price. Then it resells them to the customers it already has. The restaurant is paid ahead. The customer sees no difference.",
+            "title": "Third crusade. Mesita Capital.",
+            "p1": "With restaurants and customers in one place, Mesita turns on Mesita Capital Prepayments. Mesita buys a restaurant's credits first, at a lower price. Then it resells them to the customers it already has. The restaurant is paid ahead. The customer sees no difference.",
             "p2": "Consumer Prepayments keep running beside it. Mesita now earns a spread as well as a fee.",
             "p3": "Buying credits ahead takes capital, and that capital will not come from equity. Mesita Capital will be funded with debt, most likely from investment banks and credit funds. Equity builds the company. Debt funds the purchases. This lets a small amount of equity carry a large volume of prepayments.",
             "p4": "This page is written for equity investors and angel investors, who fund the company itself. It is not written for the banks that will finance Mesita Capital. They will be approached separately, once the network is in place."
           },
           "fourth": {
             "title": "Fourth crusade. Only Mesita Capital.",
-            "p1": "In time Mesita Capital may become the only way a restaurant is prepaid on Mesita. Consumer Prepayments would be turned off in both apps. Mesita would buy every credit and sell every credit, and keep the spread on all of them. The restaurant would always be paid ahead. The customer would still load the same card.",
+            "p1": "In time Mesita Capital may become the only way a restaurant is prepaid on Mesita. Consumer Prepayments would be turned off. Mesita would buy every credit and sell every credit, and keep the spread on all of them. The restaurant would always be paid ahead. The customer would still load the same card.",
             "p2": "This step is a choice, not a promise. Mesita takes it only once the network is strong, and only if it serves restaurants better than what they have today."
           },
           "outcome": {

@@ -1,4 +1,4 @@
-# Mesita Thesis 8.1
+# Mesita Thesis 8.2
 
 One thesis in two parts. Part one says why a restaurant, cafe, or bar should be prepaid. Part two says how Mesita gets there. mesita.ai prints it at `/investors/thesis`. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
@@ -50,31 +50,31 @@ Mesita will be the marketplace to discover, prepay, and visit restaurants, cafes
 
 A marketplace has two sides. The supply is the restaurants. The demand is the customers. Most marketplaces fail on the chicken-and-egg problem. Customers will not join without restaurants, and restaurants will not join without customers.
 
-Mesita does not fight for both sides at once. It fights four crusades, one at a time, with two apps that share one account. Each crusade is won before the next begins.
+Mesita does not fight for both sides at once. It fights four crusades, one at a time, with one app. Each crusade is won before the next begins.
 
 ### First crusade. Restaurants bring their own customers.
 
-The first app is the Mesita-Mini-App. It has only Prepayments. It shows a customer the restaurants they already go to, and no others.
+The Mesita-App starts with Prepayments. It opens on the restaurants a customer already goes to. Discovery is there, but it stays in the background.
 
 A sales team signs restaurants onto it. A restaurant joins for one reason: to be prepaid by the customers it already has. It shows them a QR code. Each customer who scans it gets that restaurant's prepaid card.
 
-The restaurant does the marketing. Because the app shows no competitor, the owner is glad to promote it to every customer who walks in. Mesita pays to sign the restaurant, not to find its customers.
+The restaurant does the marketing. Because no competitor appears beside its card, the owner is glad to promote the app to every customer who walks in. Mesita pays to sign the restaurant, not to find its customers.
 
-This gives Mesita an open supply and a closed demand. The supply is open because any restaurant can join. The demand is closed because each customer sees only their own restaurants. Once its customers prepay through Mesita, the restaurant stays.
+This gives Mesita an open supply and a closed demand. The supply is open because any restaurant can join. The demand is closed because each customer comes for a restaurant they already know. Once its customers prepay through Mesita, the restaurant stays.
 
 ### Second crusade. Mesita brings new customers.
 
-The second app is the Mesita-App. It has Discovery plus Prepayments. A customer can find and prepay any restaurant on Mesita.
+Then Mesita brings Discovery to the front of the same app. A customer can find and prepay any restaurant on Mesita.
 
 Mesita runs marketing campaigns to bring customers to it. This is an open demand: customers who are new to every restaurant.
 
-The first crusade makes the second one winnable. Every restaurant on the Mesita-Mini-App is already on the Mesita-App. A new customer finds plenty to discover on the first day, so they stay.
+The first crusade makes the second one winnable. The restaurants are already there, and so are their customers. A new customer finds plenty to discover on the first day, so they stay.
 
 Now each side attracts the other. A restaurant keeps its own customers and gets new ones. More restaurants bring more customers, and more customers bring more restaurants.
 
-### Third crusade. Mesita Capital on both apps.
+### Third crusade. Mesita Capital.
 
-With restaurants and customers in one place, Mesita turns on Mesita Capital Prepayments in both apps. Mesita buys a restaurant's credits first, at a lower price. Then it resells them to the customers it already has. The restaurant is paid ahead. The customer sees no difference.
+With restaurants and customers in one place, Mesita turns on Mesita Capital Prepayments. Mesita buys a restaurant's credits first, at a lower price. Then it resells them to the customers it already has. The restaurant is paid ahead. The customer sees no difference.
 
 Consumer Prepayments keep running beside it. Mesita now earns a spread as well as a fee.
 
@@ -84,7 +84,7 @@ This page is written for equity investors and angel investors, who fund the comp
 
 ### Fourth crusade. Only Mesita Capital.
 
-In time Mesita Capital may become the only way a restaurant is prepaid on Mesita. Consumer Prepayments would be turned off in both apps. Mesita would buy every credit and sell every credit, and keep the spread on all of them. The restaurant would always be paid ahead. The customer would still load the same card.
+In time Mesita Capital may become the only way a restaurant is prepaid on Mesita. Consumer Prepayments would be turned off. Mesita would buy every credit and sell every credit, and keep the spread on all of them. The restaurant would always be paid ahead. The customer would still load the same card.
 
 This step is a choice, not a promise. Mesita takes it only once the network is strong, and only if it serves restaurants better than what they have today.
 
@@ -100,6 +100,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 8.2 | 2026-12-29 | Part two has one app. Discovery comes to its front in the second crusade. |
 | 8.1 | 2026-12-29 | One thesis in two parts, on one page. No sentence changes. |
 | 8.0 | 2026-12-28 | Two theses. The first, "Prepaid beats borrowed: cheaper capital, committed customers.", says why a place should be prepaid: two problems, the prepayment as the solution, the prepaid card as the product, and the outcome. It names Mesita's 5% fee and a 10% to 30% spread. The second, "Win the restaurants, then the customers, then the spread.", is the go-to-market in four crusades, with the Mesita-Mini-App and the Mesita-App, and says Mesita Capital will be funded with debt. |
 | 7.2 | 2026-12-26 | The opening says places "get discovered, get regulars, and get prepaid". It said "get discovered and get paid in advance". |
