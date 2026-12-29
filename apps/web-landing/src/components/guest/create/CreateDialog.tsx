@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, MapPin, Sparkles, X } from "lucide-react";
+import {
+  Check,
+  FlaskConical,
+  Loader2,
+  MapPin,
+  Sparkles,
+  X,
+} from "lucide-react";
 
 import {
   CodeField,
@@ -21,7 +28,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { useLocale, useT } from "@/i18n/useT";
 import { inMexico, pesosAbout } from "@/lib/pesos";
 import { cn } from "@/lib/utils";
-import { GHOST, PRIMARY_INK } from "../modal/parts";
+import { PRIMARY_INK, PRIMARY_PINK } from "../modal/parts";
 
 /** The free test (MESITA-8121, temporary): how often the box looks for the
  *  place, how long it waits for its page, and how many empty looks after a
@@ -383,12 +390,18 @@ export function CreateDialog({
                 type="button"
                 disabled={paying || code.checking || test === "asking"}
                 onClick={() => void addFree()}
-                className={cn(GHOST, "gap-2 disabled:opacity-60")}
+                className={PRIMARY_PINK}
                 data-create-free-test
               >
                 {test === "asking" ? (
                   <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-                ) : null}
+                ) : (
+                  <FlaskConical
+                    className="h-5 w-5"
+                    strokeWidth={2.2}
+                    aria-hidden
+                  />
+                )}
                 {t("guest.addPlace.freeTest")}
               </button>
             ) : null}

@@ -58,7 +58,7 @@ export function TopBar() {
             type="button"
             onClick={() => openContact()}
             className={cn(
-              "bg-ds-tint text-ds-on-tint active:opacity-ds-pressed flex h-10 cursor-pointer items-center rounded-full px-5 text-[15px] leading-5 font-semibold whitespace-nowrap transition",
+              "bg-ds-paper text-ds-ink active:opacity-ds-pressed flex h-10 cursor-pointer items-center rounded-full px-5 text-[15px] leading-5 font-semibold whitespace-nowrap transition",
               FOCUS,
             )}
             data-top-bar-contact
