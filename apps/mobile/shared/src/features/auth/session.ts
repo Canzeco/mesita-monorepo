@@ -1,10 +1,10 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
-import * as WebBrowser from "expo-web-browser";
 
 import type { CapabilityName } from "@/generated/shared/capabilities";
 import { onRefusal, type Refusal } from "@/lib/edge";
+import { askProvider, openedAt, providerReturn } from "@/lib/provider-page";
 import { dropPushInstall, resumePush, retryDropPush } from "@/lib/push";
 import { followDevice, forgetReads, keepReads } from "@/lib/query";
 import { report } from "@/lib/report";
@@ -15,7 +15,7 @@ import { cachedCapabilities, rereadMyProfile } from "./queries";
 import { clearShareClaim, readShareClaim } from "./share";
 import { rememberSignWay, type SignWay } from "./sign-headline";
 import { getSession, setSession, tellLeft } from "./store";
-import { forgetTarget, rememberTarget, settleTarget } from "./target";
+import { forgetTarget, peekTarget, rememberTarget, settleTarget } from "./target";
 import i18n from "@/lib/i18n/config";
 
 // What moves the session. Screens call these; nothing else does.
@@ -47,6 +47,7 @@ export async function start(): Promise<void> {
     settle();
   }, STORAGE_MS);
   try {
+    await comeBack();
     const guestId = await storedGuestId();
     // A sign-in finished while a slow storage was still answering wins.
     if (guestId && getSession().guestId === null) {
@@ -209,14 +210,36 @@ export async function signInWithGoogle(): Promise<ProviderOutcome> {
     options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } },
   });
   if (error) return error;
-  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-  if (result.type !== "success") return "cancelled";
-  const back = new URL(result.url);
+  const back = await askProvider(data.url, redirectTo, peekTarget());
+  return back ? takeGoogle(back.url) : "cancelled";
+}
+
+/** Google's answer, in the address it came back to: the code is the session. */
+async function takeGoogle(url: string): Promise<ProviderOutcome> {
+  const back = new URL(url);
+  if (back.searchParams.get("error") === "access_denied") return "cancelled";
   const code = back.searchParams.get("code");
   if (!code) return new Error(back.searchParams.get("error_description") ?? "google");
   const exchanged = await supabase.auth.exchangeCodeForSession(code);
   if (exchanged.error) return exchanged.error;
   return finish(exchanged.data.user?.id ?? null, "google");
+}
+
+/** What a browser starts with (MESITA-8141): Google's answer, since its page
+ *  replaced this one, or the link it was opened at. A phone has neither here. */
+async function comeBack(): Promise<void> {
+  const back = providerReturn();
+  const opened = openedAt();
+  // A visitor who opened a link signs in and lands on it.
+  if (!back && opened) rememberTarget(opened);
+  if (!back) return;
+  // Settled as a visitor first, so the path they were on the way to is kept.
+  settleTarget(false);
+  if (back.target) rememberTarget(back.target);
+  const outcome = await takeGoogle(back.url).catch((err: Error) => err);
+  if (!(outcome instanceof Error)) return;
+  report(outcome, { name: "signin_google" });
+  setSession({ notice: i18n.t("signIn.providerUnfinished") });
 }
 
 /** Sign in as Business (docs/mobile-app/business-side.md): Google, then the Business side, not Home.

@@ -29,8 +29,9 @@ A file the browser cannot run has a twin beside it, `x.web.ts` next to `x.ts`; t
 | Base | The phone's | The browser's twin |
 | --- | --- | --- |
 | `lib/storage.ts` | SQLite, sealed with a Keychain key | The page's `localStorage`, for the session too |
-| `lib/stripe-sdk.ts` | `@stripe/stripe-react-native` | The same names; cards do not pay on the web yet |
-| `lib/maps.tsx` | `react-native-maps` | The map's box, empty for now |
+| `lib/stripe-sdk.ts` | `@stripe/stripe-react-native` | The same names, over Stripe.js |
+| `lib/maps.tsx` | `react-native-maps` | Google's own map script, Mesita's pins laid over it |
+| `lib/provider-page.ts` | The system's browser sheet | The page goes to Google and comes back |
 | `lib/webview.tsx` | `react-native-webview` | A frame |
 | `lib/browser.ts` | Nothing: the phone has all three | Before the first screen: the fonts, the box `Alert.alert` asks in, and Share copying its words where a browser has no share sheet |
 | `components/use-keyboard-height.ts` | The keyboard's height | 0: a browser moves the page itself |
@@ -45,11 +46,16 @@ A browser's types are not in the phone's TypeScript (`lib: ["ESNext"]`), so a tw
 - **The contract header.** `lib/edge.ts` leaves `x-mesita-contract` off on the web: the functions' CORS answer does not allow it, a call without it is never refused for its version, and the web is always the newest build.
 - **The session** is in `localStorage` at app.mesita.ai, its own address, shared with no other Mesita site.
 
+## The map and Google sign-in
+
+- **The map** (MESITA-8141) is Google's, as on the phone: the same style, pins, names and gestures. Its key is `EXPO_PUBLIC_WEB_GMP_KEY` on `mesita-web-consumer`, a browser key, which Google serves only to the addresses listed on it: `https://app.mesita.ai/*` has to be one. With no key the box stays empty and Search still loads its places.
+- **Continue with Google** leaves the page and comes back to `https://app.mesita.ai/auth/callback`, which has to be on Supabase Auth's redirect allow-list; until it is, Google returns the guest to mesita.ai. `/auth/callback` is no screen: the app reads the answer and clears the address before the router sees it.
+- **A link opened with no session** is kept through sign-in, by phone or Google, and is where the guest lands.
+
 ## Not built yet
 
 Each is its own issue under MESITA-8138:
 
 - Paying with a card (Stripe.js for the card sheet, the bank check and the saved card), so Buy works. Until then the web shows the screens and cannot charge.
-- The map in Search, a place and Pay's place picker.
-- Google sign-in in a browser (its return address in Supabase Auth); the phone code works as on the phone. Apple sign-in stays the phone's.
+- Apple sign-in, Apple Pay and Google Pay stay the phone's.
 - Notifications and in-app updates have no meaning in a browser and stay off.
