@@ -165,7 +165,6 @@
       "referrals": "Referrals",
       "bids": "Bid Credits",
       "investorsThesis": "The Mesita thesis",
-      "investorsStrategy": "The Mesita thesis: the strategy",
       "mesita": "Mesita"
     },
     "addYours": {
@@ -217,7 +216,6 @@
         "android": "Android",
         "web": "Web"
       },
-      "openPortal": "Open Mesita for Businesses",
       "soonLine": "For iPhone and Android.",
       "listing": {
         "find": {
@@ -319,11 +317,11 @@
           "sentLine": "We'll answer at {{email}}."
         },
         "essay": {
-          "back": "For Investors",
-          "first": "First thesis",
-          "second": "Second thesis",
-          "minutes": "{{minutes}} min read",
-          "next": "Keep reading"
+          "back": "Investors",
+          "title": "The Mesita thesis",
+          "one": "Part one.",
+          "two": "Part two.",
+          "minutes": "{{minutes}} min read"
         }
       }
     },
@@ -401,23 +399,24 @@
       "title": "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars.",
       "photo": "A full restaurant at night, every table taken, customers eating and talking under warm lights",
       "discover": "Discover places",
+      "soon": "Coming soon",
       "consumers": {
-        "title": "For Consumers",
-        "line": "Discover places on the web. Prepay in the app.",
+        "title": "Consumers",
+        "line": "Discover places on the web.\nPrepay in the app.",
         "phone": "The Mesita app: a card for each of your places"
       },
       "businesses": {
-        "title": "For Businesses",
-        "line": "Get discovered on the web. Get prepaid in the app.",
+        "title": "Businesses",
+        "line": "One app to get discovered,\nget prepaid,\nand get capital.",
         "phone": "Mesita for Businesses: a place's prepayments"
       },
       "investors": {
-        "title": "For Investors",
-        "contact": "Get in Touch",
-        "read": "Read the Thesis"
+        "title": "Investors",
+        "line": "We will raise our seed round soon.",
+        "read": "Read our thesis"
       },
       "faq": {
-        "title": "Frequently asked questions.",
+        "title": "Questions",
         "mesita": {
           "q": "What is Mesita?",
           "a": "Mesita is a marketplace for restaurants, cafes and bars. On mesita.ai you look at places on a map, with their photos, their hours and their menu. In the Mesita app you pay a place before you go and receive credit to spend there, worth more than you paid. For example, {{big}} gives you {{bigTotal}} of food and drinks. The place is paid today, and you eat and drink more for the same money."

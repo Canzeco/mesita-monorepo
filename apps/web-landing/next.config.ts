@@ -89,6 +89,7 @@ const nextConfig: NextConfig = {
         permanent: false,
       })),
       { source: "/investors", destination: "/mesita#investors", permanent: false },
+      { source: "/investors/strategy", destination: "/investors/thesis#strategy", permanent: false },
       { source: "/investors/questions", destination: "/mesita#questions", permanent: false },
       // Create became Add (MESITA-6890): /create?code=… keeps its code.
       { source: "/create", destination: "/add", permanent: true },

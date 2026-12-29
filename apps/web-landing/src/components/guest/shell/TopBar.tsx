@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Wordmark } from "@/components/brand/Wordmark";
 import { chooseLanguage, useGuestLanguage } from "@/i18n/GuestLanguageProvider";
 import { APP_LANGUAGES } from "@/i18n/language";
 import { useT } from "@/i18n/useT";
@@ -27,6 +29,8 @@ const FOCUS =
 export function TopBar() {
   const lit = useLitTab();
   const t = useT();
+  // The Mesita page ends in its own Contact, the only one on it (MESITA-8127).
+  const contact = usePathname() !== routeHref("mesita");
   return (
     <header
       className="guest-web bg-ds-ink text-ds-on-dark-muted sticky top-0 z-40 hidden h-16 w-full shrink-0 items-center justify-between px-6 lg:flex xl:px-8"
@@ -35,16 +39,13 @@ export function TopBar() {
       <Link
         href={routeHref("discover")}
         className={cn(
-          "rounded-ds-sm text-ds-on-dark relative z-10 flex items-center gap-2 py-1 text-[22px] tracking-[-0.03em]",
+          "rounded-ds-sm relative z-10 flex h-10 items-center",
           FOCUS,
         )}
+        aria-label="Mesita"
         data-home-wordmark
       >
-        <span
-          aria-hidden
-          className="size-7 bg-white [mask:url(/brand/mark-white.svg)_center/contain_no-repeat]"
-        />
-        <span className="font-extrabold">Mesita</span>
+        <Wordmark />
       </Link>
       <Pages
         lit={lit}
@@ -52,17 +53,19 @@ export function TopBar() {
       />
       <div className="relative z-10 flex items-center gap-4">
         <Languages />
-        <button
-          type="button"
-          onClick={() => openContact()}
-          className={cn(
-            "bg-ds-tint text-ds-on-tint active:opacity-ds-pressed flex h-10 cursor-pointer items-center rounded-full px-5 text-[15px] leading-5 font-semibold whitespace-nowrap transition",
-            FOCUS,
-          )}
-          data-top-bar-contact
-        >
-          {t("place.page.contact")}
-        </button>
+        {contact ? (
+          <button
+            type="button"
+            onClick={() => openContact()}
+            className={cn(
+              "bg-ds-tint text-ds-on-tint active:opacity-ds-pressed flex h-10 cursor-pointer items-center rounded-full px-5 text-[15px] leading-5 font-semibold whitespace-nowrap transition",
+              FOCUS,
+            )}
+            data-top-bar-contact
+          >
+            {t("place.page.contact")}
+          </button>
+        ) : null}
       </div>
     </header>
   );

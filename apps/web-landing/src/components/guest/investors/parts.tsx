@@ -2,11 +2,9 @@
 
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import { useT } from "@/i18n/useT";
 
-/** The way back to For Investors, at the top of a thesis. */
+/** The way back to Investors, at the top of the thesis. */
 export function BackToInvestors() {
   const t = useT();
   return (
@@ -18,14 +16,4 @@ export function BackToInvestors() {
       {t("guest.apps.investors.essay.back")}
     </Link>
   );
-}
-
-/** AN OLD LINK TO A SECTION THAT NOW HAS ITS OWN PAGE (MESITA-8114): the
- *  server never sees what follows the #, so the browser goes on. */
-export function OldAnchor({ anchor, to }: { anchor: string; to: string }) {
-  const router = useRouter();
-  useEffect(() => {
-    if (window.location.hash === anchor) router.replace(to);
-  }, [anchor, to, router]);
-  return null;
 }

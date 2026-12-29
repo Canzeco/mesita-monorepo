@@ -46,10 +46,10 @@ MESITA-7577 splits it into pieces, each catching one area up to the website as i
 
 ## What opening it takes
 
-Until then `BUSINESS_APP_OPEN` in `apps/web-landing/src/lib/business-app-open.ts` stays false: Mesita Business's listing on mesita.ai offers only the website, and Mesita opens every Business link on business.mesita.ai. The bar on top of business.mesita.ai already shows, with one **Get the app** button to that listing until a store address is set ([The app bar](../design/console-kits.md)).
+Until then the Businesses section of [the Mesita page](../guest-web/app-and-business.md) shows both store buttons and each says Coming soon when pressed, and Mesita opens every Business link on business.mesita.ai. The bar on top of business.mesita.ai already shows, with one **Get the app** button to that listing until a store address is set ([The app bar](../design/console-kits.md)).
 
 1. The catch-up above lands.
 2. The stores are finished: the Google Play listing, the store text, the `production` keys of its EAS project and the Auth redirect allow-list ([Two apps](two-apps.md#still-to-do-outside-the-repo)); Pato's, MESITA-6833.
 3. Pushes are seen reaching a team's phones.
 4. Both platforms are built when Pato says "build", and pass review.
-5. `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` are set on Vercel, which puts the store buttons in the bar, then `BUSINESS_APP_OPEN` turns true (MESITA-7592).
+5. `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` are set on Vercel, which puts the store buttons in the bar and makes the Mesita page's open the stores (MESITA-7592).

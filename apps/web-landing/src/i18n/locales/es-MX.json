@@ -165,7 +165,6 @@
       "referrals": "Referrals",
       "bids": "Bid Credits",
       "investorsThesis": "La tesis de Mesita",
-      "investorsStrategy": "La tesis de Mesita: la estrategia",
       "mesita": "Mesita"
     },
     "addYours": {
@@ -217,7 +216,6 @@
         "android": "Android",
         "web": "Web"
       },
-      "openPortal": "Abrir Mesita para Negocios",
       "soonLine": "Para iPhone y Android.",
       "listing": {
         "find": {
@@ -319,11 +317,11 @@
           "sentLine": "Te responderemos a {{email}}."
         },
         "essay": {
-          "back": "Para inversionistas",
-          "first": "Primera tesis",
-          "second": "Segunda tesis",
-          "minutes": "{{minutes}} min de lectura",
-          "next": "Sigue leyendo"
+          "back": "Inversionistas",
+          "title": "La tesis de Mesita",
+          "one": "Parte uno.",
+          "two": "Parte dos.",
+          "minutes": "{{minutes}} min de lectura"
         }
       }
     },
@@ -401,23 +399,24 @@
       "title": "Mesita es el marketplace global para descubrir, prepagar y visitar restaurantes, cafés y bares.",
       "photo": "Un restaurante lleno de noche, con todas las mesas ocupadas y clientes comiendo y platicando bajo luces cálidas",
       "discover": "Descubre lugares",
+      "soon": "Próximamente",
       "consumers": {
-        "title": "Para usuarios",
-        "line": "Descubre lugares en la web. Prepaga en la app.",
+        "title": "Usuarios",
+        "line": "Descubre lugares en la web.\nPrepaga en la app.",
         "phone": "La app de Mesita: una tarjeta por cada uno de tus lugares"
       },
       "businesses": {
-        "title": "Para negocios",
-        "line": "Que te descubran en la web. Que te prepaguen en la app.",
+        "title": "Negocios",
+        "line": "Una app para que te descubran,\nte prepaguen\ny recibas capital.",
         "phone": "Mesita para Negocios: los prepagos de un lugar"
       },
       "investors": {
-        "title": "Para inversionistas",
-        "contact": "Contáctanos",
-        "read": "Lee la tesis"
+        "title": "Inversionistas",
+        "line": "Pronto levantaremos nuestra ronda seed.",
+        "read": "Lee nuestra tesis"
       },
       "faq": {
-        "title": "Preguntas frecuentes.",
+        "title": "Preguntas",
         "mesita": {
           "q": "¿Qué es Mesita?",
           "a": "Mesita es un marketplace de restaurantes, cafés y bares. En mesita.ai ves los lugares en un mapa, con sus fotos, su horario y su menú. En la app de Mesita le pagas a un lugar antes de ir y recibes crédito para gastar ahí, que vale más de lo que pagaste. Por ejemplo, {{big}} te dan {{bigTotal}} de comida y bebidas. Al lugar le pagan hoy, y tú comes y bebes más por el mismo dinero."

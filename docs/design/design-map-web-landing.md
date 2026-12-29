@@ -8,7 +8,7 @@ The server-only switch `GUEST_WEB` (`src/lib/guest-web.ts`, read by `guestWebOn(
 
 ## Type and shape
 
-Inter for every word: the app loads no display face, and `.font-display` maps to Inter. Outfit 700 is loaded as `--font-wordmark` (`preload: false`), but no element uses it: the word "Mesita" in the menus is Inter extrabold. The landing kit's `--radius` is 0.875rem (14px). The guest web redeclares a smaller scale inside `.guest-web`, snapped to the design system's corners (MESITA-7625): sm and md 6, lg 8, xl 12, 2xl 16, 3xl 22, panel 12.
+Inter for every word: the app loads no display face, and `.font-display` maps to Inter. Outfit 700 is loaded as `--font-wordmark` (`preload: false`), but no element uses it: the word "mesita." in the menus is the brand's drawing (`brand/Wordmark.tsx`). The landing kit's `--radius` is 0.875rem (14px). The guest web redeclares a smaller scale inside `.guest-web`, snapped to the design system's corners (MESITA-7625): sm and md 6, lg 8, xl 12, 2xl 16, 3xl 22, panel 12.
 
 ## The landing kit: the brand at full strength
 
@@ -42,7 +42,7 @@ Since MESITA-7629 every guest page and the landing kit write their own classes w
 
 ## The app pages
 
-The Mesita page and the two theses are the site's light pages (MESITA-8114, MESITA-8123): white under the site's black bar, display titles in ink, one picture a section, phones drawn in CSS around real app screens. The measures they share are `components/guest/pitch/look.ts`; the design is `designs/three-pages/` ([the pages](../guest-web/app-and-business.md), [For Investors](../guest-web/investors.md)).
+The Mesita page and the thesis are the site's light pages (MESITA-8114, MESITA-8123): white under the site's black bar, display titles in ink, one picture a section, phones drawn in CSS around real app screens. The measures they share are `components/guest/pitch/look.ts`; the designs are `designs/mesita-page/` for the Mesita page and `designs/three-pages/` for the thesis ([the pages](../guest-web/app-and-business.md), [For Investors](../guest-web/investors.md)).
 
 ## Where the code lives
 
