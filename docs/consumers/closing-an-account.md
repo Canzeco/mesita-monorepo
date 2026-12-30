@@ -29,7 +29,6 @@ The lists live in `delete-history-free.ts`, and a pgTAP test (`consumer_fk_class
 - **`PERSONAL`** rows are deleted: saved addresses, calendar feeds, notifications, push tokens, `consumer_instagram` and its claims, share codes and signups, pay codes, place activity, events, shares and requests, place-creation attempts, verification codes and sends, requests to join a team, Social blocks, every report they sent ([Reports](../admins/reports.md)), business search attempts, their Mesita Business profile, handovers and transfer counts, and `consumer_stripe_customers` (see below).
 - **`SCRUBBED`:** `place_verification_requests` keep the row but lose the name and contact.
 - **`NULLED`:** analytics, place-open and funnel events keep the count with a null person.
-- **Rewards rows** (`reward_memberships`, `reward_events`, `place_visits`, and the phones in `reward_pass_devices`) are deleted by the database, not by the Edge Function (MESITA-8192): the trigger `consumers_close_drops_reward_rows` runs when `deleted_at` is set, and goes with the tables ([What is left of Rewards](../operations/gone.md#what-is-left-of-rewards)). A hard close cascades them.
 - **History copies are scrubbed:** reservations lose `guest_first_name`, `guest_last_name` and `consumer_phone`; `pay_bills.guest_label` becomes "Guest".
 
 Then:

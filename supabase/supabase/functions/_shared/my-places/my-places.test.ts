@@ -93,7 +93,7 @@ Deno.test("a read of what the guest holds fails the list: never an empty one, ne
 });
 
 Deno.test("the visits card is never read, and its fields stay empty for older apps", async () => {
-  const rows = await readMyPlaces(db(HELD, ["reward_memberships", "place_rewards"]), "guest");
+  const rows = await readMyPlaces(db(HELD), "guest");
   assertEquals(rows.map((r) => [r.visits, r.visits_goal, r.reward_line, r.card_owed]), [[null, null, null, false], [null, null, null, false]]);
 });
 
