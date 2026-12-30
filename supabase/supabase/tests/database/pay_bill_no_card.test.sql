@@ -1,6 +1,6 @@
 -- MESITA-8096 (money): no card pays a bill, and credits are never spent twice.
---   · nothing in the database can charge a card for a bill: the door that did
---     refuses every call, and pay_cards is off everywhere;
+--   · nothing in the database can charge a card for a bill: the doors that did
+--     are gone, and pay_cards is off everywhere;
 --   · the guest's Pay leaves what credits do not cover to be paid outside,
 --     even at a place whose Stripe account charges;
 --   · one bill spends its credits once, however many times Pay, Received or
@@ -69,11 +69,12 @@ select pg_temp.arrives(1, true);
 select pg_temp.arrives(2, false);
 
 -- ── 1. No door charges a card for a bill ──
+select is((select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname in ('pay_bill_accept_card', 'pay_bill_card_failed', 'pay_bill_card_paid')), 0,
+  'the card doors are gone (MESITA-8198)');
 
 -- ── 2. Credits first, the rest outside: MX$550 with MX$220 of credits ──
 insert into s select 'a', pg_temp.sent(1, 1, 50000, 5000);
-select is((select public.pay_bill_accept_card(id, pg_temp.guest(1), 1, repeat('f', 64), 'acct_test_8096')->>'code' || ' ' || pg_temp.bill(id)
-             from s where k = 'a'), 'card_off sent|1|-|-|-|false', 'the card door refuses a sent bill at a place that charges, and moves nothing');
 select is((select public.pay_bill_accept(id, pg_temp.guest(1), 1, repeat('f', 64))->>'status' from s where k = 'a'), 'due',
   'Pay: the rest is due at the table');
 select is((select pg_temp.bill(id) || '|' || (select cash_cents from public.pay_bills b where b.id = s.id) from s where k = 'a'),

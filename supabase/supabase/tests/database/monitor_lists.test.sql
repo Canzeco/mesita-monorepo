@@ -69,9 +69,9 @@ select ok(
   and not has_function_privilege('authenticated', 'public.place_customers(uuid,boolean,text,jsonb)', 'execute'),
   'place_customers is service-role only');
 select ok(
-  not has_function_privilege('anon', 'public.place_views_log(uuid,timestamptz,integer,text,text,bigint,text[])', 'execute')
-  and not has_function_privilege('authenticated', 'public.place_views_log(uuid,timestamptz,integer,text,text,bigint,text[])', 'execute'),
-  'place_views_log is service-role only');
+  not has_function_privilege('anon', 'public.place_views_page(uuid,text,integer,timestamptz,bigint,integer,text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.place_views_page(uuid,text,integer,timestamptz,bigint,integer,text)', 'execute'),
+  'place_views_page is service-role only');
 
 select is(
   (public.place_customers('00000000-0000-4000-8000-000000014538', false) ->> 'count')::int, 2,

@@ -18,6 +18,6 @@ Pato, 2026-12-30 (MESITA-8185): a team never learns who opened or liked its plac
 - **Where money or a table is involved** (bills, vouchers, gifts, reservations, payouts) the place keeps the name it needs.
 - **Mesita's staff** acting as a place read the same rows; Admin's own tickets still name the member.
 
-`place_views_page` (SQL) is the one read: opens or likes, 31 rows, two walks of `place_events (place_id, kind, created_at desc, id)` that stop at the page size. `place_views_log`, the read before it, answers without private rows until a later migration drops it.
+`place_views_page` (SQL) is the one read: opens or likes, 31 rows, two walks of `place_events (place_id, kind, created_at desc, id)` that stop at the page size.
 
 The numbers, the chart's days and the tables all follow the page's period, read by `business-place-views-get` and `business-place-views-log-list`.
