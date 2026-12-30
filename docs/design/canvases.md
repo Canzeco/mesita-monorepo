@@ -114,7 +114,7 @@ Left out of the snapshot: the two sections on the card's outside partners.
 
 ## The phone apps
 
-`designs/mini-wallet/`: [the Mesita Wallet canvas](mini-canvas.md). `designs/pay-page/`: Mesita's Pay page of 2026-12-28, with the cards inside it; [replaced](../pay-bill/mobile-pay-tab.md) (MESITA-8174). `designs/wallet-list/`: five Wallet pages; `WalletE` built (MESITA-8203).
+`designs/mini-wallet/`: [the Mesita Wallet canvas](mini-canvas.md). `designs/pay-page/`: Mesita's Pay page of 2026-12-28, with the cards inside it; [replaced](../pay-bill/mobile-pay-tab.md) (MESITA-8174). `designs/wallet-list/`: six Wallet pages; `WalletF` built (MESITA-8203).
 
 `designs/gifts-list/`: one list of gifts, each row with the sender, the amount and the receiver. Drawn, not built (MESITA-8115).
 

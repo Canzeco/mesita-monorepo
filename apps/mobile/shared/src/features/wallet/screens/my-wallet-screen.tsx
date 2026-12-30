@@ -19,7 +19,7 @@ import { cardNote, myPlacesQuery, type MyPlace } from "../my-places";
 
 // MESITA WALLET'S FIRST PAGE (MESITA-8063; Pato, 2026-12-26: "Wallet just show
 // the cards", "like apple wallet"): the guest's own cards in one stack, the
-// last used in front; every card says the same things in the same order. A tap
+// last used in front and whole; every card says the same things in the same order. A tap
 // on a card pushes that place's own page (MESITA-8095; Pato, 2026-12-28: "al
 // seleccionar un restaurante en wallet, quiero que se mueva de derecha a
 // izquierda"); nothing opens in place. A read that failed never reads as an
@@ -34,7 +34,7 @@ import { cardNote, myPlacesQuery, type MyPlace } from "../my-places";
 // wear ("more harmony between header and buttons").
 
 export function MyWalletScreen({ billPlaceId, onMethod, onBuy, onPay, buyListsAll = false, onAdd, onOtherSignIn, go }: {
-  /** The header's Method chip opens Payment methods. */
+  /** The header's Method button opens Payment methods. */
   onMethod: () => void;
   /** The place of an open bill (features/pay reads it), or null. */
   billPlaceId: string | null;
@@ -147,5 +147,5 @@ const styles = StyleSheet.create({
   // One point up, so no seam shows between the header and the band.
   band: { marginTop: -1, flexDirection: "row", gap: space.md, paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.lg, backgroundColor: colors.ink, borderBottomLeftRadius: radius.panel, borderBottomRightRadius: radius.panel },
   content: { flexGrow: 1, padding: space.lg, gap: space.lg },
-  bone: { width: "100%", height: 84, borderRadius: radius.panel },
+  bone: { width: "100%", height: 208, borderRadius: radius.panel },
 });

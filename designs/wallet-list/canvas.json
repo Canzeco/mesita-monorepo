@@ -55,7 +55,15 @@
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "E: built",
+   "title": "E: dark header",
+   "is_interactive": true
+  },
+  "WalletF.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "F: A + E, built",
    "is_interactive": true
   }
  },
@@ -65,7 +73,8 @@
   "WalletC.dc.html",
   "WalletD.dc.html",
   "NewCard.dc.html",
-  "WalletE.dc.html"
+  "WalletE.dc.html",
+  "WalletF.dc.html"
  ],
  "notes": {},
  "designSystems": [

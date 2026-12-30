@@ -5,17 +5,17 @@ These are three of [Mesita Wallet](two-apps.md#mesita-wallet)'s four tabs. They 
 ## The bar and the header
 
 - **The bar** is dark (Pato, 2026-12-27, MESITA-8094): Wallet · Buy · Pay · Me, in that order. Resting items are soft, the lit one is an ink icon on the pink capsule with its word in white; Me wears the guest's photo and the count of what is new.
-- **The header** of the four (`components/dark-header.tsx`) is a dark band with the wordmark and no page name, since the bar says which page it is. The wordmark opens the Wallet from the other three. On Wallet, Buy and Pay one chip at its right, a credit card and the word **Method**, opens Payment methods.
+- **The header** of the four (`components/dark-header.tsx`) is a dark band with the wordmark and no page name, since the bar says which page it is. The wordmark opens the Wallet from the other three. On Wallet, Buy and Pay a credit card and the word **Method** at its right, white with no box, open Payment methods.
 
 ## The Wallet
 
-`my-wallet-screen.tsx`, one page for both guest apps (MESITA-8174): Mesita Wallet's first tab, at `/`, and Mesita's Wallet tab, at `/wallet`. It has the Method chip and no tickets: a place's tickets are inside its card. From top to bottom (the board `WalletE` of `designs/wallet-list/`, MESITA-8203):
+`my-wallet-screen.tsx`, one page for both guest apps (MESITA-8174): Mesita Wallet's first tab, at `/`, and Mesita's Wallet tab, at `/wallet`. It has the Method button and no tickets: a place's tickets are inside its card. From top to bottom (the board `WalletF` of `designs/wallet-list/`, MESITA-8203):
 
 - **Two tiles and no more**: green **Buy Credits** ("Get a bonus") and pink **Pay Bill** ("At the place"). They stand on the header's dark band, which runs down behind them and ends in round corners, as on [a place's card](#a-places-card). In Mesita Wallet they open the Buy and Pay tabs; in Mesita, Buy Credits opens the list of every place and Pay Bill the Pay tab. They stay while the cards scroll.
-- **The guest's cards** in one stack, like a phone's wallet. The last used is in front, at the foot. Every card reads the same, so none is bigger.
+- **The guest's cards** in one stack, like a phone's wallet. The last used is in front and whole; the others show their head behind it.
 - **Add card**, in grey under the stack, opens [Scan](#scan). In a browser, which has no Scan, it opens Buy Credits: buying at a new place adds its card.
 
-- **A card** (`WalletCard`), in [the colour its place picked](../business-app/card-colour.md), has one structure everywhere: the place's picture and name at the left and the credits at the right; under the name what is pending, and at its right the wordmark. What is pending is a bill, a purchase being confirmed or a refund (`cardNote`, the most pressing), and after it the bonus still to land, in green, so neither hides the other. With nothing pending that side stays empty. All of it is one text style (`payLine`), as on the place's own card. No card shows a stamp or anything of Loyalty.
+- **A card** (`WalletCard`), in [the colour its place picked](../business-app/card-colour.md), has one structure everywhere: the place's picture and name at the left and the credits at the right; under the name what is pending, and at the card's foot, at the right, the wordmark, which the card in front covers on the others. What is pending is a bill, a purchase being confirmed or a refund (`cardNote`, the most pressing), and after it the bonus still to land, in green, so neither hides the other. All of it is one text style (`payLine`), as on the place's own card. No card shows a stamp or anything of Loyalty.
 - **A tap** pushes that place's card, which slides in from the right as every pushed page does. Nothing opens in place.
 - **With no card yet** there are no tiles. Mesita Wallet asks to scan a restaurant's QR, with Scan QR; Mesita says "No cards yet" and leads with Buy Credits, with Scan QR under it on a phone. Both offer to sign in another way, since the cards may be on the guest's other account.
 - **A card is never removed** (Pato, 2026-12-27): no screen of the app removes a place.

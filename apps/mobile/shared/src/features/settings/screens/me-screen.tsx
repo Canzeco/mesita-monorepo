@@ -105,7 +105,7 @@ export function MeScreen({ nav }: {
   const now = useNow();
   const news = useMeNews(true);
   // Mesita Wallet's dark header, on each of its four tabs (MESITA-8094): it pads
-  // the status bar, so the page does not. No Method chip here: it is a cell below.
+  // the status bar, so the page does not. No Method button here: it is a cell below.
   const band = features.discovery ? undefined : <DarkHeader />;
   const tables = useReservationHalf("upcoming");
   // The newest page of visits; only a visit Tickets shows counts
