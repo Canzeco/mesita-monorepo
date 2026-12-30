@@ -37,7 +37,25 @@ export function Square({ look, icon, name, line, dim = false, onPress }: { look:
   );
 }
 
+/** ONE OF THE WALLET'S TWO TILES (MESITA-8203), on the header's dark band: a
+ *  Square's colours, wider, its mark and words at the left. */
+export function Tile({ look, icon, name, line, onPress }: { look: "buy" | "pay"; icon: IconName; name: string; line: string; onPress: () => void }) {
+  const { fill, tone, soft } = SQUARE[look];
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${line}`} onPress={onPress} style={({ pressed }) => [styles.tile, { backgroundColor: fill }, pressed && pressedStyle]}>
+      <View style={styles.disc}>
+        <Icon name={icon} size={18} strokeWidth={2.25} color={colors.onInk} />
+      </View>
+      <View style={styles.words}>
+        <Text role="heading" tone={tone} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{name}</Text>
+        <Text role="caption" tone={soft} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{line}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  tile: { flex: 1, flexBasis: 0, justifyContent: "space-between", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.panel },
   label: { textAlign: "center" },
   dim: { opacity: disabledOpacity },
   square: { flex: 1, flexBasis: 0, minHeight: 96, alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.xs, borderRadius: radius.panel },

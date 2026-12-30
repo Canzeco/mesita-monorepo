@@ -9,15 +9,15 @@ These are three of [Mesita Wallet](two-apps.md#mesita-wallet)'s four tabs. They 
 
 ## The Wallet
 
-`my-wallet-screen.tsx`, one page for both guest apps (MESITA-8174): Mesita Wallet's first tab, at `/`, and Mesita's Wallet tab, at `/wallet`. It has the Method chip and no tickets: a place's tickets are inside its card. From top to bottom, with nothing hidden behind anything (the board `WalletC` of `designs/wallet-list/`, MESITA-8203):
+`my-wallet-screen.tsx`, one page for both guest apps (MESITA-8174): Mesita Wallet's first tab, at `/`, and Mesita's Wallet tab, at `/wallet`. It has the Method chip and no tickets: a place's tickets are inside its card. From top to bottom (the board `WalletE` of `designs/wallet-list/`, MESITA-8203):
 
-- **Two buttons and no more**, side by side: green **Buy Credits** and black **Pay Bill**. In Mesita Wallet they open the Buy and Pay tabs; in Mesita, Buy Credits opens the list of every place and Pay Bill the Pay tab.
-- **Every card, one row each**, the last used first.
-- **Add card**, a dashed row after the last card, opens [Scan](#scan). In a browser, which has no Scan, it opens Buy Credits: buying at a new place adds its card.
+- **Two tiles and no more**: green **Buy Credits** ("Get a bonus") and pink **Pay Bill** ("At the place"). They stand on the header's dark band, which runs down behind them and ends in round corners, as on [a place's card](#a-places-card). In Mesita Wallet they open the Buy and Pay tabs; in Mesita, Buy Credits opens the list of every place and Pay Bill the Pay tab. They stay while the cards scroll.
+- **The guest's cards** in one stack, like a phone's wallet. The last used is in front and whole; the others show their name and credits behind it.
+- **Add card**, in grey under the stack, opens [Scan](#scan). In a browser, which has no Scan, it opens Buy Credits: buying at a new place adds its card.
 
-- **A card** (`WalletCard`) wears [the colour its place picked](../business-app/card-colour.md), with the place's picture and name, and the credits at the right. Under the name stands one note for what waits there, the most pressing first: a bill, a purchase being confirmed, a refund (`cardNote`). A bonus still to land has its own green line, so it never hides the refund. No card shows a stamp or anything of Loyalty.
+- **A card** (`WalletCard`) wears [the colour its place picked](../business-app/card-colour.md), with the place's picture and name and the credits. Beside them stands one note for what waits there, the most pressing first: a bill, a purchase being confirmed, a refund (`cardNote`). A bonus still to land has its own green pill, so it never hides the refund. No card shows a stamp or anything of Loyalty.
 - **A tap** pushes that place's card, which slides in from the right as every pushed page does. Nothing opens in place.
-- **With no card yet** there are no rows and no two buttons. Mesita Wallet asks to scan a restaurant's QR, with Scan QR; Mesita says "No cards yet" and leads with Buy Credits, with Scan QR under it on a phone. Both offer to sign in another way, since the cards may be on the guest's other account.
+- **With no card yet** there are no tiles. Mesita Wallet asks to scan a restaurant's QR, with Scan QR; Mesita says "No cards yet" and leads with Buy Credits, with Scan QR under it on a phone. Both offer to sign in another way, since the cards may be on the guest's other account.
 - **A card is never removed** (Pato, 2026-12-27): no screen of the app removes a place.
 
 ## Buy and Pay

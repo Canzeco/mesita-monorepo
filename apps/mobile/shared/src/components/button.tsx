@@ -25,12 +25,10 @@ type Props = {
   kind?: Kind;
   busy?: boolean;
   disabled?: boolean;
-  /** One of two in a row: thinner sides, and its word stays on one line. */
-  paired?: boolean;
   testID?: string;
 };
 
-export function Button({ label, icon, onPress, kind = "primary", busy = false, disabled = false, paired = false, testID }: Props) {
+export function Button({ label, icon, onPress, kind = "primary", busy = false, disabled = false, testID }: Props) {
   const palette = usePalette();
   const off = busy || disabled;
   const { fill, words } = looksOf(kind);
@@ -48,7 +46,6 @@ export function Button({ label, icon, onPress, kind = "primary", busy = false, d
       }}
       style={({ pressed }) => [
         styles.box,
-        paired && styles.paired,
         { backgroundColor: fill ? palette[fill] : "transparent" },
         pressed && styles.pressed,
         disabled && styles.off,
@@ -59,7 +56,7 @@ export function Button({ label, icon, onPress, kind = "primary", busy = false, d
       ) : (
         <>
           {icon ? <Icon name={icon} size={18} strokeWidth={2.25} color={palette[words]} /> : null}
-          <Text role="heading" tone={words} numberOfLines={paired ? 1 : undefined} adjustsFontSizeToFit={paired} minimumFontScale={0.75}>
+          <Text role="heading" tone={words}>
             {label}
           </Text>
         </>
@@ -89,7 +86,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xl,
     borderRadius: radius.full,
   },
-  paired: { paddingHorizontal: space.md },
   pressed: { opacity: pressedOpacity },
   off: { opacity: disabledOpacity },
 });
