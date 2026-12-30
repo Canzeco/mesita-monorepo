@@ -15,16 +15,12 @@
 // never a flag on an unknown switch.
 //
 // Body: { place_id: uuid }
-// Response: { ok: true, name: string | null, checkout_ok: boolean, web_pay: boolean }
-//   web_pay (MESITA-8030, MESITA-8077): Pay Bill is on here, the flag
-//   place_web_pay is on AND this place is one of app_config.web_places, for
-//   the one-place web app. That app is gone (MESITA-8195): no client reads it.
+// Response: { ok: true, name: string | null, checkout_ok: boolean }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
-import { webPayOn } from "../_shared/core/web-places.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readPlaces } from "../_shared/places/place-read.ts";
 import { readPayBillClosed } from "../_shared/bills/pay-bill-refusals.ts";
@@ -47,10 +43,10 @@ serveJson("consumer-pay-place-name-get", async (req) => {
   const name = typeof data?.name === "string" && data.name.trim() ? data.name.trim() : null;
   // Only a place the public catalog shows is asked about: a hidden one
   // answers false without a switch read.
-  if (!data) return json({ ok: true, name, checkout_ok: false, web_pay: false });
+  if (!data) return json({ ok: true, name, checkout_ok: false });
   try {
     const checkout_ok = data.state === "active" && (await readPayBillClosed(admin, placeId, paymentsLivemode())) === null;
-    return json({ ok: true, name, checkout_ok, web_pay: checkout_ok && (await webPayOn(admin, placeId)) });
+    return json({ ok: true, name, checkout_ok });
   } catch (err) {
     return failWithRequestId("consumer-pay-place-name-get", "Couldn't read the place. Try again.", err);
   }

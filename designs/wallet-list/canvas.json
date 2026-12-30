@@ -49,6 +49,14 @@
    "h": 844,
    "title": "A card, new",
    "is_interactive": true
+  },
+  "WalletE.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "E: built",
+   "is_interactive": true
   }
  },
  "order": [
@@ -56,7 +64,8 @@
   "WalletB.dc.html",
   "WalletC.dc.html",
   "WalletD.dc.html",
-  "NewCard.dc.html"
+  "NewCard.dc.html",
+  "WalletE.dc.html"
  ],
  "notes": {},
  "designSystems": [

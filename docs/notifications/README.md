@@ -12,4 +12,3 @@ Other channels are small. Voice calls about a reservation are the [voice agent](
 - [Me › Notifications](me-notifications.md)
 - [Notifications and push](notifications-and-push.md)
 - [The switches](switches.md)
-- [A place's notification to its card holders](place-notices.md), built and switched off

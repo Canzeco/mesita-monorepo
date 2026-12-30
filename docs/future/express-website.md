@@ -10,7 +10,7 @@ The place's own website, made from its Mesita profile. One template, filled with
 
 ### The place
 
-1. **Turns it on** in Mesita Business, under Profile, where **Website** sits beside **Loyalty card** ([Loyalty cards](loyalty-cards.md)).
+1. **Turns it on** in Mesita Business, under Profile, as **Website**.
 2. **Gets a site at once**, at a Mesita address, free. It shows a small "Powered by Mesita".
 3. **Changes it by changing its profile.** One source, so the site, the app and mesita.ai never disagree.
 4. **Can pay for two things:** its own domain, or removing the "Powered by Mesita" line.
@@ -26,7 +26,7 @@ They open the site from a search, a link or a QR code, with no account. The site
 - **Reserve**
 - **Buy Bonus**
 - **Bid Bonus**
-- **Add to Wallet**, which gives the guest the place's [loyalty card](loyalty-cards.md)
+- **Add to Wallet**, which adds the place to the guest's [Mesita Wallet](../mobile-app/two-apps.md)
 
 The first three are the place's buttons on Mesita today ([A place on the web](../guest-web/place.md)). Each shows only when the place really offers it.
 
@@ -54,16 +54,16 @@ Both payments would sit on one page, with everything else a place pays Mesita: [
 - The template, and a site for each place at its own address.
 - Searching for, buying and connecting a domain inside Mesita Business, and renewing it.
 - The "Powered by Mesita" line and the payment that removes it.
-- Add to Wallet, which needs the loyalty card first.
+- Add to Wallet on that site. Mesita Wallet and its list of the guest's places are built ([My places](../functions/my-places.md)).
 - Reserve and the two bonus buttons working for a guest on a site that is not mesita.ai.
 
 ## Why it waits
 
-It is out of the MVP, and the direction is one day old. Its last action depends on the loyalty card, which is not built either.
+It is out of the MVP, and a place cannot buy a domain inside Mesita Business yet.
 
 ## When to bring it
 
-**Suggestion:** after the loyalty card, or together with it. They share the place's brand, the same Profile section and the same "Powered by Mesita" line, and the site is where a guest would pick up the card.
+**Suggestion:** once guests can install Mesita Wallet, the app its last button opens.
 
 ## Steps to bring it
 
@@ -87,4 +87,4 @@ On the design canvas in Claude, board "Express website". It is not in the repo's
 
 ## Where the detail lives
 
-[Mesita Business › Profile](../business-app/profile.md) · [Guest web](../guest-web/README.md) · [Loyalty cards](loyalty-cards.md) · [Billing](billing.md) · [Place modules](place-modules.md).
+[Mesita Business › Profile](../business-app/profile.md) · [Guest web](../guest-web/README.md) · [Billing](billing.md) · [Place modules](place-modules.md).

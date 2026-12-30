@@ -62,8 +62,8 @@ export function addRefusal(err: unknown): { key: string; retry: boolean } {
 /** What a card says under its amount, one line, the most pressing first: a
  *  bill to pay, a purchase being confirmed, a refund on its
  *  way, credits on the way. The refund comes before the bonus: the card says a
- *  bonus still to land in its own pill, so a refund behind it would never be
- *  said (MESITA-8079). Catalog keys; the amount is the server's. */
+ *  bonus still to land by itself, so a refund behind it would never be said
+ *  (MESITA-8079). Catalog keys; the amount is the server's. */
 type CardNote = {
   key: string;
   /** Fewer words, for a row. */
@@ -77,13 +77,6 @@ export function cardNote(place: Pick<MyPlace, "pending_cents" | "refund_cents">,
   if (place.refund_cents > 0) return { key: "pay.wallet.note.refund", short: "pay.wallet.note.refundShort", icon: "clock", cents: place.refund_cents };
   if (place.pending_cents > 0) return { key: "pay.card.pendingPlus", icon: "clock", cents: place.pending_cents };
   return null;
-}
-
-/** What a card's row says at its right: its credits, with the note's icon
- *  beside them; with no credits the note's own words; else nothing. */
-export function rowSlot(creditsCents: number, note: CardNote | null): { cents: number | null; note: CardNote | null } | null {
-  if (creditsCents > 0) return { cents: creditsCents, note };
-  return note && { cents: null, note };
 }
 
 /** A place the guest added and holds no credits at yet has no row in the wallet
