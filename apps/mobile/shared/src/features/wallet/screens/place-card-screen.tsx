@@ -143,7 +143,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
   }
 
   const id = encodeURIComponent(card.placeId);
-  // MESITA-7124: the place's Merchant account ended and its credit locked.
+  // MESITA-7124: the place's Partner account ended and its credit locked.
   const locked = onlyLocked(card);
   const amount = moneyLabel(locked ? card.lockedCents : Math.max(0, card.availableCents), card.currency);
   const { bonuses, more } = locked ? { bonuses: [], more: null } : bonusLines(card, now);

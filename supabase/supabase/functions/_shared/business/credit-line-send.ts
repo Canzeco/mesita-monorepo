@@ -101,7 +101,7 @@ export async function sendCreditLineRequest(
       const rows = (data ?? []) as CreditLineRow[];
       return rows.find((r) => r.status === "pending") ?? rows[0] ?? null;
     },
-    // The limit live today, in this livemode. A new Merchant account starts
+    // The limit live today, in this livemode. A new Partner account starts
     // again from zero (MESITA-7123).
     approvedLines: async () => {
       const { data, error } = await admin.from("place_credit_lines").select(`usd_cents, local_cents, status, fx_source, accepted_at, ended_at, ${OPEN_ACCOUNT}`)

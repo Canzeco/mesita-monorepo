@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-guarantor-debt-get
 //
 // MESITA-7130: what the place a person signed for owes Mesita, once its
-// Merchant account ended. Only that person reads it. Dark behind the
+// Partner account ended. Only that person reads it. Dark behind the
 // `commerce_terminate` flag.
 //
 // Body:     { key } (their own link's key) or { commerce_account_id } (their

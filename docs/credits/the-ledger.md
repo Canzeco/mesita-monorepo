@@ -6,8 +6,8 @@ Underneath every balance is one append-only ledger in Postgres, written only by 
 
 | Table | What a row is |
 | --- | --- |
-| `commerce_accounts` | One [Merchant account](../credit-lines/commerce-accounts.md) of a place, at most one open. Signatures, credit lines, purchases, entries, gifts and payments each name theirs in `commerce_account_id`, stamped by a trigger. |
-| `commerce_refunds` | What one guest is owed from a Merchant account that ended, one row per guest; their sum is the account's debt ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)). |
+| `commerce_accounts` | One [Partner account](../credit-lines/commerce-accounts.md) of a place, at most one open. Signatures, credit lines, purchases, entries, gifts and payments each name theirs in `commerce_account_id`, stamped by a trigger. |
+| `commerce_refunds` | What one guest is owed from a Partner account that ended, one row per guest; their sum is the account's debt ([Terminate a Partner account](../credit-lines/terminate-a-commerce-account.md)). |
 | `wallet_purchases` | One voucher unit (or a won bid) bought by a guest: price, bonus, Mesita's fee, Stripe ids, status, pay window, origin. A basket is several rows, one lead under the guest's `request_id` and followers pointing to it (`basket_lead_id`). A won bid is a row with `voucher = 'bid'`. |
 | `wallet_entries` | The ledger: every credit and debit, each with `available_at` (when it turns spendable). Kinds include a purchase's paid part and its bonus, spends on a bill, `gift_out`, `gift_in`, `gift_back`, refunds and reversals. |
 | `wallet_entry_lines` | Which credit line each entry drew on or repaid (oldest line first). |
@@ -17,7 +17,7 @@ Underneath every balance is one append-only ledger in Postgres, written only by 
 | `stripe_connect_events`, `stripe_platform_events` | Each Stripe event seen once, from the places' accounts and from Mesita's own. |
 | `place_payment_accounts` | The place's Stripe Connect account as last synced. |
 | `place_settings` | The place's switches (vouchers, Pay Bill, cards, bids) and Mesita's override above them. |
-| `place_credit_lines`, `credit_terms`, `credit_account_terms`, `loyalty_cards_contracts`, `fx_daily_rates` | Balance limits (one row per request), their terms, the Merchant account terms and signatures, and the daily exchange rates they use ([Balance limit](../credit-lines/README.md)). |
+| `place_credit_lines`, `credit_terms`, `credit_account_terms`, `loyalty_cards_contracts`, `fx_daily_rates` | Balance limits (one row per request), their terms, the Partner account terms and signatures, and the daily exchange rates they use ([Balance limit](../credit-lines/README.md)). |
 | `cashback_defaults` | The one package row: voucher prices and bonuses ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)). |
 | `bid_config`, `wallet_bids`, `wallet_bid_places` | Bids ([Bids](../bids/README.md)). |
 

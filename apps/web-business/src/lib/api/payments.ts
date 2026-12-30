@@ -156,7 +156,7 @@ export type PlacePayments = {
   /** MESITA-5975: the place's IANA zone, the clock its cash due prints in;
    *  America/Mexico_City from an older server (the server's own last resort). */
   timezone: string;
-  /** MESITA-7124: the place's Merchant account, when there is something to
+  /** MESITA-7124: the place's Partner account, when there is something to
    *  show: it ended, or its owner may end it; else null. */
   commerce: PlaceCommerce | null;
   /** MESITA-7726: Mesita Capital and the Special vouchers. Null while the

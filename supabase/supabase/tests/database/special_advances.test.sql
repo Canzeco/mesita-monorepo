@@ -1,6 +1,6 @@
 -- MESITA-7718 — An advance: what Mesita paid a place, and the credit it may
 -- sell for it. Recording one, pausing, resuming and closing it, the special
--- line that cannot end under it, and the Merchant account that closes it.
+-- line that cannot end under it, and the Partner account that closes it.
 --
 -- What a failure here would cost: an advance recorded past the place's
 -- Special capacity, so Mesita sells more of a place's credit than it approved;
@@ -17,7 +17,7 @@ select plan(58);
 
 -- ── The Special fixture ────────────────────────────────────────────────────
 -- The same block opens every special_*.test.sql (pgTAP files share nothing,
--- so it is repeated, not included): a place with an open Merchant account, a
+-- so it is repeated, not included): a place with an open Partner account, a
 -- live special line and, through pg_temp.advance, a selling advance.
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -51,7 +51,7 @@ create function pg_temp.line(p_place uuid, p_kind text, p_cents bigint, p_ago in
           'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved',
           now() - p_ago, now() - p_ago)
   returning id; $$;
--- Place n, in pesos, with an open Merchant account and its lines. The special
+-- Place n, in pesos, with an open Partner account and its lines. The special
 -- line is the older one unless p_standard_first.
 create function pg_temp.special_place(n int, p_standard_cents bigint, p_special_cents bigint, p_standard_first boolean default false)
  returns uuid language plpgsql as $$
@@ -136,7 +136,7 @@ begin
 exception when others then
   return sqlerrm;
 end $$;
--- Staff end place n's Merchant account. Answers the refusal code, the
+-- Staff end place n's Partner account. Answers the refusal code, the
 -- account's new status, or what was raised.
 create function pg_temp.terminate(n int, p_expected bigint) returns text language plpgsql as $$
 declare
@@ -198,7 +198,7 @@ select is(
                                          where place_id = pg_temp.place(1) and status = 'open'))::text]
      from public.special_advances where paid_reference = 'REF-7718-A'),
   array['false', 'mxn', 'selling', '0', pg_temp.admin()::text, 'true'],
-  'it is the open Merchant account''s, in the place''s currency, selling, with nothing sold');
+  'it is the open Partner account''s, in the place''s currency, selling, with nothing sold');
 select is(pg_temp.advance(1, 5000, null, '  REF-7718-A  '),
   jsonb_build_object('ok', false, 'code', 'duplicate_reference', 'advance_id', pg_temp.adv_id('REF-7718-A')),
   'the same payment reference is never recorded twice for a place');
@@ -280,7 +280,7 @@ select is(pg_temp.buy(4, 1, 'special_small', 20000, 6666, 18000, 'c04') - 'ok',
   jsonb_build_object('code', 'special_unavailable', 'reason', 'no_special_capacity'),
   'so it sells no Special voucher: special_unavailable');
 
--- ━━━ Ending the Merchant account closes its advances first ━━━━━━━━━━━━━━━━━
+-- ━━━ Ending the Partner account closes its advances first ━━━━━━━━━━━━━━━━━
 
 update public.app_config set feature_flags = coalesce(feature_flags, '{}'::jsonb) || '{"commerce_terminate": true}'::jsonb where id = 1;
 select is(pg_temp.advance(4, 100000, 200000, 'REF-7718-T') ->> 'ok', 'true', 'the place that will end has an advance');

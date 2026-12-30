@@ -51,7 +51,7 @@ The boxes, the words and the rules are one calculation, `placeBoxes` in `@mesita
 
 ## Lifecycle
 
-States has two sub-pages under a smaller row of pills, **List** (the list above) and **Lifecycle** (`/admin/lifecycle`, `LifecycleCards.tsx`; Pato, 2026-12-20, MESITA-7564). The States pill stays lit on both. Lifecycle draws the same facts as roads, one card: each road's steps in order, the step this place is on in black with a ring, the steps behind it filled, the ones ahead hollow, and the states off the road as dashed chips under it, filled when the place is there. The road's chip names where it is; "…" while reading and "?" when a read failed, and then no step is marked. It reads what the List reads (`use-place-state-reads.ts`), and follows [the place](../diagrams/place.md) and [Merchant account](../diagrams/commerce-account.md) diagrams.
+States has two sub-pages under a smaller row of pills, **List** (the list above) and **Lifecycle** (`/admin/lifecycle`, `LifecycleCards.tsx`; Pato, 2026-12-20, MESITA-7564). The States pill stays lit on both. Lifecycle draws the same facts as roads, one card: each road's steps in order, the step this place is on in black with a ring, the steps behind it filled, the ones ahead hollow, and the states off the road as dashed chips under it, filled when the place is there. The road's chip names where it is; "…" while reading and "?" when a read failed, and then no step is marked. It reads what the List reads (`use-place-state-reads.ts`), and follows [the place](../diagrams/place.md) and [Partner account](../diagrams/commerce-account.md) diagrams.
 
 The roads say the List's words (MESITA-7691).
 

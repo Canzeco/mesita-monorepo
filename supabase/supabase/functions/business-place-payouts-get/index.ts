@@ -13,13 +13,13 @@
 //
 // MESITA-7160: every Stripe account the owner may read answers (the current
 // one, and the ones it replaced), merged; each payout carries `account`, the
-// Merchant account and the Stripe account it belongs to. One account Stripe
+// Partner account and the Stripe account it belongs to. One account Stripe
 // does not answer for leaves `incomplete: true`.
 //
 // Body: { place_id, before?: the `next` of the page before, period?: 7d|30d|90d|all
 //         (MESITA-6861: week|month from older builds; MESITA-6754: payouts created in it; the balance stays now; default all) }
 // Response: { ok, state: ok|no_account|stripe_error, payouts?, next?,
-//   accounts? (how many Merchant accounts the place has had), incomplete?, analytics? }
+//   accounts? (how many Partner accounts the place has had), incomplete?, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

@@ -108,7 +108,7 @@ export async function listMonitor(
     // MESITA-5850: the place's currency, for the totals, and each row's own.
     currency,
     rows: withRowCurrency(rows.map(maskMonitorRow), currency).map((r) => ({ ...r, account: accounts.of(r.id) })),
-    // MESITA-7160: how many Merchant accounts the place has had.
+    // MESITA-7160: how many Partner accounts the place has had.
     accounts: accounts.accounts,
     next: period.cut ? null : (s.next ?? null),
     // MESITA-8065: each row's payload carries `reward`, the visit's card part or null.

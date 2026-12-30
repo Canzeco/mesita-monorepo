@@ -69,10 +69,10 @@ export const PUSH_EVENTS = {
     label: "Bids: the guest hears how their bid ended (accepted, card declined, expired)",
     default: true,
   },
-  // MESITA-7124: a place's Merchant account ended: the guests whose credit
+  // MESITA-7124: a place's Partner account ended: the guests whose credit
   // there is locked, the place's owner and editors, and its guarantor.
   commerce_ended: {
-    label: "Merchant account ended: the guests with credit there, the place's team and its guarantor",
+    label: "Partner account ended: the guests with credit there, the place's team and its guarantor",
     default: true,
   },
   // MESITA-7131: what Mesita pays a guest in their bank.

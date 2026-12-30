@@ -1,6 +1,6 @@
 // WHICH ACCOUNT A ROW BELONGS TO (MESITA-7160; the web's lib/row-account.ts):
-// the place's Merchant account and its Stripe account on every row of
-// Activity. A place that has had one Merchant account reads it in a row's
+// the place's Partner account and its Stripe account on every row of
+// Activity. A place that has had one Partner account reads it in a row's
 // sheet only; one that has had more reads it on every row too.
 
 import { z } from "zod";
@@ -13,14 +13,14 @@ export const rowAccount = z
   .catch(null);
 export type RowAccount = z.infer<typeof rowAccount>;
 
-/** How many Merchant accounts the place has had. */
+/** How many Partner accounts the place has had. */
 export const accountCount = z.number().optional().catch(undefined);
 
 type Named = { account?: RowAccount };
 
 /** Both columns, as every export writes them. */
 export const ACCOUNT_CSV = [
-  { label: "Merchant account", cell: (r: Named) => (r.account?.number != null ? String(r.account.number) : "—") },
+  { label: "Partner account", cell: (r: Named) => (r.account?.number != null ? String(r.account.number) : "—") },
   { label: "Stripe account", cell: (r: Named) => r.account?.stripe_account_id ?? "—" },
 ];
 

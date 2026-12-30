@@ -31,7 +31,7 @@ export type AddDeps = {
   isMember: () => Promise<boolean>;
   /** Whether the place is already one of the guest's own (guest_own_places). */
   isOwn: () => Promise<boolean>;
-  /** Whether the place's last Merchant account ended. */
+  /** Whether the place's last Partner account ended. */
   commerceEnded: () => Promise<boolean>;
   /** Everything a visits card asks before its write: the key, or the refusal. */
   checkJoin: () => Promise<string | Response>;

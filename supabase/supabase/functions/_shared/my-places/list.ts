@@ -47,7 +47,7 @@ export type MyPlace = {
   credits_cents: number;
   spendable_cents: number;
   pending_cents: number;
-  /** Credit locked by an ended Merchant account, until its money is sent. */
+  /** Credit locked by an ended Partner account, until its money is sent. */
   refund_cents: number;
   /** Null with no visits card there. */
   visits: number | null;
@@ -76,7 +76,7 @@ export type ListFacts = {
   rewardLines: Map<string, string | null>;
   /** place_settings' Pay Bill switch and card colour, by place. */
   settings: Map<string, { admin_pay_off?: unknown; card_color?: unknown }>;
-  /** Places whose Merchant account is active. */
+  /** Places whose Partner account is active. */
   commerce: Set<string>;
   /** Places that sell a voucher now. */
   selling: Set<string>;

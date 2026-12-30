@@ -31,7 +31,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/profile` | Profile | team | The place editor, Reservations and Preview |
 | `/places/<id>/premier` | Premier | team | The Free and Premier plans |
 | `/places/<id>/settings/team` | Settings › Team | team | The place's own team: owner, editors, viewers and open invites ([The team card](../managers/the-team-card.md)) |
-| `/places/<id>/settings/place` | Settings › Place | owner | Transfer this place, Merchant account, Terminate account and Remove this place, one row each ([Joining, transferring, removing](../managers/joining-and-handing-over.md)) |
+| `/places/<id>/settings/place` | Settings › Place | owner | Transfer this place, Partner account, Terminate account and Remove this place, one row each ([Joining, transferring, removing](../managers/joining-and-handing-over.md)) |
 | `/places/<id>/payments/setup` | Partner › Account | team | The onboarding steps, then the accounts they opened; `/payments` alone opens this or Prepaid Vouchers, whichever the place needs |
 | `/places/<id>/payments/manage` | Partner › Prepaid Vouchers | team | What guests can buy, and the bonus ([Payments](payments.md)) |
 | `/places/<id>/payments/capital` | Partner › Capital | team | Growth capacity and its requests; "isn't available yet" until Mesita Capital opens |
@@ -75,6 +75,6 @@ The web's side menu reads, in this order (Pato, 2026-12-30, MESITA-8162): **Acti
 - **Settings**: Team, and Place, which only the place's owner sees. There is no Billing.
 - **Loyalty**, the guests' visits card ([The owner's side](../rewards/business-page.md)), is off for good (MESITA-8177): no row, the web answers not found and the phone opens Customers. Its code goes with MESITA-8169.
 
-**No address moved.** Partner's pages stay at `/payments/...` and `/card`, Google at `/payments/google`, Settings at `/settings/...`, and the code keeps its names (`payments`, `CommercePage.tsx`, the `commerce` catalog). New: `/payments/capital` and `/developers`. The words **Merchant account** and **Partner agreement** keep their places on the pages. Page names stay English in Spanish.
+**No address moved.** Partner's pages stay at `/payments/...` and `/card`, Google at `/payments/google`, Settings at `/settings/...`, and the code keeps its names (`payments`, `CommercePage.tsx`, the `commerce` catalog). New: `/payments/capital` and `/developers`. The words **Partner account** and **Partner agreement** keep their places on the pages. Page names stay English in Spanish.
 
 **The phone app** is paused and keeps the menu it had: Activity · Profile · Prepaid · Business · Card, with Premier and Settings inside Business. It shares the web's texts, so a phone build made before its menu changes would say "Partner" where its own row says Business: bring that menu over first.

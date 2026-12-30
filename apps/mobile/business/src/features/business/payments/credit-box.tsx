@@ -16,7 +16,7 @@ import { AccountRow } from "./account-row";
 import { attempt } from "./rules";
 import { Pill } from "../components/pill";
 
-// THE COMMERCE ACCOUNT AND THE BALANCE LIMIT (web-business payments/AccountsCard,
+// THE PARTNER ACCOUNT AND THE BALANCE LIMIT (web-business payments/AccountsCard,
 // AgreementRow, CreditLineRow, CreditLinesTable, CreditDecisionNotice): the
 // Accounts card's rows under Stripe. In setup only a step's button and its sheet
 // show. A limit is asked for on the web console, which this opens
@@ -79,7 +79,7 @@ export function CreditBox({
   /** Setup draws the terms' button or the Prepaid capacity row; null draws the
    *  Accounts card's rows. */
   setup?: "account" | "request" | null;
-  /** The Guarantor row, between the Merchant account and the balance limit. */
+  /** The Guarantor row, between the Partner account and the balance limit. */
   guarantor?: ReactNode;
 }) {
   const { placeId, canEdit, currency, currencyOpen, contract, limit, lines, catalog } = input;

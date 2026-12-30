@@ -48,7 +48,7 @@ export function AccountsCard({
   const { can_edit: canEdit } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
   const [error, setError] = useState<string | null>(null);
-  // MESITA-7125: null while the Merchant account's terms ask for no guarantor.
+  // MESITA-7125: null while the Partner account's terms ask for no guarantor.
   const [guarantor, setGuarantor] = useState(initial.guarantor);
   const link = useGuarantorLink({ placeId, guarantor, onMade: setGuarantor, onError: setError });
   // MESITA-5604: "View agreement" opens the text as it was signed.

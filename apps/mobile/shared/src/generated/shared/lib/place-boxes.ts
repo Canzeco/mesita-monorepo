@@ -144,7 +144,7 @@ export const PREMIER_VALUES: StateValue[] = [
 ];
 
 export const COMMERCE_VALUES: StateValue[] = [
-  { key: "none", label: "None", line: "No Merchant account: the owner has not signed." },
+  { key: "none", label: "None", line: "No Partner account: the owner has not signed." },
   { key: "setup", label: "Setup", line: "Signed. Stripe, Prepaid capacity or a voucher is still missing." },
   { key: "selling", label: "Selling", line: "Guests can buy its credit." },
   { key: "blocked", label: "Blocked", line: "It is set up and something stops the sale." },

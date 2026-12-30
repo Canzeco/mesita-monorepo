@@ -1,5 +1,5 @@
 // PAYOUTS ACROSS ACCOUNTS (MESITA-7160). A place that changed its Stripe
-// account, or ended a Merchant account, keeps every payout on its Payouts
+// account, or ended a Partner account, keeps every payout on its Payouts
 // page: they are read live on each Stripe account the owner may read
 // (place_payout_accounts) and merged, newest first, each one named.
 
@@ -7,7 +7,7 @@ import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import type { RowAccount } from "./activity-accounts.ts";
 import { type Payout, readPayouts } from "./monitor.ts";
 
-/** A Stripe account and the Merchant accounts it charged for, each since its
+/** A Stripe account and the Partner accounts it charged for, each since its
  *  first charge there, in order. */
 export type PayoutAccount = {
   stripe_account_id: string;
@@ -26,7 +26,7 @@ export function isPayoutCursor(v: unknown): v is string {
   return typeof v === "string" && (ONE.test(v) || SEVERAL.test(v));
 }
 
-/** Pure: the Merchant account a payout belongs to: the last one that had
+/** Pure: the Partner account a payout belongs to: the last one that had
  *  charged on its Stripe account when the payout was made. So what one account
  *  took stays its own after it ends, until the next one charges a card there. */
 function payoutAccount(account: PayoutAccount, created: string | null): RowAccount {

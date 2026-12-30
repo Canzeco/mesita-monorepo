@@ -22,7 +22,7 @@ const MARK = 48;
 export function PlaceCard({ place, amount, locked, note, bonuses, more, holder, label, onPlace }: {
   place: { name: string; photo: string | null; address: string | null; color: CardColor };
   amount: string;
-  /** The amount is credit locked since the place's Merchant account ended. */
+  /** The amount is credit locked since the place's Partner account ended. */
   locked: boolean;
   /** What waits here, the most pressing: a bill to pay, a purchase confirming, a refund. */
   note: { icon: IconName; text: string } | null;

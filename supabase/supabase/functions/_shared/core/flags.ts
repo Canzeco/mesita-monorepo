@@ -99,7 +99,7 @@ export const FLAGS = {
     reader:
       "consumer-payout-account-start and consumer-payout-account-get (_shared/payouts/payee.ts): off, both answer 404 not_available before any read of payees or Stripe call; openPayout and cancelPayout (_shared/payouts/payout.ts): off, not_available, and no payout is opened or sent; payout_open in the database refuses again in its own transaction; webhook-stripe-payout-event (_shared/payouts/events.ts): off, a signed event answers 404 not_available, so Stripe delivers it again later (MESITA-7129)",
   },
-  // MESITA-7124: the owner or staff end a place's Merchant account for good.
+  // MESITA-7124: the owner or staff end a place's Partner account for good.
   // Turning it on is Pato's (needs-human): the lawyer's contract text comes
   // first (MESITA-7127). docs/credit-lines/commerce-accounts.md.
   commerce_terminate: {

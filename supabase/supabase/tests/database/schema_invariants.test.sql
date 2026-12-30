@@ -835,7 +835,7 @@ select ok(
   'clients cannot reach schema internal'
 );
 select throws_ok(
-  -- A real place: the entry's Merchant account is stamped first (MESITA-7123).
+  -- A real place: the entry's Partner account is stamped first (MESITA-7123).
   $$do $x$
     declare v_place uuid := gen_random_uuid();
     begin
