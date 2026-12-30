@@ -18,13 +18,13 @@
 //   code and url are null in a state with no QR (guest-card.ts)
 //   404 not_available (Rewards is off here) | no_card (no such place, or its
 //   card is off); a guest holding a card still sees it
-//   503 try_again | not_ready
+//   503 not_ready
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readRewardsGate, requireCardSecret, rewardsOffRefusal, tryAgainRefusal } from "../_shared/rewards/gate.ts";
+import { requireCardSecret, REWARDS, rewardsOffRefusal } from "../_shared/rewards/gate.ts";
 import { cardPicture, pictureDeps } from "../_shared/rewards/card-picture-store.ts";
 import { guestCard } from "../_shared/rewards/guest-card.ts";
 import { readMembership, readRewardPlace, readRewardSettings } from "../_shared/rewards/rewards.ts";
@@ -37,9 +37,7 @@ serveJson("consumer-reward-card-get", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const gate = await readRewardsGate(admin, placeId);
-  if (!gate) return tryAgainRefusal();
-  if (!gate.on && !user) return rewardsOffRefusal();
+  if (!REWARDS.on && !user) return rewardsOffRefusal();
   const stampsOnly = bodyRes.body.stamps_only === true;
 
   try {
@@ -48,7 +46,7 @@ serveJson("consumer-reward-card-get", async (req) => {
       readRewardSettings(admin, placeId),
       user ? readMembership(admin, { placeId, consumerId: user.id }) : null,
     ]);
-    return await guestCard(gate, place, settings, row, () => requireCardSecret("consumer-reward-card-get"), (state) =>
+    return await guestCard(REWARDS, place, settings, row, () => requireCardSecret("consumer-reward-card-get"), (state) =>
       cardPicture(pictureDeps("consumer-reward-card-get", env, admin), { place_id: placeId, photo_url: place?.photo ?? null, layout: "apple", ...state }), stampsOnly);
   } catch (err) {
     return failWithRequestId("consumer-reward-card-get", "Couldn't load the card. Try again.", err);

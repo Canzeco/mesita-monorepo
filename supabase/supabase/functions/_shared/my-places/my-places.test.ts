@@ -14,7 +14,7 @@ const place = (id: string) => ({ id, name: id, profile_photo: null, currency: "M
 function facts(over: Partial<ListFacts> = {}): ListFacts {
   return {
     own: [own("a")], places: [place("a")], balances: [], refunds: [], cards: [], rewardLines: new Map(), settings: new Map(),
-    commerce: new Set(["a"]), selling: new Set(["a"]), sending: true, capabilities: { payments: true, reservations: true }, ...over,
+    commerce: new Set(["a"]), selling: new Set(["a"]), sending: true, ...over,
   };
 }
 
@@ -35,10 +35,8 @@ Deno.test("an own place that was not read fails the list: it is never dropped fr
   assertThrows(() => myPlaces(facts({ places: [] })), Error, "was not read");
 });
 
-Deno.test("Payments hidden, or no active account: no Pay Bill, no Buy, and the credit stays on the row", () => {
+Deno.test("No active account: no Pay Bill, no Buy, and the credit stays on the row", () => {
   const balances = [{ place_id: "a", currency: "mxn", spendable_cents: 700, available_cents: 700, pending_cents: 0 }];
-  const [hidden] = myPlaces(facts({ balances, capabilities: { payments: false, reservations: true } }));
-  assertEquals([hidden.pay_bill, hidden.buy, hidden.gift, hidden.credits_cents], [false, false, false, 700]);
   const [ended] = myPlaces(facts({ balances, commerce: new Set(), selling: new Set() }));
   assertEquals([ended.pay_bill, ended.buy, ended.credits_cents], [false, false, 700]);
   const [off] = myPlaces(facts({ settings: new Map([["a", { admin_pay_off: true }]]) }));

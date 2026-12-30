@@ -4,7 +4,6 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { zoneDay, zoneTime, localClock, mexicoZone } from "../core/local-time.ts";
-import { capabilityOn } from "../core/capabilities.ts";
 import { errorMessage } from "../core/errors.ts";
 import { isUuid } from "../core/input.ts";
 import { readConsumerName } from "../consumers/consumer-doc.ts";
@@ -79,15 +78,13 @@ export async function chatToolDeps(
   anchor: Point | null,
   openaiKey: string,
 ): Promise<ChatToolDeps> {
-  const [discovery, name, reservationsOn] = await Promise.all([
+  const [discovery, name] = await Promise.all([
     loadDiscoveryConfig(admin),
     userId ? readConsumerName(admin, userId) : { first: "", last: "" },
-    capabilityOn(admin, "reservations"),
   ]);
   return {
     now: () => new Date(),
     visitor: userId === null,
-    bookingOff: !reservationsOn,
     anchor,
     guestName: name,
     limit: discovery.deep.limit,
@@ -140,7 +137,6 @@ export async function chatFacts(deps: ChatToolDeps, state: ChatToolState, seen: 
         last_name: deps.guestName.last || null,
         shared_location: deps.anchor !== null,
       },
-    ...(deps.bookingOff ? { booking_available: false } : {}),
     places_named_earlier: rows.map((r) => placeFacts(r, now, deps.anchor, false)),
   });
 }
