@@ -57,8 +57,7 @@ export default async function PlacesPage() {
           you={you}
           asked={asked}
           isSuperAdmin={isSuperAdmin}
-          // MESITA-7700: no link to Commerce's ending page while Payments is off.
-          canEnd={identity.ok && identity.data.flags.commerce_terminate === true && identity.data.capabilities.payments}
+          canEnd={identity.ok && identity.data.flags.commerce_terminate === true}
         />
       </div>
     </>

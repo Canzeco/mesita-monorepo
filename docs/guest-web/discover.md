@@ -8,7 +8,7 @@ Discover is the guest web's one browsing screen, at `/discover`: a Google map of
 
 ## The four kinds of place
 
-Two separate facts make four kinds (Pato, 2026-12-30, MESITA-8156: "Normal, Premier, Partners, Premier + Partners"). **Premier** is a place that paid to be shown higher. **Mesita Partner** is a place that accepts prepayments, so it has Add to Wallet. `placeKind` in `search-pins.ts` is the one rule the list and the map read; a product hidden in Capabilities marks nobody.
+Two separate facts make four kinds (Pato, 2026-12-30, MESITA-8156: "Normal, Premier, Partners, Premier + Partners"). **Premier** is a place that paid to be shown higher. **Mesita Partner** is a place that accepts prepayments, so it has Add to Wallet. `placeKind` in `search-pins.ts` is the one rule the list and the map read.
 
 | Kind | On the map | In the list |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Two separate facts make four kinds (Pato, 2026-12-30, MESITA-8156: "Normal, Prem
 
 A Partner is a place with a voucher on sale that carries a bonus (`cardOfferBoxes`), and never a Google-only row.
 
-**The quick filter** (`KindChips.tsx`, MESITA-8161) is one row under the search field: **All · Premier · Partners** (Pato, 2026-12-30, MESITA-8168: "es all, Premiere y Partners"), all three even while no place is one. It filters the list and the map together. A place that is both shows under Premier and under Partners. The server filters (`kind` on `consumer-places-list`, `_shared/discovery/map-kind.ts`) over every place in view, before the cut to the best ones, so a Partner far down the order still shows. The choice lasts until the page is left. A product hidden in Capabilities has no chip, and with both hidden there is no row. An empty answer says "No Premier places here yet." or "No Partners here yet." with **Show all**.
+**The quick filter** (`KindChips.tsx`, MESITA-8161) is one row under the search field: **All · Premier · Partners** (Pato, 2026-12-30, MESITA-8168: "es all, Premiere y Partners"), all three even while no place is one. It filters the list and the map together. A place that is both shows under Premier and under Partners. The server filters (`kind` on `consumer-places-list`, `_shared/discovery/map-kind.ts`) over every place in view, before the cut to the best ones, so a Partner far down the order still shows. The choice lasts until the page is left. An empty answer says "No Premier places here yet." or "No Partners here yet." with **Show all**.
 
 ## From `md`: the map and the panel
 

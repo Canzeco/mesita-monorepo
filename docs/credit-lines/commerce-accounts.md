@@ -63,7 +63,7 @@ A guest's balance, the place's outstanding, its limit, its live lines, its live 
 - **The nightly check** looks for negative balances account by account, so one account can never hide a hole in another.
 - **Dated figures stay whole.** What a place sold and how many guests bought are the place's history, across all its accounts; only what it owes now is the open account's.
 
-An old account is readable by staff: its lines stay under History on Admin › Approvals. Every place's newest account and its state, with the ones before it, is one row of Admin › Objects › Partner Accounts (`admin-commerces-list`), which only reads ([Partner Accounts](../admins/partner-accounts.md)).
+An old account is readable by staff: its lines stay under History on Admin › Approvals. Every place's newest account and its state, with the ones before it, is one row of Admin › Objects › Partners (`admin-commerces-list`), which only reads ([Partners](../admins/partner-accounts.md)).
 
 ## Opening another account
 

@@ -35,7 +35,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/payments/setup` | Partner › Account | team | The onboarding steps, then the accounts they opened; `/payments` alone opens this or Prepaid Vouchers, whichever the place needs |
 | `/places/<id>/payments/manage` | Partner › Prepaid Vouchers | team | What guests can buy, and the bonus ([Payments](payments.md)) |
 | `/places/<id>/payments/capital` | Partner › Capital | team | Growth capacity and its requests; "isn't available yet" until Mesita Capital opens |
-| `/places/<id>/card` | Partner › Card | team | The place's own Mesita Business card: "isn't available yet" (capability `card`) |
+| `/places/<id>/card` | Partner › Card | team | The place's own Mesita Business card: "isn't available yet" |
 | `/places/<id>/payments/google` | Google | team | Coming soon ([Google](google.md)) |
 | `/places/<id>/developers` | Developers | team | Coming soon: the place in Claude and its own tools, with Mesita's MCP and API |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
@@ -70,15 +70,11 @@ The web's side menu reads, in this order (Pato, 2026-12-30, MESITA-8162): **Acti
 - **Activity**: Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts. Injections shows with its flag, `special_vouchers`. Bids live inside Vouchers and have no chip; the Activity row wears the count of live ones (MESITA-7738).
 - **Profile**: Basics · Photos · Location · Hours · Links · Reviews · Reservations.
 - **Premier**: one page, a one-time purchase of 365 days.
-- **Partner**: Account · Prepaid Vouchers · Capital · Card. Everything about accepting prepayments. It is the menu's name only: a place is a **Mesita Partner** once it accepts prepayments, and no page says so before. Card is the place's own Mesita Business card, a physical card for its own money. It is not part of Capital, and it is not **Loyalty**, the digital card a guest holds. Card is in the bar only while its capability is on; with Payments off and Card on, the row opens Card.
+- **Partner**: Account · Prepaid Vouchers · Capital · Card. Everything about accepting prepayments. It is the menu's name only: a place is a **Mesita Partner** once it accepts prepayments, and no page says so before. Card is the place's own Mesita Business card, a physical card for its own money. It is not part of Capital, and it is not **Loyalty**, the digital card a guest holds.
 - **Google** and **Developers**: Coming soon at every place, each with a quiet **Soon** pill and no bar. Developers has no key and no button.
 - **Settings**: Team, and Place, which only the place's owner sees. There is no Billing.
-- **Loyalty**, the guests' visits card ([The owner's side](../rewards/business-page.md)), is hidden behind the Rewards capability, off in production. On, or at a test place, its row sits right after Partner, with Preview · Stamps · QR.
+- **Loyalty**, the guests' visits card ([The owner's side](../rewards/business-page.md)), is off for good (MESITA-8177): no row, the web answers not found and the phone opens Customers. Its code goes with MESITA-8169.
 
 **No address moved.** Partner's pages stay at `/payments/...` and `/card`, Google at `/payments/google`, Settings at `/settings/...`, and the code keeps its names (`payments`, `CommercePage.tsx`, the `commerce` catalog). New: `/payments/capital` and `/developers`. The words **Merchant account** and **Partner agreement** keep their places on the pages. Page names stay English in Spanish.
 
 **The phone app** is paused and keeps the menu it had: Activity · Profile · Prepaid · Business · Card, with Premier and Settings inside Business. It shares the web's texts, so a phone build made before its menu changes would say "Partner" where its own row says Business: bring that menu over first.
-
-## Hidden by Capabilities
-
-`business-identity-get` answers `capabilities`, and the web and the phone draw nothing of a product that is off ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** no Partner › Account, Prepaid Vouchers or Capital (the Partner row stays only for Card, if Card is on), no bills, vouchers, bids, advances, gifts, card payments or payouts under Activity, no money columns or figures on Customers (and none in its export), no Merchant account rows in Settings › Place. **Rewards off** (and not a test place): no Loyalty row or page and no Activity › Rewards. **Reservations off:** no Activity › Reservations and no reservations box on Profile. **Premier off:** no Premier row or page, and a claim offers no plan. **Card off**, as in production: no Card in Partner's bar and no page. **Google** and **Developers** ask for no capability: every place sees them. A hidden page's address answers not found (web) or opens Customers (phone). What states a debt that still exists stays: the credit guests hold, in the transfer, remove and closing dialogs.

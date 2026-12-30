@@ -8,13 +8,11 @@
 //             from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
 //   Partner   Account · Prepaid Vouchers · Capital · Card (MESITA-8162):
-//             Payments' three and the place's own card, Card only while its
-//             capability is on. Prepaid Vouchers wears a padlock until the
-//             place is activated, and so does Capital with its flag. Once
-//             the account ended, Account and Card alone.
+//             Payments' three and the place's own card. Prepaid Vouchers
+//             wears a padlock until the place is activated, and so does
+//             Capital with its flag. Once the account ended, Account and Card alone.
 //   Loyalty   Preview · Stamps · (Notifications, with its flag) · QR
-//             (MESITA-7708); no page at all while the Rewards capability
-//             is off.
+//             (MESITA-7708); off for good (REWARDS_ON), so no page opens it.
 //   Settings  Team · Place, its owner's alone: anyone else has Team and no
 //             bar. Ending the account is no sub-page (MESITA-7260): Place
 //             stays lit on it.
@@ -24,9 +22,9 @@
 // one's under the bar, so the line describes the sub-page, not the page.
 
 import { usePathname } from "next/navigation";
-import { useCapabilities, usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
-import { useProfileView, profileViews } from "@/lib/profile-view";
-import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, PARTNER_TABS, REWARDS_VIEWS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, placeTabHref, rewardsHref, settingsHref, tabOn, type AdminView, type PlaceTab } from "@/lib/routes";
+import { usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
+import { PROFILE_VIEWS, useProfileView } from "@/lib/profile-view";
+import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, PARTNER_TABS, REWARDS_VIEWS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, placeTabHref, rewardsHref, settingsHref, type AdminView, type PlaceTab } from "@/lib/routes";
 import { usePaymentsLocked } from "@/lib/shell-place";
 import { useSubPagesHidden } from "@/lib/sub-pages-hidden";
 import { useT } from "@/i18n/useT";
@@ -52,7 +50,6 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   const t = useT();
   const tab = usePlaceTab();
   const flags = usePlaceTabFlags();
-  const capabilities = useCapabilities();
   const view = (usePathname() ?? "").split("/")[4];
   const profileView = useProfileView();
   const locked = usePaymentsLocked(placeId, who.onboarded);
@@ -60,10 +57,8 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   if (!tab) return null;
 
   if (MONITOR_TABS.includes(tab)) {
-    // MESITA-7700: a sub-page whose capability is off is not listed.
-    // Bids and Funding also wait for their own flag.
-    // Visits shows where bills or Rewards is on: a place with the card alone still has its stamps.
-    const base = ACTIVITY.filter((k) => (tabOn(k, capabilities) || (k === "bills" && tabOn("reward-events", capabilities))) && (k !== "advances" || flags.advances === true));
+    // Funding waits for its own flag.
+    const base = ACTIVITY.filter((k) => k !== "advances" || flags.advances === true);
     // Likes lights Views; Card payments has no place of its own, so
     // when a link reached it the bar names it last.
     const current = tab === "likes" ? "views" : tab === "reward-events" ? "bills" : tab === "past-bids" ? "vouchers" : tab;
@@ -72,7 +67,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };
   }
   if (tab === "profile") {
-    return { label: t("profile.label.profile"), current: profileView, items: profileViews(capabilities).map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
+    return { label: t("profile.label.profile"), current: profileView, items: PROFILE_VIEWS.map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
   }
   if (tab === "rewards") {
     const items: SubPage[] = [
@@ -85,19 +80,16 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     return { label: t("tabs.label.loyalty"), current: REWARDS_VIEWS.find((v) => v === view) ?? "card", items };
   }
   if (PARTNER_TABS.includes(tab)) {
-    // Each only while its capability is on.
-    const items: SubPage[] = [];
-    if (tabOn("payments", capabilities)) {
-      const padlock = locked ? t("commerce.label.locked") : undefined;
-      items.push({ key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup"), line: t("tabs.line.account") });
+    const padlock = locked ? t("commerce.label.locked") : undefined;
+    const items: SubPage[] = [
+      { key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup"), line: t("tabs.line.account") },
       // An ended account is one page at every address, Account's here.
-      if (!hidden) items.push(
+      ...(hidden ? [] : [
         { key: "manage", label: t("tabs.label.prepaidVouchers"), href: commerceHref(placeId, "manage"), locked: padlock, line: t("tabs.line.loyaltyVouchers") },
         { key: "capital", label: t("tabs.label.capital"), href: commerceHref(placeId, "capital"), locked: flags.advances === true ? padlock : undefined, line: t("tabs.line.capital") },
-      );
-    }
-    if (tabOn("card", capabilities)) items.push({ key: "card", label: t("tabs.label.card"), href: placeTabHref(placeId, "card"), line: t("tabs.card") });
-    if (items.length < 2) return null;
+      ]),
+      { key: "card", label: t("tabs.label.card"), href: placeTabHref(placeId, "card"), line: t("tabs.card") },
+    ];
     return { label: t("tabs.label.partner"), current: tab === "card" ? "card" : hidden ? "setup" : (COMMERCE_VIEWS.find((v) => v === view) ?? "setup"), items };
   }
   // An editor or a viewer has Team alone: Place is its owner's (MESITA-7699).

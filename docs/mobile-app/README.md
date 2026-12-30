@@ -49,7 +49,3 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 - [The builder's loop](dev-loop.md)
 - [The store listings](store-listing.md)
 - [What the stores let the phone app sell](store-rules.md)
-
-## Hidden by Capabilities
-
-`consumer-profile-get` answers `capabilities` (`useCapabilities()`), and the place read answers `place.capabilities`; a product is drawn only when both say on ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** Mesita's bar is Home · Search · Me and Mesita Wallet's is Wallet · Me; no Buy, Bid or Gift Credits, new Pay Bill code or bonus button; `/buy`, `/pay`, `/wallet/send` and `/add-card` open the first tab, but for an open bill and a gift; a place's card still opens. Tickets still open, with no button that starts another; Me shows the Tickets cell only while a bill or a bid is in flight, and the credits held as one line that opens nothing. **Reservations off:** no Reserve or Book again button; `/reserve` opens the first tab. A table already booked stays on its card, its place and Me › Reservations. **Premier off:** no Premier pill, no Claim tile, no Upgrade row or page, but for a payment coming back from Stripe. The phone learns a change at its next profile read, and reads again when a door refuses (`features/auth/session.ts`).

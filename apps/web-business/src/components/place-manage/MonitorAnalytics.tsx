@@ -2,7 +2,6 @@
 
 import { money, moneyLines, type CustomersAnalytics, type MonitorAnalytics as Analytics, type PayoutsAnalytics } from "@/lib/monitor";
 import { useT } from "@/i18n/useT";
-import { useCapabilities } from "@/lib/place-tab";
 import { AnalyticsCard, count, type FourNumbers } from "./AnalyticsCard";
 
 // The four numbers on top of every Monitor page (MESITA-6549, Pato: "one row
@@ -48,10 +47,6 @@ export function MonitorAnalytics({ analytics, currency }: { analytics: Analytics
 
 export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics; currency: string }) {
   const t = useT();
-  // MESITA-7700: three of the four are money (bills, spent, owed); with
-  // Payments off the card goes and the table's head keeps the count.
-  const paymentsOn = useCapabilities().payments;
-  if (!paymentsOn) return null;
   return (
     <AnalyticsCard
       rows={[

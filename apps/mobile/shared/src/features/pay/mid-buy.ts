@@ -1,17 +1,9 @@
 import { heldSpecials } from "@/features/place";
 
-import { buyAttempts, buySends } from "./buy-attempt";
+import { buyAttempts } from "./buy-attempt";
 
-// MID-PURCHASE (MESITA-7728). A guest who tapped Pay and whose purchase is not
-// decided keeps the buy screen while Payments is off: the routes that hide
-// buying ask here before they send the guest away. It says only that this
-// phone has something unfinished; whether it can be finished, and what is
-// true about the money, is the server's answer (pay-truth.ts).
-
-/** A buy is out, or one of this guest's purchases is still undecided. */
-export function midBuy(guestId: string | null): boolean {
-  return buySends.any() || buyAttempts.anyHeld(guestId) || heldSpecials.all().some((h) => h.guestId === guestId);
-}
+// A PURCHASE LEFT UNDECIDED (MESITA-7728): the way back from its ticket to its
+// buy screen. What is true about the money is the server's answer (pay-truth.ts).
 
 /** The buy screen of an undecided purchase this phone still holds the request
  *  id of, or null (the app was closed since, or it was bought elsewhere).

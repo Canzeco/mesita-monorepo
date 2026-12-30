@@ -2,8 +2,6 @@ import { titledMetadata } from "@/lib/request-language";
 import { notFound, redirect } from "next/navigation";
 import { AppHandoff } from "@/components/guest/AppHandoff";
 import { guestAppLink } from "@/lib/app-return";
-import { isHiddenLink } from "@/lib/hidden-links";
-import { siteCapabilities } from "@/lib/site-capabilities";
 
 // EVERY OTHER OLD GUEST ADDRESS, WITH GUEST_WEB ON (MESITA-6439). Off, the
 // proxy (src/proxy.ts) answers each guest root with the "Open Mesita" page
@@ -16,8 +14,6 @@ import { siteCapabilities } from "@/lib/site-capabilities";
 //   reservations, saved, …)
 //                      the app hand-off in the frame, with the same path in the
 //                      app (mesita://…) for a phone that has it
-//                      A link that starts something of a product that is
-//                      off is a 404 (lib/hidden-links.ts, MESITA-7724)
 //   anything else      this site's 404
 //
 // A page, not a route handler, so it can draw the frame (decision logged on
@@ -52,10 +48,7 @@ export default async function GuestLinkPage({ params, searchParams }: Props) {
   }
   if (root === "sign") redirect("/consumer-app");
   const pathname = `/${segments.map(encodeURIComponent).join("/")}`;
-  const query = toQuery(await searchParams);
-  const link = guestAppLink(pathname, query, { guestWeb: true });
+  const link = guestAppLink(pathname, toQuery(await searchParams), { guestWeb: true });
   if (!link) notFound();
-  // MESITA-7724: a product that is off starts nothing.
-  if (isHiddenLink(pathname, query, await siteCapabilities())) notFound();
   return <AppHandoff link={link} />;
 }

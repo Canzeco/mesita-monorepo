@@ -14,8 +14,6 @@ export const unstable_settings = { anchor: "index" };
  *  themselves (MESITA-6794). */
 export default function Layout() {
   const t = useT();
-  // Payments off (MESITA-7724), a ticket the guest holds still opens, with no
-  // button that starts another.
   return (
     <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />

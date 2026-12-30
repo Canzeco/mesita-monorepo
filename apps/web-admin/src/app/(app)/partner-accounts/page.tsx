@@ -10,7 +10,7 @@ export default async function PartnerAccountsPage() {
   return (
     <ConfigPageLayout
       faqs={PAGE_FAQS.partnerAccounts}
-      title="Partner Accounts"
+      title="Partners"
       description="Where each place stands with its prepayments."
       right={res.ok && res.testMode ? <Chip tone="warning">Stripe test mode</Chip> : undefined}
     >
