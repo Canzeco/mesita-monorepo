@@ -56,7 +56,7 @@ function Stacked({ card, now, holder, whole, onOpen }: { card: StackCard; now: n
   const label = [
     t(locked ? "pay.card.lockedLabel" : "pay.card.label", { place: card.name, amount }),
     card.gone ? instead : null,
-    ...bonuses.map((bonus) => t("pay.mini.card.bonusIn", { amount: bonus.amount, time: bonus.left })),
+    ...bonuses.map((bonus) => t("pay.wallet.card.bonusIn", { amount: bonus.amount, time: bonus.left })),
     more,
   ].filter(Boolean).join(", ");
   return (

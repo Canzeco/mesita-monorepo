@@ -7,7 +7,7 @@ import { WALLET_KEY, type LoyaltyCard } from "./api";
 
 // THE GUEST'S OWN PLACES (MESITA-8063, docs/functions/my-places.md): the ones
 // they added or hold something at, last used first, and which actions are on
-// at each. The Wallet, Buy and Pay tabs show these and no other place. Every amount and
+// at each. Mesita Wallet shows these and never another place. Every amount and
 // every yes or no is the server's.
 
 const myPlaceSchema = z.object({
@@ -48,8 +48,8 @@ const addSchema = z.object({
 });
 
 /** Asking again is safe: the server adds a place once. */
-export function addMyPlace(placeId: string): Promise<z.infer<typeof addSchema>> {
-  return callEdge("consumer-my-place-add", { place_id: placeId, source: "scan" }, addSchema, { mutation: true });
+export function addMyPlace(placeId: string, source: "scan" | "link"): Promise<z.infer<typeof addSchema>> {
+  return callEdge("consumer-my-place-add", { place_id: placeId, source }, addSchema, { mutation: true });
 }
 
 /** Why a place could not be added: the catalog key of its line, and whether
@@ -57,10 +57,10 @@ export function addMyPlace(placeId: string): Promise<z.infer<typeof addSchema>> 
 export function addRefusal(err: unknown): { key: string; retry: boolean; profile: boolean } {
   const code = err instanceof EdgeError ? err.code : "";
   if (err instanceof EdgeError && err.kind === "network") return { key: "app.error.noConnection", retry: true, profile: false };
-  if (code === "place_not_found" || code === "bad_request") return { key: "pay.mini.notAPlace", retry: false, profile: false };
-  if (code === "place_has_no_card" || code === "commerce_account_terminated") return { key: "pay.mini.noCard", retry: false, profile: false };
-  if (code === "profile_needed") return { key: "pay.mini.profileNeeded", retry: true, profile: true };
-  return { key: "pay.mini.addFailed", retry: true, profile: false };
+  if (code === "place_not_found" || code === "bad_request") return { key: "pay.wallet.notAPlace", retry: false, profile: false };
+  if (code === "place_has_no_card" || code === "commerce_account_terminated") return { key: "pay.wallet.noCard", retry: false, profile: false };
+  if (code === "profile_needed") return { key: "pay.wallet.profileNeeded", retry: true, profile: true };
+  return { key: "pay.wallet.addFailed", retry: true, profile: false };
 }
 
 /** What a card says under its amount, one line, the most pressing first: a
@@ -76,10 +76,10 @@ type CardNote = {
   cents: number | null;
 };
 export function cardNote(place: Pick<MyPlace, "card_owed" | "pending_cents" | "refund_cents">, at: { bill: boolean; confirming: boolean }): CardNote | null {
-  if (at.bill) return { key: "pay.mini.note.bill", icon: "receipt", cents: null };
-  if (place.card_owed) return { key: "pay.mini.note.reward", icon: "gift", cents: null };
-  if (at.confirming) return { key: "pay.mini.note.confirming", icon: "clock", cents: null };
-  if (place.refund_cents > 0) return { key: "pay.mini.note.refund", short: "pay.mini.note.refundShort", icon: "clock", cents: place.refund_cents };
+  if (at.bill) return { key: "pay.wallet.note.bill", icon: "receipt", cents: null };
+  if (place.card_owed) return { key: "pay.wallet.note.reward", icon: "gift", cents: null };
+  if (at.confirming) return { key: "pay.wallet.note.confirming", icon: "clock", cents: null };
+  if (place.refund_cents > 0) return { key: "pay.wallet.note.refund", short: "pay.wallet.note.refundShort", icon: "clock", cents: place.refund_cents };
   if (place.pending_cents > 0) return { key: "pay.card.pendingPlus", icon: "clock", cents: place.pending_cents };
   return null;
 }

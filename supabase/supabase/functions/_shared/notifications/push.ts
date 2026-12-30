@@ -37,6 +37,13 @@
 // query (membersDevices) before the claim, so a team with no device takes no
 // try; their saved languages in one more (membersLanguages) once it is taken.
 //
+// MESITA WALLET (MESITA-8062, MESITA-8153): a guest's Mesita Wallet installs get
+// a push only while the `wallet_push` flag is on, only about one of the guest's
+// own places (guest_own_places), and never one about a bid, a place's team or a
+// guarantor (./wallet-push.ts). That is settled before the claim, so a notice
+// only Mesita Wallet would refuse uses up no try. Expo takes one app per
+// request, so each app's devices go in their own.
+//
 // The payload is what the domain's message says. Its `data` never includes
 // an amount, a token or a link; an amount a sentence names is moneyLabel's
 // text, with its currency. A failed send never throws into the work that
@@ -47,6 +54,7 @@ import { readGuestLocale, readGuestLocales } from "../consumers/consumer-doc.ts"
 import { deleteDeadPushTokens } from "../consumers/push-tokens.ts";
 import { flagOn } from "../core/flags.ts";
 import { type PushEventType, readPushSwitches, pushAllowed, type PushSwitches } from "./policy.ts";
+import { walletMayHear } from "./wallet-push.ts";
 import { pickPushLocale, type PushLocale } from "./push-text.ts";
 
 const EXPO_PUSH = "https://exp.host/--/api/v2/push/send";
@@ -144,17 +152,17 @@ export type PushEvent = {
 
 /** One of the guest's devices: its token and the language it registered
  *  with, as stored (a code, or null). */
-export type GuestDevice = { token: string; locale: string | null };
+export type GuestDevice = { token: string; locale: string | null; wallet?: boolean };
 
 type TokenRow = { token?: string | null; locale?: string | null; app?: string | null };
 
 /** Whether a stored token is Mesita's own. The column still allows the name
  *  of an app that is gone ("mini", MESITA-8124): a row with that or any other
- *  name but "business" is sent nothing, a guest's push or a team's. */
+ *  name this file does not send to is sent nothing, a guest's push or a team's. */
 const inMesita = (row: TokenRow): boolean => (row.app ?? "consumer") === "consumer";
 
-/** The guest's devices in Mesita (MESITA-6834: a Mesita Business install gets
- *  no guest push); null when they could not be read. */
+/** The guest's devices in Mesita and in Mesita Wallet (MESITA-6834: a Mesita
+ *  Business install gets no guest push); null when they could not be read. */
 async function guestDevices(admin: SupabaseClient, consumerId: string): Promise<GuestDevice[] | null> {
   const tokens = await admin
     .from("consumer_push_tokens")
@@ -162,10 +170,11 @@ async function guestDevices(admin: SupabaseClient, consumerId: string): Promise<
     .eq("consumer_id", consumerId);
   if (tokens.error) return null;
   return ((tokens.data ?? []) as TokenRow[])
-    .filter(inMesita)
+    .filter((item) => inMesita(item) || item.app === "wallet")
     .map((item) => ({
       token: item.token ?? "",
       locale: typeof item.locale === "string" ? item.locale : null,
+      ...(item.app === "wallet" ? { wallet: true } : {}),
     }))
     .filter((device) => device.token.length > 0);
 }
@@ -207,6 +216,13 @@ export function devicePushes(
   });
 }
 
+/** The devices this notice may reach: Mesita's, and Mesita Wallet's when that
+ *  app may hear it. Its rule is read only for a guest who has it. */
+async function devicesFor(admin: SupabaseClient, event: PushEvent, devices: GuestDevice[]): Promise<GuestDevice[]> {
+  if (!devices.some((device) => device.wallet) || await walletMayHear(admin, event)) return devices;
+  return devices.filter((device) => !device.wallet);
+}
+
 /** Take a try, send, and write down how it went. True when Expo took it for
  *  at least one device. The claim is the only gate: it answers false when the
  *  row was sent, is being sent by another caller right now, has used its
@@ -226,7 +242,12 @@ async function sendClaimed(
   if (claim.error || claim.data !== true) return false;
 
   const lang = await languages();
-  const { sent, dead } = await deliverPush(devicePushes(devices, lang, event.message), post);
+  // One request per app: Expo refuses a request that mixes two.
+  const deliveries = await Promise.all([false, true].map((wallet) =>
+    deliverPush(devicePushes(devices.filter((device) => (device.wallet === true) === wallet), lang, event.message), post)
+  ));
+  const sent = deliveries.some((delivery) => delivery.sent);
+  const dead = deliveries.flatMap((delivery) => delivery.dead);
   // Sent: closed for good. Refused, by the request or by every ticket: the
   // claim is given back, so the next offer (a device registering) can take
   // the next try without waiting it out.
@@ -262,7 +283,9 @@ export async function sendPush(admin: SupabaseClient, event: PushEvent, post: Po
     if (!(await pushAllowed(admin, event.eventType))) return;
     const devices = await guestDevices(admin, event.consumerId);
     if (!devices || devices.length === 0) return;
-    await sendClaimed(admin, event, devices, guestLanguages(admin, event.consumerId), post);
+    const reached = await devicesFor(admin, event, devices);
+    if (reached.length === 0) return;
+    await sendClaimed(admin, event, reached, guestLanguages(admin, event.consumerId), post);
   } catch {
     console.error(`[push] ${event.eventType} ${event.subjectId} not sent`);
   }
@@ -293,7 +316,7 @@ export async function membersDevices(admin: SupabaseClient, consumerIds: string[
 }
 
 /** Per member, the business installs when there is one, else every Mesita
- *  install. */
+ *  install. Never a Mesita Wallet one: that app knows nothing of a team. */
 function pickTeamDevices(rows: (TokenRow & { consumer_id?: string | null })[]): MemberDevices {
   const business: MemberDevices = new Map();
   const any: MemberDevices = new Map();
@@ -457,7 +480,8 @@ export async function offerUnsentPushes(
     for (const { event } of owed) {
       // A token dropped by an earlier send in this loop is still in `devices`;
       // Expo answers the same for it and the delete is a no-op.
-      if (await sendClaimed(admin, event, devices, languages, post)) sent += 1;
+      const reached = await devicesFor(admin, event, devices);
+      if (reached.length > 0 && await sendClaimed(admin, event, reached, languages, post)) sent += 1;
     }
     return sent;
   } catch {

@@ -16,14 +16,13 @@ import { colors, space } from "@/theme";
 
 import { useOpenBillPlace } from "../use-open-bill";
 import { BuyTip } from "./buy-tip";
-import { LiveBid } from "./live-bid";
 import { PlaceBox, placeListStyles, Who } from "./place-box";
 import { PlaceButton, placeButtonRow } from "./place-button";
 
 type OwnDoor = "pay" | "prepay" | "gift";
 
-/** PAY BILL, BUY CREDITS AND GIFT CREDITS OVER THE GUEST'S OWN PLACES (MESITA-8063,
- *  MESITA-8122): the three lists' own boxes and buttons, over the guest's own
+/** PAY BILL, BUY CREDITS AND GIFT CREDITS OVER THE GUEST'S OWN PLACES (Mesita Wallet,
+ *  MESITA-8063): the three lists' own boxes and buttons, over the guest's own
  *  places alone. No search and no place they did not add.
  *
  *  PAY BILL AND BUY CREDITS ARE THE PAY AND BUY TABS (MESITA-8094; Pato,
@@ -33,9 +32,9 @@ type OwnDoor = "pay" | "prepay" | "gift";
  *  Pay Bill reads as the list of every place does (places-screen.tsx): the green tip into Buy Credits,
  *  what can take a bill first and the rest grey; each Pay Bill button wears
  *  the QR it opens (Pato: "igual y un botón de QR"). A bill that already waits for
- *  the guest and a live bid are one tap away, over the list, also while it is
- *  empty or could not be read: they are money already moving. */
-export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod, onBid }: {
+ *  the guest is one tap away, over the list, also while it is empty or could
+ *  not be read: it is money already moving. */
+export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod }: {
   door: OwnDoor;
   /** Left out: the list is a tab's own page. */
   onBack?: () => void;
@@ -45,8 +44,6 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod, 
   onBuy?: () => void;
   /** A tab's header has the Method chip; it opens Payment methods. */
   onMethod?: () => void;
-  /** Opens the live bid, whose row shows while one waits. */
-  onBid?: () => void;
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -65,15 +62,14 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod, 
           <View />
           {/* The bill that waits for the guest, at its place. */}
           {billPlace ? <Button kind="dark" icon="qr" label={t("pay.tile.seeBill")} onPress={() => onPick(billPlace)} /> : null}
-          {onBid ? <LiveBid onPress={onBid} /> : null}
         </View>
       ) : null}
       {!rows ? (
         // Offline a read waits and never fails: that is said too, not spun on (MESITA-8079).
         notRefreshed(read) ? (
           <ErrorState
-            title={t("pay.mini.loadFailed")}
-            message={t("pay.mini.creditsSafe")}
+            title={t("pay.wallet.loadFailed")}
+            message={t("pay.wallet.creditsSafe")}
             offline={read.fetchStatus === "paused" || (read.error instanceof EdgeError && read.error.kind === "network")}
             onRetry={() => void read.refetch()}
           />
@@ -81,7 +77,7 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod, 
           <PageLoading />
         )
       ) : rows.length === 0 ? (
-        <EmptyState icon="qr" title={t("pay.mini.emptyTitle")} message={t("pay.mini.noPlaces")} action={{ label: t("pay.mini.scan"), onPress: onAdd }} />
+        <EmptyState icon="qr" title={t("pay.wallet.emptyTitle")} message={t("pay.wallet.noPlaces")} action={{ label: t("pay.wallet.scan"), onPress: onAdd }} />
       ) : (
         <FlatList
           // What works comes first, each half last used first.

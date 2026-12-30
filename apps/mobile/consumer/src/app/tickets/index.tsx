@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { DISCOVERY_IN_BAR, useCapabilities } from "@/features/auth";
+import { useCapabilities } from "@/features/auth";
 import { TicketsScreen, ticketsTab } from "@/features/settings/screens/tickets-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -24,7 +24,7 @@ export default function Route() {
       onEmpty={(tab) => {
         if (tab === "gifts") router.push("/wallet/send");
         else if (tab === "bids") router.push("/pay/bid");
-        else router.navigate(tab !== "vouchers" ? "/pay" : DISCOVERY_IN_BAR ? "/search" : "/buy");
+        else router.navigate(tab === "vouchers" ? "/search" : "/pay");
       }}
     />
   );

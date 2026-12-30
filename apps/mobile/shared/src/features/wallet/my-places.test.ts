@@ -27,5 +27,5 @@ test("no note: the credits, or nothing", () => {
 // the one note must be the refund: behind the bonus it was never said, and the
 // guest did not learn that money is coming back to them.
 test("a refund on its way is the note, also with a bonus still to land", () => {
-  expect(cardNote({ ...place, pending_cents: 500, refund_cents: 20000 }, quiet)).toMatchObject({ key: "pay.mini.note.refund", cents: 20000 });
+  expect(cardNote({ ...place, pending_cents: 500, refund_cents: 20000 }, quiet)).toMatchObject({ key: "pay.wallet.note.refund", cents: 20000 });
 });

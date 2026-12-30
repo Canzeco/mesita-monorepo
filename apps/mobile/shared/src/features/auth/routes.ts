@@ -1,4 +1,3 @@
-import { features } from "@/lib/app-features";
 import { thisApp, type App } from "@/lib/other-app";
 
 // Who may open which root screen. Both layouts render from this table, and
@@ -18,10 +17,6 @@ export const ROUTE_GROUPS = {
 } as const satisfies Record<string, readonly string[]>;
 
 export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number];
-
-/** Whether Home and Search are tabs of Mesita's bar, for its routes: the one
- *  switch is features.discoveryInBar (lib/app-features.ts, MESITA-8122). */
-export const DISCOVERY_IN_BAR = features.discoveryInBar;
 
 /** Me's pages, every one but index: the addresses a link may open under Me. */
 export const ME_PAGES: readonly string[] = [
@@ -44,8 +39,6 @@ export const ME_PAGES: readonly string[] = [
   "saved",
   // A guarantor reads the Merchant account and signs it (MESITA-7125).
   "guarantor",
-  // Home and Search, behind Me's Discovery button (MESITA-8122).
-  "discovery",
 ];
 
 /** Who may open which of Mesita Business's root screens (`business/src/app`,
@@ -61,6 +54,24 @@ export const BUSINESS_ROUTE_GROUPS = {
 
 export type BusinessRootRoute = (typeof BUSINESS_ROUTE_GROUPS)[keyof typeof BUSINESS_ROUTE_GROUPS][number];
 
+/** Mesita Wallet's root screens (`wallet/src/app`, docs/mobile-app/two-apps.md):
+ *  Mesita's own guards, with only the guest's places behind them. */
+export const WALLET_ROUTE_GROUPS = {
+  update: ["update"],
+  signedOut: ["sign-in"],
+  onboarding: ["onboarding"],
+  member: ["(tabs)", "add-card", "pay", "place", "reserve", "reservations", "scan", "tickets", "wallet"],
+} as const satisfies Record<string, readonly string[]>;
+
+export type WalletRootRoute = (typeof WALLET_ROUTE_GROUPS)[keyof typeof WALLET_ROUTE_GROUPS][number];
+
+/** Mesita Wallet's Me pages, every one but index. */
+export const WALLET_ME_PAGES: readonly string[] = ["profile", "phone", "reservations", "notifications", "feedback", "settings", "contact", "integrations", "instagram", "delete"];
+
+/** The addresses Mesita Wallet opens. No place's page and no list of places: `/place`
+ *  has only Buy Credits and Add this card. */
+const WALLET_PATHS = [/^\/$/, /^\/scan$/, /^\/me$/, new RegExp(`^/me/(${WALLET_ME_PAGES.join("|")})$`), /^\/buy$/, /^\/pay$/, /^\/pay\/(places|code|methods|saved-card)$/, /^\/pay\/gift\/[^/]+$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|refund|receipt|report)$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/sign-in$/, /^\/place\/[^/]+\/(offers|add)$/, /^\/reserve\/[^/]+$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/];
+
 /** Mesita Business's addresses (docs/mobile-app/two-apps.md): the only ones
  *  that app opens, and none of Mesita's. */
 const BUSINESS_PATHS = [
@@ -74,9 +85,9 @@ const BUSINESS_PATHS = [
 
 /** The addresses a link may open, as patterns. `instagram` (in ME_PAGES) is
  *  the live Instagram-claim screen, not VIP. */
-const PATHS = [/^\/$/, /^\/search$/, /^\/me\/discovery\/search$/, /^\/buy$/, /^\/scan$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|saved-card)$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|referral|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
+const PATHS = [/^\/$/, /^\/search$/, /^\/scan$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|saved-card)$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|referral|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
 
-const APP_PATHS: Record<App, readonly RegExp[]> = { consumer: PATHS, business: BUSINESS_PATHS };
+const APP_PATHS: Record<App, readonly RegExp[]> = { consumer: PATHS, business: BUSINESS_PATHS, wallet: WALLET_PATHS };
 
 /** A path this app (`thisApp`) has a screen for. */
 export function isAppPath(path: string): boolean {
