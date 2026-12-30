@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(11);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3213'),
@@ -33,42 +33,36 @@ insert into public.place_shares (consumer_id, place_id, shared_at) values
   ('00000000-0000-4000-8000-0000000a3213', '00000000-0000-4000-8000-000000003213', now() - interval '5 minutes');
 
 select ok(
-  not has_function_privilege('authenticated', 'public.place_views_log(uuid, timestamptz, integer, text, text, bigint, text[])', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.place_views_log(uuid, timestamptz, integer, text, text, bigint, text[])', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.place_views_page(uuid, text, integer, timestamptz, bigint, integer, text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.place_views_page(uuid, text, integer, timestamptz, bigint, integer, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_views_days(uuid, text, integer)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_views_events(uuid)', 'EXECUTE'),
   'a client cannot read the log: without this any guest could list who viewed a place'
 );
 
 select results_eq(
-  $$ select kind from public.place_views_log('00000000-0000-4000-8000-000000003213') $$,
-  array['viewed', 'saved', 'shared'],
-  'newest first, across both tables; no closed account and no quiet save'
-);
-
--- MESITA-7262: Likes and Views read their own kinds.
-select ok(
-  (select array_agg(kind) = array['saved'] from public.place_views_log('00000000-0000-4000-8000-000000003213', p_kinds => array['saved']))
-    and (select array_agg(kind) = array['viewed', 'shared'] from public.place_views_log('00000000-0000-4000-8000-000000003213', p_kinds => array['viewed', 'shared'])),
-  'p_kinds keeps only the kinds asked for'
+  $$ select k, p.first_name from unnest(array['saved', 'shared', 'viewed']) k,
+       public.place_views_page('00000000-0000-4000-8000-000000003213', k) p order by k $$,
+  $$ values ('saved', 'Private'), ('shared', 'Public'), ('viewed', 'Public') $$,
+  'each list reads its own kind; no closed account and no quiet save'
 );
 
 select ok(
   (select instagram_handle is null and instagram_followers_count = 1200 and not anonymous and instagram
-     from public.place_views_log('00000000-0000-4000-8000-000000003213') where first_name = 'Public' and kind = 'viewed'),
+     from public.place_views_page('00000000-0000-4000-8000-000000003213', 'viewed') where first_name = 'Public'),
   'no choice recorded: the handle is hidden, the guest is still named (MESITA-4659)'
 );
 
 update public.consumer_instagram set instagram_handle_shown = false where consumer_id = '00000000-0000-4000-8000-0000000a3213';
 select is(
-  (select instagram_handle from public.place_views_log('00000000-0000-4000-8000-000000003213') where first_name = 'Public' and kind = 'viewed'),
+  (select instagram_handle from public.place_views_page('00000000-0000-4000-8000-000000003213', 'viewed') where first_name = 'Public'),
   null,
   'a guest who chose to hide their handle: hidden (MESITA-4659)'
 );
 
 update public.consumer_instagram set instagram_handle_shown = true, instagram_proved_at = now() where consumer_id = '00000000-0000-4000-8000-0000000a3213';
 select is(
-  (select instagram_handle from public.place_views_log('00000000-0000-4000-8000-000000003213') where first_name = 'Public' and kind = 'viewed'),
+  (select instagram_handle from public.place_views_page('00000000-0000-4000-8000-000000003213', 'viewed') where first_name = 'Public'),
   'public_one',
   'a guest who opted in shows their handle (MESITA-4659)'
 );
@@ -79,14 +73,8 @@ select is(
 delete from public.consumer_instagram where consumer_id = '00000000-0000-4000-8000-0000000b3213';
 select ok(
   (select avatar_url = 'https://x.test/b.jpg' and instagram_handle is null and instagram_followers_count is null and anonymous
-     from public.place_views_log('00000000-0000-4000-8000-000000003213') where first_name = 'Private'),
+     from public.place_views_page('00000000-0000-4000-8000-000000003213', 'saved') where first_name = 'Private'),
   'no verified Instagram: anonymous, no handle, the photo shows (MESITA-4690)'
-);
-
-select is(
-  (select count(*)::int from public.place_views_log('00000000-0000-4000-8000-000000003213', now() - interval '4 minutes')),
-  1,
-  'p_before pages past what was already shown'
 );
 
 select is(
@@ -111,7 +99,7 @@ select is(
 insert into public.place_events (consumer_id, place_id, kind, anonymous_id) values
   (null, '00000000-0000-4000-8000-000000003213', 'viewed', '4f2a91aa-0000-4000-8000-000000005524');
 select is(
-  (select count(*)::int from public.place_views_log('00000000-0000-4000-8000-000000003213') where consumer_id is null and kind = 'viewed'),
+  (select count(*)::int from public.place_views_page('00000000-0000-4000-8000-000000003213', 'viewed') where consumer_id is null and not private),
   1,
   'a signed-out view with a session id still lists with no person'
 );

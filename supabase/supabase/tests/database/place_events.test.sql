@@ -1,6 +1,6 @@
 -- MESITA-3219, MESITA-3392, MESITA-3422, MESITA-4326 — the history behind Business Views, and the
 -- guest readers that count every open from it: what writes a row, and that a
--- like taken back is gone. Guests' names in the log are place_views_log.test.sql.
+-- like taken back is gone. Guests' names in the log are place_views_private.test.sql.
 
 begin;
 
@@ -81,7 +81,7 @@ select is(pg_temp.events('shared'), 2, 'every share is a row');
 
 -- MESITA-3422: the guest side reads every open too (four views, one like).
 select is(
-  (select count(*)::int from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219')),
+  (select count(*)::int from public.social_place_page('00000000-0000-4000-8000-000000003219', 500)),
   5,
   'the place''s Social feed shows each of the four opens and the like'
 );
@@ -112,14 +112,14 @@ select is(
 );
 -- MESITA-4678: the log lists it as "Anonymous user", never a customer.
 select is(
-  (select count(*)::int from public.place_views_log('00000000-0000-4000-8000-000000003219', null, 200)
+  (select count(*)::int from public.place_views_page('00000000-0000-4000-8000-000000003219', 'viewed', 200)
     where consumer_id is null and customer is null and first_name is null and anonymous and not instagram),
   1,
   'the views log lists a signed-out open with no person and no customer key'
 );
 select is(
-  (select count(*)::int from public.place_views_log('00000000-0000-4000-8000-000000003219', null, 200,
-     public.place_customer_key('00000000-0000-4000-8000-000000003219', '00000000-0000-4000-8000-0000000a3219'))
+  (select count(*)::int from public.place_views_page('00000000-0000-4000-8000-000000003219', 'viewed', 200,
+     p_customer => public.place_customer_key('00000000-0000-4000-8000-000000003219', '00000000-0000-4000-8000-0000000a3219'))
     where consumer_id is null),
   0,
   'a customer filter never matches a signed-out open: it is never a customer'
@@ -138,7 +138,7 @@ insert into public.consumer_instagram (consumer_id, instagram_handle, instagram_
 values ('00000000-0000-4000-8000-0000000a3219', 'probe.3219', now());
 select ok(
   (select bool_and(instagram_handle is null) and count(*) = 5
-     from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
+     from public.social_place_page('00000000-0000-4000-8000-000000003219', 500))
     and (select bool_and(instagram_handle is null) and count(*) = 5
            from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours')),
   'no choice recorded: feed and person card hide the handle'
@@ -153,7 +153,7 @@ select ok(
 update public.consumer_instagram set instagram_proved_at = now() where consumer_id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
   (select bool_and(instagram_handle = 'probe.3219')
-     from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
+     from public.social_place_page('00000000-0000-4000-8000-000000003219', 500))
     and (select bool_and(instagram_handle = 'probe.3219')
            from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours')),
   'opted in: feed and person card show the handle'
@@ -164,21 +164,21 @@ select ok(
 update public.consumer_instagram set instagram_handle_shown = false where consumer_id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
   (select count(*) = 5 and bool_and(first_name = 'Probe' and avatar_url is null and not instagram and birth_year = 1990)
-     from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219')),
+     from public.social_place_page('00000000-0000-4000-8000-000000003219', 500)),
   'public: the first name, no photo, no Instagram mark (MESITA-4854)'
 );
 update public.consumers set social_private = true where id = '00000000-0000-4000-8000-0000000a3219';
 update public.consumer_instagram set instagram_handle_shown = true where consumer_id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
-  (select count(*) = 0 from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
+  (select count(*) = 0 from public.social_place_page('00000000-0000-4000-8000-000000003219', 500) where not private)
     and (select count(*) = 0 from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours')),
-  'private: nothing in the feed or the person card'
+  'private: no row that names them in the feed, nothing in the person card'
 );
 update public.consumers
    set social_private = false, birth_year = extract(year from now() at time zone 'utc')::int - 18
  where id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
-  (select count(*) = 0 from public.place_activity_feed(500, null, '00000000-0000-4000-8000-000000003219'))
+  (select count(*) = 0 from public.social_place_page('00000000-0000-4000-8000-000000003219', 500))
     and (select public.consumer_social_level(c) = 'private' and public.place_shown_handle(c) is null
            from public.consumers c where id = '00000000-0000-4000-8000-0000000a3219'),
   'a possible minor is private whatever the row says'
