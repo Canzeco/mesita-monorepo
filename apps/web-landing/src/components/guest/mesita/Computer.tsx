@@ -2,11 +2,13 @@ import Image from "next/image";
 import {
   Briefcase,
   ChartColumn,
+  ChevronDown,
   ChevronRight,
   Code,
   Crown,
   Globe,
   Lock,
+  Plus,
   Search,
   Settings,
   Store,
@@ -145,7 +147,7 @@ const PLACES = [
 ] as const;
 const SITE_MENU = ["Guide", "Add", "Products", "About"] as const;
 
-/** Mesita Guide on the laptop (MESITA-8144, redrawn MESITA-8156): its menu
+/** Mesita Guide on the laptop (MESITA-8144, redrawn MESITA-8193): its menu
  *  and its list over the map, English in both languages. Draw it again when
  *  the Guide's look changes much. */
 export function WebComputer(props: Props) {
@@ -185,8 +187,12 @@ export function WebComputer(props: Props) {
             sizes="1100px"
             className="absolute -top-[264px] left-0 h-[1056px] w-[1690px] max-w-none"
           />
-          <div className="bg-ds-paper absolute top-[18px] left-[18px] w-[330px] rounded-[22px] px-4 pt-4 shadow-[0_8px_40px_rgba(26,7,8,0.14)]">
-            <span className="bg-ds-fill text-ds-muted flex h-11 items-center gap-3 rounded-full px-4 text-[15px]">
+          <div className="bg-ds-paper border-ds-separator absolute inset-y-0 left-0 flex w-[330px] flex-col border-r px-4 pt-3">
+            <span className="flex h-11 items-center gap-1.5 text-[26px] leading-8 font-bold tracking-[-0.01em]">
+              Monterrey
+              <ChevronDown className="size-5" strokeWidth={2.5} />
+            </span>
+            <span className="bg-ds-fill text-ds-muted mt-1 mb-2 flex h-11 flex-none items-center gap-3 rounded-full px-4 text-[15px]">
               <Search className="size-4" />
               Search places in Monterrey
             </span>
@@ -194,12 +200,12 @@ export function WebComputer(props: Props) {
               <span
                 key={name}
                 className={cn(
-                  "border-ds-separator flex h-[76px] items-center gap-3",
+                  "border-ds-separator flex h-[76px] flex-none items-center gap-3",
                   i > 0 && "border-t",
                 )}
               >
                 <span
-                  className="size-12 flex-none rounded-full"
+                  className="size-12 flex-none rounded-xl"
                   style={{
                     backgroundImage: `url(${SHOT})`,
                     backgroundSize: "320px 200px",
@@ -216,9 +222,12 @@ export function WebComputer(props: Props) {
                 </span>
               </span>
             ))}
-            <span className="border-ds-separator flex h-14 items-center border-t text-[15px]">
-              Don&apos;t see your place?&nbsp;
-              <span className="text-ds-tint-text font-semibold">Add it</span>
+            <span className="border-ds-separator -mx-4 mt-auto flex h-[68px] flex-none items-center gap-3 border-t px-4 text-[17px] font-semibold">
+              <span className="bg-ds-tint text-ds-on-tint flex size-10 items-center justify-center rounded-full">
+                <Plus className="size-5" strokeWidth={2.4} />
+              </span>
+              <span className="flex-1">Add a place</span>
+              <ChevronRight className="text-ds-muted size-[18px]" />
             </span>
           </div>
         </div>

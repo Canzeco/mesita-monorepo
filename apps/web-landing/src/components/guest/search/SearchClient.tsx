@@ -33,10 +33,10 @@
 //     @place slot draws over the Guide.
 //
 // A MAP FIRST (MESITA-8176, Pato: "quiero que sea un mapa. No me gustaria que
-// sea como un catalogo de lugares muertos"): the map fills the page and
-// everything floats over it. From md, a white panel at the left (Places |
-// Social, the search field, the list) and, over the map's top, the city pill
-// and the filter chips. On a phone, the search field and the chips over the
+// sea como un catalogo de lugares muertos"). From md, a white panel fills the
+// left from the header to the floor (MESITA-8193: the city, the search field,
+// Places | Social, the list, Add a place), and the map the rest, the filter
+// chips over its top. On a phone, the map fills the screen, the search field and the chips over the
 // top and the list in a sheet over the foot (use-phone-sheet.ts). A tapped pin
 // or row shows the place's card on the map (MapPlaceCard.tsx).
 
@@ -95,7 +95,7 @@ import { MapPlaceCard } from "./MapPlaceCard";
 import { SearchCities } from "./SearchCities";
 import { MemoButton, MemoPanel } from "./MemoPanel";
 import { PanelTabs, type PanelTab } from "./PanelTabs";
-import { SearchListPanel } from "./SearchListPanel";
+import { PanelAddPlace, SearchListPanel } from "./SearchListPanel";
 import { SearchAreaFailed } from "./SearchAreaFailed";
 import { SearchBar } from "./SearchBar";
 import { PhoneMesitaHeader } from "../BrandHeader";
@@ -524,6 +524,15 @@ export function SearchClient({
   // never comes back by itself.
   if (selectedId !== null && !selectedPlace) setSelectedId(null);
 
+  // An area with no places asks for one with its own big card.
+  const nothingHere =
+    tab === "places" &&
+    !catalogLoading &&
+    !fetchFailed &&
+    catalog.length === 0 &&
+    kind === "all" &&
+    !family;
+
   const showAll = () => {
     setKind("all");
     clearMapFamilies();
@@ -553,7 +562,7 @@ export function SearchClient({
   // in the panel from md. One copy, so the field keeps one ref.
   const searchRow = (
     <div
-      className="pointer-events-auto flex shrink-0 items-center gap-2 px-4 pt-3"
+      className="pointer-events-auto flex shrink-0 items-center gap-2 px-4 pt-3 md:px-5 md:pt-1"
       data-search-bar-row
     >
       <div
@@ -607,27 +616,17 @@ export function SearchClient({
   );
 
   // OVER THE MAP'S TOP: from md right of the panel and short of the zoom
-  // buttons, the chips on a line of their own until lg. The chips filter
-  // places, so Social has none. The Tab key meets things in the order they
+  // buttons. The chips filter places, so Social has none. The Tab key meets things in the order they
   // are read: this first on a phone, after the panel from md.
   const guideTop = (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-30 md:top-3 md:right-[72px] md:left-[376px] lg:left-[424px]"
+      className="pointer-events-none absolute inset-x-0 top-0 z-30 md:top-3 md:right-[72px] md:left-(--panel)"
       data-guide-top
     >
       {wide ? null : <div className="md:hidden">{searchRow}</div>}
-      <div className="flex items-center max-md:pt-1.5 md:min-h-[52px] md:max-lg:flex-wrap">
-        <div className="hidden shrink-0 md:block">
-          <CityMenu
-            label={cityLabel}
-            activeId={named?.id ?? null}
-            order={cityOrder}
-            hrefOf={hrefOf}
-            onPick={pickCity}
-          />
-        </div>
+      <div className="flex items-center max-md:pt-1.5 md:min-h-[52px]">
         {tab === "places" && (wide || !resultsOpen) ? (
-          <div className="flex min-w-0 flex-1 md:max-lg:-ml-4 md:max-lg:basis-full">
+          <div className="flex min-w-0 flex-1">
             <FilterChips
               kind={kind}
               family={family}
@@ -645,11 +644,11 @@ export function SearchClient({
       <PhoneMesitaHeader />
       {/* `--sheet-peek`: how much of a phone's lowered sheet shows. The map
           ends there, so Google's own mark stays in sight. */}
-      <div className="bg-ds-fill relative min-h-0 flex-1 [--sheet-peek:236px] max-md:overflow-clip">
+      <div className="bg-ds-fill relative min-h-0 flex-1 [--panel:344px] [--sheet-peek:236px] max-md:overflow-clip lg:[--panel:400px]">
         <div
           ref={mapFrameRef}
           inert={raised}
-          className="absolute inset-x-0 top-0 bottom-(--sheet-peek) isolate overflow-hidden md:bottom-0"
+          className="absolute inset-x-0 top-0 bottom-(--sheet-peek) isolate overflow-hidden md:bottom-0 md:left-(--panel)"
         >
           <SearchMap
             apiKey={apiKey}
@@ -679,7 +678,7 @@ export function SearchClient({
           aria-label={t("guest.search.listLabel")}
           className={cn(
             // From md `max-h` leaves Google's own mark and terms in sight.
-            "bg-ds-paper absolute flex min-h-0 flex-col md:top-4 md:left-4 md:z-20 md:max-h-[calc(100%-3.5rem)] md:w-[344px] md:rounded-[26px] md:shadow-[0_8px_40px_rgba(26,7,8,0.14)] lg:w-[392px]",
+            "bg-ds-paper md:border-ds-separator absolute flex min-h-0 flex-col md:inset-y-0 md:left-0 md:z-20 md:w-(--panel) md:border-r",
             resultsOpen
               ? "max-md:inset-0 max-md:z-[25] max-md:pt-[66px]"
               : "max-md:shadow-ds-float max-md:inset-x-0 max-md:top-[124px] max-md:bottom-0 max-md:z-20 max-md:rounded-t-[26px] motion-safe:max-md:transition-transform motion-safe:max-md:duration-300",
@@ -718,8 +717,20 @@ export function SearchClient({
               />
             </button>
           ) : null}
+          {/* From md the city is the panel's title (MESITA-8193). */}
+          <div className="hidden shrink-0 px-5 pt-3 md:block">
+            <CityMenu
+              label={cityLabel}
+              activeId={named?.id ?? null}
+              order={cityOrder}
+              hrefOf={hrefOf}
+              onPick={pickCity}
+            />
+          </div>
+          {/* Its room is kept until the page knows it is wide. */}
+          {wide ? searchRow : <div className="hidden h-[54px] md:block" />}
           {wide || !resultsOpen ? (
-            <div className="shrink-0 px-4 md:pt-4">
+            <div className="shrink-0 px-4 md:px-0 md:pt-1">
               <PanelTabs
                 value={tab}
                 onChange={(next) => {
@@ -729,9 +740,7 @@ export function SearchClient({
               />
             </div>
           ) : null}
-          {/* Its room is kept until the page knows it is wide. */}
-          {wide ? searchRow : <div className="hidden h-[62px] md:block" />}
-          {!resultsOpen ? <div className="h-2 shrink-0" /> : null}
+          {!resultsOpen ? <div className="h-2 shrink-0 md:hidden" /> : null}
           {fetchFailed && tab === "places" ? (
             <div className="shrink-0 px-4 py-2">
               <SearchAreaFailed onRetry={retryCatalog} />
@@ -796,6 +805,7 @@ export function SearchClient({
                     onSelect={select}
                   />
                 )}
+                {nothingHere ? null : <PanelAddPlace />}
               </div>
             </>
           )}

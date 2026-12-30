@@ -1,10 +1,10 @@
 "use client";
 
-// The city pill over the map from md and its menu of every city. A phone's is
-// SearchCities.tsx.
+// The city as the panel's title from md, and its menu of every city. A phone's
+// is SearchCities.tsx.
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, MapPin, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { type City, CONTINENTS, type Country, flagEmoji } from "@/lib/cities";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
@@ -40,9 +40,9 @@ function fold(s: string): string {
     .toLowerCase();
 }
 
-/** THE CITY PILL, FROM md (MESITA-8176; the line of city pills of
- *  MESITA-6739 before): the city's name over the map's top; it drops the list
- *  of every city. A pick flies the map there. On a phone, SearchCities.
+/** THE CITY, FROM md (MESITA-8193; a pill over the map before): its name is
+ *  the panel's title; it drops the list of every city, as wide as the panel. A
+ *  pick flies the map there. On a phone, SearchCities.
  *  The list is always in the page, hidden while closed: each city is a real
  *  link a search engine follows to the city's page (MESITA-8167). */
 export function CityMenu({
@@ -143,7 +143,7 @@ export function CityMenu({
     }
   };
   return (
-    <div ref={box} className="pointer-events-auto relative shrink-0">
+    <div ref={box} className="relative">
       <button
         ref={pill}
         type="button"
@@ -160,23 +160,22 @@ export function CityMenu({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t("guest.search.cities.pill", { city: label })}
-        className="bg-ds-paper text-ds-ink shadow-ds-float hover:bg-ds-fill focus-visible:ring-ds-ink flex h-11 max-w-[14rem] cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] leading-5 font-semibold outline-none focus-visible:ring-2"
+        className="text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink rounded-ds-md -ml-2 flex h-11 max-w-full cursor-pointer items-center gap-1.5 px-2 text-[22px] leading-[28px] font-bold tracking-[-0.01em] outline-none focus-visible:ring-2 lg:text-[28px] lg:leading-[34px]"
         data-cities-menu-button
       >
-        <MapPin aria-hidden className="size-4 shrink-0" strokeWidth={2.2} />
         <span className="truncate">{label}</span>
         <ChevronDown
           aria-hidden
           className={cn(
-            "size-4 shrink-0 transition-transform motion-reduce:transition-none",
+            "size-5 shrink-0 transition-transform motion-reduce:transition-none",
             open && "rotate-180",
           )}
-          strokeWidth={2.4}
+          strokeWidth={2.5}
         />
       </button>
       <div
         className={cn(
-          "rounded-ds-xl bg-ds-paper shadow-ds-float absolute top-full left-0 z-40 mt-2 max-h-[min(520px,65vh)] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden",
+          "rounded-ds-xl bg-ds-paper shadow-ds-float absolute inset-x-0 top-full z-40 mt-2 max-h-[min(520px,65vh)] flex-col overflow-hidden",
           open ? "flex" : "hidden",
         )}
         data-cities-menu={open || undefined}
