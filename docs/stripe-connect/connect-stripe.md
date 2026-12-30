@@ -7,7 +7,7 @@ The owner presses Connect Stripe on Business › Payments; Mesita creates the pl
 `business-payment-onboarding-start` (`_shared/business/connect-onboarding.ts`), owner or Mesita staff only:
 
 1. **The country.** The body's country, else the one the place's currency names (`countryForCurrency`, with the place's own country for a currency many countries share). It must be Mexico, the US or Canada (`CONNECT_COUNTRIES`).
-2. **The account.** If the place has no account row in the current payments mode, the door creates one in Stripe and stores it in `place_payment_accounts`. A row from the other mode cannot be reached with this key, so it is replaced and archived (below). The idempotency key is per place and mode, so a double tap creates one account. The first one also opens the place's [Merchant account](../credit-lines/commerce-accounts.md) number 1.
+2. **The account.** If the place has no account row in the current payments mode, the door creates one in Stripe and stores it in `place_payment_accounts`. A row from the other mode cannot be reached with this key, so it is replaced and archived (below). The idempotency key is per place and mode, so a double tap creates one account. The first one also opens the place's [Partner account](../credit-lines/commerce-accounts.md) number 1.
 3. **The link.** A Stripe `account_onboarding` link, returning to the console with `?stripe=return` (or `?stripe=refresh` when the link expired). The door answers `{ ok, url }`.
 
 With no Stripe key on the server it answers 503 `stripe_off`; a Stripe failure answers 502 `stripe` with one plain sentence ("Stripe couldn't open the setup right now…"), and Stripe's own words go to the log.
@@ -54,9 +54,9 @@ The new owner has two ways to resume, both on the Stripe row, which reads **New 
 
 Until then nobody at the place opens the former owner's dashboard or setup (409 `confirm_stripe`). The former owner's payouts are never on the new owner's Payouts page, unless the new owner keeps that account. `place_payment_accounts.payout_owner_id` remembers the last real owner while the account waits for one. Mesita staff can do either for the owner. A setup a former owner left unfinished can never become the place's account. An owner who gets the seat back finds their own account working again.
 
-The same step runs when Mesita opens another [Merchant account](../credit-lines/commerce-accounts.md) for the place: the Stripe account waits until the owner keeps it or connects another.
+The same step runs when Mesita opens another [Partner account](../credit-lines/commerce-accounts.md) for the place: the Stripe account waits until the owner keeps it or connects another.
 
-In the database, `stripe_charges_enabled` is what Stripe last said and `charges_enabled` is that AND `owner_confirmed`. Triggers keep both from the owner's seat, so every door that reads `charges_enabled` obeys the rule. Credit has a second lock, the new owner's signature ([Sign the Merchant account](../credit-lines/sign-the-commerce-account.md)).
+In the database, `stripe_charges_enabled` is what Stripe last said and `charges_enabled` is that AND `owner_confirmed`. Triggers keep both from the owner's seat, so every door that reads `charges_enabled` obeys the rule. Credit has a second lock, the new owner's signature ([Sign the Partner agreement](../credit-lines/sign-the-commerce-account.md)).
 
 ## Ready
 

@@ -25,7 +25,7 @@ Mesita holds no balance for payouts today: Stripe Global Payouts needs a financi
 | 5 | Payout | Place → its bank | Stripe's own payout; Mesita has no code in it | — | Live |
 | 6 | Add a place (US$20) · Premier (US$200 a year) | Owner or guest → Mesita | Card charge on Mesita's own Stripe account | Mesita | Live |
 | 13 | Refund of locked credit | Mesita → guest's bank | Stripe Global Payouts, when staff press Pay | — | Built and off |
-| 14 | The debt of an ended Merchant account | Place → Mesita | Card charge on Mesita's own Stripe account | — | Built and off |
+| 14 | The debt of an ended Partner account | Place → Mesita | Card charge on Mesita's own Stripe account | — | Built and off |
 | 15 | A Special voucher | Guest → place, and Mesita's share place → Mesita | Card charge on the place's Stripe account; Mesita's share (90% of the price) is the application fee on it | The place | Built and off |
 
 - **Mesita's fee on rows 2 and 3** is 5% (of a voucher's or a bid's price), carried by the charge as Stripe's application fee. It is built and off (`money_config.collect_fee`): Stripe refused it from a US platform on a Mexican account. Today the place keeps the whole price, less Stripe's card fee, which the place pays.

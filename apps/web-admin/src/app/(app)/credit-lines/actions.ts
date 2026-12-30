@@ -3,6 +3,7 @@
 // Revisions › Approvals (MESITA-5409, MESITA-7407). Types mirror
 // supabase/functions/_shared/business/credit-lines.ts and admin_credit_lines.
 
+import type { PartnerStanding } from "@/lib/partner-state";
 import { efInvoke } from "@/lib/supabase-ef";
 import { creditSoldByPlace, decideBody, type SoldWeek } from "./credit-lines-model";
 
@@ -57,12 +58,12 @@ export type AdminCreditLine = {
    *  line's balance beyond the live lines' room); the live lines' used plus
    *  this is outstanding_cents. Absent from a server older than this read. */
   unlined_cents?: number | null;
-  /** MESITA-7123: the Merchant account the line belongs to. A line of one that
+  /** MESITA-7123: the Partner account the line belongs to. A line of one that
    *  is not open is history. Absent from a server older than this read. */
   commerce_account_number?: number;
   commerce_account_status?: CommerceAccountStatus;
   /** MESITA-7125: the guarantors asked on that account, the live one first;
-   *  empty until the Merchant account terms ask for one. Absent from a server
+   *  empty until the Partner account terms ask for one. Absent from a server
    *  older than this read. */
   guarantors?: GuarantorEvidence[];
   /** MESITA-7712: the capacity the line is of. Absent from a server older
@@ -109,7 +110,7 @@ type GuarantorEvidence = {
   user_agent: string | null;
 };
 
-/** MESITA-7123: a place's Merchant account, as stored. */
+/** MESITA-7123: a place's Partner account, as stored. */
 export type CommerceAccountStatus = "open" | "payment_due" | "in_collection" | "clearing" | "settled";
 
 export type AdminCreditPlace = {
@@ -125,7 +126,7 @@ export type AdminCreditPlace = {
   /** MESITA-5735: Mesita closed the place (MESITA-5579): when, by whom, why;
    *  null when open. Absent from a server older than this read. */
   closed?: PlaceClosed | null;
-  /** MESITA-7123: the place's newest Merchant account. Absent from a server
+  /** MESITA-7123: the place's newest Partner account. Absent from a server
    *  older than this read. */
   commerce_account?: {
     /** Absent from a server older than MESITA-7128, as debt_payment is. */
@@ -338,7 +339,7 @@ export async function reopenPlace(placeId: string, note: string): Promise<Result
 }
 
 /**
- * Opens the place's next Merchant account (MESITA-7123) through
+ * Opens the place's next Partner account (MESITA-7123) through
  * admin-commerce-account-open: a note required; refused unless the last one is
  * settled (not_settled) and Google says the place is operating
  * (not_operating). It starts empty; the owner accepts the terms and asks for a limit again.
@@ -348,7 +349,7 @@ export async function openCommerceAccount(placeId: string, note: string): Promis
   return r.ok ? { ok: true, number: r.data.number } : { ok: false, error: r.error, code: r.code };
 }
 
-/** What ending the place's Merchant account would do now (MESITA-7124),
+/** What ending the place's Partner account would do now (MESITA-7124),
  *  through admin-commerce-terminate. Read only. */
 export async function previewCommerceEnd(placeId: string): Promise<Result<{ account: CommerceEnd }>> {
   const r = await efInvoke<{ account: CommerceEnd }>("admin-commerce-terminate", { place_id: placeId, action: "preview" });
@@ -495,7 +496,7 @@ export async function dismissClosedReports(placeId: string): Promise<Result<Reco
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
 }
 
-/** MESITA-7658: a place with a Merchant account that guests reported closed
+/** MESITA-7658: a place with a Partner account that guests reported closed
  *  or refusing their credit, or that Google calls closed. */
 export type PlaceSignal = {
   place_id: string;
@@ -510,8 +511,11 @@ export type PlaceSignal = {
   currency: string | null;
   owed_cents: number;
   guests_holding: number;
-  /** The status of its last Merchant account. */
+  /** The stored status of its last Partner account. */
   commerce: string | null;
+  /** The state of that account (MESITA-8171): null when it was not read,
+   *  absent from a server older than this read. */
+  partner?: PartnerStanding | null;
   commerce_number: number | null;
   signed: boolean;
   vouchers_off: boolean;

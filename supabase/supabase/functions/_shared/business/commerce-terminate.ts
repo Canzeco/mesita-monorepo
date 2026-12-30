@@ -41,12 +41,19 @@ const REFUSALS: Record<string, [number, string]> = {
   amount_changed: [409, "The amount changed. Check it and confirm again"],
 };
 
+/** The same refusals as staff read them in Admin, which says Partner account
+ *  (MESITA-8171); Mesita Business still says Merchant account. */
+const STAFF_SENTENCES: Record<string, string> = {
+  no_account: "This place has no Partner account",
+  not_signed: "Its owner never signed the Partner agreement, so there is nothing to end",
+};
+
 export type CommerceActor = { id: string; role: "owner" | "staff"; note: string | null };
 
-/** Refuses with the code's own status and sentence. */
-export function terminateRefusal(code: string, extra: Record<string, unknown> = {}): Response {
+/** Refuses with the code's own status and sentence, in Admin's words for staff. */
+export function terminateRefusal(code: string, extra: Record<string, unknown> = {}, staff = false): Response {
   const [status, error] = REFUSALS[code] ?? [409, "That did not go through. Try again"];
-  return json({ ...extra, ok: false, code, error }, status);
+  return json({ ...extra, ok: false, code, error: (staff && STAFF_SENTENCES[code]) || error }, status);
 }
 
 /** The place's last Merchant account as a screen reads it. */
@@ -140,7 +147,7 @@ export async function handleCommerceTerminate(
 
   if (input.action === "preview") {
     const state = await readCommerceState(admin, placeId);
-    return "code" in state ? terminateRefusal(state.code) : json({ ok: true, account: shown(state) });
+    return "code" in state ? terminateRefusal(state.code, {}, staff) : json({ ok: true, account: shown(state) });
   }
   const { commerce_account_id: accountId, expected_cents: expected } = input;
   if (input.action !== "terminate" || !isUuid(accountId) || !Number.isInteger(expected) || (expected as number) < 0) {
@@ -165,7 +172,7 @@ export async function handleCommerceTerminate(
   const res = (data ?? {}) as Record<string, unknown>;
   if (res.ok !== true) {
     const { ok: _ok, code, ...detail } = res;
-    return terminateRefusal(String(code ?? "bad_request"), detail);
+    return terminateRefusal(String(code ?? "bad_request"), detail, staff);
   }
   const ended: TerminateResult = {
     place_id: placeId,

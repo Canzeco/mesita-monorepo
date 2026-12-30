@@ -1,44 +1,23 @@
-// Admin › Objects › Commerces (MESITA-7368), served by admin-commerces-list:
-// every Merchant account, one row each, whatever its state. A place has one
-// open at a time and keeps the ended ones, so a place with three accounts is
-// three rows. Read-only.
-//
-// The Stripe connection is the place's, not the account's (one row of
-// place_payment_accounts per place), so it rides only on the place's newest
-// account and only in the payments mode now set.
+// Admin › Objects › Partner Accounts, served by admin-commerces-list
+// (MESITA-7368, MESITA-8171). `partners` is the page: one row per place
+// (partner-accounts.ts). `commerces` is the answer the page read before, one
+// row per account; it stays so a console still open from before the deploy
+// keeps working. Read-only.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
-import { inChunks, readKeyset, readPlaceDisplayNames } from "./read-capped.ts";
-
-type AccountRaw = {
-  id: string;
-  place_id: string;
-  number: number;
-  status: string;
-  opened_at: string;
-  terminated_at: string | null;
-  terminated_role: string | null;
-  owed_cents: number | null;
-  owed_currency: string | null;
-  settled_at: string | null;
-  not_recovered_at: string | null;
-};
-
-type StripeRaw = {
-  place_id: string;
-  stripe_account_id: string;
-  charges_enabled: boolean;
-  payouts_enabled: boolean;
-  details_submitted: boolean;
-};
+import { type AccountRaw, partnerRows, type StripeRaw } from "./partner-accounts.ts";
+import { newestAccounts, readPartnerStandings } from "./partner-state.ts";
+import { readKeyset, readPlaceDisplayNames } from "./read-capped.ts";
 
 type Read<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
 const ACCOUNT_SELECT =
   "id, place_id, number, status, opened_at, terminated_at, terminated_role, owed_cents, owed_currency, settled_at, not_recovered_at";
+const STRIPE_SELECT =
+  "place_id, stripe_account_id, account_country, charges_enabled, details_submitted, payouts_enabled, requirements_due, disabled_reason, owner_confirmed";
 
 /** Pure: the rows as the page lists them, newest opening first. */
 export function commerceRows(
@@ -85,31 +64,38 @@ export function commerceRows(
 
 export async function listCommerces(admin: SupabaseClient): Promise<Response> {
   const livemode = paymentsLivemode();
-  let accounts: AccountRaw[];
   try {
     // A key page at a time: no account past a cap goes missing.
-    accounts = await readKeyset<AccountRaw>((after, limit) => {
-      let q = admin.from("commerce_accounts").select(ACCOUNT_SELECT);
-      if (after) q = q.gt("id", after.id);
-      return q.order("id", { ascending: true }).limit(limit) as unknown as Read<AccountRaw>;
+    const [accounts, stripes] = await Promise.all([
+      readKeyset<AccountRaw>((after, limit) => {
+        let q = admin.from("commerce_accounts").select(ACCOUNT_SELECT);
+        if (after) q = q.gt("id", after.id);
+        return q.order("id", { ascending: true }).limit(limit) as unknown as Read<AccountRaw>;
+      }).catch(named("commerce_accounts")),
+      readKeyset<StripeRaw>((after, limit) => {
+        let q = admin.from("place_payment_accounts").select(STRIPE_SELECT).eq("livemode", livemode);
+        if (after) q = q.gt("place_id", after.place_id);
+        return q.order("place_id", { ascending: true }).limit(limit) as unknown as Read<StripeRaw>;
+      }).catch(named("place_payment_accounts")),
+    ]);
+    const ids = [...new Set([...accounts, ...stripes].map((a) => a.place_id))];
+    const [names, standings] = await Promise.all([
+      readPlaceDisplayNames(admin, ids),
+      readPartnerStandings(admin, [...newestAccounts(accounts).values()], livemode),
+    ]);
+    if (names.error) throw new Error(`places: ${names.error.message}`);
+    return json({
+      ok: true,
+      test_mode: !livemode,
+      partners: partnerRows(accounts, stripes, names.data, standings),
+      commerces: commerceRows(accounts, names.data, new Map(stripes.map((s) => [s.place_id, s]))),
     });
   } catch (err) {
-    return json({ ok: false, error: `commerce_accounts: ${errorMessage(err)}` }, 500);
+    return json({ ok: false, error: errorMessage(err) }, 500);
   }
-
-  const ids = [...new Set(accounts.map((a) => a.place_id))];
-  // The `in` lists ride in the URL: read them 100 ids at a time.
-  const [placesRes, stripeRes] = await Promise.all([
-    readPlaceDisplayNames(admin, ids),
-    inChunks<StripeRaw>(ids, (c) =>
-      admin.from("place_payment_accounts")
-        .select("place_id, stripe_account_id, charges_enabled, payouts_enabled, details_submitted")
-        .eq("livemode", livemode)
-        .in("place_id", c) as unknown as Read<StripeRaw>),
-  ]);
-  if (placesRes.error) return json({ ok: false, error: `places: ${placesRes.error.message}` }, 500);
-  if (stripeRes.error) return json({ ok: false, error: `place_payment_accounts: ${stripeRes.error.message}` }, 500);
-
-  const stripe = new Map(stripeRes.data.map((s) => [s.place_id, s]));
-  return json({ ok: true, test_mode: !livemode, commerces: commerceRows(accounts, placesRes.data, stripe) });
 }
+
+/** A failed read, with the table it was reading. */
+const named = (table: string) => (err: unknown): never => {
+  throw new Error(`${table}: ${errorMessage(err)}`);
+};

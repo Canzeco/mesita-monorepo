@@ -102,9 +102,9 @@ export type CreditLineErrorCode =
 
 /** The error table (docs/credit-lines/request-a-credit-line.md): code → HTTP status and whether a retry may help. */
 /** The sentence of commerce_account_terminated, for the owner and for staff. */
-export const COMMERCE_ACCOUNT_TERMINATED = "This Merchant account is terminated";
+export const COMMERCE_ACCOUNT_TERMINATED = "This Partner account is terminated";
 /** The sentence of needs_guarantor, for the owner and for staff (MESITA-7125). */
-export const NEEDS_GUARANTOR = "The guarantor has not signed the Merchant account yet";
+export const NEEDS_GUARANTOR = "The guarantor has not signed the Partner agreement yet";
 
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
   stripe_not_charging: { status: 409, retryable: false },
