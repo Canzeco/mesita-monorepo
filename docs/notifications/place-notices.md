@@ -2,7 +2,7 @@
 
 > Part of [Notifications](README.md).
 
-**State: built and switched off (MESITA-8041 the server, MESITA-8067 the pages).** The flag `place_notices` is off: both functions answer 404, Loyalty's bar has no Notifications and its address is a 404. Turning the flag on is Pato's.
+**State: the server only, switched off (MESITA-8041).** The flag `place_notices` is off and both functions answer 404. The pages went with Loyalty (MESITA-8190), so turning the flag on shows a place nothing.
 
 ## What it is
 
@@ -53,15 +53,7 @@ The tests are `tests/database/place_notices.test.sql` and `_shared/business/plac
 
 ## The pages
 
-**Loyalty › Notifications** (`/rewards/notifications`, web `components/rewards/NoticesCard.tsx`, phone `rewards/notices-view.tsx`), listed in Loyalty's bar only while the flag is on:
-
-- A box for the words with its count of 160, how many guests hold the card today, and **Send**. Send asks once, naming how many guests get it, then sends.
-- Each Send carries its own id, so a second press or a retry sends once.
-- A refusal leaves the words as typed and says why, by the server's code.
-- Under it, **What you sent**: what the place sent, newest first, each with its day and how many guests.
-- A viewer reads the list and has no Send.
-
-Activity has no Notifications page of its own yet: the list lives here.
+A place has none since MESITA-8190: Loyalty › Notifications is gone from the web and the phone.
 
 **The guest's row.** Me › Notifications shows "(place) · (the place's words)"; a tap opens the place's profile (`noticeView`, `noticeSentence`).
 

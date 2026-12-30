@@ -13,7 +13,6 @@
 //   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
 //   /places/<id>/payments/<view>  one sub-page of Partner (MESITA-7230, MESITA-8162)
 //   /places/<id>/payments/google  the menu's Google, a page of its own at its old address
-//   /places/<id>/rewards/<view>  one sub-page of Rewards (MESITA-7708)
 //   /places/<id>/admin/<view>  one sub-page of Admin (MESITA-7260)
 //   /places/<id>/settings/<view>  one sub-page of Settings (MESITA-7660)
 //
@@ -22,7 +21,7 @@
 // (MESITA-3143), a place's Products and Soon, now All (MESITA-3238), and a
 // place's Rewards and Discounts, gone with the discount product
 // (MESITA-3299), and Activity's pages from when each sat right under the
-// place (MESITA-7147)) redirect in one hop from next.config.ts `redirects()`.
+// place (MESITA-7147), and Loyalty's pages, gone with Rewards (MESITA-8190)) redirect in one hop from next.config.ts `redirects()`.
 
 export const PLACES = "/places";
 export const ACCOUNT = "/account";
@@ -36,8 +35,7 @@ export const ADD_PLACE = "/add";
 // every product, current and future (MESITA-3238).
 // Payments (MESITA-3296) holds the place's Stripe account and money switches.
 // Operations is Views · Likes · Bills · Vouchers · Gifts · Money
-// (MESITA-3301, MESITA-3308; the ticket kinds, MESITA-4487). Bills read Visits until MESITA-7750;
-// `reward-events` is Activity's Rewards, at /activity/rewards: `rewards` is the menu's own page.
+// (MESITA-3301, MESITA-3308; the ticket kinds, MESITA-4487). Bills read Visits until MESITA-7750.
 // No Wallet (MESITA-3391, Pato: "wallet is for consumers, not for
 // businesses"): credits are the guest's, and
 // a place's ways to pay live on Payments.
@@ -59,19 +57,19 @@ export const ADD_PLACE = "/add";
 // gone: its address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "card", "google", "developers", "settings", "admin"] as const;
+const PLACE_TABS = ["views", "likes", "bookings", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "card", "google", "developers", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
  *  MESITA-6781): records, not configuration. One menu row, Activity, and one
  *  page at /places/<id>/activity/<tab>; the bar in its header (SubPageBar,
  *  MESITA-7676) moves between them, as Profile's does (MESITA-7147). */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
+export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102): Activity's Bids and money lists. Until then each
- *  stays a tab with no mark (MESITA-7634) and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes,
- *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223). */
+ *  stays a tab with no mark (MESITA-7634) and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes
+ *  and Reservations are open from day one (Pato, 2026-12-17, MESITA-7223). */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
 
 /** Partner's pages (Pato, 2026-12-30, MESITA-8162): one menu row, Partner, and
@@ -82,15 +80,16 @@ export const PARTNER_TABS: readonly PlaceTab[] = ["payments", "card"];
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
   if (tab === "google") return `${base}/payments/google`;
-  return MONITOR_TABS.includes(tab) ? `${base}/activity/${tab === "reward-events" ? "rewards" : tab}` : `${base}/${tab}`;
+  return MONITOR_TABS.includes(tab) ? `${base}/activity/${tab}` : `${base}/${tab}`;
 }
 
 /** Payments' sub-pages in Partner's bar (MESITA-7230, MESITA-8162): Account
  *  (`setup`: the steps, then the accounts behind them), Prepaid Vouchers
- *  (`manage`: what guests can buy) and Capital (`capital`: Mesita Capital).
+ *  (`manage`: what guests can buy), Capital (`capital`: Mesita Capital) and QR
+ *  (`qr`: the sheet a place prints, MESITA-8190).
  *  `/payments` alone opens the one the place needs now. `/payments/google` is
  *  the menu's Google, a tab of its own. */
-export const COMMERCE_VIEWS = ["setup", "manage", "capital"] as const;
+export const COMMERCE_VIEWS = ["setup", "manage", "capital", "qr"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
 export function commerceHref(placeId: string, view: CommerceView, anchor?: string): string {
@@ -113,15 +112,12 @@ export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeTabHref(placeId, "settings")}/${view}`;
 }
 
-/** Loyalty's sub-pages (MESITA-7708, MESITA-8038): Preview, the card as a
- *  guest sees it; Stamps, at `card`: its switch, numbers, settings and
- *  members; and QR, the sheet a place prints. `/rewards` alone opens Stamps
- *  (next.config.ts). Off for good (REWARDS_ON). */
-export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
-export type RewardsView = (typeof REWARDS_VIEWS)[number];
-
-export function rewardsHref(placeId: string, view: RewardsView): string {
-  return `${placeTabHref(placeId, "rewards")}/${view}`;
+/** The short address in a place's printed QR (MESITA-8190): web-landing's
+ *  `/w/<place id>` page, which opens Mesita Wallet or the place's page. PAPER
+ *  HOLDS IT, so it never changes; the phone's scanner reads it too
+ *  (apps/mobile/shared/src/lib/place-code.ts). */
+export function placeCodeUrl(placeId: string): string {
+  return `${CONSUMER_URL}/w/${encodeURIComponent(placeId)}`;
 }
 
 /** The page that ends the place's Merchant account, which Settings › Place
@@ -159,11 +155,6 @@ export function adminHref(placeId: string, view: AdminView): string {
   return `${placeTabHref(placeId, "admin")}/${view}`;
 }
 
-/** REWARDS IS OFF FOR GOOD (Pato, 2026-12-30, MESITA-8177: "rewards is gone"):
- *  no menu row, no perk, and its addresses open nothing. Not a switch: the
- *  code behind it goes with MESITA-8169. */
-export const REWARDS_ON: boolean = false;
-
 /** The page a place opens on: the menu's first row, Activity, on Customers
  *  (MESITA-7738; the live Bids page before, MESITA-6781). */
 export function placeHomeHref(placeId: string): string {
@@ -189,15 +180,14 @@ export function returnUrl(path: string): string {
 }
 
 /** The server's flags a place address depends on (business-identity-get). */
-export type PlaceTabFlags = { bids: boolean; advances?: boolean; /** `place_notices`: Loyalty lists Notifications (MESITA-8067). */ notices?: boolean };
+export type PlaceTabFlags = { bids: boolean; advances?: boolean };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
  *  `/places/<id>/activity/<tab>` for Activity's.
  *  THE ONE GUARD (MESITA-5661): `/activity/past-bids` is no tab with
  *  `bids` off (MESITA-6544), nor `/activity/advances` with `special_vouchers`
  *  off (MESITA-7762), as any unknown address; no caller checks the
- *  flag again. Rewards is no tab either (REWARDS_ON).
- *  Components
+ *  flag again. Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
 export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): PlaceTab | null {
   const parts = pathname.split("/");
@@ -208,9 +198,7 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   const seg = inActivity ? parts[4] : onGoogle ? "google" : parts[3] === "google" ? undefined : parts[3];
   if (seg === "past-bids" && !flags.bids) return null;
   if (seg === "advances" && !flags.advances) return null;
-  // Activity's Rewards wears the menu page's word; its own name is no address.
-  const tab = inActivity && seg === "rewards" ? "reward-events" : seg === "reward-events" ? undefined : PLACE_TABS.find((t) => t === seg);
-  if (!REWARDS_ON && (tab === "rewards" || tab === "reward-events")) return null;
+  const tab = PLACE_TABS.find((t) => t === seg);
   return tab && MONITOR_TABS.includes(tab) === inActivity ? tab : null;
 }
 

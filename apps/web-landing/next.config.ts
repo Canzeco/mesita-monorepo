@@ -142,6 +142,8 @@ const nextConfig: NextConfig = {
       // link and the return from a hosted flow. Both switch states.
       { source: "/g/:path*", headers: NOINDEX },
       { source: "/app/return", headers: NOINDEX },
+      // A place's printed QR (MESITA-8190): its page to index is /place/<slug>.
+      { source: "/w/:path*", headers: NOINDEX },
     ];
   },
   // The guest web draws the phone app's place screen (MESITA-6431).

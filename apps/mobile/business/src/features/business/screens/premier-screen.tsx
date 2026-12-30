@@ -12,7 +12,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import { useBusinessBar } from "../access/business-bar";
-import { REWARDS_ON, TAB_META } from "../access/menu";
+import { TAB_META } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { headStyles } from "../components/head-button";
@@ -36,14 +36,6 @@ const FEATURES: Record<"free" | "pro", string[]> = {
   free: [1].map((n) => `premier.feat.free.${n}`),
   pro: [1, 2].map((n) => `premier.feat.pro.${n}`),
 };
-
-/** Premier's Rewards perk, the web's (Pato, 2026-12-22, MESITA-7711): the
- *  place's Rewards card loses its "Powered by Mesita" line. Not drawn:
- *  Rewards is off (`REWARDS_ON`). */
-const REWARDS_PERK = "premier.feat.pro.3";
-
-/** The perks that are one line, with no sentence under them. */
-const LEAD_ONLY: ReadonlySet<string> = new Set([REWARDS_PERK]);
 
 /** A plan's period and end, from the server's kind. */
 function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string; until: string | null } {
@@ -190,7 +182,7 @@ function Tiers({ placeId, data, t, lng, footnote }: { placeId: string; data: Pla
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               period={p?.period ?? ""}
               note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={[...FEATURES.pro, ...(REWARDS_ON ? [REWARDS_PERK] : [])]}
+              features={FEATURES.pro}
               dark
               cta={action(tier, level === tier, true)}
               t={t}
@@ -284,11 +276,9 @@ function Tier({
               <Text role="body" style={[styles.bold, { color: ink }]}>
                 {t(key)}
               </Text>
-              {LEAD_ONLY.has(key) ? null : (
-                <Text role="small" style={{ color: soft }}>
-                  {t(key.replace("premier.feat.", "premier.featSay."))}
-                </Text>
-              )}
+              <Text role="small" style={{ color: soft }}>
+                {t(key.replace("premier.feat.", "premier.featSay."))}
+              </Text>
             </View>
           </View>
         ))}

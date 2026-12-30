@@ -11,8 +11,6 @@ const PLACE_TABS = [
   "views",
   "likes",
   "bookings",
-  // Activity's Rewards, the web's /activity/rewards (MESITA-7750): `rewards` below is the menu's page.
-  "reward-events",
   // Visits until MESITA-7750; its old address still opens it.
   "bills",
   "vouchers",
@@ -23,8 +21,6 @@ const PLACE_TABS = [
   "card-payments",
   "payouts",
   "profile",
-  // The guests' visits card (MESITA-7708): Card and QR, its sub-pages (REWARDS_VIEWS).
-  "rewards",
   "premier",
   "payments",
   // The place's own Mesita card (MESITA-7758): not available yet.
@@ -39,11 +35,6 @@ const PLACE_TABS = [
 ] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
-/** REWARDS IS OFF FOR GOOD (Pato, 2026-12-30, MESITA-8177), the web's constant:
- *  no menu row, no perk, and its addresses open Customers. Not a switch: the
- *  code behind it goes with MESITA-8169. */
-export const REWARDS_ON: boolean = false;
-
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
 export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: string }> = {
   customers: { label: "Customers", icon: "users", line: "customers" },
@@ -53,10 +44,6 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   likes: { label: "Likes", icon: "heart", line: "likes" },
   // Activity's Reservations: the tables guests booked through Mesita (MESITA-7413).
   bookings: { label: "Reservations", icon: "calendar-check", line: "bookings" },
-  // MESITA-8036: Bills is the bills page with the card's stamps and rewards on
-  // it. A place with the card and no payments has the stamps alone, under the
-  // same name; the two are never choices together (activityChoices).
-  "reward-events": { label: "Bills", icon: "badge-check", line: "reward-events" },
   bills: { label: "Bills", icon: "receipt", line: "bills" },
   // Reads Prepayments (Pato, 2026-12-27, MESITA-8087); the page key stays.
   vouchers: { label: "Prepayments", icon: "ticket", line: "vouchers" },
@@ -69,9 +56,6 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   "card-payments": { label: "Card payments", icon: "card", line: "money" },
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
   profile: { label: "Profile", icon: "store", line: "profile" },
-  // Reads Loyalty (Pato, 2026-12-27, MESITA-8091; Offers for a day,
-  // MESITA-8087); the page key stays.
-  rewards: { label: "Loyalty", icon: "badge-check", line: "rewards" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   // Payments (Pato, 2026-12-22, MESITA-7711; it read Commerce since MESITA-7111).
   payments: { label: "Business", icon: "briefcase", line: "payments" },
@@ -138,19 +122,6 @@ export function prepaidHref(placeId: string): string {
   return commerceHref(placeId, "manage");
 }
 
-/** Loyalty's sub-pages (the web's REWARDS_VIEWS, MESITA-7708, MESITA-8038):
- *  Preview, the card as a guest sees it; Stamps, at `card`: its switch,
- *  numbers, settings and members; Notifications, one line to the card's
- *  holders, behind the flag `place_notices` (MESITA-8067); and QR, the sheet a place prints.
- *  `/rewards` alone opens Stamps. A page of its own, apart from Prepaid
- *  (MESITA-8091), off for good (REWARDS_ON). */
-export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
-export type RewardsView = (typeof REWARDS_VIEWS)[number];
-
-export function rewardsHref(placeId: string, view: RewardsView): string {
-  return `${placeHref(placeId, "rewards")}/${view}`;
-}
-
 /** Admin's sub-pages, in the web's order (its ADMIN_VIEWS, MESITA-7260,
  *  MESITA-7564, MESITA-7689): States first, no Data. */
 export const ADMIN_VIEWS = ["status", "lifecycle", "actions", "team", "scores", "rush", "sources"] as const;
@@ -163,10 +134,10 @@ export function adminHref(placeId: string, view: AdminView): string {
 /** A business.mesita.ai address of one of Activity's sub-pages
  *  (`/places/<id>/activity/<tab>`, MESITA-7147), as the web named it before:
  *  `/places/<id>/<tab>`, the name the link reader knows. `/activity` alone is
- *  its first sub-page, and `/activity/rewards` is not the menu's Rewards. Any
- *  other address comes back as it is. */
+ *  its first sub-page, and `/activity/rewards`, gone, is Bills (MESITA-8190).
+ *  Any other address comes back as it is. */
 export function flatActivityLink(address: string): string {
-  return address.replace(/(\/places\/[^/?#]+)\/activity(?:\/([^/?#]*))?/, (_, place: string, tab?: string) => `${place}/${tab === "rewards" ? "reward-events" : tab || "customers"}`);
+  return address.replace(/(\/places\/[^/?#]+)\/activity(?:\/([^/?#]*))?/, (_, place: string, tab?: string) => `${place}/${tab === "rewards" ? "bills" : tab || "customers"}`);
 }
 
 export function placeIdOf(pathname: string): string | null {
@@ -200,14 +171,14 @@ type Menu = { account: MenuRow; switcher: Switcher; rows: MenuRow[] };
  *  they share the period picker. */
 // THE ORDER (Pato, 2026-12-27, MESITA-8087): Customers · Views · Reservations ·
 // Prepayments · Injections · Bills · Gifts · Payouts.
-const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "past-bids", "advances", "bills", "reward-events", "gifts", "card-payments", "payouts"];
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "past-bids", "advances", "bills", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids
  *  and money lists. Until then each stays a choice in Activity's bar with no
  *  mark (MESITA-7634), and the page shows one "Activate Payments first" panel
- *  (components/set-up-payments.tsx). Customers, Views,
- *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223).
+ *  (components/set-up-payments.tsx). Customers, Views
+ *  and Reservations are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "advances", "bills", "gifts", "card-payments", "payouts"];
 
@@ -222,8 +193,8 @@ export function isPerformance(tab: PlaceTab | null): boolean {
 export function activityChoices(on: { bids: boolean; advances: boolean }, open: PlaceTab): PlaceTab[] {
   // Bids after Vouchers, the web's tab row (Pato, 2026-12-21, MESITA-7644).
   return PERFORMANCE_TABS.filter((k) => {
-    // MESITA-8036: Bids live inside Vouchers, and the card's stamps inside Visits.
-    if (k === "past-bids" || k === "reward-events") return false;
+    // MESITA-8036: Bids live inside Vouchers.
+    if (k === "past-bids") return false;
     return k === open || (k !== "card-payments" && k !== "likes" && (k !== "advances" || on.advances));
   });
 }
@@ -288,7 +259,7 @@ export function menuOf(input: {
     account,
     switcher,
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
-    // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Prepaid · (Loyalty, with Rewards on) · Business · Card · Admin.
+    // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Prepaid · Business · Card · Admin.
     rows: [
       // Activity opens on its first sub-page, Customers, open from day one;
       // while a bid is live, on Bids, since a bid lives minutes (MESITA-7738).
@@ -297,12 +268,9 @@ export function menuOf(input: {
       { ...lit(input.liveBids ? "vouchers" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, live: input.liveBids ?? 0 },
       tab("profile"),
       // THE ORDER (Pato, 2026-12-27, MESITA-8091): Activity · Profile ·
-      // Prepaid · Business · Card, and Loyalty after Prepaid where Rewards is on.
+      // Prepaid · Business · Card.
       // Prepaid: what guests can buy ahead.
       { key: "prepaid", ...PREPAID_META, href: placeId !== null ? prepaidHref(placeId) : null, active: onPrepaid },
-      // Loyalty, the guests' visits card (MESITA-7708): a page of its own,
-      // off for good.
-      ...(REWARDS_ON ? [tab("rewards")] : []),
       // One Payments row, onboarded or not (MESITA-6371). A credit decision's
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.

@@ -48,16 +48,14 @@ import c44 from "./premier/en.json";
 import c45 from "./premier/es-MX.json";
 import c46 from "./profile/en.json";
 import c47 from "./profile/es-MX.json";
-import c48 from "./rewards/en.json";
-import c49 from "./rewards/es-MX.json";
-import c50 from "./search/en.json";
-import c51 from "./search/es-MX.json";
-import c52 from "./signin/en.json";
-import c53 from "./signin/es-MX.json";
-import c54 from "./tabs/en.json";
-import c55 from "./tabs/es-MX.json";
-import c56 from "./views/en.json";
-import c57 from "./views/es-MX.json";
+import c48 from "./search/en.json";
+import c49 from "./search/es-MX.json";
+import c50 from "./signin/en.json";
+import c51 from "./signin/es-MX.json";
+import c52 from "./tabs/en.json";
+import c53 from "./tabs/es-MX.json";
+import c54 from "./views/en.json";
+import c55 from "./views/es-MX.json";
 
 export const BUSINESS_CATALOGS = {
   "en": {
@@ -85,11 +83,10 @@ export const BUSINESS_CATALOGS = {
     "places": c42,
     "premier": c44,
     "profile": c46,
-    "rewards": c48,
-    "search": c50,
-    "signin": c52,
-    "tabs": c54,
-    "views": c56,
+    "search": c48,
+    "signin": c50,
+    "tabs": c52,
+    "views": c54,
   },
   "es-MX": {
     "account": c1,
@@ -116,10 +113,9 @@ export const BUSINESS_CATALOGS = {
     "places": c43,
     "premier": c45,
     "profile": c47,
-    "rewards": c49,
-    "search": c51,
-    "signin": c53,
-    "tabs": c55,
-    "views": c57,
+    "search": c49,
+    "signin": c51,
+    "tabs": c53,
+    "views": c55,
   },
 } as const;

@@ -163,5 +163,17 @@
     "voucherSpecialSmall": "Special Small",
     "voucherSpecialBig": "Special Big",
     "optional": "Optional"
+  },
+  "sheet": {
+    "title": "Tu hoja para el mostrador",
+    "sub": "Tus comensales la escanean con su teléfono. Abre tu lugar en Mesita Wallet, o la página de tu lugar si no tienen la app.",
+    "language": "Idioma de la hoja",
+    "size": "Imprímela en papel carta. Nunca imprimas el QR a menos de 3 cm.",
+    "scan": "Escanéala con tu propio teléfono antes de ponerla.",
+    "alt": "QR que abre {{name}} en Mesita",
+    "locked": "Tu hoja está lista cuando tus comensales puedan prepagar aquí.",
+    "error": "El PDF no se descargó. Revisa tu conexión e intenta otra vez.",
+    "download": "Download PDF",
+    "open": "Ver la página del comensal"
   }
 }

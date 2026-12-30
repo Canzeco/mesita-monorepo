@@ -15,8 +15,6 @@ import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { getPayouts, listCustomers, listMonitor } from "@/lib/api/monitor";
 import { listPlaceViewsLog, type ViewsList } from "@/lib/api/views";
 import { listBookings } from "@/lib/api/bookings";
-import { listRewardEvents } from "@/lib/api/rewards";
-import { REWARD_EVENT_COLUMNS, rewardEventGuest } from "@/lib/reward-events";
 import { BOOKING_COLUMNS, bookingName, type BookingCursor } from "@/lib/bookings";
 import {
   customerLabel,
@@ -30,7 +28,7 @@ import {
 import { HeaderActions } from "@/components/shell/HeaderActions";
 import { HEADER_BUTTON_CLASS } from "@/components/shell/Page";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
-import { CUSTOMER_COLUMNS, MONITOR_COLUMNS, csvText, guestText, safeCell, withCardPart } from "@/lib/monitor-columns";
+import { CUSTOMER_COLUMNS, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
 import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
 import { DEFAULT_PLACE_TZ } from "@mesita/place-profile/lib/place-time";
@@ -42,7 +40,7 @@ const who = () => [word("monitor.label.guestName"), word("monitor.label.customer
  *  first (MESITA-6026). */
 const REVOKE_AFTER_MS = 10_000;
 
-type ExportKind = MonitorKind | "customers" | ViewsList | "bookings" | "reward-events" | "payouts";
+type ExportKind = MonitorKind | "customers" | ViewsList | "bookings" | "payouts";
 
 /** The rows as the file's text (Bids' export reads it too, MESITA-6544). */
 export function csv(rows: string[][]): string {
@@ -57,17 +55,12 @@ export function csv(rows: string[][]): string {
 /** A Monitor list's CSV: the same columns the screen shows (MESITA-4682);
  *  every Monitor kind is a table (MESITA-6038). */
 async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
-  let cols = MONITOR_COLUMNS[kind];
-  const out: string[][] = [];
+  const cols = MONITOR_COLUMNS[kind];
+  const out: string[][] = [[...who(), ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
   let before: MonitorCursor = null;
   do {
     const r = await listMonitor(placeId, kind, filter, before, true);
     if (!r.ok) throw new Error(r.error);
-    if (!out.length) {
-      // MESITA-8065: the file holds the columns the page shows.
-      cols = withCardPart(cols, r.data.rewards);
-      out.push([...who(), ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]);
-    }
     for (const row of r.data.rows) {
       out.push([guestText(row), row.customer ? customerLabel(row.customer) : "", ...cols.map((c) => csvText(c, row, r.data.timezone))]);
     }
@@ -116,20 +109,6 @@ async function bookingRows(placeId: string, period: MonitorPeriod | null): Promi
     for (const b of r.data.rows) out.push([bookingName(b), "", ...BOOKING_COLUMNS.map((c) => csvText(c, b, r.data.timezone))]);
     before = r.data.next;
   } while (before && out.length <= MAX);
-  return out;
-}
-
-/** Rewards (MESITA-7750). The card names a guest by first name and initial
- *  only, so Customer no. stays empty. */
-async function rewardEventRows(placeId: string, period: MonitorPeriod | null): Promise<string[][]> {
-  const out: string[][] = [[...who(), ...REWARD_EVENT_COLUMNS.map((c) => c.label)]];
-  let before: number | null = null;
-  do {
-    const r = await listRewardEvents(placeId, period, before);
-    if (!r.ok) throw new Error(r.error);
-    for (const e of r.data.rows) out.push([rewardEventGuest(e), "", ...REWARD_EVENT_COLUMNS.map((c) => csvText(c, e, r.data.timezone))]);
-    before = r.data.next;
-  } while (before !== null && out.length <= MAX);
   return out;
 }
 
@@ -203,8 +182,6 @@ export function ExportButton({
                   ? await viewRows(placeId, kind, filter.customer ?? null, timezone, filter.period ?? null)
                   : kind === "bookings"
                     ? await bookingRows(placeId, filter.period ?? null)
-                  : kind === "reward-events"
-                    ? await rewardEventRows(placeId, filter.period ?? null)
                   : kind === "payouts"
                     ? await payoutRows(placeId, timezone, filter.period ?? null)
                     : await monitorRows(placeId, kind, filter);

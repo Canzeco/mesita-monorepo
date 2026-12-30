@@ -163,5 +163,17 @@
     "voucherSpecialSmall": "Special Small",
     "voucherSpecialBig": "Special Big",
     "optional": "Optional"
+  },
+  "sheet": {
+    "title": "Your sheet for the counter",
+    "sub": "Guests scan it with their phone. It opens your place in Mesita Wallet, or your place's page if they don't have the app.",
+    "language": "Language of the sheet",
+    "size": "Print it on Letter paper. Never print the QR smaller than 3 cm.",
+    "scan": "Scan it with your own phone before you put it up.",
+    "alt": "QR that opens {{name}} on Mesita",
+    "locked": "Your sheet is ready once guests can prepay here.",
+    "error": "The PDF didn't download. Check your connection and try again.",
+    "download": "Download PDF",
+    "open": "See the guest's page"
   }
 }

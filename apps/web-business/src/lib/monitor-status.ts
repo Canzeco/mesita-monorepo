@@ -9,7 +9,6 @@ import {
 } from "@mesita/place-profile/lib/ticket-catalog";
 import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
-import { word } from "@/i18n/word";
 import { money, raw } from "@/lib/monitor-format";
 import type { MonitorKind, MonitorRow } from "@/lib/monitor-types";
 
@@ -34,8 +33,6 @@ export function rowTicket(kind: MonitorKind, row: MonitorRow): RowTicket | null 
   const type = TICKET_TYPE[kind];
   if (!type) return null;
   const p = row.payload;
-  // MESITA-8065: a stamp on a day the guest paid no bill here.
-  if (isStampOnly(row)) return { label: word("monitor.noBill"), color: "grey" };
   const key = p.ticket_status;
   const status = typeof key === "string" ? ticketStatus(type, key) : null;
   if (!status) return { label: raw(key ?? p.status), color: "grey" };
@@ -132,36 +129,4 @@ export function rowAmount(kind: MonitorKind, row: MonitorRow, t: TFunction = EN_
   if (kind === "visits") return row.payload.bill_cents == null ? t("monitor.waitingBill") : money(collectedCents(row), row.currency);
   if (kind === "payments") return money(paymentCents(row), row.currency);
   return money(payloadNumber(row, "amount_cents"), row.currency);
-}
-
-// ── A visit's card part (MESITA-8065) ───────────────────────────────────────
-// One row a visit: the bill, and what the visit did on the guest's Loyalty
-// Card. The server sends it as `payload.reward` where Rewards is on.
-
-/** `visits` is the count the card reached; null when the visit only gave the reward. */
-export type CardPart = { visits: number | null; visits_to_fill: number | null; story: boolean; full: boolean; given: boolean };
-
-export function cardPart(row: MonitorRow): CardPart | null {
-  const r = row.payload.reward;
-  if (!r || typeof r !== "object") return null;
-  const p = r as Record<string, unknown>;
-  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-  return { visits: n(p.visits), visits_to_fill: n(p.visits_to_fill), story: p.story === true, full: p.full === true, given: p.given === true };
-}
-
-/** A row that is a stamp alone: the guest's card was scanned and no bill was paid that day. */
-export function isStampOnly(row: MonitorRow): boolean {
-  return row.payload.status === "reward";
-}
-
-/** "4 of 7 · Story · Reward given"; "—" on a visit that did nothing on a card. */
-export function cardPartText(row: MonitorRow): string {
-  const part = cardPart(row);
-  if (!part) return "—";
-  const words = [
-    part.visits !== null ? word("monitor.card.count", { n: part.visits, total: part.visits_to_fill ?? part.visits }) : null,
-    part.story ? word("monitor.card.story") : null,
-    part.given ? word("monitor.card.given") : part.full ? word("monitor.card.full") : null,
-  ].filter((w): w is string => w !== null);
-  return words.join(" · ") || "—";
 }

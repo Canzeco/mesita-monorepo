@@ -36,9 +36,6 @@ export async function listMonitor(
     // MESITA-7726: this console knows Special vouchers. The server names each
     // voucher row's kind only while the Special gate is on.
     special: true,
-    // MESITA-8065: this console draws one row a visit. Where Rewards is on the
-    // server joins each visit's card part to its bill.
-    ...(kind === "visits" ? { rewards: true } : {}),
   });
   if (!r.ok) return fail(r);
   // MESITA-5850: every amount reads in the currency the server names.

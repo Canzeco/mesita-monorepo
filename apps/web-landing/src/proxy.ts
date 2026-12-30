@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import { guestAppLink, openInAppPage } from "@/lib/app-return";
+import { guestAppLink, openInAppPage, walletPlaceLink } from "@/lib/app-return";
 import { guestWebOn } from "@/lib/guest-web";
 import { isSpanishAddress, SPANISH_ADDRESS_HEADER } from "@/lib/guide-address";
 
@@ -30,7 +30,8 @@ export function proxy(request: NextRequest): NextResponse {
   const url = request.nextUrl;
   // The Guide is no old guest root: its own layout answers 404.
   if (/^(\/es)?\/discover(\/|$)/.test(url.pathname)) return NextResponse.next();
-  const link = guestAppLink(url.pathname, url.searchParams);
+  // A place's printed QR opens Mesita Wallet (MESITA-8190).
+  const link = walletPlaceLink(url.pathname) ?? guestAppLink(url.pathname, url.searchParams);
   if (!link) {
     return new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
@@ -66,6 +67,7 @@ export const config = {
     "/g/:path*",
     "/guarantor/:path*",
     "/place/:path*",
+    "/w/:path*",
     "/pay/:path*",
     "/wallet/:path*",
     "/me/:path*",

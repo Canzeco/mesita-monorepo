@@ -57,6 +57,12 @@
       "failedBody": "Revisa tu conexión e inténtalo otra vez.",
       "retry": "Intentar otra vez"
     },
+    "wallet": {
+      "line": "{{place}} está en Mesita.",
+      "soon": "Mesita Wallet, la app que guarda tus créditos, llega pronto.",
+      "place": "Ver este lugar",
+      "open": "¿Ya tienes Mesita Wallet? Ábrelo ahí"
+    },
     "handoff": {
       "title": "Este link se abre en la app de Mesita.",
       "open": "¿Ya tienes la app? Ábrelo ahí"

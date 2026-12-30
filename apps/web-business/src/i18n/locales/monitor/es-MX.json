@@ -199,15 +199,7 @@
     "voucherSpecial": "Special",
     "voucherSpecialSmall": "Special · Small",
     "voucherSpecialBig": "Special · Big",
-    "voucherBid": "Bid",
-    "stamps": "Sellos",
-    "visit": "Visita"
-  },
-  "card": {
-    "count": "{{n}} de {{total}}",
-    "story": "Historia",
-    "given": "Recompensa entregada",
-    "full": "Tarjeta llena"
+    "voucherBid": "Bid"
   },
   "creditsCoverBill": "Si los créditos cubren toda la cuenta, regístralos como descuento en tu terminal, menos {{one}}: una venta no puede cerrar en cero."
 }

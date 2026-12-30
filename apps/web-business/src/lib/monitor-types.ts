@@ -121,9 +121,6 @@ export type MonitorPage = {
   next: MonitorCursor;
   /** How many Merchant accounts the place has had (MESITA-7160). */
   accounts?: number;
-  /** Visits (MESITA-8065): true when every row's payload carries `reward`,
-   *  its card part or null, and a stamp with no bill is a row of its own. */
-  rewards?: boolean;
   /** Visits, Vouchers and Gifts, first unfiltered page only. */
   analytics?: VisitsAnalytics | VouchersAnalytics | GiftsAnalytics;
   /** Vouchers only (MESITA-5649): the line drawn where a refund would be,

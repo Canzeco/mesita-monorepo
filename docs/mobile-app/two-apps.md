@@ -36,7 +36,7 @@
 | EAS project | `mesita-mobile-consumer` | `mesita-mini` | `mesita-business` |
 | Icon: the white table mark on | pink `#fb2b7b` | ink `#1a0708` | the console's wine `#940543` |
 | Sign in | Apple, Google, phone | the same | Google or an email code |
-| Its https links | `mesita.ai` (Android only for now) | `rewards.mesita.ai` | none |
+| Its https links | `mesita.ai` (Android only for now) | `mesita.ai/w/` | none |
 
 The route tree of each is `<folder>/src/app`, and each `eas.json` has the four profiles `development` · `simulator` · `preview` · `production`. [How the icons are drawn](../brand/system.md#the-app-icons).
 
@@ -50,7 +50,7 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 - **No bids.** No bid button, live bid, bid ticket or Bids filter.
 - **Only the guest's own places** ([the rule](../functions/my-places.md)). Buy Credits, Reserve and Pay Bill open for one of them and go back to the Wallet for any other (`OwnPlaceOnly`). It is a convenience, not a lock: the server decides every call.
 - **Me** has six cells (`WALLET_TILES`): Profile · Instagram · Method, then Notifications · Reservations · Settings ([Me](../consumers/me.md)).
-- **Links** (`readWalletLink` in `features/auth/links.ts`): `rewards.mesita.ai/<place id>`, the address of a place's printed QR, opens Add this card, where a tap adds it; a gift opens its claim; an address the app has opens itself; anything else opens the Wallet. Never a browser, a store or another app. The site serves no association files yet, so on a phone the printed QR still opens the web outside the app's own Scan.
+- **Links** (`readWalletLink` in `features/auth/links.ts`): `mesita.ai/w/<place id>`, the address of a place's printed QR (`rewards.mesita.ai/<place id>` on older paper), opens Add this card, where a tap adds it; a gift opens its claim; an address the app has opens itself; anything else opens the Wallet. Never a browser, a store or another app. mesita.ai names this app in [its association files](../guest-web/links.md#the-apps-association-files), so once a signed build is installed the printed QR opens it; the older paper opens the web outside the app's own Scan.
 - **Its own words** are one small catalog, `shared/src/lib/i18n/locales/wallet/`: the sentences that name the app, by the same keys as the catalogs, written over them when the app starts (`lib/i18n/own-words.ts`). They are edited in Admin › Translation › Wallet ([the backend's texts](../languages/backend-texts.md)); a change to Mesita's own text of those keys never reaches this app. A sentence that names who pays or who sells the credits keeps Mesita's name.
 - **The server knows it** by `x-mesita-app: wallet`: its own update minimum (`MOBILE_MIN_CONTRACT_WALLET`, so raising Mesita's never closes it), its own push rule ([Notifications and push](../notifications/notifications-and-push.md#mesita-wallet)) and its own Stripe return.
 
@@ -86,6 +86,6 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 - `mesita-wallet://**` and `mesita-wallet-dev://**` in the Supabase Auth redirect allow-list, for Google, and `com.mesita.mini` and `com.mesita.mini.dev` among Supabase's Apple client ids, for Apple;
 - the Maps key, the Sentry DSN and the Apple Pay merchant id in its EAS `production` environment, and an Apple Pay certificate for that merchant id in Stripe;
 - Google's push credentials, then the `wallet_push` flag;
-- the association files on rewards.mesita.ai, once a printed QR should open the app.
+- `ANDROID_WALLET_CERT_SHA256` on mesita.ai's Vercel project, the fingerprint of its Android signing key, so a printed QR opens the app on Android.
 
 **Mesita Business** has its EAS project (`@canzeco/mesita-business`) and its App Store Connect record (its id in `business/eas.json`); its first builds went to TestFlight on 2026-12-16. Its EAS `preview` environment has the Maps key; `production` still needs the Maps key and the Sentry DSN, and a production build stops without them (`shared/app-config.js`). The Play listing, the store text, and `mesita-business://**` and `mesita-business-dev://**` in the redirect allow-list are Pato's.

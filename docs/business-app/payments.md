@@ -1,28 +1,33 @@
 # Payments
 
-Payments (`/places/<id>/payments`), the menu's **Partner**, is where a place sets up and switches its money products: Stripe, the Merchant account and the capacity, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
+Payments (`/places/<id>/payments`), the menu's **Partner**, is where a place sets up and switches its money products: Stripe, the Merchant account and the capacity, the vouchers guests buy, paying the bill through Mesita, and bids. The money itself and its log are on [Activity](monitor.md). Each money system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
 
-## Account, Sell and Capital
+## Account, Sell, Capital and QR
 
-Three of the four pages of the menu's **Partner** row (Pato, 2026-12-30, MESITA-8162); the fourth is [Card](README.md#the-menu). Partner is the menu's name; no page calls a place a Mesita Partner before it accepts prepayments. Sell is what these Docs and the code call **Prepaid Vouchers**. One file draws the three (`payments/CommercePage.tsx`):
+Four of the five pages of the menu's **Partner** row (MESITA-8162); the fifth is [Card](README.md#the-menu). Partner is the menu's name; no page calls a place a Mesita Partner before it accepts prepayments. Sell is what these Docs and the code call **Prepaid Vouchers**. One file draws the four (`payments/CommercePage.tsx`):
 
 | Page | Address | Shows |
 |---|---|---|
 | **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, [Onboarding: Payments](onboarding-payments.md)). After, the accounts they opened (`SetupPanel.tsx`) |
 | **Prepaid Vouchers** (Sell) | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded, one "Activate Payments first" panel with a button to Account |
 | **Capital** | `/payments/capital` | [Growth capacity](#special) and its requests, while the server sends them; else "Mesita Capital isn't available yet". The old `/payments/setup#special-capacity` moves here |
+| **QR** | `/payments/qr` | [The sheet to print](#qr). Until the place is onboarded, a padlock and the same panel |
 
 [Google](google.md), at `/payments/google`, is a menu row of its own.
 
-`/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Account while the place is in its steps or comes back from Stripe, else Sell, at `/payments/manage`. So when the capacity goes live the steps swap to the switches without a reload. Any other sub-address is a 404.
+`/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Account while the place is in its steps or comes back from Stripe, else Sell, at `/payments/manage`. Any other sub-address is a 404.
 
-**Onboarded** means the place has held live Prepaid capacity. It is one-way, and an unreadable state counts as onboarded, so a failed read never hides the switches.
+**Onboarded** means the place has held live Prepaid capacity. It is one-way, and an unreadable state counts as onboarded.
 
 On every sub-page a notice shows Mesita's latest decision on a capacity request until the owner has read it (`CreditDecisionNotice.tsx`, marked read by `business-credit-line-seen`).
 
 ## The balance bar
 
-The first thing on Account and on Sell (not on Capital) once the place has live Prepaid capacity (`CreditBar.tsx`): a card titled **Prepaid capacity** ("How much credit your guests can hold at once."), **Request more** at its right while more can be asked for (it opens Account's row), then "MX$136,000 left to sell" in large type, a bar that fills with what guests hold, and "Prepaid balance: MX$44,000 of MX$180,000. It frees up as guests spend it." Over capacity it reads "MX$2,000 over your Prepaid capacity" in red. The numbers are `credit_limit` from `business-payments-get` ([Capacity](../credit-lines/capacity.md)). It is the only place on the page that says what is left.
+The first thing on Account and on Sell (not on Capital) once the place has live Prepaid capacity (`CreditBar.tsx`): a card titled **Prepaid capacity** ("How much credit your guests can hold at once."), **Request more** at its right while more can be asked for (it opens Account's row), then "MX$136,000 left to sell" in large type, a bar that fills with what guests hold, and "Prepaid balance: MX$44,000 of MX$180,000. It frees up as guests spend it." Over capacity it reads "MX$2,000 over your Prepaid capacity" in red. The numbers are `credit_limit` from `business-payments-get` ([Capacity](../credit-lines/capacity.md)).
+
+## QR
+
+One Letter page for the counter (`PlaceSheet.tsx`, MESITA-8190): the place's name, "Find us on Mesita", an 8 cm QR and "Scan it with your camera.", in English or Spanish. The browser draws the PDF (`lib/place-sheet.ts`). The QR is `https://mesita.ai/w/<place id>` (`placeCodeUrl`), and **that address is permanent** ([what it opens](../guest-web/links.md#a-places-printed-qr-wplace-id)).
 
 ## Special
 
@@ -48,9 +53,9 @@ The web page is one card, "Terminate your Merchant account", with three rows: **
 
 ## Sell and the accounts
 
-Each sub-page is one full-width column (MESITA-6713, restyled on Pato's canvas in MESITA-6781; the numbers are under Activity). **Sell** holds 1, then one footnote: "Turning a voucher off stops new sales only. Guests keep the credit they hold, and you honour it." **Account** holds 2 once the place is onboarded. Sell has no Activity banner (MESITA-7557): the menu's Activity row is the way to the money.
+Each sub-page is one full-width column. **Sell** holds 1, then one footnote: "Turning a voucher off stops new sales only. Guests keep the credit they hold, and you honour it." **Account** holds 2 once the place is onboarded.
 
-1. **What guests can buy** (`SwitchesTable.tsx`, `#prepaid-vouchers`), with the line "Each switch saves at once. The prices and Mesita's fee are the same at every place.": one table, Product · The guest · Mesita fee · On (below `md` one stacked row per product). Settings only, never money totals. The rows, each with a coloured mark tile and a one-paragraph explanation:
+1. **What guests can buy** (`SwitchesTable.tsx`, `#prepaid-vouchers`), with the line "Each switch saves at once. The prices and Mesita's fee are the same at every place.": one table, Product · The guest · Mesita fee · On (below `md` one stacked row per product). The rows, each with a coloured mark tile and a one-paragraph explanation:
    - **Pay Bill** (black): the guest pays with the credits they hold here; what is left they pay outside Mesita, on the place's terminal or in cash. Mesita takes no fee on it, and no card pays it in the app (MESITA-8096). **It has no switch** (Pato, 2026-12-22, MESITA-7661): the row always shows a grey **Always on** pill with a padlock, and the line "Guests spend their credits by paying the bill, so it stays on while you owe food." The owner never turns it on or off: the server turns `cash_payments` on when the place's limit goes live (`putApprovedLimitLive`) and refuses Off (`business-payment-set`, 409 `pay_bill_always_on`, MESITA-7557), because a guest's credit is the place's debt and the bill is where they spend it. Only Mesita's own switch (`admin_pay_off`) stops Pay Bill at a place; the pill then reads **Off by Mesita**.
    - **Small Voucher** +5%, **Medium Voucher** +10% and **Big Voucher** +20% (green, one shared mark): "The guest pays MX$200 now. You receive all of it now, less Stripe's card fee. Mesita's 5% is not charged yet. You owe them MX$210 to spend at your place. The credit never expires." (`offers.explainVoucherNoFee`.) Prices and bonuses are the server's catalog. On needs Stripe and the signed Merchant account. After setup Small and Medium are on and Big is off (the owner turns it on here; [Turning offers on](../offers/turning-offers-on.md#the-switches), MESITA-7697). A voucher that is On but not selling (the capacity is full, Mesita paused sales, Stripe stopped charging) shows an amber **Paused** pill beside its switch.
    - **Bid Credits** (blue): while the `bids` flag is off, the row is there with a blue **Coming soon** pill in place of the switch. With the flag on: the guest bids a price for a table and pays it up front; the place receives it at once, less Stripe's card fee and, once it is charged, Mesita's fee. Off stops new bids only; a bid already sent can still be accepted.

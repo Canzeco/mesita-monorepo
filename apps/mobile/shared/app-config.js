@@ -28,7 +28,7 @@
  * @typedef {object} AppTraits
  * @property {boolean} appleSignIn Sign in with Apple: the guest apps. Mesita Business signs in with Google only.
  * @property {AppLinks | null} links The https links that open it when it is installed, or null: its own
- *   host, never another app's.
+ *   addresses, never another app's.
  * @property {boolean} spanishPrompts Its ./locales hold the permission texts in Spanish.
  * @property {string} tile The icon's ground on Android: brand.json phoneIcons.
  * @property {string} camera
@@ -77,15 +77,16 @@ const APPS = {
   },
   wallet: {
     appleSignIn: true,
-    // THE WALLET APP'S OWN HOST (MESITA-8079): rewards.mesita.ai/<place id>, the address
-    // of a restaurant's printed QR, which Mesita Wallet reads as Add this card
-    // (readWalletLink). Declared from the first signed build, iOS included: an
-    // app's first provisioning profile is made with the capability, and adding
-    // it later needs a build signed in to Apple (see Mesita's, above). The site
-    // does not serve the association files yet, so until it does the QR still
-    // opens the web: that waits for the pilot, since it changes what the
-    // printed QR opens.
-    links: { host: "rewards.mesita.ai", paths: ["/"], ios: true },
+    // A RESTAURANT'S PRINTED QR, which Mesita Wallet reads as Add this card
+    // (readWalletLink): mesita.ai/w/<place id> since MESITA-8190, whose site
+    // names Mesita Wallet in its association files (apps/web-landing
+    // lib/app-association.ts). The scanner also reads rewards.mesita.ai/<place id>,
+    // on older paper, but no link names that host: its site serves no
+    // association files, and Android 11 and older verify every host or none.
+    // Declared from the first signed build, iOS included: an app's first
+    // provisioning profile is made with the capability, and adding it later
+    // needs a build signed in to Apple (see Mesita's, above).
+    links: { host: "mesita.ai", paths: ["/w/"], ios: true },
     spanishPrompts: true,
     tile: "#1a0708",
     camera: "Mesita Wallet uses the camera to read a restaurant's QR, scan a payment card or take your profile photo.",

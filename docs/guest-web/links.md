@@ -20,6 +20,16 @@ The status words stay English; the other lines are `guest.gift.*`. Nothing can b
 
 **The gift's link card,** what a chat shows for the link, is [Link previews › A gift](../links/previews.md#a-gift).
 
+## A place's printed QR, `/w/<place id>`
+
+The QR a place prints from [Business › Partner › QR](../business-app/payments.md#qr) (MESITA-8190). `app/(guest)/w/[id]/page.tsx` and `components/guest/WalletPlaceView.tsx` show, in the visitor's language, the place's photo, "(place) is on Mesita.", a line saying Mesita Wallet is coming soon, one button, **See this place**, to `/place/<slug>`, and under it "Have Mesita Wallet? Open it there", `mesita-wallet://place/<id>/add` (`walletPlaceLink`). There is no store button until there is a store page to open.
+
+- **The address is permanent:** paper cannot be changed. It holds the place's id, never its slug.
+- **With a signed Mesita Wallet installed** the phone opens the app and not this page, through the association files below; on Android only once `ANDROID_WALLET_CERT_SHA256` is set.
+- A place that is gone goes to the Guide, as `/place/<id>` does.
+- It is `noindex` and closed in `robots.ts`: the page to index is `/place/<slug>`.
+- The older paper says `https://rewards.mesita.ai/<place id>`, which still opens [the Rewards page](../rewards/guest-page.md). The scanner in the apps reads both.
+
 ## A guarantor's link, `/guarantor/<key>`
 
 `app/(guest)/guarantor/[key]/page.tsx` and `components/guarantor/GuarantorLinkView.tsx`: who asks, for which place, what signing means and the whole Merchant account terms, from `consumer-guarantor-link-get` (`lib/guarantor-link.ts`, read on the server). An open link ends in **Get the app to sign** and the `mesita://guarantor/<key>` hand-off; a signed one shows the date and the text and never who signed, nor any debt; a replaced one says to ask the owner for another. Nothing is signed on the web. The key is a secret, treated as a gift's: `no-store`, `no-referrer`, `noindex`, never logged. It is no universal link, so the text is always read here first ([The guarantor](../credit-lines/the-guarantor.md)).
@@ -37,11 +47,12 @@ The status words stay English; the other lines are `guest.gift.*`. Nothing can b
 `app/.well-known/apple-app-site-association/route.ts` and `app/.well-known/assetlinks.json/route.ts`, both built by `lib/app-association.ts` from two public, non-secret server env values:
 
 - `APPLE_TEAM_ID` (ten capitals and digits);
-- `ANDROID_CERT_SHA256` (colon-separated SHA-256 fingerprints, comma-separated for the upload key and Play's signing key).
+- `ANDROID_CERT_SHA256` (colon-separated SHA-256 fingerprints, comma-separated for the upload key and Play's signing key);
+- `ANDROID_WALLET_CERT_SHA256`, the same for Mesita Wallet; not set yet, and without it Android's file names Mesita alone.
 
-Each file is JSON (`application/json`), served without a redirect and cached an hour, for the app `com.mesita.consumer` and the paths in `APP_LINK_PATHS` (`/place/*`, `/g/*`, `/me/tickets`, `/me/tickets/*`), the same prefixes `apps/mobile/shared/app-config.js` declares. With its value unset or malformed, a route answers a plain 404, so nothing wrong is ever published. Both are static segments, so they win over the `[...path]` page, and the proxy does not match `.well-known`, in either switch state. Vercel binds env values to a deployment, so setting them takes a redeploy.
+Each file is JSON (`application/json`), served without a redirect and cached an hour, for the app `com.mesita.consumer` and the paths in `APP_LINK_PATHS` (`/place/*`, `/g/*`, `/me/tickets`, `/me/tickets/*`), the same prefixes `apps/mobile/shared/app-config.js` declares, and for Mesita Wallet (`com.mesita.mini`) `/w/*` alone. With its values unset or malformed, a route answers a plain 404, so nothing wrong is ever published. Both are static segments, so they win over the `[...path]` page, and the proxy does not match `.well-known`, in either switch state. Vercel binds env values to a deployment, so setting them takes a redeploy.
 
-Both values are set on the project's production environment (MESITA-6907): the Apple Team ID of the developer account, and the SHA-256 of the one Android keystore EAS signs every build with. When Google Play starts signing the store build with its own key, that key's SHA-256 is added after a comma, or links stop opening the Play build. What each phone does with the files is [Routing › Incoming links](../mobile-app/routing.md#incoming-links).
+The first two values are set on the project's production environment (MESITA-6907): the Apple Team ID of the developer account, and the SHA-256 of the one Android keystore EAS signs every build with. When Google Play starts signing the store build with its own key, that key's SHA-256 is added after a comma, or links stop opening the Play build. What each phone does with the files is [Routing › Incoming links](../mobile-app/routing.md#incoming-links).
 
 ## `/app/return`
 
@@ -49,4 +60,4 @@ Both values are set on the project's production environment (MESITA-6907): the A
 
 ## The switch off
 
-`src/proxy.ts` matches every guest root of `lib/app-return.ts` and answers each with the "Open Mesita" page (`openInAppPage`): the same path as a `mesita://` link, `no-store`, `no-referrer`. A shared link therefore keeps working while the guest web is hidden ([What the guest web is](overview.md#the-switch-guest_web)).
+`src/proxy.ts` matches every guest root of `lib/app-return.ts` and answers each with the "Open Mesita" page (`openInAppPage`): the same path as a `mesita://` link (a printed QR as Mesita Wallet's own), `no-store`, `no-referrer`. A shared link therefore keeps working while the guest web is hidden ([What the guest web is](overview.md#the-switch-guest_web)).

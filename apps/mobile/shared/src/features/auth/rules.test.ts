@@ -95,7 +95,7 @@ test("the per-number code limit names the server's minutes", () => {
 // place's own printed code may be one (MESITA-8063).
 describe("a place's code", () => {
   const ID = "0b6f7d3a-8c1e-4f52-9a77-2d3c4b5a6978";
-  test.each([`https://rewards.mesita.ai/${ID}`, `https://rewards.mesita.ai/${ID.toUpperCase()}/?src=qr`])("%s is the place", (code) => {
+  test.each([`https://mesita.ai/w/${ID}`, `https://www.mesita.ai/w/${ID.toUpperCase()}/?src=qr`, `https://rewards.mesita.ai/${ID}`, `https://rewards.mesita.ai/${ID.toUpperCase()}/?src=qr`])("%s is the place", (code) => {
     expect(readPlaceCode(code)).toBe(ID);
   });
   test.each([
@@ -106,6 +106,12 @@ describe("a place's code", () => {
     `https://user@rewards.mesita.ai/${ID}`,
     `https://rewards.mesita.ai/card/${ID}`,
     "https://rewards.mesita.ai/",
+    `http://mesita.ai/w/${ID}`,
+    `https://mesita.ai/${ID}`,
+    `https://mesita.ai/place/${ID}`,
+    `https://mesita.ai.evil.com/w/${ID}`,
+    `https://user@mesita.ai/w/${ID}`,
+    `https://rewards.mesita.ai/w/${ID}`,
   ])("%s is not", (code) => {
     expect(readPlaceCode(code)).toBeNull();
   });

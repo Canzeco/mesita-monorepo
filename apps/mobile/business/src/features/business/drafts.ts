@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 // ONE PAGE'S DRAFTS, one per place, kept while the owner moves between menu
-// pages: Profile's (profile/draft.ts) and Rewards' (rewards/draft.ts).
+// pages: Profile's (profile/draft.ts).
 // profile/leave.ts asks before a leave that drops one.
 
 export function draftStore<T>() {
