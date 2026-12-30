@@ -24,10 +24,8 @@
 //             -- genesis_premier_plans on:
 //             plans: true,
 //             plan: { tier: 1|2, ends_at } | null,
-//             partner_codes: boolean,   (genesis_partners: the Partner code field shows)
 //             packs: [{ tier, days, price_cents, currency, available, kind?, ends_at?,
-//                       code?, notice?,        (code "owner_only" for an editor)
-//                       with_code_cents? }],   (partner_codes on: the price with a valid code)
+//                       code?, notice? }],     (code "owner_only" for an editor)
 //             no_refund: { en, es },
 //             purchase?: { status, line, tier, ends_at } | null }
 // Premier (tier 1) is the one plan sold; Max is

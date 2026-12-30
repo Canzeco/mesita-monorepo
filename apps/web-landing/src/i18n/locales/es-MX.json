@@ -5,7 +5,6 @@
       "home": "Home",
       "mesita": "Sobre Mesita",
       "discover": "Mesita Guide",
-      "referrals": "Referrals",
       "investors": "Inversionistas",
       "products": "Productos de Mesita",
       "open": "Abrir menú",
@@ -61,14 +60,6 @@
     "handoff": {
       "title": "Este link se abre en la app de Mesita.",
       "open": "¿Ya tienes la app? Ábrelo ahí"
-    },
-    "referral": {
-      "title": "Un código de Referrals de Mesita",
-      "body": "Escríbelo al agregar tu lugar o al comprarle Premier, aquí o en la app de Mesita, y pagas 20% menos.",
-      "copy": "Copiar código",
-      "copied": "Copiado",
-      "open": "¿Ya tienes la app? Ábrelo ahí",
-      "create": "Agrega un lugar con este código"
     },
     "memo": {
       "openSpoken": "Pregúntale a Memo",
@@ -171,30 +162,13 @@
       "getApp": "Apps de Mesita",
       "guarantor": "Obligado solidario",
       "gift": "Regalo",
-      "referral": "Código de Referrals",
       "create": "Agrega un lugar",
-      "referrals": "Referrals",
       "bids": "Bid Credits",
       "investorsThesis": "Tesis de Mesita",
       "mesita": "Sobre Mesita",
       "products": "Productos de Mesita"
     },
     "addYours": "Agrega un lugar a Mesita Guide",
-    "referralsPage": {
-      "title": "Gana hasta {{amount}} por lugar.",
-      "line": "Hecho para influencers, abierto a quien conoce buenos restaurantes.",
-      "earns": {
-        "added": "un lugar agregado",
-        "premier": "un lugar con Premier",
-        "ten": "10 lugares con Premier"
-      },
-      "steps": {
-        "share": "Manda tu código a un restaurante.",
-        "add": "Agrega su lugar por 20% menos.",
-        "earn": "Tú recibes 50% de lo que paga."
-      },
-      "get": "Obtén tu código en la app"
-    },
     "apps": {
       "title": "Las apps de Mesita",
       "places": "Para lugares",
@@ -360,15 +334,6 @@
         "dollars": "Dólares",
         "foot": "El precio es {{price}}. Stripe te muestra el monto exacto en pesos; el recibo llega a tu correo."
       },
-      "code": {
-        "open": "¿Tienes un código de referido?",
-        "placeholder": "Escribe tu código",
-        "apply": "Aplicar",
-        "saved": "{{percent}}% menos, ahorras {{off}}",
-        "percent": "{{percent}}% menos",
-        "remove": "Quitar",
-        "failed": "No pudimos revisar el código. Intenta de nuevo."
-      },
       "price": {
         "once": "{{price}}, un solo pago.",
         "line": "Sin suscripción."
@@ -528,10 +493,6 @@
       "premierTag": "Premier",
       "buyBonus": "Buy Bonus",
       "bidBonus": "Bid Bonus"
-    },
-    "banner": {
-      "refTitle": "Gana 50%",
-      "refLine": "¿Conoces restaurantes fuera de Mesita?"
     }
   },
   "social": {

@@ -3,8 +3,6 @@ import { z } from "zod";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError, callEdge, oneOf } from "@/lib/edge";
 
-import { partnerRefusalOf, type PartnerCodeRefusal, type PartnerSentence } from "./partner-code";
-
 // A NEW PLACE COSTS A PRICE (MESITA-6289,
 // MESITA-5180). Two Edge Functions carry the paid add:
 //   consumer-place-create-get    {} → whether adding is paid, the price and
@@ -22,8 +20,6 @@ export type PlaceCreatePricing = {
   paid: boolean;
   price_cents: number;
   no_refund: unknown;
-  /** MESITA-6466: false when referral codes do not apply to the add. */
-  partnerCodes: boolean;
 };
 
 /** Admin › Pricing's prices (MESITA-6354): one per product, the same in
@@ -36,7 +32,6 @@ export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<Place
       paid: z.boolean(),
       price_cents: z.number().catch(0),
       no_refund: z.unknown().optional(),
-      partner_codes: z.boolean().optional().catch(undefined),
     }),
     { signal },
   );
@@ -44,7 +39,6 @@ export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<Place
     paid: answer.paid,
     price_cents: answer.price_cents,
     no_refund: answer.no_refund ?? null,
-    partnerCodes: answer.partner_codes !== false,
   };
 }
 
@@ -59,14 +53,12 @@ type StartAnswer =
   | { kind: "exists"; placeId: string; building?: true }
   | { kind: "checkout"; url: string; rowId: string }
   | { kind: "free" }
-  | { kind: "code"; status: PartnerCodeRefusal; message: PartnerSentence }
   | { kind: "refused"; code: string; error: string | null };
 
 export async function startPlaceCreate(input: {
   googlePlaceId: string;
   name: string | null;
   returnUrl: string;
-  partnerCode: string | null;
 }): Promise<StartAnswer> {
   try {
     const res = await callEdge(
@@ -75,7 +67,6 @@ export async function startPlaceCreate(input: {
         google_place_id: input.googlePlaceId,
         ...(input.name?.trim() ? { name: input.name.trim() } : {}),
         return_url: input.returnUrl,
-        ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
       },
       z.object({
         exists: z.boolean().optional(),
@@ -89,8 +80,6 @@ export async function startPlaceCreate(input: {
   } catch (err) {
     if (!(err instanceof EdgeError)) return { kind: "refused", code: "network", error: null };
     if (err.code === "free_mode") return { kind: "free" };
-    const code = partnerRefusalOf(err);
-    if (code) return { kind: "code", ...code };
     return { kind: "refused", code: err.code, error: err.kind === "refusal" ? err.message : null };
   }
 }
@@ -119,10 +108,8 @@ const REFUSED = new Set([
   "stripe_unavailable",
   "network",
   "plans_off",
-  "partner_code_unavailable",
-  "partner_codes_off",
 ]);
-const RETRYABLE = new Set(["invalid", "stripe_unavailable", "network", "slow_down", "partner_code_unavailable"]);
+const RETRYABLE = new Set(["invalid", "stripe_unavailable", "network", "slow_down"]);
 
 /** A refused start in the guest's words: its catalog key, or the verdict's
  *  own sentence; and whether a second tap may fix it. Pure. */

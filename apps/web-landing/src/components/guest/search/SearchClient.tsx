@@ -60,7 +60,6 @@ import {
   type SearchSuggestion,
 } from "@/lib/api/search-suggest";
 import { openApp } from "@/lib/anonymous";
-import { codeFromLink } from "@/lib/referral-code";
 import { cn } from "@/lib/utils";
 import { clearMapFamilies, useMapFilters } from "@/lib/use-map-filters";
 import {
@@ -369,7 +368,7 @@ export function SearchClient({
 
   // ADD A PLACE FROM THE BAR (MESITA-7298, Pato: "if not on mesita, the same
   // button and checkout to add it"): the /add page's own pre-checkout
-  // (CreatePage's pick): the Google preview, the price, a referral code, then
+  // (CreatePage's pick): the Google preview, the price, then
   // Stripe Checkout. With charging off the free add needs the app.
   const [adding, setAdding] = useState<AddSuggestion | null>(null);
   const [addPreview, setAddPreview] = useState<AddPreview | null | undefined>(
@@ -378,7 +377,6 @@ export function SearchClient({
   const { price: addPrice, ask: askPrice } = useAddPrice(
     suggest.rows.some((r) => r.kind === "place" && !r.mesita),
   );
-  const [addCode, setAddCode] = useState("");
   const addWanted = useRef("");
   const startAdd = async (
     row: Extract<SearchSuggestion, { kind: "place" }>,
@@ -390,7 +388,6 @@ export function SearchClient({
       mesita: null,
     };
     suggest.newSession();
-    setAddCode(codeFromLink());
     setAdding(place);
     setAddPreview(undefined);
     addWanted.current = place.placeId;
@@ -678,7 +675,6 @@ export function SearchClient({
             place={adding}
             preview={addPreview}
             pricing={addPrice}
-            firstCode={addCode}
             onClose={() => setAdding(null)}
             onOpenPlace={(href) => router.push(href, { scroll: false })}
           />

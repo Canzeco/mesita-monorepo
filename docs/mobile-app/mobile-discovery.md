@@ -28,7 +28,7 @@ How Home and Search work is [Home, Search and the place cards](home-search-cards
 
 ## In Mesita Wallet
 
-There is no Home, Search, place page, Social, Liked, Add a place, Referrals or list of places, and no way to one: not from a tab, a link, a notice or a button (`discovery` in `shared/src/lib/app-features.ts`, [The phone apps](two-apps.md#mesita-wallet)). A place's name leads to the guest's card there (`placePath`), and no push names a place that is not theirs. Its Notifications page hides bids and team notices, but does not check whose place a notice is about. A reservation that is over at a place that is no longer theirs shows no link and no Book again.
+There is no Home, Search, place page, Social, Liked, Add a place or list of places, and no way to one: not from a tab, a link, a notice or a button (`discovery` in `shared/src/lib/app-features.ts`, [The phone apps](two-apps.md#mesita-wallet)). A place's name leads to the guest's card there (`placePath`), and no push names a place that is not theirs. Its Notifications page hides bids and team notices, but does not check whose place a notice is about. A reservation that is over at a place that is no longer theirs shows no link and no Book again.
 
 A place enters the Wallet when the guest scans its QR, opens its link and adds it, buys or receives credits there, pays a bill there, or has a reservation under way ([a guest's own places](../functions/my-places.md)). With none yet, Wallet, Buy and Pay each show one thing: **Scan QR**.
 
@@ -38,6 +38,6 @@ A place enters the Wallet when the guest scans its QR, opens its link and adds i
 2. A button that needs an account says so: Reserve and Like offer the app, and Add to Wallet opens that place's vouchers at app.mesita.ai ([The frame](../guest-web/frame.md#the-app-modals)).
 3. The app's QR, and every Get the app, is **mesita.ai/consumer-app**. It never changes. On a phone it goes to that phone's store once the app's store address is set; until then, and on a computer, it opens About Mesita.
 
-**A link when Mesita is installed.** On Android a link to a place, a gift, a ticket or Referrals opens the app; on an iPhone it opens the web for now ([Routing](routing.md#incoming-links)). In the app a link opens its real screen, and Back goes to Home or to the page they were on. An address of an older build, `/buy` or a Buy Credits list among them, opens the page that does its job today.
+**A link when Mesita is installed.** On Android a link to a place, a gift or a ticket opens the app; on an iPhone it opens the web for now ([Routing](routing.md#incoming-links)). In the app a link opens its real screen, and Back goes to Home or to the page they were on. An address of an older build, `/buy` or a Buy Credits list among them, opens the page that does its job today.
 
 The web cannot tell the app which place a person was reading before they installed, so after installing they open the link again.

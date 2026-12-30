@@ -1,6 +1,6 @@
 // A render smoke test of the screens listed here (Home, Me, Update, sign-in,
-// Search, Referrals and the shared states): each state renders. Never its
-// layout or copy; the Referrals cases also pin which money buttons show (bank
+// Search, the bank account and the shared states): each state renders. Never its
+// layout or copy; the bank account's cases pin its one money button (bank
 // payouts closed offers nothing to tap). Money logic is tested at the function
 // level.
 
@@ -20,8 +20,8 @@ import { LocationProvider } from "@/features/discovery/location-context";
 import { SearchScreen } from "@/features/discovery/screens/search-screen";
 import { HomeView, type HomeState } from "@/features/discovery/screens/home-view";
 import { homeChips, POINT_BAR } from "@/features/discovery/families";
+import { BankAccountCard } from "@/features/settings/components/bank-account-card";
 import { MeView, type MeState } from "@/features/settings/screens/me-screen";
-import { PartnersView } from "@/features/settings/screens/partners-screen";
 
 jest.mock("react-native-maps", () => {
   const React = require("react");
@@ -70,34 +70,14 @@ test.each(me)("Me: $kind", async (state) => {
   expect(view.toJSON()).not.toBeNull();
 });
 
-// Referrals (MESITA-6341; in steps since MESITA-7142; MESITA-7132): with the
-// program off, or for a guest who left, nothing offers Create. On, Create
-// shows. The bank account's button shows only while bank payouts are open:
-// closed, Setup says the money is kept and offers nothing to tap.
-const referrer = { partner: true, deactivated: false, code: null, payoutsOpen: false, bankAdded: false, bankReady: false, totals: [], earns: [] };
-const earned = { ...referrer, totals: [{ currency: "usd", clearing_cents: 0, on_hold_cents: 0, needs_bank_cents: 4000, ready_cents: 0, problem_cents: 0, on_its_way_cents: 0, paid_cents: 0, owed_back_cents: 0 }] };
-const unread = { data: undefined, failed: false };
-const ready = { data: { kind: "ready" as const, data: { testMode: false, purchases: [] } }, failed: false };
-const moved = { data: { kind: "ready" as const, data: { testMode: false, payouts: [] } }, failed: false };
-const referrals = [
-  { name: "off by the standing", standing: { on: false as const }, off: false, purchases: unread, taps: false },
-  { name: "off by a list", standing: { on: true as const, standing: referrer }, off: true, purchases: ready, taps: false },
-  { name: "left", standing: { on: true as const, standing: { ...referrer, deactivated: true } }, off: false, purchases: ready, taps: false, kept: true },
-  { name: "on, nothing earned", standing: { on: true as const, standing: referrer }, off: false, purchases: ready, taps: true, kept: true },
-  { name: "earned, bank payouts closed", standing: { on: true as const, standing: earned }, off: false, purchases: ready, taps: true, kept: true },
-  { name: "earned, bank payouts open", standing: { on: true as const, standing: { ...earned, payoutsOpen: true } }, off: false, purchases: ready, taps: true, bank: true },
-  { name: "left with money owed, bank payouts open", standing: { on: true as const, standing: { ...earned, deactivated: true, payoutsOpen: true } }, off: false, purchases: ready, taps: false, bank: true },
-];
-test.each(referrals)("Referrals: $name", async ({ standing, off, purchases, taps, bank = false, kept = false }) => {
+// The bank account's button shows only while bank payouts are open (MESITA-7132):
+// closed, the card says the money is kept and offers nothing to tap.
+test.each([true, false])("Bank account, payouts open: %s", async (open) => {
   const view = await render(
-    <QueryClientProvider client={queryClient}>
-      <PartnersView standing={standing} standingFailed={false} purchases={purchases} payouts={moved} off={off}
-        refreshing={false} onRefresh={nothing} onReload={nothing} onOff={nothing} onOpen={() => {}} />
-    </QueryClientProvider>,
+    <BankAccountCard account={{ open, added: false, ready: false }} here="/tickets/refund?id=r1" words={{ closed: "a", add: "b", ready: "c", check: "d" }} onReturn={nothing} />,
   );
-  const shown = (id: string) => view.queryAllByTestId(id, { includeHiddenElements: true }).length > 0;
-  expect(shown("partners-page")).toBe(true);
-  expect([shown("partners-generate"), shown("bank-button"), shown("bank-closed")]).toEqual([taps, bank, kept]);
+  const shown = (id: string) => view.queryAllByTestId(id).length > 0;
+  expect([shown("bank-button"), shown("bank-closed")]).toEqual([open, !open]);
 });
 
 test.each(["downloading", "failed", "store"] as const)("Update: %s", async (state) => {

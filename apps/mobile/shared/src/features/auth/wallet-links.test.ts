@@ -29,8 +29,6 @@ test.each([
   `mesita-wallet://place/${PLACE}`,
   "https://mesita.ai/search",
   "mesita-wallet://pay/bid",
-  "mesita-wallet://me/partners",
-  "https://mesita.ai/r/ABC123",
   "https://mesita.ai/business/places",
   "not a link",
 ])("%s is not Mesita Wallet's: the Wallet, never a browser", (address) => {

@@ -93,8 +93,14 @@ const nextConfig: NextConfig = {
       { source: "/investors", destination: "/mesita#investors", permanent: false },
       { source: "/investors/strategy", destination: "/investors/thesis", permanent: false },
       { source: "/investors/questions", destination: "/mesita#questions", permanent: false },
-      // Create became Add (MESITA-6890): /create?code=… keeps its code.
+      // Create became Add (MESITA-6890).
       { source: "/create", destination: "/add", permanent: true },
+      // Referrals is gone (MESITA-8157): its old addresses open Add a place.
+      ...["/r/:path*", "/referrals", "/me/partners", "/me/referrals"].map((source) => ({
+        source,
+        destination: "/add",
+        permanent: false,
+      })),
     ];
   },
   async headers() {
@@ -128,8 +134,6 @@ const nextConfig: NextConfig = {
       // Private addresses never enter a search index (MESITA-6441): a gift
       // link and the return from a hosted flow. Both switch states.
       { source: "/g/:path*", headers: NOINDEX },
-      // A Referrals link (MESITA-6283): one person's code.
-      { source: "/r/:path*", headers: NOINDEX },
       { source: "/app/return", headers: NOINDEX },
     ];
   },

@@ -12,7 +12,7 @@ A place's canonical address is `/place/<slug>`. The id form, or any other spelli
 
 `src/app/sitemap.ts`, rebuilt at most once a day (`revalidate = 86400`).
 
-- **Fixed pages** come from `src/lib/sitemap-static.ts`, in both switch states: `/discover`, `/mesita`, `/add`, `/referrals` (only while Referrals is open), `/investors/thesis`, `/pricing`, `/terms`, `/privacy`. `/` has no page of its own, so it is not listed.
+- **Fixed pages** come from `src/lib/sitemap-static.ts`, in both switch states: `/discover`, `/mesita`, `/add`, `/investors/thesis`, `/pricing`, `/terms`, `/privacy`. `/` has no page of its own, so it is not listed.
 - **Places**, with the switch on, come from `src/lib/sitemap-places.ts`: one `/place/<slug>` per place, its `lastModified` the place's `enriched_at` (left out when empty). It asks `consumer-catalog-list` for one rank from a fixed point in Monterrey, then `fill`s the rest of the order in chunks of 100. A place with no slug, or a slug that is a route word, is skipped. Any failure is logged and leaves only the fixed pages.
 - `consumer-catalog-list` is `verify_jwt = true`, so this server call works only while `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is a JWT (the legacy anon key). An `sb_publishable_` key is refused at the gateway, and the sitemap falls back to the fixed pages.
 
@@ -29,9 +29,9 @@ It never writes `aggregateRating` or `review`: Google's stars are Google's. Ever
 
 ## robots.txt and private pages
 
-`src/app/robots.ts`. With the switch on it allows `/` and disallows `/g/`, `/r/`, `/guarantor/`, `/app/return` and the app-only roots (`/pay/`, `/wallet/`, `/me` itself and `/me/` (never `/mesita`), `/reserve`, `/reservation`, `/reservations`, `/saved`, `/sign`). With it off it allows `/`. Both name `https://mesita.ai/sitemap.xml`.
+`src/app/robots.ts`. With the switch on it allows `/` and disallows `/g/`, `/guarantor/`, `/app/return` and the app-only roots (`/pay/`, `/wallet/`, `/me` itself and `/me/` (never `/mesita`), `/reserve`, `/reservation`, `/reservations`, `/saved`, `/sign`). With it off it allows `/`. Both name `https://mesita.ai/sitemap.xml`.
 
-`next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on `/g/*`, `/r/*`, `/guarantor/*` and `/app/return` in both switch states, and the gift, referral and app hand-off pages say `noindex` in their metadata too. Because robots.txt also disallows `/g/`, a crawler never reads that noindex; a linked token address could still be listed by address alone, without its content.
+`next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on `/g/*`, `/guarantor/*` and `/app/return` in both switch states, and the gift and app hand-off pages say `noindex` in their metadata too. Because robots.txt also disallows `/g/`, a crawler never reads that noindex; a linked token address could still be listed by address alone, without its content.
 
 ## Search Console
 

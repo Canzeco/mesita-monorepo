@@ -64,8 +64,7 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
     // from another tab, or from Home's Popular or Social. A tap on Home
     // while on Nearby does nothing.
     const home = route.name === CHROME.home.route;
-    // A TAP OPENS THE TAB'S FIRST PAGE (MESITA-6532, Pato: "when i click me,
-    // i get redirected to referrals, not me"): a tab whose stack has pages
+    // A TAP OPENS THE TAB'S FIRST PAGE (MESITA-6532): a tab whose stack has pages
     // pushed pops back to its first page, from that tab or another one.
     const inner = innerOf(route);
     const deep = inner?.key !== undefined && (inner.index ?? 0) > 0;

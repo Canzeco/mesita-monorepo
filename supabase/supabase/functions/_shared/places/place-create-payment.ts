@@ -47,24 +47,11 @@
 // and never reaches the plan; a plan that cannot start never refunds the
 // place.
 //
-// A partner code works on every add (MESITA-6577, Pato 2026-12-11: "Referral
-// only works when buying the place, adding the place, not when upgrading
-// subscription of a place that has already being added"): Standard and
-// Premier at add take it; an upgrade or renewal of a place already added refuses
-// it (`partner_codes_off`).
-//
-// A payment made with a partner code owes its partner a commission
-// (MESITA-5768, _shared/partners/commission.ts): recorded when the row is
-// paid, transferred once the place is created, void when the payment refunds
-// because the create could not happen. Each step goes through
-// PlaceCreateDb.partnerCommission and never stops the row's own move.
-//
 // ANONYMOUS ROWS (MESITA-6612, Pato 2026-12-10: "No ocupas reclamar el
 // negocio para agregarlo"): the guest web's Add a place pays with no sign-in
 // (consumer-place-create-anonymous-start). Its row has consumer_id null and
-// sells the place only: no plan, no partner code, no add flow, no Stripe
-// Customer. The Checkout's metadata then names no payer (consumer_id and
-// payer_id are left out) and the session check reads an absent consumer_id
+// sells the place only: no plan, no add flow, no Stripe Customer. The
+// Checkout's metadata then names no payer (consumer_id and payer_id are left out) and the session check reads an absent consumer_id
 // as the row's null. Everything else (the price, the lines, the moves, the
 // create and the refunds) is the signed row's. The place is made with no
 // owner and is claimed later like any other place. The row is marked
@@ -256,10 +243,6 @@ type PlaceCreateView = {
   place: { id: string; slug: string; building?: true } | null;
   /** Only on a row that bought a plan (MESITA-5712). */
   plan?: { tier: 1 | 2; status: PlanStatus; place_cents: number; plan_cents: number; renews?: true };
-  /** Only on a row paid with a partner code (MESITA-5752). */
-  partner_code?: string;
-  list_cents?: number;
-  discount_cents?: number;
 };
 
 export async function viewOf(places: PlaceDeps, row: PlaceCreateRow): Promise<PlaceCreateView> {
@@ -286,11 +269,6 @@ export async function viewOf(places: PlaceDeps, row: PlaceCreateRow): Promise<Pl
       place_cents: row.place_amount_cents ?? row.amount_cents - row.plan_amount_cents,
       plan_cents: row.plan_amount_cents,
     };
-  }
-  if (row.partner_code && row.list_amount_cents != null) {
-    view.partner_code = row.partner_code;
-    view.list_cents = row.list_amount_cents;
-    view.discount_cents = row.discount_cents ?? 0;
   }
   return view;
 }

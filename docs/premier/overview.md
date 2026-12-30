@@ -32,7 +32,6 @@ One key of `app_config.feature_flags` decides what a door sells: `genesis_premie
 - Premier is priced on Admin › Pricing (`platform_prices`, column `premier_pro_cents`, US$200 (migration `20270201120000`); `premier_max_cents` stays stored for the retired Max, which nothing sells): one US$ price, for every country, for `REFILL_PACK_DAYS` = 365. `REFILL_PACK_CENTS` is the seed and the fallback when the row cannot be read. A save that names `premier_max_cents` is refused 400 `plan_retired` before anything is read, and no order between Premier and Max is checked (`_shared/pricing/pricing-admin.ts`). Each save also makes the yearly Stripe Price of each price it changes, so Premier's is the Product "Mesita Premier Pro" ([The Stripe catalog](../pricing/stripe-catalog.md)), which the subscriptions charge.
 - Doors that charge read prices strictly (`premierPackForCharge`): a failed read answers 503 `prices_unavailable` and opens nothing. Doors that only show a price fall back to the seed. No door prices by country.
 - Every amount a person or Stripe reads carries the currency ("US$200"), never a bare "$", which reads as pesos in Mexico.
-- A referral code takes 20% off the place's first Premier purchase only (a later year answers `code_first_only`, MESITA-6698) while `genesis_partners` is on (off, a sent code is refused `partner_codes_off`) and never grants days by itself ([Referrals](../referrals/README.md)). A subscription bought for a place that already exists never takes a code.
 
 ## Who may buy, and where
 

@@ -6,7 +6,7 @@ Nine Edge Functions, four callers. The rules are the database's ([The model](mod
 
 ## Is Rewards on here
 
-Rewards is on at a place when the switch on Admin › Capabilities is on, **or** when the place is on the list of test places beside it ([Capabilities](../admins/capabilities.md)). `rewardsOn` in `_shared/core/capabilities.ts` is the one reader. Below, "off" means off there.
+Rewards is on at a place when its switch in `capabilities_config` is on, **or** when the place is on the list of test places beside it ([Capabilities](../admins/capabilities.md)). `rewardsOn` in `_shared/core/capabilities.ts` is the one reader. Below, "off" means off there.
 
 - **Off, a door that starts something refuses:** 404 `not_available`. That is joining, and the owner's four doors.
 - **Off, what a guest holds stays.** A full card is still shown with its QR, still scans as `full` and is still given. A card with some visits is shown with its count kept and no QR, and scans as `paused`. A guest can always leave.
@@ -16,9 +16,7 @@ Rewards is on at a place when the switch on Admin › Capabilities is on, **or**
 
 `rewards_test_places`, beside the switches in `capabilities_config`, is a list of at most 20 place ids where Rewards works **while its switch is off** (Pato, 2026-12-22). It only ever opens Rewards: with the switch on, the list changes nothing. An entry that is not a place id opens nothing and is logged.
 
-It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. The admin's read carries it, `business-identity-get` says which of the caller's own places are on it, and no guest answer does. The admin edits it in the **Rewards test places** box of Admin › Capabilities (MESITA-7740). Its search runs in the browser over every place (`admin-places-search`), ignores case and accents and skips a place already chosen. Add and Remove save nothing until the page's Save, which sends the list only when it changed. If the places do not load, the chosen ones show their ids and can only be removed. A deleted place says so.
-
-Rewards is tried there first: Mesita's own test place, then a few pilot places. To end a pilot: tell the place and its members, leave the place on the list for 30 days, then take it off. Full cards stay owed.
+It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. The admin's read carries it, `business-identity-get` says which of the caller's own places are on it, and no guest answer does. Nothing on screen edits it any more: its box left Admin › Capabilities on 2026-12-30 with the Rewards switch (MESITA-8170), the list being empty, because Rewards is being removed.
 
 ## Every answer
 

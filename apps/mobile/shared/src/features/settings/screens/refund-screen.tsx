@@ -17,7 +17,7 @@ import { BankAccountCard, type BankWords } from "../components/bank-account-card
 import { TicketFailed, TicketGone, TicketLoading } from "../components/ticket-frame";
 import { refundTickets, refundView, type Refund } from "../refund";
 
-const WORDS: BankWords = { closed: "tickets.refund.bankClosed", add: "tickets.refund.bankAdd", ready: "tickets.refund.bankReady", check: "mePartners.bankCheckBody" };
+const WORDS: BankWords = { closed: "tickets.refund.bankClosed", add: "tickets.refund.bankAdd", ready: "tickets.refund.bankReady", check: "bankAccount.checkBody" };
 
 /** THE REFUND TICKET (MESITA-7131): the one ticket design, and under it the
  *  bank account Mesita pays, from the first day until the money leaves. */

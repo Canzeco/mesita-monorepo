@@ -12,7 +12,7 @@ export default function Layout() {
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="[id]" options={{ headerShown: false }} />
       {/* Add a place in three pages (MESITA-7138): find it, see it and pick,
-          then the referral code and Pay. */}
+          then Pay. */}
       <Stack.Screen name="add" options={{ title: t("place.label.addAPlace") }} />
       <Stack.Screen name="add-place" options={{ title: t("place.label.addAPlace") }} />
       <Stack.Screen name="add-pay" options={{ title: t("place.label.checkout") }} />

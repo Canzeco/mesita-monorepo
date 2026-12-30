@@ -47,19 +47,10 @@ export function rowNote(r: PayoutItem): string {
       return "Stripe never confirmed it, and the restaurant's payment went back. It waits until the restaurant pays again.";
     case "bank_changed":
       return `Bank account changed, can be paid ${r.at ? formatShortDate(r.at) : "soon"}`;
-    case "disputed":
-      return "A purchase with their code is in dispute";
-    case "owed_back":
-      return `They owe back ${money(r.owed_back_cents, r.currency)}`;
-    case "below_minimum":
-      return "Under the least Mesita sends at once";
-    case "waits_for_payout":
-      return "Waits for the payment in Problems";
   }
   if (r.stands === "on_its_way") return r.at ? `Sent ${formatShortDate(r.at)}` : "";
   if (r.stands === "paid") return r.at ? `Paid ${formatShortDate(r.at)}` : "";
   if (r.stands === "problem") return `${failure(r.why)}.`;
-  if (r.owed_back_cents > 0) return `${money(r.owed_back_cents, r.currency)} they owe back is taken off`;
   return "";
 }
 
@@ -90,11 +81,8 @@ export function outcomeWords({ row, result: r }: RowOutcome): string {
       return "Not sent: the restaurant's money is not here.";
     case "already_paid":
       return "It was already paid.";
-    case "nothing_ready":
     case "gone":
       return "Not sent: nothing is ready for them now.";
-    case "below_minimum":
-      return "Not sent: under the least Mesita sends at once.";
     case "needs_staff":
       return `Not sent: ${failure(r.failure_code)}.`;
     case "canceled":

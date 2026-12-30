@@ -1,7 +1,6 @@
-import { Redirect, Stack, useSegments } from "expo-router";
+import { Stack } from "expo-router";
 
 import { taskHeaderOptions } from "@/components/header";
-import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -16,9 +15,7 @@ export const unstable_settings = { anchor: "index" };
 export default function Layout() {
   const t = useT();
   // Payments off (MESITA-7724), a ticket the guest holds still opens, with no
-  // button that starts another. A referral earns from Payments: it does not.
-  const page = (useSegments() as string[]).at(-1);
-  if (!useCapabilities().payments && page === "referral") return <Redirect href="/me" />;
+  // button that starts another.
   return (
     <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -26,7 +23,6 @@ export default function Layout() {
       <Stack.Screen name="credit" options={{ headerShown: false }} />
       <Stack.Screen name="bid" options={{ headerShown: false }} />
       <Stack.Screen name="gift" options={{ headerShown: false }} />
-      <Stack.Screen name="referral" options={{ headerShown: false }} />
       <Stack.Screen name="refund" options={{ headerShown: false }} />
       <Stack.Screen name="report" options={{ title: t("tickets.label.getHelp") }} />
       <Stack.Screen name="receipt" options={{ title: t("tickets.label.receipt") }} />

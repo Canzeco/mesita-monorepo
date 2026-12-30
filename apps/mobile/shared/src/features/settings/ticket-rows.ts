@@ -10,7 +10,6 @@ import { catalogStatus } from "@/lib/ticket-status";
 
 import type { GiftLine, WalletLine } from "./wallet-lines";
 import type { Ticket } from "./hub";
-import type { PartnerPurchase } from "./partners";
 import type { Refund } from "./refund";
 
 // ONE ROW FOR EVERY TICKET (the canvas Pato approved, MESITA-6779): what it
@@ -18,7 +17,7 @@ import type { Refund } from "./refund";
 // signed amount and its one status box. Every
 // list of Me › Tickets and Me › Reservations is made of these.
 
-type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "refunds" | "reservations" | "referrals";
+type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "refunds" | "reservations";
 
 export type TicketRow = {
   key: string;
@@ -37,7 +36,7 @@ export type TicketRow = {
   open: boolean;
   /** It waits for the guest's answer. */
   asks?: boolean;
-  from: Ticket | WalletLine | GiftLine | Bid | Refund | Reservation | PartnerPurchase;
+  from: Ticket | WalletLine | GiftLine | Bid | Refund | Reservation;
 };
 
 const PROCESSING = catalogStatus("voucher", "processing").label;

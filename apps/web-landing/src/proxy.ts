@@ -54,7 +54,6 @@ export const config = {
   matcher: [
     "/",
     "/g/:path*",
-    "/r/:path*",
     "/guarantor/:path*",
     "/place/:path*",
     "/pay/:path*",

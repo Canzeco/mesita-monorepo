@@ -21,7 +21,6 @@
 //   cron-instagram-token-refresh
 //   cron-reservations-retry
 //   cron-wallet-settle
-//   cron-partner-transfers-sync
 //   cron-place-creates-sync
 //   cron-premier-sync
 //   internal-places-deep-update

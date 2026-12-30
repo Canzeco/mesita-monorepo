@@ -1,12 +1,11 @@
-// Admin › Payouts' two lists (MESITA-7133). What must never happen: a row in
+// Admin › Refunds' list (MESITA-7133). What must never happen: a row in
 // Ready, or with a Pay button, that the press would refuse or must not pay; an
 // amount counted twice; money said to be there when it is not known.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import type { LedgerRow, ReferralRows, Standing } from "../partners/commission-ledger.ts";
 import type { PayoutRow } from "../payouts/payout.ts";
 import type { RefundFacts } from "../refunds/refund.ts";
-import { type PayoutListRow, readyInUsd, readyTotals, referralRows, refundRows, sortRows } from "./payouts-list.ts";
+import { type PayoutListRow, readyInUsd, readyTotals, refundRows, sortRows } from "./payouts-list.ts";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
 const BEFORE = "2026-12-16T11:55:00.000Z";
@@ -80,38 +79,10 @@ Deno.test("a Refund is in one section, and Pay is offered only where a press can
   assertEquals(at({ payout: payout({ status: "needs_bank", failure_code: "payout_method_declined" }) }), ["needs_bank", "payout_method_declined", 22_000, ""]);
 });
 
-Deno.test("a person is one row per currency with what they owe back taken off, and what waits or was sent is apart", () => {
-  const standing = (over: Partial<Standing>): Standing =>
-    ({ commission_id: "c", partner_id: "p", currency: "usd", kept_cents: 1_000, payout_id: null, payable_at: null, standing: "payable", ...over }) as Standing;
-  const ledger = (over: Partial<LedgerRow> = {}): LedgerRow =>
-    ({ partner_id: "p", currency: "usd", payable_cents: 12_000, debt_cents: 2_000, amount_cents: 10_000, below_minimum: false, ...over }) as LedgerRow;
-  const at = (over: Partial<ReferralRows>, consumer: string | null = "ana") =>
-    places(referralRows([{ id: "p", consumer_id: consumer, person }], { standings: [], ledger: [ledger()], payees: [payee], payouts: [], ...over }, 3, NOW));
-
-  assertEquals(at({}), [["ready", null, 10_000, "pay"]]);
-  assertEquals(
-    at({
-      standings: [standing({}), standing({ standing: "clearing", payable_at: LATER }), standing({ standing: "clearing", kept_cents: 500 }), standing({ standing: "on_hold", kept_cents: 700 })],
-      payouts: [payout(), payout({ id: "po2", status: "posted", posted_at: BEFORE }), payout({ id: "po3", status: "canceled" })],
-    }),
-    [["on_its_way", null, 5_000, ""], ["paid", null, 5_000, ""], ["clearing", null, 1_500, ""], ["on_hold", "disputed", 700, ""], ["ready", null, 10_000, "pay"]],
-  );
-  assertEquals(at({ ledger: [ledger({ amount_cents: 0, debt_cents: 15_000 })] }), [["on_hold", "owed_back", 12_000, ""]]);
-  assertEquals(at({ ledger: [ledger({ below_minimum: true })] }), [["on_hold", "below_minimum", 10_000, ""]]);
-  assertEquals(at({ payees: [] }), [["needs_bank", null, 10_000, ""]]);
-  assertEquals(at({ payees: [{ ...payee, bank_changed_at: BEFORE }] }), [["clearing", "bank_changed", 10_000, ""]]);
-  assertEquals(at({}, null), [["problem", "no_account", 10_000, ""]]);
-  // Pay would finish the unconfirmed one, so nothing new is offered before it.
-  const unconfirmed = payout({ stripe_payout_id: null, created_at: "2026-12-16T10:00:00Z" });
-  assertEquals(at({ payouts: [unconfirmed] }), [["problem", "not_confirmed", 5_000, "pay"], ["on_hold", "waits_for_payout", 10_000, ""]]);
-  // A failed payout's commissions are in what is owed now, once.
-  assertEquals(at({ payouts: [payout({ status: "needs_staff", failure_code: "insufficient_funds" })] }), [["problem", "insufficient_funds", 10_000, "pay+cancel"]]);
-});
-
 Deno.test("the totals are what is ready, and dollars are guessed for no currency without a rate", async () => {
   const row = (over: Partial<PayoutListRow>): PayoutListRow => ({
     key: crypto.randomUUID(), stands: "ready", consumer_id: "ana", name: "Ana", code: null, amount_cents: 1_000, currency: "usd",
-    owed_back_cents: 0, at: null, why: null, can: ["pay"], payout_id: null, refund_id: null, account: null, ...over,
+    at: null, why: null, can: ["pay"], payout_id: null, refund_id: "rf", account: null, ...over,
   });
   const ready = readyTotals([row({}), row({ consumer_id: "beto" }), row({ currency: "mxn", amount_cents: 18_001 }), row({ currency: "mxn", amount_cents: 1 }), row({ stands: "problem", amount_cents: 9 })]);
   assertEquals(ready, [{ currency: "mxn", people: 1, cents: 18_002 }, { currency: "usd", people: 2, cents: 2_000 }]);

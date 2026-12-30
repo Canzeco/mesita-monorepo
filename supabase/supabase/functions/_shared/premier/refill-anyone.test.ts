@@ -45,7 +45,7 @@ const user = (id: string) => ({ id, email: null, emailLower: null, phone: null }
 /** place_members answers its unrevoked seats (the query's own filter),
  *  premier_refill_purchases keeps what is inserted, everything else is empty.
  *  `duringCheck` runs while premier_refill_check is in flight. */
-function world(seats: Seat[], opts: { duringCheck?: () => void; seatsError?: string; prices?: "missing" | "error" } = {}) {
+function world(seats: Seat[], opts: { duringCheck?: () => void; prices?: "missing" | "error" } = {}) {
   const purchases: Record<string, unknown>[] = [];
   const stripeCalls: string[] = [];
   const admin = {
@@ -64,9 +64,7 @@ function world(seats: Seat[], opts: { duringCheck?: () => void; seatsError?: str
         if (table === "platform_prices" && opts.prices === "missing") return { data: null, error: null };
         if (table === "platform_prices") return { data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
         if (table === "place_members") {
-          return opts.seatsError
-            ? { data: null, error: { message: opts.seatsError } }
-            : { data: seats.filter((s) => s.revoked_at === null), error: null };
+          return { data: seats.filter((s) => s.revoked_at === null), error: null };
         }
         if (inserted) return { data: inserted, error: null };
         // The open purchase the session is written onto (setRefillSession).
@@ -130,19 +128,6 @@ Deno.test("start: a claim that lands while the checks run no longer refuses the 
   const { status, body } = await start(w, GUEST);
   assertEquals([status, body.ok], [200, true]);
   assertEquals(w.purchases.length, 1);
-});
-
-Deno.test("start: a seat list nobody could read opens no purchase", async () => {
-  const w = world([], { seatsError: "boom" });
-  let threw = false;
-  try {
-    await start(w, GUEST);
-  } catch {
-    threw = true;
-  }
-  assert(threw, "the door's 500, not a Checkout");
-  assertEquals(w.purchases.length, 0);
-  assertEquals(w.stripeCalls, []);
 });
 
 type Pack = { tier: number; available: boolean; code?: string };

@@ -4,7 +4,7 @@ The few rules every ticket screen follows, whatever the ticket type or app.
 
 - **One box.** Every row wears exactly one status box, at the right, under its amount when it has one. The ticket's own page shows the same box, word and colour under its headline.
 - **The word is the step; the colour is one of five.** The word is the step the ticket stands on. The colour is one of [the five](the-five-colours.md) and means the same on every ticket type.
-- **The words stay English.** Status labels are the same English word in every language. They are glossary words (`assets/i18n/glossary.json`), and `deno task test:rules` fails a translated one. Other features that need similar words pick their own (Me › Referrals says "Moved to Stripe", not "Sent").
+- **The words stay English.** Status labels are the same English word in every language. They are glossary words (`assets/i18n/glossary.json`), and `deno task test:rules` fails a translated one. Other features that need similar words pick their own.
 - **No status outside the catalog.** A new status needs a row in the catalog file and in [the table](the-catalog.md), and one of the five colours. A sixth colour is a decision for Pato.
 - **A voucher's page says exactly its row's word:** Processing · Paid, bonus pending · Completed · Failed · Disputed · Refunded, never a date in the status.
 - **A voucher is a receipt, not a balance.** A voucher ticket is the receipt of one purchase, while credit is one pool per place. So a voucher has no Used or Partly used status.

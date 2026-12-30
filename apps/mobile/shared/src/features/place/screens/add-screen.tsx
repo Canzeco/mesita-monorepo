@@ -10,7 +10,6 @@ import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from
 
 import type { AddTarget } from "../add-door";
 import { suggestPlaces } from "../api";
-import { holdReferralCode } from "../partner-code";
 
 /** How long the field rests before it asks Google (MESITA-5994): one lookup
  *  per pause, not one per letter. */
@@ -31,19 +30,14 @@ export function AddPlaceScreen({
   onPick,
   near = null,
   initialTerm = "",
-  referralCode = null,
 }: {
   onPick: (target: AddTarget) => void;
   /** The map's point when Search opened it: the search leans there. */
   near?: { lat: number; lng: number } | null;
   /** What the guest typed in Search before tapping Add (MESITA-5258). */
   initialTerm?: string;
-  /** A Referrals link's code (MESITA-6283): the checkout starts with it. */
-  referralCode?: string | null;
 }) {
   const t = useT();
-  // Held before the checkout can open, so its field starts with the code.
-  useState(() => holdReferralCode(referralCode));
   const [term, setTerm] = useState(initialTerm);
   const [token] = useState(() => Crypto.randomUUID());
   const [rows, setRows] = useState<{ placeId: string; mainText: string; secondaryText?: string | null }[]>([]);

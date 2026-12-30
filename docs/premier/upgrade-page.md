@@ -26,6 +26,4 @@ A claimed place (`owner` you or other) with Premier running (`level` above 0) op
 2. **The flow.** With no flow yet, the press asks `consumer-premier-upgrade-start` what comes next: `claim` opens the Business side's claim with the flow and stops; `tier` goes on to Checkout with the flow; someone else's place reads `upgrade.refused.place_managed_by_owner`. A verified claim comes back to `/place/<id>/upgrade?flow=<flow_id>`, whose press goes straight to Checkout ([Upgrade through the claim](upgrade-via-claim.md)).
 3. **Return.** Checkout returns with `?refill=<session>`. The page settles it and toasts the server's line, asking again every 2.5 s for up to 20 s while the purchase is still open (`REFILL_POLL_MS`, `REFILL_POLL_FOR_MS`).
 
-**The referral code field** (`partner-code-field.tsx`, [Referrals](../referrals/README.md)) starts with the place's saved code when the reader is its live owner and the code checks ok now (the read's `saved_code` with `status: "ok"`). It is checked as typed, its line adds "Saved for this place", and a cleared field keeps Pay off, since the start would apply the saved code anyway.
-
 Every word is in the `upgrade.*` catalogs in English and Spanish; dates read in the guest's language.

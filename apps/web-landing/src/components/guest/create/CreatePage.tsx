@@ -9,7 +9,6 @@ import { LocalDialog } from "../home/LocalDialog";
 import { openWait, useWaits } from "../add/build-wait";
 import { CreateDialog } from "./CreateDialog";
 import { useAddPrice } from "./useAddPrice";
-import { ReferralsCard } from "./ReferralsCard";
 
 import {
   previewToAdd,
@@ -22,8 +21,6 @@ import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { useT } from "@/i18n/useT";
 import { usdCents } from "@/lib/platform-prices";
-import { codeFromLink } from "@/lib/referral-code";
-import { routeHref } from "../routes";
 
 // THE CREATE PAGE (MESITA-6706): a photo page (MESITA-6836), the title,
 // three steps and one big search field (MESITA-6941).
@@ -33,8 +30,8 @@ import { routeHref } from "../routes";
 // right under the field: a place Mesita has opens its page; a new one goes
 // on to a preview of it in a modal (MESITA-6723, Pato: "show a preview of
 // the place in a modal, the preview actually fetches the image"): the
-// listing's photo, name, kind and address, then the two ways to
-// create it, a referral code and Continue (CreateDialog, MESITA-6759). Back from Stripe, the shell's
+// listing's photo, name, kind and address, then the price
+// and Continue (CreateDialog, MESITA-6759). Back from Stripe, the shell's
 // add/PlaceWait waits for the place.
 const LOOKUP_REST_MS = 250;
 // A second after the last key the deep search runs on its own (MESITA-6745,
@@ -74,8 +71,6 @@ export function CreatePage() {
   const [preview, setPreview] = useState<AddPreview | null | undefined>(
     undefined,
   );
-  // MESITA-6759: the code a referral link brought, /add?code=… or kept from /r/<CODE> (MESITA-6809).
-  const [linkCode, setLinkCode] = useState("");
   const wanted = useRef("");
   // The list was read before the add, so it asks the waits too (MESITA-8149,
   // Pato: "update background too"): a place added in this tab is On Mesita,
@@ -87,13 +82,6 @@ export function CreatePage() {
       : (added[row.placeId] ?? null);
   const waitFor = (row: AddSuggestion) =>
     waits.find((w) => w.googlePlaceId === row.placeId && w.state !== "failed");
-
-  // /referrals was a permanent redirect to /add?referrals for a day
-  // (MESITA-6900), which a browser may still hold: go on to the page.
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("referrals"))
-      router.replace(routeHref("referrals"));
-  }, [router]);
 
   useEffect(() => {
     token.current = crypto.randomUUID();
@@ -151,7 +139,6 @@ export function CreatePage() {
       openWait(wait.key);
       return;
     }
-    setLinkCode(codeFromLink());
     setChosen(row);
     setPreview(undefined);
     wanted.current = row.placeId;
@@ -173,8 +160,8 @@ export function CreatePage() {
       data-create-page
     >
       {/* The photo page (MESITA-6836, Pato 2026-12-13: "make a better design
-          for this. responsive too"): Create looks like Consumers, Businesses
-          and Referrals. A street of small restaurants, cafés and bars at
+          for this. responsive too"): Create looks like Consumers and
+          Businesses. A street of small restaurants, cafés and bars at
           dusk (a generated picture) fills the window UNDER A WHITE VEIL
           (MESITA-7450, Pato 2026-12-18: "clearer and more minimalistic,
           maybe a lighter background … more white/transparent on top"):
@@ -201,15 +188,9 @@ export function CreatePage() {
           photo, MESITA-6838). From md the words, the steps
           and the bar sit centred on the photo (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
       <div className="text-ds-ink flex flex-1 flex-col px-5 pt-[70px] pb-6 md:flex-none md:items-center md:gap-8 md:p-10 md:pt-24 md:text-center lg:p-14">
-        {/* Referrals on top (MESITA-6888): at the photo's top on a phone,
-            centred above the title from md. */}
-        <div className="flex w-full justify-center">
-          <ReferralsCard />
-        </div>
         {/* On a phone the title, the steps and the field sit as one block in
             the photo's middle (MESITA-6941, Pato: "vertically centered … it's
-            better"), a little above true centre to balance the pill: the
-            spacer under it is the pill's height taller than the one above. */}
+            better"). */}
         <div aria-hidden className="flex-1 md:hidden" />
         <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-4 md:items-center md:gap-8">
           <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[56px] md:leading-none md:tracking-[-0.04em] lg:text-[56px] xl:text-[56px]">
@@ -362,7 +343,6 @@ export function CreatePage() {
           ) : null}
         </div>
         <div aria-hidden className="flex-1 md:hidden" />
-        <div aria-hidden className="h-11 shrink-0 md:hidden" />
       </div>
       <LocalDialog
         open={chosen !== null}
@@ -377,7 +357,6 @@ export function CreatePage() {
             place={chosen}
             preview={preview}
             pricing={pricing}
-            firstCode={linkCode}
             onClose={() => setChosen(null)}
             onOpenPlace={(href) => router.push(href)}
           />

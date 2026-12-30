@@ -38,7 +38,6 @@ const LIVEMODE_TABLES = [
   // MESITA-7123: a terminated account carries the Stripe mode of its debt.
   "commerce_accounts",
   "consumer_stripe_customers",
-  "partner_commissions",
   "pay_bills",
   "place_creation_payments",
   "place_credit_lines",

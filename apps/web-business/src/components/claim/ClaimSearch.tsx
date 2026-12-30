@@ -47,7 +47,6 @@ import { Loader2, Search } from "lucide-react";
 import { PlaceFace, ROW_LINE, ROW_PILL, ROW_PILL_MAIN } from "@/components/place-manage/SettingsRows";
 import { Card } from "@/components/shell/Page";
 import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/api/claim";
-import { useAddCode } from "./AddCodeField";
 import { BUILD_POLL_MS, BUILD_WAIT_MS, waitForBuild } from "@/lib/wait-for-build";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
@@ -115,8 +114,6 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
   // MESITA-6478: the tier step's read (undefined: not read for this dialog;
   // null: no tiers, the free add), and Checkout's return.
   const [tiers, setTiers] = useState<AddTiers | null | undefined>(undefined);
-  // The referral code (MESITA-6759), off either option; kept between places.
-  const code = useAddCode(tiers ? [tiers.totalCents] : null);
   const [returnNote, setReturnNote] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   const params = useSearchParams();
   const returnRow = params.get("place_create");
@@ -224,7 +221,6 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
           name: p.name ?? null,
           returnUrl: returnUrl(home),
           flowId: tiers.flowId,
-          partnerCode: code.applied?.code ?? null,
         }),
       );
       if (!started.ok) {
@@ -416,7 +412,6 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
       <AddPlaceDialog
         place={picked}
         tiers={tiers}
-        code={code}
         adding={!!picked && adding === picked.google_place_id}
         building={building}
         error={addError}

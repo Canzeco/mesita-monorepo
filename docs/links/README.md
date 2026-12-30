@@ -9,7 +9,7 @@ Every link Mesita shares, and what it does on a phone with the app and on one wi
 ## The rules every link follows
 
 - **What is shared is always an `https://mesita.ai/…` address.** It works for anyone, on any phone or computer.
-- **An https link opens the app only where the site and the app both say so.** The site says so: mesita.ai serves its two association files for a place, a gift, a ticket and the two Me › Referrals paths. The app says so only in its preview and production Android builds, for the paths in `APP_LINK_PATHS` (`apps/mobile/shared/app-config.js`: a place, a gift, a ticket and Referrals), and a build knows only the paths it was made with. The iPhone app says nothing yet, because that takes one build Pato signs in to Apple for ([Routing](../mobile-app/routing.md#incoming-links)); until then an https link on an iPhone opens the web. A referral link is left out on purpose and always opens the web. A phone checks the files when the app is installed or updated.
+- **An https link opens the app only where the site and the app both say so.** The site says so: mesita.ai serves its two association files for a place, a gift and a ticket. The app says so only in its preview and production Android builds, for the paths in `APP_LINK_PATHS` (`apps/mobile/shared/app-config.js`: a place, a gift and a ticket), and a build knows only the paths it was made with. The iPhone app says nothing yet, because that takes one build Pato signs in to Apple for ([Routing](../mobile-app/routing.md#incoming-links)); until then an https link on an iPhone opens the web. A phone checks the files when the app is installed or updated.
 - **The way into the app is `mesita://`.** Each page on mesita.ai that the app can also show carries one line, "Have the app? Open it there": the same path as a `mesita://` link (`guestAppLink` in `apps/web-landing/src/lib/app-return.ts`). A phone with the app opens it there; a phone without it does nothing, which is why the page never leaves by itself.
 - **Nothing follows a guest through the store.** There is no deferred deep link. Someone who installs the app from a link's page opens the link again afterwards.
 - **The web is browse-only.** On mesita.ai a visitor can look at places, search the map and add a place. Taking a gift, reserving, buying or bidding credits, paying a bill, tickets and Me are the app's.
@@ -22,12 +22,11 @@ Every link Mesita shares, and what it does on a phone with the app and on one wi
 | Link | Who makes it | On the web | In the app |
 | --- | --- | --- | --- |
 | Gift, `mesita.ai/g/<key>` | Mesita, when a guest sends credit | The gift card, read-only, and Get the app | The gift, and **Take** |
-| Referral, `mesita.ai/r/<CODE>` (closed today: it goes on to Add) | The referrer picks the code; Share adds the link | The code, Copy code, Add a place with this code, Get the app | Add a place with the code typed, from the page's `mesita://` line only |
 | Guarantor, `mesita.ai/guarantor/<key>` | A place's owner, in Payments | Who asks, the text to sign, and Get the app | Me › Guarantor, where they sign, and where they read and pay the debt if the account ends ([The guarantor](../credit-lines/the-guarantor.md)) |
 | Place, `mesita.ai/place/<slug>` | Share on any place card or place screen | The place's page, read-only | The place screen |
 | Reservation, `/me/reservations`, `/reservation/<id>` | The calendar feed; old web links | "This link opens in the Mesita app." | Me › Reservations, or that reservation |
 | Table QR, `/pay/place/<id>`, `/pay/bill/<id>` | Old printed codes | "This link opens in the Mesita app." | Pay Bill, on that place or bill |
-| Invite, `mesita.ai/` | Me › Share | Discover: the map and search | Not an app address |
+| Mesita itself, `mesita.ai/` | Me › Settings › Share Mesita | The Guide: the map and search | Not an app address |
 
 ## A gift
 
@@ -39,22 +38,13 @@ A gift is **only a link**. Mesita makes it by itself the moment a guest sends cr
 
 The key, its storage, the wrong-key cap and the previews are [Gift links](../gifts/gift-links.md); the web page's states are [Guest web › A gift](../guest-web/links.md#a-gift-gtoken).
 
-## A referral
+## Share
 
-A referral is **both a link and a typed code**. The referrer chooses the code in Me › Referrals (3 to 6 letters), and Share sends "Use my Mesita code {CODE} to get 20% off on Mesita: `https://mesita.ai/r/<CODE>`".
+There is one Share: a tap opens the phone's own share sheet, with a line and a link. It has no page of its own, no code to type and no reward.
 
-**Why both.** A link in an Instagram or TikTok post cannot be tapped, so a follower has to be able to read a short code and type it. The link is for wherever it can be tapped, such as a message.
+**Mesita itself.** Me › Settings › **Share Mesita** sends a line and `https://mesita.ai/`, the site's front door. It names nobody and counts nothing.
 
-- **The link opens the web, with or without the app.** The page shows the code, **Copy code**, **Add a place with this code** (`/add?code=<CODE>`), "Have the app? Open it there" and Get the app. It keeps the code in that browser for 30 days, so a place added later on mesita.ai finds it already applied.
-- **On the web the code can be used.** mesita.ai's Add a place checkout takes the code, from the link or typed.
-- **In the app, the code arrives typed only from `mesita://r/<CODE>`,** the page's "Open it there" line: it opens Add a place with the code in the field, held for that run of the app. Otherwise the payer types it.
-- **Where a code is typed:** Add a place (the app and mesita.ai), the app's Upgrade page, and Business › Premier.
-
-How a code is shaped, read and renewed is [The code](../referrals/code.md); the page is [Guest web › A referral link](../guest-web/links.md#a-referral-link-rcode).
-
-## A place
-
-Share on a place card (Home, Me › Saved, a person's page) or on the place screen sends the place's name and `https://mesita.ai/place/<slug>?s=<share code>` (`shareUrl`, `useSharePlace`). The `?s=` is the sharer's own code, so the opens and the new guests a link brings are counted.
+**A place.** Share on a place card (Home, Me › Saved, a person's page) or on the place screen sends the place's name and `https://mesita.ai/place/<slug>?s=<share code>` (`shareUrl`, `useSharePlace`). The `?s=` is the sharer's own code, so the opens and the new guests a link brings are counted.
 
 - **On the web** it is the place's own page, read-only. Like, Reserve and Buy Credits open a Get the app window ([A place on the web](../guest-web/place.md)).
 - **In the app** it is the place screen. An Android build opens it straight from the https link; an iPhone opens the web page first, until the iOS build that declares the domain.
@@ -71,7 +61,6 @@ Two links belong to the staff's side and never open the guest app: the guest's P
 
 ## The rest
 
-- **Invite.** Me › Share sends a line and `https://mesita.ai/` by WhatsApp, Instagram, Messages, Copy link or the share sheet. It is the site's front door, nothing more.
 - **The app's own pages.** `/me/…`, `/pay/…`, `/wallet/…`, `/reserve`, `/reservations` and `/saved` on mesita.ai are the same app-only page. Old web addresses are rewritten to today's screens in the app ([Routing](../mobile-app/routing.md#incoming-links)).
 - **Back from Stripe.** A hosted checkout returns to `mesita.ai/app/return?to=<app path>`, which sends the phone back into the app ([Guest web › /app/return](../guest-web/links.md#appreturn)).
 - **Business links.** A `business.mesita.ai` address opens in the browser from Mesita, and as its own page in Mesita Business, whose scheme is `mesita-business://` ([Two apps](../mobile-app/two-apps.md)).

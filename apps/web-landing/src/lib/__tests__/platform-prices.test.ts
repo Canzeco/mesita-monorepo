@@ -5,8 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
   MESITA_FEE_BPS,
   PLATFORM_PRICE_CENTS,
-  REFERRAL_EARN_PERCENT,
-  referralEarnCents,
   usd,
   usdMonthly,
 } from "@/lib/platform-prices";
@@ -39,17 +37,6 @@ describe("the landing's prices", () => {
       expect(PLATFORM_PRICE_CENTS[key]).toBe(seedCents(seed, key));
     });
   }
-
-  // The Referrals page promises an amount a person is then paid (MESITA-7113).
-  it("a referral earns what the server pays", () => {
-    const code = readFileSync(
-      join(__dirname, "../../../../../supabase/supabase/functions/_shared/partners/code.ts"),
-      "utf8",
-    );
-    expect(code).toContain(`PARTNER_COMMISSION_PERCENT = ${REFERRAL_EARN_PERCENT};`);
-    expect(referralEarnCents("place_create_cents")).toBe(8_00);
-    expect(referralEarnCents("premier_pro_cents")).toBe(80_00);
-  });
 
   // The Mesita page states Mesita's fees (MESITA-7543).
   it("Mesita's fees equal the server's", () => {

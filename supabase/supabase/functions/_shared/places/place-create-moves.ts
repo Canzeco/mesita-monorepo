@@ -16,11 +16,10 @@ import {
   type PlaceDeps,
   type RefundReason,
   SESSIONLESS_MS,
-  stepCommission,
   STUCK_CREATE_MS,
 } from "./place-create-row.ts";
 import { readPlaceCreateSession } from "./place-create-session.ts";
-import { createdThenCommission } from "./place-create-plan.ts";
+import { startPlanAfterCreate } from "./place-create-plan.ts";
 import { refundRow } from "./place-create-refunds.ts";
 
 // ── Transitions (one conditional UPDATE each) ────────────────────────────
@@ -119,7 +118,6 @@ export async function settleOpen(
   if (read.kind === "paid") {
     const moved = await markPaid(db, row, read);
     if (moved) logEvent("paid", { row_id: row.id, payment_intent: read.paymentIntent });
-    await stepCommission(db, stripe, moved);
     return moved ?? (await db.get(row.id)) ?? row;
   }
   if (read.kind === "expired") {
@@ -192,7 +190,7 @@ export async function runCreate(
     if (found.creation_payment_id === row.id) {
       const done = await finishCreated(db, row, found.id);
       if (done) logEvent("created", { row_id: row.id, place_id: found.id, via: "found_own" });
-      return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
+      return await startPlanAfterCreate(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
     }
     // A held place Mesita does not list (paused, archived) is not "already
     // there" for the payer: the refund says why (MESITA-6182).
@@ -215,7 +213,7 @@ export async function runCreate(
   if (outcome.ok) {
     const done = await finishCreated(db, row, outcome.place.id);
     logEvent("created", { row_id: row.id, place_id: outcome.place.id, ms: Date.now() - started });
-    return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
+    return await startPlanAfterCreate(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
   }
 
   // Lost the unique-index race (H3), or Google answered a newer ID for this

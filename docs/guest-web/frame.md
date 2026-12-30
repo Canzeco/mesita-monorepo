@@ -10,8 +10,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 - **Mesita Guide**, a link to `/discover`;
 - **Add a Place**, a link to `/add` ([the page](add-a-place.md));
 - **Mesita Products**, a link to `/products` ([the page](app-and-business.md#products));
-- **About Mesita**, a link to `/mesita` ([the page](app-and-business.md#mesita));
-- **Referrals**, hidden while Referrals is closed (`REFERRALS_OPEN`), a link to `/referrals` ([the page](app-and-business.md#referrals)).
+- **About Mesita**, a link to `/mesita` ([the page](app-and-business.md#mesita)).
 
 The menu is **Mesita Guide · Add a Place · Mesita Products · About Mesita** (Pato, 2026-12-30, MESITA-8168: "Guide, Add, Products, About", "return to add"; MESITA-8164: "aunque sean dos palabras por cada uno"); in Spanish Mesita Guide · Agrega un lugar · Productos de Mesita · Sobre Mesita. From `lg` to `xl` the four names sit in the bar's flow, between the wordmark and the buttons, so nothing touches at 1024px in either language; from `xl` they are centred in the band.
 
@@ -19,7 +18,7 @@ The language shows by its own name, and a tap changes to it. Contact (Contacto) 
 
 Every word is white and the page you are on stands in a lighter pill (`use-lit-tab.ts`, reading `routes.ts`); a place and its pages light Guide, `/add` its own item. Terms and Privacy are at the foot of Products and About, not in the menu.
 
-**Referrals on Add** (hidden while Referrals is closed): one slim white pill at the top of Add's photo (`create/ReferralsCard.tsx`): a pink gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. The Guide's list ends on its own pink row, **Add a place to Mesita Guide**, which opens `/add`.
+The Guide's list ends on its own pink row, **Add a place to Mesita Guide**, which opens `/add`.
 
 A page that fills the window (Discover, also behind a pasted place) takes the window's height less the top bar from `lg` (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `lg:h-[calc(100dvh-4rem)]`) and the whole window below it; the photo pages and Add are at least that tall.
 
@@ -48,7 +47,7 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 
 **Buy Credits has no modal** (Pato, 2026-12-29, MESITA-8148). Add to Wallet on a card, and Buy Bonus and Credits on a place, leave mesita.ai for that place's vouchers in the customer app, `https://app.mesita.ai/wallet/place/<id>/buy` (`lib/app-site.ts`). The app keeps the address through sign-in ([Mesita on the web](../mobile-app/web.md)), so the customer signs in first and then buys. mesita.ai itself still signs no one in and sells nothing.
 
-Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
+Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon.
 
 ## The place modal
 

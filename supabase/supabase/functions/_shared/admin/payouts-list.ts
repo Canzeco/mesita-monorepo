@@ -1,14 +1,8 @@
-// Admin › Payouts (MESITA-7133): the two lists behind admin-payouts-get, one
-// row per thing staff can pay or must wait for, each in one section.
+// Admin › Payouts (MESITA-7133): the list behind admin-payouts-get, one row per
+// guest's Refund, under the Merchant account that ended, each in one section.
 //
-//   refunds     one guest's Refund, under the Merchant account that ended.
-//   referrals   one person and currency: everything that can be paid added
-//               up, what they owe back taken off (referral_ledger). What was
-//               already sent is one row per payout.
-//
-// Nothing is decided here. Where a Refund stands is refundState's, where a
-// payout stands payoutState's, what a person is owed referral_ledger's: a row
-// is `ready` only when a press of Pay would send it. `can` names the presses
+// Nothing is decided here. Where a Refund stands is refundState's: a row is
+// `ready` only when a press of Pay would send it. `can` names the presses
 // the shared functions accept for it. Never a bank detail: Mesita has none.
 //
 // Everything is read in the payouts' Stripe mode, the only one Pay pays in.
@@ -18,15 +12,11 @@ import { json } from "../core/http.ts";
 import { nonBlank } from "../core/input.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { fxStore, usdRate } from "../business/fx.ts";
-import { type CommissionPayoutDeps } from "../partners/commission-payout.ts";
-import { readReferralRows, type ReferralRows } from "../partners/commission-ledger.ts";
-import { type PayoutKind, type PayoutMoney, payoutMoney, payoutState } from "../payouts/payout.ts";
+import type { PayoutDeps } from "../payouts/payee.ts";
+import { payoutMoney } from "../payouts/payout.ts";
 import { readRefunds, type RefundFacts, refundState } from "../refunds/refund.ts";
 import { personName } from "./people.ts";
 import { readAllPages } from "./read-capped.ts";
-
-export type PayoutsPage = "refunds" | "referrals";
-const PAGE_KIND: Record<PayoutsPage, PayoutKind> = { refunds: "refund", referrals: "referral" };
 
 export type PayoutSection = "ready" | "needs_bank" | "clearing" | "on_hold" | "waiting" | "not_recovered" | "on_its_way" | "problem" | "paid";
 
@@ -39,18 +29,15 @@ export type PayoutListRow = {
   code: string | null;
   amount_cents: number;
   currency: string;
-  /** Already taken off `amount_cents` (a referral's ready row), or what keeps it on hold. */
-  owed_back_cents: number;
   /** The section's date: the day the money clears, was sent, was paid or was given up. */
   at: string | null;
   /** Why it stands there: Stripe's failure code, or one of not_confirmed ·
-   *  check_stripe · no_account · account_closed · place_owes · bank_changed ·
-   *  disputed · owed_back · below_minimum · waits_for_payout. */
+   *  check_stripe · no_account · account_closed · place_owes · bank_changed. */
   why: string | null;
   can: Array<"pay" | "cancel">;
   payout_id: string | null;
-  refund_id: string | null;
-  /** Refunds: the account that ended. */
+  refund_id: string;
+  /** The account that ended. */
   account: { id: string; number: number; place_id: string; place_name: string; ended_at: string } | null;
 };
 
@@ -94,7 +81,6 @@ export function refundRows(r: RefundReads, nowMs: number): PayoutListRow[] {
       code: who.code,
       amount_cents: f.amount_cents,
       currency: f.currency,
-      owed_back_cents: 0,
       at: null,
       why: at.reason,
       can: [],
@@ -134,84 +120,6 @@ export function refundRows(r: RefundReads, nowMs: number): PayoutListRow[] {
       default:
         return [row];
     }
-  });
-}
-
-// ── Referrals ──────────────────────────────────────────────────────────────
-
-type ReferrerRow = { id: string; consumer_id: string | null; person: Person | null };
-
-/** Every person's money, one row per person, currency and section, and one
- *  per payout sent. Pure. */
-export function referralRows(partners: ReadonlyArray<ReferrerRow>, reads: ReferralRows, waitDays: number | null, nowMs: number): PayoutListRow[] {
-  const payeeOf = new Map(reads.payees.map((p) => [p.consumer_id, p]));
-  const standingsOf = Map.groupBy(reads.standings, (s) => s.partner_id);
-  const ledgerOf = Map.groupBy(reads.ledger, (l) => l.partner_id);
-  const payoutsOf = Map.groupBy(reads.payouts.filter((p) => p.status !== "canceled"), (p) => p.payee_id);
-
-  return partners.flatMap((partner): PayoutListRow[] => {
-    const payee = (partner.consumer_id ? payeeOf.get(partner.consumer_id) : null) ?? null;
-    const who = partner.person ?? GONE;
-    const payouts = ((payee ? payoutsOf.get(payee.id) : null) ?? []).sort((a, b) => b.created_at.localeCompare(a.created_at));
-    const out: PayoutListRow[] = [];
-    const add = (currency: string, section: PayoutSection, amount_cents: number, over: Partial<PayoutListRow> = {}) =>
-      out.push({
-        key: `${over.payout_id && section !== "ready" ? `payout:${over.payout_id}` : partner.id}:${currency}:${section}:${over.why ?? ""}`,
-        stands: section,
-        consumer_id: partner.consumer_id,
-        name: who.name,
-        code: who.code,
-        amount_cents,
-        currency,
-        owed_back_cents: 0,
-        at: null,
-        why: null,
-        can: [],
-        payout_id: null,
-        refund_id: null,
-        account: null,
-        ...over,
-      });
-
-    for (const p of payouts) {
-      if (p.status !== "sending" && p.status !== "posted") continue;
-      const at = payoutState(payee, p, nowMs);
-      if (at.state === "problem") add(p.currency, "problem", p.amount_cents, { at: p.created_at, why: at.reason, payout_id: p.id, can: at.reason === "check_stripe" ? [] : ["pay"] });
-      else add(p.currency, at.state === "paid" ? "paid" : "on_its_way", p.amount_cents, { at: at.state === "paid" ? p.posted_at : p.created_at, payout_id: p.id });
-    }
-
-    const standings = Map.groupBy(standingsOf.get(partner.id) ?? [], (s) => s.currency);
-    for (const [currency, rows] of standings) {
-      const sum = (standing: string) => rows.reduce((t, s) => (s.standing === standing ? t + s.kept_cents : t), 0);
-      const clearing = sum("clearing");
-      if (clearing > 0) {
-        const days = rows.flatMap((s) => (s.standing === "clearing" && s.payable_at && Date.parse(s.payable_at) > nowMs ? [s.payable_at] : [])).sort();
-        add(currency, "clearing", clearing, { at: days[0] ?? null });
-      }
-      const held = sum("on_hold");
-      if (held > 0) add(currency, "on_hold", held, { why: "disputed" });
-    }
-
-    // What the next press of Pay would send, in the one place it stands.
-    for (const l of ledgerOf.get(partner.id) ?? []) {
-      if (l.payable_cents <= 0) continue;
-      const owed_back_cents = Math.max(0, l.debt_cents);
-      const next = (section: PayoutSection, over: Partial<PayoutListRow> = {}) => add(l.currency, section, l.amount_cents, { owed_back_cents, ...over });
-      const mine = payouts.filter((p) => p.currency === l.currency);
-      const failed = mine.find((p) => p.status === "needs_staff") ?? mine.find((p) => p.status === "needs_bank") ?? null;
-      const at = payoutState(payee, failed, nowMs);
-      const wait = bankWait(payee?.bank_changed_at, waitDays, nowMs);
-      if (l.amount_cents <= 0) add(l.currency, "on_hold", l.payable_cents, { owed_back_cents, why: "owed_back" });
-      else if (!partner.consumer_id) next("problem", { why: "no_account" });
-      // Pay finishes the one Stripe never confirmed before anything new.
-      else if (mine.some((p) => p.status === "sending" && !p.stripe_payout_id)) next("on_hold", { why: "waits_for_payout" });
-      else if (l.below_minimum) next("on_hold", { why: "below_minimum" });
-      else if (at.state === "problem") next("problem", { at: failed!.created_at, why: at.reason, payout_id: failed!.id, can: ["pay", "cancel"] });
-      else if (at.state === "needs_bank") next("needs_bank", { why: at.reason ?? (who.closed ? "account_closed" : null) });
-      else if (wait) next("clearing", { at: wait, why: "bank_changed" });
-      else next("ready", { can: ["pay"] });
-    }
-    return out;
   });
 }
 
@@ -295,15 +203,6 @@ async function readRefundRows(admin: SupabaseClient, livemode: boolean, waitDays
   }, nowMs);
 }
 
-async function readReferrerRows(admin: SupabaseClient, livemode: boolean, waitDays: number | null, nowMs: number): Promise<PayoutListRow[]> {
-  type Raw = { id: string; consumer_id: string | null; consumer: PersonRow | null };
-  const partners = await readAllPages<Raw>((from, to) =>
-    admin.from("partners").select(`id, consumer_id, consumer:consumers(${PERSON_COLUMNS})`).order("id").range(from, to) as unknown as Page<Raw>
-  );
-  const rows = partners.map((p) => ({ id: p.id, consumer_id: p.consumer_id, person: p.consumer ? person(p.consumer) : null }));
-  return referralRows(rows, await readReferralRows(admin, rows, livemode), waitDays, nowMs);
-}
-
 const SECTIONS: PayoutSection[] = ["ready", "needs_bank", "clearing", "on_hold", "waiting", "not_recovered", "on_its_way", "problem", "paid"];
 /** How many paid rows the page carries; `paid_count` is all of them. */
 const PAID_SHOWN = 100;
@@ -327,18 +226,16 @@ export function sortRows(rows: PayoutListRow[]): PayoutListRow[] {
 /** admin-payouts-get's whole answer, after its door. Reads with the flag off
  *  too: then `money` says why nothing can be paid, and no amount of Stripe's.
  *  Throws on a failed read. */
-export async function listPayouts(deps: CommissionPayoutDeps, page: PayoutsPage, rateOf?: RateOf, nowMs: number = Date.now()): Promise<Response> {
+export async function listPayouts(deps: PayoutDeps, rateOf?: RateOf, nowMs: number = Date.now()): Promise<Response> {
   const { admin, livemode } = deps;
   const { data, error } = await admin.from("payout_config").select("bank_change_wait_days").eq("livemode", livemode).maybeSingle();
   if (error) throw new Error(`payout_config: ${error.message}`);
   const waitDays = (data as { bank_change_wait_days: number | null } | null)?.bank_change_wait_days ?? null;
 
-  const [rows, sent] = await Promise.all([
-    page === "refunds" ? readRefundRows(admin, livemode, waitDays, nowMs) : readReferrerRows(admin, livemode, waitDays, nowMs),
-    payoutMoney(deps, PAGE_KIND[page]),
+  const [rows, money] = await Promise.all([
+    readRefundRows(admin, livemode, waitDays, nowMs),
+    payoutMoney(deps),
   ]);
-  // Commissions are read again at Stripe before they are paid, with another key.
-  const money: PayoutMoney = sent.open && page === "referrals" && !deps.charges ? { open: false, why: "stripe_off" } : sent;
 
   const ready = readyTotals(rows);
   const available = money.open ? money.available_usd_cents : null;
@@ -351,7 +248,7 @@ export async function listPayouts(deps: CommissionPayoutDeps, page: PayoutsPage,
   let shown = 0;
   return json({
     ok: true,
-    page,
+    page: "refunds",
     test_mode: !livemode,
     money,
     ready,
