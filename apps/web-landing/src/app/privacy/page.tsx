@@ -64,12 +64,6 @@ export default function PrivacyPage() {
           guests who see you in Social see your photo, first name and handle.
         </p>
         <p>
-          Getting a place&apos;s visits card offers the same optional Instagram
-          username. It is saved as you type it, nothing is read from Instagram
-          to save it, and other Mesita members can see it in Social when your
-          profile is Public.
-        </p>
-        <p>
           When you connect Instagram by sending Mesita&apos;s Instagram account a
           one-time code, Instagram tells us your username and, if you allow it,
           your follower count. We never take your follower list, and Mesita
@@ -121,21 +115,6 @@ export default function PrivacyPage() {
           When you pay at the table, the waiter&apos;s screen shows your first
           name and photo, so they can check you are their guest, and the bill
           you share.
-        </p>
-        <p>
-          If you hold a place&apos;s visits card, from Mesita Rewards, that
-          place sees your first name, the first letter of your last name, how
-          many visits your card has, and when you got the card, when each visit
-          was counted and when a reward was given. Whoever scans your card sees
-          your first name and its count. You can leave the card at any time;
-          your visits are kept in case you come back. Deleting your account
-          deletes your cards and their visits.
-        </p>
-        <p>
-          A phone that scans visits cards keeps a random number in its browser
-          and sends it with each scan. It lets the same phone ask again when
-          the connection drops, and it shows when one phone alone fills a card.
-          It is stored with the visit or the reward it recorded.
         </p>
       </LegalSection>
 

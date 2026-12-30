@@ -1,6 +1,6 @@
 # Loyalty cards
 
-**State: designed, not built.** The visits card this page used to describe is being built as **Rewards**: how it works is in [Rewards](../rewards/README.md), and nothing about it is repeated here. This page keeps only what Rewards does not build: credits on the card, and a price to remove the "Powered by Mesita" line. No phone app draws the stamps (MESITA-8099, MESITA-8153). It is Pato's direction of 2026-12-22, by voice. No code, no price, no date.
+**State: designed, not built.** The visits card it builds on, **Rewards**, was built and is gone (MESITA-8177, MESITA-8195): [Rewards](../rewards/README.md). This page keeps only what Rewards never built: credits on the card, and a price to remove the "Powered by Mesita" line. No phone app draws the stamps (MESITA-8099, MESITA-8153). It is Pato's direction of 2026-12-22, by voice. No code, no price, no date.
 
 ## Credits are a switch the place turns on later
 

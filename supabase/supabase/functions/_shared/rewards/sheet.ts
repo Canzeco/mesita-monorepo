@@ -1,5 +1,5 @@
 // The sheet a place prints for its Rewards card (MESITA-7708): one Letter
-// page with the place's name and one QR to rewards.mesita.ai/<place id>. It
+// page with the place's name and one QR to rewards.mesita.ai/<place id>, which forwards to mesita.ai/w/. It
 // never says how many visits or what the reward is, so changing them never
 // makes the paper wrong (docs/rewards/business-page.md).
 

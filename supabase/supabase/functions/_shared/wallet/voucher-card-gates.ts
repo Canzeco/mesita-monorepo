@@ -113,7 +113,7 @@ export const THREE_D_SECURE_ANY: { payment_method_options: { card: { request_thr
   payment_method_options: { card: { request_three_d_secure: "any" } },
 };
 /** MESITA-8078: where a purchase was started. Absent (null on the row) is
- *  the phone app; "web" is the one-place web app, rewards.mesita.ai. Stored
+ *  the phone app; "web" is a browser, with no page left (MESITA-8195). Stored
  *  on wallet_purchases.channel, lead and followers alike. It is not `origin`,
  *  which says the buy came from the Pay Bill offer. */
 export type PurchaseChannel = "web";

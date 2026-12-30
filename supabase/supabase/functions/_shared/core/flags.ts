@@ -145,15 +145,16 @@ export const FLAGS = {
     reader:
       "business-credit-line-request (_shared/business/credit-line-send.ts specialRequestOff): off, a request with kind special answers 404 not_available after the body parses and before any read or write of lines; a standard request never reads the flag. The credit-line admin doors (admin-credit-line-decide, admin-credit-line-grant, admin-credit-lines-list) do not read it: a staff grant is how a pilot starts (MESITA-7712). specialGate (_shared/wallet/special.ts), with money_config.collect_special_share: consumer-voucher-buy and consumer-express-pay-setup refuse a Special voucher with special_off unless both are on; consumer-vouchers-list, consumer-voucher-purchase-get, consumer-wallet-get and business-payments-get answer Special rows only to a client that sends special: true while both are on. Alone: admin-special-advances-list, admin-special-advance-record, admin-special-advance-status and admin-special-share-settle (_shared/admin/special-advances.ts) answer 409 special_off while the flag is off (MESITA-7718), and business-place-advances-list answers 404 not_available (MESITA-7762)",
   },
-  // MESITA-8030: the one-place web app, rewards.mesita.ai/<place id>, shows
-  // the guest's credits at that place and pays its bills. Turning it on is
-  // Pato's. docs/rewards/pay-page.md.
+  // MESITA-8030: the one-place web app paid a place's bills in the browser.
+  // The app is gone (MESITA-8195), so the flag turns nothing on.
+  // docs/rewards/doors.md.
   place_web_pay: {
-    about: "One-place web app: a guest with a place's visits card sees their credits there and uses Pay Bill in the browser. It shows only at the places Mesita has switched on. Off, the page is the visits card alone.",
+    about: "Nothing now: Pay Bill in the browser, at one place. Its page was deleted with Rewards, so turning this on shows nothing.",
     reader:
-      "consumer-pay-place-name-get (_shared/core/web-places.ts webPayOn): web_pay is true only with the flag on, the place listed in app_config.web_places (MESITA-8077) and Pay Bill on at the place (checkout_ok); apps/web-rewards shows the credits and the Pay Bill button, and makes a new QR, only then. The money doors do not read it, so a bill already open goes on to its end (MESITA-8030)",
+      "consumer-pay-place-name-get (_shared/core/web-places.ts webPayOn): web_pay is true only with the flag on, the place listed in app_config.web_places (MESITA-8077) and Pay Bill on at the place (checkout_ok); no app reads web_pay since MESITA-8195 deleted apps/web-rewards. The money doors do not read the flag (MESITA-8030)",
   },
   // MESITA-8078: the one-place web app sells credits (Small, a typed card).
+  // It has no page: that app is gone (MESITA-8195).
   // Turning it on is Pato's, after a pilot place is signed (MESITA-8076).
   // docs/vouchers/buy-on-the-web.md.
   place_web_buy: {

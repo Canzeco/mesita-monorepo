@@ -111,8 +111,8 @@
 //   app_config.money_config.express_wallets is []), 409 closed (cancelled or
 //   timed out: start over), 503 payments_unavailable.
 //
-// MESITA-8078: A WEB PURCHASE (`channel: "web"`, the one-place web app at
-// rewards.mesita.ai; docs/vouchers/buy-on-the-web.md). The guest types a card
+// MESITA-8078: A WEB PURCHASE (`channel: "web"`, a browser, with no page
+// left since MESITA-8195; docs/vouchers/buy-on-the-web.md). The guest types a card
 // into Stripe's own form in the browser, so the body carries NO `card_pm_id`
 // and NO `express`; no card is saved. It runs express pay's two steps: the
 // rows open with pay_source 'express', pay_with null and channel 'web', and
@@ -206,7 +206,7 @@ serveJson("consumer-voucher-buy", async (req) => {
     return json({ ok: false, code: "bad_body", field: "items", error: basket.error }, 400);
   }
   if (!isUuid(requestId)) return json({ ok: false, code: "bad_body", field: "request_id", error: "request_id must be a uuid" }, 400);
-  // MESITA-8078: a web purchase (rewards.mesita.ai) says so, and sends no
+  // MESITA-8078: a web purchase (a browser) says so, and sends no
   // saved card, no express and no origin; the browser confirms its card.
   const chan = channelGate(bodyRes.body, basket.items.map((i) => i.voucher));
   if (!chan.ok) return json({ ok: false, code: chan.code, field: chan.field, error: chan.error }, chan.status);

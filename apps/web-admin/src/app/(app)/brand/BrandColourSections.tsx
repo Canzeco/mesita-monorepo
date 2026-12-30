@@ -9,7 +9,7 @@ export function MesitaPinkSection() {
   return (
     <Section
       title="Mesita Pink"
-      hint="One pink across all seven apps. Every step is inside the sRGB gamut, so it renders the same on an sRGB laptop and a P3 phone — raising chroma past these values makes the browser clip it. Ratios are measured against white."
+      hint="One pink across all six apps. Every step is inside the sRGB gamut, so it renders the same on an sRGB laptop and a P3 phone — raising chroma past these values makes the browser clip it. Ratios are measured against white."
     >
       <div className="border-ds-separator overflow-hidden rounded-ds-lg border">
         {BRAND_PINK_RAMP.map((s) => {

@@ -17,8 +17,8 @@
 // Body: { place_id: uuid }
 // Response: { ok: true, name: string | null, checkout_ok: boolean, web_pay: boolean }
 //   web_pay (MESITA-8030, MESITA-8077): Pay Bill is on here, the flag
-//   place_web_pay is on AND this place is one of app_config.web_places, so
-//   rewards.mesita.ai shows the guest's credits and makes a QR.
+//   place_web_pay is on AND this place is one of app_config.web_places, for
+//   the one-place web app. That app is gone (MESITA-8195): no client reads it.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";

@@ -229,8 +229,6 @@
       "key": "pay.label.payAtTableInstead",
       "term": "Pay",
       "reason": "A verb in a sentence (pay at the table), not the Pay tab or button (MESITA-8096)."
-    },
-    { "file": "apps/web-rewards/src/i18n/locales/es-MX.json", "key": "pay.payWaiter", "term": "Pay", "reason": "a verb in a sentence, not the button" },
-    { "file": "apps/web-rewards/src/i18n/locales/es-MX.json", "key": "pay.payAgain", "term": "Pay", "reason": "a verb in a sentence, not the button" }
+    }
   ]
 }
