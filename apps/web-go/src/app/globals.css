@@ -607,3 +607,63 @@ h1 {
   color: inherit;
   text-decoration: none;
 }
+
+/* Paying is the dark capsule, never the pink one. */
+.act.pay {
+  background: var(--ds-ink);
+  color: var(--ds-on-dark);
+}
+
+.act:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+a.quiet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+h1:focus {
+  outline: none;
+}
+
+.place img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin-bottom: var(--ds-space-md);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-fill);
+  object-fit: cover;
+}
+
+.place-name {
+  font-weight: 600;
+}
+
+.price strong {
+  font-size: var(--ds-text-title-1);
+  line-height: var(--ds-text-title-1--line-height);
+}
+
+.note {
+  padding: var(--ds-space-lg);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-fill);
+}
+
+.note small {
+  display: block;
+  margin-top: var(--ds-space-xs);
+  color: var(--ds-muted);
+  overflow-wrap: anywhere;
+}
+
+.small {
+  color: var(--ds-muted);
+  font-size: var(--ds-text-footnote);
+  line-height: var(--ds-text-footnote--line-height);
+}

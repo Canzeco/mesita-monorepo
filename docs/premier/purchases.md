@@ -28,7 +28,7 @@ A caller sells an upgrade only by passing `p_upgrade_ok`, which `consumer-premie
 One row in `premier_refill_purchases` (unique `stripe_checkout_session_id`, `livemode`, `kind`, `days` and the quoted `amount_cents`). Its states: open → expired (nothing charged), or paid → granted · refunded · refund_needed; a dispute stamps `disputed`. A purchase keeps the days and amount it stored when it opened.
 
 1. **Checks before Checkout.** `premier_refill_check` runs the refusals `premier_add_days` would answer. Owning the place never gates the sale: anyone may buy for any place, claimed or not (MESITA-6931, Pato 2026-12-14). Then the prices (strict), all before any row or Stripe call.
-2. **One open purchase per place, across both plans** (with `genesis_premier_plans` on; always for a purchase with no sign-in, below). The same guest pressing again for the same plan gets their live Checkout back (`resumed: true`, with the fields a new start answers). Their open Checkout for another plan is closed, never resumed as this one. While another guest's Checkout is open the start answers 409 `in_progress`, and the read marks every plan `available: false` with that code. An ended Checkout is settled first, and an expired one clears the way. After its own insert each start looks again and steps back before any Stripe call, so two Checkouts never open.
+2. **One open purchase per place, across both plans** (with `genesis_premier_plans` on; always for a purchase with no sign-in, below). The same guest pressing again for the same plan gets their live Checkout back (`resumed: true`, with the fields a new start answers). Their open Checkout for another plan is closed, never resumed as this one. The place's owner, through `business-premier-start`, closes an unpaid Checkout nobody signed in for and gets their own (MESITA-8186); never a paid one. While another guest's Checkout is open the start answers 409 `in_progress`, and the read marks every plan `available: false` with that code. An ended Checkout is settled first, and an expired one clears the way. After its own insert each start looks again and steps back before any Stripe call, so two Checkouts never open.
 3. **Nothing is granted until Stripe says this purchase's own session is paid**, with the right amount, currency and mode (`_shared/wallet/checkout-session.ts`). Then `premier_refill_settle`, under the purchase's row lock, moves open → paid and writes the days: an upgrade through `premier_upgrade_apply`, new and renew through `premier_add_days` (source `purchase`), each keyed `purchase:<id>`, so a settle run twice grants once.
 4. **A refusal at settle** (the place changed while the guest paid) adds nothing. In test mode it is refunded (Idempotency-Key `refill-refund-<purchase id>`) and reads refunded. In live mode, or when the refund fails, it reads `refund_needed` and Pato refunds it in the Stripe dashboard; there is no admin button for it.
 5. **Races.** An upgrade and a renewal can race in either order; one is refused and refunded. A renewal settled after an upgrade is refused `downgrade`; an upgrade settled after a renewal is refused `quote_stale`.
@@ -63,8 +63,16 @@ mesita.ai's Upgrade page for a place ([A place on the web](../guest-web/place.md
 
 | EF | Body | Success | Refusals |
 |---|---|---|---|
-| `consumer-premier-anonymous-start` | `{place_id, return_url}` | `{ok: true, url, notice?, resumed?}` | as `consumer-premier-refill-start`, plus 400 `address_unknown` and 429 `slow_down` |
-| `consumer-premier-anonymous-get` | `{place_id}` · `{place_id, session_id}` | the read above with `signed_in: false` and `owner` none or other; with `session_id`, `purchase` | 404 `not_found` |
+| `consumer-premier-anonymous-start` | `{place_id, return_url, shown_cents?}` | `{ok: true, url, session_id, notice?, resumed?}` | as `consumer-premier-refill-start`, plus 400 `address_unknown` and 429 `slow_down`; from Go also 400 `shown_cents_invalid`, 403 `go_refused`, 409 `closed` · `price_changed` |
+| `consumer-premier-anonymous-get` | `{place_id}` · `{place_id, session_id}` | the read above with `signed_in: false` and `owner` none or other; `busy_until` while someone else's payment is open; with `session_id`, `purchase` | 404 `not_found` |
+
+### From Mesita Go
+
+[Mesita Go](../future/go-premier.md) (`go.mesita.ai/premier?place=<place id>`, MESITA-8186) sells through these same two functions, with three more rules on the start:
+
+- **Only Go's server.** The return address must be that place's page on Go, to the letter (`isGoPremierUrl`), and the call must carry Go's secret, else 403 `go_refused`. The limit then counts the visitor's address Go sends, not Go's own ([How a function opens](../functions/doors.md#mesita-gos-server)).
+- **Only while `go_premier` is on**, else 409 `closed`. The read and the settle never look at it: a payment already open or paid finishes.
+- **Never at another price.** `shown_cents` is the price on Go's button. If the server's is another, 409 `price_changed` and nothing opens; a payment left open at an old price is closed, not resumed.
 
 ## Stripe
 

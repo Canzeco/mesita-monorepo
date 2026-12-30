@@ -13,6 +13,56 @@
     "wrongTitle": "This link does not work",
     "wrongLine": "Check that the address is complete."
   },
+  "premier": {
+    "title": "Make this place Premier",
+    "gives": "It shows up higher on Mesita, with the Premier tag. Anyone can buy it for any place.",
+    "after": "This place is Premier until {{date}}. These days start after that.",
+    "once": "once, for {{days}} days",
+    "noAccount": "You are not signed in. You can still buy.",
+    "pay": "Pay {{price}}",
+    "opening": "Opening Stripe…",
+    "terms": "You enter your card on Stripe's page, in US dollars, and Stripe emails the receipt. It never renews.",
+    "noRefund": "Payments to Mesita for a place are final and not refunded.",
+    "see": "See the place",
+    "code": "Code: {{code}}",
+    "stillOpen": "You were not charged. Your payment is still open and you can finish it.",
+    "expired": "You were not charged. That payment closed before it was finished.",
+    "busy_one": "Someone else is paying for this place. Try again in {{count}} minute.",
+    "busy_other": "Someone else is paying for this place. Try again in {{count}} minutes.",
+    "cap": "This place already has its next year bought.",
+    "notNow": "Premier is not for sale for this place right now.",
+    "refused": {
+      "busy": "Someone else just started paying for this place. You were not charged.",
+      "price": "The price changed. You were not charged. Look at the new price before you pay.",
+      "slow": "Too many tries. You were not charged. Try again in an hour.",
+      "closed": "Premier just stopped being sold here. You were not charged.",
+      "failed": "Stripe's page did not open. You were not charged. Try again."
+    },
+    "checking": "We are checking your payment",
+    "checkingLine": "Do not pay again. This takes a few seconds.",
+    "checkingLong": "Do not pay again. It is taking longer than usual, and it finishes by itself even if you close this page.",
+    "checkAgain": "Check again",
+    "done": "Paid. Thank you",
+    "doneUntil": "{{place}} is Premier until {{date}}.",
+    "doneNow": "{{place}} is Premier.",
+    "receipt": "Stripe sent the receipt to your email.",
+    "claim": "If this place is yours, claim it from its page.",
+    "close": "You can close this tab.",
+    "over": {
+      "refunded": {
+        "title": "Your payment was refunded",
+        "line": "Your bank shows the money in a few days."
+      },
+      "refund_needed": {
+        "title": "We will refund you",
+        "line": "You paid, but Premier could not be added. Do not pay again."
+      },
+      "disputed": {
+        "title": "Your bank is reviewing this payment",
+        "line": "Do not pay again until it answers."
+      }
+    }
+  },
   "error": {
     "title": "Something went wrong",
     "line": "This page did not load.",
