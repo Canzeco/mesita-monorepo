@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
 
 import { IMAGE_REMOTE_PATTERNS } from "@mesita/place-profile/image-hosts";
 
@@ -74,6 +75,10 @@ const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  // GOOGLE READS THE TITLE, THE CANONICAL AND `noindex` IN <head>
+  // (MESITA-8167): Next streams them after the page to a browser, and keeps
+  // them first only for its own list of crawlers, which leaves Googlebot out.
+  htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|Googlebot`, "i"),
   // Old guest addresses land on today's in one permanent hop (308), query
   // kept (MESITA-6614, MESITA-7297). `/`, /search and /home are proxy.ts's.
   // /app is the page alone: /app/return is a route of its own.
@@ -93,6 +98,8 @@ const nextConfig: NextConfig = {
       { source: "/investors", destination: "/mesita#investors", permanent: false },
       { source: "/investors/strategy", destination: "/investors/thesis", permanent: false },
       { source: "/investors/questions", destination: "/mesita#questions", permanent: false },
+      // The Guide has a Spanish address per city, none of its own (MESITA-8167).
+      { source: "/es/discover", destination: "/discover", permanent: false },
       // Create became Add (MESITA-6890).
       { source: "/create", destination: "/add", permanent: true },
       // Referrals is gone (MESITA-8157): its old addresses open Add a place.

@@ -2,9 +2,16 @@
 
 // THE VISITOR'S LANGUAGE, FOR THE WHOLE GUEST WEB (MESITA-6435), imported from
 // the old guest web's provider (MESITA-5734) and stripped: the web has no
-// account, so there is no saved choice, no profile read and no write, and no
-// picker. The language is the device's: the request's Accept-Language on the
-// server (the guest layout passes it in), then the browser's own list.
+// account, so there is no profile read and no write. The rule is
+// `readingLanguage` (language.ts): an /es/ address, the visitor's choice (a
+// cookie), the device (the request's Accept-Language on the server, then the
+// browser's own list), English.
+//
+// AN /es/ ADDRESS (MESITA-8167) reads in Spanish, and so does what the visitor
+// opens from it (a place, Add), kept in memory until they pick a language or
+// load a page afresh. A language picked on a city's page takes that page's
+// address in the language, in place, so the map and the list stay; a pick also
+// beats an address in the other language reached with Back.
 //
 // It drives the three readers at once: every useT() string (useT asks
 // i18next for this language by name, so the server render and the first
@@ -18,12 +25,21 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { PlaceProfileI18nProvider } from "@mesita/place-profile";
 import i18n from "./config";
-import { deviceLanguage, isAppLanguage, LANGUAGE_COOKIE, type AppLanguage } from "./language";
+import { cityHref, guideAddress, isSpanishAddress } from "@/lib/guide-address";
+import {
+  deviceLanguage,
+  isAppLanguage,
+  LANGUAGE_COOKIE,
+  readingLanguage,
+  type AppLanguage,
+} from "./language";
 import { showTexts, type GuestTexts } from "./texts";
 
 type GuestLanguage = {
@@ -77,9 +93,15 @@ function readChoice(): AppLanguage | null {
   return isAppLanguage(value) ? value : null;
 }
 
+/** The language picked since this page loaded, which beats an /es/ address. */
+let pickedNow: AppLanguage | null = null;
+const readPicked = () => pickedNow;
+const nothingPicked = () => null;
+
 /** Read the guest web in this language from now on. */
 export function chooseLanguage(language: AppLanguage): void {
   document.cookie = `${LANGUAGE_COOKIE}=${encodeURIComponent(language)}; path=/; max-age=31536000; samesite=lax`;
+  pickedNow = language;
   for (const tell of choiceListeners) tell();
 }
 
@@ -103,7 +125,30 @@ export function GuestLanguageProvider({
 }) {
   const deviceNow = useDeviceLanguage(device);
   const choice = useSyncExternalStore(subscribeChoice, readChoice, () => chosen);
-  const active = choice ?? deviceNow ?? "en";
+  const picked = useSyncExternalStore(subscribeChoice, readPicked, nothingPicked);
+  const pathname = usePathname() ?? "/";
+  // Once on an /es/ address, Spanish stays on the pages opened from it.
+  const onSpanish = isSpanishAddress(pathname);
+  const [cameSpanish, setCameSpanish] = useState(onSpanish);
+  if (onSpanish && !cameSpanish) setCameSpanish(true);
+  const active =
+    picked ??
+    readingLanguage({
+      spanishAddress: onSpanish || cameSpanish,
+      chosen: choice,
+      device: deviceNow,
+    });
+
+  // A city's page takes its address in the picked language.
+  useEffect(() => {
+    const at = picked ? guideAddress(pathname) : null;
+    if (!at?.cityId || at.spanish === (picked === "es-MX")) return;
+    window.history.replaceState(
+      null,
+      "",
+      cityHref(at.cityId, !at.spanish) + window.location.search,
+    );
+  }, [picked, pathname]);
 
   // Before any child reads a word, on the server and in the browser alike, so
   // the first paint already says them (MESITA-7422).

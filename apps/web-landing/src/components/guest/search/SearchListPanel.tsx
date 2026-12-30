@@ -47,6 +47,7 @@ export function SearchListPanel({
   kind,
   onShowAll,
   cityName,
+  heading,
 }: {
   places: Place[];
   loading: boolean;
@@ -58,6 +59,10 @@ export function SearchListPanel({
   onShowAll: () => void;
   /** The city the map was sent to, until the visitor moves it. */
   cityName: string | null;
+  /** The page's `h1` (MESITA-8167): the city an address names while the map is
+   *  on it, in sight; "Mesita Guide" for screen readers otherwise; undefined
+   *  when the Guide is only the background of a place's own page. */
+  heading: { city: string } | "guide" | undefined;
 }) {
   const t = useT();
   const firstLoad = loading && places.length === 0;
@@ -67,6 +72,13 @@ export function SearchListPanel({
       aria-busy={loading}
       data-search-list
     >
+      {heading === undefined ? null : heading === "guide" ? (
+        <h1 className="sr-only">{t("guest.title.discover")}</h1>
+      ) : (
+        <h1 className="text-ds-ink shrink-0 pt-3 pb-1 text-[17px] leading-[22px] font-bold tracking-[-0.01em] text-balance">
+          {t("guest.title.city", heading)}
+        </h1>
+      )}
       {firstLoad ? (
         <ul role="list" aria-hidden>
           {[0, 1, 2, 3, 4, 5].map((i) => (
