@@ -6,16 +6,16 @@ The Loyalty page of Mesita Business, what it reads and saves, the sheet a place 
 
 ## The page
 
-**Loyalty** is a page of its own, apart from Prepaid (Pato, 2026-12-27, MESITA-8091: "there will be no stamps" for now). It exists only while Mesita's Rewards switch is on, or at a [test place](doors.md#test-places): there its row sits in the menu right under Prepaid and its bar reads **Preview · Stamps · QR**, and `/rewards` alone opens Stamps. Anywhere else, which today is every place in production, there is no row, the web's address is a 404 and the phone's opens Customers. Nothing was deleted: the pages, the functions and the tables wait for the switch.
+**Loyalty** is a page of its own, apart from Partner (Pato, 2026-12-27, MESITA-8091: "there will be no stamps" for now). It exists only while Mesita's Rewards switch is on, or at a [test place](doors.md#test-places): there its row sits in the menu right after Partner and its bar reads **Preview · Stamps · QR**, and `/rewards` alone opens Stamps. Anywhere else, which today is every place in production, there is no row, the web's address is a 404 and the phone's opens Customers. Nothing was deleted: the pages, the functions and the tables wait for the switch.
 
 The sub-pages:
 
 - **Preview** (`/rewards/preview`) is the saved card as a guest sees it, and one link to Stamps. A card never saved says so and offers to turn it on.
 - **Stamps** (`/rewards/card`, Card until MESITA-8038; the address stays) is everything below: the switch, the numbers, the reward, and the members.
 - **Notifications** (`/rewards/notifications`), only while the flag `place_notices` is on: one line to the guests who hold the card, and what was sent ([A place's notification](../notifications/place-notices.md)).
-- **QR** (`/rewards/qr`) is the sheet the place prints. It is Loyalty's and not Prepaid's: the printed code opens the place's visits card and nothing else, and the function that draws it refuses while Rewards is off.
+- **QR** (`/rewards/qr`) is the sheet the place prints. It is Loyalty's and not Prepaid Vouchers': the printed code opens the place's visits card and nothing else, and the function that draws it refuses while Rewards is off.
 
-What the place sells, the voucher switches, was this page's Vouchers sub-page for two days (MESITA-8038). It is the menu's **Prepaid** row now, at the same address, `/payments/manage` ([Payments](../business-app/payments.md)).
+What the place sells, the voucher switches, was this page's Vouchers sub-page for two days (MESITA-8038). It is Partner › **Prepaid Vouchers** now, at the same address, `/payments/manage` ([Payments](../business-app/payments.md)).
 
 There is no Design page yet: the card has nothing to design, since it takes the place's name and photo from Profile. It comes when the card has a look of its own to choose.
 

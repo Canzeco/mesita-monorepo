@@ -106,6 +106,7 @@
     "sizeOpensOnce": "{{amount}} se abre cuando tu Growth capacity sea de {{needs}}",
     "decisionApproved": "Mesita aprobó {{amount}} de Growth capacity.",
     "decisionRejected": "Mesita no aprobó {{amount}} de Growth capacity.",
+    "openCapital": "Abrir Capital",
     "row": {
       "limitUnread": "No se pudo leer tu Growth capacity.",
       "currencyUnsupported": "La Growth capacity todavía no está disponible en {{currency}}.",

@@ -4,7 +4,7 @@ Stops 7 to 10 of the owner's path, all on the place's Payments page: sign the Pa
 
 ## The steps view
 
-Until the place is onboarded (it has held live Prepaid capacity), Payments opens on **Account**, which shows only `payments/OnboardingView.tsx`; Prepaid's two chips, Vouchers and Google, wear a padlock ([Payments](payments.md#account-sell-and-google)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held live Prepaid capacity), Payments opens on **Account**, which shows only `payments/OnboardingView.tsx`; Partner's Prepaid Vouchers chip wears a padlock ([Payments](payments.md#account-sell-and-capital)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
 
 One card of three rows, each its circle, its name and one line (Pato, 2026-12-22, MESITA-7661; four rows until then):
 
@@ -49,7 +49,7 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 
 ## 10. Choose the vouchers
 
-Now Payments › Sell shows **What guests can buy** (`#prepaid-vouchers`): Small Voucher and Big Voucher are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place. **Small is already on and Big is off** (Pato, 2026-12-22, MESITA-7697): the server turns Small on the moment the first Prepaid capacity goes live, so setup ends with something on sale and no large debt the owner did not choose ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
+Now Partner › Prepaid Vouchers shows **What guests can buy** (`#prepaid-vouchers`): Small Voucher and Big Voucher are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place. **Small is already on and Big is off** (Pato, 2026-12-22, MESITA-7697): the server turns Small on the moment the first Prepaid capacity goes live, so setup ends with something on sale and no large debt the owner did not choose ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
 
 - **Function:** `business-payment-set` (one key a call), then `business-payments-get`.
 - **The owner does:** nothing to start selling Small; turns Big on when they want it, or Small off. A switch saves at once; Off asks first.

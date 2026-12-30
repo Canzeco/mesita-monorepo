@@ -3,9 +3,12 @@ import {
   Briefcase,
   ChartColumn,
   ChevronRight,
+  Code,
+  Crown,
+  Globe,
   Lock,
-  Percent,
   Search,
+  Settings,
   Store,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -14,22 +17,25 @@ import { cn } from "@/lib/utils";
 
 // THE PORTAL ON A COMPUTER (MESITA-8136; Pato, 2026-12-29: "leave a computer
 // still, not portal floating", designs/businesses-section/): Mesita Business
-// on Prepayments, on the screen of a drawn laptop, in the metal and
+// on Vouchers, on the screen of a drawn laptop, in the metal and
 // black of Consumers' phone (pitch/PhoneFrame.tsx). It is a picture, with example names and amounts, in English in both
 // languages, as the console's page names are. The screen is laid out 960px
 // wide and shrunk whole. When the console's look changes much, draw it again.
 
 const MENU = [
-  { name: "Activity", Icon: ChartColumn },
-  { name: "Profile", Icon: Store },
-  { name: "Prepaid", Icon: Percent },
-  { name: "Business", Icon: Briefcase },
+  { name: "Activity", Icon: ChartColumn, soon: false },
+  { name: "Profile", Icon: Store, soon: false },
+  { name: "Premier", Icon: Crown, soon: false },
+  { name: "Partner", Icon: Briefcase, soon: false },
+  { name: "Google", Icon: Globe, soon: true },
+  { name: "Developers", Icon: Code, soon: true },
+  { name: "Settings", Icon: Settings, soon: false },
 ] as const;
 const TABS = [
   "Customers",
   "Views",
   "Reservations",
-  "Prepayments",
+  "Vouchers",
   "Bills",
   "Gifts",
   "Payouts",
@@ -241,7 +247,7 @@ function Screen() {
             <span className="flex-1">Terraza</span>
             <ChevronRight className="text-ds-on-dark-muted size-4" />
           </span>
-          {MENU.map(({ name, Icon }, i) => (
+          {MENU.map(({ name, Icon, soon }, i) => (
             <span
               key={name}
               className={cn(
@@ -253,6 +259,11 @@ function Screen() {
             >
               <Icon className="size-[18px]" />
               {name}
+              {soon && (
+                <span className="ml-auto rounded-full bg-white/10 px-2 text-[11px] leading-[18px]">
+                  Soon
+                </span>
+              )}
             </span>
           ))}
         </div>
@@ -267,7 +278,7 @@ function Screen() {
                   key={name}
                   className={cn(
                     "flex h-8 flex-auto items-center justify-center rounded-[10px] px-1.5 whitespace-nowrap",
-                    name === "Prepayments" && "bg-ds-paper text-ds-ink",
+                    name === "Vouchers" && "bg-ds-paper text-ds-ink",
                   )}
                 >
                   {name}

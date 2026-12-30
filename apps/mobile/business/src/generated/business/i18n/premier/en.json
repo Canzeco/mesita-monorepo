@@ -1,7 +1,7 @@
 {
   "loadError": "Premier didn't load.",
   "aboutGuests": "Anyone can buy Premier for this place in the Mesita app. Mesita never charges you.",
-  "perYear": "per year",
+  "perYear": "for 365 days",
   "forDays_one": "for {{count}} day",
   "forDays_other": "for {{count}} days",
   "periodUpgrade": "the difference, with the same end date",
@@ -32,7 +32,7 @@
   "free": "Free",
   "currentPlan": "Current plan",
   "always": "always",
-  "oneYear": "One payment. It doesn't renew.",
+  "oneYear": "One payment.",
   "feat": {
     "free": {
       "1": "Your place on Mesita"

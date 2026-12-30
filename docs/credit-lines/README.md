@@ -17,7 +17,7 @@ A place cannot ask for Growth capacity yet: the flag `special_vouchers` is off, 
 
 ## Three steps
 
-On Business › Payments, the owner:
+On Business › Partner, the owner:
 
 1. **Signs the Partner agreement**, which opens the [Partner account](commerce-accounts.md), always first. The text names no amount ([Sign the Partner agreement](sign-the-commerce-account.md)).
 2. **Connects Stripe** ([Stripe Connect](../stripe-connect/README.md)).

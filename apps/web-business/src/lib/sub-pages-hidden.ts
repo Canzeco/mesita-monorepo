@@ -2,7 +2,8 @@
 
 // A page that has sub-pages in the header but, in one state, is a single page
 // (Commerce once its account ended: the debt, at every address) says so here,
-// and the header drops its bar (MESITA-7676). The header is the layout's and
+// and the header drops those sub-pages from its bar (MESITA-7676). Partner's
+// Card is no part of the account, so it stays (MESITA-8162). The header is the layout's and
 // the state is the page's read, so the page tells it.
 
 import { useEffect, useSyncExternalStore } from "react";
@@ -25,7 +26,7 @@ export function useSubPagesHidden(): boolean {
   return useSyncExternalStore(subscribe, () => hidden, () => false);
 }
 
-/** Rendered by a page while it is one page with no sub-pages. */
+/** Rendered by a page while its own sub-pages are one page. */
 export function HideSubPages() {
   useEffect(() => {
     set(true);

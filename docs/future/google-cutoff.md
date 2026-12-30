@@ -34,7 +34,7 @@ Standing decisions this plan keeps: Create keeps Google's data in Mesita's stora
 
 Three things reach Google **without the key**, and so outlive a cut key but not a ban: the reviews, stars and Popular Times that Deep Update and Enrich read through Apify; the keyless map embed on the place profile; and the links that open Google Maps directions and Google's review form.
 
-Not part of this plan, because they are other Google products with their own keys and terms: Google sign-in, the Google Wallet pass of Rewards, Drive menu links, and Prepaid › Google.
+Not part of this plan, because they are other Google products with their own keys and terms: Google sign-in, the Google Wallet pass of Rewards, Drive menu links, and the Google page of Mesita Business.
 
 ## Photos first
 

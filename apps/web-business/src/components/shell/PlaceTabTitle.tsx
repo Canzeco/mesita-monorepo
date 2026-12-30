@@ -8,11 +8,10 @@
 import { usePlaceTab } from "@/lib/place-tab";
 import { PageHeader } from "./Page";
 import { HEADER_ACTIONS_ID, PERIOD_SLOT_ID } from "./HeaderActions";
-import { usePathname } from "next/navigation";
-import { ACTIVITY_META, PLACE_TAB_META, PREPAID_META } from "./place-tab-meta";
-import { onPrepaid, usePlaceSubPages } from "./place-sub-pages";
+import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
+import { usePlaceSubPages } from "./place-sub-pages";
 import { useT } from "@/i18n/useT";
-import { BUSINESS_TABS, MONITOR_TABS } from "@/lib/routes";
+import { MONITOR_TABS, PARTNER_TABS } from "@/lib/routes";
 
 export function PlaceTabTitle({ placeId, owner, onboarded }: { placeId: string; owner: boolean; onboarded: boolean }) {
   // Bids and Past bids are tabs only while the `bids` flag is on (the guard
@@ -21,19 +20,15 @@ export function PlaceTabTitle({ placeId, owner, onboarded }: { placeId: string; 
   const t = useT();
   const tab = usePlaceTab();
   const subPages = usePlaceSubPages(placeId, { owner, onboarded });
-  const view = (usePathname() ?? "").split("/")[4];
   if (!tab) return null;
   // Activity is one page (MESITA-7147): its sub-pages share its name, and
   // each keeps its own line.
-  // Business is one page too (MESITA-8037): Premier and Settings wear its name.
-  // Prepaid is Payments' `manage` and `google` pages under its own name
-  // (MESITA-8091, MESITA-8112).
-  const prepaid = onPrepaid(tab, view);
-  const { label } = prepaid ? PREPAID_META : MONITOR_TABS.includes(tab) ? ACTIVITY_META : BUSINESS_TABS.includes(tab) ? PLACE_TAB_META.payments : PLACE_TAB_META[tab];
+  // Partner is one page too (MESITA-8162): Card wears its name.
+  const { label } = MONITOR_TABS.includes(tab) ? ACTIVITY_META : PARTNER_TABS.includes(tab) ? PLACE_TAB_META.payments : PLACE_TAB_META[tab];
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
   // Settings for an editor or a viewer is the team and leaving: handing the
   // place over or taking it down is its owner's (MESITA-7699).
-  const sub = t(prepaid ? "tabs.line.loyaltyVouchers" : tab === "settings" && !owner ? "tabs.settingsTeam" : `tabs.${tab}`);
+  const sub = t(tab === "settings" && !owner ? "tabs.settingsTeam" : `tabs.${tab}`);
   return (
     <PageHeader
       title={label}
