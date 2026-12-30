@@ -7,7 +7,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { codeAnswerOf, errorSentence, sentenceOf, str, type CodeAnswer, type Sentence } from "./add-place";
+import { sentenceOf, str, type Sentence } from "./add-place";
 import { invokeAddEF } from "./_invoke";
 
 /** The year of Premier as the server would sell it now. */
@@ -37,7 +37,6 @@ export type PremierView = {
   until: string | null;
   pack: PremierPack | null;
   noRefund: Sentence | null;
-  codesOn: boolean;
   /** Only with `sessionId`: null when that Checkout is not this place's. */
   purchase?: PremierPurchase | null;
 };
@@ -79,48 +78,28 @@ export async function readPremier(client: SupabaseClient, placeId: string, sessi
     until: runningEnd(res.refill, Date.now()),
     pack,
     noRefund: sentenceOf(res.no_refund),
-    codesOn: res.partner_codes === true,
     ...(bought === undefined ? {} : { purchase: bought && status ? { status, endsAt: str(bought.ends_at) } : null }),
   };
 }
 
-/** Check a typed referral code for this place's first Premier year. */
-export async function checkPremierCode(client: SupabaseClient, placeId: string, code: string, listCents: number[]): Promise<CodeAnswer> {
-  try {
-    const res = await invokeAddEF<{ partner_code?: unknown; discount_percent?: unknown; prices?: unknown }>(
-      client,
-      "consumer-premier-anonymous-get",
-      { place_id: placeId, partner_code: code, list_cents: listCents },
-    );
-    return codeAnswerOf(res, listCents);
-  } catch (err) {
-    return { kind: "refused", message: errorSentence(err) };
-  }
-}
-
 type PremierStart =
   | { kind: "checkout"; url: string }
-  /** The referral code was refused: its sentence goes under the field. */
-  | { kind: "code"; message: Sentence }
   /** The server's word (owner_only, in_progress, slow_down…), or null. */
   | { kind: "refused"; code: string | null };
 
 /** Open Stripe Checkout for a year of Premier for this place. */
 export async function startPremier(
   client: SupabaseClient,
-  input: { placeId: string; returnUrl: string; code?: string | null },
+  input: { placeId: string; returnUrl: string },
 ): Promise<PremierStart> {
   try {
     const res = await invokeAddEF<{ url?: unknown }>(client, "consumer-premier-anonymous-start", {
       place_id: input.placeId,
       return_url: input.returnUrl,
-      ...(input.code ? { partner_code: input.code } : {}),
     });
     if (typeof res.url === "string" && res.url.startsWith("https://")) return { kind: "checkout", url: res.url };
     return { kind: "refused", code: null };
   } catch (err) {
-    const message = input.code ? errorSentence(err) : null;
-    if (message && (message.en || message.es)) return { kind: "code", message };
     const code = (err as { code?: unknown } | null)?.code;
     return { kind: "refused", code: typeof code === "string" ? code : null };
   }

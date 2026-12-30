@@ -43,7 +43,7 @@ What it does, and how it differs from what is built today:
 23. Does Mesita owe guests anything if the restaurant never pays? Question 6 asks the same for a closed place today.
 24. The app calls it a "Refund". Is that a problem, given that Mesita was not the seller? Question 10 covers "Credits are not refundable."
 25. Do guests get back the full credit with the bonus, or only what they paid?
-26. What happens to money a guest never claims, and after how long? The same for an influencer's commission.
+26. What happens to money a guest never claims, and after how long?
 27. If an agency recovers only part, how is it shared among guests?
 28. **Who the person is.** Docusign checks their official ID and a selfie, and they sign through Docusign. Is that enough to claim from them in Mexico, or is a NOM-151 certificate or another kind of signature needed? What else must be recorded (CURP, RFC, address), and how must it be kept?
 29. The contract names no company and asks for no proof that the person owns the restaurant. Is it still good against the person? Can Mesita also claim from the company that received the money, without it having signed?

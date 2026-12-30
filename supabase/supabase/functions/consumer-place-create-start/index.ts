@@ -18,10 +18,6 @@
 //         genesis_premier_plans says (MESITA-6697); Max (2) is not sold and
 //         answers 400 invalid (MESITA-6696). The server prices both parts,
 //         the client never sends a price.
-//       partner_code?: string  (MESITA-5752, behind genesis_partners) a
-//         partner's code: 20% off the whole payment, rounded half up, checked
-//         again here. Refused: not_found · expired, no Checkout.
-//         Flag off: a sent code is refused with partner_codes_off, nothing opens.
 //       flow_id?: string  (MESITA-6390) the add flow the pricing read minted;
 //         an opened Checkout writes checkout_started on it, or on a fresh
 //         flow when it is absent or another user's, and the payment row
@@ -31,15 +27,12 @@
 //   { ok: true, url, row_id, amount_cents, currency: "usd" }
 //     (+ plan, place_cents, plan_cents when a plan was bought; amount_cents
 //      and the parts are what Stripe charges)
-//     (+ partner_code, list_cents, discount_cents when a code applied)
-//   { ok: false, code: "not_found" | "expired", error, message: { en, es } }
-//   { ok: false, code: "below_minimum", error }
 //   { ok: false, code: "free_mode" | "sign_in" | "create_off" | "too_many_open"
 //                    | "slow_down" | "invalid", error }
 //   429 { ok: false, code: "create_quota_exceeded", error }  the preview meter
 //     (Google look-ups per day), never a count of adds: a paid add takes no
 //     daily slot, so a guest may pay to add any number a day (MESITA-6299)
-//   503 { ok: false, code: "stripe_unavailable" | "partner_code_unavailable", error }
+//   503 { ok: false, code: "stripe_unavailable", error }
 //   503 { ok: false, code: "not_configured", env_var, error }
 //     (MESITA-6460) no Stripe key in STRIPE_MODE's universe: nothing opens.
 //     The place line charges the Stripe Price Admin › Pricing's save stored
@@ -64,7 +57,6 @@ serveJson("consumer-place-create-start", async (req) => {
 
   return await startPlaceCreateCheckout({ ...ctx, headers: req.headers }, {
     ...parsed.start,
-    partnerCode: body.partner_code,
     flowId: body.flow_id,
   });
 });

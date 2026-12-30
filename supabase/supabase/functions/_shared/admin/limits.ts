@@ -41,7 +41,6 @@ export const LIMIT_CEILINGS: Record<LimitKey, number> = {
   pay_bill_checkouts_per_guest_hour: 1000,
   sign_in_codes_per_phone_hour: 100,
   sign_in_codes_per_day: 100000,
-  partner_code_checks_per_session: 1000,
   credit_requests_per_place_month: 100,
   place_notices_per_place_week: 100,
   free_test_adds_per_day: 200,

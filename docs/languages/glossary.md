@@ -4,7 +4,7 @@ The glossary is the list of product words that read the same English word in eve
 
 ## What stays English
 
-- **The glossary's `terms`**: Home, Search, Pay, Me, Tickets, Offers, Credits, Buy Credits, Pay Bill, Prepay, Checkout, Small, Medium, Big, Sold out, Premier Pro, Premier Max, Upgrade, Claim, Referrals, Onboard.
+- **The glossary's `terms`**: Home, Search, Pay, Me, Tickets, Offers, Credits, Buy Credits, Pay Bill, Prepay, Checkout, Small, Medium, Big, Sold out, Premier Pro, Premier Max, Upgrade, Claim, Onboard.
 - **Every ticket status label** in `packages/place-profile/src/lib/ticket-catalog.ts` (Pending, Confirmed, Cancelled, Refunded, Taken back, Sent…). The check reads them from that file, named by the glossary's `ticketStatusLabels`, so a new status needs no glossary edit. See [Tickets](../tickets/README.md).
 - **Navigation, buttons, tab names, box titles and product names** in every app, by house style, whether or not they are listed. On the waiter page that includes every button, the step bar (Guest, Bill, Payment, Receipt) and the bill's states (Paid, Ready, Waiting, Confirming…), which are English literals in the components rather than glossary terms.
 - **Names**: a place's name (a push's title included) and people's names.
@@ -13,7 +13,7 @@ Everything else that explains (hints, empty states, errors, confirmations, legal
 
 ## The other keys of glossary.json
 
-- **`productNouns`**: how each product noun is spelled, capitals included (Credits, Voucher, Buy Credits, Pay Bill, Partner account, Ticket, Premier, Referral). Admin's Brand page prints this list.
+- **`productNouns`**: how each product noun is spelled, capitals included (Credits, Voucher, Buy Credits, Pay Bill, Partner account, Ticket, Premier). Admin's Brand page prints this list.
 - **`actionNames`**: the display name of each action colour in `assets/brand/brand.json` (`buy-credits` is Buy Credits, `pay-bill` Pay Bill, `reserve` Reserve, `business` Mesita Business). Admin's Brand page reads it.
 - **`failureLines`**: a note, not checked. A Business page's load-failure line names the page by its English name in every language ("Credit no cargó."), even where the same word in a sentence is translated.
 - **`exceptions`**: the excused lines (below).

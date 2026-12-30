@@ -27,7 +27,7 @@ const levelOf = (n: number): 0 | 1 | 2 => (n === 1 || n === 2 ? n : 0);
 const ORIGINS = new Set(["mesita", "guest", "owner"]);
 
 /** The refusals the owner reads in words (premier.refused.<code>). */
-const REFUSED = new Set(["archived", "unlisted", "paid_higher", "cap_reached", "upgrade_needed", "no_pro", "in_progress", "stripe_unavailable", "not_available", "owner_only", "below_minimum"]);
+const REFUSED = new Set(["archived", "unlisted", "paid_higher", "cap_reached", "upgrade_needed", "no_pro", "in_progress", "stripe_unavailable", "not_available", "owner_only"]);
 
 /** What each plan gives, as checklist rows. Premier names its perks only (MESITA-6553). */
 const FEATURES: Record<"free" | "pro", string[]> = {
@@ -59,8 +59,7 @@ function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string
  *  are any (MESITA-7106). The phone never
  *  sells Premier nor points to where it is sold (docs/mobile-app/
  *  business-side.md): where the web has Buy, Upgrade or Renew, the phone says
- *  the web's own "not available here" line, and the Referral code, which
- *  only changes a purchase, is not drawn. */
+ *  the web's own "not available here" line. */
 export function PremierScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;

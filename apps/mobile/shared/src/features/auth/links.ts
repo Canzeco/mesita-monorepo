@@ -87,16 +87,6 @@ function segment(raw: string): string {
   return encodeURIComponent(value);
 }
 
-/** A Referrals code as the server stores it, or null (the rules of
- *  supabase/functions/_shared/partners/code.ts normalizePartnerCode: spaces,
- *  dashes and zero-width characters dropped, ASCII letters and digits only,
- *  3 to 15, upper-cased). The checkout checks it again with the server. */
-function referralCodeOf(raw: string): string | null {
-  const typed = raw.replace(/[\s ‐-―​-‍﻿-]/g, "");
-  return /^[A-Za-z0-9]{3,15}$/.test(typed) ? typed.toUpperCase() : null;
-}
-
-
 /** Old web addresses that land on one fixed screen (MESITA-6292). */
 const LEGACY: Record<string, string> = {
   // Pay is the app's Pay tab (the web's /wallet): its retired doors.
@@ -125,6 +115,12 @@ const LEGACY: Record<string, string> = {
   "/subscribe": "/me",
   "/share": "/me",
   "/invite": "/me",
+  "/me/share": "/me/settings",
+  // Codes for Add a place are gone (MESITA-8157): their pages, and /r/<CODE> below.
+  "/referrals": "/place/add",
+  "/me/partners": "/place/add",
+  "/me/referrals": "/place/add",
+  "/tickets/referral": "/tickets",
   "/me/passport": "/me/profile",
   "/me/help": "/me/settings",
   "/me/settings/metrics": "/me/settings",
@@ -168,6 +164,7 @@ const LEGACY_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/(rewards\/ticket|ticket|visit|gift)\/[^/]+$/, () => "/pay"],
   [/^\/inbox(\/.*)?$/, () => "/me/notifications"],
   [/^\/subscribe\/[^/]+$/, () => "/me"],
+  [/^\/r\/[^/]+$/, () => "/place/add"],
   // One ticket by its id (MESITA-5438): a visit, a credit movement, a gift, each its native ticket.
   [/^\/me\/tickets\/visits?\/([^/]+)$/, (m) => `/tickets/visit?id=${segment(m[1])}`],
   [/^\/me\/tickets\/gifts?\/([^/]+)$/, (m) => `/tickets/gift?id=${segment(m[1])}`],
@@ -253,14 +250,6 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // Old post-sign-in addresses (MESITA-3590): the app signs in by itself,
   // so they go where `next` pointed, or Home.
   if (bare === "/auth/post-signin" || bare === "/auth/clear-session") return { kind: "path", path: nextOf(url) ?? "/" };
-  // A Referrals link (MESITA-6283): mesita.ai/r/<CODE>, what Me › Referrals
-  // shares, opens Add a place with the code in the checkout's field. A
-  // string no code could be opens Add a place without one.
-  const referral = bare.match(/^\/r\/([^/]+)$/);
-  if (referral) {
-    const code = referralCodeOf(decodeURIComponent(segment(referral[1])));
-    return { kind: "path", path: code ? `/place/add?code=${code}` : "/place/add" };
-  }
   // A friend's gift link (MESITA-5387): the web's /wallet/gift/<token> and
   // its short /g/<token> both open the native
   // claim screen, never the in-app browser.
@@ -331,8 +320,6 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // Me's web pages under other names (MESITA-6289): one saved card.
   const method = bare.match(/^\/me\/methods\/([^/]+)$/);
   if (method) return { kind: "path", path: `/pay/saved-card?id=${segment(method[1])}` };
-  // Me › Referrals by its name (MESITA-6557, Partners renamed): its screen.
-  if (bare === "/me/referrals") return { kind: "path", path: `/me/partners${url.search}` };
   // THE THREE PURCHASES ARE THE APP'S (MESITA-6289): Premier's Upgrade,
   // Add a place's checkout and Mesita One open their native screens, and a
   // Stripe return (?refill=, ?place_create=, ?pro=1&plan=) rides along for

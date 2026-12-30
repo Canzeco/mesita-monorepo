@@ -16,13 +16,6 @@
     "review": "This payment is under review. We'll be in touch.",
     "slow": "Your payment went through; the place is still being added. Look for it again in a minute."
   },
-  "code": {
-    "label": "Referral code",
-    "optional": "(optional)",
-    "checking": "Checking the code…",
-    "off": "{{percent}}% off",
-    "failed": "The code could not be checked. Try again."
-  },
   "box": {
     "once": "once, no subscription",
     "gets": {

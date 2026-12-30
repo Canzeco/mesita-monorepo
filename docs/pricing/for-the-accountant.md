@@ -4,13 +4,13 @@ The brief Pato sends a Mexican accountant (contador) about invoices (CFDI) and t
 
 ## Cover note
 
-**Español.** Hola, le escribo por Mesita, una app para restaurantes en México. La empresa es Canzeco Inc, una sociedad de Delaware (EE. UU.) sin establecimiento en México por ahora. Los cobros a los comensales se hacen con Stripe Connect directamente en la cuenta Stripe de cada restaurante, que es el vendedor; Mesita retiene su comisión en el mismo cobro. Además Mesita vende directamente dos servicios a negocios mexicanos y paga comisiones a personas que nos recomiendan. Necesitamos saber quién emite qué CFDI a quién y cuándo, cómo se trata el IVA y si aplican retenciones de plataformas digitales, antes de construir la facturación. Abajo va cómo funciona, con ejemplos en pesos, y las preguntas numeradas. ¿Podría respondernos por número y decirnos sus honorarios?
+**Español.** Hola, le escribo por Mesita, una app para restaurantes en México. La empresa es Canzeco Inc, una sociedad de Delaware (EE. UU.) sin establecimiento en México por ahora. Los cobros a los comensales se hacen con Stripe Connect directamente en la cuenta Stripe de cada restaurante, que es el vendedor; Mesita retiene su comisión en el mismo cobro. Además Mesita vende directamente dos servicios a negocios mexicanos. Necesitamos saber quién emite qué CFDI a quién y cuándo, cómo se trata el IVA y si aplican retenciones de plataformas digitales, antes de construir la facturación. Abajo va cómo funciona, con ejemplos en pesos, y las preguntas numeradas. ¿Podría respondernos por número y decirnos sus honorarios?
 
-**English.** Hello, I am writing about Mesita, an app for restaurants in Mexico. The company is Canzeco Inc, a Delaware (US) corporation with no establishment in Mexico for now. Guests are charged through Stripe Connect directly on each restaurant's own Stripe account, and the restaurant is the seller; Mesita takes its fee out of the same charge. Mesita also sells two services directly to Mexican businesses and pays commissions to individuals who refer them. Before we build invoicing we need to know who issues which CFDI to whom and when, how IVA applies, and whether the digital-platform withholdings apply. Below is how it works, with examples in pesos, and numbered questions. Could you answer by number and tell us your fee?
+**English.** Hello, I am writing about Mesita, an app for restaurants in Mexico. The company is Canzeco Inc, a Delaware (US) corporation with no establishment in Mexico for now. Guests are charged through Stripe Connect directly on each restaurant's own Stripe account, and the restaurant is the seller; Mesita takes its fee out of the same charge. Mesita also sells two services directly to Mexican businesses. Before we build invoicing we need to know who issues which CFDI to whom and when, how IVA applies, and whether the digital-platform withholdings apply. Below is how it works, with examples in pesos, and numbered questions. Could you answer by number and tell us your fee?
 
 ## How Mesita works today
 
-- **The restaurant is the seller.** Every guest payment is a direct charge on the restaurant's own Stripe account (Stripe Connect). The money lands with the restaurant, never with Mesita. Mesita's fee is split off that same charge by Stripe as an "application fee" and goes to Mesita's Stripe account at once. Nothing is invoiced or charged to the restaurant later. Planned, not live: when a restaurant ends its selling account it pays Mesita the credit its guests hold ([Termination](for-the-accountant-termination.md), questions 18 to 21).
+- **The restaurant is the seller.** Every guest payment is a direct charge on the restaurant's own Stripe account (Stripe Connect). The money lands with the restaurant, never with Mesita. Mesita's fee is split off that same charge by Stripe as an "application fee" and goes to Mesita's Stripe account at once. Nothing is invoiced or charged to the restaurant later. Planned, not live: when a restaurant ends its selling account it pays Mesita the credit its guests hold ([Termination](for-the-accountant-termination.md), questions 18 and 19).
 - **Mesita pays Stripe's card fee**, not the restaurant (in Mexico about 3.6% + MX$3 plus IVA per card charge). Stripe bills it to Mesita.
 - **The rates.** 5% of a voucher's price, nothing on a bill, 5% of an accepted bid. One rate for every sale (MESITA-7647; a bid's was 10% before). The bonus credit never carries a fee.
 - **Credit.** A guest buys prepaid credit at one restaurant (a voucher or a bid). It is spent only there, at the table, never cash, never withdrawn, never expires. The restaurant adds bonus credit on top, which it honours in food.
@@ -61,10 +61,6 @@ These are charged on Mesita's own Stripe account, in US dollars, to a restaurant
 - **Premier**, US$200 for one year, paid once, never renewing: the restaurant shows higher in the app with a "Premier" label.
 - **Add a place**, US$20, once: listing a restaurant Mesita does not list yet.
 
-### Flow 5: referral commissions
-
-Any individual can share a referral code ([Referrals](../referrals/README.md)). A buyer who uses it gets 20% off; the referrer earns 50% of what was actually charged, for adding a place and for Premier alike. Example: Premier with a code costs US$160; the referrer earns US$80. Adding a place with a code costs US$16; the referrer earns US$8. Mesita pays it from its own Stripe balance straight to the referrer's Mexican bank account (Stripe Global Payouts); the referrer has no Stripe account. Not open yet: until Stripe approves Mesita, commissions are recorded and kept, and nothing has been paid. What Stripe asks a referrer for before it pays them is not known yet. A refund takes the commission back.
-
 ## The questions
 
 **A. Who invoices whom**
@@ -91,10 +87,7 @@ Any individual can share a referral code ([Referrals](../referrals/README.md)). 
 11. Does Mesita count as a digital intermediation platform under the Ley del IVA and the LISR (plataformas digitales de intermediación)? If so, must it withhold IVA and ISR from the restaurants' sales, or only report them, when the money never passes through Mesita and the restaurants are companies, not individuals?
 12. Does it change if a restaurant is a person with business activity (persona física con actividad empresarial) rather than a company?
 
-**E. Referral commissions to individuals**
-
-13. Mesita (a US company) pays a Mexican individual a commission (US$80 in the example) by Stripe transfer. Must Mesita withhold ISR or IVA? What must the individual give Mesita (a CFDI, an RFC), and what must Mesita give them? Is there an amount below which nothing is required?
-14. Is a commission paid to a Mexican company (an agency) different?
+**E.** Not used, and neither are questions 13 and 14.
 
 **F. Premier and Add a place**
 
@@ -108,7 +101,7 @@ Any individual can share a referral code ([Referrals](../referrals/README.md)). 
 ## What we need back
 
 - An answer to each question, by number, with the rule it rests on.
-- For each flow (1 to 5): the CFDI or receipt each party issues, to whom, for what amount, with what IVA and withholding, and when.
+- For each flow (1 to 4): the CFDI or receipt each party issues, to whom, for what amount, with what IVA and withholding, and when.
 - What Mesita must register (RFC, SAT foreign-provider registration, a Mexican entity), how long it takes and what it costs.
 - What the restaurant must be told in its agreement with Mesita, and what the guest must be told at checkout.
 - Whether we may switch the fee on before that setup exists.

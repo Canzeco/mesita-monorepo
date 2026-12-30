@@ -96,8 +96,7 @@ function StackHeader({ navigation, options, route, back, task }: NativeStackHead
   // A TAB'S OWN PAGE HAS NO BACK (MESITA-6689): canGoBack() reaches past
   // this stack into the tab bar's history, so Me's own page showed a Back
   // that jumped to Home. Any other page keeps it, even the first in its
-  // stack: Home's Earn 50% opens Me › Referrals, and Back returns to Home
-  // (MESITA-6724).
+  // stack, opened from another tab (MESITA-6724).
   const tabRoot = navigation.getParent()?.getState()?.type === "tab" && route.name === "index";
   const canBack = options.headerBackVisible !== false && (back !== undefined || (!tabRoot && navigation.canGoBack()));
   const onBack = canBack

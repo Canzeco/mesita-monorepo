@@ -6,7 +6,6 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { PartnerCodeField, type PartnerCode } from "@/features/place";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, cardVeil, disabledOpacity, pressedStyle, radius, space, tileHeight } from "@/theme";
@@ -46,7 +45,6 @@ export function AddBody({
   onConfirm,
   onClose,
   tiers,
-  partner,
   payNote,
 }: {
   place: FoundPlace;
@@ -59,15 +57,12 @@ export function AddBody({
   onClose: () => void;
   /** What adding costs (MESITA-6478): undefined while read, null when free. */
   tiers: AddTiers | null | undefined;
-  /** The referral code off the price (MESITA-6759). */
-  partner: PartnerCode;
   payNote: string | null;
 }) {
   const locale = useLocale();
   // MESITA-7700: the pitch promises no reservations while they are off.
   const reservationsOn = useCapabilities().reservations;
   const pending = tiers === undefined;
-  const blocked = pending || (!!tiers && partner.blocking);
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePreview | null | undefined>(undefined);
   useEffect(() => {
@@ -83,8 +78,7 @@ export function AddBody({
   }, [place.google_place_id]);
   const name = preview?.name || place.name || t("places.unnamed");
   const where = [preview?.category, preview?.address || place.address].filter(Boolean).join(" · ");
-  const listCents = tiers ? tiers.totalCents : null;
-  const charged = listCents !== null ? partner.charge(listCents) : null;
+  const cents = tiers ? tiers.totalCents : null;
   const noRefund = tiers?.noRefund ? (locale.startsWith("es") ? tiers.noRefund.es : tiers.noRefund.en) : null;
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -126,20 +120,9 @@ export function AddBody({
       </View>
 
       <View style={styles.words}>
-        {listCents !== null || pending ? (
+        {cents !== null || pending ? (
           <View style={styles.price}>
-            {charged === null ? (
-              <Skeleton style={styles.priceWait} />
-            ) : (
-              <View style={styles.priceRow}>
-                <Text role="planPrice">{addPrice(charged)}</Text>
-                {listCents !== null && charged !== listCents ? (
-                  <Text role="label" tone="muted" style={styles.struck}>
-                    {addPrice(listCents)}
-                  </Text>
-                ) : null}
-              </View>
-            )}
+            {cents === null ? <Skeleton style={styles.priceWait} /> : <Text role="planPrice">{addPrice(cents)}</Text>}
             <Text role="small" tone="muted">
               {t("add.box.once")}
             </Text>
@@ -156,8 +139,6 @@ export function AddBody({
             </View>
           ))}
         </View>
-
-        {tiers ? <PartnerCodeField state={partner} disabled={adding} /> : null}
 
         <View style={styles.foot}>
           {error ? (
@@ -189,14 +170,14 @@ export function AddBody({
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: blocked }}
-              disabled={blocked}
+              accessibilityState={{ disabled: pending }}
+              disabled={pending}
               onPress={onConfirm}
-              style={({ pressed }) => [styles.pay, blocked && { opacity: disabledOpacity }, pressed && pressedStyle]}
+              style={({ pressed }) => [styles.pay, pending && { opacity: disabledOpacity }, pressed && pressedStyle]}
             >
               {pending ? <Spinner size="sm" onInk /> : <Icon name="sparkles" size={20} strokeWidth={2.2} color={colors.onInk} />}
               <Text role="strong" tone="onInk">
-                {charged !== null ? t("add.box.pay", { price: addPrice(charged) }) : t("add.box.payFree")}
+                {cents !== null ? t("add.box.pay", { price: addPrice(cents) }) : t("add.box.payFree")}
               </Text>
             </Pressable>
           )}
@@ -223,9 +204,7 @@ const styles = StyleSheet.create({
   close: { position: "absolute", top: space.md, right: space.md, width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   words: { padding: 20, paddingBottom: space.xl, gap: 20 },
   price: { gap: space.xs },
-  priceRow: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: space.md },
   priceWait: { height: 40, width: 120, borderRadius: radius.sm },
-  struck: { textDecorationLine: "line-through" },
   gets: { gap: space.md },
   get: { flexDirection: "row", gap: space.md },
   foot: { gap: space.md },

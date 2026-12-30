@@ -5,7 +5,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { FLAG_NAMES, type FlagName, flagOn, FLAGS, flagsFrom, type FlagStates, readFlags } from "./flags.ts";
+import { FLAG_NAMES, type FlagName, flagOn, flagsFrom, type FlagStates, readFlags } from "./flags.ts";
 
 /** Every flag off, with `on` laid over it. */
 function states(on: Partial<FlagStates> = {}): FlagStates {
@@ -16,7 +16,6 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     claim_calls_live: false,
     commerce_terminate: false,
     free_test_add: false,
-    genesis_partners: false,
     genesis_premier_plans: false,
     global_payouts: false,
     guest_language: false,
@@ -49,13 +48,6 @@ Deno.test("a missing key, false and every non-boolean read as off", () => {
     // On for the boolean true, and only for the flag that holds it.
     assertEquals(flagsFrom({ [name]: true }), states({ [name]: true }));
   }
-});
-
-Deno.test("the Growth switches exist; Partners is read by the partner functions (MESITA-5666, MESITA-5722)", () => {
-  for (const name of ["genesis_premier_plans", "genesis_partners"] as const) {
-    assertEquals(FLAG_NAMES.includes(name), true, name);
-  }
-  assertEquals(FLAGS.genesis_partners.reader?.includes("consumer-partner-get"), true);
 });
 
 Deno.test("a name that is not a flag reads as off, even when the blob holds it", async () => {

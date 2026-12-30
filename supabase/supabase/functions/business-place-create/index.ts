@@ -38,10 +38,9 @@
 //       Settings › Places › Creation's charging switch (off: the free create
 //       still serves).
 //   { action: "start", google_place_id, plan: 0, return_url[, name,
-//       flow_id, partner_code] } → startPlaceCreateCheckout's answers (url + row_id;
-//       exists; free_mode; refusals). One payment for the place. A
-//       partner_code takes 20% off (MESITA-6759). Paying grants no control:
-//       the place is created with no owner and the claim follows as always.
+//       flow_id] } → startPlaceCreateCheckout's answers (url + row_id;
+//       exists; free_mode; refusals). One payment for the place.
+//       Paying grants no control: the place is created with no owner and the claim follows as always.
 //   { action: "status", row_id[, cancel] } → the caller's own payment row,
 //       moved along (consumer-place-create-get's row read): { status,
 //       place, plan, ... }. Another user's row, or none, is 404 not_found.

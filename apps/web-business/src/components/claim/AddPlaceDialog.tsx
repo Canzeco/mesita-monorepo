@@ -24,7 +24,6 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, MapPin, Sparkles, X } from "lucide-react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "@/lib/api/claim";
-import { AddCodeField, type AddCode } from "./AddCodeField";
 import { GenerateSteps } from "@/components/place-manage/GenerateSteps";
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -42,7 +41,6 @@ const GETS = ["built", "facts", "map", "reserve", "claim"] as const;
 export function AddPlaceDialog({
   place,
   tiers,
-  code,
   adding,
   building = false,
   error,
@@ -52,7 +50,6 @@ export function AddPlaceDialog({
   place: FoundPlace | null;
   /** What adding costs: undefined while it is read, null when adding is free. */
   tiers: AddTiers | null | undefined;
-  code: AddCode;
   adding: boolean;
   /** The place was added and its first build runs (MESITA-6926). */
   building?: boolean;
@@ -89,7 +86,7 @@ export function AddPlaceDialog({
     >
       {place?.google_place_id ? (
         // A fresh body per listing: no preview carries over.
-        <Body key={place.google_place_id} place={place} tiers={tiers} code={code} adding={adding} building={building} error={error} onConfirm={onConfirm} onClose={onClose} />
+        <Body key={place.google_place_id} place={place} tiers={tiers} adding={adding} building={building} error={error} onConfirm={onConfirm} onClose={onClose} />
       ) : null}
     </dialog>
   );
@@ -98,7 +95,6 @@ export function AddPlaceDialog({
 function Body({
   place,
   tiers,
-  code,
   adding,
   building,
   error,
@@ -107,7 +103,6 @@ function Body({
 }: {
   place: FoundPlace;
   tiers: AddTiers | null | undefined;
-  code: AddCode;
   adding: boolean;
   building: boolean;
   error: string | null;
@@ -183,11 +178,8 @@ function Body({
                     {addPrice(2000)}
                   </span>
                 ) : (
-                  <span className="text-[2.125rem] leading-[1.1] font-bold tracking-[-0.035em] whitespace-nowrap md:text-[2.75rem]">{addPrice(code.charge(listCents))}</span>
+                  <span className="text-[2.125rem] leading-[1.1] font-bold tracking-[-0.035em] whitespace-nowrap md:text-[2.75rem]">{addPrice(listCents)}</span>
                 )}
-                {listCents !== null && code.charge(listCents) !== listCents ? (
-                  <s className="text-ds-muted text-[1.0625rem] font-semibold">{addPrice(listCents)}</s>
-                ) : null}
               </span>
               <span className="text-ds-muted text-[0.9375rem]/5 text-balance">{t("add.box.once")}</span>
             </div>
@@ -201,8 +193,6 @@ function Body({
             ))}
           </ul>
         </div>
-
-        {tiers ? <AddCodeField code={code} disabled={adding} /> : null}
 
         <div className="flex flex-col gap-3">
           {error ? (
@@ -231,12 +221,12 @@ function Body({
             <button
               type="button"
               onClick={onConfirm}
-              disabled={pricePending || code.blocking}
+              disabled={pricePending}
               className={PRIMARY_INK}
               data-add-pay
             >
               {pricePending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
-              {listCents !== null ? t("add.box.pay", { price: addPrice(code.charge(listCents)) }) : t("add.box.payFree")}
+              {listCents !== null ? t("add.box.pay", { price: addPrice(listCents) }) : t("add.box.payFree")}
             </button>
           )}
           {tiers ? (

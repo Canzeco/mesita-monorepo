@@ -265,13 +265,6 @@ describe("links", () => {
     expect(path("https://mesita.ai/g/t%C3%A9")).toEqual({ kind: "path", path: "/pay/gift/t%C3%A9" });
     expect(path("https://mesita.ai/g/a%3Fb")).toEqual({ kind: "path", path: "/pay/gift/a%3Fb" });
   });
-  // A Referrals link (MESITA-6283) opens Add a place with the code as stored.
-  test("a Referrals link opens Add a place with its code", () => {
-    expect(path("https://mesita.ai/r/BCDFGH23")).toEqual({ kind: "path", path: "/place/add?code=BCDFGH23" });
-    expect(path("mesita://r/bcdf-gh23")).toEqual({ kind: "path", path: "/place/add?code=BCDFGH23" });
-    expect(path("https://mesita.ai/r/a%26b%3Dc")).toEqual({ kind: "path", path: "/place/add" });
-    expect(path("https://mesita.ai/r/stra%C3%9Fe")).toEqual({ kind: "path", path: "/place/add" });
-  });
   test("Stripe's return and another site are not the app's", () => {
     expect(path("mesita://stripe-redirect?payment_intent=pi_1")).toEqual({ kind: "ignore" });
     expect(path("https://evil.test/me")).toEqual({ kind: "ignore" });
@@ -295,9 +288,8 @@ describe("links", () => {
   });
   // APP LINKS (MESITA-6557): the three kinds an https://mesita.ai link opens
   // the app for (the site's association files, app.config.ts) each land on
-  // their screen; a ticket and Referrals are Me's pages, members only, so a
-  // guest who is not signed in is sent to sign-in and the ticket is kept for
-  // after it. The server shows a ticket only to the guest who owns it.
+  // their screen; a ticket is members only, so a guest who is not signed in is
+  // sent to sign-in and the ticket is kept for after it. The server shows a ticket only to the guest who owns it.
   test.each([
     ["https://mesita.ai/place/pinto", "/place/pinto"],
     ["https://mesita.ai/place/pinto?s=abc", "/place/pinto?s=abc"],
@@ -305,8 +297,6 @@ describe("links", () => {
     ["https://mesita.ai/me/tickets/visits/v1", "/tickets/visit?id=v1"],
     ["https://mesita.ai/me/tickets/gifts/g1", "/tickets/gift?id=g1"],
     ["https://mesita.ai/me/tickets/credits/p1/e1", "/tickets/credit?placeId=p1&entry=e1"],
-    ["https://mesita.ai/me/partners", "/me/partners"],
-    ["https://mesita.ai/me/referrals", "/me/partners"],
   ])("the app link %s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
   });

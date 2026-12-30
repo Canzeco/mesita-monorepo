@@ -37,10 +37,6 @@ export type PlaceBoost = {
   refill: RefillDays[];
   packs: RefillPack[];
   purchase: RefillPurchase | null;
-  /** The place's saved partner code (MESITA-6554), for its owner while codes
-   *  are on and only while it checks ok now; the Upgrade page's code field
-   *  starts with it. A dead saved code is null: the start skips it too. */
-  savedCode: string | null;
 };
 
 const opt = <T extends z.ZodType>(schema: T) => schema.nullish().transform((v) => v ?? undefined).catch(undefined);
@@ -70,7 +66,6 @@ const boostSchema = z.object({
     .object({ status: z.string(), line: z.string().catch("") })
     .nullish()
     .catch(null),
-  saved_code: z.object({ code: z.string(), status: z.string().catch("") }).nullish().catch(null),
 });
 
 /** consumer-premier-refill-get. `sessionId`: Checkout's return (?refill=),
@@ -82,8 +77,7 @@ export async function getBoost(placeId: string, sessionId?: string | null, signa
     boostSchema,
     { signal },
   );
-  const { saved_code: saved, ...rest } = row;
-  return { ...rest, no_refund: row.no_refund ?? null, purchase: row.purchase ?? null, savedCode: saved?.status === "ok" ? saved.code : null };
+  return { ...row, no_refund: row.no_refund ?? null, purchase: row.purchase ?? null };
 }
 
 /** consumer-premier-upgrade-start (MESITA-6467): an Upgrade press goes
@@ -101,13 +95,11 @@ export async function upgradeStart(placeId: string): Promise<{ next: "tier" | "c
 }
 
 /** consumer-premier-refill-start: the Checkout page to open. A refusal
- *  throws an EdgeError whose `code` is a refusedKey code, or a refused
- *  partner code (partner-code.ts partnerRefusalOf). */
+ *  throws an EdgeError whose `code` is a refusedKey code. */
 export async function startRefill(input: {
   placeId: string;
   tier: TierRank;
   returnUrl: string;
-  partnerCode?: string | null;
   /** The upgrade flow (MESITA-6467). */
   flowId?: string | null;
 }): Promise<{ url: string }> {
@@ -117,7 +109,6 @@ export async function startRefill(input: {
       place_id: input.placeId,
       tier: input.tier,
       return_url: input.returnUrl,
-      ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
       ...(input.flowId ? { flow_id: input.flowId } : {}),
     },
     z.object({ url: z.string().url() }),
@@ -151,7 +142,6 @@ const REFUSED = new Set([
   "owner_only",
   "place_managed_by_owner",
   "claim_required",
-  "partner_code_unavailable",
 ]);
 
 /** A refused pack's catalog key: upgrade.refused.<code>, else `other`. */

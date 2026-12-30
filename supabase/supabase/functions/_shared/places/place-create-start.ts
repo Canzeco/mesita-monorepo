@@ -7,15 +7,6 @@ import { type CatalogPrice, type CatalogRead, keyNotConfigured } from "../pricin
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { isPlaceBuilding, isPlaceOpenable } from "./place-state.ts";
 import { edgeAddress } from "../core/limits.ts";
-import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
-import {
-  discountedLines,
-  partnerAnswerFields,
-  partnerCodeSent,
-  partnerPrice,
-  startCodeRefusal,
-  type StartPartnerCode,
-} from "../partners/code.ts";
 import {
   logEvent,
   type OpenArgs,
@@ -25,7 +16,6 @@ import {
   type PlaceCreateRow,
   type PlaceDeps,
   type PlanTier,
-  stepCommission,
 } from "./place-create-row.ts";
 import {
   checkoutKey,
@@ -52,9 +42,6 @@ export type StartDeps = {
   livemode: boolean;
   /** The payer's Stripe Customer; an anonymous start answers null (MESITA-6612). */
   ensureCustomer: () => Promise<string | null>;
-  /** The start's own check of a sent partner code (code.ts
-   *  partnerCodeForStart); absent, a sent code is not available. */
-  checkPartnerCode?: (raw: unknown) => Promise<StartPartnerCode>;
   config: {
     createOnOpen: boolean;
     paid: boolean;
@@ -101,8 +88,6 @@ type StartInput = {
   returnUrl: string;
   /** The plan bought with the place; missing is 0, the place only. */
   plan?: PlanTier;
-  /** MESITA-5752: the `partner_code` the body sent, unchecked. */
-  partnerCode?: unknown;
   /** MESITA-6630: set only by startAnonymousPlaceCreateCheckout; with
    *  consumerId null it marks the row anonymous. */
   anonymous?: true;
@@ -110,10 +95,9 @@ type StartInput = {
   language?: "en" | "es" | null;
 };
 
-/** The start once its code was checked: the stored code, or null; and the
- *  stored "Mesita Standard" Price the place line charges (MESITA-6460). */
+/** The start with the stored "Mesita Standard" Price the place line charges
+ *  (MESITA-6460). */
 type CheckedInput = StartInput & {
-  code: string | null;
   standard?: CatalogPrice;
   /** MESITA-7534: the place's facts for Stripe's page; absent: the plain one. */
   look?: CheckoutLook;
@@ -126,12 +110,6 @@ function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
     body.plan = row.plan_tier;
     body.place_cents = row.place_amount_cents;
     body.plan_cents = row.plan_amount_cents;
-  }
-  if (row.partner_code && row.list_amount_cents != null) {
-    Object.assign(body, partnerAnswerFields({ status: "ok", code: row.partner_code }, {
-      list_cents: row.list_amount_cents,
-      discount_cents: row.discount_cents ?? 0,
-    }));
   }
   return body;
 }
@@ -154,7 +132,7 @@ export function heldPlaceAnswer(found: { id: string; slug: string; state?: strin
 /** consumer-place-create-start, past auth and parsing. */
 export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promise<StartAnswer> {
   const { config } = deps;
-  const input: CheckedInput = { ...raw, code: null };
+  const input: CheckedInput = { ...raw };
   if (!config.createOnOpen) return refuse("create_off", "Adding places to Mesita is off right now.");
 
   // F4: a place Mesita holds opens, no Checkout and no row.
@@ -165,12 +143,9 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   // MESITA-6612: an anonymous add (the guest web, no sign-in) names no payer.
   // MESITA-6756 (Pato: "you can add premier without [signing in], it's
   // okey"): it may buy Premier with the place; the plan is granted with no
-  // payer (premier_add_days by "", payer_id null). Since MESITA-6759 a
-  // referral code works there too.
+  // payer (premier_add_days by "", payer_id null).
   // MESITA-6697 (Pato, 2026-12-11): the add always offers "Add place" and
-  // "Add place with Premier", whatever `genesis_premier_plans` says. A code
-  // works on both and takes 20% off the whole payment (MESITA-6759, Pato:
-  // "the referral code works for create too").
+  // "Add place with Premier", whatever `genesis_premier_plans` says.
 
   const stripe = deps.stripe;
   if (!stripe) {
@@ -181,33 +156,11 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     return refuse("stripe_unavailable", STRIPE_DOWN, 503);
   }
 
-  // The anonymous door spends its address slot first, before the code is
-  // looked up (so codes cannot be tried without end) and before Google.
+  // The anonymous door spends its address slot first, before Google.
   if (deps.addressSlotFirst && !(await deps.db.ipTake(deps.ipKey, config.startsPerIpHour))) {
     logEvent("slow_down", { consumer_id: input.consumerId, before: "google_read" });
     return refuse("slow_down", "Too many tries. Try again in an hour.");
   }
-  // The partner code (MESITA-5752), checked here again: a refused one stops
-  // the start, never a silent full price.
-  let code: StartPartnerCode = { status: "none" };
-  if (partnerCodeSent(raw.partnerCode)) {
-    try {
-      code = deps.checkPartnerCode ? await deps.checkPartnerCode(raw.partnerCode) : { status: "not_available" };
-    } catch (err) {
-      logEvent("partner_code_failed", { consumer_id: input.consumerId, error: String(err) }, "error");
-      return refuse("partner_code_unavailable", "The code could not be checked. Try again.", 503);
-    }
-  }
-  // A refused code, or one sent while partner codes are off
-  // (partner_codes_off, MESITA-5894): nothing opens, never the list price
-  // behind the discounted button.
-  const codeRefused = startCodeRefusal(code);
-  if (codeRefused) {
-    logEvent("partner_code_refused", { consumer_id: input.consumerId, code: String(codeRefused.code) });
-    return { status: 200, body: codeRefused };
-  }
-  if (code.status === "ok") input.code = code.code;
-
   // The place must be addable before any row opens or Stripe is asked: the
   // same verdict the preview shows (MESITA-6184). Its read names the place's
   // country, logged with the charge; the price is the same in every country
@@ -219,9 +172,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     country = addable?.country ?? null;
     if (addable?.look) input.look = { ...addable.look, language: input.language ?? null };
   }
-  // The server prices both parts; the client only names the plan. A code
-  // takes its share off the whole payment, spread over its lines
-  // (MESITA-6759).
+  // The server prices both parts; the client only names the plan.
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
   const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
   // MESITA-6460: the place line charges the Stripe Price Admin › Pricing's
@@ -241,7 +192,6 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     }
     input.standard = read ? (read.ok ? read.price : read.stale) : undefined;
   }
-  const price = partnerPrice(parts.totalCents, input.code);
   // MESITA-6375: the place's country, and what the add charges.
   logEvent("place_create_priced", {
     consumer_id: input.consumerId,
@@ -250,24 +200,17 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     plan,
     place_cents: parts.placeCents,
     plan_cents: parts.planCents,
-    charge_cents: price.charge_cents,
+    charge_cents: parts.totalCents,
   });
-  const [placeCharge, planCharge] = plan === 0
-    ? [price.charge_cents, 0]
-    : discountedLines([parts.placeCents, parts.planCents], price.discount_cents);
-  if (input.code && price.charge_cents < MIN_CHARGE_CENTS[PLACE_CREATE_CURRENCY]) {
-    return refuse("below_minimum", "This amount is below Stripe's minimum charge.");
-  }
   const openArgs: OpenArgs = {
     consumerId: input.consumerId,
     googlePlaceId: input.googlePlaceId,
     name: input.name,
-    amountCents: price.charge_cents,
+    amountCents: parts.totalCents,
     livemode: deps.livemode,
     planTier: plan,
-    placeCents: placeCharge,
-    planCents: planCharge,
-    ...(input.code ? { partnerCode: input.code, listCents: price.list_cents, discountCents: price.discount_cents } : {}),
+    placeCents: parts.placeCents,
+    planCents: parts.planCents,
     // MESITA-6630: only the anonymous door, and only with no payer, marks the row.
     ...(input.anonymous && input.consumerId === null ? { anonymous: true as const } : {}),
   };
@@ -323,11 +266,8 @@ async function reuseOpen(
 ): Promise<StartAnswer | null> {
   const back = returnUrls(input.returnUrl, row.id).success;
   const ok = (url: string): StartAnswer => ({ status: 200, body: startBody(row, url) });
-  // Another plan, or another code (or a code now and none then): the open
-  // row's price is not this start's, so it closes first.
-  if (
-    (row.plan_tier ?? 0) !== (input.plan ?? 0) || (row.partner_code ?? null) !== input.code
-  ) {
+  // Another plan: the open row's price is not this start's, so it closes first.
+  if ((row.plan_tier ?? 0) !== (input.plan ?? 0)) {
     return await closeForPlanChange(deps, stripe, row, back);
   }
   if (!row.checkout_session_id) {
@@ -340,10 +280,7 @@ async function reuseOpen(
   const read = await readPlaceCreateSession(stripe, row);
   if (read.kind === "pending" && read.open && read.url) return ok(read.url);
   if (read.kind === "paid") {
-    // MESITA-5935: the commission is recorded here too, as settleOpen does,
-    // so the cron is not its only path.
-    const moved = await markPaid(deps.db, row, read);
-    await stepCommission(deps.db, stripe, moved);
+    await markPaid(deps.db, row, read);
     return ok(back);
   }
   if (read.kind === "pending") return ok(back); // complete, payment settling (M1)

@@ -1,6 +1,6 @@
 # Scheduled jobs
 
-Mesita's clock is `pg_cron` in the production database: 24 jobs, every one created by a migration. Eleven call an Edge Function through `internal.cron_http_post`, `keep-console-warm` pings several, and the rest run SQL in the database. Times are UTC. "Every 5 minutes" jobs start on different minutes on purpose, so they never all run at once. `cron.job` is the authority when it and this page disagree.
+Mesita's clock is `pg_cron` in the production database: 22 jobs, every one created by a migration. Eleven call an Edge Function through `internal.cron_http_post`, `keep-console-warm` pings several, and the rest run SQL in the database. Times are UTC. "Every 5 minutes" jobs start on different minutes on purpose, so they never all run at once. `cron.job` is the authority when it and this page disagree.
 
 ## Money
 
@@ -13,8 +13,6 @@ Mesita's clock is `pg_cron` in the production database: 24 jobs, every one creat
 | `sync-premier` | every 5 minutes | `cron-premier-sync`: settles Premier purchases a guest never came back for, and retries Stripe customers of closed accounts ([Purchases](../premier/purchases.md)) |
 | `recompute-premier` | every 5 minutes | `place_premiers_recompute_due()`: starts and ends Premier days on time ([Premier](../premier/overview.md)) |
 | `sync-place-creates` | every 5 minutes | `cron-place-creates-sync`: finishes paid adds whose payer never came back ([Paid add](../creation/paid-add.md)) |
-| `sync-partner-transfers` | every 5 minutes | `cron-partner-transfers-sync`: keeps what each referral commission is worth true to Stripe; it sends no money ([Commission](../referrals/commission.md)) |
-| `partner-codes-roll` | 00:15 daily | `partner_codes_roll()`: renews referral codes ([Codes](../referrals/code.md)) |
 | `reconcile-wallet` | 09:00 daily | `cron-wallet-reconcile`: the nightly check of the ledger against itself and Stripe's events ([Money issues](../disputes-and-refunds/money-issues.md)) |
 
 ## Places and guests

@@ -1,11 +1,8 @@
 // charge.refunded · charge.dispute.created · charge.dispute.closed on
 // Mesita's own account (MESITA-5672, MESITA-5786, MESITA-6466): the row is
-// stamped, the referral commission brought up to what Stripe says
-// (MESITA-7132). Split from platform-events.ts (MESITA-7048).
+// stamped. Split from platform-events.ts (MESITA-7048).
 
 import type { EventAnswer } from "../wallet/connect-event-shape.ts";
-import { chargeChanged } from "../partners/commission.ts";
-import type { PartnerPurchaseKind } from "../partners/code-life.ts";
 import { logEvent } from "../places/place-create-row.ts";
 import { PLACE_CREATE_STAMP_FROM, stampFromStripe } from "../places/place-create-refunds.ts";
 import { readRefillPurchase, REFILL_STAMP_FROM, stampRefillPurchase } from "./refill-purchase-rows.ts";
@@ -23,15 +20,12 @@ export async function chargeRefunded(deps: PlatformDeps, event: PlatformEvent, t
     console.log("[platform-events] not_mesita", tag);
     return ignored("not_mesita");
   }
-  let answer: EventAnswer;
   if (charge.refunded !== true) {
     // Part of the charge went back: the sale stands, the row keeps its status.
     console.log("[platform-events] partial_refund", tag, JSON.stringify({ ...idOf(target), amount_refunded: charge.amount_refunded ?? null }));
-    answer = await withCommission(deps, target, "refund", { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "partial_refund_logged" } });
-  } else {
-    answer = await withCommission(deps, target, "refund", await stamp(deps, event, target, "refunded"));
+    return { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "partial_refund_logged" } };
   }
-  return answer;
+  return await stamp(deps, event, target, "refunded");
 }
 
 export async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
@@ -43,34 +37,10 @@ export async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, t
     return ignored("dispute_unmatched");
   }
   const disputeId = typeof dispute.id === "string" ? dispute.id : null;
-  return await withCommission(deps, target, "dispute", await stamp(deps, event, target, "disputed", disputeId));
+  return await stamp(deps, event, target, "disputed", disputeId);
 }
 
-// ── The referral commission (MESITA-5786, MESITA-7132) ─────────────────────
-
-/** The purchase's partner code and mode, read from the row the event named. */
-function codeOf(target: Target): { kind: PartnerPurchaseKind; id: string; code: string | null; livemode: boolean } {
-  return target.kind === "place_create"
-    ? { kind: "place_create", id: target.row.id, code: target.row.partner_code ?? null, livemode: target.row.livemode }
-    : { kind: "premier", id: target.purchase.id, code: target.purchase.partner_code ?? null, livemode: target.purchase.livemode };
-}
-
-/** After the row's own stamp: the commission of a purchase paid with a code
- *  takes what Stripe says of the charge now (partners/commission.ts
- *  chargeChanged): a refund makes it smaller, an open dispute holds it, a
- *  lost one takes it back whole, a won one lets it go on. A purchase with no
- *  code touches no partner row. A failure throws, so the event answers 5xx
- *  and Stripe delivers it again; the stamp is a no-op the second time. */
-async function withCommission(deps: PlatformDeps, target: Target, why: "refund" | "dispute", answer: EventAnswer): Promise<EventAnswer> {
-  const p = codeOf(target);
-  if (!p.code || p.livemode !== deps.livemode || answer.status !== 200) return answer;
-  const row = await chargeChanged(deps.admin, deps.stripe, p.kind, p.id, why);
-  const commission = row && { commission_id: row.id, taken_back_cents: row.taken_back_cents, on_hold: row.disputed_at !== null };
-  return { ...answer, body: { ...answer.body, commission } };
-}
-
-/** charge.dispute.closed: the purchase keeps its stamp whichever way it
- *  ended; the commission follows the answer. */
+/** charge.dispute.closed: the purchase keeps its stamp whichever way it ended. */
 export async function disputeClosed(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
   const dispute = event.data?.object ?? {};
   const pi = paymentIntentOf(dispute);
@@ -80,7 +50,7 @@ export async function disputeClosed(deps: PlatformDeps, event: PlatformEvent, ta
     return ignored("dispute_unmatched");
   }
   console.log("[platform-events] dispute_closed", tag, JSON.stringify({ ...idOf(target), dispute_id: dispute.id ?? null, dispute_status: dispute.status ?? null }));
-  return await withCommission(deps, target, "dispute", { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "dispute_closed" } });
+  return { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "dispute_closed" } };
 }
 
 /** A refund or a dispute on a row a runner holds: logged at error level and

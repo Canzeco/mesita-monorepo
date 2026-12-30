@@ -46,5 +46,5 @@ export async function businessAddTierStep(ctx: UserRequest, headers: Headers, bo
   if (!isAllowedReturnUrl(returnUrl)) return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" }, 400);
   const plan = parsePlan(body.plan);
   if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0" }, 400);
-  return await startPlaceCreateCheckout({ ...ctx, headers }, { googlePlaceId, name, returnUrl, plan, partnerCode: body.partner_code, flowId: body.flow_id, door: "business" });
+  return await startPlaceCreateCheckout({ ...ctx, headers }, { googlePlaceId, name, returnUrl, plan, flowId: body.flow_id, door: "business" });
 }

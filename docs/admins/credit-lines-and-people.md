@@ -55,7 +55,7 @@ What closure means for guests and money is in [Closure](../closure/README.md). M
 
 ## People
 
-Reports has its own page, [Reports](reports.md). The others are lists. Referrals has no page: it left the console with the program (Pato, 2026-12-17, MESITA-7269; [Referrals](../referrals/README.md)).
+Reports has its own page, [Reports](reports.md). The others are lists.
 
 - **Consumers** (`/consumers`, `admin-consumers-list`): every guest account, newest first; a closed account stays in the list, its State reading Closed and the day (MESITA-7323). Name, member number, email, phone, verified Instagram, how the account signs in (Apple, Google, Phone or Email, from Supabase Auth's own record) and when they joined, with a search over the whole list. See [Consumers](../consumers/README.md). The list shows no reservation count and no places managed since MESITA-7371; `admin-consumers-list` still returns both. An open account that is not the test guest ends in **Delete account** (`admin-consumer-delete`, MESITA-7377): the guest's own close, run by the admin, with a confirm that names the guest; see [Closed by an operator](../consumers/closing-an-account.md#closed-by-an-operator).
 - **Partner Accounts** (`/partner-accounts`): one row per place, the state of its Partner account and of its Stripe account. See [Partner Accounts](partner-accounts.md).

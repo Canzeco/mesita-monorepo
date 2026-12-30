@@ -4,9 +4,8 @@
 // webhook, webhook-stripe-event, hears the places' accounts). Stripe posts
 // here what happened to a paid place add or an Upgrade pack:
 // checkout.session.completed, checkout.session.expired, charge.refunded,
-// charge.dispute.created (each also takes a partner's commission back,
-// MESITA-5786) and charge.dispute.closed (a won dispute is logged for Pato); and, for a voucher charge's fee (an ApplicationFee
-// lives on Mesita's account), application_fee.refunded (MESITA-5839) and
+// charge.dispute.created and charge.dispute.closed (logged); and,
+// for a voucher charge's fee (an ApplicationFee lives on Mesita's account), application_fee.refunded (MESITA-5839) and
 // application_fee.created (MESITA-5888), run with the payments universe's
 // key and mode. Premier's yearly subscriptions are gone (MESITA-7314): their
 // customer.subscription.* and invoice.* events answer ignored unhandled.

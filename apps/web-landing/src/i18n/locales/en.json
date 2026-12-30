@@ -5,7 +5,6 @@
       "home": "Home",
       "mesita": "About Mesita",
       "discover": "Mesita Guide",
-      "referrals": "Referrals",
       "investors": "Investors",
       "products": "Mesita Products",
       "open": "Open menu",
@@ -60,14 +59,6 @@
     "handoff": {
       "title": "This link opens in the Mesita app.",
       "open": "Have the app? Open it there"
-    },
-    "referral": {
-      "title": "A Mesita Referrals code",
-      "body": "Type it when you add your place or buy Premier for it, here or in the Mesita app, and you pay 20% less.",
-      "copy": "Copy code",
-      "copied": "Copied",
-      "open": "Have the app? Open it there",
-      "create": "Add a place with this code"
     },
     "memo": {
       "openSpoken": "Ask Memo",
@@ -167,9 +158,7 @@
       "getApp": "Mesita apps",
       "guarantor": "Guarantor",
       "gift": "Gift",
-      "referral": "Referrals code",
       "create": "Add a place",
-      "referrals": "Referrals",
       "bids": "Bid Credits",
       "investorsThesis": "Mesita Thesis",
       "mesita": "About Mesita",
@@ -178,21 +167,6 @@
     "addYours": {
       "ask": "Don't see your place?",
       "act": "Add it"
-    },
-    "referralsPage": {
-      "title": "Earn up to {{amount}} per place.",
-      "line": "Made for influencers, open to anyone who knows good restaurants.",
-      "earns": {
-        "added": "a place added",
-        "premier": "a place with Premier",
-        "ten": "10 places with Premier"
-      },
-      "steps": {
-        "share": "Share your code with a restaurant.",
-        "add": "They add their place for 20% less.",
-        "earn": "You get 50% of what they pay."
-      },
-      "get": "Get your code in the app"
     },
     "apps": {
       "title": "The Mesita apps",
@@ -358,15 +332,6 @@
         "today": "about, at today's rate",
         "dollars": "Dollars",
         "foot": "The price is {{price}}. Stripe's page shows the exact pesos; the receipt goes to your email."
-      },
-      "code": {
-        "open": "Have a referral code?",
-        "placeholder": "Type your code",
-        "apply": "Apply",
-        "saved": "{{percent}}% off, you save {{off}}",
-        "percent": "{{percent}}% off",
-        "remove": "Remove",
-        "failed": "The code could not be checked. Try again."
       }
     },
     "mesita": {
@@ -523,10 +488,6 @@
       "premierTag": "Premier",
       "buyBonus": "Buy Bonus",
       "bidBonus": "Bid Bonus"
-    },
-    "banner": {
-      "refTitle": "Earn 50%",
-      "refLine": "Know restaurants not on Mesita?"
     }
   },
   "social": {

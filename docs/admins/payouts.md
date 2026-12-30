@@ -1,6 +1,6 @@
 # Refunds
 
-**Revisions › Refunds** (`/refunds`) is the list of items Mesita has to pay (Pato, 2026-12-18, MESITA-7449): the credit consumers held at a place whose Partner account ended. Nothing is ever paid by itself. It was a tab of Issues; its old addresses redirect. `admin-payouts-get` and `admin-payouts-pay` still take `page: referrals`, and no page sends it.
+**Revisions › Refunds** (`/refunds`) is the list of items Mesita has to pay (Pato, 2026-12-18, MESITA-7449): the credit consumers held at a place whose Partner account ended. Nothing is ever paid by itself. It was a tab of Issues; its old addresses redirect.
 
 An item is ready when two things are true: the place has paid its whole debt, and the consumer has added a bank account on their Refund ticket. The place's own payment needs no revision: paid by card, it settles the account by itself ([Pay the debt](../credit-lines/pay-the-debt.md)).
 
@@ -44,8 +44,8 @@ All three are for super admins only.
 
 | Function | Body | Answers |
 | --- | --- | --- |
-| `admin-payouts-get` | `page`: `refunds` or `referrals` | the rows, the totals and `money`. Works with the flag off |
-| `admin-payouts-pay` | `page` and 1 to 10 `rows`, each with `request_id`, `expected_cents` and what it pays: `refund_id`, or `consumer_id` and `currency` | one result per row. 404 `not_available` with the flag off |
+| `admin-payouts-get` | `page`: `refunds` | the rows, the totals and `money`. Works with the flag off |
+| `admin-payouts-pay` | `page` and 1 to 10 `rows`, each with `request_id`, `expected_cents` and the `refund_id` it pays | one result per row. 404 `not_available` with the flag off |
 | `admin-payout-cancel` | `payout_id` | 409 `not_failed` unless the payment failed. 404 `not_available` with the flag off |
 
-The code is `_shared/admin/payouts-list.ts` and `_shared/admin/payouts-pay.ts`, over `payRefund` and `payCommissions`; the page is `apps/web-admin/src/app/(app)/refunds/`. Pinned by the test beside each.
+The code is `_shared/admin/payouts-list.ts` and `_shared/admin/payouts-pay.ts`, over `payRefund`; the page is `apps/web-admin/src/app/(app)/refunds/`. Pinned by the test beside each.

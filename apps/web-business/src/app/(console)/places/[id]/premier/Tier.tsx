@@ -34,23 +34,18 @@ export function Tier({
   name,
   flag,
   amount,
-  was,
   period,
   note,
   features,
-  codeLine,
   dark = false,
   cta,
 }: {
   name: string;
   flag?: string | null;
   amount: string;
-  was?: string | null;
   period: string;
   note?: string | null;
   features: string[];
-  /** "20% off with your saved code" (MESITA-6554), while the saved code applies. */
-  codeLine?: string | null;
   dark?: boolean;
   cta: React.ReactNode;
 }) {
@@ -72,13 +67,9 @@ export function Tier({
       <div>
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-display text-ds-money-large leading-tight font-semibold tabular-nums">{amount}</span>
-          {was ? <span className={cn("text-ds-subhead tabular-nums line-through", muted)}>{was}</span> : null}
           <span className={cn("text-ds-subhead", muted)}>{period}</span>
         </p>
         {note ? <p className={cn("mt-1 text-ds-subhead", muted)}>{note}</p> : null}
-        {codeLine ? (
-          <p className={cn("mt-1 text-ds-subhead font-medium", dark ? "text-ds-buy-credits" : "text-status-green-foreground")}>{codeLine}</p>
-        ) : null}
       </div>
       <div>{cta}</div>
       <ul className={cn("flex flex-col gap-4 border-t pt-5", dark ? "border-ds-on-dark/10" : "border-border")}>

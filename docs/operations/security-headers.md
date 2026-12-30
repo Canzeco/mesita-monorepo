@@ -23,7 +23,7 @@ Some landing addresses carry a key or belong to one person, so they get more:
 
 - `/g/…` (a gift link, whose address carries its key): `Referrer-Policy: no-referrer`, `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`.
 - The old guest addresses the web answers for the app (`/pay`, `/wallet`, `/me`, `/reserve`, `/reservation`, `/reservations`, `/saved`, `/sign`, and everything under them): `Referrer-Policy: no-referrer`, since `/pay/join/<token>` can carry a key.
-- `/r/…` (a Referrals link) and `/app/return` (the return from a hosted flow): `noindex, nofollow`.
+- `/app/return` (the return from a hosted flow): `noindex, nofollow`.
 
 ## Why scripts and styles keep `'unsafe-inline'`
 

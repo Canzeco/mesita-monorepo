@@ -38,12 +38,6 @@ export const FLAGS = {
     reader:
       "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703); business-premier-start and business-premier-get (_shared/premier/refill-checkout.ts startOwnerRefill, place-premier-read.ts): on, the owner buys, upgrades or renews from the Business app, off the start answers 404 not_available and the read is the level, the Upgrade days, the ad counts and the read-only catalog, with nothing to buy (MESITA-5733); consumer-place-create-get and consumer-place-create-start: the flag does not gate the add, which always sells Add place and Add place with Premier (MESITA-6697)",
   },
-  // Spec M2: partner codes, commissions, the partners site, Me › Partners.
-  genesis_partners: {
-    about: "Partners: partner codes in the checkouts, commissions, the partners site and the Me › Partners box.",
-    reader:
-      "consumer-partner-code-create (_shared/partners/code-create.ts), consumer-partner-get, consumer-partner-purchases-list and consumer-partner-payouts-list (_shared/partners/reads.ts): off, each answers 404 not_available before any read (MESITA-5743); consumer-place-create-start, consumer-premier-refill-start and business-premier-start (_shared/partners/code.ts partnerCodeForStart): on, a sent partner_code is checked again and takes 20% off the payment; off, a sent code is refused with partner_codes_off and nothing opens, so Stripe never charges the list price behind a discounted button (MESITA-5752, MESITA-5894); consumer-partner-code-check and business-partner-code-check: off, 404 not_available; { probe: true } answers whether codes are on with no lookup (MESITA-5894); business-premier-get (_shared/premier/place-premier-read.ts): on, the read says partner_codes: true and each plan's price with a code, and Business › Premier shows the Partner code field (MESITA-5763); settleRefillPurchase, the place-creation payment's moves and cron-partner-transfers-sync (_shared/partners/commission.ts): on, a coded purchase records its partner's commission (PARTNER_COMMISSION_PERCENT of what was paid, _shared/partners/code.ts); off, nothing new is recorded, and what was earned stays owed and can be paid (MESITA-5768, MESITA-7132)",
-  },
   // Off, a claim accepts the test code; on, it phones the place and the
   // test code stops working (MESITA-5688).
   claim_calls_live: {
@@ -101,7 +95,7 @@ export const FLAGS = {
   // Payouts). Turning it on is Pato's (needs-human): Stripe approves the
   // product first (MESITA-7126). docs/disputes-and-refunds/paying-people.md.
   global_payouts: {
-    about: "Payouts to people: a guest adds a bank account on Stripe's form, and Mesita staff send them a Refund or a referral commission.",
+    about: "Payouts to people: a guest adds a bank account on Stripe's form, and Mesita staff send them a Refund.",
     reader:
       "consumer-payout-account-start and consumer-payout-account-get (_shared/payouts/payee.ts): off, both answer 404 not_available before any read of payees or Stripe call; openPayout and cancelPayout (_shared/payouts/payout.ts): off, not_available, and no payout is opened or sent; payout_open in the database refuses again in its own transaction; webhook-stripe-payout-event (_shared/payouts/events.ts): off, a signed event answers 404 not_available, so Stripe delivers it again later (MESITA-7129)",
   },

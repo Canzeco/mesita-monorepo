@@ -4,7 +4,7 @@ How mesita.ai (`apps/web-landing`) looks. It holds two looks: the browse-only gu
 
 ## Which look a visitor sees
 
-The server-only switch `GUEST_WEB` (`src/lib/guest-web.ts`, read by `guestWebOn()`) decides, in `src/proxy.ts`. On (production), `/` is Discover (the proxy rewrites it to `app/(guest)/search`, and `/search` and `/home/*` answer 308 to `/`), and every page in the `src/app/(guest)/` group answers. Off, `/` is a plain 404 and every old guest address answers the "Open Mesita" page. `/pricing`, `/terms` and `/privacy` answer either way. `/about` redirects (308) to `/business`, `/create` to `/add` and `/referrals` to `/add?referrals` (`next.config.ts`). Vercel binds env vars to a deployment, so flipping the switch takes a redeploy.
+The server-only switch `GUEST_WEB` (`src/lib/guest-web.ts`, read by `guestWebOn()`) decides, in `src/proxy.ts`. On (production), `/` is Discover (the proxy rewrites it to `app/(guest)/search`, and `/search` and `/home/*` answer 308 to `/`), and every page in the `src/app/(guest)/` group answers. Off, `/` is a plain 404 and every old guest address answers the "Open Mesita" page. `/pricing`, `/terms` and `/privacy` answer either way. `/about` redirects (308) to `/business` and `/create` to `/add` (`next.config.ts`). Vercel binds env vars to a deployment, so flipping the switch takes a redeploy.
 
 ## Type and shape
 
@@ -30,7 +30,7 @@ Since MESITA-7629 every guest page and the landing kit write their own classes w
 
 ## The guest frame
 
-`components/guest/GuestShell.tsx`. Narrow or wide is decided by CSS alone (the menu at `lg` 1024px, the pages' layouts at `md` 768px), never by a script, so the server's first paint is already the right frame. The items are the same everywhere (Referrals is hidden while it is closed) (`nav-items.ts`, labels in `i18n/locales/en.json`): **Discover** (`/`, a compass) · **Add** (`/add`, Add a place) · **Referrals** (`/referrals`, a gift) · **Consumers** (`/app`) · **Businesses** (`/business`).
+`components/guest/GuestShell.tsx`. Narrow or wide is decided by CSS alone (the menu at `lg` 1024px, the pages' layouts at `md` 768px), never by a script, so the server's first paint is already the right frame. The items are the same everywhere (`nav-items.ts`, labels in `i18n/locales/en.json`): **Discover** (`/`, a compass) · **Add** (`/add`, Add a place) · **Consumers** (`/app`) · **Businesses** (`/business`).
 
 - **From `lg`, the top bar** (`shell/TopBar.tsx`, MESITA-7434), the system's WebNav: an `ink` 64px band across the window's top, sticky (MESITA-7435). The white M (`/brand/mark-white.svg`) and "Mesita" in extrabold white link Discover at the left; the items sit centred in the band as words, no icons: 40px capsules, 15px semibold `on-dark-muted`, white on hover. The lit item is a `pink-950` capsule with `pink-200` words. At the right, EN / ES in 13px semibold, and nothing else on any page (MESITA-8135). A page that fills the window (Discover) is the window's height less the bar (`WIDE_PAGE_H`).
 - **Below `lg`, the phone's frame** (tablets too):
