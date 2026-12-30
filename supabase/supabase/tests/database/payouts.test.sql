@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(27);
+select plan(26);
 
 create function pg_temp.guest(p_n integer) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-00000a0' || p_n::text || '7129')::uuid; $$;
@@ -56,19 +56,15 @@ select ok(
 
 select is(
   (select count(*)::int from public.payout_config
-    where refund_account is not null or referral_account is not null or bank_change_wait_days is not null),
+    where refund_account is not null or bank_change_wait_days is not null),
   0, 'no financial account and no wait is set'
 );
 select pg_temp.flag(false);
 select is(pg_temp.pay(1, 1, '{1}'), '{"code": "not_available"}'::jsonb, 'nothing opens with the flag off');
 select pg_temp.flag(true);
 select is(pg_temp.pay(1, 1, '{1}'), '{"code": "not_set_up"}'::jsonb, 'nothing opens with no financial account');
-select throws_ok(
-  $$ update public.payout_config set refund_account = 'fa_same', referral_account = 'fa_same' where livemode = false $$,
-  '23514', null, 'Refunds money and Mesita''s own money are never one account'
-);
 update public.payout_config set refund_account = 'fa_refunds' where livemode = false;
-select is(pg_temp.pay(1, 1, '{1}', 5000, 'referral'), '{"code": "not_set_up"}'::jsonb, 'a commission never leaves from the Refunds account');
+select is(pg_temp.pay(1, 1, '{1}', 5000, 'referral'), '{"code": "not_set_up"}'::jsonb, 'nothing but a refund leaves from the Refunds account');
 select is(pg_temp.pay(1, 2, '{1}'), '{"code": "needs_bank"}'::jsonb, 'a person Stripe cannot pay is not paid');
 select is(pg_temp.pay(1, 3, '{1}'), '{"code": "needs_bank"}'::jsonb, 'nor one who never added a bank account');
 select is((select count(*)::int from public.payouts), 0, 'and no row was written');
