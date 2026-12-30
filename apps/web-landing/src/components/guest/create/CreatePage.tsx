@@ -21,6 +21,7 @@ import { openApp } from "@/lib/anonymous";
 import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { useT } from "@/i18n/useT";
+import { usdCents } from "@/lib/platform-prices";
 import { codeFromLink } from "@/lib/referral-code";
 import { routeHref } from "../routes";
 
@@ -266,6 +267,21 @@ export function CreatePage() {
               {t("guest.create.go")}
             </button>
           </form>
+          {/* THE PRICE (MESITA-8168): the server's, right under the field, in
+              sight while someone types. Its height is held while the read is
+              out; it stays empty when the read fails or adding is free. */}
+          <p className="text-ds-ink -mt-1 min-h-6 w-full pl-5 text-[17px] leading-6 md:-mt-4 md:pl-0">
+            {pricing?.paid ? (
+              <>
+                <strong className="font-bold">
+                  {t("guest.create.price.once", {
+                    price: usdCents(pricing.priceCents),
+                  })}
+                </strong>{" "}
+                {t("guest.create.price.line")}
+              </>
+            ) : null}
+          </p>
           {showList ? (
             <div
               className="rounded-ds-xl bg-ds-paper text-ds-ink shadow-ds-card w-full overflow-hidden border border-black/15 text-left"

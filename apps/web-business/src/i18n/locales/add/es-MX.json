@@ -26,14 +26,14 @@
   "box": {
     "once": "un solo pago, sin suscripción",
     "gets": {
-      "built": "En Mesita en unos 2 minutos",
+      "built": "En Mesita Guide en unos 2 minutos",
       "facts": "Una página completa armada por IA: fotos, horario, precios y reseñas",
       "map": "Todos en Mesita lo pueden encontrar",
       "reserve": "Los comensales pueden reservar mesa ahí",
       "claim": "Aún no es tuyo: después haces Claim y lo manejas aquí"
     },
-    "pay": "Add it to Mesita · {{price}}",
-    "payFree": "Add it to Mesita",
+    "pay": "Add it to Mesita Guide · {{price}}",
+    "payFree": "Add it to Mesita Guide",
     "stripe": "Pagas en la página de Stripe; el recibo llega a tu correo."
   }
 }

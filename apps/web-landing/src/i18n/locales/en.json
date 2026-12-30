@@ -9,7 +9,8 @@
       "investors": "Investors",
       "products": "Mesita Products",
       "open": "Open menu",
-      "close": "Close menu"
+      "close": "Close menu",
+      "add": "Add a Place"
     },
     "getApp": {
       "close": "Close",
@@ -101,8 +102,9 @@
       "noMap": "The map isn't available right now",
       "youAreHere": "You're here",
       "add": {
-        "nothing": "Nothing here yet. Add one.",
-        "short": "Add"
+        "nothing": "No places here yet.",
+        "short": "Add",
+        "nothingIn": "No places in {{city}} yet."
       },
       "cities": {
         "title": "Jump to a city",
@@ -151,8 +153,10 @@
         "all": "All",
         "premier": "Premier",
         "partner": "Partners",
-        "other": "Everyone else",
-        "none": "No places of this kind here yet.",
+        "none": {
+          "premier": "No Premier places here yet.",
+          "partner": "No Partners here yet."
+        },
         "showAll": "Show all"
       }
     },
@@ -175,10 +179,7 @@
       "mesita": "About Mesita",
       "products": "Mesita Products"
     },
-    "addYours": {
-      "ask": "Don't see your place?",
-      "act": "Add it"
-    },
+    "addYours": "Add a place to Mesita Guide",
     "referralsPage": {
       "title": "Earn up to {{amount}} per place.",
       "line": "Made for influencers, open to anyone who knows good restaurants.",
@@ -283,30 +284,30 @@
       }
     },
     "addPlace": {
-      "title": "Add a place to Mesita",
+      "title": "Add a place to Mesita Guide",
       "close": "Close",
       "stripe": "You pay on Stripe's own page; the receipt goes to your email.",
-      "pay": "Add it to Mesita · {{price}}",
+      "pay": "Add it to Mesita Guide · {{price}}",
       "payNoPrice": "Continue",
       "freeTest": "Test: add it free",
-      "buildingSlow": "It's almost ready. Its page will appear on Mesita shortly.",
+      "buildingSlow": "It's almost ready. Its page will appear on Mesita Guide shortly.",
       "backFailedTitle": "This place wasn't added",
       "backFailedLine": "Your payment was refunded or never went through.",
       "failed": "Couldn't add this place. Try again.",
       "wait": {
         "aPlace": "the place",
-        "title": "Adding {{name}} to Mesita",
+        "title": "Adding {{name}} to Mesita Guide",
         "line": "Gathering its photos, hours, menu and reviews. It takes about 3 minutes.",
         "progress": "Progress",
         "keepExploring": "Close and keep exploring",
         "goesOn": "It keeps going. We'll tell you here when it's ready.",
-        "readyTitle": "{{name}} is on Mesita",
+        "readyTitle": "{{name}} is on Mesita Guide",
         "readyLine": "Its page is ready. Anyone can find it.",
         "see": "See its page",
         "barTitle": "Adding {{name}}",
         "barTime": "It takes about 3 minutes",
         "barSlow": "Almost ready",
-        "barReady": "Now on Mesita",
+        "barReady": "Now on Mesita Guide",
         "seeShort": "See"
       },
       "card": {
@@ -327,13 +328,13 @@
       "likeLine": "Your likes live in the Mesita app, with the places you want to try next."
     },
     "create": {
-      "title": "Add a place to Mesita.",
+      "title": "Add a place to Mesita Guide.",
       "steps": {
-        "name": "Type any restaurant, café or bar you know.",
+        "name": "Type any restaurant, cafe or bar you know.",
         "build": "Our AI finds its details and builds its page.",
-        "find": "Everyone on Mesita can see it."
+        "find": "Everyone can find it on the Guide."
       },
-      "placeholder": "Type the name of a restaurant, café or bar",
+      "placeholder": "Type the name of a restaurant, cafe or bar",
       "go": "Add",
       "results": {
         "searching": "Searching…",
@@ -345,7 +346,7 @@
       "choice": {
         "once": "once, no subscription",
         "createGets": {
-          "built": "On Mesita in about 3 minutes",
+          "built": "On Mesita Guide in about 3 minutes",
           "facts": "A full page built by AI: photos, hours, prices and reviews",
           "map": "Everyone on Mesita can find it",
           "reserve": "Guests can reserve a table there",
@@ -367,6 +368,10 @@
         "percent": "{{percent}}% off",
         "remove": "Remove",
         "failed": "The code could not be checked. Try again."
+      },
+      "price": {
+        "once": "{{price}}, once.",
+        "line": "No subscription."
       }
     },
     "mesita": {

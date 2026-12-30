@@ -21,7 +21,9 @@ const APP_ONLY = [
   "/app/return",
   "/pay/",
   "/wallet/",
-  "/me",
+  // `$` ends the address: a bare "/me" also closed /mesita (MESITA-8168).
+  "/me$",
+  "/me/",
   "/reserve",
   "/reservation",
   "/reservations",

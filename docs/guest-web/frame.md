@@ -8,23 +8,24 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 
 - the wordmark, "mesita." alone, white with a pink dot as in the phone app (`brand/Wordmark.tsx`, MESITA-8127): a link to `/discover`;
 - **Mesita Guide**, a link to `/discover`;
+- **Add a Place**, a link to `/add` ([the page](add-a-place.md));
 - **Mesita Products**, a link to `/products` ([the page](app-and-business.md#products));
 - **About Mesita**, a link to `/mesita` ([the page](app-and-business.md#mesita));
 - **Referrals**, hidden while Referrals is closed (`REFERRALS_OPEN`), a link to `/referrals` ([the page](app-and-business.md#referrals)).
 
-The menu is **Mesita Guide · Mesita Products · About Mesita** (Pato, 2026-12-30, MESITA-8164: "aunque sean dos palabras por cada uno"; Guide · Products · About for a few hours before); in Spanish Mesita Guide · Productos de Mesita · Sobre Mesita. Add a place is opened from the Guide.
+The menu is **Mesita Guide · Add a Place · Mesita Products · About Mesita** (Pato, 2026-12-30, MESITA-8168: "Guide, Add, Products, About", "return to add"; MESITA-8164: "aunque sean dos palabras por cada uno"); in Spanish Mesita Guide · Agrega un lugar · Productos de Mesita · Sobre Mesita. From `lg` to `xl` the four names sit in the bar's flow, between the wordmark and the buttons, so nothing touches at 1024px in either language; from `xl` they are centred in the band.
 
 The language shows by its own name, and a tap changes to it. Contact (Contacto) is the header's one pink pill (Pato, 2026-12-30, MESITA-8164: "añádele color", "palabras más estándares"; Get in Touch before).
 
-Every word is white and the page you are on stands in a lighter pill (`use-lit-tab.ts`, reading `routes.ts`); a place, its pages and Add light Guide. Terms and Privacy are at the foot of Products and About, not in the menu.
+Every word is white and the page you are on stands in a lighter pill (`use-lit-tab.ts`, reading `routes.ts`); a place and its pages light Guide, `/add` its own item. Terms and Privacy are at the foot of Products and About, not in the menu.
 
-**Referrals on Add** (hidden while Referrals is closed): one slim white pill at the top of Add's photo (`create/ReferralsCard.tsx`): a pink gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. The Guide asks too, "Don't see your place? Add it", which opens `/add`: its list's last row.
+**Referrals on Add** (hidden while Referrals is closed): one slim white pill at the top of Add's photo (`create/ReferralsCard.tsx`): a pink gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. The Guide's list ends on its own pink row, **Add a place to Mesita Guide**, which opens `/add`.
 
 A page that fills the window (Discover, also behind a pasted place) takes the window's height less the top bar from `lg` (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `lg:h-[calc(100dvh-4rem)]`) and the whole window below it; the photo pages and Add are at least that tall.
 
 ## Below `lg`: the header with the menu
 
-One column. From `md` to `lg` the pages keep their tablet layouts inside it. Every guest page but the place draws **the phone's Mesita header** (`PhoneMesitaHeader` in `BrandHeader.tsx`): a sticky 56px `ink` band with the wordmark at the left (a link to `/discover`), and the pink **Contact** and the menu button at the right. The button opens the menu over the whole screen (a native `<dialog>`): the three names, 30px, the lit one pink, then the other language (MESITA-8164; three words in the band before). There is no bottom bar (MESITA-8156).  A place and its sub-pages own the whole screen, with their own Back.
+One column. From `md` to `lg` the pages keep their tablet layouts inside it. Every guest page but the place draws **the phone's Mesita header** (`PhoneMesitaHeader` in `BrandHeader.tsx`): a sticky 56px `ink` band with the wordmark at the left (a link to `/discover`), and only the menu button at the right, open or closed. The button opens the menu over the whole screen (a native `<dialog>`): the four names, 30px, the lit one pink, then a smaller second part, **Contact**, which opens the same contact window, and the other language (Pato, 2026-12-30, MESITA-8168: "ese Contact mándalo al menú secundario también"). There is no bottom bar (MESITA-8156).  A place and its sub-pages own the whole screen, with their own Back.
 
 Every text field is 16px on a phone, so iOS does not zoom the page on focus, and the page never zooms on a phone: the guest viewport says `maximum-scale=1, user-scalable=no`, `touch-action: manipulation` on the shell stops double-tap zoom, and `NoPageZoom.tsx` cancels iOS Safari's pinch anywhere outside `[data-map-zoom]` (the Guide's map, which still pinches).
 
@@ -57,4 +58,4 @@ A place opened from a card, or a pasted `/place/<slug>`, is from `md` a plain wh
 
 ## Add a place
 
-Every Add opens the `/add` page (Pato, 2026-12-16, MESITA-7174): the last row of the Guide's list and its empty-area card (`search/SearchListPanel.tsx`). `components/guest/add/PlaceWait.tsx`, mounted once in the shell, waits for the place on any guest page, in a window or, once closed, a bar at the foot. The flow is [Add a place on the web](add-a-place.md).
+Every Add opens the `/add` page (Pato, 2026-12-16, MESITA-7174): the menu's **Add a Place**, the last row of the Guide's list and its empty-area card (`search/SearchListPanel.tsx`). `components/guest/add/PlaceWait.tsx`, mounted once in the shell, waits for the place on any guest page, in a window or, once closed, a bar at the foot. The flow is [Add a place on the web](add-a-place.md).

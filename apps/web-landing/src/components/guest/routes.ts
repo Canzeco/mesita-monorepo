@@ -11,16 +11,16 @@
 //   label        tab / row   address
 //   Guide        discover    /discover (the map; `/` sends here, /search and
 //                            /home/* are 308s to it)
+//   Add a Place  add         /add (find a place and pay to add it)
 //   Products     products    /products (the five products, MESITA-8156)
 //   About        mesita      /mesita (what Mesita is, MESITA-8123)
-//   (no item)    discover    /add (Add a place, opened from the Guide)
 //   Referrals    referrals   /referrals (what a code earns; the app makes it)
 //
 // A place keeps its own permanent address, /place/<slug>: the phone's Share
 // sends it and the app links claim it. It lights Discover.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "discover" | "products" | "mesita" | "referrals";
+export type GuestTab = "discover" | "add" | "products" | "mesita" | "referrals";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 type RouteKind = "tab" | "page" | "panel";
@@ -58,7 +58,7 @@ const ROUTE_MAP = {
   // One stored menu file; menuId is its index in products.menu.
   placeMenu: row("/place/:id/menu/:menuId", "discover", "page", "place", false),
   // Add (MESITA-6706): one big field that opens Add a place.
-  add: row("/add", "discover", "page", "discover"),
+  add: row("/add", "add", "tab", null),
   // Referrals (MESITA-7099): a page of its own; Add's pill links here.
   referrals: row("/referrals", "referrals", "tab", null),
 } as const satisfies Record<string, RouteRow>;

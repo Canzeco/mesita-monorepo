@@ -19,7 +19,7 @@ Two separate facts make four kinds (Pato, 2026-12-30, MESITA-8156: "Normal, Prem
 
 A Partner is a place with a voucher on sale that carries a bonus (`cardOfferBoxes`), and never a Google-only row.
 
-**The quick filter** (`KindChips.tsx`, Pato, 2026-12-30, MESITA-8161) is one row under the search field: **All · Premier · Partners · Everyone else**. It filters the list and the map together. A place that is both shows under Premier and under Partners; Everyone else is neither. The server filters (`kind` on `consumer-places-list`, `_shared/discovery/map-kind.ts`) over every place in view, before the cut to the best ones, so a Partner far down the order still shows. The choice lasts until the page is left. A product hidden in Capabilities has no chip, and an empty answer says so with **Show all**.
+**The quick filter** (`KindChips.tsx`, MESITA-8161) is one row under the search field: **All · Premier · Partners** (Pato, 2026-12-30, MESITA-8168: "es all, Premiere y Partners"), all three even while no place is one. It filters the list and the map together. A place that is both shows under Premier and under Partners. The server filters (`kind` on `consumer-places-list`, `_shared/discovery/map-kind.ts`) over every place in view, before the cut to the best ones, so a Partner far down the order still shows. The choice lasts until the page is left. A product hidden in Capabilities has no chip, and with both hidden there is no row. An empty answer says "No Premier places here yet." or "No Partners here yet." with **Show all**.
 
 ## From `md`: the map and the panel
 
@@ -38,7 +38,7 @@ Under the phone's header the map takes the top third. Under it are the search fi
 - A 48px round photo (the family emoji or initials with none), the name, `kind · area`, and a third line only for a Premier place or a Partner.
 - **Add to Wallet**, green, at the right of a Partner's row. It opens that place's vouchers at app.mesita.ai, sign in first.
 - No Reserve (Pato: "Mesita Guide. Not reservations."), hours, price, followers, distance or Google stars. The place's page has them.
-- The last row asks "Don't see your place? **Add it**" and opens `/add` (MESITA-7174). An area with no places shows one big pink-tinted card instead (MESITA-7444), never on the first load or an error.
+- The last row is pink, **Add a place to Mesita Guide**, and opens `/add` (MESITA-8168). An area with no places shows one big pink-tinted card instead (MESITA-7444): "No places in {city} yet." after a city pick, else "No places here yet.", over the same words as a button; never on the first load or an error.
 
 Nothing is selected until a pin or a row is tapped; the selected row is grey. A pin's tap, or a picked result, brings its row into view on a phone; from `md` the list never scrolls by itself. While a load runs the rows fade; the first load shows grey placeholders. An `ad` row reports its view and its tap to `consumer-premier-ad-record`.
 

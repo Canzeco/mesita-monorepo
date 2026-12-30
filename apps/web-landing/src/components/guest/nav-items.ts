@@ -1,10 +1,11 @@
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { routeHref, type GuestTab } from "./routes";
 
-// THE MENU (MESITA-8164, Pato 2026-12-30): Mesita Guide, Mesita Products and
-// About Mesita, "aunque sean dos palabras por cada uno", with Referrals after them while it is open (MESITA-7215). Add a place is opened
-// from the Guide. The wide top bar and the phone's header draw this same
-// list. The web never signs anyone in.
+// THE MENU (MESITA-8168, Pato 2026-12-30: "Guide, Add, Products, About",
+// "return to add"): Mesita Guide, Add a Place, Mesita Products and About
+// Mesita, with Referrals after them while it is open (MESITA-7215). The wide
+// top bar and the phone's header draw this same list. The web never signs
+// anyone in.
 
 type NavItem = {
   href: string;
@@ -20,6 +21,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: "guest.nav.discover",
     tab: "discover",
   },
+  { href: routeHref("add"), labelKey: "guest.nav.add", tab: "add" },
   {
     href: routeHref("products"),
     labelKey: "guest.nav.products",

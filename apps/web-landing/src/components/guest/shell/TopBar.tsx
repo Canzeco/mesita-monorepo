@@ -45,9 +45,11 @@ export function TopBar() {
       >
         <Wordmark className="h-[25px]" />
       </Link>
+      {/* Four names (MESITA-8168): in the bar's flow from lg, so they never
+          touch the buttons, and centred in the band from xl. */}
       <Pages
         lit={lit}
-        className="pointer-events-none absolute inset-x-0 flex justify-center [&>a]:pointer-events-auto"
+        className="pointer-events-none flex justify-center xl:absolute xl:inset-x-0 [&>a]:pointer-events-auto"
       />
       <div className="relative z-10 flex items-center gap-2">
         <LanguageSwitch />
@@ -91,22 +93,14 @@ function Pages({
   );
 }
 
-/** The one pink thing in the header, on a computer and on a phone. */
-export function ContactPill({
-  className,
-  onPress,
-}: {
-  className: string;
-  onPress?: () => void;
-}) {
+/** The one pink thing in the wide header. The phone's menu has its own row
+ *  for Contact (BrandHeader.tsx). */
+function ContactPill({ className }: { className: string }) {
   const t = useT();
   return (
     <button
       type="button"
-      onClick={() => {
-        onPress?.();
-        openContact("general");
-      }}
+      onClick={() => openContact("general")}
       className={cn(
         "bg-ds-tint text-ds-on-tint flex shrink-0 cursor-pointer items-center rounded-full font-bold tracking-[-0.01em] whitespace-nowrap transition-opacity hover:opacity-90",
         FOCUS,

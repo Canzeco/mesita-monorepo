@@ -100,12 +100,11 @@ export function ReferralsPage() {
           {t("guest.referralsPage.get")}
         </a>
         <p className="text-ds-on-dark/85 text-center text-[15px] leading-6">
-          {t("guest.addYours.ask")}{" "}
           <Link
             href={routeHref("add")}
             className="rounded-ds-xs text-ds-on-dark focus-visible:ring-ds-paper font-bold underline underline-offset-4 outline-none focus-visible:ring-2"
           >
-            {t("guest.addYours.act")}
+            {t("guest.addYours")}
           </Link>
         </p>
       </div>

@@ -651,7 +651,9 @@ export function SearchClient({
                 <KindChips value={kind} onChange={setKind} />
                 <SearchListPanel
                   places={catalog}
-                  onShowAll={kind === "all" ? undefined : () => setKind("all")}
+                  kind={kind}
+                  onShowAll={() => setKind("all")}
+                  cityName={city?.name ?? null}
                   loading={catalogLoading}
                   failed={fetchFailed}
                   selectedId={selectedId}
