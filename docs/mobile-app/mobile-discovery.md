@@ -15,16 +15,17 @@ All three talk to the same backend, so a place, its photos and its hours are the
 
 ## In Mesita
 
-The bar is **Home · Search · Pay · Me**, on the phone and in a browser (Pato, 2026-12-30, MESITA-8153; from 2026-12-28 to then the phone kept Discovery behind a button in Me, MESITA-8122):
+The bar is **Guide · Search · Pay · Wallet · Me**, on the phone and in a browser (Pato, 2026-12-30, MESITA-8174):
 
 | Tab | What it does |
 | --- | --- |
-| **Home** | The list of places, Places and Social, the families and the location. It answers `/` |
+| **Guide** | The list of places, Places and Social, the families and the location. It answers `/`, and its icon is Mesita's mark. The code and other Docs call it Home |
 | **Search** | The map, the search bar and the places on it |
-| **Pay** | Buy Credits, Pay Bill and the guest's cards ([The Pay tab](../pay-bill/mobile-pay-tab.md)) |
+| **Pay** | Pay Bill's list of every place, and an open bill or a live bid over it ([The Pay tab](../pay-bill/mobile-pay-tab.md)) |
+| **Wallet** | The guest's cards, Buy Credits and Scan QR: the same page as Mesita Wallet's ([The Wallet](wallet-buy-pay.md#the-wallet)) |
 | **Me** | The profile, liked places, reservations, tickets, notifications and settings |
 
-How Home and Search work is [Home, Search and the place cards](home-search-cards.md). From a place's card or page a person reserves, likes, shares, buys credits or bids. A place's card in Pay has View place, and Reservations with none offers Find a place.
+How Home and Search work is [Home, Search and the place cards](home-search-cards.md). From a place's card or page a person reserves, likes, shares, buys credits or bids. A place's card in Wallet has View place, and Reservations with none offers Find a place.
 
 ## In Mesita Wallet
 

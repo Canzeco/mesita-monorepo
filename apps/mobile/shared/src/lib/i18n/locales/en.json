@@ -184,21 +184,16 @@
     "checkConnection": "Check your connection and try again.",
     "checkoutRetry": "Try again",
     "pending": {
-      "yourBill": "Your bill",
       "waitingWaiter": "Waiting for the waiter"
     },
     "row": {
       "sendGift": "Send a gift from {{place}}",
-      "askSupport": "Ask Mesita support to use it.",
       "locked": "{{amount}} locked"
     },
     "tile": {
-      "pay": "With credits or outside",
-      "prepay": "Prepay and get a bonus",
       "seeBill": "See your bill"
     },
     "wallet": {
-      "creditsFailed": "Couldn't load your credits",
       "creditFailed": "Couldn't load your credit",
       "sendingClosed": "Gift Credits is coming soon",
       "sendingClosedLine": "Soon you can send your credits at a place to a friend, with a link.",
@@ -251,7 +246,6 @@
       "label": "Credits, {{place}}, {{amount}} available",
       "pendingPlus": "+{{amount}} pending",
       "gone": "Your credit here stays yours; ask Mesita support to use it.",
-      "locked": "Locked",
       "lockedLabel": "Locked credits, {{place}}, {{amount}}",
       "lockedLine": "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita.",
       "notRecoveredLine": "We tried to get this money from the restaurant and couldn't, so we can't pay you. We're sorry.",
@@ -272,10 +266,6 @@
       "youHave": "You have {{amount}} here",
       "landsAt": "{{amount}} lands at {{time}}",
       "landsSoon": "{{amount}} lands soon"
-    },
-    "openBill": {
-      "review": "Bill to review",
-      "atPlace": "Waiting for your waiter"
     },
     "confirmingPayment": "Confirming your payment…",
     "proof": {
@@ -422,19 +412,7 @@
     },
     "cards": {
       "none": "No cards yet",
-      "noneLine": "Buy credits at a place and its card shows up here.",
-      "add": "Add a card",
-      "search": "Search your cards",
-      "noMatch": "No card by that name",
-      "how": {
-        "title": "How to add a card",
-        "line": "A card adds itself when you have credits at a place.",
-        "buy": "Buy credits",
-        "buyRest": "at the place, or",
-        "gift": "get them as a gift",
-        "giftRest": "from a friend.",
-        "ok": "Got it"
-      }
+      "noneLine": "Buy credits at a place and its card shows up here."
     }
   },
   "settings": {
@@ -1410,7 +1388,7 @@
       "mesitaCouldNotAnswer": "Mesita could not answer.",
       "somethingWentWrong": "Something went wrong.",
       "mesitasAnswerCouldNotBeRead": "Mesita's answer could not be read.",
-      "home": "Home",
+      "guide": "Guide",
       "search": "Search",
       "me": "Me",
       "profile": "Profile",

@@ -11,7 +11,7 @@ import { Text } from "@/components/text";
 import { placeDetailQuery } from "@/features/place";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { bestVoucherPct } from "@/generated/shared/lib/offers";
-import { features, placePath } from "@/lib/app-features";
+import { CARDS_PATH, features, placePath } from "@/lib/app-features";
 import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
@@ -44,8 +44,6 @@ import { refundRows } from "../place-tickets";
 
 /** The clocks on the card count minutes. */
 const TICK_MS = 15_000;
-/** Where the guest's cards are: Pay in Mesita, the Wallet in Mesita Wallet. */
-const HOME = features.discovery ? "/pay" : "/";
 
 /** The card page's view of the one wallet read: the loyalty cards, this
  *  guest's refunds, and where a purchase is still being confirmed. */
@@ -63,7 +61,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
   const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const back = () => (router.canGoBack() ? router.back() : router.replace(HOME));
+  const back = () => (router.canGoBack() ? router.back() : router.replace(CARDS_PATH));
   const go = (path: string) => router.push(path as Href);
   // A purchase still confirming is said on the page and read again until the
   // server settles it.
@@ -91,7 +89,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
   // Not one of the guest's places: back to the cards. Not while a purchase here is
   // still confirming: a first one brings the card with it (MESITA-3617).
   useEffect(() => {
-    if (wallet.data && !card && !settling && !mine.isLoading && !mine.isError) router.replace(HOME);
+    if (wallet.data && !card && !settling && !mine.isLoading && !mine.isError) router.replace(CARDS_PATH);
   }, [wallet.data, card, settling, router, mine.isLoading, mine.isError]);
 
   const frame = (children: ReactNode) => (

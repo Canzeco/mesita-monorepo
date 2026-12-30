@@ -4,7 +4,7 @@
 
 ## Its place among the products
 
-app.mesita.ai is **Mesita**, the guide and the wallet, in a browser; the phone has the same app, with the same bar, Home · Search · Pay · Me ([The phone apps](two-apps.md)). The two differ only in what a browser cannot do ([below](#what-differs-in-a-browser)). **Mesita Wallet** has no web build.
+app.mesita.ai is **Mesita**, the guide and the wallet, in a browser; the phone has the same app, with the same bar, Guide · Search · Pay · Wallet · Me ([The phone apps](two-apps.md)). The two differ only in what a browser cannot do ([below](#what-differs-in-a-browser)). **Mesita Wallet** has no web build.
 
 mesita.ai (`apps/web-landing`) is **Mesita Guide**, the public site with no sign-in ([Guest web](../guest-web/README.md)).
 
@@ -37,7 +37,7 @@ A browser's types are not in the phone's TypeScript (`lib: ["ESNext"]`), so a tw
 
 - **The page** is `consumer/public/index.html`. The app is drawn for a portrait phone, so a window wider than 480px shows it in one 480px column on the brand's dark ground, and the app is told the column's width.
 - **The contract header.** `lib/edge.ts` leaves `x-mesita-contract` off on the web: the functions' CORS answer does not allow it, a call without it is never refused for its version, and the web is always the newest build.
-- **No Scan.** A browser has no camera page, so How to add a card leaves out its Scan QR line.
+- **No Scan.** A browser has no camera page, so the Wallet leaves out its Scan QR button.
 - **The session** is in `localStorage` at app.mesita.ai, its own address, shared with no other Mesita site.
 
 ## The map and Google sign-in

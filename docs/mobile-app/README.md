@@ -10,9 +10,10 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 
 | Where | What the guest sees |
 | --- | --- |
-| **Home** tab (`/`) | The location box, Places · Social, the families row, one column of place cards |
+| **Guide** tab (`/`) | The location box, Places · Social, the families row, one column of place cards |
 | **Search** tab | A Google map with a search bar, family chips and a card rail |
-| **Pay** tab | Buy Credits and Pay Bill, an open bill, the live bid, and the guest's cards in one stack |
+| **Pay** tab | Pay Bill at every place, an open bill and the live bid |
+| **Wallet** tab | The guest's cards in one stack, Buy Credits and Scan QR |
 | **Me** tab | The guest's card and nine tiles, three by three (Profile, Instagram, Liked, Reservations, Tickets, Notifications, Business, which opens business.mesita.ai, Feedback, Settings) |
 | Over the tabs | Scan; the place screen and its Menu, Contact, Offers and Upgrade; Reserve; a reservation; a place's Credits, Buy, Send Gift; a person; Add a place; Location |
 | Windows | Categories, Add card |
@@ -52,4 +53,4 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 
 ## Hidden by Capabilities
 
-`consumer-profile-get` answers `capabilities` (`useCapabilities()`), and the place read answers `place.capabilities`; a product is drawn only when both say on ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** Mesita's bar is Home · Search · Me and Mesita Wallet's is Wallet · Me; no Buy, Bid or Gift Credits, new Pay Bill code or bonus button; `/buy`, `/pay`, `/wallet/send` and `/add-card` open the first tab, but for an open bill and a gift; a place's card still opens. Tickets still open, with no button that starts another; Me shows the Tickets cell only while a bill or a bid is in flight, and the credits held as one line that opens nothing. **Reservations off:** no Reserve or Book again button; `/reserve` opens the first tab. A table already booked stays on its card, its place and Me › Reservations. **Premier off:** no Premier pill, no Claim tile, no Upgrade row or page, but for a payment coming back from Stripe. The phone learns a change at its next profile read, and reads again when a door refuses (`features/auth/session.ts`).
+`consumer-profile-get` answers `capabilities` (`useCapabilities()`), and the place read answers `place.capabilities`; a product is drawn only when both say on ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** Mesita's bar is Guide · Search · Me and Mesita Wallet's is Wallet · Me; no Buy, Bid or Gift Credits, new Pay Bill code or bonus button; `/buy`, `/pay`, `/wallet`, `/wallet/send` and `/add-card` open the first tab, but for an open bill and a gift; a place's card still opens. Tickets still open, with no button that starts another; Me shows the Tickets cell only while a bill or a bid is in flight, and the credits held as one line that opens nothing. **Reservations off:** no Reserve or Book again button; `/reserve` opens the first tab. A table already booked stays on its card, its place and Me › Reservations. **Premier off:** no Premier pill, no Claim tile, no Upgrade row or page, but for a payment coming back from Stripe. The phone learns a change at its next profile read, and reads again when a door refuses (`features/auth/session.ts`).

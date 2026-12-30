@@ -5,7 +5,7 @@ import { openBillQuery } from "./api";
 import { needsGuest } from "./visit";
 
 /** How often a screen in front reads the open bill again. */
-export const OPEN_BILL_READ_MS = 10_000;
+const OPEN_BILL_READ_MS = 10_000;
 
 /** The place of the bill that waits for the guest, or null: the
  *  Wallet says it on that card. */

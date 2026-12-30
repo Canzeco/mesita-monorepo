@@ -36,10 +36,11 @@ consumer/src/app/
   +native-intent.tsx          every incoming link
   +not-found.tsx
   (tabs)/
-    _layout.tsx               the bar: Home · Search · Pay · Me
-    (home)/index.tsx          Home (answers "/")
+    _layout.tsx               the bar: Guide · Search · Pay · Wallet · Me
+    (home)/index.tsx          Guide (answers "/")
     search/index.tsx          Search
-    pay/index.tsx             Pay
+    pay/index.tsx             Pay: Pay Bill's list of every place
+    wallet/index.tsx          Wallet: the guest's cards, Mesita Wallet's own page
     me/
       _layout.tsx             Me's stack
       index.tsx               Me
@@ -54,7 +55,7 @@ consumer/src/app/
   ask.tsx                                     Memo (closed today: goes to Search)
   scan.tsx                                    the camera, for a place's QR
   pay/                                        everything Pay opens, over the bar
-    places.tsx                                every place, for Buy Credits or Pay Bill (?door=)
+    places.tsx                                every place, for Buy Credits (?door=prepay); any other door opens Pay
     code.tsx                                  the guest's QR, and the bill it opens
     methods.tsx  saved-card.tsx               Payment methods
     bid.tsx  bid-how.tsx                      Bid Credits: send a bid, the live bid; How it works

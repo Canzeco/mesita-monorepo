@@ -15,21 +15,22 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 // THE DRAWN BAR (Pato, 2026-11-28, MESITA-5102): JavaScript tabs with
 // Mesita's own bar, not the system's glass one. CONSUMER_TABS
-// (lib/route-map.ts, MESITA-5109) is the bar's tab list, in order: HOME ·
-// SEARCH · PAY · ME (MESITA-6688; on the phone again since MESITA-8153). The
+// (lib/route-map.ts, MESITA-5109) is the bar's tab list, in order: GUIDE ·
+// SEARCH · PAY · WALLET · ME (Pato, 2026-12-30, MESITA-8174). The
 // chrome below (the expo-router segment name, the label, the icon) is set
 // here; the Record does not compile without chrome for each tab.
 const CHROME: Record<ConsumerTabId, TabItem> = {
-  home: { route: "(home)", get label() { return i18n.t("app.label.home"); }, icon: "mark" },
+  home: { route: "(home)", get label() { return i18n.t("app.label.guide"); }, icon: "mark" },
   search: { route: "search", get label() { return i18n.t("app.label.search"); }, icon: "search" },
   pay: { route: "pay", get label() { return i18n.t("app.label.pay"); }, icon: "qr" },
+  wallet: { route: "wallet", get label() { return i18n.t("pay.wallet.title"); }, icon: "wallet" },
   me: { route: "me", get label() { return i18n.t("app.label.me"); }, icon: "user" },
 };
 
 // One bar: the tabs are a member's (MESITA-6842, no guest mode on the phone).
 const ITEMS: readonly TabItem[] = CONSUMER_TABS.map((tab) => CHROME[tab]);
-/** With Payments off (MESITA-7700) Pay is not there; its route redirects. */
-const NO_PAYMENTS: readonly TabItem[] = ITEMS.filter((item) => item.route !== CHROME.pay.route);
+/** With Payments off (MESITA-7700) Pay and Wallet are not there; their routes redirect. */
+const NO_PAYMENTS: readonly TabItem[] = ITEMS.filter((item) => item.route !== CHROME.pay.route && item.route !== CHROME.wallet.route);
 
 /** A tab's own stack, once it is mounted. */
 type Inner = { key?: string; index?: number; routes?: readonly { key?: string; name: string; params?: object }[] };

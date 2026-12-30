@@ -16,8 +16,9 @@ import ts from "typescript";
 /** A route file under consumer/src/app → the file under shared/src whose top band pads the
  *  status bar. Null: the page has no top band at all. */
 const OWN_TOP_BAND = {
-  // Pay and its lists wear the dark header (MESITA-8099).
+  // Pay, Wallet and the Buy Credits list wear the dark header (MESITA-8099, MESITA-8174).
   "(tabs)/pay/index.tsx": "components/dark-header.tsx",
+  "(tabs)/wallet/index.tsx": "components/dark-header.tsx",
   "pay/places.tsx": "components/dark-header.tsx",
   "scan.tsx": "features/wallet/screens/scan-screen.tsx",
   // Home and Search draw their own bands.

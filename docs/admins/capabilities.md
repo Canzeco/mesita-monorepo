@@ -51,7 +51,7 @@ Clients never read the column. The reads they already call carry the answer:
 
 **Reservations.** Hidden: every Reserve and Book again button, the reserve pages (phone: Home; mesita.ai: not found), Activity › Reservations and the reservations box on Profile. **Stays:** a table already booked, on its card, its place, Me › Reservations, its ticket with change and cancel, its notices, and the guest's calendars.
 
-**Payments.** Hidden for guests: the Pay tab; Buy, Bid and Gift Credits; a new Pay Bill code; saved cards; the percent pills and bonus buttons; the "bids are open" notice. For places: the Payments page, and Bids and the money pages of Activity. The Service page opens no bill and says payments are off. **Stays:**
+**Payments.** Hidden for guests: the Pay tab, and Mesita's Wallet tab; Buy, Bid and Gift Credits; a new Pay Bill code; saved cards; the percent pills and bonus buttons; the "bids are open" notice. For places: the Payments page, and Bids and the money pages of Activity. The Service page opens no bill and says payments are off. **Stays:**
 
 - An open bill, to its end, with a card added for it if need be; a bid in flight, with Cancel; every ticket, receipt and refund a link or a notice opens; a friend's gift, which can still be taken, and a sent one, which can be shared or taken back.
 - A purchase of credits already started: its bank check can be finished and its outcome read, on its buy screen and ticket ([what is true](../vouchers/buy-credits.md#a-purchase-still-undecided-what-is-true)).

@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import { Button } from "@/components/button";
 import { DarkHeader } from "@/components/dark-header";
 import { Text } from "@/components/text";
 import { suggestPlaces, useActiveLocation, type Suggestion } from "@/features/discovery";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { CARDS_PATH } from "@/lib/app-features";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
@@ -15,7 +17,9 @@ import { payPlacesPageQuery } from "../api";
 import { checkoutOn, prepayBonuses, prepayTileName, VOUCHERS, type PayDoor, type PayPlace } from "../places";
 import { takesBidNow } from "../bids";
 import { useBids } from "../use-bids";
+import { useOpenBillPlace } from "../use-open-bill";
 import { BuyTip } from "./buy-tip";
+import { LiveBid } from "./live-bid";
 import { PlacePhoto } from "./photo";
 import { PlaceBox, placeListStyles, Who } from "./place-box";
 import { PlaceButton, placeButtonRow } from "./place-button";
@@ -25,8 +29,11 @@ import { PlaceButton, placeButtonRow } from "./place-button";
  *  with the photo, the name, where it is and the guest's credits.
  *  The guest's own places come first, the nearest on top, then every other
  *  (Pato, 2026-12-28, MESITA-8099: "tus lugares primero"), the server's order.
- *  Both wear Pay's dark header, with Back and Method, as the Buy and
+ *  Both wear the dark header with Method, as Mesita Wallet's Buy and
  *  Pay tabs do; no title, the buttons say what each list is for.
+ *  PAY BILL IS MESITA'S PAY TAB (MESITA-8174): with no `onBack` the list is the
+ *  tab's own page, and what already moves stands over it, the open bill and the
+ *  live bid. Buy Credits is a page over the tabs, with Back.
  *  Pay Bill: one Pay Bill button with the QR it opens, under a green tip strip
  *  that turns the list into Buy Credits. Buy Credits: the two vouchers as two green
  *  buttons, each with its bonus and price; one opens the place's offers with
@@ -40,8 +47,10 @@ export function PlacesScreen({
   onPay,
   onBuy,
   onMethod,
+  onBid,
 }: {
-  onBack: () => void;
+  /** Left out: the list is a tab's own page. */
+  onBack?: () => void;
   /** A voucher's button: the place's offers with it picked. */
   onPick: (id: string, voucher: string) => void;
   /** Pay Bill: the QR for this place. */
@@ -50,11 +59,15 @@ export function PlacesScreen({
   onBuy: () => void;
   /** The header's Method chip: Payment methods. */
   onMethod: () => void;
-  /** The tile that opened it: the order and the buttons (MESITA-5207). */
+  /** The live bid's row (MESITA-6543), on the tab's own page: the bid as it waits. */
+  onBid?: () => void;
+  /** Pay Bill or Buy Credits: the order and the buttons (MESITA-5207). */
   door: PayDoor;
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  // The bill that waits for the guest, read again while the tab is in front (MESITA-5993).
+  const billPlace = useOpenBillPlace(!onBack);
   const { location } = useActiveLocation();
   // The guest's place, rounded; null orders by name.
   const at = location ? { lat: location.lat, lng: location.lng } : null;
@@ -107,8 +120,13 @@ export function PlacesScreen({
 
   return (
     <View style={styles.page}>
-      <DarkHeader cards="/pay" onBack={onBack} onMethod={onMethod} />
+      <DarkHeader cards={CARDS_PATH} onBack={onBack} onMethod={onMethod} />
       <BuyTip line={t("pay.pick.tip")} onPress={door === "pay" ? onBuy : undefined} />
+      <View style={styles.now}>
+        <View />
+        {billPlace ? <Button kind="dark" icon="qr" label={t("pay.tile.seeBill")} onPress={() => onPay(billPlace)} /> : null}
+        {onBid ? <LiveBid onPress={onBid} /> : null}
+      </View>
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -134,7 +152,7 @@ export function PlacesScreen({
         onEndReached={pages.hasNextPage && !pages.isFetchingNextPage ? () => void pages.fetchNextPage() : undefined}
         onEndReachedThreshold={0.5}
         keyExtractor={(p) => p.place_id}
-        contentContainerStyle={[placeListStyles.list, { paddingBottom: insets.bottom + space.lg }]}
+        contentContainerStyle={[placeListStyles.list, { paddingBottom: (onBack ? insets.bottom : 0) + space.lg }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         renderItem={({ item }) => <PlaceCard place={item} door={door} bid={door === "prepay" && takesBids(item.place_id)} onPick={onPick} onPay={onPay} />}
@@ -242,6 +260,9 @@ function PlaceCard({ place, door, bid, onPick, onPay }: { place: PayPlace; door:
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
+  // The empty first child makes the gap also stand above each row, and with
+  // no row the box takes no room.
+  now: { gap: space.lg, paddingHorizontal: space.lg },
   google: { gap: space.md, marginTop: space.md },
   who: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md },
   name: { flex: 1 },
