@@ -121,12 +121,6 @@ export const NULLED = [
 
 /** Foreign keys that stay as they are, and why. */
 export const KEPT: Record<string, string> = {
-  "partners.consumer_id": "Referrals ended (MESITA-8157); the key goes null if the row is ever hard-deleted",
-  // MESITA-8192: these three are deleted by the database when deleted_at is set
-  // (consumers_close_drops_reward_rows), until MESITA-8169 drops the tables.
-  "reward_memberships.consumer_id": "Rewards ended; a trigger deletes it on close",
-  "reward_events.consumer_id": "Rewards ended; goes with its card",
-  "place_visits.consumer_id": "Rewards ended; a trigger deletes it on close",
   "consumers.id": "the row itself: tombstoned (deleted_at, the person cleared), never deleted",
   "reports.reported_id": "a report about the guest is evidence, not their data",
   "reports.member_id": "the place's report, not the person's; the key goes null if the row is ever hard-deleted",

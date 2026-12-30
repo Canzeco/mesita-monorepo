@@ -1,13 +1,12 @@
 -- MESITA-8062 — a guest's own places, the one rule Mesita Wallet shows places by.
 -- Pins who it protects: a guest never loses sight of money (every reason lists
 -- its place), never sees a place that is not theirs, and removing a card is
--- refused, writing nothing, for each reason but a pin. A visits card is no
--- reason (MESITA-8189).
+-- refused, writing nothing, for each reason but a pin.
 -- One place per reason. Rolls back.
 
 begin;
 create extension if not exists pgtap with schema public;
-select plan(26);
+select plan(24);
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -63,12 +62,6 @@ insert into public.wallet_bid_places (bid_id, place_id, answer, answered_at) val
 alter table public.commerce_refunds disable trigger user;
 insert into public.commerce_refunds (commerce_account_id, consumer_id, amount_cents, currency, livemode)
   select id, pg_temp.guest(), 5000, 'mxn', false from public.commerce_accounts where place_id = pg_temp.place(7);
--- 8: a visits card with 1 of 7. 9: a full one. Neither is a reason.
-insert into public.place_rewards (place_id, visits_to_fill, enabled)
-  select pg_temp.place(n), 7, true from unnest(array[8, 9]) n;
-insert into public.reward_memberships (place_id, consumer_id, visits, visits_to_fill, full_at, left_at) values
-  (pg_temp.place(8), pg_temp.guest(), 1, 7, null, null),
-  (pg_temp.place(9), pg_temp.guest(), 7, 7, now(), null);
 -- 11: added by hand, where credits are off. 12: a table for tomorrow. 13: nothing.
 insert into public.wallet_loyalty_cards (consumer_id, place_id) values (pg_temp.guest(), pg_temp.place(11));
 insert into public.reservations (consumer_id, place_id, reserved_at, party_size, status) values
@@ -83,8 +76,6 @@ select is(pg_temp.reasons(4), 'purchase_open', 'a purchase still settling');
 select is(pg_temp.reasons(5), 'bid_open', 'a live bid sent there');
 select is(pg_temp.reasons(6), 'none', 'but not at a place that passed on it');
 select is(pg_temp.reasons(7), 'refund_owed', 'locked credit the guest is owed');
-select is(pg_temp.reasons(8), 'none', 'a visits card alone is no reason');
-select is(pg_temp.reasons(9), 'none', 'nor is a full one');
 select is(pg_temp.reasons(11), 'added', 'a card added by hand, with credits off');
 select is(pg_temp.reasons(12), 'reservation_coming', 'a coming reservation');
 select is(pg_temp.reasons(13), 'none', 'a past or cancelled one is not the guest''s place');

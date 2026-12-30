@@ -306,7 +306,8 @@ export async function placeCreatePricing(
     currency: PLACE_CREATE_CURRENCY,
     no_refund: noRefund,
     // Installed phone builds read a missing word as true and would show a
-    // code field that no longer exists (MESITA-8157).
+    // code field that no longer exists (MESITA-8157). A word of this answer,
+    // not the table of that name, which is gone (MESITA-8202).
     partner_codes: false,
     options: placeCreateOptions(placeCents),
   };
