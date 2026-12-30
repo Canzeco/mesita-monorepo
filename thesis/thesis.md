@@ -1,4 +1,4 @@
-# Mesita Thesis 9.0
+# Mesita Thesis 9.1
 
 Mesita is the global discovery and prepayment platform for visiting restaurants, cafes, and bars.
 
@@ -34,7 +34,7 @@ The credits are worth a little more than the money paid, so the customer gets mo
 
 ### Why a customer can trust it
 
-A prepayment is a promise: the customer pays today and the place owes them later. Someone has to hold that promise. Mesita keeps the record of every credit, sets the terms both sides accept, and answers to the customer if a place does not honor them. A prepayment platform is a financial product and a legal one.
+A prepayment is a promise: the customer pays today and the place owes them later. Someone has to hold that promise. Mesita keeps the record of every credit, sets the terms both sides accept, and answers to the customer if a place does not honor them. So Mesita is fintech and legal tech. It moves the money, and it makes sure every place keeps its word, with set rules for refunds and disputes that protect the customer.
 
 ### Why a place cannot do it alone
 
@@ -64,6 +64,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 9.1 | 2026-12-29 | "Why a customer can trust it" names Mesita as fintech and legal tech: it moves the money and makes places keep their word. |
 | 9.0 | 2026-12-29 | Rewritten around one bet, "Independent restaurants need a prepayment platform.", under the line "the global discovery and prepayment platform for visiting restaurants, cafes, and bars". Three reasons for prepayments: cashflow, wholesale, commitment. Built on them: Prepaid Cards, Discovery Marketplace, Mesita Capital. No figures. Part two leaves the page; its three crusades are the text of [the go-to-market thesis](go-to-market.md). |
 | 8.3 | 2026-12-29 | Three crusades. The fourth, which turned Consumer Prepayments off, leaves: prepayments are never turned off. |
 | 8.2 | 2026-12-29 | One app; Discovery comes to its front in the second crusade. |
