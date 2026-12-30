@@ -1,6 +1,6 @@
 # Home, Search and the place cards
 
-How Home (its tab reads **Guide**) and Search, Mesita's first two tabs ([Mobile Discovery](mobile-discovery.md)), look and behave: Home's ranked column of place cards, the Location page, the place card itself, Search's map, and the share code every place link carries. Which places come back and in what order is the server's ([Discovery](../discovery/README.md), [Search](../search/README.md), [Map](../map/README.md)); this page is how the phone shows them. The web copies this card at phone width, so the phone is its source.
+How Home (its tab reads **Guide**) and Search, Mesita's first two tabs ([Mobile Discovery](mobile-discovery.md)), look and behave: Home's ranked column of place cards, the Location page, the place card itself, Search's map, and the share code every place link carries. Which places come back and in what order is the server's ([Discovery](../discovery/README.md), [Search](../search/README.md), [Map](../map/README.md)); this page is how the phone shows them. 
 
 Look: [Design system](design-system.md) (MESITA-7617).
 
@@ -28,24 +28,23 @@ The Location page (`screens/location-screen.tsx`, route `app/location/`) is its 
 
 ## The place card
 
-On Home the photo, full height, and the info box sit side by side (`features/discovery/components/place-card.tsx`). A Premier place wears a pink pill beside its name, never on the photo. The price: four dollar signs, the place's dark, the rest faint, never a range. Under the facts, a small grey line counts its Instagram and Facebook followers (MESITA-7687); none, no line. Then:
+One box for a place, a ticket, on Home, Me › Liked and a person's page, and smaller on Search's map (`features/discovery/components/place-card.tsx`; Pato, 2026-12-30, MESITA-8205, picked from twenty drawings, [the board](../design/canvases.md#the-phone-apps)). The list under the boxes is grey. Top to bottom:
 
-1. **The like bar**, when someone liked the place: up to three faces and one sentence (`likes-bar.tsx`). Never on a map or Google-only card.
-2. **Reserve**, black, or a live table's status. No reservations, no row.
-3. **Like · Share** (a Google-only card: **Add**). Share carries the guest's share code.
+1. **Who likes it**: up to three big faces, the newest liker's first name, "and 12 others like this" under it (`likes-head.tsx`, [the likes preview](../social/likes-preview-on-home.md)), and round **Like** and **Share** on the right. With no likes there is no head: Like and Share stand beside the name. Share carries the guest's share code.
+2. **The place**: photo left; right, the **Premier** tag (pink, star) and the **Partner** tag (green, card: it sells a voucher with a bonus), the name, price and kind, then Open and its hours. The price is four dollar signs, the place's dark, the rest faint. No follower counts.
+3. **The ticket line**, dashed, a notch at each side.
+4. **Reserve**, black, left, or a live table's status, and **Prepay +20%**, green, right: the highest voucher bonus on sale; it opens the place's Buy Credits page. One alone takes the row; neither, no line. No Pay Bill and no Bid ([Bids](../bids/mobile-app.md)).
 
-**The bonus button** sits under Reserve, with its width, height and corner (MESITA-7673): big percent, smaller label. **Buy Bonus**, green, dark words, "+20% Buy Bonus": the highest voucher bonus on sale; it opens the place's Buy Credits page. No vouchers, no button; no Pay Bill. A card has no Bid Bonus (Pato, 2026-12-23, MESITA-7775): Bid is the third choice inside Buy Credits ([Bids](../bids/mobile-app.md)).
-
-The web's wide grid card is a wide-screen layout, not this card ([Guest web](../guest-web/README.md)).
+A Google-only card has one button, **Add**, and no Like or Share.
 
 ## Search
 
 - **A picked city frames its circle.** The first load sends the circle's box, so the Map row ranks exactly the city; a later pan is the usual view load. Search has no Nearby or Popular.
 - **The map is the page.** Floating on it: one pill (Search icon · field with Clear · a round grey Locate, gone with the chips while the bar is open, MESITA-7137; `search-header.tsx`) with a black Memo pill beside it (hidden today), then Menu pinned (red-edged when a family is picked, MESITA-6975/6978) and the family chips beside it, All first; bar and chips 82% white (`colors.mapGlass`). The sight is the middle of the clear window between the chips and the cards, with a ring that pulses while a load runs. A load goes out at the sight with the clear window as `bounds`. A pan reloads when the map rests, at most once per `reloadIdleSec` and only past `reloadMinViewportPct` of the last view (both the server's tunables); any move cancels a pending reload, and a failed load keeps the last set on screen.
-- **Dots** (`map-pins.tsx`): one size; black, purple for Premier or credits on sale, blue for you, pink when selected. A map card shows only Reserve and the bonus buttons. A tap selects, flies to the sight, then opens; no tap moves the camera natively (`moveOnMarkerPress` off). Swiping the rail selects the pin. Typing shows the results box and the results' pins in place of the catalog's; a place pick anchors the map there as card one; a location pick fits that location. The Google search session token is renewed after every pick or clear.
+- **Dots** (`map-pins.tsx`): one size; black, purple for Premier or credits on sale, blue for you, pink when selected. A tap selects, flies to the sight, then opens; no tap moves the camera natively (`moveOnMarkerPress` off). Swiping the rail selects the pin. Typing shows the results box and the results' pins in place of the catalog's; a place pick anchors the map there as card one; a location pick fits that location. The Google search session token is renewed after every pick or clear.
 - **The verb is Add.** Every phone string about a new place says Add (Agregar, Adicionar), as mesita.ai does (MESITA-6890; MESITA-6752 had made it Create). Admin keeps Create.
 - **Add a place is the last row of the results.** The slim black "Not on Mesita yet? · Add a place" row sits under the results and under No matches; never while the first answer loads or on an error. A tap opens the Add screen with the typed text and the map's point (`results-panel.tsx`).
-- **The card rail.** One card a page, centred, with the Add card ("Add a new place to Mesita"; white glass, dark words, black button, MESITA-7115; Home's says "Not added to Mesita yet?", unshadowed, MESITA-6970) first, off-screen to the left. A small white ‹ x/n › box (MESITA-6977) above the centred card steps one card, as a swipe does; the pin follows. The map card is the Home card in its `map` form (`search-card.tsx`): photo and info side by side, the name on one line, the facts, then Reserve | Discounts and Like · Share pinned to its foot, no like bar. Every map card is one height (`MAP_CARD_HEIGHT`), so a place with neither button never shrinks the rail. The map's cards have no border, the centred one included (Pato, MESITA-7387); their shadow lifts them.
+- **The card rail.** One card a page, centred, with the Add card ("Add a new place to Mesita"; white glass, dark words, black button, MESITA-7115; Home's says "Not added to Mesita yet?", unshadowed, MESITA-6970) first, off-screen to the left. A small white ‹ x/n › box (MESITA-6977) above the centred card steps one card, as a swipe does; the pin follows. The map card is the Home card in its `map` form (`search-card.tsx`), smaller: the name on one line with its tags beside it, only their marks when it has both. Every map card is one height (`MAP_CARD_HEIGHT`), so a place with neither button never shrinks the rail. The map's cards have no border, the centred one included (Pato, MESITA-7387); their shadow lifts them.
 
 ## The place's Tags
 

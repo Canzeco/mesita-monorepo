@@ -21,6 +21,7 @@ import {
   type PlaceProfileRow,
 } from "./place-pool-shape.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { readRecentLikers, withLikes } from "../social/place-likers.ts";
 
 const MAX_LIMIT = 200;
 
@@ -105,10 +106,12 @@ export async function listMapPlaces(
     body: ListBody;
     nearbyDecision: Extract<NearbyDecision, { mode: "ok" }>;
     guestSupers: FamilyKey[];
+    /** The signed-in member, or null: only a member is sent likes. */
+    viewerId: string | null;
   },
 ): Promise<Response> {
   const { admin } = ctx;
-  const { body, nearbyDecision, guestSupers } = input;
+  const { body, nearbyDecision, guestSupers, viewerId } = input;
 
   const cfg = await loadDiscoveryConfig(admin);
   const center = { lat: nearbyDecision.lat, lng: nearbyDecision.lng };
@@ -175,6 +178,12 @@ export async function listMapPlaces(
     returned: places.length,
     dots: area.dots.length,
   }));
+  // Who likes each place, as on Home's cards (MESITA-8205), read beside the
+  // vouchers, and only for a member: a visitor's answer has no `likes` key.
+  const likes = viewerId
+    ? readRecentLikers(admin, places.map((p) => p.id), { from: "consumer-places-list", requestId }, viewerId)
+    : null;
+  const withLikesFor = async (rows: Promise<CardRow[]>) => likes ? withLikes(await rows, await likes) : await rows;
   // The Search card's promo strip (MESITA-3327): `vouchers_up_to_pct` per
   // row, two batched reads for the page, as list-catalog does (MESITA-3312).
   // Every offer the place sells, whoever looks (MESITA-4292).
@@ -183,7 +192,7 @@ export async function listMapPlaces(
     ok: true,
     // For installed builds, which still read it (MESITA-8177).
     capabilities: CAPABILITIES,
-    places: await withVouchersUpTo(
+    places: await withLikesFor(withVouchersUpTo(
       admin,
       places.map(({ area: a, ad, ...p }) => {
         const wired = wireMapPlace(p as PlaceProfileRow);
@@ -206,7 +215,7 @@ export async function listMapPlaces(
             : {}),
         };
       }) as CardRow[],
-    ),
+    )),
     // Places n+1…m of this view: where they are, nothing else (MESITA-3980).
     dots: area.dots,
     radiusKm,

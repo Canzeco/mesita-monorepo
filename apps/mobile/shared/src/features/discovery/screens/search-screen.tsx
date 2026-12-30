@@ -5,6 +5,7 @@ import { Alert, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions
 import MapView, { Marker, PROVIDER_GOOGLE } from "@/lib/maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { RemoveSaved } from "@/components/remove-saved";
 import { Pulse } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { openAddPlace } from "@/features/place";
@@ -25,7 +26,8 @@ import { homeChips } from "../families";
 import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
 import type { CatalogPlace, Point } from "../model";
-import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved } from "../queries";
+import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useToggleSaved } from "../queries";
+import { useSharePlace } from "../share-place";
 import {
   ANCHOR_DROP_KM,
   boundsOf,
@@ -76,7 +78,11 @@ export function SearchScreen({ onAsk, onMenu, onOpen, onReserve, onOffers, onAdd
   const { location, mapChip, selectMapChip } = useActiveLocation();
   // Reads the guest's saved places before a place opens: without it an already
   // liked place shows Like, and a tap says it was added.
-  useSaved();
+  const saved = useSaved();
+  const toggle = useToggleSaved();
+  const share = useSharePlace();
+  const [drop, setDrop] = useState<CatalogPlace | null>(null);
+  const isSaved = (id: string) => saved.data?.ids.includes(id) ?? false;
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [term, setTerm] = useState("");
@@ -621,6 +627,9 @@ export function SearchScreen({ onAsk, onMenu, onOpen, onReserve, onOffers, onAdd
                     }
                     onReserve={() => onReserve(place.id)}
                     onPrepay={() => onOffers(place.id)}
+                    saved={isSaved(place.id)}
+                    onSave={() => (isSaved(place.id) ? setDrop(place) : toggle.mutate({ place, on: true }))}
+                    onShare={() => void share(place)}
                   />
                 </View>
               ))}
@@ -629,6 +638,14 @@ export function SearchScreen({ onAsk, onMenu, onOpen, onReserve, onOffers, onAdd
           )}
         </View>
       ) : null}
+      <RemoveSaved
+        name={drop?.name ?? null}
+        onCancel={() => setDrop(null)}
+        onConfirm={() => {
+          if (drop) toggle.mutate({ place: drop, on: false });
+          setDrop(null);
+        }}
+      />
     </View>
   );
 }

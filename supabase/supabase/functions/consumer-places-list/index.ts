@@ -46,7 +46,7 @@
 // (MESITA-8161, `_shared/discovery/map-kind.ts`); anything else filters nothing.
 // `google: "true"`, `nearby: true` or `nearby: "true"` also mark web Search;
 // `limit` (1…200) caps the cards; `radiusKm`, when sent, must be > 0 or the
-// point is invalid. Answer: { ok: true, places: [... { ad?, score? }], dots,
+// point is invalid. Answer: { ok: true, places: [... { ad?, score?, likes? }], dots,
 // radiusKm, reloadIdleSec, reloadMinViewportPct } (`score` only with Show
 // Scores on).
 // Anything else is refused: a GET is 405; a lat without a lng (or the
@@ -61,12 +61,17 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
+import { classifyCaller } from "../_shared/core/auth.ts";
 import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
 import { decideNearby, wantsGoogleFill } from "../_shared/core/geo.ts";
 import { type ListBody, listMapPlaces } from "../_shared/discovery/map-list.ts";
 
-// Anonymous on purpose (MESITA-4208): the map shows the place's offers,
-// so an anon token is never resolved into a user.
+// Open to everyone (MESITA-4208): the map shows the place's offers to a
+// signed-out visitor too, and no sign-in is ever required or refused. The one
+// thing a session adds is who likes each place (MESITA-8205), for the phone
+// app's cards: a member's id goes to `place_recent_likers`, which leaves out
+// private members and anyone blocked either way. mesita.ai's Guide shows no
+// people, so a signed-out answer carries no likes and reads none.
 serveJson("consumer-places-list", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
@@ -94,5 +99,8 @@ serveJson("consumer-places-list", async (req) => {
   }
   const guestSupers = readGuestFamilyKeys(body.familyKeys);
 
-  return await listMapPlaces({ admin: ctx.admin }, { body, nearbyDecision, guestSupers });
+  const who = await classifyCaller(req, ctx.env);
+  const viewerId = who.ok ? who.user?.id ?? null : null;
+
+  return await listMapPlaces({ admin: ctx.admin }, { body, nearbyDecision, guestSupers, viewerId });
 });
