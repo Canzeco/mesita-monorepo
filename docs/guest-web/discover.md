@@ -17,7 +17,9 @@ Two separate facts make four kinds (Pato, 2026-12-30, MESITA-8156: "Normal, Prem
 | Premier | its photo, 48px, in a pink ring | "Premier" in pink |
 | Premier + Partner | that photo with a green dot at its corner | "Premier · Partner", and Add to Wallet |
 
-A Partner is a place that sells at least one voucher or takes bids (`cardOfferBoxes`), and never a Google-only row.
+A Partner is a place with a voucher on sale that carries a bonus (`cardOfferBoxes`), and never a Google-only row.
+
+**The quick filter** (`KindChips.tsx`, Pato, 2026-12-30, MESITA-8161) is one row under the search field: **All · Premier · Partners · Everyone else**. It filters the list and the map together. A place that is both shows under Premier and under Partners; Everyone else is neither. The server filters (`kind` on `consumer-places-list`, `_shared/discovery/map-kind.ts`) over every place in view, before the cut to the best ones, so a Partner far down the order still shows. The choice lasts until the page is left. A product hidden in Capabilities has no chip, and an empty answer says so with **Show all**.
 
 ## From `md`: the map and the panel
 
@@ -54,7 +56,7 @@ At the city stored on the device by an earlier visit (`localStorage` `mesita:gue
 
 ## The one read
 
-`consumer-places-list` (`components/guest/search/catalog-api.ts`) with `{ google: true, familyKeys: [], lat, lng, bounds }`: the centre of the clear part of the map and its visible bounds. The answer is the best places in view, capped by the operator, plus small **dots** for the next ranked places (a dot is a "zoom in here" mark, never a card). Google-only rows (`g:` ids) are dropped. Insecure photo addresses are stripped. A failed load says so, with Try again. How the server ranks the map is [Map](../map/README.md).
+`consumer-places-list` (`components/guest/search/catalog-api.ts`) with `{ google: true, familyKeys: [], lat, lng, bounds, kind? }`: the centre of the clear part of the map and its visible bounds. The answer is the best places in view, capped by the operator, plus small **dots** for the next ranked places (a dot is a "zoom in here" mark, never a card). Google-only rows (`g:` ids) are dropped. Insecure photo addresses are stripped. A failed load says so, with Try again. How the server ranks the map is [Map](../map/README.md).
 
 - **The first load never waits on the map** (MESITA-7451): its first rest, else 1.2s after its bounds, else 3s.
 - **The map reloads when it comes to rest**, at most once per idle interval and only after a big enough move (both server tunables). Only the visitor's own moves reload.
@@ -78,9 +80,9 @@ The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It 
 
 The web has neither: Discover is the map, ranked by the Map row, which starts with the same numbers as the City row the phone's Home reads ([Discovery › Home feed](../discovery/home-feed.md#a-picked-city)).
 
-## No filters
+## No other filters
 
-Discover has no family chips, family menu or locate button. A family filter left in `sessionStorage` (`mesita_map_filters_v6`, `lib/use-map-filters.ts`) from an older visit is cleared on load, so Discover always shows every family.
+Beside [the quick filter](#the-four-kinds-of-place), Discover has no family chips, family menu or locate button. A family filter left in `sessionStorage` (`mesita_map_filters_v6`, `lib/use-map-filters.ts`) from an older visit is cleared on load, so Discover always shows every family.
 
 ## Home and the Social feed
 

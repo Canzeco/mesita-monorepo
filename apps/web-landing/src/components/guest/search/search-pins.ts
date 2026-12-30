@@ -17,6 +17,17 @@ import { cardOfferBoxes } from "../home/offer-button";
 
 export type PlaceKind = { premier: boolean; partner: boolean };
 
+/** THE QUICK FILTER (MESITA-8161, Pato: "un filtrador rápido de quién es
+ *  premier, quién es partner y como todos los demás"). A place that is both
+ *  answers to either; `other` is neither. */
+export type KindFilter = "all" | "premier" | "partner" | "other";
+
+export function kindMatches(filter: KindFilter, kind: PlaceKind): boolean {
+  if (filter === "all") return true;
+  if (filter === "other") return !kind.premier && !kind.partner;
+  return kind[filter];
+}
+
 /** What a place is. A hidden product (Admin console › Capabilities,
  *  MESITA-7700) marks nobody: Premier off, no Premier; Payments off, no
  *  Partner. */

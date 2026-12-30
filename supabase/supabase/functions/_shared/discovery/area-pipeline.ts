@@ -58,6 +58,7 @@ import {
 } from "./area-pool-shape.ts";
 import { type CatalogRankRpc, CatalogReadError, cardsForIds, KNOWN_FAMILY_SLUGS, type RankedPoolDeps } from "./area-read.ts";
 import { count, feedConfig, ids } from "./rank-lanes-sql.ts";
+import { KIND_RANK_LIMIT, type MapKind, matchesKind } from "./map-kind.ts";
 
 // ── Locations ───────────────────────────────────────────────────────────
 
@@ -370,6 +371,8 @@ export async function selectMapPool<T extends PoolRow>(
     rankMap: CatalogRankRpc;
     center: LatLng;
     radiusKm: number;
+    /** The Guide's quick filter (MESITA-8161), and every Partner's id. */
+    only?: { kind: MapKind; partners: ReadonlySet<string> } | null;
   },
 ): Promise<{ places: AreaPoolPlace[]; summary: MapPoolSummary; dots: MapDot[] }> {
   const location: AreaLocation = { kind: "point", anchor: deps.center, radiusKm: deps.radiusKm };
@@ -379,19 +382,25 @@ export async function selectMapPool<T extends PoolRow>(
       ? fetchGrowthTerms(deps.growthBases, deps.cfg.general.requireActive === true, KNOWN_FAMILY_SLUGS)
       : Promise.resolve(undefined),
     (async () => {
-      const { data, error } = await deps.rankMap(mapRankLanesArgs(deps.cfg, deps.center, deps.radiusKm, deps.families));
+      const args = mapRankLanesArgs(deps.cfg, deps.center, deps.radiusKm, deps.families);
+      const { data, error } = await deps.rankMap(deps.only ? { ...args, p_limit: KIND_RANK_LIMIT } : args);
       if (error) throw new CatalogReadError(1, 0, error.code ?? null, error.message);
       return (data ?? {}) as Record<string, unknown>;
     })(),
   ]);
   const premier = new Set(ids(answer.premier));
+  const only = deps.only;
+  const wanted = (list: string[]) =>
+    only
+      ? list.filter((id) => matchesKind(only.kind, { premier: premier.has(id), partner: only.partners.has(id) }))
+      : list;
   const row = feedRow("map", deps.cfg);
   // The phone sends no seed: the day's, so a pan never reshuffles the pins.
   const woven = orderFeed({
     feed: "map",
     row,
-    regular: ids(answer.ids),
-    slotted: ids(answer.inorganic),
+    regular: wanted(ids(answer.ids)),
+    slotted: wanted(ids(answer.inorganic)),
     premier,
     seed: daySeed("map"),
   });

@@ -11,7 +11,7 @@ The menu is **Guide · Products · About** (Pato, 2026-12-30, MESITA-8156; Mesit
 | Section | What it says | Button | Screen |
 | --- | --- | --- | --- |
 | **Mesita App** (`#app`) | Discovery & Prepay | Coming soon | the Guide's phone and the Wallet's, until the app has its own picture |
-| **Mesita Guide** (`#guide`) | Discovery | **Open the Guide**, to `/discover` | the Guide on a laptop |
+| **Mesita Guide** (`#guide`) | Discovery. "Quantity, Quality, Interface." and "Premiers, Partners, and Everyone Else." | **Open the Guide**, to `/discover` | the Guide on a laptop |
 | **Mesita Wallet** (`#wallet`) | Prepay. "Save your favorite Mesita Partners and get a prepaid card for each one." | Coming soon; the store buttons once an address is set | the Wallet on a phone |
 | **Mesita Business** (`#business`), dark | Get discovered, get prepaid and get capital. "Manage your place for Mesita Guide and Mesita Wallet." | **Get in Touch** and **Sign in** (business.mesita.ai) | Prepayments on a laptop |
 | **Mesita Capital** (`#capital`) | "Liquidity that comes with customers." and one line on how | Not available yet | none |

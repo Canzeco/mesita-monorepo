@@ -41,7 +41,9 @@
 // Search bar only), so a place with no Google numbers ranks last. A stale
 // `placesScope` is ignored.
 //
-// Request: POST { google: true, lat, lng, bounds?, familyKeys?, limit? }.
+// Request: POST { google: true, lat, lng, bounds?, familyKeys?, kind?, limit? }.
+// `kind` is the Guide's quick filter, `premier`, `partner` or `other`
+// (MESITA-8161, `_shared/discovery/map-kind.ts`); anything else filters nothing.
 // `google: "true"`, `nearby: true` or `nearby: "true"` also mark web Search;
 // `limit` (1…200) caps the cards; `radiusKm`, when sent, must be > 0 or the
 // point is invalid. Answer: { ok: true, places: [... { ad?, score? }], dots,

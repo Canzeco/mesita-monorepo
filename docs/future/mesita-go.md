@@ -4,20 +4,13 @@
 
 ## What it is
 
-One web address for the links Mesita sends, meant to be `go.mesita.ai`. Someone who has never used Mesita can finish the two things that work without an account, a voucher and a reservation, and is sent to the app for the other two.
+One web address for vouchers and reservations, meant to be `go.mesita.ai`. Someone who has never used Mesita can buy a voucher or ask for a reservation there, without an account.
 
-## The four doors
+## The two doors
 
-The first page is one short, designed page with four entries:
+The first page is one short, designed page with two entries, **Vouchers** and **Reservations** (Pato, 2026-12-30: "go.mesita.ai (vouchers, reservations)"). Each is done on this website. A shared link opens its own door and never this page: a voucher link opens that place's voucher.
 
-| Door | Where it goes |
-| --- | --- |
-| **Vouchers** | Go here: it is done on this website |
-| **Reservations** | Go here: it is done on this website |
-| **Share** | Go direct to the app |
-| **Gifts** | Go direct to the app |
-
-A shared link opens its own door and never this page: a voucher link opens that place's voucher.
+**Share and gifts never pass through Go.** A shared place and a gift go direct to the app (MESITA-8160).
 
 ## How it would work
 
@@ -28,10 +21,6 @@ The person picks the amount and pays with a card. **Suggestion:** no account is 
 ### A reservation
 
 The person picks the day, the time and how many people, and leaves a name and a way to confirm. **No payment and no deposit, ever.** **Suggestion:** the request is sent once they confirm, and does not wait for the app, because a table nobody asked for is a table lost.
-
-### Share and gifts
-
-Both open the app. **Suggestion:** a phone without the app sees the place or the gift for a moment, with one button to get the app, so the link never looks like spam.
 
 ## Bots
 
@@ -53,7 +42,7 @@ A voucher needs it less, since a bot would have to pay. **Suggestion:** guard it
 
 ## What is missing
 
-- The address and its site, with the page of four doors.
+- The address and its site, with the page of two doors.
 - A link for a voucher and one for a reservation. Neither exists.
 - A reservation without an account: who the restaurant asks for, how the guest hears the answer, and how it reaches their account later. Every reservation today belongs to one ([Reservations](../reservations/README.md)).
 - A voucher without an account, brought back with a way to claim it.

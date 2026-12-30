@@ -159,7 +159,7 @@ function ProductSection({
       <p className={cn(LINE, dark && "text-white/[0.78]")}>
         {t(`${P}.${of}.line`)}
       </p>
-      {of === "wallet" || of === "business" || of === "capital" ? (
+      {of !== "app" ? (
         <p
           className={cn(
             "mt-3 max-w-[560px] text-[17px] leading-6 text-balance lg:text-[19px] lg:leading-7",
@@ -167,6 +167,12 @@ function ProductSection({
           )}
         >
           {t(`${P}.${of}.how`)}
+        </p>
+      ) : null}
+      {/* Pato's two lines for the Guide (2026-12-30, MESITA-8161). */}
+      {of === "guide" ? (
+        <p className="text-ds-muted mt-1 max-w-[560px] text-[17px] leading-6 text-balance lg:text-[19px] lg:leading-7">
+          {t(`${P}.guide.who`)}
         </p>
       ) : null}
       {children}
