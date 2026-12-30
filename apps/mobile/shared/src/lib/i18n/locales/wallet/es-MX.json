@@ -1,0 +1,44 @@
+{
+  "me": {
+    "notifications": {
+      "off": "Las notificaciones de Mesita Wallet están apagadas. Actívalas en la Configuración de tu teléfono."
+    },
+    "photo": {
+      "permissionTitle": "Mesita Wallet necesita permiso"
+    },
+    "profile": {
+      "ageNote": "Confirma que tienes edad para Mesita Wallet. En un perfil público, los demás ven tu edad.",
+      "tooYoung": "Debes tener al menos {{age}} años para usar Mesita Wallet."
+    },
+    "onboarding": {
+      "ageTooYoung": "Mesita Wallet es para mayores de {{age}} años."
+    },
+    "methods": {
+      "refusal": {
+        "update_app": "Actualiza Mesita Wallet para agregar una tarjeta."
+      }
+    },
+    "instagram": {
+      "why": "Si tu perfil es Público, otros usuarios ven tu usuario de Instagram y pueden abrirlo. Si es Privado, no."
+    },
+    "privacy": {
+      "minor": "Los perfiles de usuarios menores de 18 siempre son privados. Esto no se puede cambiar.",
+      "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve."
+    }
+  },
+  "app": {
+    "error": {
+      "newerVersion": "Esta pantalla necesita la versión más nueva de Mesita Wallet."
+    }
+  },
+  "signIn": {
+    "label": {
+      "updateMesita": "Update Mesita Wallet"
+    }
+  },
+  "tickets": {
+    "empty": {
+      "vouchersAction": "Buy Credits"
+    }
+  }
+}

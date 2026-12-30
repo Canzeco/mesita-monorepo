@@ -13,7 +13,7 @@ export const notRefreshed = (read: Read): boolean => read.isError || read.fetchS
 export function LastUpdated({ at }: { at: number }) {
   const t = useT();
   const locale = useLocale();
-  return <Text role="small" tone="muted" style={styles.centered}>{t("pay.mini.lastUpdated", { time: new Date(at).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }) })}</Text>;
+  return <Text role="small" tone="muted" style={styles.centered}>{t("pay.wallet.lastUpdated", { time: new Date(at).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }) })}</Text>;
 }
 
 const styles = StyleSheet.create({ centered: { textAlign: "center" } });

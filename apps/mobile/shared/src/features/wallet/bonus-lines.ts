@@ -19,10 +19,10 @@ export function bonusLines(
   const coming = landings(card.entries, now);
   const plus = (cents: number) => `+${moneyLabel(cents, card.currency)}`;
   if (coming.length === 0) {
-    return { bonuses: card.pendingCents > 0 ? [{ key: "pending", left: i18n.t("pay.mini.card.soon"), amount: plus(card.pendingCents) }] : [], more: null };
+    return { bonuses: card.pendingCents > 0 ? [{ key: "pending", left: i18n.t("pay.wallet.card.soon"), amount: plus(card.pendingCents) }] : [], more: null };
   }
   return {
     bonuses: coming.slice(0, BONUS_LINES).map((landing, i) => ({ key: `${landing.at}-${i}`, left: leftIn(landing.at, now), amount: plus(landing.cents) })),
-    more: coming.length > BONUS_LINES ? i18n.t("pay.mini.card.more", { n: coming.length - BONUS_LINES }) : null,
+    more: coming.length > BONUS_LINES ? i18n.t("pay.wallet.card.more", { n: coming.length - BONUS_LINES }) : null,
   };
 }

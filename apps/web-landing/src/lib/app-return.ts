@@ -11,14 +11,15 @@
 
 /** The store builds' link scheme, and the other builds', chosen with `app=`
  *  (apps/mobile app.config.ts): `dev` is Mesita's development build,
- *  business and business-dev are Mesita Business's (MESITA-6832). All are
- *  Mesita's own. */
+ *  business and business-dev are Mesita Business's (MESITA-6832), wallet and
+ *  wallet-dev Mesita Wallet's (MESITA-8062). All are Mesita's own. */
 const APP_SCHEME = "mesita";
 /** The other builds' `app=`, each the scheme mesita-<app>. */
-const OTHER_APP = /^(dev|business|business-dev)$/;
+const OTHER_APP = /^(dev|business|business-dev|wallet|wallet-dev)$/;
 
 /** The app a return link opens, by its name on the phone. */
 function appName(link: string): string {
+  if (/^mesita-wallet(-dev)?:/.test(link)) return "Mesita Wallet";
   if (/^mesita-business(-dev)?:/.test(link)) return "Mesita Business";
   return "Mesita";
 }

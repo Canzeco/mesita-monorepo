@@ -12,6 +12,20 @@ import { initReactI18next } from "react-i18next";
 import { APP_LANGUAGES } from "./language";
 import en from "./locales/en.json";
 import esMX from "./locales/es-MX.json";
+import { ownWords, type Tree } from "./own-words";
+
+/** This app's own sentences (./own-words.ts), written over the catalogs. */
+function say(tree: Tree, own: Readonly<Record<string, string>>): void {
+  for (const [key, text] of Object.entries(own)) {
+    const path = key.split(".");
+    const name = path.pop() as string;
+    let node = tree;
+    for (const part of path) node = (node[part] ??= {}) as Tree;
+    node[name] = text;
+  }
+}
+say(en as Tree, ownWords.en);
+say(esMX as Tree, ownWords["es-MX"]);
 
 if (!i18n.isInitialized) {
   // The named exports (not `i18n.use`/`i18n.init`, which eslint-plugin-import

@@ -4,7 +4,7 @@ Discover is the guest web's one browsing screen, at `/discover`: a Google map of
 
 ## Where it lives
 
-`src/app/(guest)/discover/page.tsx` draws `components/guest/search/SearchClient.tsx`. Four hooks beside it hold its parts: `use-catalog-load.ts` loads `consumer-places-list` and decides when the map reloads, `use-search-query.ts` holds the field's words and `?q=`, `use-suggest.ts` asks Google for them, `use-rail-pager.ts` the carousel's page, and `use-clear-window.ts` measures the clear window (below). `src/proxy.ts` sends `/` there with a 307, and `/search`, `/home` and `/home/*` with a 308, each keeping `?q=`. The browser tab reads "Discover · Mesita" (`guest.title.discover`) and the canonical address is `/discover`. The page renders per request (`force-dynamic`).
+`src/app/(guest)/discover/page.tsx` draws `components/guest/search/SearchClient.tsx`. Four hooks beside it hold its parts: `use-catalog-load.ts` loads `consumer-places-list` and decides when the map reloads, `use-search-query.ts` holds the field's words and `?q=`, `use-suggest.ts` asks Google for them, `use-rail-pager.ts` the carousel's page, and `use-clear-window.ts` measures the clear window (below). `src/proxy.ts` sends `/` there with a 307, and `/search`, `/home` and `/home/*` with a 308, each keeping `?q=`. The browser tab reads "Mesita Guide · Mesita" (`guest.title.discover`) and the canonical address is `/discover`. The page renders per request (`force-dynamic`).
 
 ## From `md`: map and places column
 
@@ -19,20 +19,21 @@ Over the map's top float:
 
 - **the photo** at the left, 132px wide (192px from `lg`), the card's height, to its edge (MESITA-7450), bare (a place with no photo shows its family emoji or initials);
 - at its right, top to bottom, three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price as four dollar signs, the place's own dark, the rest greyed (`PriceSigns`, from its price level alone). Never the money range (MESITA-7673); the place page keeps it. A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
-- Reserve, black, 40px tall, and under it the bonus buttons ([The buttons](#the-buttons)).
+- Reserve, black, 40px tall, and under it Add to Wallet ([The buttons](#the-buttons)).
 
 Under the facts, one small grey line counts its Instagram and Facebook followers ("116K"; `NetworkCounts`, MESITA-7687); none, no line. The card gets no taller. A Premier place wears a pink pill beside its name.
 
-After the last card one white row asks "Your place isn't on Mesita? **Add it**" and opens `/add` (MESITA-7174); an area with no places shows one big pink-tinted card instead (MESITA-7444); never on the first load or an error.
+After the last card one white row asks "Don't see your place? **Add it**" and opens `/add` (MESITA-7174); an area with no places shows one big pink-tinted card instead (MESITA-7444); never on the first load or an error.
 
 Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring; the column never scrolls by itself. A tap anywhere on a card but its buttons selects and opens the place. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
 
 ## Below `md`: the map and the carousel
 
-Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map / bottom menu"): the phone's Mesita header with **the city button** at its right, a pink pill naming the city that opens the city modal; then the map, the rest of the page above the bottom bar. Over the map's top floats the search field ("Search places…", `SearchHeader.tsx`) (the **Memo** button at its right is hidden today). Over its foot floats **the carousel** (`search-catalog-overlays.tsx`, `SearchRailCard.tsx`): one card per page, capped to a phone's width (30rem) and centred, its neighbours peeking at both edges. Each card is 180px tall, with or without a strip: the photo beside the name, the grey line (no distance), Open or Closed with the hour ("· until 03:30", "· opens 13:00") and Reserve, then the bonus strip. A Premier place's card wears the pill and reports its view and tap to `consumer-premier-ad-record`.
+Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map / bottom menu"): the phone's Mesita header with **the city button** at its right, a pink pill naming the city that opens the city modal; then the map, the rest of the page above the bottom bar. Over the map's top floats the search field ("Search places…", `SearchHeader.tsx`) (the **Memo** button at its right is hidden today). Over its foot floats **the carousel** (`search-catalog-overlays.tsx`, `SearchRailCard.tsx`): one card per page, capped to a phone's width (30rem) and centred, its neighbours peeking at both edges. Each card is one height, with or without Add to Wallet: the photo beside the name, the grey line (no distance), Open or Closed with the hour ("· until 03:30", "· opens 13:00") Reserve and Add to Wallet. A Premier place's card wears the pill and reports its view and tap to `consumer-premier-ad-record`.
 
 - The carousel's centred card is the selected place; scrolling to a card rings its pin without moving the map. A pin tap selects its place and scrolls the carousel to it.
 - An area with no places shows the **Add card** alone; its tap opens [Add](add-a-place.md). One place shows no ‹ 1/1 › counter.
+- Above the card, a small counter at the left and, at the right, a white pill, "Don't see your place? **Add it**", which opens `/add` (MESITA-8152).
 - While the search field has focus or a query, the carousel hides.
 
 ## The buttons
@@ -40,8 +41,7 @@ Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map
 `SearchRowButtons.tsx`, the same on every card at every width. No Like, Share or Pay Bill on a card.
 
 - **Reserve** is black, alone in the card's details. It is never locked: the Reserve modal naming the place says the rest.
-- **The bonus button** sits directly under Reserve in its column, with its width, height, corner and gap, never under the photo (Pato, MESITA-7673): **Buy Bonus**, green with dark words, the column's full width, a big bold percent and a smaller label on one baseline ("+20% Buy Bonus"); where it is too narrow for the label it says "Buy". A card has no Bid Bonus (Pato, 2026-12-23, MESITA-7775): Bid is a choice inside Buy Credits, in the app.
-- The percents and which buttons show follow the phone's rule ([the place card](../mobile-app/home-search-cards.md#the-place-card)). Both open the Discounts modal naming the place.
+- **Add to Wallet**, green with dark words, sits directly under Reserve with its width, height, corner and font (Pato, 2026-12-30, MESITA-8152; "+20% Buy Bonus" before). It opens that place's vouchers at app.mesita.ai, sign in first. Only a Mesita Partner that sells vouchers has it ([the rule](../mobile-app/home-search-cards.md#the-place-card)); Bid is a choice inside, in the app.
 
 The modals are described in [The frame](frame.md#the-app-modals). Buying credits happens only in the phone app ([Vouchers](../vouchers/README.md)).
 

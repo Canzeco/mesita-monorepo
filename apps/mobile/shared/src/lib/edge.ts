@@ -6,6 +6,7 @@ import { anonymousGate } from "@/generated/shared/lib/anonymous-gate";
 import { CAPABILITY_NAMES, type CapabilityName } from "@/generated/shared/capabilities";
 import { CONTRACT } from "@/lib/build";
 import { env } from "@/lib/env";
+import { thisApp } from "@/lib/other-app";
 import i18n from "@/lib/i18n/config";
 import { forcedFetch } from "@/lib/pair-state";
 import { report } from "@/lib/report";
@@ -148,9 +149,10 @@ async function send(name: string, body: unknown, token: Token, opts: CallOptions
         // A form sets its own multipart type and boundary (expo/fetch).
         ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         // A browser may only send the headers the functions' CORS answer names,
-        // and this one is not among them (MESITA-8138); a call without it is
+        // and these two are not among them (MESITA-8138); a call without them is
         // never refused for its version, and the web is always the newest build.
-        ...(Platform.OS === "web" ? {} : { "x-mesita-contract": String(CONTRACT) }),
+        // Each app has its own oldest contract the server still takes.
+        ...(Platform.OS === "web" ? {} : { "x-mesita-contract": String(CONTRACT), "x-mesita-app": thisApp }),
       },
       body: body instanceof FormData ? body : JSON.stringify(body),
       signal: abort.signal,

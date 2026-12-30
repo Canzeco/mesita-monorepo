@@ -17,7 +17,7 @@ import { addMyPlace, addRefusal, MY_PLACES_KEY } from "../my-places";
 
 type Said = { key: string; retry: string | null; profile: boolean };
 
-/** SCAN THE PLACE'S QR (MESITA-8063, MESITA-8122): scanning is the guest's
+/** SCAN THE PLACE'S QR (Mesita Wallet, MESITA-8063; Mesita, MESITA-8122): scanning is the guest's
  *  yes, so the place is added at once and its card opens. Only a place's own
  *  code counts, rewards.mesita.ai/<place id>; any other says so and the camera
  *  stays on. */
@@ -39,7 +39,7 @@ export function ScanScreen({ onClose, onAdded, onProfile }: { onClose: () => voi
     setBusy(true);
     setSaid(null);
     try {
-      const { place } = await addMyPlace(placeId);
+      const { place } = await addMyPlace(placeId, "scan");
       await client.invalidateQueries({ queryKey: MY_PLACES_KEY });
       onAdded(place.place_id);
     } catch (err) {
@@ -55,7 +55,7 @@ export function ScanScreen({ onClose, onAdded, onProfile }: { onClose: () => voi
     last.current = text;
     const placeId = readPlaceCode(text);
     if (placeId) void add(placeId);
-    else setSaid({ key: "pay.mini.notAPlace", retry: null, profile: false });
+    else setSaid({ key: "pay.wallet.notAPlace", retry: null, profile: false });
   };
 
   const refused = permission !== null && !permission.granted;
@@ -66,18 +66,18 @@ export function ScanScreen({ onClose, onAdded, onProfile }: { onClose: () => voi
       ) : null}
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]}>
         <RoundButton icon="x" label={t("app.label.close")} onPress={onClose} />
-        {permission?.granted ? <RoundButton icon="zap" label={t(torch ? "pay.mini.lightOff" : "pay.mini.lightOn")} on={torch} onPress={() => setTorch((v) => !v)} /> : null}
+        {permission?.granted ? <RoundButton icon="zap" label={t(torch ? "pay.wallet.lightOff" : "pay.wallet.lightOn")} on={torch} onPress={() => setTorch((v) => !v)} /> : null}
       </View>
       <View style={styles.middle}>
         {refused ? null : <View style={styles.frame}>{busy ? <Spinner onInk /> : null}</View>}
       </View>
       <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl }]}>
-        <Text role="boxTitle" tone="onInk" accessibilityRole="header" style={styles.centered}>{t(refused ? "pay.mini.cameraOff" : "pay.mini.scanTitle")}</Text>
-        <Text role="small" tone="onInk" accessibilityLiveRegion="polite" style={styles.centered}>{t(refused ? "pay.mini.cameraOffLine" : (said?.key ?? "pay.mini.scanLine"))}</Text>
+        <Text role="boxTitle" tone="onInk" accessibilityRole="header" style={styles.centered}>{t(refused ? "pay.wallet.cameraOff" : "pay.wallet.scanTitle")}</Text>
+        <Text role="small" tone="onInk" accessibilityLiveRegion="polite" style={styles.centered}>{t(refused ? "pay.wallet.cameraOffLine" : (said?.key ?? "pay.wallet.scanLine"))}</Text>
         {refused ? (
-          <Button label={t(permission.canAskAgain ? "pay.mini.allowCamera" : "pay.mini.openSettings")} onPress={() => (permission.canAskAgain ? void ask() : void Linking.openSettings())} />
+          <Button label={t(permission.canAskAgain ? "pay.wallet.allowCamera" : "pay.wallet.openSettings")} onPress={() => (permission.canAskAgain ? void ask() : void Linking.openSettings())} />
         ) : said?.profile ? (
-          <Button label={t("pay.mini.openProfile")} onPress={onProfile} />
+          <Button label={t("pay.wallet.openProfile")} onPress={onProfile} />
         ) : said?.retry ? (
           <Button label={t("app.label.tryAgain")} onPress={() => said.retry && void add(said.retry)} />
         ) : null}

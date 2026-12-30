@@ -35,17 +35,17 @@ import { refundRows } from "../place-tickets";
 // (its credits, one line for each bonus still to land, the guest's name) and
 // three squares of one size, Buy Credits green, Pay Bill pink, Gift Credits
 // white; then this place's tickets, Vouchers · Bills · Gifts · Refunds; How it
-// works. With Discovery in the bar, the band has one pill, Card, at the right
-// (Pato: "deja Card y ya", no Place beside it) and the card's own name opens
-// the place's page; hidden, it has neither (MESITA-8122). Bids are not here: a live one is on Pay, all of
-// them in Me › Tickets. No stamps and nothing of Loyalty (off, MESITA-8090), and no
+// works. In Mesita the band has one pill, Card, at the right (Pato: "deja Card
+// y ya", no Place beside it) and the card's own name opens the place's page;
+// Mesita Wallet has no such page, so neither. Bids are not here: Mesita has a
+// live one on Pay and all of them in Me › Tickets. No stamps and nothing of Loyalty (off, MESITA-8090), and no
 // Remove from Wallet (Pato, 2026-12-27: a card is never removed). Every
 // amount and every yes or no is the server's.
 
 /** The clocks on the card count minutes. */
 const TICK_MS = 15_000;
-/** Where the guest's cards are: the Wallet, or Pay with Discovery in the bar. */
-const HOME = features.discoveryInBar ? "/pay" : "/";
+/** Where the guest's cards are: Pay in Mesita, the Wallet in Mesita Wallet. */
+const HOME = features.discovery ? "/pay" : "/";
 
 /** The card page's view of the one wallet read: the loyalty cards, this
  *  guest's refunds, and where a purchase is still being confirmed. */
@@ -53,12 +53,12 @@ function view(read: WalletRead) {
   return { ...toWallet(read), refunds: read.refunds, confirming: read.purchases.filter((p) => p.ticket_status !== "failed").map((p) => p.place_id) };
 }
 
-export function PlaceCardScreen({ placeId, billPlaceId, takesBids }: {
+export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
   placeId: string;
   /** The place of an open bill (features/pay reads it), or null. */
   billPlaceId: string | null;
   /** The place takes a bid now (features/pay reads it): Buy Credits is on. */
-  takesBids: boolean;
+  takesBids?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -101,7 +101,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids }: {
           <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.back")} hitSlop={space.sm} onPress={back} style={({ pressed }) => [styles.back, pressed && pressedStyle]}>
             <Icon name="chevron-left" size={22} strokeWidth={2} color={colors.onInk} />
           </Pressable>
-          {features.discoveryInBar ? (
+          {features.discovery ? (
             <View style={styles.track}>
               <View style={styles.pill}>
                 <Text role="paySmall" accessibilityRole="header" maxFontSizeMultiplier={1.3}>{t("app.label.card")}</Text>
@@ -151,12 +151,12 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids }: {
   const { bonuses, more } = locked ? { bonuses: [], more: null } : bonusLines(card, now);
   // What waits here, one line, the most pressing: a bill, a purchase being
   // confirmed, a refund. The bonus has its own lines and Loyalty is off.
-  const waits = own ? cardNote({ ...own, card_owed: false, pending_cents: 0 }, { bill: card.placeId === billPlaceId, confirming: wallet.data.confirming.includes(card.placeId) }) : null;
+  const waits = own ? cardNote({ ...own, pending_cents: 0 }, { bill: card.placeId === billPlaceId, confirming: wallet.data.confirming.includes(card.placeId) }) : null;
   const note = waits ? { icon: waits.icon, text: t(waits.key, waits.cents == null ? {} : { amount: moneyLabel(waits.cents, card.currency) }) } : null;
   const said = [
     t(locked ? "pay.card.lockedLabel" : "pay.card.label", { place: card.name, amount }),
     note?.text,
-    ...bonuses.map((bonus) => t("pay.mini.card.bonusIn", { amount: bonus.amount, time: bonus.left })),
+    ...bonuses.map((bonus) => t("pay.wallet.card.bonusIn", { amount: bonus.amount, time: bonus.left })),
     more,
     holder,
   ].filter(Boolean).join(", ");
@@ -181,24 +181,23 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids }: {
           more={more}
           holder={holder}
           label={said}
-          // Discovery's one door is in Me: the card leads to no place page (MESITA-8122).
-          onPlace={features.discoveryInBar && !card.gone ? { label: `${t("pay.label.viewPlace")}, ${card.name}`, onPress: () => go(placePath(card.placeId)) } : undefined}
+          onPlace={features.discovery && !card.gone ? { label: `${t("pay.label.viewPlace")}, ${card.name}`, onPress: () => go(placePath(card.placeId)) } : undefined}
         />
         <View style={styles.squares}>
           <Square
             look="buy"
             icon="percent"
             name={t("app.label.buyCredits")}
-            line={doors.buy ? (pct > 0 ? t("pay.mini.card.upTo", { pct }) : null) : off}
+            line={doors.buy ? (pct > 0 ? t("pay.wallet.card.upTo", { pct }) : null) : off}
             dim={!doors.buy}
             onPress={doors.buy ? () => go(`/place/${id}/offers`) : undefined}
           />
-          <Square look="pay" icon="qr" name={t("pay.label.payBill")} line={doors.pay ? t("pay.mini.card.atPlace") : off} dim={!doors.pay} onPress={doors.pay ? () => go(`/pay/code?placeId=${id}`) : undefined} />
+          <Square look="pay" icon="qr" name={t("pay.label.payBill")} line={doors.pay ? t("pay.wallet.card.atPlace") : off} dim={!doors.pay} onPress={doors.pay ? () => go(`/pay/code?placeId=${id}`) : undefined} />
           <Square
             look="gift"
             icon="gift"
             name={t("pay.label.giftCredits")}
-            line={doors.gift ? t("pay.mini.card.toFriend") : off}
+            line={doors.gift ? t("pay.wallet.card.toFriend") : off}
             dim={!doors.gift}
             // Off with something held: a tap says why (it is still on its way, or nothing is here yet).
             onPress={doors.gift ? () => go(`/wallet/place/${id}/send`) : doors.giftBlocked ? () => Alert.alert(t(doors.giftBlocked ?? "")) : undefined}

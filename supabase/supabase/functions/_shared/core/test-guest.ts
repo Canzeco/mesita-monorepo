@@ -22,7 +22,7 @@ export type TestGuestRule = "open" | "buy" | "pay" | "credit" | "sign" | "accoun
 export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-card-add": "buy",
   "consumer-loyalty-card-add": "open",
-  // MESITA-8062: the test guest's own places, in Wallet. Adding one gives it
+  // MESITA-8062, Mesita Wallet: the test guest's own places. Adding one gives it
   // the credits card and never a visits card, which would count in Members.
   "consumer-my-places-list": "open",
   "consumer-my-place-add": "uncounted",

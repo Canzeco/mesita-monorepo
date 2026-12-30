@@ -1,6 +1,6 @@
 # Routing
 
-The file tree under `consumer/src/app` is the route table: one file is one address, and typed routes make a wrong `href` a compile error. The tabs hold their own first pages and Me's; every other page opens above the tabs and slides in from the right; every incoming link passes through one file. This page gives the rules, the tree, how links arrive and where a finished task lands. Who may open which screen is [Routing: who may open what](route-access.md).
+The file tree under an app's `src/app` is its route table (Mesita's is `consumer/src/app`): one file is one address, and typed routes make a wrong `href` a compile error. The tabs hold their own first pages and Me's; every other page opens above the tabs and slides in from the right; every incoming link passes through one file. This page gives the rules, the tree, how links arrive and where a finished task lands. Who may open which screen is [Routing: who may open what](route-access.md).
 
 ## The rules
 
@@ -23,7 +23,8 @@ The file tree under `consumer/src/app` is the route table: one file is one addre
 - **Sign-in links.** `/sign?next=` keeps its return address: `next` is read as a same-site link and remembered.
 - **Purchases that leave the app.** Premier's Upgrade (`/place/<id>/upgrade`), Add a place (`/search/add` → `/place/add`, `/search/add/done` → `/place/add-done`) and the guest plan (`/me/plan`) open their native screens, and a Stripe Checkout return (`?refill=`, `?place_create=`, `?pro=1&plan=`) rides along for the screen to settle (`lib/web-return.ts`). `/search/generate?gid=` opens that place's Add page. Stripe's bank-check return (`<scheme>://safepay`) is left to Stripe.
 - **Business addresses.** A business.mesita.ai link opens in Mesita's browser. In Mesita Business (`readBusinessLink`), `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>`, `/money` to `card-payments`; the web's Activity addresses, `/places/<id>/activity/<tab>`, are first read as `/places/<id>/<tab>` (`flatActivityLink`, called by Business's `+native-intent.tsx`), since the phone's routes stay one level deep ([Two apps](two-apps.md)).
-- **Unknown paths.** An `https://mesita.ai` link from outside that no rule knows opens that page in the in-app browser, never a blank screen. An unknown `mesita://` link or bare `next` path opens the Wallet.
+- **Mesita Wallet** reads its links with `readWalletLink`, and declares its own host, `rewards.mesita.ai`, on both platforms ([The phone apps](two-apps.md#mesita-wallet)).
+- **Unknown paths.** An `https://mesita.ai` link from outside that no rule knows opens that page in the in-app browser, never a blank screen. An unknown `mesita://` link or bare `next` path opens Home.
 - **App links (Android only for now).** Five `https://mesita.ai` prefixes open the installed app: `/place/`, `/g/` (a gift, MESITA-6907), `/me/tickets`, `/me/partners` and `/me/referrals` (Mesita's `links` row in `shared/app-config.js`; both Referrals paths open the `partners` screen, a gift opens `pay/gift/[token]`). A referral link, `/r/<CODE>`, is not one: it opens the web. Only preview and production Android builds declare them (an `autoVerify` intent filter); the development client has its own id. mesita.ai serves the two association files with the same prefixes ([Guest web › links](../guest-web/links.md#the-apps-association-files)). A build declares the prefixes it was made with, so `/g/` waits for the next native build. A ticket, a gift and Referrals are members' screens, so a signed-out guest lands on sign-in with the path remembered.
 - **iPhone: one build with an Apple sign-in.** The iOS app declares no Associated Domains yet, so on an iPhone every https link still opens the web. The capability has to be in the provisioning profile, and the profile EAS holds was made before the app asked for it. EAS renews a profile only while signed in to Apple, which an unattended build (`--non-interactive`) is not; declared before that, every iOS build fails at signing. So, once: the change that turns `ios` on in Mesita's `links` row in `shared/app-config.js` (it adds `applinks:mesita.ai` to the store variant only) is built with `eas build -p ios --profile production` in `consumer/`, in a terminal, without `--non-interactive`, and Pato signs in to Apple when it asks (Apple ID, password, the six-digit code). EAS turns Associated Domains on for `com.mesita.consumer` and renews the profile; every later build runs unattended again.
 
@@ -35,14 +36,13 @@ consumer/src/app/
   +native-intent.tsx          every incoming link
   +not-found.tsx
   (tabs)/
-    _layout.tsx               the bar: Wallet · Buy · Pay · Me
-    (home)/index.tsx          the Wallet (answers "/")
-    buy/index.tsx  pay/index.tsx
-    search/index.tsx          an old address: Me's Discovery
+    _layout.tsx               the bar: Home · Search · Pay · Me
+    (home)/index.tsx          Home (answers "/")
+    search/index.tsx          Search
+    pay/index.tsx             Pay
     me/
       _layout.tsx             Me's stack
       index.tsx               Me
-      discovery/ index search Home and Search under one bar
       profile plan instagram phone notifications reservations saved settings partners
       contact integrations share delete guarantor feedback
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
@@ -54,7 +54,7 @@ consumer/src/app/
   ask.tsx                                     Memo (closed today: goes to Search)
   scan.tsx                                    the camera, for a place's QR
   pay/                                        everything Pay opens, over the bar
-    places.tsx                                goes to the Buy or Pay tab
+    places.tsx                                every place, for Buy Credits or Pay Bill (?door=)
     code.tsx                                  the guest's QR, and the bill it opens
     methods.tsx  saved-card.tsx               Payment methods
     bid.tsx  bid-how.tsx                      Bid Credits: send a bid, the live bid; How it works
@@ -74,6 +74,22 @@ consumer/src/app/
   wallet/
     send.tsx                                  pick a place, then send
     place/[id]/ index (Credits) buy send
+```
+
+Mesita Wallet's tree is its own root of shared screens ([The phone apps](two-apps.md#mesita-wallet)). It has no `/place/[id]` page, no Search, no Social and no list of places:
+
+```txt
+wallet/src/app/
+  _layout.tsx  +native-intent.tsx  +not-found.tsx  sign-in/  onboarding.tsx  update.tsx  add-card.tsx  scan.tsx
+  (tabs)/                                     Wallet · Buy · Pay · Me
+    (wallet)/index.tsx                        the Wallet (answers "/")
+    buy/index.tsx  pay/index.tsx
+    me/ index profile phone instagram notifications reservations settings contact integrations feedback delete
+  place/[id]/ add offers                      Add this card; Buy Credits
+  pay/ places code methods saved-card gift/[token]
+  tickets/ index visit credit gift refund receipt report
+  wallet/ send, place/[id]/ index buy send
+  reserve/[placeId]  reservations/ index, [id]/ index reschedule
 ```
 
 Mesita Business's tree is its own root ([The phone apps](two-apps.md)):
@@ -101,7 +117,7 @@ export default function Route() {
 
 ## Where things land
 
-The root layout anchors `(tabs)`, so a screen opened cold from a link has the tabs beneath it and Back lands on the Wallet.
+The root layout anchors `(tabs)`, so a screen opened cold from a link has the tabs beneath it and Back lands on the first tab: Home in Mesita, the Wallet in Mesita Wallet.
 
 | A finished task | Ends on |
 | --- | --- |
@@ -111,13 +127,13 @@ The root layout anchors `(tabs)`, so a screen opened cold from a link has the ta
 | Sending a gift | The gift's ticket, with the share sheet open |
 | Adding a card | Back where it was opened, the new card chosen |
 | A paid Add a place | `place/add-done`, which settles the Checkout return |
-| Sign-in, onboarding | The remembered target, or the Wallet |
+| Sign-in, onboarding | The remembered target, or the first tab |
 
 Each ends with a success haptic. A draft that must survive sign-in lives in its route's search params (Reserve's date, time and party), and the remembered target keeps them.
 
 | When the gate or member changes | The guest lands on | Kept |
 | --- | --- | --- |
-| Signs in with nothing remembered | The Wallet | Nothing was open |
+| Signs in with nothing remembered | The first tab | Nothing was open |
 | Signs out, or deletes the account | Sign-in | Nothing personal |
 | The session dies mid-task (401) | Sign-in: "You were signed out. Sign in again." | The path and its params |
-| An update is required mid-task | `update`, then the Wallet | Server state; the re-read shows the truth |
+| An update is required mid-task | `update`, then the first tab | Server state; the re-read shows the truth |

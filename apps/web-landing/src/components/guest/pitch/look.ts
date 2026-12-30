@@ -26,3 +26,5 @@ export const ROW_PINK = `${ROW_BUTTON} bg-ds-tint text-ds-on-tint hover:opacity-
 /** Black: the stores, and Get in Touch beside a pink button (Pato, 2026-12-29,
  *  MESITA-8149: "get in touch, different colors"; it was white). */
 export const ROW_INK = `${ROW_BUTTON} bg-ds-ink text-ds-on-dark hover:opacity-90`;
+/** The second button on a dark ground (MESITA-8152). */
+export const ROW_PLUM = `${ROW_BUTTON} bg-ds-pink-950 text-ds-on-dark hover:opacity-90`;

@@ -1,4 +1,5 @@
 import { thisApp } from "@/lib/other-app";
+import { readPlaceCode } from "@/lib/place-code";
 import { UUID } from "@/lib/uuid";
 
 import { isAppPath } from "./routes";
@@ -104,6 +105,8 @@ const LEGACY: Record<string, string> = {
   "/pay/qr": "/pay",
   "/qr": "/pay",
   "/wallet/buy": "/pay?tab=prepay",
+  // The Buy tab of the phone app until MESITA-8153.
+  "/buy": "/pay?tab=prepay",
   "/wallet/gift": "/pay",
   "/wallet/redeem": "/pay",
   "/wallet/methods": "/pay/methods",
@@ -211,6 +214,7 @@ function nextOf(url: URL): string | null {
  *  (wave J), so the browser shows that page. */
 export function readLink(address: string, allowForcedGate: boolean): Link {
   if (thisApp === "business") return readBusinessLink(address, allowForcedGate);
+  if (thisApp === "wallet") return readWalletLink(address, allowForcedGate);
   let url: URL;
   try {
     url = new URL(address.startsWith("/") ? `https://mesita.ai${address}` : address);
@@ -421,4 +425,32 @@ function readBusinessLink(address: string, allowForcedGate: boolean): Link {
   if (bare.startsWith("/business/")) return { kind: "path", path: isAppPath(bare) ? bare + url.search : "/business" };
   // The web console's address for the same page.
   return { kind: "path", path: businessLink(bare) + url.search };
+}
+
+/** Where a link opened by Mesita Wallet goes (MESITA-8063): a place's card
+ *  address (rewards.mesita.ai/<place id>) opens Add this card, a gift its
+ *  claim, and an address of its own itself. Anything else opens the Wallet:
+ *  never a browser, a store or the full app. */
+function readWalletLink(address: string, allowForcedGate: boolean): Link {
+  const home: Link = { kind: "path", path: "/" };
+  const place = readPlaceCode(address);
+  if (place) return { kind: "path", path: `/place/${place}/add` };
+  let url: URL;
+  try {
+    url = new URL(address.startsWith("/") ? `https://mesita.ai${address}` : address);
+  } catch {
+    return home;
+  }
+  const web = url.protocol === "https:" || url.protocol === "http:";
+  if (web && !WEB_HOSTS.includes(url.hostname)) return { kind: "ignore" };
+  if (!web && url.hostname === "expo-development-client") return home;
+  const bare = `/${[web ? "" : url.hostname, ...url.pathname.split("/")].filter(Boolean).join("/")}`;
+  if (bare.startsWith("/stripe-redirect") || bare.startsWith("/safepay") || bare.startsWith("/auth/callback")) return { kind: "ignore" };
+  if (bare.startsWith("/gate/")) {
+    const gate = GATES.find((g) => bare === `/gate/${g}`);
+    return allowForcedGate && gate ? { kind: "gate", gate } : home;
+  }
+  const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
+  if (gift) return { kind: "path", path: `/pay/gift/${segment(gift[1])}` };
+  return isAppPath(bare) ? { kind: "path", path: bare + url.search } : home;
 }
