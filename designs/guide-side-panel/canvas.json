@@ -58,9 +58,17 @@
    "w": 1440,
    "h": 900,
    "title": "F · Categories down the side"
+  },
+  "CleanWide.dc.html": {
+   "x": 0,
+   "y": 2840,
+   "w": 1440,
+   "h": 900,
+   "title": "G · Wider, Places and Social on top"
   }
  },
  "order": [
+  "CleanWide.dc.html",
   "CleanIcons.dc.html",
   "CleanIconsCity.dc.html",
   "CleanChips.dc.html",
@@ -81,6 +89,13 @@
    "x": 0,
    "y": 1140,
    "text": "Clean map: everything in the panel",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "t3": {
+   "x": 0,
+   "y": 2560,
+   "text": "Wider, in your order",
    "kind": "title1",
    "maxW": 1440
   }
