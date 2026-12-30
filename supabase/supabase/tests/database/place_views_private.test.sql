@@ -3,7 +3,7 @@
 -- that day's other rows and once the day is over; a private like makes nobody a
 -- customer. Money keeps the name.
 --
--- place_views_page, place_views_log, place_customers and place_customer_id write
+-- place_views_page, place_customers and place_customer_id write
 -- consumer_social_level's rule as a join, for speed. The parity tests below are
 -- what keep them one rule.
 
@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(21);
+select plan(20);
 
 create function pg_temp.member(n integer) returns uuid language sql immutable as
 $$ select ('00000000-0000-4000-8000-0000818500' || lpad(n::text, 2, '0'))::uuid $$;
@@ -106,14 +106,6 @@ select results_eq(
 select is(
   (select count(*)::int from public.place_views_page(pg_temp.place(1), null, 200)), 0,
   'there is no list that mixes opens and likes: a private open beside a private like would be one person''s'
-);
-
--- ── The read the live Edge Function calls until this one deploys ─────────────
-
-select results_eq(
-  $$select consumer_id, kind from public.place_views_log(pg_temp.place(1), null, 200) order by 1, 2$$,
-  $$select consumer_id, kind from pg_temp.pages where not private order by 1, 2$$,
-  'place_views_log leaves private rows out and lists the same Public ones'
 );
 
 -- ── As the profile is now ────────────────────────────────────────────────────
