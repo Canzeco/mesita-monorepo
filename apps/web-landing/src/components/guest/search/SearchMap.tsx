@@ -16,10 +16,11 @@ import type { MapDot } from "./catalog-api";
 import type { CameraIntent } from "./camera-intent";
 import type { ViewportBox, ViewportMeta } from "./search-map-camera";
 import { SearchMapCanvas } from "./SearchMapCanvas";
+import { SearchMapReticle } from "./SearchMapReticle";
 import { MapFailureReporter, MapLoadingVeil } from "./search-map-status";
 
 // The map's parts live beside it (MESITA-7057): the canvas, the pin icons,
-// the viewport and camera, the loading veil. The page still reads
+// the viewport and camera, the ring, the loading veil. The page still reads
 // the viewport types and the finger flag from here.
 export {
   mapFingerIsDown,
@@ -34,6 +35,7 @@ export function SearchMap({
   userLocation,
   chosenLocation,
   selectedId,
+  searching,
   cameraIntent,
   card,
   onTapPlacePin,
@@ -51,6 +53,8 @@ export function SearchMap({
   dots?: MapDot[];
   userLocation: Coords | null;
   selectedId: string | null;
+  /** A catalog load is in flight: the search ring pulses. */
+  searching: boolean;
   /**
    * The ONLY way the page moves the camera (MESITA-2440): an explicit ask
    * — first load, the location disc, a tap, a bar pick. `selectedId` only
@@ -108,9 +112,13 @@ export function SearchMap({
   }
 
   return (
+    // A size container, so the ring reads the map's width and height (cqw, cqh).
     // data-map-zoom: a pinch here zooms the map; anywhere else on a phone it
     // is cancelled (NoPageZoom, MESITA-6849).
-    <div className="absolute inset-0 overflow-hidden" data-map-zoom>
+    <div
+      className="[container-type:size] absolute inset-0 overflow-hidden"
+      data-map-zoom
+    >
       {/* NO PLACES LIBRARY (MESITA-6438): nothing on the web calls
           google.maps.places any more; the bar filters the loaded places. */}
       <APIProvider apiKey={apiKey}>
@@ -133,6 +141,7 @@ export function SearchMap({
         {!mapReady && <MapLoadingVeil onGiveUp={handleMapReady} />}
         <MapFailureReporter onFailed={onMapFailed} />
       </APIProvider>
+      {mapReady && <SearchMapReticle searching={searching} />}
       <div
         ref={setOver}
         className="pointer-events-none absolute inset-0 z-20"

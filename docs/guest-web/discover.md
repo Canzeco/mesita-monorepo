@@ -1,6 +1,6 @@
 # Discover
 
-Discover is the guest web's one browsing screen, Mesita Guide, at `/discover` and at one address per city ([A page per city](seo.md#a-page-per-city)): a Google map of Mesita's places that fills the page, with everything else floating over it (Pato, 2026-12-30, MESITA-8176: "quiero que sea un mapa. No me gustaria que sea como un catalogo de lugares muertos"). The map reads `consumer-places-list`, the search field `consumer-places-suggest` and the Social tab `consumer-activity-list`.
+Discover is the guest web's one browsing screen, Mesita Guide, at `/discover` and at one address per city ([A page per city](seo.md#a-page-per-city)): a Google map of Mesita's places that fills the page, with everything else floating over it (Pato, MESITA-8176: "quiero que sea un mapa"). The map reads `consumer-places-list`, the search field `consumer-places-suggest` and the Social tab `consumer-activity-list`.
 
 ## Where it lives
 
@@ -101,7 +101,8 @@ The Maps JavaScript API through `@vis.gl/react-google-maps`, with raster markers
 
 - **The pins** ([the four kinds](#the-four-kinds-of-place)) are disk markers with haloed names (`SearchMapPinLabels.tsx`; from zoom 14, and never over another pin). `SearchMapFaces.tsx` lays the photo and the bonus over the marker's white disc, in the markers' own pane one step over it; the marker keeps the tap. A photo that fails leaves the place's emoji or initial. The selected pin wears an ink outline. No pin carries a Google rating.
 - **The stack**: the selected pin, the blue you-are-here dot, Premier, Partners, Normal, dots; within a kind, by rank.
-- **The clear window** (`sight-frame.ts`): what floats over the map's top, and from `md` the panel at its left, are measured live, so centring, the load point, the card and "is it on screen" all use the clear part.
+- **The search ring** (`SearchMapReticle.tsx`; MESITA-8191): one white ring in the middle of the clear map, 0.9 of its smaller side: what the next load searches; it pulses while loading. A city loads its own.
+- **The clear window** (`sight-frame.ts`): what floats over the map's top, and from `md` the panel at its left, are measured live, so the ring, centring, the load point, the card and "is it on screen" all use the clear part.
 
 The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It is inlined at build time, so a change needs a new build, and its Google Cloud HTTP referrers must allow `mesita.ai/*`. With no key, "The map isn't available" shows and the list still loads.
 

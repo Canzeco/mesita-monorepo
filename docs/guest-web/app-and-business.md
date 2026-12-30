@@ -2,7 +2,7 @@
 
 Besides the Guide, the place and Add, mesita.ai has a few fixed pages: `/products`, the five products; `/mesita`, About, what Mesita is and its investors; the thesis at `/investors/thesis`; and the pricing and legal pages. Every number on these pages comes from config twins pinned by tests, never typed into the words.
 
-The menu is **Mesita Guide · Add a Place · Mesita Products · About Mesita** ([The frame](frame.md)). Both pages stand under the black bar ([The frame](frame.md)), everything centred, few words, one screen per product; the drawing is `designs/guide-products-about/`. Their shared parts are in `components/guest/mesita/parts.tsx`: each ends on its own **Questions** (`#questions`), then one line of links, Investors, Pricing, Terms, Privacy and Contact.
+The menu is **Guide · Add · Products · About** ([The frame](frame.md)). Both pages stand under the black bar ([The frame](frame.md)), everything centred, few words, one screen per product; the drawing is `designs/guide-products-about/`. Their shared parts are in `components/guest/mesita/parts.tsx`: each ends on its own **Questions** (`#questions`), then one line of links, Investors, Pricing, Terms, Privacy and Contact.
 
 ## `/products`
 
@@ -20,7 +20,7 @@ The Wallet's line says the cards are the ones a customer saves: not every Partne
 
 ## `/mesita`
 
-`components/guest/mesita/MesitaPage.tsx`, words `guest.mesita.*`, called **About Mesita** in the menu.
+`components/guest/mesita/MesitaPage.tsx`, words `guest.mesita.*`, called **About** in the menu.
 
 1. **The sentence**: "Mesita is the global discovery and prepay platform for visiting restaurants and bars."
 2. **Read our thesis** (`#thesis`): "Independent restaurants and bars need prepayments. People need a super guide.", and the pink **Read the thesis** ([The thesis](investors.md)).

@@ -143,7 +143,7 @@ const PLACES = [
   },
   { name: "Bardot", what: "French restaurant · Valle", x: 758, y: 601 },
 ] as const;
-const SITE_MENU = ["Mesita Guide", "Mesita Products", "About Mesita"] as const;
+const SITE_MENU = ["Guide", "Add", "Products", "About"] as const;
 
 /** Mesita Guide on the laptop (MESITA-8144, redrawn MESITA-8156): its menu
  *  and its list over the map, English in both languages. Draw it again when
