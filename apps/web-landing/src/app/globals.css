@@ -653,8 +653,8 @@ html:has([aria-modal="true"]) {
 }
 
 /* The bar of a place being added (add/PlaceWait, MESITA-8142) floats over the
-   foot of the page, so what is there makes room: Discover's carousel moves up
-   by --wait-bar, its places column and every other page end above it. */
+   foot of the page, so what is there makes room: the Guide's list and every
+   other page end above it. */
 html:has([data-place-wait-bar]) {
   --wait-bar: 5.25rem;
 }

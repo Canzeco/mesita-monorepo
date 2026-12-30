@@ -10,53 +10,36 @@ import {
   writeSightFrameVars,
 } from "./sight-frame";
 
-export function useClearWindow(searchMode: boolean, catalogLoading: boolean) {
-  // THE CLEAR WINDOW (MESITA-3020): the map between the chip row's foot and
-  // the card rail's top, measured live into CSS variables, never React state
-  // (MESITA-3035).
+/** The gap the map keeps beside the panel, px. */
+const PANEL_GAP = 16;
+
+export function useClearWindow() {
+  // THE CLEAR WINDOW (MESITA-3020): the part of the map nothing covers,
+  // measured live into CSS variables, never React state (MESITA-3035). On a
+  // phone the list sits under the map, so all of it is clear. From md the
+  // panel covers the map's left and the city chips its top (MESITA-8156).
   const mapFrameRef = useRef<HTMLDivElement | null>(null);
-  const clearInsetsRef = useRef<{ top: number; bottom: number } | null>(null);
   useLayoutEffect(() => {
     const frame = mapFrameRef.current;
     if (!frame) return;
+    const root = frame.parentElement ?? frame;
+    const chips = root.querySelector<HTMLElement>("[data-search-city-chips]");
+    const panel = root.querySelector<HTMLElement>("[data-search-panel]");
     const measure = () => {
       const box = frame.getBoundingClientRect();
-      if (box.height <= 0) return;
-      const last = clearInsetsRef.current;
-      const root = frame.parentElement ?? frame;
-      // DISCOVER (MESITA-6686): on every width the bar row covers the map's
-      // top and the carousel its foot.
-      // From md the city chips sit under the bar: the top edge is theirs.
-      const chips = root.querySelector<HTMLElement>("[data-search-city-chips]");
-      const barRow =
-        chips && chips.getBoundingClientRect().height > 0
-          ? chips
-          : root.querySelector<HTMLElement>("[data-search-bar-row]");
-      const barBox = barRow?.getBoundingClientRect();
+      if (box.height <= 0 || box.width <= 0) return;
+      const wide = window.matchMedia("(min-width: 48rem)").matches;
+      const chipsBox = chips?.getBoundingClientRect();
+      const panelBox = panel?.getBoundingClientRect();
       const top =
-        barBox && barBox.height > 0
-          ? barBox.bottom - box.top
-          : (last?.top ?? 0);
-      // From md the places sit in the column beside the map: no carousel.
-      const wideNow = window.matchMedia("(min-width: 48rem)").matches;
-      const rail = wideNow
-        ? null
-        : frame.querySelector<HTMLElement>("[data-search-rail-cards]");
-      const railBox = rail?.getBoundingClientRect();
-      const bottom = wideNow
-        ? 0
-        : railBox && railBox.height > 0
-          ? box.bottom - railBox.top
-          : (last?.bottom ?? 0);
-      clearInsetsRef.current = { top, bottom };
-      if (
-        setSightFrame({
-          top: top / box.height,
-          bottom: 1 - bottom / box.height,
-          left: 0,
-          right: 1,
-        })
-      ) {
+        wide && chipsBox && chipsBox.height > 0
+          ? (chipsBox.bottom - box.top) / box.height
+          : 0;
+      const left =
+        wide && panelBox
+          ? (panelBox.right + PANEL_GAP - box.left) / box.width
+          : 0;
+      if (setSightFrame({ top, bottom: 1, left, right: 1 })) {
         writeSightFrameVars(frame, getSightFrame());
       }
     };
@@ -64,11 +47,8 @@ export function useClearWindow(searchMode: boolean, catalogLoading: boolean) {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(frame);
-    for (const sel of ["[data-search-bar-row]", "[data-search-city-chips]", "[data-search-rail-cards]"]) {
-      const el = (frame.parentElement ?? frame).querySelector(sel);
-      if (el) ro.observe(el);
-    }
+    for (const el of [chips, panel]) if (el) ro.observe(el);
     return () => ro.disconnect();
-  }, [searchMode, catalogLoading]);
+  }, []);
   return mapFrameRef;
 }

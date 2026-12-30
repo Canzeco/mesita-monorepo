@@ -14,7 +14,7 @@ import { BigPlace, MemoStart, OtherPlaces, RING } from "./MemoCards";
 
 // MEMO ON DISCOVER (MESITA-7170, Pato 2026-12-16: "Memo here as a chatbot,
 // right of searchbar"). The button sits at the right of the search field; the
-// chat takes the places column's spot beside the map from md, and the whole
+// chat takes the list's spot over the map from md, and the whole
 // screen on a phone. Same words and look as the phone app's Memo. A visitor
 // has no account: a place's card opens the place, and Reserve opens the app's
 // modal, as everywhere on the web.

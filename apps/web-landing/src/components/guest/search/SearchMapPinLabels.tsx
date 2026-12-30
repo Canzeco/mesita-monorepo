@@ -16,6 +16,7 @@ type PinLabelItem = {
   lat: number;
   lng: number;
   title: string;
+  clearance: number;
 };
 
 type PinLabelOverlay = {
@@ -106,6 +107,7 @@ export function SearchMapPinLabels({
           return {
             id: item.id,
             title: item.title,
+            clearance: item.clearance,
             x: point.x,
             y: point.y,
             focused: item.id === focus,
@@ -117,7 +119,7 @@ export function SearchMapPinLabels({
       const frag = document.createDocumentFragment();
       for (const c of candidates) {
         if (!visible.has(c.id)) continue;
-        const rect = estimateLabelRect(c.x, c.y, c.title);
+        const rect = estimateLabelRect(c.x, c.y, c.title, c.clearance);
         const el = document.createElement("div");
         el.textContent = c.title;
         // Cartographic caption (MESITA-2748): ink + white halo, never a chip.

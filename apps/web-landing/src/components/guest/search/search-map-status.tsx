@@ -8,7 +8,7 @@ import {
   APILoadingStatus,
   useApiLoadingStatus,
 } from "@vis.gl/react-google-maps";
-import { MapVeil } from "./search-catalog-overlays";
+import { MapVeil } from "./sight-css";
 
 // Green skeleton veil that hides the blank canvas until tiles paint — the
 // same MapVeil search/loading.tsx draws, so the route's skeleton hands over

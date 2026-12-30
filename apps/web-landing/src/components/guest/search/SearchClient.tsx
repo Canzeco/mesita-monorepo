@@ -1,7 +1,7 @@
 "use client";
 
-// DISCOVER ON THE WEB (MESITA-6438, MESITA-6683): the map, its places (the
-// column from md, the carousel below), and the bar. Only what a visitor with
+// DISCOVER ON THE WEB (MESITA-6438, MESITA-6683): the map, its places
+// and the bar. Only what a visitor with
 // no account can do: browse the map, pick a city, open a place.
 //
 // THE BAR FINDS EVERY PLACE (MESITA-7298, Pato 2026-12-17: "include all
@@ -18,7 +18,7 @@
 //
 // THERE IS NO "QUERY MODE". The map never stops being the map: the catalog
 // keeps loading, the camera keeps its own rules, and typing only swaps the
-// rail for the results under the bar.
+// list for the results under the bar.
 //
 // The rest is the old screen's, unchanged in behaviour:
 //   • A visitor's move reloads when the map comes to rest, at most once every
@@ -45,7 +45,6 @@ import type { Place } from "@/lib/api/places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { useActiveLocation } from "@/lib/active-location";
 import { MAP_USER_ZOOM } from "@/lib/map-defaults";
-import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { CONTINENTS } from "@/lib/cities";
 import { cardPhoto } from "@/lib/place-placeholder";
 import { MEMO_OPEN } from "@/lib/memo-open";
@@ -62,7 +61,8 @@ import {
 } from "@/lib/api/search-suggest";
 import { openApp } from "@/lib/anonymous";
 import { codeFromLink } from "@/lib/referral-code";
-import { useMapFilters } from "@/lib/use-map-filters";
+import { cn } from "@/lib/utils";
+import { clearMapFamilies, useMapFilters } from "@/lib/use-map-filters";
 import {
   useOnUserFix,
   useUserLocation,
@@ -77,7 +77,6 @@ import {
   type CameraIntent,
   type SelectionSource,
 } from "./camera-intent";
-import { SearchRailOverlay } from "./search-catalog-overlays";
 import { catalogPlaceOnMesita, pinGesture } from "./search-pins";
 import {
   boxAtSight,
@@ -92,7 +91,6 @@ import { MemoButton, MemoPanel } from "./MemoPanel";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchAreaFailed } from "./SearchAreaFailed";
 import { SearchBar } from "./SearchBar";
-import { SearchHeader } from "./SearchHeader";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { placeOpenFact } from "../home/place-facts";
 import { useWide } from "../use-wide";
@@ -100,7 +98,6 @@ import { SearchMap } from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
 import { useCatalogLoad } from "./use-catalog-load";
 import { useClearWindow } from "./use-clear-window";
-import { useRailPager } from "./use-rail-pager";
 import { useSearchQuery } from "./use-search-query";
 import { useSuggest } from "./use-suggest";
 import { LocalDialog } from "../home/LocalDialog";
@@ -215,27 +212,18 @@ export function SearchClient({
   );
   // Google's half of the bar, leaning to where the map is (MESITA-7298).
   const suggest = useSuggest(query, distanceCenter);
-  // THE CHROME REACTS TO THE KEYBOARD, not to the query length; a live query
-  // keeps it open after blur.
-  const [barFocused, setBarFocused] = useState(false);
   // A PRESS OUTSIDE PUTS THE RESULTS AWAY (MESITA-7379, Pato 2026-12-18: "if
   // i click outside results of searchbar, hide results again"): the words stay
   // in the field; focusing it or typing brings the panel back.
   const [resultsAway, setResultsAway] = useState(false);
   const resultsOpen = querying && !resultsAway;
-  const searchMode = barFocused || resultsOpen;
-  const searchHeaderRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!resultsOpen) return;
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Element | null;
-      const header = searchHeaderRef.current;
-      if (
-        target?.closest?.("[data-search-bar-row], [data-search-over-map]") &&
-        header?.contains(target)
-      ) {
+      if (target?.closest?.("[data-search-bar-row], [data-search-results]"))
         return;
-      }
       // Add's dialog and its portals sit outside the header: theirs too.
       if (target?.closest?.("[role='dialog']")) return;
       setResultsAway(true);
@@ -245,8 +233,6 @@ export function SearchClient({
       document.removeEventListener("pointerdown", onPointerDown, true);
   }, [resultsOpen]);
 
-  // A tap picked the card, so centre it even when the pager still names it.
-  const centerOnSelect = useRef(false);
   // The pin the camera last FLEW to on a second tap (MESITA-2488).
   const arrivedRef = useRef<string | null>(null);
 
@@ -420,25 +406,16 @@ export function SearchClient({
     askCamera({ kind: "reveal", lat: at.lat, lng: at.lng });
   };
 
-  // THE RAIL'S PAGER (use-rail-pager.ts): the selected card, the page the
-  // carousel rests on, and its scroll.
-  const { railRefs, railScrollRef, railSelectedId, handleRailScroll } =
-    useRailPager({
-      catalog,
-      selectedId,
-      setSelectedId,
-      searchMode,
-      centerOnSelect,
-      arrivedRef,
-    });
-  // FROM md NOTHING IS PRE-SELECTED (MESITA-6690, as MESITA-6571): the
-  // carousel's default page is a phone idea; beside the places column only a
-  // tap selects, so no card is ringed until the guest picks one.
-  const shownSelectedId = wide ? selectedId : railSelectedId;
-
-  // THE PLACES COLUMN NEVER SCROLLS BY ITSELF (MESITA-6801, Pato 2026-12-12:
-  // "dont auto scroll places menu when i click"): a pin or card tap only rings
-  // the card.
+  // NOTHING IS PRE-SELECTED (MESITA-6690): only a tap greys a row. From md
+  // the list never scrolls by itself (MESITA-6801, Pato 2026-12-12: "dont
+  // auto scroll places menu when i click"); on a phone, where the tapped
+  // pin's row may be under the fold, it comes into view.
+  const showRow = (id: string) => {
+    if (wide) return;
+    panelRef.current
+      ?.querySelector(`[data-place-id="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
 
   // A pin's last step before it opens: select it and fly there (MESITA-2488).
   const flyToPin = (id: string, at: { lat: number; lng: number }) => {
@@ -455,16 +432,18 @@ export function SearchClient({
         : isUnderSight(lastBoxRef.current, { lat: at.lat, lng: at.lng }),
   });
 
-  // Pin or result tap → highlight + scroll the rail to the matching card.
+  // A pin's first tap: its row lights up. A fly counts only while its pin
+  // stays selected.
   const handleSelectPlace = (place: Place) => {
-    centerOnSelect.current = true;
+    arrivedRef.current = null;
     setSelectedId(place.id);
+    showRow(place.id);
     revealSelection("card", place);
   };
 
   // A catalog pin: select · fly · open.
   const handleTapPlacePin = (place: Place) => {
-    switch (pinGesture(shownSelectedId, place.id, pinStage(place))) {
+    switch (pinGesture(selectedId, place.id, pinStage(place))) {
       case "select":
         handleSelectPlace(place);
         return;
@@ -479,19 +458,18 @@ export function SearchClient({
     }
   };
 
-  // A result row's body: the place under the sight, its card on the rail, the
-  // bar cleared so the rail comes back. No reload: the place is already loaded.
+  // A result row's body: the place under the sight, its row lit, the bar
+  // cleared so the list comes back. No reload: the place is already loaded.
   const handlePickResult = (place: Place) => {
     pickedRef.current = true;
     setQuery("");
-    centerOnSelect.current = true;
     setSelectedId(place.id);
     if (typeof place.lat === "number" && typeof place.lng === "number") {
       askCamera({ kind: "center", lat: place.lat, lng: place.lng });
     }
   };
 
-  // MEMO (MESITA-7170): the chat in the places column's spot from md, over
+  // MEMO (MESITA-7170): the chat in the list's spot from md, over
   // the whole screen on a phone; hidden while closed (MESITA-7217). "Here" is where the map last loaded.
   const [memoOpen, setMemoOpen] = useState(false);
   const memoButton = useRef<HTMLButtonElement | null>(null);
@@ -511,108 +489,35 @@ export function SearchClient({
     />
   );
 
-  const mapFrameRef = useClearWindow(searchMode, catalogLoading);
+  const mapFrameRef = useClearWindow();
+
+  // No chip is left to clear a family, so a filter kept in sessionStorage
+  // from before is dropped: the Guide shows every place.
+  const filtered = filters.familyKeys.length > 0;
+  useEffect(() => {
+    if (filtered) clearMapFamilies();
+  }, [filtered]);
 
   return (
-    // DISCOVER. Below md (MESITA-6686) the map fills the page; the bar and
-    // the city button float over its top, the place carousel over its foot.
-    // From md (MESITA-6690, the canvas's board A4) the map sits beside a
-    // 400px places column (520px from lg, MESITA-7439), under the top bar from lg; the bar and the city chips float
-    // over its top. A place opens as the modal (MESITA-6563).
+    // THE GUIDE (MESITA-8156, designs/guide-products-about/). On a phone the
+    // map takes the top third and the search field and the list the rest;
+    // while results show, they cover the map too, clear of the keyboard. From
+    // md the map fills the page and the same field and list float over its
+    // left as one white panel, the city chips over its top.
     <div className="relative flex min-h-0 flex-1 flex-col" data-search-grid>
-      {/* THE PHONE'S MESITA HEADER (MESITA-6847, Pato 2026-12-13: "header
-          location / searchbar / map / bottom menu"): the mark and Mesita,
-          the city button at its right, above the map; the search field
-          floats over the map's top under it. Below lg; from md the city
-          chips on the map take the button's place. */}
-      <PhoneMesitaHeader>
-        <div className="contents md:hidden">
-          <SearchCities
-            city={city}
-            label={cityLabel}
-            onPick={jumpToCity}
-            inHeader
-          />
-        </div>
-      </PhoneMesitaHeader>
-      {/* The map, then from md its places column beside it. */}
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      <PhoneMesitaHeader />
+      <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={mapFrameRef}
-          className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
+          className="relative h-[34dvh] min-h-[200px] shrink-0 overflow-hidden md:absolute md:inset-0 md:h-auto"
         >
-          <div ref={searchHeaderRef} className="contents" data-search-left>
-            <SearchHeader
-              memo={
-                MEMO_OPEN ? (
-                  <MemoButton
-                    ref={memoButton}
-                    open={memoOpen}
-                    onClick={() => setMemoOpen((v) => !v)}
-                  />
-                ) : null
-              }
-              chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
-              bar={
-                <SearchBar
-                  query={query}
-                  inputRef={barInputRef}
-                  showClear={query.length > 0}
-                  onQueryChange={(q) => {
-                    setResultsAway(false);
-                    setQuery(q);
-                  }}
-                  onFocus={() => {
-                    setResultsAway(false);
-                    setBarFocused(true);
-                  }}
-                  onBlur={() => setBarFocused(false)}
-                  onClear={() => setQuery("")}
-                  placeholder={
-                    wide
-                      ? t("guest.search.placeholderIn", { city: cityLabel })
-                      : t("guest.search.placeholder")
-                  }
-                  label={t("guest.search.label")}
-                  clearLabel={t("guest.search.clear")}
-                />
-              }
-            >
-              {resultsOpen && (
-                <div className="border-border bg-card/95 shadow-ds-card rounded-ds-md flex max-h-[55dvh] min-h-0 flex-col overflow-hidden border backdrop-blur-xl">
-                  <SearchResultsPanel
-                    matches={matches}
-                    rows={suggest.rows}
-                    busy={suggest.busy}
-                    failed={suggest.failed}
-                    onSelect={handlePickResult}
-                    onOpen={openPlace}
-                    onOpenMesita={(row) => {
-                      suggest.newSession();
-                      if (row.mesita) {
-                        router.push(
-                          placeHref(row.mesita.slug || row.mesita.id),
-                          { scroll: false },
-                        );
-                      }
-                    }}
-                    onAdd={(row) => void startAdd(row)}
-                    onLocation={(row) => void goToLocation(row)}
-                    onClearSearch={() => setQuery("")}
-                  />
-                </div>
-              )}
-
-              {fetchFailed && <SearchAreaFailed onRetry={retryCatalog} />}
-            </SearchHeader>
-          </div>
           <SearchMap
             apiKey={apiKey}
             places={catalog}
             dots={mapDots}
             userLocation={userLocation}
             chosenLocation={chosen}
-            selectedId={shownSelectedId}
+            selectedId={selectedId}
             searching={catalogLoading}
             cameraIntent={cameraIntent}
             onTapPlacePin={handleTapPlacePin}
@@ -621,48 +526,101 @@ export function SearchClient({
             onUserViewport={onUserViewport}
             onCameraMoveStart={clearPendingReload}
           />
-          {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
-              it: its cards are the catalog, not the results. */}
-          {!searchMode && !wide && (
-            <SearchRailOverlay
-              places={catalog}
-              filterLabel={
-                FILTERABLE_PLACE_FAMILIES.find(
-                  (f) => f.key === filters.familyKeys[0],
-                )?.label ?? null
-              }
-              catalogLoading={catalogLoading}
-              failed={fetchFailed}
-              selectedId={railSelectedId}
-              railScrollRef={railScrollRef}
-              onRailScroll={handleRailScroll}
-              onOpenPlace={openPlace}
-              setRailCardRef={(placeId, el) => {
-                if (el) railRefs.current.set(placeId, el);
-                else railRefs.current.delete(placeId);
-              }}
-            />
-          )}
         </div>
-        {wide && (
-          <aside
-            aria-label={t("guest.search.listLabel")}
-            className="border-hairline bg-ds-paper flex min-h-0 w-[420px] shrink-0 flex-col border-l lg:w-[540px]"
-            data-search-places-column
+        <div className="absolute top-4 right-5 left-[384px] z-30 hidden md:block lg:left-[432px]">
+          <CityChips activeId={cityChipId} onPick={jumpToCity} />
+        </div>
+        <section
+          ref={panelRef}
+          aria-label={t("guest.search.listLabel")}
+          className={cn(
+            // `bottom` leaves Google's own mark and terms in sight.
+            "bg-ds-paper z-20 flex min-h-0 flex-1 flex-col md:absolute md:top-6 md:left-6 md:max-h-[calc(100%-4rem)] md:w-[344px] md:rounded-[26px] md:shadow-[0_8px_40px_rgba(26,7,8,0.14)] lg:w-[392px]",
+            resultsOpen && "max-md:absolute max-md:inset-0",
+          )}
+          data-search-panel
+        >
+          <div
+            className="flex shrink-0 items-center gap-2 px-4 pt-3 pb-1 md:pt-4"
+            data-search-bar-row
           >
-            {memoPanel}
-            <div className={memoOpen ? "hidden" : "contents"}>
-              <SearchListPanel
-                places={catalog}
-                loading={catalogLoading}
-                failed={fetchFailed}
-                filterLabel={null}
-                selectedId={shownSelectedId}
-                onSelect={(p) => setSelectedId(p.id)}
+            <div className="bg-ds-fill focus-within:ring-ds-ink flex h-[50px] min-w-0 flex-1 rounded-full pr-1 pl-[18px] focus-within:ring-2">
+              <SearchBar
+                query={query}
+                inputRef={barInputRef}
+                showClear={query.length > 0}
+                onQueryChange={(q) => {
+                  setResultsAway(false);
+                  setQuery(q);
+                }}
+                onFocus={() => setResultsAway(false)}
+                onClear={() => setQuery("")}
+                placeholder={
+                  wide
+                    ? t("guest.search.placeholderIn", { city: cityLabel })
+                    : t("guest.search.placeholder")
+                }
+                label={t("guest.search.label")}
+                clearLabel={t("guest.search.clear")}
               />
             </div>
-          </aside>
-        )}
+            {/* The cities on a phone; from md the chips on the map. */}
+            <div className="contents md:hidden">
+              <SearchCities city={city} label={cityLabel} onPick={jumpToCity} />
+            </div>
+            {MEMO_OPEN ? (
+              <MemoButton
+                ref={memoButton}
+                open={memoOpen}
+                onClick={() => setMemoOpen((v) => !v)}
+              />
+            ) : null}
+          </div>
+          {fetchFailed ? (
+            <div className="shrink-0 px-4 py-2">
+              <SearchAreaFailed onRetry={retryCatalog} />
+            </div>
+          ) : null}
+          {resultsOpen ? (
+            <div
+              className="flex min-h-0 flex-1 flex-col pb-2"
+              data-search-results
+            >
+              <SearchResultsPanel
+                matches={matches}
+                rows={suggest.rows}
+                busy={suggest.busy}
+                failed={suggest.failed}
+                onSelect={handlePickResult}
+                onOpen={openPlace}
+                onOpenMesita={(row) => {
+                  suggest.newSession();
+                  if (row.mesita) {
+                    router.push(placeHref(row.mesita.slug || row.mesita.id), {
+                      scroll: false,
+                    });
+                  }
+                }}
+                onAdd={(row) => void startAdd(row)}
+                onLocation={(row) => void goToLocation(row)}
+                onClearSearch={() => setQuery("")}
+              />
+            </div>
+          ) : (
+            <>
+              {wide && memoPanel}
+              <div className={wide && memoOpen ? "hidden" : "contents"}>
+                <SearchListPanel
+                  places={catalog}
+                  loading={catalogLoading}
+                  failed={fetchFailed}
+                  selectedId={selectedId}
+                  onSelect={(p) => setSelectedId(p.id)}
+                />
+              </div>
+            </>
+          )}
+        </section>
         {!wide && memoPanel}
       </div>
       <LocalDialog

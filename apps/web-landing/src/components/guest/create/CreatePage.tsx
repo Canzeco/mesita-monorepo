@@ -60,7 +60,7 @@ export function CreatePage() {
   const token = useRef("");
   // THE FIELD FOCUSES ITSELF FROM lg ONLY (MESITA-6865, Pato: "sometimes the
   // menu break"): below lg a focused field reads as an open keyboard
-  // (use-keyboard-open.ts), which hid the bottom bar on arrival.
+  // (use-keyboard-open.ts), which opened the keyboard on arrival.
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (window.matchMedia("(min-width: 64rem)").matches) field.current?.focus();
@@ -168,7 +168,7 @@ export function CreatePage() {
   const showList = term.trim().length >= 2;
   return (
     <main
-      className="guest-web bg-ds-paper relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden md:justify-center lg:min-h-[calc(100dvh-4rem)]"
+      className="guest-web bg-ds-paper relative isolate flex min-h-dvh w-full flex-col overflow-hidden md:justify-center lg:min-h-[calc(100dvh-4rem)]"
       data-create-page
     >
       {/* The photo page (MESITA-6836, Pato 2026-12-13: "make a better design

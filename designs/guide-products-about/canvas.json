@@ -1,0 +1,91 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T12:20:00Z"
+ },
+ "title": "Mesita: Guide, Products, About",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 860,
+   "title": "Guide",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "PhoneGuide.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 390,
+   "h": 954,
+   "title": "Guide · phone",
+   "is_interactive": true
+  },
+  "Kinds.dc.html": {
+   "x": 0,
+   "y": 940,
+   "w": 1280,
+   "h": 827,
+   "title": "Guide: four kinds of place"
+  },
+  "Products.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 5397,
+   "title": "Products",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AboutMesita.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 2438,
+   "title": "About",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "PhoneProducts.dc.html": {
+   "x": 4550,
+   "y": 0,
+   "w": 390,
+   "h": 3557,
+   "title": "Products · phone",
+   "is_interactive": true
+  },
+  "PhoneAboutMesita.dc.html": {
+   "x": 5020,
+   "y": 0,
+   "w": 390,
+   "h": 2093,
+   "title": "About · phone",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PhoneGuide.dc.html",
+  "Kinds.dc.html",
+  "Products.dc.html",
+  "AboutMesita.dc.html",
+  "PhoneProducts.dc.html",
+  "PhoneAboutMesita.dc.html"
+ ],
+ "notes": {},
+ "designSystems": [
+  {
+   "title": "Mesita Design System",
+   "namespace": "mesita",
+   "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+   "version": null,
+   "copiedAt": "2026-12-30T12:19:03Z"
+  }
+ ]
+}

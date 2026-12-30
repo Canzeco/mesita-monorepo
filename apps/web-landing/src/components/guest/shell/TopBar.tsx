@@ -5,22 +5,23 @@ import { Wordmark } from "@/components/brand/Wordmark";
 import { chooseLanguage, useGuestLanguage } from "@/i18n/GuestLanguageProvider";
 import { APP_LANGUAGES } from "@/i18n/language";
 import { useT } from "@/i18n/useT";
+import { openContact } from "./contact";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "../nav-items";
-import { INVESTORS_HREF, routeHref, type GuestTab } from "../routes";
+import { routeHref, type GuestTab } from "../routes";
 import { useLitTab } from "../use-lit-tab";
 
 // THE TOP BAR (MESITA-7434, Pato 2026-12-18: "move sidebar menu to the top …
 // when wide, put [it] on the top"). One `ink` band on every page, the Mesita
 // page and its theses included (MESITA-8126, Pato 2026-12-29: "keep the bar
 // always black"): the design system's WebNav (MESITA-7625), the items of
-// nav-items.ts, Investors (MESITA-8152) and the languages (EN / ES, a choice kept in a cookie), with
+// nav-items.ts, then Get in Touch and the languages (EN / ES, a choice kept in a cookie), with
 // no Contact on any page (Pato, 2026-12-29, MESITA-8135: "use same header
 // always"). 64px tall, not the spec's 60: every wide page's
 // height is the window less 4rem (WIDE_PAGE_H).
 //
-// From lg only: below it every page draws its own phone header (MESITA-7103,
-// Pato 2026-12-15: "if the screen is narrow, bottom menu").
+// From lg only: below it every page draws the phone's header, which holds the
+// same items (BrandHeader.tsx, MESITA-8156).
 
 const FOCUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-ds-pink-200";
@@ -49,16 +50,17 @@ export function TopBar() {
         className="pointer-events-none absolute inset-x-0 flex justify-center [&>a]:pointer-events-auto"
       />
       <div className="relative z-10 flex items-center gap-5">
-        <Link
-          href={INVESTORS_HREF}
+        <button
+          type="button"
+          onClick={() => openContact("general")}
           className={cn(
-            "rounded-ds-sm text-ds-on-dark flex h-10 items-center px-1 text-[15px] leading-5 font-semibold transition hover:opacity-80",
+            "rounded-ds-sm text-ds-on-dark-muted hover:text-ds-on-dark flex h-10 cursor-pointer items-center text-[15px] font-semibold transition-colors",
             FOCUS,
           )}
-          data-investors-link
+          data-get-in-touch="general"
         >
-          {t("guest.nav.investors")}
-        </Link>
+          {t("guest.apps.investors.raise.send")}
+        </button>
         <Languages />
       </div>
     </header>
@@ -89,7 +91,7 @@ function Pages({
               "flex h-10 items-center rounded-full px-3 text-[15px] leading-5 font-semibold whitespace-nowrap transition xl:px-4",
               FOCUS,
               on
-                ? "bg-ds-pink-950 text-ds-pink-200"
+                ? "text-ds-on-dark"
                 : "text-ds-on-dark-muted hover:text-ds-on-dark",
             )}
           >

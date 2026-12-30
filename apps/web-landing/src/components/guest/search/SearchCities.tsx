@@ -51,10 +51,7 @@ export function SearchCities({
   city,
   label,
   onPick,
-  inHeader = false,
 }: {
-  /** In the phone's Mesita header (MESITA-6847): 40px tall, no shadow. */
-  inHeader?: boolean;
   /** The city the map was last sent to, while it is still there. */
   city: City | null;
   /** What the box reads: the picked city, else the active one, else
@@ -91,12 +88,12 @@ export function SearchCities({
         aria-haspopup="dialog"
         className={cn(
           "focus-visible:ring-primary inline-flex items-center",
-          inHeader ? "h-10 rounded-full" : "rounded-ds-md h-12",
+          "h-[50px] max-w-[46vw] rounded-full",
           "bg-ds-tint text-ds-ink hover:bg-ds-tint gap-2 border border-transparent px-4 text-[15px]/5 font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]",
         )}
       >
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
-        <span>{label}</span>
+        <span className="truncate">{label}</span>
         <ChevronDown
           className={cn(
             "h-4 w-4 shrink-0 transition-transform",

@@ -1,10 +1,8 @@
 import { MesitaPage } from "@/components/guest/mesita/MesitaPage";
 import { titledMetadata } from "@/lib/request-language";
 
-// /mesita (MESITA-8123): what Mesita is, for consumers, businesses and
-// investors, and the questions. It replaced /consumer-app, /business-portal,
-// /investors and /investors/questions, which land on its sections
-// (next.config.ts, app/consumer-app/route.ts).
+// /mesita (MESITA-8123): what Mesita is, its investors and the questions.
+// /investors and /investors/questions land on its sections (next.config.ts).
 
 export const generateMetadata = titledMetadata("mesita", {
   alternates: { canonical: "/mesita" },

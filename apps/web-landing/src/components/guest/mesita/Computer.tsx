@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Lock,
   Percent,
+  Search,
   Store,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -115,37 +116,97 @@ export function Computer(props: Props) {
   );
 }
 
-/** The Mesita website on the laptop (MESITA-8144): Discover as mesita.ai
- *  drew it on 2026-12-29, a picture shot from the site, English in both
- *  languages. Shoot it again when Discover's look changes much. */
+/** The picture the website's screen is drawn from: Discover as mesita.ai drew
+ *  it on 2026-12-29, 1280 by 800, its map at the left, its places' photos at
+ *  the right. */
+const SHOT = "/guest/screens/mesita-web-wide.webp";
+/** Real places near that map, none Premier or a Partner; `x` and `y` find
+ *  each one's photo in the picture, in its own pixels. */
+const PLACES = [
+  {
+    name: "Taquería Orinoco",
+    what: "Taco restaurant · Tecnológico",
+    x: 758,
+    y: 160,
+  },
+  {
+    name: "El Rey del Cabrito",
+    what: "Mexican restaurant · Centro",
+    x: 758,
+    y: 380,
+  },
+  { name: "Bardot", what: "French restaurant · Valle", x: 758, y: 601 },
+] as const;
+const SITE_MENU = ["Guide", "Products", "About"] as const;
+
+/** Mesita Guide on the laptop (MESITA-8144, redrawn MESITA-8156): its menu
+ *  and its list over the map, English in both languages. Draw it again when
+ *  the Guide's look changes much. */
 export function WebComputer(props: Props) {
   return (
     <Laptop {...props}>
-      <div className="flex h-full flex-col">
+      <div className="flex h-full flex-col text-left">
         <Bar host="mesita.ai" />
-        <div className="relative min-h-0 flex-1">
-          {/* The picture's own menu is an older one: today's is drawn on it,
-              at the picture's scale (a 64px bar, 1280 shrunk to 960). */}
-          <div className="bg-ds-ink text-ds-on-dark-muted absolute inset-x-0 top-0 z-10 flex h-12 items-center justify-between px-5 text-[11px] font-semibold">
-            <Wordmark className="relative z-10 h-[18px] w-auto" />
-            <span className="absolute inset-x-0 flex items-center justify-center gap-1">
-              <span className="bg-ds-pink-950 text-ds-pink-200 rounded-full px-3 py-1.5">
-                Mesita Guide
+        <div className="bg-ds-ink text-ds-on-dark-muted relative flex h-12 flex-none items-center justify-between px-5 text-[13px] font-semibold">
+          <Wordmark className="h-[18px] w-auto" />
+          <span className="absolute inset-x-0 flex justify-center gap-8">
+            {SITE_MENU.map((name, i) => (
+              <span key={name} className={cn(i === 0 && "text-ds-on-dark")}>
+                {name}
               </span>
-              <span className="px-3">About Mesita</span>
+            ))}
+          </span>
+          <span className="flex gap-4">
+            <span>Get in Touch</span>
+            <span>EN / ES</span>
+          </span>
+        </div>
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          {/* The map alone: the picture's left 740px, under its search field. */}
+          <Image
+            src={SHOT}
+            alt=""
+            width={1280}
+            height={800}
+            sizes="1100px"
+            className="absolute -top-[264px] left-0 h-[1056px] w-[1690px] max-w-none"
+          />
+          <div className="bg-ds-paper absolute top-[18px] left-[18px] w-[330px] rounded-[22px] px-4 pt-4 shadow-[0_8px_40px_rgba(26,7,8,0.14)]">
+            <span className="bg-ds-fill text-ds-muted flex h-11 items-center gap-3 rounded-full px-4 text-[15px]">
+              <Search className="size-4" />
+              Search places in Monterrey
             </span>
-            <span className="relative z-10 flex gap-4">
-              <span className="text-ds-on-dark">Investors</span>
-              <span>EN / ES</span>
+            {PLACES.map(({ name, what, x, y }, i) => (
+              <span
+                key={name}
+                className={cn(
+                  "border-ds-separator flex h-[76px] items-center gap-3",
+                  i > 0 && "border-t",
+                )}
+              >
+                <span
+                  className="size-12 flex-none rounded-full"
+                  style={{
+                    backgroundImage: `url(${SHOT})`,
+                    backgroundSize: "320px 200px",
+                    backgroundPosition: `${-x / 4}px ${-y / 4}px`,
+                  }}
+                />
+                <span className="min-w-0">
+                  <span className="block text-[17px] leading-[22px] font-semibold">
+                    {name}
+                  </span>
+                  <span className="text-ds-muted block truncate text-[13px] leading-[18px]">
+                    {what}
+                  </span>
+                </span>
+              </span>
+            ))}
+            <span className="border-ds-separator flex h-14 items-center border-t text-[15px]">
+              Don&apos;t see your place?&nbsp;
+              <span className="text-ds-tint-text font-semibold">Add it</span>
             </span>
           </div>
-          <Image
-            src="/guest/screens/mesita-web-wide.webp"
-            alt=""
-            fill
-            sizes="600px"
-            className="object-cover object-top"
-          />
         </div>
       </div>
     </Laptop>

@@ -4,36 +4,35 @@ import { VOUCHERS, creditOf, mxn, pct } from "@/lib/credit-terms";
 import { MESITA_FEE_BPS, usd } from "@/lib/platform-prices";
 import { openContact } from "./shell/contact";
 
-// THE QUESTIONS of the Mesita page (MESITA-8123; Pato: "una sola lista ...
-// 20 preguntas ... muy largas"): customers' first, then a place's, then
-// Mesita's own. Each opens in place; all start closed. Every price
-// and percent in an answer is a variable filled from the config twins here,
-// never typed into the words.
+// THE QUESTIONS (MESITA-8123), at the foot of Products and of About
+// (MESITA-8156; Pato, 2026-12-30: both pages have them "abajo"). Products
+// answers whoever uses one, customers first, then places; About answers for
+// the company. No question is on both. Each opens in place; all start
+// closed. Every price and percent in an answer is a variable filled from the
+// config twins here, never typed into the words.
 
 const F = "guest.mesita.faq";
 
-const QUESTIONS = [
-  "mesita",
-  "web",
-  "account",
-  "why",
-  "bonus",
-  "where",
-  "expire",
-  "gift",
-  "refund",
-  "cost",
-  "gain",
-  "start",
-  "placeCost",
-  "paid",
-  "team",
-  "owe",
-  "close",
-  "capital",
-  "earn",
-  "raise",
-] as const;
+const QUESTIONS = {
+  products: [
+    "web",
+    "account",
+    "why",
+    "bonus",
+    "where",
+    "expire",
+    "gift",
+    "refund",
+    "cost",
+    "gain",
+    "start",
+    "placeCost",
+    "paid",
+    "team",
+    "owe",
+  ],
+  about: ["mesita", "earn", "capital", "close", "raise"],
+} as const;
 
 const NUMBERS = {
   small: mxn(VOUCHERS.small.price_cents),
@@ -47,11 +46,11 @@ const NUMBERS = {
   fee: pct(MESITA_FEE_BPS.voucher),
 };
 
-export function Faq() {
+export function Faq({ of }: { of: keyof typeof QUESTIONS }) {
   const t = useT();
   return (
     <div className="border-ds-separator border-t">
-      {QUESTIONS.map((q) => (
+      {QUESTIONS[of].map((q) => (
         <details key={q} className="border-ds-separator group border-b">
           <summary className="focus-visible:ring-ds-ink rounded-ds-xs flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] leading-[22px] font-semibold outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
             {t(`${F}.${q}.q`)}
