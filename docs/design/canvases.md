@@ -50,6 +50,16 @@ The buttons at the top right of a Mesita Business page ([The page header](../bus
 
 [The Mesita page](../guest-web/app-and-business.md), 2026-12-29 (MESITA-8127). Built: `PhonePage.dc.html` and `Desktop.dc.html`. Earlier first screens: `Main.dc.html` (white) and `Photo.dc.html` (the title on the photo, not picked).
 
+### `apps-three-products`, a canvas
+
+[The Mesita page](../guest-web/app-and-business.md) as three products, drawn on 2026-12-29 (MESITA-8144) from the list Pato typed. A proposal: the live page is not built from it yet. Two boards, `Main.dc.html` (a computer) and `Phone.dc.html` (a phone). The menu's first tab says Apps. The first line is the description line of Thesis 9.0, "Mesita is the global discovery and prepayment platform for visiting restaurants, cafes, and bars." Then one section a product, each with its name, what it does as grey capsules, its buttons and its screen:
+
+- **Mesita App:** Prepayments. App Store and Google Play, over the phone's wallet.
+- **Mesita Website:** Discovery, Prepayments, Reservations. Open the website, over a browser window whose picture is still an empty slot.
+- **Mesita Business Website:** Discovery, Prepayments, Capital. Open the portal and Get in Touch, over the portal's Activity page.
+
+Investors follows unchanged; the questions are not drawn.
+
 ### `three-pages`
 
 [The app and investor pages](../guest-web/app-and-business.md), approved 2026-12-28 (MESITA-8114).
