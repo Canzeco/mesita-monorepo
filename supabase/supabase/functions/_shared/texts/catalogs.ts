@@ -3783,7 +3783,6 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "guest.memo.try.open": "What's open now?",
    "guest.memo.try.book": "Book a table",
    "guest.search.placeholder": "Search places…",
-   "guest.search.placeholderIn": "Search places in {{city}}",
    "guest.search.label": "Search places",
    "guest.search.clear": "Clear search",
    "guest.search.open": "Open",
@@ -3815,8 +3814,8 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "guest.search.cities.ae": "United Arab Emirates",
    "guest.search.cities.close": "Close",
    "guest.search.cities.pill": "{{city}}. Change city",
-   "guest.search.cities.find": "Find a city",
-   "guest.search.cities.none": "No city by that name",
+   "guest.search.cities.find": "City or area",
+   "guest.search.cities.none": "No city or area by that name",
    "guest.search.cities.any": "Cities",
    "guest.search.searching": "Searching…",
    "guest.search.failed": "Couldn't search Google right now.",
@@ -4262,7 +4261,6 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "guest.memo.try.open": "¿Qué está abierto ahorita?",
    "guest.memo.try.book": "Reservar una mesa",
    "guest.search.placeholder": "Buscar lugares…",
-   "guest.search.placeholderIn": "Busca lugares en {{city}}",
    "guest.search.label": "Buscar lugares",
    "guest.search.clear": "Borrar búsqueda",
    "guest.search.open": "Abrir",
@@ -4294,8 +4292,8 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "guest.search.cities.ae": "Emiratos Árabes Unidos",
    "guest.search.cities.close": "Cerrar",
    "guest.search.cities.pill": "{{city}}. Cambiar de ciudad",
-   "guest.search.cities.find": "Encuentra una ciudad",
-   "guest.search.cities.none": "Ninguna ciudad con ese nombre",
+   "guest.search.cities.find": "Ciudad o zona",
+   "guest.search.cities.none": "Ninguna ciudad o zona con ese nombre",
    "guest.search.cities.any": "Ciudades",
    "guest.search.searching": "Buscando…",
    "guest.search.failed": "No pudimos buscar en Google ahorita.",
@@ -9022,11 +9020,6 @@ export const GLOSSARY_EXCEPTIONS: readonly { app: string; key: string; term: str
  {
   "app": "web",
   "key": "guest.search.label",
-  "term": "Search"
- },
- {
-  "app": "web",
-  "key": "guest.search.placeholderIn",
   "term": "Search"
  },
  {

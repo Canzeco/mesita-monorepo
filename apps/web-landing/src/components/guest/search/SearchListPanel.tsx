@@ -23,18 +23,15 @@ export function PanelAddPlace() {
   return (
     <Link
       href="/add"
-      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[72px] shrink-0 items-center gap-3 border-t px-5 text-[17px] leading-[22px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:flex"
+      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 text-[16px] leading-[22px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:flex"
       data-panel-add
     >
-      <span className="bg-ds-tint text-ds-on-tint flex size-10 shrink-0 items-center justify-center rounded-full">
-        <Plus className="size-5" strokeWidth={2.4} aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">{t("guest.title.create")}</span>
-      <ChevronRight
-        className="text-ds-muted size-[18px] shrink-0"
+      <Plus
+        className="text-ds-pink-700 size-5 shrink-0"
         strokeWidth={2.5}
         aria-hidden
       />
+      {t("guest.title.create")}
     </Link>
   );
 }
@@ -92,7 +89,7 @@ export function SearchListPanel({
   /** The city the map was sent to, until the visitor moves it. */
   cityName: string | null;
   /** The page's `h1` (MESITA-8167): the city an address names while the map is
-   *  on it, in sight on a phone (from md the panel's title is the city, so it
+   *  on it, in sight on a phone (from md the search bar names the city, so it
    *  is for screen readers); "Mesita Guide" for screen readers otherwise; undefined
    *  when the Guide is only the background of a place's own page. */
   heading: { city: string } | "guide" | undefined;

@@ -83,7 +83,6 @@
     },
     "search": {
       "placeholder": "Search places…",
-      "placeholderIn": "Search places in {{city}}",
       "label": "Search places",
       "clear": "Clear search",
       "open": "Open",
@@ -118,8 +117,8 @@
         "ae": "United Arab Emirates",
         "close": "Close",
         "pill": "{{city}}. Change city",
-        "find": "Find a city",
-        "none": "No city by that name",
+        "find": "City or area",
+        "none": "No city or area by that name",
         "any": "Cities"
       },
       "searching": "Searching…",

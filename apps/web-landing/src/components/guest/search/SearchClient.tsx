@@ -91,6 +91,7 @@ import type { CitySeed } from "@/lib/guide-server";
 import { cityAt } from "@/lib/guide-cities";
 import { CityMenu } from "./CityMenu";
 import { FilterChips } from "./FilterChips";
+import { isArea } from "./location-line";
 import { MapPlaceCard } from "./MapPlaceCard";
 import { SearchCities } from "./SearchCities";
 import { MemoButton, MemoPanel } from "./MemoPanel";
@@ -319,6 +320,10 @@ export function SearchClient({
     ),
   );
 
+  // The city's own field from md (CityMenu): Google's areas for its words.
+  const [cityQuery, setCityQuery] = useState("");
+  const areas = useSuggest(cityQuery, distanceCenter);
+
   // THE CITIES SHORTCUT (MESITA-6504): the camera goes to the city and the
   // map loads it. A CITY IS NOT A POINT (Pato, 2026-12-14, MESITA-6912): the
   // camera frames the city's circle and the load sends that circle's box, so
@@ -363,13 +368,13 @@ export function SearchClient({
   // Google's extent for it (else centres on its point) and loads there, as a
   // city pick does. The bar clears and a new search session starts.
   const goToLocation = useCallback(
-    async (row: Extract<SearchSuggestion, { kind: "location" }>) => {
-      const at = await resolveLocation(
-        supabase,
-        row.placeId,
-        suggest.sessionToken(),
-      );
-      suggest.newSession();
+    async (
+      row: Extract<SearchSuggestion, { kind: "location" }>,
+      from: Pick<ReturnType<typeof useSuggest>, "sessionToken" | "newSession">,
+    ) => {
+      const token = from.sessionToken();
+      from.newSession();
+      const at = await resolveLocation(supabase, row.placeId, token);
       if (!at) return;
       pickedRef.current = true;
       leaveCity(at);
@@ -407,7 +412,6 @@ export function SearchClient({
       loadAt,
       setQuery,
       setRaised,
-      suggest,
       supabase,
     ],
   );
@@ -558,84 +562,102 @@ export function SearchClient({
     />
   );
 
-  // The search field and, on a phone, the cities: over the map's top there,
-  // in the panel from md. One copy, so the field keeps one ref.
-  const searchRow = (
+  // The search field: over a phone's map, in the panel's bar from md. One
+  // copy, so the field keeps one ref.
+  const field = (
+    <SearchBar
+      query={query}
+      inputRef={barInputRef}
+      showClear={query.length > 0}
+      onQueryChange={(q) => {
+        setResultsAway(false);
+        setQuery(q);
+      }}
+      onFocus={() => setResultsAway(false)}
+      onClear={() => setQuery("")}
+      placeholder={t("guest.search.placeholder")}
+      label={t("guest.search.label")}
+      clearLabel={t("guest.search.clear")}
+    />
+  );
+  const memo = MEMO_OPEN ? (
+    <MemoButton
+      ref={memoButton}
+      open={memoOpen}
+      onClick={() => setMemoOpen((v) => !v)}
+    />
+  ) : null;
+  const filterRow = (
+    <FilterChips kind={kind} family={family} onKind={setKind} onAll={showAll} />
+  );
+
+  // OVER A PHONE'S MAP: the field with the cities at its right, then the
+  // filters. They filter places, so Social has none. From md nothing is over
+  // the map: both are in the panel (Pato, MESITA-8194: "keep map clean").
+  const phoneTop = (
     <div
-      className="pointer-events-auto flex shrink-0 items-center gap-2 px-4 pt-3 md:px-5 md:pt-1"
-      data-search-bar-row
+      className="pointer-events-none absolute inset-x-0 top-0 z-30 md:hidden"
+      data-guide-top
     >
       <div
-        className={cn(
-          "focus-within:ring-ds-ink flex h-[50px] min-w-0 flex-1 rounded-full pr-1 pl-[18px] focus-within:ring-2",
-          asSheet ? "bg-ds-paper shadow-ds-float" : "bg-ds-fill",
-        )}
+        className="pointer-events-auto flex items-center gap-2 px-4 pt-3"
+        data-search-bar-row
       >
-        <SearchBar
-          query={query}
-          inputRef={barInputRef}
-          showClear={query.length > 0}
-          onQueryChange={(q) => {
-            setResultsAway(false);
-            setQuery(q);
-          }}
-          onFocus={() => setResultsAway(false)}
-          onClear={() => setQuery("")}
-          placeholder={
-            wide && named
-              ? t("guest.search.placeholderIn", { city: named.name })
-              : t("guest.search.placeholder")
-          }
-          label={t("guest.search.label")}
-          clearLabel={t("guest.search.clear")}
-        />
+        <div
+          className={cn(
+            "focus-within:ring-ds-ink flex h-[50px] min-w-0 flex-1 rounded-full pr-1 pl-[18px] focus-within:ring-2",
+            asSheet ? "bg-ds-paper shadow-ds-float" : "bg-ds-fill",
+          )}
+        >
+          {field}
+        </div>
+        {/* Away while the field is in use, which then has the whole row. */}
+        <div
+          className={cn(
+            "[[data-search-bar-row]:has(input:focus)_&]:hidden",
+            querying && "hidden",
+          )}
+        >
+          <SearchCities
+            city={named}
+            label={cityLabel}
+            hrefOf={hrefOf}
+            onPick={pickCity}
+          />
+        </div>
+        {memo}
       </div>
-      {/* The cities on a phone; from md the pill on the map. Away while the
-          field is in use, which then has the whole row. */}
-      <div
-        className={cn(
-          "md:hidden [[data-search-bar-row]:has(input:focus)_&]:hidden",
-          querying && "hidden",
-        )}
-      >
-        <SearchCities
-          city={named}
-          label={cityLabel}
-          hrefOf={hrefOf}
-          onPick={pickCity}
-        />
+      <div className="flex items-center pt-1.5">
+        {tab === "places" && !resultsOpen ? filterRow : null}
       </div>
-      {MEMO_OPEN ? (
-        <MemoButton
-          ref={memoButton}
-          open={memoOpen}
-          onClick={() => setMemoOpen((v) => !v)}
-        />
-      ) : null}
     </div>
   );
 
-  // OVER THE MAP'S TOP: from md right of the panel and short of the zoom
-  // buttons. The chips filter places, so Social has none. The Tab key meets things in the order they
-  // are read: this first on a phone, after the panel from md.
-  const guideTop = (
+  // THE PANEL'S BAR, FROM md: the field with the city at its right. Drawn
+  // before the page knows it is wide, so the server sends the city links.
+  const panelBar = (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-30 md:top-3 md:right-[72px] md:left-(--panel)"
-      data-guide-top
+      className="hidden shrink-0 items-center gap-2 px-5 pt-4 md:flex"
+      data-search-bar-row={wide || undefined}
     >
-      {wide ? null : <div className="md:hidden">{searchRow}</div>}
-      <div className="flex items-center max-md:pt-1.5 md:min-h-[52px]">
-        {tab === "places" && (wide || !resultsOpen) ? (
-          <div className="flex min-w-0 flex-1">
-            <FilterChips
-              kind={kind}
-              family={family}
-              onKind={setKind}
-              onAll={showAll}
-            />
-          </div>
-        ) : null}
+      <div className="bg-ds-fill has-[input:focus]:ring-ds-ink flex h-[52px] min-w-0 flex-1 items-center rounded-full pr-1 pl-4 has-[input:focus]:ring-2">
+        {wide ? field : <span className="flex-1" />}
+        {/* The words need the narrow bar's whole width. */}
+        <CityMenu
+          label={cityLabel}
+          activeId={named?.id ?? null}
+          order={cityOrder}
+          hrefOf={hrefOf}
+          onPick={pickCity}
+          query={cityQuery}
+          onQuery={setCityQuery}
+          areas={areas.rows.filter(isArea)}
+          busy={areas.busy}
+          onArea={(area) => void goToLocation(area, areas)}
+          className={querying ? "max-xl:hidden" : undefined}
+        />
       </div>
+      {wide ? memo : null}
     </div>
   );
 
@@ -644,7 +666,7 @@ export function SearchClient({
       <PhoneMesitaHeader />
       {/* `--sheet-peek`: how much of a phone's lowered sheet shows. The map
           ends there, so Google's own mark stays in sight. */}
-      <div className="bg-ds-fill relative min-h-0 flex-1 [--panel:344px] [--sheet-peek:236px] max-md:overflow-clip lg:[--panel:400px]">
+      <div className="bg-ds-fill relative min-h-0 flex-1 [--panel:344px] [--sheet-peek:236px] max-md:overflow-clip lg:[--panel:400px] xl:[--panel:480px]">
         <div
           ref={mapFrameRef}
           inert={raised}
@@ -672,12 +694,11 @@ export function SearchClient({
             onCameraMoveStart={clearPendingReload}
           />
         </div>
-        {wide ? null : guideTop}
+        {wide ? null : phoneTop}
         <section
           ref={panelRef}
           aria-label={t("guest.search.listLabel")}
           className={cn(
-            // From md `max-h` leaves Google's own mark and terms in sight.
             "bg-ds-paper md:border-ds-separator absolute flex min-h-0 flex-col md:inset-y-0 md:left-0 md:z-20 md:w-(--panel) md:border-r",
             resultsOpen
               ? "max-md:inset-0 max-md:z-[25] max-md:pt-[66px]"
@@ -717,20 +738,8 @@ export function SearchClient({
               />
             </button>
           ) : null}
-          {/* From md the city is the panel's title (MESITA-8193). */}
-          <div className="hidden shrink-0 px-5 pt-3 md:block">
-            <CityMenu
-              label={cityLabel}
-              activeId={named?.id ?? null}
-              order={cityOrder}
-              hrefOf={hrefOf}
-              onPick={pickCity}
-            />
-          </div>
-          {/* Its room is kept until the page knows it is wide. */}
-          {wide ? searchRow : <div className="hidden h-[54px] md:block" />}
           {wide || !resultsOpen ? (
-            <div className="shrink-0 px-4 md:px-0 md:pt-1">
+            <div className="shrink-0 px-4 md:px-0">
               <PanelTabs
                 value={tab}
                 onChange={(next) => {
@@ -741,6 +750,13 @@ export function SearchClient({
             </div>
           ) : null}
           {!resultsOpen ? <div className="h-2 shrink-0 md:hidden" /> : null}
+          {panelBar}
+          {/* The filters' room is kept until the page knows it is wide. */}
+          {!wide ? (
+            <div className="hidden h-[71px] shrink-0 md:block" />
+          ) : tab === "places" && !resultsOpen ? (
+            <div className="flex shrink-0">{filterRow}</div>
+          ) : null}
           {fetchFailed && tab === "places" ? (
             <div className="shrink-0 px-4 py-2">
               <SearchAreaFailed onRetry={retryCatalog} />
@@ -767,7 +783,7 @@ export function SearchClient({
                   }
                 }}
                 onAdd={(row) => void startAdd(row)}
-                onLocation={(row) => void goToLocation(row)}
+                onLocation={(row) => void goToLocation(row, suggest)}
                 onClearSearch={() => setQuery("")}
               />
             </div>
@@ -810,7 +826,6 @@ export function SearchClient({
             </>
           )}
         </section>
-        {wide ? guideTop : null}
         {!wide && memoPanel}
       </div>
       <LocalDialog

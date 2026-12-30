@@ -27,6 +27,7 @@ import type { Place } from "@/lib/api/places";
 import type { SearchSuggestion } from "@/lib/api/search-suggest";
 import { useT } from "@/i18n/useT";
 
+import { locationLine } from "./location-line";
 import { SearchResultRow } from "./SearchResultRow";
 
 /** At most this many rows of each source: the panel is a lid over the map. */
@@ -34,33 +35,6 @@ const MAX_ROWS = 10;
 
 type PlaceRow = Extract<SearchSuggestion, { kind: "place" }>;
 type LocationRow = Extract<SearchSuggestion, { kind: "location" }>;
-
-/** The phone's locationTypeLabel, as an i18n key. */
-function locationKey(type: string | null): string {
-  switch (type) {
-    case "locality":
-      return "city";
-    case "administrative_area_level_1":
-      return "state";
-    case "administrative_area_level_2":
-      return "region";
-    case "country":
-      return "country";
-    case "postal_code":
-      return "postal";
-    case "neighborhood":
-    case "sublocality":
-    case "sublocality_level_1":
-      return "neighborhood";
-    case "route":
-    case "street_address":
-    case "premise":
-    case "subpremise":
-      return "address";
-    default:
-      return "location";
-  }
-}
 
 function Tag({ on, children }: { on: boolean; children: string }) {
   return (
@@ -198,12 +172,7 @@ export function SearchResultsPanel({
                     />
                   }
                   title={row.mainText}
-                  subtitle={[
-                    t(`guest.search.location.${locationKey(row.locationType)}`),
-                    row.secondaryText,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  subtitle={locationLine(t, row)}
                   rowLabel={`${row.mainText}${row.secondaryText ? `, ${row.secondaryText}` : ""}`}
                   onRowClick={() => onLocation(row)}
                 />

@@ -83,7 +83,6 @@
     },
     "search": {
       "placeholder": "Buscar lugares…",
-      "placeholderIn": "Busca lugares en {{city}}",
       "label": "Buscar lugares",
       "clear": "Borrar búsqueda",
       "open": "Abrir",
@@ -118,8 +117,8 @@
         "ae": "Emiratos Árabes Unidos",
         "close": "Cerrar",
         "pill": "{{city}}. Cambiar de ciudad",
-        "find": "Encuentra una ciudad",
-        "none": "Ninguna ciudad con ese nombre",
+        "find": "Ciudad o zona",
+        "none": "Ninguna ciudad o zona con ese nombre",
         "any": "Ciudades"
       },
       "searching": "Buscando…",
