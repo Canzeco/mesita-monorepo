@@ -27,10 +27,13 @@ import { isLocated, placeKind } from "./search-pins";
 // row opens it; Enter, any click on a phone, and a place with no point on the
 // map open it at once.
 
-/** A row and the loading row: 80px at least, a hairline between. */
+/** A row and the loading row: 80px at least, a hairline between; a place's is
+ *  88px with a 64px photo in the panel (MESITA-8193). */
 export const ROW =
   "border-ds-separator relative flex min-h-20 items-center gap-3 border-t py-2 first:border-t-0";
-export const ROW_FACE = "size-14 shrink-0 overflow-hidden rounded-ds-md";
+export const PLACE_ROW = cn(ROW, "md:min-h-22 md:gap-3.5");
+export const ROW_FACE =
+  "size-14 shrink-0 overflow-hidden rounded-ds-md md:size-16";
 
 export function SearchListRow({
   place,
@@ -53,7 +56,7 @@ export function SearchListRow({
       data-place-id={place.id}
       data-selected={selected || undefined}
       className={cn(
-        ROW,
+        PLACE_ROW,
         selected &&
           "before:border-ds-ink before:rounded-ds-lg before:pointer-events-none before:absolute before:-inset-x-2 before:inset-y-0 before:border-2",
       )}
@@ -67,7 +70,7 @@ export function SearchListRow({
             size="thumb"
             alt=""
             fill
-            sizes="56px"
+            sizes="64px"
             className="object-cover"
           />
         ) : (

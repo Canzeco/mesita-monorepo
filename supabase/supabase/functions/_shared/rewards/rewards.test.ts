@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { memberName, poweredBy, profileMissing, readRewardPlace, readSettingsInput, settingsFrom, statsFrom } from "./rewards.ts";
+import { memberName } from "../consumers/guest-names.ts";
+import { poweredBy, profileMissing, readRewardPlace, readSettingsInput, settingsFrom, statsFrom } from "./rewards.ts";
 
 Deno.test("settings: a place that never saved reads as off, 7 stamps, no line, notice on", () => {
   assertEquals(settingsFrom(null), { saved: false, enabled: false, visits_to_fill: 7, reward_line: null, nearby_notice: true, updated_at: null });

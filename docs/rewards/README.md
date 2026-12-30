@@ -27,7 +27,7 @@ There is no "how often" to notify. A wallet tells the guest only when the card r
 
 A **visit** is one fact: this guest came to this place on this day and was scanned. It has up to two parts. The **reward** part is what the scan did to the card: a visit counted, or a full card given. The **bill** part is money paid through Mesita that day ([Pay bill](../pay-bill/README.md)). Nothing is ever called a payment event.
 
-Business › Activity › Bills lists the bills alone; the stamps left it with MESITA-8190. The visit ticket of Pay Bill and its status words do not change.
+Business › Activity › Bills lists the bills alone; the stamps left it with MESITA-8190, and the server reads none for it (MESITA-8192). The visit ticket of Pay Bill and its status words do not change.
 
 ## What the owner reads
 
@@ -37,7 +37,7 @@ Four numbers from `business-rewards-get`, all time: **Members** (guests holding 
 
 The place's photo, N of M circles filled, the place's name, one QR and "Powered by Mesita" under it. Premier removes that line. The card's code names one guest at one place and never expires by itself, because a wallet pass cannot change its code.
 
-**One QR** (Pato, 2026-12-26, MESITA-8039; it was two codes and two scans since 2026-12-22). A paid bill is also today's visit on the card: the guest shows the Pay Bill QR ([Pay bill](../pay-bill/README.md)) and the card follows by itself, whether the bill was paid with credits or outside Mesita. It runs after the payment's answer, from every path that turns a bill paid (`_shared/rewards/bill-visit.ts`), and never fails or changes a payment. The card's rules do not move: one visit a day, so a bill and a card scan on the same day are one visit, and nothing on a full card. A guest with no card gets it by paying, when the profile holds what [joining](doors.md) needs; a guest who left stays left; the test guest holds no card; where Rewards is off nothing is written. The card's own QR still works, for a visit with no bill and for Given. A card scan never starts a payment.
+**A paid bill adds no stamp** (MESITA-8192). From 2026-12-26 it did (One QR, MESITA-8039); the call left the payment code with Rewards. The card's own QR still works for Given, and a card scan never starts a payment.
 
 ## Words
 

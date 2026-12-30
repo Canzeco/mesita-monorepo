@@ -40,6 +40,6 @@ On the first read that needs it, in the background. **The card never waits for i
 
 **A fault is never kept as a picture.** A photo that cannot be read stores nothing and leaves the reason in `last_error`. Only photos in Mesita's own Storage are read, through its resizer, which answers a JPEG or PNG at the right width.
 
-The renderer is resvg, 2.4 MB of WebAssembly. The first draw copies it from a public address into the bucket (`renderer/`), and it never runs unless its hash is the one in `card-picture-draw.ts`.
+The renderer is resvg, 2.4 MB of WebAssembly. The first draw copies it from a public address into the bucket (`renderer/`), and it never runs unless its hash is the one in `_shared/core/image-renderer.ts`, which the [automatic card colour](../business-app/card-colour.md) also uses.
 
 To draw one again by hand, delete its row: the next read of that card draws it.
