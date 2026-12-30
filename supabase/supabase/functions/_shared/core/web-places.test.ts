@@ -3,7 +3,7 @@
 // credits and pays a bill, so every way of being off is pinned.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { quickCheckoutOnFrom, webBuyOnFrom, webPayOnFrom } from "./web-places.ts";
+import { webBuyOnFrom, webPayOnFrom } from "./web-places.ts";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -38,13 +38,4 @@ Deno.test("web buy: its own flag over the same list; the pay flag never opens bu
   assertEquals(webBuyOnFrom({ feature_flags: on, web_places: [A] }, A), false);
   assertEquals(webPayOnFrom({ feature_flags: buy, web_places: [A] }, A), false);
   assertEquals(webBuyOnFrom(null, A), false);
-});
-
-Deno.test("quick checkout: its own flag and the listed place, and no other flag opens it (MESITA-8110)", () => {
-  const quick = { quick_checkout: true };
-  assertEquals(quickCheckoutOnFrom({ feature_flags: quick, web_places: [A] }, A), true);
-  assertEquals(quickCheckoutOnFrom({ feature_flags: quick, web_places: [A] }, B), false);
-  assertEquals(quickCheckoutOnFrom({ feature_flags: { place_web_pay: true, place_web_buy: true }, web_places: [A] }, A), false);
-  assertEquals(webBuyOnFrom({ feature_flags: quick, web_places: [A] }, A), false);
-  assertEquals(quickCheckoutOnFrom(null, A), false);
 });

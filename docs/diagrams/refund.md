@@ -20,7 +20,6 @@ When a place's Merchant account ends, the credit its guests hold there locks. Th
 - A payout that failed, or that the bank sent back, carried nothing: the Refund can be paid again.
 - A Refund that reaches zero is gone: the guest's own bank already gave the money back.
 - While bank payouts are closed nobody is asked for a bank account: the ticket reads Processing and says Mesita keeps the money.
-- Credit bought with no account ([Quick Checkout](../vouchers/quick-checkout.md), built and off) that nobody took is a Refund with no owner. Whoever opens its link first takes their share of it, before or after the place pays, and it follows the same states.
 - The locked credit is never spendable, in any state, nor under the place's next account.
 
 Docs: [The Refund ticket](../tickets/refund.md) · [Merchant account](commerce-account.md) · [Payouts in Admin](../admins/payouts.md) · [Paying people in their bank](../disputes-and-refunds/paying-people.md)

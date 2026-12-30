@@ -37,12 +37,6 @@ export type EmailDeps = {
   fetchFn?: typeof fetch;
 };
 
-/** Whether both secrets are set, so an email can go out at all. A purchase
- *  whose link travels by email asks first (MESITA-8110). */
-export function emailReady(env: (name: string) => string | undefined = (k) => Deno.env.get(k)): boolean {
-  return Boolean(env("EMAIL_API_KEY")?.trim() && env("EMAIL_FROM")?.trim());
-}
-
 export async function sendEmail(email: Email, deps: EmailDeps = {}): Promise<EmailResult> {
   const env = deps.env ?? ((k: string) => Deno.env.get(k));
   const key = env("EMAIL_API_KEY")?.trim();

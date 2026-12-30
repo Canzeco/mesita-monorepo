@@ -41,9 +41,6 @@ const CHECK_NAMES: Record<string, string> = {
   commerce_debt_overpaid: "A place paid more than it owed. Refund the difference in Stripe",
   commerce_debt_disputed: "The payment of a place's debt is disputed, so the place owes again",
   // MESITA-5839: written when Stripe's number is read, not by the nightly run.
-  // MESITA-8110: written when a Quick Checkout voucher is taken.
-  voucher_unclaimed_after_close: "Someone opened a paid voucher's link after the place's account was paid out. Refund them by hand",
-  voucher_taken_unchecked: "A voucher was taken while Stripe refused access to the place's account. Check that its payment still stands",
   fee_currency_mismatch: "Mesita's fee at Stripe is in another currency than its purchase",
 };
 

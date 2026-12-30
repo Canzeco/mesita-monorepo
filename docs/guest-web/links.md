@@ -20,10 +20,6 @@ The status words stay English; the other lines are `guest.gift.*`. Nothing can b
 
 **The gift's link card,** what a chat shows for the link, is [Link previews › A gift](../links/previews.md#a-gift).
 
-## A voucher's link, `/v/<key>`
-
-Not built yet; the server is, and it is off ([Quick Checkout](../vouchers/quick-checkout.md)). It is where whoever holds a paid voucher signs in and takes its credit, on the web. The key is a secret, so the page must send `no-store` and `no-referrer`, be `noindex`, and load no analytics that record its path. `/v/ready` is the page Stripe returns to.
-
 ## A referral link, `/r/<CODE>`
 
 **Closed today:** the link goes on to `/add` ([Referrals](../referrals/README.md)). Open, it works like this. `app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what the phone's Me › Referrals shares. It is anonymous and writes nothing; the page itself reads nothing. It shows the code (normalised by `lib/referral-code.ts` on the server's rules, 3 to 15 letters and digits; an 8-symbol code drawn before MESITA-6740 shows as XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), **Add a place with this code** (`/add?code=<CODE>`, MESITA-6759), the `mesita://r/<CODE>` hand-off, and the app's photo below (`AppDownload`). It keeps the code in the browser for 30 days, so `/add` applies it later (MESITA-6809). A string that could never be a code is a 307 to `/consumer-app`. It is `noindex` in metadata and header, and disallowed in robots.txt. How codes work is [Referrals](../referrals/README.md).

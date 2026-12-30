@@ -12,7 +12,6 @@ import { guestCheckoutCopy } from "../wallet/checkout-copy.ts";
 import { readRewardsGate, tryAgainRefusal } from "../rewards/gate.ts";
 import { readCheckoutCopy } from "../wallet/checkout-copy-read.ts";
 import { maskMonitorRow, type MonitorKind, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVisitRefs, withVoucherBreakdown, withVoucherKind } from "./monitor.ts";
-import { NOT_TAKEN, notTaken } from "../wallet/quick-settle.ts";
 import { specialShown } from "../wallet/special.ts";
 import { readActivityAccounts } from "./activity-accounts.ts";
 import { periodSince, withinPeriod, type MonitorPeriod } from "./monitor-period.ts";
@@ -83,18 +82,13 @@ export async function listMonitor(
   // Newest first: once a row is older than the period, no later page holds one.
   const period = withinPeriod(s.rows ?? [], since);
   let rows = period.rows;
-  // MESITA-8110: Quick Checkout vouchers nobody took yet.
-  let untaken = new Set<string>();
   // MESITA-5585: a voucher row also answers its money breakdown. It is a
   // side read (MESITA-5652): when it fails the rows go out as the list read
   // them, without the breakdown keys.
   if (b.kind === "vouchers" && rows.length) {
     const money = await readVoucherMoney(admin, b.place_id, livemode, rows.map((r) => String(r.id)));
     if ("error" in money) console.error(`[monitor] breakdown place=${b.place_id} error=${money.error}`);
-    else {
-      rows = withVoucherBreakdown(rows, money.purchases, money.bonusAt);
-      untaken = new Set(money.purchases.filter(notTaken).map((p) => p.id));
-    }
+    else rows = withVoucherBreakdown(rows, money.purchases, money.bonusAt);
   }
   // MESITA-8051: a visit row also answers Stripe's reference of each card
   // part, so the place finds the payment a guest asks an invoice for. A side
@@ -116,7 +110,7 @@ export async function listMonitor(
     timezone: zoneOr(placeRes.place?.timezone),
     // MESITA-5850: the place's currency, for the totals, and each row's own.
     currency,
-    rows: withRowCurrency(rows.map(maskMonitorRow), currency).map((r) => ({ ...r, ...(untaken.has(String(r.id)) ? { guest: NOT_TAKEN } : {}), account: accounts.of(r.id) })),
+    rows: withRowCurrency(rows.map(maskMonitorRow), currency).map((r) => ({ ...r, account: accounts.of(r.id) })),
     // MESITA-7160: how many Merchant accounts the place has had.
     accounts: accounts.accounts,
     next: period.cut ? null : (s.next ?? null),
@@ -183,7 +177,7 @@ async function readVoucherMoney(
       const [p, bonus] = await Promise.all([
         admin
           .from("wallet_purchases")
-          .select("id, amount_cents, bonus_cents, application_fee_cents, pay_source, pay_with, stripe_payment_intent_id, paid_by, claimed_at")
+          .select("id, amount_cents, bonus_cents, application_fee_cents, pay_source, pay_with, stripe_payment_intent_id")
           .eq("place_id", placeId)
           .eq("livemode", livemode)
           .in("id", chunk),

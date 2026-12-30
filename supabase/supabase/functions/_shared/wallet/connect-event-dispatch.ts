@@ -17,10 +17,8 @@ import { type StripeCall, stripeObjectId } from "../integrations/stripe/stripe.t
 import { billStripeFeeStore, recordStripeFee, stripeFeeStore } from "./stripe-fee.ts";
 import { availableAtFor, type CreditPart } from "./wallet.ts";
 import { type ConnectEvent, type EventAnswer, type EventDeps, failed, ignored } from "./connect-event-shape.ts";
-import { feeReturned, goneCents, paymentForIntent, paymentIntentOf, refundGone, resolveSession, rowByPaymentIntent, sessionNotOurs } from "./connect-event-ledger.ts";
-import { disputeHold, type DisputedPurchase, disputeStatusNow, flagVoucherDispute, lostDisputeCents } from "./connect-event-dispute.ts";
-import { QUICK, settleQuick } from "./quick-settle.ts";
-import { isUuid } from "../places/place-id.ts";
+import { feeReturned, goneCents, paymentForIntent, paymentIntentOf, refundGone, resolveSession, rowByPaymentIntent } from "./connect-event-ledger.ts";
+import { disputeHold, type DisputedPurchase, flagVoucherDispute, lostDisputeCents } from "./connect-event-dispute.ts";
 
 export async function dispatch(
   deps: EventDeps,
@@ -33,7 +31,6 @@ export async function dispatch(
 
   switch (event.type) {
     case "checkout.session.completed": {
-      if (sessionNotOurs(obj)) return ignored("not_mesita");
       const row = await resolveSession(admin, obj);
       if (!row) {
         // Ours by account, not by any row: Stripe retries while the id is
@@ -41,8 +38,6 @@ export async function dispatch(
         console.error("[connect-events] unresolved_session", tag, String(obj.id ?? ""));
         return failed(event, "unresolved_session", `no ledger row for ${String(obj.id ?? "")}`);
       }
-      const quick = row.kind === "purchase" ? await quickEvent(deps, event, row.id, obj.id) : null;
-      if (quick) return quick;
       if (obj.payment_status !== "paid") {
         console.log("[connect-events] completed_unpaid", tag, row.id);
         return { status: 200, body: { ok: true, ignored: "unpaid", [`${row.kind}_id`]: row.id } };
@@ -75,14 +70,11 @@ export async function dispatch(
     }
 
     case "checkout.session.expired": {
-      if (sessionNotOurs(obj)) return ignored("not_mesita");
       const row = await resolveSession(admin, obj);
       if (!row) {
         console.log("[connect-events] expired_unknown", tag, String(obj.id ?? ""));
         return { status: 200, body: { ok: true, ignored: "unknown_session" } };
       }
-      const quick = row.kind === "purchase" ? await quickEvent(deps, event, row.id, obj.id) : null;
-      if (quick) return quick;
       if (row.kind === "payment") {
         await releasePayment(admin, row.id, "expired");
         return { status: 200, body: { ok: true, payment_id: row.id, outcome: "expired" } };
@@ -101,8 +93,6 @@ export async function dispatch(
       }
       const row = await rowByPaymentIntent(admin, pi);
       if (!row) {
-        const quick = await quickCharge(deps, event, obj);
-        if (quick) return quick;
         console.log("[connect-events] refund_unknown", tag, pi);
         return { status: 200, body: { ok: true, ignored: "unknown_charge" } };
       }
@@ -136,7 +126,7 @@ export async function dispatch(
 
     case "charge.dispute.created":
     case "charge.dispute.closed": {
-      let disputeStatus = typeof obj.status === "string" ? obj.status : null;
+      const disputeStatus = typeof obj.status === "string" ? obj.status : null;
       const chargeId = stripeObjectId(obj.charge);
       // MESITA-5138: a dispute object carries its own payment_intent; flag
       // every voucher purchase sharing it with Stripe's status, whatever it
@@ -144,12 +134,7 @@ export async function dispatch(
       // moment it opens, win or lose.
       const disputePi = paymentIntentOf(obj);
       const disputeId = typeof obj.id === "string" && obj.id ? obj.id : null;
-      const purchases = disputePi ? await purchasesByPaymentIntent<DisputedPurchase>(admin, disputePi, "id, amount_cents, voucher, paid_by") : [];
-      // MESITA-8110: a late "opened" after the dispute ended holds nothing.
-      let over = false;
-      if (event.type === "charge.dispute.created" && disputeId && purchases.some((p) => p.paid_by === QUICK)) {
-        ({ status: disputeStatus, over } = await disputeStatusNow(deps.stripe, event.account as string, disputeId));
-      }
+      const purchases = disputePi ? await purchasesByPaymentIntent<DisputedPurchase>(admin, disputePi, "id, amount_cents, voucher") : [];
       if (disputeStatus) await flagVoucherDispute(admin, purchases, disputeStatus, event.created);
       // MESITA-5578: the hold on the guest's credit, only where the dispute's
       // PaymentIntent names a purchase of ours (a bill's payment holds none).
@@ -157,7 +142,7 @@ export async function dispatch(
       if (event.type === "charge.dispute.created" || disputeStatus !== "lost") {
         // Opened, won or warning_closed: Stripe holds the money; no credit
         // moves here. Opened holds the guest's credit; closed gives it back.
-        const hold = holdPi && !over
+        const hold = holdPi
           ? await disputeHold(admin, disputeId as string, holdPi, event.type === "charge.dispute.created" ? undefined : "released")
           : null;
         console.log("[connect-events] dispute_logged", tag, chargeId ?? "", disputeStatus ?? "", hold ? JSON.stringify(hold) : "");
@@ -184,8 +169,6 @@ export async function dispatch(
       const pi = paymentIntentOf(obj) ?? paymentIntentOf(charge);
       const row = pi ? await rowByPaymentIntent(admin, pi) : null;
       if (!row) {
-        const quick = await quickCharge(deps, event, charge);
-        if (quick) return quick;
         console.log("[connect-events] dispute_unmatched", tag, chargeId, pi ?? "");
         return ignored("dispute_unmatched");
       }
@@ -303,26 +286,6 @@ export async function dispatch(
   return ignored("unhandled");
 }
 
-/** A Quick Checkout purchase's event, answered by its one settle step
- *  (MESITA-8110); null when the purchase is not a Quick one. An event that
- *  does not match it is acknowledged and writes nothing. */
-async function quickEvent(deps: EventDeps, event: ConnectEvent, purchaseId: string, sessionId?: unknown): Promise<EventAnswer | null> {
-  const outcome = await settleQuick(deps, purchaseId, {
-    account: event.account,
-    ...(typeof sessionId === "string" ? { sessionId } : {}),
-  });
-  if (outcome === "not_quick") return null;
-  return { status: 200, body: { ok: true, purchase_id: purchaseId, ...(outcome === "ignored" ? { ignored: "not_this_purchase" } : { outcome }) } };
-}
-
-/** A refund or a lost dispute whose PaymentIntent no row names yet: a Quick
- *  purchase's payment can be given back before its own event arrives. The
- *  settle step reads both from Stripe. */
-async function quickCharge(deps: EventDeps, event: ConnectEvent, charge: Record<string, unknown>): Promise<EventAnswer | null> {
-  const id = (charge.metadata as Record<string, unknown> | null | undefined)?.purchase_id;
-  return isUuid(id) ? await quickEvent(deps, event, id) : null;
-}
-
 /** A voucher's PaymentIntent (MESITA-3552). A Checkout's own PI carries the
  *  same metadata: checkout.session.* owns those, so only a purchase with no
  *  session (bought with a saved card) is settled here. succeeded credits it
@@ -350,7 +313,7 @@ async function voucherIntent(
     console.log("[connect-events] voucher_pi_unknown", tag, piId);
     return ignored("unknown_purchase");
   }
-  if (row.stripe_checkout_session_id || row.paid_by === QUICK) return { status: 200, body: { ok: true, purchase_id: row.id, ignored: "checkout_owns_it" } };
+  if (row.stripe_checkout_session_id) return { status: 200, body: { ok: true, purchase_id: row.id, ignored: "checkout_owns_it" } };
   if (event.type === "payment_intent.payment_failed") {
     const err = (obj.last_payment_error ?? {}) as Record<string, unknown>;
     console.log("[connect-events] voucher_pi_failed", tag, row.id, String(err.decline_code ?? err.code ?? ""));
