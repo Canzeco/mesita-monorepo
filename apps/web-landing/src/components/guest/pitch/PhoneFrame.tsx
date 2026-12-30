@@ -4,11 +4,15 @@ import Image from "next/image";
 import { useLocale } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
-/** The screens shot from the apps, one file a language, each a whole iPhone
- *  screen of 1206 by 2622 with its status bar
- *  (public/guest/screens/<file>-<en|es>.webp). */
+/** The screens, each in a whole iPhone's shape, 1206 by 2622
+ *  (public/guest/screens/). The Wallet is shot from the app, one file a
+ *  language (`<file>-<en|es>.webp`). The two websites are one file each,
+ *  English in both languages (MESITA-8144): a place's page on mesita.ai,
+ *  shot from the site, and the portal's Prepayments, drawn. */
 const SCREENS = {
-  wallet: "mesita-wallet",
+  wallet: { file: "mesita-wallet", perLanguage: true },
+  web: { file: "mesita-web-phone", perLanguage: false },
+  portal: { file: "portal-phone", perLanguage: false },
 } as const;
 
 /** AN IPHONE AROUND A REAL SCREEN, drawn in CSS. Every measure is a multiple
@@ -38,11 +42,11 @@ export function PhoneFrame({
     >
       <div className="bg-ds-fill relative size-full overflow-hidden rounded-[calc(var(--u)*5.4)]">
         <Image
-          src={`/guest/screens/${SCREENS[screen]}-${language}.webp`}
+          src={`/guest/screens/${SCREENS[screen].file}${SCREENS[screen].perLanguage ? `-${language}` : ""}.webp`}
           alt={label}
           fill
           sizes="390px"
-          className="object-cover"
+          className="object-cover object-top"
         />
       </div>
     </div>

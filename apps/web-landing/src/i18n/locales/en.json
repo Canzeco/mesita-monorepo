@@ -392,20 +392,30 @@
       }
     },
     "mesita": {
-      "title": "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars.",
+      "title": "Mesita is the global discovery and prepayment platform for visiting restaurants, cafes, and bars.",
       "photo": "A full restaurant at night, every table taken, customers eating and talking under warm lights",
-      "discover": "Discover places",
       "soon": "Coming soon",
-      "consumers": {
-        "title": "Consumers",
-        "line": "Discover places on the web.\nPrepay in the app.",
+      "app": {
+        "title": "Mesita App",
         "phone": "The Mesita app: a card for each of your places"
       },
-      "businesses": {
-        "title": "Businesses",
-        "line": "One web portal to get discovered,\nget prepaid,\nand get capital.",
+      "website": {
+        "title": "Mesita Website",
+        "open": "Open the website",
+        "computer": "The Mesita website on a computer: a map of places beside their cards",
+        "phone": "The Mesita website on a phone: a place's page"
+      },
+      "business": {
+        "title": "Mesita Business Website",
         "open": "Open the portal",
-        "portal": "Mesita for Businesses on the web: a place's prepayments"
+        "computer": "Mesita Business on a computer: a place's prepayments",
+        "phone": "Mesita Business on a phone: a place's prepayments"
+      },
+      "features": {
+        "discovery": "Discovery",
+        "prepayments": "Prepayments",
+        "reservations": "Reservations",
+        "capital": "Capital"
       },
       "investors": {
         "title": "Investors",
