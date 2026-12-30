@@ -22,7 +22,7 @@ Every screen draws the same small set of states: a skeleton while it first loads
 
 ## Sign-in and onboarding
 
-Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step the country code defaults from the phone's region; the chip reads "+52 ⌄" with no flag (iOS drew the emoji as "?") and opens the app's own country sheet, the same chip as the Phone page. A wrong and an expired code share one message; Resend appears after 60 seconds (`RESEND_SECONDS`); too many tries says so; the code field autofills from the SMS on both platforms; "Wrong number?" returns to the phone step. Onboarding, the same screen in Mesita and Mesita Mini, is pink to the top with no title bar (MESITA-8098); it shows field errors inline, keeps what was typed when a save fails, and refuses an age under 14 (`MIN_AGE`). The flows are [Sign-in](../sign-in/README.md).
+Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step the country code defaults from the phone's region; the chip reads "+52 ⌄" with no flag (iOS drew the emoji as "?") and opens the app's own country sheet, the same chip as the Phone page. A wrong and an expired code share one message; Resend appears after 60 seconds (`RESEND_SECONDS`); too many tries says so; the code field autofills from the SMS on both platforms; "Wrong number?" returns to the phone step. Onboarding is pink to the top with no title bar (MESITA-8098); it shows field errors inline, keeps what was typed when a save fails, and refuses an age under 14 (`MIN_AGE`). The flows are [Sign-in](../sign-in/README.md).
 
 ## The gate screens
 
@@ -42,19 +42,7 @@ Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step
 | `pay/code` | No signal on a sent bill | "Reconnecting…" in place of the total, which may be old, and no Pay button |
 | `pay/code` | Paid | "Paid" until the guest taps Done; Share receipt shares it as text |
 
-The receipt shows its date and time in the phone's own time zone, because `consumer-payment-get` sends no place time zone. Every status and the Paid/Refunded lines come from the catalog, never the raw server word. What Pay Bill is and how the handshake works is [Pay bill](../pay-bill/README.md).
-
-## Mesita Mini's own screens
-
-| Screen | State | What the guest sees |
-| --- | --- | --- |
-| Wallet | No connection, nothing read yet | Mini's header, then No connection and Try again; never an empty wallet, which would read as lost money |
-| Wallet | No connection, cards read before | The cards, under "Couldn't refresh. Last updated" and the time |
-| Pay Bill, Buy Credits and Send Gift lists | The same two | The page's header with Back, then the same |
-| Add this card | The wallet could not be read | The header with Back, then what failed and Try again |
-| Add this card | Tapped with no connection | No connection and Try again, which adds the card |
-| Add this card | Refused | The place's name and why: not a restaurant's card, no card yet, or the profile is missing a name or birth year, with Open my profile |
-| A place's card | The place's read failed | The card with no address, and Buy Credits with no bonus line |
+The receipt shows its date and time in the phone's own time zone, because `consumer-payment-get` sends no place time zone. Every status and the Paid/Refunded lines come from the catalog, never the raw server word. What Pay Bill is and how the handshake works is [Pay bill](../pay-bill/README.md). The Wallet, Buy and Pay tabs without signal are [their own page's](wallet-buy-pay.md#with-no-connection).
 
 ## Small behaviours worth knowing
 

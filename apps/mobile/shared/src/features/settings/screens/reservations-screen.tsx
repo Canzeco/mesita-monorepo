@@ -41,7 +41,7 @@ export function reservationsTab(value: unknown): ReservationsTab {
 export function ReservationsScreen({ initialTab = "upcoming", onReservation, onFind }: {
   initialTab?: ReservationsTab;
   onReservation: (id: string) => void;
-  /** Where a guest with no table finds a place; an app with no such page (Mesita Mini) gives none, and the button is not drawn. */
+  /** Where a guest with no table finds a place. Left out while Discovery is hidden (MESITA-8122): the button is not drawn. */
   onFind?: () => void;
 }) {
   const t = useT();

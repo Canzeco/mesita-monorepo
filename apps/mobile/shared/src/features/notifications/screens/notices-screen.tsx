@@ -58,8 +58,7 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice, paymentsO
   else if ("contact" in view) router.push("/me/contact");
   // Bids opened (MESITA-7607): Send a bid.
   else if ("sendBid" in view) router.push("/pay/bid");
-  // A place's own notice: its page, or in Mini the guest's card there, since
-  // Mini has no place page (MESITA-8079).
+  // A place's own notice: its page.
   else if ("profilePlaceId" in view) router.push(placePath(view.profilePlaceId) as Href);
   // Guests reported the place (MESITA-7658): Business › Places, where its
   // row says so and holds "We're open".

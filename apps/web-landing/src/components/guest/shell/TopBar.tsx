@@ -1,96 +1,129 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { Wordmark } from "@/components/brand/Wordmark";
 import { chooseLanguage, useGuestLanguage } from "@/i18n/GuestLanguageProvider";
 import { APP_LANGUAGES } from "@/i18n/language";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "../nav-items";
-import { routeHref } from "../routes";
+import { INVESTORS_HREF, routeHref, type GuestTab } from "../routes";
 import { useLitTab } from "../use-lit-tab";
-import { ContactDialog } from "./ContactDialog";
 
-// THE WIDE TOP BAR (MESITA-7434, Pato 2026-12-18: "move sidebar menu to the
-// top … when wide, put [it] on the top"; the wine side bar of MESITA-7100 is
-// gone). From lg (1024px) up, the design system's WebNav (MESITA-7625,
-// assets/design-system/build.py): an `ink` band across the window's top,
-// sticky, dark as Pato chose it (MESITA-7442: "try kind dark", "I like D"):
-// the white Mesita mark and the word at the left, the phone bar's items
-// (nav-items.ts), in its order, as words centred in the band, and at the
-// right the languages (EN / ES, a choice kept in a cookie) and the one
-// `primary` Contact, which opens the contact form (ContactDialog.tsx,
-// MESITA-7445). Links are 15px semibold `on-dark-muted`; the page you are on
-// is a `pink-950` capsule with `pink-200` words. 64px tall, not the spec's
-// 60: every wide page's height is the window less 4rem (WIDE_PAGE_H).
+// THE TOP BAR (MESITA-7434, Pato 2026-12-18: "move sidebar menu to the top …
+// when wide, put [it] on the top"). One `ink` band on every page, the Mesita
+// page and its theses included (MESITA-8126, Pato 2026-12-29: "keep the bar
+// always black"): the design system's WebNav (MESITA-7625), the items of
+// nav-items.ts, Investors (MESITA-8152) and the languages (EN / ES, a choice kept in a cookie), with
+// no Contact on any page (Pato, 2026-12-29, MESITA-8135: "use same header
+// always"). 64px tall, not the spec's 60: every wide page's
+// height is the window less 4rem (WIDE_PAGE_H).
 //
-// Below lg the phone header and the bottom bar, never this bar
-// (MESITA-7103, Pato 2026-12-15: "if the screen is narrow, bottom menu").
+// From lg only: below it every page draws its own phone header (MESITA-7103,
+// Pato 2026-12-15: "if the screen is narrow, bottom menu").
+
+const FOCUS =
+  "outline-none focus-visible:ring-2 focus-visible:ring-ds-pink-200";
+
 export function TopBar() {
-  const t = useT();
   const lit = useLitTab();
-  const { active } = useGuestLanguage();
-  const [contact, setContact] = useState(false);
+  const t = useT();
   return (
     <header
-      className="guest-web sticky top-0 z-40 hidden h-16 w-full shrink-0 items-center justify-between bg-ds-ink px-6 text-ds-on-dark-muted lg:flex xl:px-8"
+      className="guest-web bg-ds-ink text-ds-on-dark-muted sticky top-0 z-40 hidden h-16 w-full shrink-0 items-center justify-between px-6 lg:flex xl:px-8"
       data-guest-top-bar
     >
       <Link
         href={routeHref("discover")}
-        className="relative z-10 flex items-center gap-2 rounded-ds-sm py-1 text-[22px] tracking-[-0.03em] text-ds-on-dark outline-none focus-visible:ring-2 focus-visible:ring-ds-pink-200"
+        className={cn(
+          "rounded-ds-sm relative z-10 flex h-10 items-center",
+          FOCUS,
+        )}
+        aria-label="Mesita"
         data-home-wordmark
       >
-        <span aria-hidden className="size-7 bg-white [mask:url(/brand/mark-white.svg)_center/contain_no-repeat]" />
-        <span className="font-extrabold">Mesita</span>
+        <Wordmark />
       </Link>
-      <nav aria-label={t("guest.nav.label")} className="absolute inset-x-0 flex items-center justify-center gap-1 pointer-events-none [&>a]:pointer-events-auto">
-        {NAV_ITEMS.map(({ href, labelKey, tab }) => {
-          const on = lit === tab;
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={on ? "page" : undefined}
-              className={cn(
-                "flex h-10 items-center rounded-full px-4 text-[15px] leading-5 font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-ds-pink-200",
-                on ? "bg-ds-pink-950 text-ds-pink-200" : "text-ds-on-dark-muted hover:text-ds-on-dark",
-              )}
-            >
-              {t(labelKey)}
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="relative z-10 flex items-center gap-4">
-        <div className="flex items-center text-[13px] leading-[18px] font-semibold tracking-[0.04em] text-ds-on-dark-muted">
-          {APP_LANGUAGES.map((code, i) => (
-            <span key={code} className="flex items-center">
-              {i > 0 && <span aria-hidden>/</span>}
-              <button
-                type="button"
-                onClick={() => chooseLanguage(code)}
-                aria-pressed={active === code}
-                className={cn(
-                  "flex h-10 cursor-pointer items-center rounded-ds-xs px-1 uppercase outline-none hover:text-ds-on-dark focus-visible:ring-2 focus-visible:ring-ds-pink-200",
-                  active === code ? "text-ds-pink-200" : "text-ds-on-dark-muted",
-                )}
-              >
-                {code.slice(0, 2)}
-              </button>
-            </span>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => setContact(true)}
-          className="flex h-10 cursor-pointer items-center rounded-full bg-ds-tint px-5 text-[15px] leading-5 font-semibold whitespace-nowrap text-ds-on-tint transition outline-none active:opacity-ds-pressed focus-visible:ring-2 focus-visible:ring-ds-pink-200"
-          data-top-bar-contact
+      <Pages
+        lit={lit}
+        className="pointer-events-none absolute inset-x-0 flex justify-center [&>a]:pointer-events-auto"
+      />
+      <div className="relative z-10 flex items-center gap-5">
+        <Link
+          href={INVESTORS_HREF}
+          className={cn(
+            "rounded-ds-sm text-ds-on-dark flex h-10 items-center px-1 text-[15px] leading-5 font-semibold transition hover:opacity-80",
+            FOCUS,
+          )}
+          data-investors-link
         >
-          {t("place.page.contact")}
-        </button>
+          {t("guest.nav.investors")}
+        </Link>
+        <Languages />
       </div>
-      <ContactDialog open={contact} onClose={() => setContact(false)} />
     </header>
+  );
+}
+
+function Pages({
+  lit,
+  className,
+}: {
+  lit: GuestTab | null;
+  className: string;
+}) {
+  const t = useT();
+  return (
+    <nav
+      aria-label={t("guest.nav.label")}
+      className={cn("items-center gap-1", className)}
+    >
+      {NAV_ITEMS.map(({ href, labelKey, tab }) => {
+        const on = lit === tab;
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={on ? "page" : undefined}
+            className={cn(
+              "flex h-10 items-center rounded-full px-3 text-[15px] leading-5 font-semibold whitespace-nowrap transition xl:px-4",
+              FOCUS,
+              on
+                ? "bg-ds-pink-950 text-ds-pink-200"
+                : "text-ds-on-dark-muted hover:text-ds-on-dark",
+            )}
+          >
+            {t(labelKey)}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Languages() {
+  const { active } = useGuestLanguage();
+  return (
+    <div className="text-ds-on-dark-muted relative z-10 flex items-center text-[13px] leading-[18px] font-semibold tracking-[0.04em]">
+      {APP_LANGUAGES.map((code, i) => (
+        <span key={code} className="flex items-center">
+          {i > 0 && <span aria-hidden>/</span>}
+          <button
+            type="button"
+            onClick={() => chooseLanguage(code)}
+            aria-pressed={active === code}
+            className={cn(
+              "rounded-ds-xs flex h-10 cursor-pointer items-center px-1 uppercase",
+              FOCUS,
+              active === code
+                ? "text-ds-pink-200"
+                : "text-ds-on-dark-muted hover:text-ds-on-dark",
+            )}
+          >
+            {code.slice(0, 2)}
+          </button>
+        </span>
+      ))}
+    </div>
   );
 }

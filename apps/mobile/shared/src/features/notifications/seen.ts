@@ -2,7 +2,6 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useCallback, useEffect } from "react";
 
 import { useCapabilities, useMyProfile } from "@/features/auth";
-import { features } from "@/lib/app-features";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
 import { plain } from "@/lib/storage";
 
@@ -40,12 +39,9 @@ const AREA: Record<string, NewsArea> = {
  *  something new ("bids are open") is not listed and not counted; it is kept,
  *  and returns with the switch. */
 const PAYMENTS_INVITES = new Set(["bids_open"]);
-/** What Mesita Mini never tells (MESITA-8063): bids, and what belongs to a
- *  place's team or its guarantor. */
-const NOT_IN_MINI = new Set(["bids_open", "bid_ended", "commerce_ended", "guarantor_debt", "bank_changed", "place_reported"]);
 export function useShownNotices(): (rows: readonly Notice[]) => Notice[] {
   const { payments } = useCapabilities();
-  return useCallback((rows) => rows.filter((row) => (payments || !PAYMENTS_INVITES.has(row.kind)) && (features.discovery || !NOT_IN_MINI.has(row.kind))), [payments]);
+  return useCallback((rows) => rows.filter((row) => payments || !PAYMENTS_INVITES.has(row.kind)), [payments]);
 }
 
 const keyOf = (guestId: string, area?: NewsArea) => (area ? `${KEY}.${area}:${guestId}` : `${KEY}:${guestId}`);

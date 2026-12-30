@@ -12,7 +12,7 @@ import { PlaceTopBar } from "./PlaceTopBar";
 // Directions, then Contact) sits in the profile summary. The guest web's
 // place page (web-landing PlaceView) and the Business preview (web-business
 // PlacePreview) render this. Omitted callbacks stay visible and do nothing.
-// The three dots open the host's menu of the place's actions (onMore).
+// The More tile opens the host's menu of the place's actions (onMore).
 export function PlaceProfile({
   place,
   onBack,
@@ -20,7 +20,6 @@ export function PlaceProfile({
   actions,
   scrollRef,
   footer,
-  hideMore = false,
 }: {
   place: PlaceDetail;
   onBack?: () => void;
@@ -31,17 +30,10 @@ export function PlaceProfile({
   scrollRef?: (el: HTMLDivElement | null) => void;
   /** A host's card, last in the place column. */
   footer?: React.ReactNode;
-  /** Hides the three dots: the host has no menu to open. */
-  hideMore?: boolean;
 }) {
   return (
     <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-hidden">
-      <PlaceTopBar
-        name={place.name}
-        onBack={onBack}
-        onMore={hideMore ? undefined : actions?.onMore}
-        moreHidden={hideMore}
-      />
+      <PlaceTopBar name={place.name} onBack={onBack} />
       <div
         ref={scrollRef}
         className="scrollbar-thin-dark min-h-0 flex-1 overflow-y-auto"

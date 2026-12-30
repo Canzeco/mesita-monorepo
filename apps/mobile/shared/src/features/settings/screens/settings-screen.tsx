@@ -6,7 +6,6 @@ import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Text } from "@/components/text";
 import { useCapabilities, useMyProfile, signOut } from "@/features/auth";
 import { CREDITS_FAQS } from "@/generated/shared/lib/credits-help";
-import { features } from "@/lib/app-features";
 import { CONTRACT } from "@/lib/build";
 import { colors, pressedStyle, space } from "@/theme";
 
@@ -21,8 +20,8 @@ const PRIVACY = "https://landing.mesita.ai/privacy";
 type SettingsNav = {
   onIntegrations: () => void;
   onContact: () => void;
-  /** Share Mesita (not in Mesita Mini) and Delete account (MESITA-6292). */
-  onShare?: () => void;
+  /** Share Mesita and Delete account (MESITA-6292). */
+  onShare: () => void;
   onDelete: () => void;
 };
 
@@ -75,7 +74,7 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
           ) : null}
           <SettingsRow icon="message" label={t("app.label.contact")} sub={t("me.settings.contactSub")} onPress={nav.onContact} />
           {/* Share Mesita (MESITA-6292): its page existed with no way in. */}
-          {nav.onShare ? <SettingsRow icon="send" label={t("settings.label.shareMesita")} sub={t("me.settings.shareSub")} onPress={nav.onShare} /> : null}
+          <SettingsRow icon="send" label={t("settings.label.shareMesita")} sub={t("me.settings.shareSub")} onPress={nav.onShare} />
         </SettingsGroup>
       </Section>
       <Section label={t("settings.label.legal")}>
@@ -96,7 +95,7 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
       <Pressable accessibilityRole="button" testID="delete-account" onPress={nav.onDelete} style={({ pressed }) => [styles.signOut, pressed && pressedStyle]}>
         <Text role="small" tone="muted">{t("app.label.deleteAccount")}</Text>
       </Pressable>
-      <Text role="caption" tone="muted" style={styles.version}>{`${features.discovery ? "Mesita" : t("pay.mini.poweredBy")} · ${CONTRACT}`}</Text>
+      <Text role="caption" tone="muted" style={styles.version}>{`Mesita · ${CONTRACT}`}</Text>
     </ScrollView>
   );
 }

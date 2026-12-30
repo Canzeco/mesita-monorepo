@@ -639,6 +639,7 @@ export const VERCEL_PROJECTS: Record<string, string> = {
   "mesita-web-landing": "apps/web-landing",
   "mesita-web-service": "apps/web-service",
   "mesita-web-rewards": "apps/web-rewards",
+  "mesita-web-consumer": "apps/mobile",
 };
 /** How many main commits after the app's own are read for a later build, oldest first. */
 const VERCEL_WALK = 30;

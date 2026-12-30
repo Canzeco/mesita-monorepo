@@ -14,7 +14,7 @@ Social has exactly two events: **liked** (stored as kind `saved`) and **viewed**
 ## Viewed
 
 - **What makes it:** opening a place's profile. Each open adds a new row to the view log, so opening the same place twice is two events in the feed, and the older one stays.
-- **Signed out:** a visitor's open is still a view, but with no person. It is written with no member, optionally tagged with the device's own session id (`anonymous_id`), and a reopen by the same session within 30 minutes is the same view. Signed-out views are capped per address and place an hour (the `anonymous_views_per_address_place_hour` limit, set in Admin › Limits); past the cap nothing is written and the answer looks the same. These views count for the place's owner in Mesita Business but never appear in the feed or on a person card. A signed-out view may carry a `source`, `google` or nothing: the guest web sends it when the address has `utm_source=google`, and it is written on the row's insert only ([Payments › Google](../business-app/google.md)).
+- **Signed out:** a visitor's open is still a view, but with no person. It is written with no member, optionally tagged with the device's own session id (`anonymous_id`), and a reopen by the same session within 30 minutes is the same view. Signed-out views are capped per address and place an hour (the `anonymous_views_per_address_place_hour` limit, set in Admin › Limits); past the cap nothing is written and the answer looks the same. These views count for the place's owner in Mesita Business but never appear in the feed or on a person card. A signed-out view may carry a `source`, `google` or nothing: the guest web sends it when the address has `utm_source=google`, and it is written on the row's insert only ([Prepaid › Google](../business-app/google.md)).
 - **Views also drive the Enricher.** Each signed-in member's view counts once per place toward the threshold that starts an automatic Enrich, and later toward the periodic Update and Update Reviews runs. A failure there never fails the view. How those thresholds work is in [Enrichment](../enrichment/README.md) and [Updation](../updation/README.md).
 
 ## Views: the card was on the screen
@@ -39,7 +39,7 @@ How many times a place is seen, opened or not (MESITA-7470). It is a count, not 
 
 ## Counts a place shows
 
-The Stats card on a place's Overview tab shows **Mesita Opens** (every open, signed out included) and **Mesita Likes** (every like that is not quiet), read by `_shared/social/place-activity-stats.ts`. These are counts for the place, not Social: they include Private members. The likes preview on Home uses a different total that counts only shown members ([Where the data lives](where-the-data-lives.md)).
+The Stats card on a place's Overview tab shows **Mesita Views** (every time the place's card was on a screen, the same Views as Mesita Business) and **Mesita Likes** (every like that is not quiet), read by `_shared/social/place-activity-stats.ts`. Opens are never a number customers see (Pato, 2026-12-28, MESITA-8117); the feed is where an open shows, as an event beside likes. Views are counted since December 2026, so a place with fewer views than likes, or whose views could not be read, shows only its likes. These are counts for the place, not Social: they include Private members. The likes preview on Home uses a different total that counts only shown members ([Where the data lives](where-the-data-lives.md)).
 
 ## Code
 

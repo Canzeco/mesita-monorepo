@@ -25,6 +25,7 @@ Five projects in team canzeco, one per web app, all on `Canzeco/mesita-monorepo`
 | `mesita-web-admin` | `apps/web-admin` | admin.mesita.ai |
 | `mesita-web-service` | `apps/web-service` | service.mesita.ai (the waiter's page) |
 | `mesita-web-rewards` | `apps/web-rewards` | rewards.mesita.ai (the visits card) |
+| `mesita-web-consumer` | `apps/mobile` | app.mesita.ai (the guest app in a browser, static files: no region and no env values; it reads `consumer/eas.json`'s public ones, [Mesita on the web](../mobile-app/web.md)) |
 
 Each app's `vercel.json` sets:
 
@@ -38,7 +39,7 @@ Each app pins Node and pnpm in its `package.json` (`engines.node`, `packageManag
 
 Set per Vercel project:
 
-- **All five:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- **The five Next.js apps:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 - **Landing:** `NEXT_PUBLIC_GMP_KEY`, the Google Maps browser key, restricted by HTTP referrer.
 - **Admin and business:** `NEXT_PUBLIC_SITE_URL`.
 - **Admin:** `NEXT_PUBLIC_BUSINESS_URL`, optional, for its links into Business (`lib/business-url.ts`; falls back to the production Business URL).
@@ -46,7 +47,7 @@ Set per Vercel project:
   - `GUEST_WEB`, a server-only switch: `on` shows the browse-only guest web ([Guest web](../guest-web/overview.md)).
   - `NEXT_PUBLIC_BUSINESS_URL`, optional, for Claim links (`place-links.ts`; falls back to the production Business URL).
   - `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256`, public values for the app-link association files, set on production; unset, each file answers 404 ([Guest web links](../guest-web/links.md)).
-  - `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, optional (`lib/app-stores.ts`); each counts only over `https` on its store's host, and unset, the store button on `/consumer-app` does nothing. `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` are the same for the Business app's listing. web-business reads the same two (`lib/business-app-stores.ts`) for its pink banner's store buttons; unset, the banner has one Get the app button (MESITA-7642).
+  - `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, optional (`lib/app-stores.ts`); each counts only over `https` on its store's host, and unset, a store button on the Mesita page says Coming soon. `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` are the same for the Business app's listing. web-business reads the same two (`lib/business-app-stores.ts`) for its pink banner's store buttons; unset, as while that app is paused, there is no banner (MESITA-8132).
 
 `NEXT_PUBLIC_BUILD_SHA` is not set in Vercel: Business's `next.config.ts` bakes it from the build's commit.
 

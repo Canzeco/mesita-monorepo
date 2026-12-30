@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { MiniHeader } from "@/components/mini-header";
+import { DarkHeader } from "@/components/dark-header";
 import { PageLoading } from "@/components/page-loading";
 import { TaskHeader } from "@/components/task-header";
 import { useCapabilities } from "@/features/auth";
@@ -16,24 +16,26 @@ import { colors, space } from "@/theme";
 
 import { useOpenBillPlace } from "../use-open-bill";
 import { BuyTip } from "./buy-tip";
+import { LiveBid } from "./live-bid";
 import { PlaceBox, placeListStyles, Who } from "./place-box";
 import { PlaceButton, placeButtonRow } from "./place-button";
 
 type OwnDoor = "pay" | "prepay" | "gift";
 
-/** PAY BILL, BUY CREDITS AND GIFT CREDITS IN MESITA MINI (MESITA-8063): the
- *  three lists' own boxes and buttons, over the guest's own places alone. No
- *  search and no place they did not add.
+/** PAY BILL, BUY CREDITS AND GIFT CREDITS OVER THE GUEST'S OWN PLACES (MESITA-8063,
+ *  MESITA-8122): the three lists' own boxes and buttons, over the guest's own
+ *  places alone. No search and no place they did not add.
  *
- *  PAY BILL AND BUY CREDITS ARE MINI'S PAY AND BUY TABS (MESITA-8094; Pato,
+ *  PAY BILL AND BUY CREDITS ARE THE PAY AND BUY TABS (MESITA-8094; Pato,
  *  2026-12-27: "en Pay también tienes que seleccionar en qué lugar pagar … que
  *  se parezca a la móvil app"). With no `onBack` the list is a tab's own page:
- *  Mini's dark header, no Back, and the bar under it.
- *  Pay Bill reads as Mesita's own list does: the green tip into Buy Credits,
+ *  the dark header, no Back, and the bar under it.
+ *  Pay Bill reads as the list of every place does (places-screen.tsx): the green tip into Buy Credits,
  *  what can take a bill first and the rest grey; each Pay Bill button wears
  *  the QR it opens (Pato: "igual y un botón de QR"). A bill that already waits for
- *  the guest is one tap away, over the list. */
-export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod }: {
+ *  the guest and a live bid are one tap away, over the list, also while it is
+ *  empty or could not be read: they are money already moving. */
+export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod, onBid }: {
   door: OwnDoor;
   /** Left out: the list is a tab's own page. */
   onBack?: () => void;
@@ -43,6 +45,8 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod }
   onBuy?: () => void;
   /** A tab's header has the Method chip; it opens Payment methods. */
   onMethod?: () => void;
+  /** Opens the live bid, whose row shows while one waits. */
+  onBid?: () => void;
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -54,8 +58,16 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod }
   const rows = read.data;
   return (
     <View style={styles.page}>
-      {onBack ? <TaskHeader title={name} back={onBack} /> : <MiniHeader onMethod={payments ? onMethod : undefined} />}
+      {onBack ? <TaskHeader title={name} back={onBack} /> : <DarkHeader onMethod={payments ? onMethod : undefined} />}
       {door === "pay" && onBuy ? <BuyTip line={t("pay.pick.tip")} onPress={onBuy} /> : null}
+      {payments ? (
+        <View style={styles.now}>
+          <View />
+          {/* The bill that waits for the guest, at its place. */}
+          {billPlace ? <Button kind="dark" icon="qr" label={t("pay.tile.seeBill")} onPress={() => onPick(billPlace)} /> : null}
+          {onBid ? <LiveBid onPress={onBid} /> : null}
+        </View>
+      ) : null}
       {!rows ? (
         // Offline a read waits and never fails: that is said too, not spun on (MESITA-8079).
         notRefreshed(read) ? (
@@ -78,14 +90,8 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod }
           // Under a tab's page the bar already keeps clear of the home indicator.
           contentContainerStyle={[placeListStyles.list, { paddingBottom: (onBack ? insets.bottom : 0) + space.lg }]}
           ListHeaderComponent={
-            billPlace || notRefreshed(read) ? (
-              <View style={styles.head}>
-                {/* The bill that waits for the guest, at its place. */}
-                {billPlace ? <Button kind="dark" icon="qr" label={t("pay.tile.seeBill")} onPress={() => onPick(billPlace)} /> : null}
-                {/* The list last read, and that it is: the amounts may be old. */}
-                {notRefreshed(read) ? <LastUpdated at={read.dataUpdatedAt} /> : null}
-              </View>
-            ) : undefined
+            // The list last read, and that it is: the amounts may be old.
+            notRefreshed(read) ? <LastUpdated at={read.dataUpdatedAt} /> : undefined
           }
           renderItem={({ item }) => {
             const place = item.name ?? t("pay.label.aMesitaPlace");
@@ -106,5 +112,7 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
-  head: { gap: space.md },
+  // The empty first child makes the gap also stand above each row, and with
+  // no row the box takes no room.
+  now: { gap: space.lg, paddingHorizontal: space.lg },
 });

@@ -1,6 +1,6 @@
-// THE ONE EXPO CONFIG OF THE THREE STORE APPS (docs/mobile-app/two-apps.md,
-// MESITA-6832, MESITA-6935). Mesita (consumer/), Mesita Business
-// (business/) and Mesita Mini (mini/) are three packages; each one's app.config.ts names what is its
+// THE ONE EXPO CONFIG OF THE TWO STORE APPS (docs/mobile-app/two-apps.md,
+// MESITA-6832, MESITA-6935). Mesita (consumer/) and Mesita Business
+// (business/) are two packages; each one's app.config.ts names what is its
 // own (ids, names, schemes, EAS project) and passes it here. Every other line
 // below is shared. Plain JavaScript: Expo loads it from outside the app's
 // folder, where it compiles no TypeScript. Paths are the app folder's: its own icon and route tree,
@@ -11,7 +11,7 @@
 /**
  * What is one app's own, from its app.config.ts.
  * @typedef {object} OwnConfig
- * @property {"consumer" | "business" | "mini"} app
+ * @property {"consumer" | "business"} app
  * @property {string} slug The slug its EAS project was created with.
  * @property {string} projectId Its EAS project id; empty until the project exists (an EAS build stops).
  * @property {Variants} variants Three variants. The development client installs beside the store app,
@@ -19,14 +19,13 @@
  *   update channels (MESITA-6837).
  * @property {Record<keyof Variants, string>} [otherSchemes] The other app's scheme in each variant: one
  *   app's card for the other opens it when it is installed (shared/src/lib/other-app.ts).
- *   Mesita Mini names none: it never opens or advertises another app (MESITA-8063).
  */
 
 /**
- * What the three apps say or claim differently, one row an app: a new app
+ * What the two apps say or claim differently, one row an app: a new app
  * writes its own row, and an unknown name stops the build here.
  * @typedef {object} AppTraits
- * @property {boolean} appleSignIn Sign in with Apple: the guest apps. Mesita Business signs in with Google only.
+ * @property {boolean} appleSignIn Sign in with Apple: Mesita. Mesita Business signs in with Google only.
  * @property {AppLinks | null} links The https links that open it when it is installed, or null: its own
  *   host, never another app's.
  * @property {boolean} spanishPrompts Its ./locales hold the permission texts in Spanish.
@@ -64,7 +63,7 @@ const APPS = {
     links: { host: "mesita.ai", paths: ["/place/", "/g/", "/me/tickets", "/me/partners", "/me/referrals"], ios: false },
     spanishPrompts: true,
     tile: "#fb2b7b",
-    camera: "Mesita uses the camera to scan a payment card or take your profile photo.",
+    camera: "Mesita uses the camera to read a restaurant's QR, scan a payment card or take your profile photo.",
     location: "Mesita uses your location to show the places near you.",
     photos: "Mesita uses your photos to set your profile picture.",
   },
@@ -76,23 +75,6 @@ const APPS = {
     camera: "Mesita Business uses the camera to take photos of your place.",
     location: "Mesita Business uses your location to find your place.",
     photos: "Mesita Business uses your photos to add pictures of your place.",
-  },
-  mini: {
-    appleSignIn: true,
-    // MINI'S OWN HOST (MESITA-8079): rewards.mesita.ai/<place id>, the address
-    // of a restaurant's printed QR, which Mini reads as Add this card
-    // (readMiniLink). Declared from the first signed build, iOS included: an
-    // app's first provisioning profile is made with the capability, and adding
-    // it later needs a build signed in to Apple (see Mesita's, above). The site
-    // does not serve the association files yet, so until it does the QR still
-    // opens the web: that waits for the pilot, since it changes what the
-    // printed QR opens.
-    links: { host: "rewards.mesita.ai", paths: ["/"], ios: true },
-    spanishPrompts: true,
-    tile: "#1a0708",
-    camera: "Mesita Mini uses the camera to read a restaurant's QR, scan a payment card or take your profile photo.",
-    location: "Mesita Mini uses your location to show how far a restaurant is.",
-    photos: "Mesita Mini uses your photos to set your profile picture.",
   },
 };
 
@@ -148,6 +130,9 @@ function appConfig(own) {
   // association file names. Takes effect in the next native build.
   const links = name !== "development" ? traits.links : null;
 
+  // The browser build, asked for by `pnpm export:web` alone (MESITA-8138).
+  const web = own.app === "consumer" && process.env.MESITA_WEB === "1";
+
   /** @type {import("expo/config").ExpoConfig} */
   const config = {
     name: variant.name,
@@ -155,7 +140,12 @@ function appConfig(own) {
     slug: own.slug,
     owner: "canzeco",
     version: "2.0.0",
-    platforms: ["ios", "android"],
+    // Web is Mesita's alone (MESITA-8138): the same app in a browser at
+    // app.mesita.ai, one page that the router drives. Only `pnpm export:web`
+    // asks for it (MESITA_WEB), so a phone build's config, and with it the
+    // fingerprint that pairs an update to a build, is what it was.
+    platforms: web ? ["ios", "android", "web"] : ["ios", "android"],
+    ...(web ? { web: { bundler: "metro", output: "single" } } : {}),
     orientation: "portrait",
     userInterfaceStyle: "light",
     scheme: variant.scheme,
@@ -203,7 +193,7 @@ function appConfig(own) {
           }
         : {}),
       adaptiveIcon: {
-        // The brand pink for Mesita, the console's wine for Mesita Business, ink for Mesita Mini: brand.json phoneIcons.
+        // The brand pink for Mesita, the console's wine for Mesita Business: brand.json phoneIcons.
         backgroundColor: traits.tile,
         foregroundImage: "../shared/assets/android-foreground.png",
         monochromeImage: "../shared/assets/android-foreground.png",
@@ -261,8 +251,8 @@ function appConfig(own) {
       "expo-localization",
       "expo-web-browser",
       ...(traits.appleSignIn ? ["expo-apple-authentication"] : []),
-      // Mesita Mini reads a restaurant's QR (MESITA-8063); it records no sound.
-      ...(own.app === "mini" ? [["expo-camera", { cameraPermission: traits.camera, microphonePermission: false, recordAudioAndroid: false }]] : []),
+      // Mesita reads a restaurant's QR (MESITA-8122); it records no sound.
+      ...(own.app !== "business" ? [["expo-camera", { cameraPermission: traits.camera, microphonePermission: false, recordAudioAndroid: false }]] : []),
       [
         "expo-location",
         {

@@ -4,7 +4,7 @@ A place's profile carries Social in two spots: the **Like** tile, where the gues
 
 ## The Like tile
 
-- The profile's white band ends in five black tiles: **Like** · Maps · Contact · Share · Claim. Claim always shows, whoever runs the place, and opens the dots menu: Claim this business, Upgrade ([The Upgrade page](../premier/upgrade-page.md)) and Report.
+- The profile's white band ends in five black tiles: **Like** · Maps · Contact · Share · More. More shows whoever runs the place, and opens a menu: Claim this business, Upgrade ([The Upgrade page](../premier/upgrade-page.md)) and Report.
 - **Like** writes a `saved` event ([The two events](the-two-events.md)). Once liked the tile reads **Liked** with a red heart.
 - **Tapping Liked** asks for confirmation, then removes the like and confirms it in a toast.
 - **Signed out,** the tile asks the visitor to sign in first and finishes the like after.
@@ -19,4 +19,4 @@ The tabs are **Overview · Reviews · Social · Menu**. Social (`features/place/
 - **A Private viewer** sees the same notice as on the feed instead of rows.
 - **Paging** works like the feed: a sealed cursor and a button for the next page.
 
-The Overview tab's Stats card shows Mesita Opens and Mesita Likes, the place's own counts ([The two events](the-two-events.md#counts-a-place-shows)).
+The Overview tab's Stats card shows Mesita Views and Mesita Likes, the place's own counts ([The two events](the-two-events.md#counts-a-place-shows)).

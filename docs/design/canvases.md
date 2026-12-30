@@ -46,15 +46,31 @@ The buttons at the top right of a Mesita Business page ([The page header](../bus
 - **A, built in MESITA-7763:** `Main.dc.html` (Activity), `AProfile.dc.html` (Profile) and `APhone.dc.html` (a phone). The buttons stay top right and take the bar's grey, its chip's height and its corner; the bar runs the full width, so both end on one line. On a phone they share one row.
 - **B, not picked:** `BActivity.dc.html` and `BProfile.dc.html`. The buttons sit at the end of the bar's own row. Activity's eight sub-pages get tight there and would scroll on a small laptop.
 
+### `mesita-page`, a canvas
+
+[The Mesita page](../guest-web/app-and-business.md), 2026-12-29 (MESITA-8127). Built: `PhonePage.dc.html` and `Desktop.dc.html`. Earlier first screens: `Main.dc.html` (white) and `Photo.dc.html` (the title on the photo, not picked).
+
+### `apps-three-products`, a canvas
+
+[The Mesita page](../guest-web/app-and-business.md) as three products, 2026-12-29 (MESITA-8144): `Main.dc.html` (a computer) and `Phone.dc.html`. The menu says Apps and the first line is Thesis 9.0's description line. Each product is a name, what it does in grey capsules, its buttons and its screen: Mesita App (Prepayments), Mesita Website (Discovery, Prepayments, Reservations; its picture is an empty slot) and Mesita Business Website (Discovery, Prepayments, Capital). Investors follows; the questions are not drawn. Built in the same issue; replaced by `guide-and-about`.
+
+### `guide-and-about`, a canvas
+
+mesita.ai as Mesita Guide and About Mesita, 2026-12-30, built in MESITA-8152: `Main` (the Guide), `About`, `PhoneGuide`, `PhoneAbout`. The saved copies carry invented place names and no photos.
+
+### `three-pages`
+
+[The app and investor pages](../guest-web/app-and-business.md), approved 2026-12-28 (MESITA-8114).
+
 ### `investors`, a canvas
 
-The For Investors page, [mesita.ai/investors](https://mesita.ai/investors) ([For Investors](../guest-web/investors.md)). Nine boards, each 1440 wide.
+[For Investors](../guest-web/investors.md) before MESITA-8114. Nine boards, each 1440 wide.
 
 - **`Thesis.dc.html`**, "Before · Thesis first, Resale first": the page as it was until MESITA-7681 (built in MESITA-7670). On top, the eyebrow Our thesis, the line "Empty tables become liquidity and customers." and the link Read the full thesis. Under it two halves. Left, the dark card How Mesita earns: Mesita Resale first, with a Not built yet capsule, then 5% Every sale, US$20 Add a place and US$200 Premier. Right, "We will soon raise our seed round.", one line of who we are, the form (name, email, fund, notes) and the pink Get in touch.
-- **`Sharper.dc.html`**, "Live · Seven sections, sharper" (board H): the live page until MESITA-8104 ([For Investors](../guest-web/investors.md)). Board G's sections, copy and grounds, laid out so no two neighbours look alike.
-- **`Seven.dc.html`**, "Before · Seven sections, in colour" (board G): the live page from MESITA-7794 until MESITA-7797; Pato drew it with an agent on 2026-12-25 and asked for a cleaner design, one ground a section and a page that sells. A dark hero with a photo of a full restaurant (`img/full.webp`), then the thesis on white, restaurants on soft pink, consumers on grey, the mission on wine, revenue on light pink and the contact form on Mesita pink. No capsule says what is not built or not charged.
-- **`Modular.dc.html`**, "Before · Modular, precise words" (board F): the live page from MESITA-7681 until MESITA-7794; drawn as a proposal in MESITA-7679. Top to bottom: the pink band with "We will soon raise our seed round.", one line of who we are and the form beside it, its button ink (MESITA-7693; the pink was a box at the foot until MESITA-7692). A grey band with a photo (`img/place.webp`, the page's own photo of empty tables) beside the thesis line, "Empty tables become liquidity and customers.", what happens, two paragraphs on fixed costs and Read the thesis. Three cards, Global Discovery, Prepaid Discounts and Reservations Agent. A grey band, "Four steps, live today": the place sells vouchers, a guest pays ahead, the place is paid, the guest eats. Last, the dark card How Mesita earns, Resale first with Not built yet, the 5% with Not charged yet, then US$20 and US$200.
-- **Five alternatives Pato turned down**, because each explains on the page what belongs in the thesis: `Main.dc.html` (A, the long story: how it works, three ways to prepay, the agents, then how Mesita earns), `Dark.dc.html` (B, one dark statement and the earn card), `Picture.dc.html` (C, one day at one restaurant drawn as a chart), `Letter.dc.html` (D, written as a letter) and `TwoSides.dc.html` (E, the guest's line beside the restaurant's). They say "cash" where the live page says "liquidity", and "We're raising" where it says "We will soon raise". They are kept to compare, never as copy.
+- **`Sharper.dc.html`**, "Live · Seven sections, sharper" (board H): live until MESITA-8104. Board G's sections, copy and grounds, laid out so no two neighbours look alike.
+- **`Seven.dc.html`**, "Before · Seven sections, in colour" (board G): live from MESITA-7794 until MESITA-7797. A dark hero with a photo of a full restaurant, then the thesis, restaurants, consumers, the mission, revenue and the contact form, one ground a section.
+- **`Modular.dc.html`**, "Before · Modular, precise words" (board F): live from MESITA-7681 until MESITA-7794. The pink band with the form, a grey band with the thesis line beside a photo of empty tables, three cards, four steps, and the dark card How Mesita earns.
+- **Five alternatives Pato turned down**, kept to compare, never as copy: `Main.dc.html` (A), `Dark.dc.html` (B), `Picture.dc.html` (C), `Letter.dc.html` (D) and `TwoSides.dc.html` (E). Each explains on the page what belongs in the thesis.
 
 ### `money-map`, a canvas
 
@@ -90,7 +106,9 @@ Left out of the snapshot: the two sections on the card's outside partners.
 
 ## The phone apps
 
-`designs/mini-wallet/`: [Mini's canvas](mini-canvas.md). `designs/pay-page/`: [Mesita's Pay page](../pay-bill/mobile-pay-tab.md#its-canvas).
+`designs/mini-wallet/`: [the wallet canvas](mini-canvas.md). `designs/pay-page/`: [Mesita's Pay page](../pay-bill/mobile-pay-tab.md#its-canvas).
+
+`designs/gifts-list/`: one list of gifts, each row with the sender, the amount and the receiver. Drawn, not built (MESITA-8115).
 
 ## What stays out
 

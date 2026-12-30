@@ -7,28 +7,25 @@ import { useT } from "@/i18n/useT";
 import { displayReferralCode, keepLinkCode } from "@/lib/referral-code";
 
 // A REFERRALS LINK ON THE WEB (MESITA-6283): the code, Copy code, and the
-// same link in the app for a phone that has it, above the /app page. A link
-// with no code a person could type shows the /app page alone.
+// same link in the app for a phone that has it, above the app's photo.
 export function ReferralCodeView({
   code,
   appLink,
 }: {
-  code: string | null;
+  code: string;
   appLink: string | null;
 }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   // Kept in this browser: a place created here later finds the code applied (MESITA-6809).
   useEffect(() => {
-    if (code) keepLinkCode(code);
+    keepLinkCode(code);
   }, [code]);
   useEffect(() => {
     if (!copied) return;
     const id = setTimeout(() => setCopied(false), 2000);
     return () => clearTimeout(id);
   }, [copied]);
-
-  if (!code) return <AppDownload />;
 
   // Copied as stored, no dash: the app's field takes it as typed.
   const copy = () =>
@@ -79,7 +76,7 @@ export function ReferralCodeView({
           ) : null}
         </section>
       </div>
-      <AppDownload embedded />
+      <AppDownload />
     </div>
   );
 }

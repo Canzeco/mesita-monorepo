@@ -111,7 +111,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
       />
       <div
         role={tablet ? "dialog" : undefined}
-        aria-modal={tablet ? true : undefined}
+        aria-modal={active ? true : undefined}
         aria-labelledby={tablet ? titleId : undefined}
         ref={tablet ? panelRef : undefined}
         tabIndex={tablet ? -1 : undefined}

@@ -72,7 +72,7 @@ import { availableAtFor, type VoucherPlace } from "./wallet.ts";
 import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { chargeFeeParams, chargeFollowsRows } from "./fee.ts";
 import { storedStatus } from "./voucher-purchase.ts";
-import { type ChargedCard, chargedCardOf, inFlight, type PurchaseChannel, replayStatus, threeDSecureFor } from "./voucher-card-gates.ts";
+import { type ChargedCard, chargedCardOf, inFlight, type PurchaseChannel, replayStatus, THREE_D_SECURE_ANY, threeDSecureFor } from "./voucher-card-gates.ts";
 import { cancelQuietly, type CardBuyRefusal, type ExpressBuyOk, type ExpressStep, expressStepOf, logKeyMismatch, openExpressIntent, refuse, refuseFeeMoved, releaseAll, replayFeeGate, stepOf, stopUnpaid, type Units } from "./voucher-card-steps.ts";
 
 /** `earlier` (MESITA-5848): the answer is about the guest's earlier
@@ -124,6 +124,9 @@ export async function runVoucherCard(
      *  for the 3-D Secure rule by basket total. Absent (the replay of a
      *  request_id, which reads no offer): the code's seed price. */
     bigPriceCents?: number | null;
+    /** MESITA-8140: the tap came from app.mesita.ai, the app in a browser: the
+     *  saved card's bank is always asked for 3-D Secure, whatever the basket. */
+    browser?: boolean;
     /** MESITA-7108: the account the place sells on now (sellingAccount), null
      *  when a new owner has not settled it. A purchase opened on another one
      *  takes no new money: it is cancelled, never confirmed. Absent: the
@@ -227,7 +230,7 @@ export async function runVoucherCard(
       payment_method: String(cloned.id),
       payment_method_types: ["card"],
       ...fee,
-      ...threeDSecureFor([args.voucher, ...followerKeys], { totalCents: amount, bigPriceCents }),
+      ...(args.browser ? THREE_D_SECURE_ANY : threeDSecureFor([args.voucher, ...followerKeys], { totalCents: amount, bigPriceCents })),
       description: `${all.length > 1 ? `${all.length} vouchers` : voucherName(args.voucher, args.currency, amount)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: voucherMetadata({
         purchaseId: row.id,
@@ -343,6 +346,8 @@ export async function openVoucherCard(
     origin?: PurchaseOrigin | null;
     /** MESITA-8078: "web" for the one-place web app (kept on the rows). */
     channel?: PurchaseChannel | null;
+    /** MESITA-8140: from app.mesita.ai (runVoucherCard's `browser`). */
+    browser?: boolean;
     /** MESITA-5548: money_config.collect_fee (fee.ts). */
     collectFee?: boolean;
     /** MESITA-5659: money_config.guest_pay_window_minutes as it reads now;
@@ -414,6 +419,7 @@ export async function openVoucherCard(
     publishableKey: args.publishableKey,
     nowMs: args.nowMs,
     collectFee: args.collectFee,
+    browser: args.browser,
     bigPriceCents: args.seen?.voucher_5000?.price_cents ?? null,
     sellsOn: args.account.stripe_account_id,
   });

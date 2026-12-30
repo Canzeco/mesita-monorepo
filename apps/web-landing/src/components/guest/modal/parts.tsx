@@ -10,7 +10,7 @@ import {
   PLAY_STORE_URL,
 } from "@/lib/app-stores";
 import { cn } from "@/lib/utils";
-import { AndroidMark, AppleMark } from "../AppListing";
+import { AndroidMark, AppleMark } from "../pitch/store-marks";
 import { AppQr } from "../AppQr";
 
 // THE GUEST WEB'S MODAL PARTS (MESITA-6946, Pato on the Design canvas's
@@ -69,8 +69,9 @@ export function IconTile({
 
 /** The main action: 52px, black, full width (no wine, MESITA-6952). */
 const PRIMARY =
-  "flex h-[52px] w-full items-center justify-center gap-2 rounded-ds-md px-4 text-base font-bold text-ds-on-dark transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";
-export const PRIMARY_INK = `${PRIMARY} bg-ds-ink focus-visible:ring-ds-ink`;
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-ds-md px-4 text-base font-bold transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";
+export const PRIMARY_INK = `${PRIMARY} bg-ds-ink text-ds-on-dark focus-visible:ring-ds-ink`;
+export const PRIMARY_PINK = `${PRIMARY} bg-ds-tint text-ds-on-tint focus-visible:ring-ds-ink`;
 /** The quiet second action: grey, full width. */
 export const GHOST =
   "flex h-12 w-full items-center justify-center rounded-ds-md bg-ds-fill px-4 text-[15px] font-bold text-ds-ink transition outline-none hover:bg-ds-fill-strong focus-visible:ring-2 focus-visible:ring-ds-ink";

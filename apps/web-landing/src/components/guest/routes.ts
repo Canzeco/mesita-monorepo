@@ -3,26 +3,23 @@
 // web is browse-only (MESITA-6431), so there are no member or partners rows.
 // The menu, the bottom bar and Back all read it.
 //
-// THE WORDS. tab: one of the menu's five. page: pushed over the screen it was
+// THE WORDS. tab: one of the menu's. page: pushed over the screen it was
 // opened from; it has Back. panel: a place, a modal over the map from md and
 // full screen on a phone. An address says what the thing is; `parent` says
 // where Back lands.
 //
 //   label        tab / row   address
-//   Discover     discover    /discover (the map; `/` sends here, /search and
+//   Mesita Guide discover    /discover (the map; `/` sends here, /search and
 //                            /home/* are 308s to it)
-//   Add          add         /add (Add a place)
+//   About Mesita mesita      /mesita (what Mesita is, MESITA-8123)
+//   (no item)    discover    /add (Add a place, opened from the Guide)
 //   Referrals    referrals   /referrals (what a code earns; the app makes it)
-//   For Consumers consumerApp /consumer-app (the phone app; the web never signs in)
-//   For Businesses businessPortal /business-portal (Mesita Business)
-//   For Investors investors   /investors (how Mesita earns; the wide top bar
-//                            only, MESITA-7543)
 //
 // A place keeps its own permanent address, /place/<slug>: the phone's Share
 // sends it and the app links claim it. It lights Discover.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "discover" | "add" | "referrals" | "consumerApp" | "businessPortal" | "investors";
+export type GuestTab = "discover" | "mesita" | "referrals";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 type RouteKind = "tab" | "page" | "panel";
@@ -47,6 +44,9 @@ const row = <P extends string>(
 ): RouteRow<P> => ({ pattern, tab, kind, parent, bar });
 
 const ROUTE_MAP = {
+  mesita: row("/mesita", "mesita", "tab", null),
+  // One thesis (MESITA-8114), opened from the Mesita page.
+  thesis: row("/investors/:id", "mesita", "page", "mesita"),
   discover: row("/discover", "discover", "tab", null),
   // A place owns the whole phone screen (Back is the way out); on a desktop
   // it opens in the right column.
@@ -55,16 +55,18 @@ const ROUTE_MAP = {
   // One stored menu file; menuId is its index in products.menu.
   placeMenu: row("/place/:id/menu/:menuId", "discover", "page", "place", false),
   // Add (MESITA-6706): one big field that opens Add a place.
-  add: row("/add", "add", "tab", null),
+  add: row("/add", "discover", "page", "discover"),
   // Referrals (MESITA-7099): a page of its own; Add's pill links here.
   referrals: row("/referrals", "referrals", "tab", null),
-  // The For Consumers page: the phone app (the web never signs anyone in).
-  consumerApp: row("/consumer-app", "consumerApp", "tab", null),
-  // The For Businesses page, Mesita Business (MESITA-6886).
-  businessPortal: row("/business-portal", "businessPortal", "tab", null),
-  // The For Investors page (MESITA-7543): a tab of the wide top bar only.
-  investors: row("/investors", "investors", "tab", null),
 } as const satisfies Record<string, RouteRow>;
+
+/** Investors is a section of About Mesita, one tap from every page's menu
+ *  (MESITA-8152). */
+export const INVESTORS_HREF = "/mesita#investors";
+
+/** GETTING THE APP: a redirect, not a screen (app/consumer-app/route.ts), so
+ *  link it with a plain <a>. The QR codes encode it. */
+export const GET_APP_HREF = "/consumer-app";
 
 type RouteId = keyof typeof ROUTE_MAP;
 

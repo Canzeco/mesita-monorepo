@@ -8,7 +8,7 @@ A file here is a plan and a memory, not a promise. A line marked **Suggestion** 
 
 > **EMPTY TABLES BECOME LIQUIDITY AND CUSTOMERS.**
 
-This must be the value Mesita gives a place. **It is not true today** (Pato, 2026-12-22). What Mesita says today is "Get discovered, get regulars, and get prepaid." (Pato, 2026-12-26). [Empty tables](empty-tables.md) holds why, the balance behind it, and what would make it true.
+This must be the value Mesita gives a place. **It is not true today** (Pato, 2026-12-22). What Mesita says today is "Get discovered and get prepaid." (Pato, 2026-12-28). [Empty tables](empty-tables.md) holds why, the balance behind it, and what would make it true.
 
 ## The list
 
@@ -21,7 +21,6 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | [Mesita Line](mesita-line.md), the universal booker | Built, then removed | A faster call, and booking at any restaurant |
 | [Calls to guests](guest-calls.md) | Built, then removed | Guests who miss news in the app, or booking by phone |
 | [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
-| [Mesita Mini](mesita-mini.md), the guest app for one place, and the go-to-market | Designed, not built; credits and Pay Bill on the web are built, switched off | The screens |
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
 | [Mesita Stories](mesita-stories.md), credits for a Story | Designed, not built | Nothing: superseded by [the Story stamp](../rewards/story-stamp.md) on the Rewards card, whose build is MESITA-7771; kept for what the removed builds teach |
 | [Loyalty cards](loyalty-cards.md): credits on the Rewards card, and a price to drop the Mesita line | Designed, not built | [Rewards](../rewards/README.md), the visits card, built and switched on first |
@@ -35,7 +34,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | --- | --- | --- |
 | [Referrals](referrals.md) | Built, switched off | Stripe's approval to pay people's banks; it is run by hand until then |
 | [Mesita Business, the new structure](business-console.md): Activity · Profile · Prepaid · Business · Card | Designed, not built | Nothing: it is being built, a step at a time |
-| [Mesita Business, the phone app](business-phone-app.md) | Back in the MVP, catching up to the website (MESITA-7577) | Level with the website, then opened to places |
+| [Mesita Business, the phone app](business-phone-app.md) | Paused: built, never released (MESITA-8132) | Pato ends the pause; then level with the website and opened to places |
 | [Express Website](express-website.md), one template filled from the profile | Designed, not built | The loyalty card, and a domain a place can buy inside Mesita Business |
 | [Billing](billing.md), one page for what the place pays Mesita | Idea | A second thing to sell a place, beside Premier |
 | [Google Business Profile](google-business-profile.md), links from Google to Reserve and to vouchers | Idea | What Google allows, read in its own rules |

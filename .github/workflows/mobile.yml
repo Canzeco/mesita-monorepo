@@ -1,8 +1,8 @@
 name: mobile
 
-# The three phone apps (apps/mobile: Mesita in consumer/, Mesita Mini in mini/, Mesita Business in
+# The two phone apps (apps/mobile: Mesita in consumer/, Mesita Business in
 # business/, both built on shared/). One required check: everything that can be
-# proven without a device, for every app. Builds and device flows are Expo
+# proven without a device, for both. Builds and device flows are Expo
 # Workflows (apps/mobile/consumer/.eas/workflows).
 on:
   push:
@@ -51,7 +51,8 @@ jobs:
       - uses: ./.github/actions/pnpm-check
         with:
           dir: apps/mobile
-          scripts: lint typecheck test export
+          # export:web is Mesita in a browser, app.mesita.ai (MESITA-8138).
+          scripts: lint typecheck test export export:web
       # Every package of each app is at the version this Expo SDK pins.
       - name: expo install --check
         working-directory: apps/mobile
@@ -64,4 +65,3 @@ jobs:
         run: |
           (cd consumer && pnpm dlx expo-doctor@1.21.9)
           (cd business && pnpm dlx expo-doctor@1.21.9)
-          (cd mini && pnpm dlx expo-doctor@1.21.9)

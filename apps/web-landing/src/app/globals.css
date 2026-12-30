@@ -629,6 +629,13 @@
   }
 }
 
+/* The sound of Mesita's call on For Consumers (pitch/scenes.tsx). */
+@keyframes call-wave {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
 @layer utilities {
   .bg-hero {
     background: var(--gradient-hero);
@@ -636,6 +643,29 @@
   .text-confirmed {
     color: var(--confirmed);
   }
+}
+
+/* THE PAGE BEHIND A WINDOW HOLDS STILL (Pato, MESITA-8139: "i don't like that
+   you can scroll over the modals"). Every window says aria-modal while it is
+   open, so one rule serves them all; a window's own content still scrolls. */
+html:has([aria-modal="true"]) {
+  overflow: hidden;
+}
+
+/* The bar of a place being added (add/PlaceWait, MESITA-8142) floats over the
+   foot of the page, so what is there makes room: Discover's carousel moves up
+   by --wait-bar, its places column and every other page end above it. */
+html:has([data-place-wait-bar]) {
+  --wait-bar: 5.25rem;
+}
+@media (width >= 64rem) {
+  html:has([data-place-wait-bar]) {
+    --wait-bar: 6.75rem;
+  }
+}
+html:has([data-place-wait-bar]) [data-search-list],
+html:has([data-place-wait-bar]) #main > .guest-web:not([data-guest-search]) {
+  padding-bottom: calc(var(--wait-bar) + 1rem);
 }
 
 /* No double-tap zoom on the guest pages (MESITA-6849); a pinch still

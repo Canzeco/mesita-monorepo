@@ -143,3 +143,16 @@ export function channelGate(
   if (vouchers.some((v) => v !== WEB_VOUCHER)) return no("items", "Only the Small voucher is sold on the web");
   return { ok: true, channel: "web" };
 }
+/** MESITA-8140, THE APP IN A BROWSER (app.mesita.ai): it buys as the phone
+ *  does, with a saved card, and says `browser: true` so the bank is always
+ *  asked for 3-D Secure. Any other value is refused, so a typo never buys
+ *  without the ask; so is one beside `channel` or `express`, whose card the
+ *  browser confirms itself. Pure. */
+export function browserGate(body: Record<string, unknown>): { ok: true; browser: boolean } | { ok: false; error: string } {
+  const b = body.browser;
+  if (b === undefined || b === null) return { ok: true, browser: false };
+  if (b !== true) return { ok: false, error: "browser must be true or absent" };
+  const sent = (v: unknown) => v !== undefined && v !== null;
+  if (sent(body.channel) || sent(body.express)) return { ok: false, error: "browser goes with a saved card" };
+  return { ok: true, browser: true };
+}

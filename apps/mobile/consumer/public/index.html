@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a0708" />
+    <meta name="robots" content="noindex" />
+    <title>%WEB_TITLE%</title>
+    <!-- Mesita in a browser, app.mesita.ai (docs/mobile-app/web.md, MESITA-8138).
+         The app is drawn for a portrait phone, so a wide window shows it in one
+         phone-wide column. The body's transform makes it the frame of every
+         fixed window inside; the script tells the app the column's width. -->
+    <style id="expo-reset">
+      html {
+        height: 100%;
+        background: #1a0708;
+      }
+      body {
+        height: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+        overflow: hidden;
+        background: #ffffff;
+        transform: translateZ(0);
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <script>
+      (function () {
+        var real = window.visualViewport;
+        if (!real) return;
+        var shown = {
+          get width() {
+            return Math.min(real.width, 480 / real.scale);
+          },
+          get height() {
+            return real.height;
+          },
+          get scale() {
+            return real.scale;
+          },
+          get offsetTop() {
+            return real.offsetTop;
+          },
+          get offsetLeft() {
+            return real.offsetLeft;
+          },
+          get pageTop() {
+            return real.pageTop;
+          },
+          get pageLeft() {
+            return real.pageLeft;
+          },
+          addEventListener: real.addEventListener.bind(real),
+          removeEventListener: real.removeEventListener.bind(real),
+        };
+        Object.defineProperty(window, "visualViewport", { configurable: true, value: shown });
+      })();
+    </script>
+  </head>
+
+  <body>
+    <noscript>Mesita needs JavaScript to run.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

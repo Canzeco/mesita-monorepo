@@ -6,6 +6,7 @@ import { ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { LocalDialog } from "../home/LocalDialog";
+import { openWait, useWaits } from "../add/build-wait";
 import { CreateDialog } from "./CreateDialog";
 import { useAddPrice } from "./useAddPrice";
 import { ReferralsCard } from "./ReferralsCard";
@@ -24,7 +25,7 @@ import { codeFromLink } from "@/lib/referral-code";
 import { routeHref } from "../routes";
 
 // THE CREATE PAGE (MESITA-6706): a photo page (MESITA-6836), the title,
-// three numbered steps and one big search field (MESITA-6941).
+// three steps and one big search field (MESITA-6941).
 // MESITA-6712 (Pato: "fix this stupid ugly ass interface … only places from
 // google"): no popup while searching. As the guest types, the places the map
 // knows by that name (the suggest lane, places only, no addresses) list
@@ -33,13 +34,14 @@ import { routeHref } from "../routes";
 // the place in a modal, the preview actually fetches the image"): the
 // listing's photo, name, kind and address, then the two ways to
 // create it, a referral code and Continue (CreateDialog, MESITA-6759). Back from Stripe, the shell's
-// AddPlaceDialog waits for the place and opens it.
+// add/PlaceWait waits for the place.
 const LOOKUP_REST_MS = 250;
 // A second after the last key the deep search runs on its own (MESITA-6745,
 // Pato: "call text search every second without typing … also autocomplete,
 // to show more possible results"): autocomplete plus text search, one list.
 const DEEP_REST_MS = 1000;
-// Three numbered steps in place of the long line and the six "what the AI
+// Three steps, plain lines with no number discs (MESITA-8126, Pato
+// 2026-12-29: "remove the three icons"), in place of the long line and the six "what the AI
 // gathers" words (MESITA-6941, Pato 2026-12-14, the Design canvas's "Add ·
 // centered": "remove photos hours location reviews prices, contact and all
 // that"; "order and mention visible to everyone").
@@ -74,6 +76,16 @@ export function CreatePage() {
   // MESITA-6759: the code a referral link brought, /add?code=… or kept from /r/<CODE> (MESITA-6809).
   const [linkCode, setLinkCode] = useState("");
   const wanted = useRef("");
+  // The list was read before the add, so it asks the waits too (MESITA-8149,
+  // Pato: "update background too"): a place added in this tab is On Mesita,
+  // and one on its way opens its wait and is never sold twice.
+  const { waits, added } = useWaits();
+  const pageOf = (row: AddSuggestion) =>
+    row.mesita
+      ? placeHref(row.mesita.slug || row.mesita.id)
+      : (added[row.placeId] ?? null);
+  const waitFor = (row: AddSuggestion) =>
+    waits.find((w) => w.googlePlaceId === row.placeId && w.state !== "failed");
 
   // /referrals was a permanent redirect to /add?referrals for a day
   // (MESITA-6900), which a browser may still hold: go on to the page.
@@ -128,8 +140,14 @@ export function CreatePage() {
   };
 
   const pick = async (row: AddSuggestion) => {
-    if (row.mesita) {
-      router.push(placeHref(row.mesita.slug || row.mesita.id));
+    const page = pageOf(row);
+    if (page) {
+      router.push(page);
+      return;
+    }
+    const wait = waitFor(row);
+    if (wait) {
+      openWait(wait.key);
       return;
     }
     setLinkCode(codeFromLink());
@@ -196,18 +214,13 @@ export function CreatePage() {
           <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[56px] md:leading-none md:tracking-[-0.04em] lg:text-[56px] xl:text-[56px]">
             {t("guest.create.title")}
           </h1>
-          <ol className="flex flex-col gap-3 text-left md:gap-3">
-            {STEPS.map((k, i) => (
-              <li key={k} className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  className="bg-ds-tint text-ds-ink flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold md:size-7 md:text-[15px]/5"
-                >
-                  {i + 1}
-                </span>
-                <span className="text-ds-ink text-[17px] leading-6 font-semibold tracking-[-0.01em] md:text-[17px] lg:text-xl">
-                  {t(`guest.create.steps.${k}`)}
-                </span>
+          <ol className="flex flex-col gap-3">
+            {STEPS.map((k) => (
+              <li
+                key={k}
+                className="text-ds-ink text-[17px] leading-6 font-semibold tracking-[-0.01em] lg:text-xl"
+              >
+                {t(`guest.create.steps.${k}`)}
               </li>
             ))}
           </ol>
@@ -298,10 +311,18 @@ export function CreatePage() {
                             </span>
                           ) : null}
                         </span>
-                        {row.mesita ? (
+                        {pageOf(row) ? (
                           <span className="bg-ds-status-green text-ds-status-green-ink inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-[13px] font-bold">
                             {t("guest.create.results.onMesita")}
                             <ChevronRight className="h-4 w-4" aria-hidden />
+                          </span>
+                        ) : waitFor(row) ? (
+                          <span className="bg-ds-fill text-ds-ink inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-[13px] font-bold">
+                            <Loader2
+                              className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                              aria-hidden
+                            />
+                            {t("guest.create.results.adding")}
                           </span>
                         ) : (
                           <span

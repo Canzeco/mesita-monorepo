@@ -1,0 +1,64 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T12:20:00Z"
+ },
+ "title": "Mesita Guide and About Mesita",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 860,
+   "title": "Mesita Guide",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "About.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 6312,
+   "title": "About Mesita",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "PhoneGuide.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 390,
+   "h": 1007,
+   "title": "Mesita Guide \u00b7 phone",
+   "is_interactive": true
+  },
+  "PhoneAbout.dc.html": {
+   "x": 3190,
+   "y": 0,
+   "w": 390,
+   "h": 4848,
+   "title": "About Mesita \u00b7 phone",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "About.dc.html",
+  "PhoneGuide.dc.html",
+  "PhoneAbout.dc.html"
+ ],
+ "notes": {},
+ "designSystems": [
+  {
+   "title": "Mesita Design System",
+   "namespace": "mesita",
+   "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+   "version": null,
+   "copiedAt": "2026-12-30T12:19:03Z"
+  }
+ ]
+}

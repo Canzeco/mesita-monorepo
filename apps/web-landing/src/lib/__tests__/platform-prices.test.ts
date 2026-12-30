@@ -51,7 +51,7 @@ describe("the landing's prices", () => {
     expect(referralEarnCents("premier_pro_cents")).toBe(80_00);
   });
 
-  // The For Investors page states Mesita's fees (MESITA-7543).
+  // The Mesita page states Mesita's fees (MESITA-7543).
   it("Mesita's fees equal the server's", () => {
     const money = readFileSync(
       join(__dirname, "../../../../../supabase/supabase/functions/_shared/wallet/money.ts"),

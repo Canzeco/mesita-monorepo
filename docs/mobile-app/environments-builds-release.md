@@ -4,7 +4,7 @@ There is one backend (no staging) and three variants of the app: a development c
 
 ## Variants and profiles
 
-Each app's `app.config.ts` (`consumer/`, `mini/`, `business/`) defines three variants by `APP_VARIANT`, and hands the rest to the shared Expo config, `shared/app-config.js`. Mesita's:
+Each app's `app.config.ts` (`consumer/`, `business/`) defines three variants by `APP_VARIANT`, and hands the rest to the shared Expo config, `shared/app-config.js`. Mesita's:
 
 | Variant | Name | Bundle id | Scheme |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ The development client has its own id and a "Dev" name so it installs beside the
 
 `development` and `simulator` set `EXPO_PUBLIC_PAIR_STATES=1`; `preview` and `production` never do.
 
-Mesita Business (`business/`) and Mesita Mini (`mini/`) are packages of their own ([The phone apps](two-apps.md)): each `app.config.ts` gives its own name, ids, schemes and EAS project, and each `eas.json` has the same four profiles. An EAS command for an app runs in its folder. The Expo Workflows (`consumer/.eas/workflows`) build and update Mesita only; the other two are built by an EAS command in their folder.
+Mesita Business (`business/`) is a package of its own ([The phone apps](two-apps.md)): its `app.config.ts` gives its own name, ids, schemes and EAS project, and its `eas.json` has the same four profiles. An EAS command for an app runs in its folder. The Expo Workflows (`consumer/.eas/workflows`) build and update Mesita only; Mesita Business is built by an EAS command in its folder.
 
 ## Configuration
 

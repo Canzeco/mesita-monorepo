@@ -5,6 +5,7 @@
 // visitor's account: the card's Like opens /app (SearchRailCard), so the
 // remove-saved dialog and the save store are gone.
 
+import Link from "next/link";
 import type { RefObject } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -54,9 +55,10 @@ function railPages<T>(items: T[]): T[][] {
   return pages;
 }
 
-/** Where the carousel floats: over the map's foot, 8px up (MESITA-2670). */
+/** Where the carousel floats: over the map's foot, 8px up (MESITA-2670), and
+ *  above the bar of a place being added (globals.css, MESITA-8142). */
 const RAIL_FLOAT_CLASS =
-  "pointer-events-none absolute inset-x-0 bottom-2 z-20 md:bottom-5";
+  "pointer-events-none absolute inset-x-0 bottom-[calc(0.5rem+var(--wait-bar,0px))] z-20 md:bottom-[calc(1.25rem+var(--wait-bar,0px))]";
 
 /** Pages ahead of the places. The Add card was page 0 (MESITA-2886) and
  *  peeked as a dark strip left of the first place; Pato hated it, so it is
@@ -208,6 +210,7 @@ export function SearchRailOverlay({
                 />
               );
             })()}
+            <AddYoursPill />
             <div className={RAIL_ROW}>
               <div
                 ref={railScrollRef}
@@ -245,6 +248,23 @@ export function SearchRailOverlay({
         )}
       </div>
     </div>
+  );
+}
+
+/** ADD A PLACE ON A PHONE (MESITA-8152): the bottom bar has no Add item, so
+ *  the wide column's last row, "Don't see your place? Add it", is a white
+ *  pill above the card's top-right corner, across from the counter. */
+function AddYoursPill() {
+  const t = useT();
+  return (
+    <Link
+      href="/add"
+      className="bg-ds-paper text-ds-ink shadow-ds-card focus-visible:ring-primary absolute right-[27px] bottom-full mb-2 flex h-7 items-center gap-1 rounded-full px-3 text-[12px]/4 whitespace-nowrap outline-none before:absolute before:-inset-y-2 before:inset-x-0 focus-visible:ring-2"
+      data-search-add-pill
+    >
+      {t("guest.addYours.ask")}
+      <span className="font-semibold">{t("guest.addYours.act")}</span>
+    </Link>
   );
 }
 

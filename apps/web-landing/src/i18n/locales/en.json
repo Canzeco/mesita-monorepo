@@ -3,12 +3,10 @@
     "nav": {
       "label": "Menu",
       "home": "Home",
-      "discover": "Discover",
+      "mesita": "About Mesita",
+      "discover": "Mesita Guide",
       "referrals": "Referrals",
-      "create": "Add",
-      "consumerApp": "For Consumers",
-      "businessApp": "For Businesses",
-      "investors": "For Investors"
+      "investors": "Investors"
     },
     "getApp": {
       "close": "Close",
@@ -149,7 +147,8 @@
         "address": "Address",
         "location": "Location"
       },
-      "listLabel": "Places on the map"
+      "listLabel": "Places on the map",
+      "addToWallet": "Add to Wallet"
     },
     "slideOver": {
       "close": "Close"
@@ -157,9 +156,8 @@
     "title": {
       "site": "Mesita — enjoy more and pay less",
       "description": "Mesita: enjoy more and pay less. Find a place, book a table, and get extra to spend by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.",
-      "business": "Mesita Business",
       "search": "Search",
-      "discover": "Discover",
+      "discover": "Mesita Guide",
       "getApp": "Mesita apps",
       "guarantor": "Guarantor",
       "gift": "Gift",
@@ -167,11 +165,11 @@
       "create": "Add a place",
       "referrals": "Referrals",
       "bids": "Bid Credits",
-      "investors": "Mesita for Investors",
-      "investorsThesis": "The Mesita thesis"
+      "investorsThesis": "The Mesita thesis",
+      "mesita": "About Mesita"
     },
     "addYours": {
-      "ask": "Your place isn't on Mesita?",
+      "ask": "Don't see your place?",
       "act": "Add it"
     },
     "referralsPage": {
@@ -208,204 +206,84 @@
       "addPlace": "Add your place",
       "addPlaceLine": "An AI builds its profile from the web",
       "about": "For business",
-      "aboutLine": "Get discovered, get regulars, and get prepaid.",
       "terms": "Terms",
       "privacy": "Privacy",
       "scan": "On a computer? Scan this with your phone.",
       "heroTitle": "Enjoy more and pay less.",
       "consumerLine": "Discover more and pay less.",
       "consumerWhere": "Restaurants, cafés, and bars in your city.",
-      "businessLine": "Get discovered, get regulars, and get prepaid.",
-      "forConsumers": "Mesita for Consumers",
-      "forBusinesses": "Mesita for Businesses",
       "platform": {
         "iphone": "iPhone",
         "android": "Android",
         "web": "Web"
       },
-      "openPortal": "Open Mesita for Businesses",
       "soonLine": "For iPhone and Android.",
       "listing": {
-        "consumerHeader": "Download the app for iPhone and Android.",
-        "businessHeader": "Web, iPhone and Android.",
-        "businessWeb": "Web, iPhone and Android.",
         "find": {
           "title": "Discovery",
-          "line": "Restaurants, cafés and bars near you, with photos and reviews.",
-          "say": "Restaurants, cafés and bars around you, on one map.",
-          "short": "Restaurants, cafés and bars near you."
+          "line": "Restaurants, cafés and bars near you, with photos and reviews."
         },
         "book": {
           "title": "Reservations",
-          "line": "Skip the phone call. Our AI phones the place and books your table.",
-          "say": "Our AI calls the place and gets your table.",
-          "short": "Our AI calls the place and books it."
+          "line": "Skip the phone call. Our AI phones the place and books your table."
         },
         "save": {
           "title": "Discounts",
-          "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend.",
-          "say": "Buy ahead and get up to 20% extra to spend.",
-          "short": "Buy ahead, get up to 20% more to spend."
-        },
-        "gift": {
-          "title": "Gift Credits",
-          "line": "Send a friend part of your credit at a place. One link, and it is theirs."
-        },
-        "discovery": {
-          "title": "Discovery",
-          "line": "First, more customers: guests nearby find your place when they choose where to go.",
-          "say": "First, more customers: guests nearby see your place.",
-          "short": "First, more customers find your place."
-        },
-        "prepaid": {
-          "title": "Prepayments",
-          "line": "Then they pay you today and spend it with you later. No bank, no loan.",
-          "say": "Then they buy credit today, plus a bonus, and spend it with you later.",
-          "short": "Then they pay you today, spend it later."
-        },
-        "advance": {
-          "title": "Capital",
-          "badge": "Not available yet",
-          "line": "Liquidity that comes with customers. For places that already sell with Mesita.",
-          "say": "Then Mesita pays you today for food and drinks you serve later.",
-          "short": "Liquidity that comes with customers."
-        },
-        "vouchers": {
-          "small": "Small",
-          "medium": "Medium",
-          "big": "Big"
-        },
-        "scanShort": "Scan with your phone",
-        "reward": {
-          "title": "Rewards",
-          "line": "A stamp for every visit, and a reward when the card is full.",
-          "short": "A stamp for every visit.",
-          "say": "A stamp for every visit, and a reward when the card is full."
-        },
-        "mini": {
-          "title": "Mesita Mini",
-          "badge": "Not available yet",
-          "line": "Only your places. Add one by scanning its QR.",
-          "say": "Discounts, Rewards and Reservations at your places. Add one by scanning its QR."
-        },
-        "scanMesita": "Scan to download Mesita",
-        "regulars": {
-          "title": "Rewards",
-          "line": "Then regulars: a stamp for every visit brings your guests back.",
-          "short": "Then regulars: a stamp for every visit.",
-          "say": "Then regulars: a stamp for every visit brings your guests back."
+          "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend."
         }
       },
       "businessIphone": "Mesita Business for iPhone",
       "businessAndroid": "Mesita Business for Android",
       "investors": {
-        "header": "Mesita for Investors",
-        "headerLine": "How Mesita works and earns.",
-        "hero": {
-          "eyebrow": "For investors",
-          "title": "Mesita is the global marketplace to discover, prepay, and visit restaurants, cafes, and bars.",
-          "contact": "Get in Touch",
-          "thesis": "Read the Thesis",
-          "photo": "A full restaurant at night, every table taken, guests eating and talking under warm lights"
-        },
         "thesis": {
           "eyebrow": "Thesis",
-          "title": "Prepaid beats borrowed: cheaper capital, committed customers.",
-          "lede": "A prepayment gives a restaurant two things at once. The first is cheaper capital. It is cheaper than a loan because it is repaid in food, and food costs a fraction of the menu price. The second is a customer who has committed to come. Mesita is how restaurants, cafes, and bars get prepaid.",
-          "problems": {
-            "title": "The problems",
-            "p1": "Restaurants, cafes, and bars are one of the world's largest industries. It is also one of the most fragmented, run mostly by independent owners. They share two problems.",
-            "p2": "The first is cash. They have high fixed costs and low marginal costs. Rent, staff, and equipment are paid whether customers come or not. Serving one more customer costs little. Their sales are not fixed. A good week leaves a healthy profit. A bad week can leave a place short of cash or losing money. The usual answer is a loan. A loan is repaid in cash, in full and with interest. Its payments are one more fixed cost for a place that already has too many.",
-            "p3": "The second is customers. Little ties a customer to a place. Every visit is a new decision, and a competitor is one street away. No place can tell who will come next week."
+          "title": "Independent restaurants need a prepayment platform.",
+          "lede": "The big chains already get prepaid. Their own apps and cards take customers' money before the visit. Independent restaurants, cafes, and bars are paid only after, because they have no way to do the same. Mesita gives them one.",
+          "problem": {
+            "title": "The problem",
+            "p1": "Restaurants, cafes, and bars are one of the world's largest industries. It is also one of the most fragmented, run mostly by independent owners.",
+            "p2": "Their costs are mostly fixed. Rent, staff, and equipment are paid whether customers come or not, and they are paid before anything is sold. Their sales are not fixed. Little ties a customer to a place, every visit is a new decision, and a competitor is one street away. So a place pays first and finds out later whether it sold enough."
           },
-          "solution": {
-            "title": "The solution: prepayments",
-            "p1": "A prepayment solves both.",
-            "p2": "It solves cash with cheaper capital. The money arrives before the visit. The place repays it in food and drink instead of cash. Because its marginal costs are low, that food and drink cost the place a fraction of the menu price. It gives back less than it received, with no due date.",
-            "p3": "It solves customers with commitment. Someone who pays today for tomorrow's food has decided to come. They have put money behind that decision. The place gets a customer it can count on. Every repayment arrives as that customer coming through the door, and they may buy more once there."
+          "why": {
+            "title": "Why prepayments",
+            "p1": "A prepayment gives a place three things.",
+            "p2": "Cashflow. The place is paid before it serves. Take a customer who was coming anyway and prepays exactly what they will spend. The place sells no more than before, and the customer's decision has not changed. The place still gains, because the money arrives before the costs it has to cover.",
+            "p3": "Wholesale. Most industries sell two ways: retail, one unit at full price, and wholesale, many units at a lower price. A restaurant sells only retail, one plate at a time. Yet one more plate costs it little, so food sold in volume at a lower price is still profit. A prepayment lets a place sell in volume. The customer buys more than one visit's worth and pays a little less for it.",
+            "p4": "Commitment. An ad buys attention, and a prepayment buys the visit. Someone who sees an ad likes the place and forgets it, and nothing ties them to coming. A customer who has paid, even a small amount, has a reason to go. Once at the table they often spend more than they prepaid, and they bring others with them."
           },
-          "product": {
-            "title": "The product: the prepaid card",
-            "p1": "The big chains already do this. Their own apps and prepaid cards take customers' money in advance. An independent place will not build that in-house. So Mesita gives every place a prepaid card for its customers.",
-            "p2": "A customer loads a place's prepaid card on Mesita. They pay today and receive credits. The credits can be spent only at that place, or sent to a friend. Why would a customer do it? Because they get a small bonus: the credits are worth a little more than they paid.",
-            "p3": "Behind the card, a place can be prepaid in two ways. The customer sees no difference: either way they load the same card and receive the same credits. Mesita earns on both.",
-            "p4": "The first is Consumer Prepayments. The customer's money goes straight to the place, and the place gives the bonus. Mesita puts up no capital and carries no risk. It runs the card, the payment, and the record of what each customer is owed. For that it earns a fee of {{fee}}. A normal card terminal charges about 3% just to process a payment.",
-            "p5": "The second is Mesita Capital Prepayments. Mesita buys the place's credits first, at a lower price, and resells them to customers. The place is paid before any customer buys. Mesita carries the wait and the risk, and earns the spread: the difference between what it pays the place and what customers pay Mesita. The spread runs from 10% to 30%. It depends on the size of the deal and on how long the credits take to sell, from weeks to months."
+          "credits": {
+            "title": "What a customer buys",
+            "p1": "A customer pays today and receives dining credits. A dining credit is not a dish or a reservation. It is an amount to spend on anything the place serves. The credits can be spent only at that place, or sent to a friend."
           },
-          "outcome": {
-            "title": "The outcome",
-            "p1": "Everyone at the table gains. The place is paid before the visit and repays in food, which costs it a fraction of what it received. The customer gets more than they paid for, at a place they already chose. Mesita earns on every prepayment, a fee when the customer pays the place and a spread when Mesita pays it first.",
-            "p2": "The best capital a restaurant can raise is the money of the people who already want to eat there."
-          }
-        },
-        "strategy": {
-          "title": "Win the restaurants, then the customers, then the spread.",
-          "lede": "Mesita will be the marketplace to discover, prepay, and visit restaurants, cafes, and bars. A customer finds a restaurant and pays it before going. In return they receive credits to spend there, worth more than they paid.",
-          "market": {
-            "p1": "A marketplace has two sides. The supply is the restaurants. The demand is the customers. Most marketplaces fail on the chicken-and-egg problem. Customers will not join without restaurants, and restaurants will not join without customers.",
-            "p2": "Mesita does not fight for both sides at once. It fights four crusades, one at a time, with two apps that share one account. Each crusade is won before the next begins."
+          "prepays": {
+            "title": "Why a customer prepays",
+            "p1": "The credits are worth a little more than the money paid, so the customer gets more than they paid for. And it is money they were going to spend at that place anyway."
           },
-          "first": {
-            "title": "First crusade. Restaurants bring their own customers.",
-            "p1": "The first app is the Mesita-Mini-App. It has only Prepayments. It shows a customer the restaurants they already go to, and no others.",
-            "p2": "A sales team signs restaurants onto it. A restaurant joins for one reason: to be prepaid by the customers it already has. It shows them a QR code. Each customer who scans it gets that restaurant's prepaid card.",
-            "p3": "The restaurant does the marketing. Because the app shows no competitor, the owner is glad to promote it to every customer who walks in. Mesita pays to sign the restaurant, not to find its customers.",
-            "p4": "This gives Mesita an open supply and a closed demand. The supply is open because any restaurant can join. The demand is closed because each customer sees only their own restaurants. Once its customers prepay through Mesita, the restaurant stays."
+          "trust": {
+            "title": "Why a customer can trust it",
+            "p1": "A prepayment is a promise: the customer pays today and the place owes them later. Someone has to hold that promise. Mesita keeps the record of every credit, sets the terms both sides accept, and answers to the customer if a place does not honor them. So Mesita is fintech and legal tech. It moves the money, and it makes sure every place keeps its word, with set rules for refunds and disputes that protect the customer."
           },
-          "second": {
-            "title": "Second crusade. Mesita brings new customers.",
-            "p1": "The second app is the Mesita-App. It has Discovery plus Prepayments. A customer can find and prepay any restaurant on Mesita.",
-            "p2": "Mesita runs marketing campaigns to bring customers to it. This is an open demand: customers who are new to every restaurant.",
-            "p3": "The first crusade makes the second one winnable. Every restaurant on the Mesita-Mini-App is already on the Mesita-App. A new customer finds plenty to discover on the first day, so they stay.",
-            "p4": "Now each side attracts the other. A restaurant keeps its own customers and gets new ones. More restaurants bring more customers, and more customers bring more restaurants."
+          "alone": {
+            "title": "Why a place cannot do it alone",
+            "p1": "To be prepaid, a place must take money today for what it serves later. It has to charge the customer, keep a record of what each one is owed, and let them spend it at the table. A chain has its own app, its own card, and millions of customers who use them. An independent place will not build any of this, and no customer downloads an app for one cafe. It takes one platform shared by every place, where a customer holds credits at each of them."
           },
-          "third": {
-            "title": "Third crusade. Mesita Capital on both apps.",
-            "p1": "With restaurants and customers in one place, Mesita turns on Mesita Capital Prepayments in both apps. Mesita buys a restaurant's credits first, at a lower price. Then it resells them to the customers it already has. The restaurant is paid ahead. The customer sees no difference.",
-            "p2": "Consumer Prepayments keep running beside it. Mesita now earns a spread as well as a fee.",
-            "p3": "Buying credits ahead takes capital, and that capital will not come from equity. Mesita Capital will be funded with debt, most likely from investment banks and credit funds. Equity builds the company. Debt funds the purchases. This lets a small amount of equity carry a large volume of prepayments.",
-            "p4": "This page is written for equity investors and angel investors, who fund the company itself. It is not written for the banks that will finance Mesita Capital. They will be approached separately, once the network is in place."
+          "built": {
+            "title": "Built on prepayments",
+            "p1": "Mesita builds three things on the platform. Each one raises how much a place is prepaid.",
+            "p2": "Prepaid Cards. These are for the customers a place already has. They load the place's card and spend the credits at the table, or send them to a friend as a gift. The money goes straight to the place.",
+            "p3": "Discovery Marketplace. This is for new customers. They find a place on Mesita and prepay before their first visit. The marketplace also holds reservations, a social layer, an assistant that helps people choose, and bids, where a customer offers an amount to several places at once.",
+            "p4": "Mesita Capital. The usual way to get money early is a loan. A loan is repaid in cash, in full and with interest, on a fixed date. For a business whose costs are already mostly fixed, its payments are one more fixed cost. Mesita Capital is not a loan. Mesita buys a place's credits first, in volume and at a lower price, so the place is paid before any customer buys. The place repays in food and drink, which cost it less than their menu price, with no interest and no due date. Nothing is lent, because it is a sale. Mesita is the wholesale buyer, and it resells the credits through the cards and the marketplace."
           },
-          "fourth": {
-            "title": "Fourth crusade. Only Mesita Capital.",
-            "p1": "In time Mesita Capital may become the only way a restaurant is prepaid on Mesita. Consumer Prepayments would be turned off in both apps. Mesita would buy every credit and sell every credit, and keep the spread on all of them. The restaurant would always be paid ahead. The customer would still load the same card.",
-            "p2": "This step is a choice, not a promise. Mesita takes it only once the network is strong, and only if it serves restaurants better than what they have today."
+          "earns": {
+            "title": "How Mesita earns",
+            "p1": "When a customer pays a place directly, Mesita earns a fee for running the payment and the record. When Mesita buys the credits first, it carries the wait and the risk, and earns the difference between what it paid the place and what customers pay."
           },
-          "outcome": {
-            "title": "The outcome",
-            "p1": "Each crusade pays for the next. The restaurants bring the first customers. Those restaurants give new customers a reason to stay. Both together give Mesita Capital somewhere to sell what it buys. Mesita never has to win two sides at once, and it never spends on a step before the one beneath it holds.",
-            "p2": "The restaurant that joined to be prepaid by its own customers ends up with new customers and with capital."
-          }
-        },
-        "faq": {
-          "title": "Frequently asked questions.",
-          "mesita": {
-            "q": "What is Mesita?",
-            "a": "A way for restaurants, cafes, and bars to be paid before the visit. A customer prepays a place and receives credits worth a little more than they paid, to spend there."
-          },
-          "money": {
-            "q": "Who receives the customer's money?",
-            "a": "The place. With Consumer Prepayments the payment goes to the place's own payment account, and Mesita charges its fee."
-          },
-          "loan": {
-            "q": "Is Mesita Capital a loan?",
-            "a": "No. Mesita buys a place's credits at a lower price and resells them to customers. The place owes food and drink, not cash."
-          },
-          "capital": {
-            "q": "When does Mesita Capital start?",
-            "a": "In the third crusade, once restaurants and customers are both on Mesita. It will be funded with debt, apart from the equity that builds the company."
-          },
-          "apps": {
-            "q": "Why are there two apps?",
-            "a": "The Mesita-Mini-App is for loyalty: a customer sees only the places they already go to. The Mesita-App is for discovery: a customer can find any place. One account works in both."
-          },
-          "raise": {
-            "q": "Is the round open?",
-            "a": "Not yet. We will soon raise our seed round. Leave your details below and we will write to you when it opens."
+          "conclusion": {
+            "title": "Conclusion",
+            "p1": "The big chains get paid before they serve. With Mesita, every independent place can too. The best capital a restaurant can raise is the money of the people who already want to eat there."
           }
         },
         "raise": {
-          "eyebrow": "Contact",
           "title": "We will soon raise our seed round.",
           "line": "Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. Leave your details and we will write to you when the round opens.",
           "name": "Name",
@@ -416,14 +294,13 @@
           "sending": "Sending…",
           "needName": "Write your name.",
           "sent": "Thanks, we got it.",
-          "sentLine": "We'll answer at {{email}}.",
-          "formTitle": "Write to us"
+          "sentLine": "We'll answer at {{email}}."
         },
         "essay": {
+          "back": "Investors",
           "title": "The Mesita thesis",
-          "back": "For Investors",
-          "first": "First thesis",
-          "second": "Second thesis"
+          "line": "Mesita is the global discovery and prepayment platform for visiting restaurants, cafes, and bars.",
+          "minutes": "{{minutes}} min read"
         }
       }
     },
@@ -433,13 +310,32 @@
       "stripe": "You pay on Stripe's own page; the receipt goes to your email.",
       "pay": "Add it to Mesita · {{price}}",
       "payNoPrice": "Continue",
-      "backTitle": "Paid. Adding {{name}}",
-      "backLine": "Its page opens here when it is ready.",
-      "building": "Adding it to Mesita… This takes about two minutes.",
+      "freeTest": "Test: add it free",
       "buildingSlow": "It's almost ready. Its page will appear on Mesita shortly.",
       "backFailedTitle": "This place wasn't added",
       "backFailedLine": "Your payment was refunded or never went through.",
-      "failed": "Couldn't add this place. Try again."
+      "failed": "Couldn't add this place. Try again.",
+      "wait": {
+        "aPlace": "the place",
+        "title": "Adding {{name}} to Mesita",
+        "line": "Gathering its photos, hours, menu and reviews. It takes about 3 minutes.",
+        "progress": "Progress",
+        "keepExploring": "Close and keep exploring",
+        "goesOn": "It keeps going. We'll tell you here when it's ready.",
+        "readyTitle": "{{name}} is on Mesita",
+        "readyLine": "Its page is ready. Anyone can find it.",
+        "see": "See its page",
+        "barTitle": "Adding {{name}}",
+        "barTime": "It takes about 3 minutes",
+        "barSlow": "Almost ready",
+        "barReady": "Now on Mesita",
+        "seeShort": "See"
+      },
+      "card": {
+        "reviews": "Reviews",
+        "hours": "Hours",
+        "reserve": "Reserve"
+      }
     },
     "appBar": {
       "title": "Mesita",
@@ -449,8 +345,6 @@
     "appAsk": {
       "reserveTitle": "Reserve at {{place}} in the app",
       "reserveLine": "Tables at {{place}} are booked in the Mesita app.",
-      "discountsTitle": "Discounts at {{place}} are in the app",
-      "discountsLine": "Buy credits for {{place}} in the Mesita app and pay less there.",
       "likeTitle": "Like {{place}} in the app",
       "likeLine": "Your likes live in the Mesita app, with the places you want to try next."
     },
@@ -466,13 +360,14 @@
       "results": {
         "searching": "Searching…",
         "none": "No place by that name. Try another spelling or type the city too.",
+        "adding": "Adding",
         "onMesita": "On Mesita",
         "add": "Add"
       },
       "choice": {
         "once": "once, no subscription",
         "createGets": {
-          "built": "On Mesita in about 2 minutes",
+          "built": "On Mesita in about 3 minutes",
           "facts": "A full page built by AI: photos, hours, prices and reviews",
           "map": "Everyone on Mesita can find it",
           "reserve": "Guests can reserve a table there",
@@ -494,6 +389,158 @@
         "percent": "{{percent}}% off",
         "remove": "Remove",
         "failed": "The code could not be checked. Try again."
+      }
+    },
+    "mesita": {
+      "title": "The global discovery and prepayments platform for visiting restaurants and cafes.",
+      "photo": "A full restaurant at night, every table taken, customers eating and talking under warm lights",
+      "soon": "Coming soon",
+      "jump": {
+        "label": "On this page",
+        "guide": "Guide",
+        "wallet": "Wallet",
+        "business": "Business"
+      },
+      "guide": {
+        "title": "Mesita Guide",
+        "line": "Discover the best restaurants and cafes. Add Mesita Partners to your Mesita Wallet.",
+        "open": "Open the Guide",
+        "computer": "Mesita Guide on a computer: a map of places beside their cards",
+        "phone": "Mesita Guide on a phone: a place's page"
+      },
+      "wallet": {
+        "title": "Mesita Wallet",
+        "line": "All your prepaid cards for Mesita Partners in one app. Prepay and save up to 20%.",
+        "phone": "Mesita Wallet on a phone: a card for each of your places"
+      },
+      "business": {
+        "title": "Mesita Business",
+        "line": "Manage your place for Mesita Guide and Mesita Wallet.",
+        "signIn": "Sign in",
+        "computer": "Mesita Business on a computer: a place's prepayments"
+      },
+      "capital": {
+        "soon": "Not available yet",
+        "title": "Mesita Capital",
+        "line": "Liquidity that comes with customers.",
+        "pays": {
+          "title": "Mesita pays you today.",
+          "line": "For food and drinks, at half your menu price."
+        },
+        "serve": {
+          "title": "You serve them later.",
+          "line": "As customers come in. You never pay money back."
+        },
+        "brings": {
+          "title": "Mesita brings the customers.",
+          "line": "We sell that food and drinks to Mesita Wallet customers."
+        },
+        "example": "An example",
+        "exampleGet": {
+          "title": "Mesita pays you",
+          "when": "today"
+        },
+        "exampleServe": {
+          "title": "You serve",
+          "when": "in food and drinks, later"
+        },
+        "close": "Mesita buys from you. You never pay money back, only food and drinks. Optional, for Mesita Partners."
+      },
+      "footer": {
+        "investors": "Investors",
+        "pricing": "Pricing",
+        "terms": "Terms",
+        "privacy": "Privacy"
+      },
+      "investors": {
+        "title": "Investors",
+        "line": "We will raise our seed round soon.",
+        "read": "Read our thesis"
+      },
+      "faq": {
+        "title": "Questions",
+        "mesita": {
+          "q": "What is Mesita?",
+          "a": "Mesita is a marketplace for restaurants, cafes and bars. On mesita.ai you look at places on a map, with their photos, their hours and their menu. In the Mesita app you pay a place before you go and receive credit to spend there, worth more than you paid. For example, {{big}} gives you {{bigTotal}} of food and drinks. The place is paid today, and you eat and drink more for the same money."
+        },
+        "web": {
+          "q": "Why is there a website and an app?",
+          "a": "Each one does one thing. The website is for discovering: anyone can open it on any phone or computer and look at every place on Mesita. The app is for paying: it keeps your credit at each place, buys more, and pays the bill at the table with a QR. We keep them apart so that the app stays short and quick when the waiter is standing next to you."
+        },
+        "account": {
+          "q": "Do I need an account?",
+          "a": "Not to look around. The map and every place's profile on mesita.ai are open to anyone, and the website never asks you to sign in. You need an account in the app, because your credit has to belong to someone. You sign in with Apple, Google or your phone number, and your credit is there again if you change phones and use the same account."
+        },
+        "why": {
+          "q": "Why would I prepay a place?",
+          "a": "Because your money buys more there. You pay today for a place you already plan to go to, and you receive credit worth more than you paid. There is nothing to redeem and no small print about days or dishes: when the bill comes, your credit pays it like money, on anything on the menu. It works best at the places you go to again and again."
+        },
+        "bonus": {
+          "q": "How big is the bonus, and when do I get it?",
+          "a": "It depends on how much you buy. {{small}} gives you {{smallPct}} more, {{medium}} gives you {{mediumPct}} more and {{big}} gives you {{bigPct}} more. What you paid is ready to spend at once, so you can buy at the table and use it on that same bill. The bonus arrives three hours later, ready for your next visit."
+        },
+        "where": {
+          "q": "Where and how do I spend my credit?",
+          "a": "At the place you bought it from, and only there. When the bill comes, open Pay in the app and show your QR. The waiter scans it with any phone and types the bill, and your credit pays. You can spend part of it and keep the rest for another day. Credit does not cover the tip, and if the bill is more than your credit, you pay the difference at the place as always."
+        },
+        "expire": {
+          "q": "Does my credit expire?",
+          "a": "No. What you paid does not expire, and neither does the bonus. There is no monthly charge for keeping it and no minimum to spend. It stays yours at that place until you spend it or give it to a friend, and the app always shows how much is left."
+        },
+        "gift": {
+          "q": "Can I give my credit to a friend?",
+          "a": "Yes. Choose an amount in the app and send your friend the link, by any chat you use. The first person who opens it in the app and takes it can spend it at that same place, so send it only to the person you mean. Until someone takes it, you can take it back and it returns to your wallet."
+        },
+        "refund": {
+          "q": "Can I get my money back?",
+          "a": "No. Credit is not refundable and cannot be exchanged for cash, so buy it at a place you know you will go to. If your plans change, it does not expire and you can give it to a friend. Your payment goes straight to the place and not to Mesita, so only the place can decide to return it. If it does, the credit and the bonus from that payment are removed."
+        },
+        "cost": {
+          "q": "What does Mesita cost me as a customer?",
+          "a": "Nothing. Looking for places, having the app and paying with your credit are free. When you buy credit you pay its price and nothing on top. The one thing with a price is adding a place that is not on Mesita yet: it costs {{create}}, one time, and it gives the place its own profile with photos, hours and menu."
+        },
+        "gain": {
+          "q": "I have a place. What do I gain from prepayments?",
+          "a": "Two things. The first is cash today: you are paid before the visit, not after it. The second is a customer who has committed to come, because the credit can only be spent with you. The bonus you give is food and drinks, not cash. It costs you what the ingredients cost, and you only serve it when the customer is at your table."
+        },
+        "start": {
+          "q": "How do I put my place on Mesita and start selling?",
+          "a": "First find your place on Mesita, or add it if it is not there. Then prove it is yours with a call to the place's own phone, or ask Mesita to check it. To sell prepayments you sign the agreement, connect a Stripe account in the place's name and ask how much credit you want to sell. Once Mesita approves it and Stripe is ready, your customers can buy."
+        },
+        "placeCost": {
+          "q": "What does it cost a place?",
+          "a": "Claiming your place is free and there is no monthly fee. If your place is not on Mesita yet, adding it costs {{create}}, one time. Your profile, your menu and as many phones as your team uses are included. Stripe charges its own card fee on each prepayment."
+        },
+        "paid": {
+          "q": "Who receives the customer's money, and when?",
+          "a": "The place does. Every prepayment is charged in the place's own Stripe account, and Mesita never holds that money. It enters the account when the customer pays, before the visit, and then Stripe sends it to the place's bank on its own schedule. The owner sees each deposit, its amount and the date it should arrive."
+        },
+        "team": {
+          "q": "What does the team at the place have to do?",
+          "a": "Very little. When a customer wants to pay with credit, the waiter scans their QR with any phone, types the bill and sees on the screen when it is paid. The waiter needs no app, no account and no code, so a person who started today can do it. Nothing changes in the kitchen or at the point of sale: the bill is closed as one that is already paid."
+        },
+        "owe": {
+          "q": "What does the place owe its customers?",
+          "a": "Food and drinks for the credit they hold, which is what they paid plus their bonus. Someone who pays {{big}} has {{bigTotal}} to spend. The credit does not expire and is never paid in cash. So that no place sells more than it can serve, Mesita limits how much credit its customers can hold at one time. When they reach that limit, sales pause until they spend."
+        },
+        "close": {
+          "q": "What happens if a place closes while customers hold credit?",
+          "a": "The credit is the place's debt, under an agreement it signs before it sells anything. Mesita keeps that debt small from the start: a place asks for US$1,000 or US$10,000 of credit, Mesita has to approve it, and sales pause when customers hold that amount. If the place closes, the debt is still the place's. Mesita does not repay it, so buy only what you expect to spend."
+        },
+        "capital": {
+          "q": "What is Mesita Capital, and is it a loan?",
+          "a": "It is not a loan. With Mesita Capital, Mesita buys a place's credits ahead of time at a lower price and resells them to customers. The place pays with food and drinks, not with cash, and with no due date. Mesita carries the wait and the risk until the credits are sold. It is not available yet. It will be for places that already sell with Mesita."
+        },
+        "earn": {
+          "q": "How does Mesita make money?",
+          "a": "In two ways. In Consumer Prepayments, when a customer pays a place ahead, Mesita's fee is {{fee}} of what the customer pays, never of the bonus. In Mesita Capital Prepayments, which come later, Mesita earns the spread between what it pays the place for its credits and what customers pay for them. That spread goes from 10% to 30%."
+        },
+        "raise": {
+          "q": "Where is Mesita today, and is the round open?",
+          "a": "Mesita is in beta in Monterrey, Mexico. The product is made for three countries from the start: a place in Mexico, the United States or Canada can connect its payment account and sell in its own currency. Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. The round is not open yet. We will soon raise our seed round.",
+          "link": "Get in touch",
+          "after": "and we will write to you when it opens."
+        }
       }
     }
   },
@@ -521,7 +568,7 @@
       "loadMoreFailed": "Couldn't load more.",
       "row": {
         "saved": "<who>{{who}}</who> liked this place",
-        "viewed": "<who>{{who}}</who> viewed this place"
+        "viewed": "<who>{{who}}</who> opened this place"
       }
     },
     "page": {

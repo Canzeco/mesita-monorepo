@@ -1,13 +1,13 @@
 # How the code is organised
 
-The phone code has five kinds of folder, each with one job, and one rule about who may import whom. Routes render screens; screens live in product folders called features; features use the design system and the plumbing. Three apps share all of it but their routes ([The phone apps](two-apps.md)). ESLint enforces the rule, so the tree keeps its shape as it grows.
+The phone code has five kinds of folder, each with one job, and one rule about who may import whom. Routes render screens; screens live in product folders called features; features use the design system and the plumbing. Two apps share all of it but their routes ([The phone apps](two-apps.md)). ESLint enforces the rule, so the tree keeps its shape as it grows.
 
 ## The folders
 
 ```txt
 apps/mobile/               ONE pnpm workspace: one install, one lockfile, one hoisted node_modules
   package.json             the shared tooling; its scripts are the only commands (pnpm check is CI for every app)
-  pnpm-workspace.yaml      the three app packages, the hoisted linker
+  pnpm-workspace.yaml      the two app packages, the hoisted linker
   eslint.config.mjs        expo's rules plus the layer rule
   lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-fixture, check-top-band, check-keys, check-exports, device, sim, shot
   scripts/                 typecheck.mjs, with-env.mjs, sync-icons.mjs, preflight.mjs (the credential check step-end runs), the release and step-end scripts
@@ -27,9 +27,6 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
     src/app/               ROUTES ONLY
     src/features/business/ THE BUSINESS SIDE, imported only by business/src/app
     src/generated/business/ the Business console's words, copied by sync-shared
-  mini/                    MESITA MINI, the guest's own places
-    package.json · app.config.ts · eas.json · assets/icon.png · locales/   the same, its own
-    src/app/               ROUTES ONLY, and nothing else: every screen is in shared/
   shared/                  WHAT ALL IMPORT (no package of its own)
     app-config.js          the Expo config every app.config.ts calls: plugins, permissions, variants
     plugins/               config plugins of our own
@@ -54,7 +51,7 @@ app  →  features  →  components · theme · lib · generated
 
 - Imports only go down. A route imports a screen from `features/<name>/screens/` (or the feature's `index.ts`). A route file holds no logic and may not import `components`, `lib` or `generated`; layouts and Expo Router's `+` files may, for chrome and providers.
 - A feature imports `components`, `theme`, `lib`, `generated`, and another feature only through that feature's `index.ts`, which exports hooks, types and rules, never screens.
-- Features are ordered. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`): `auth`, `identity`, `place`, `discovery`, `notifications`, `reservations`, `ask`, `offers`, `wallet`, `pay`, `tickets`, `social`, `settings`, `business`. So no cycle is possible. `offers` and `tickets` are names in the list with no folder yet. `business` is last, so no guest feature may import the Business side, and only Mesita Business's routes (`business/src/app`) import it ([Two apps](two-apps.md)). `shared/` imports no app's routes. Where the guest apps differ, a shared screen asks a switch of `lib/app-features.ts`, never which app it is in ([Mesita Mini](mesita-mini.md)).
+- Features are ordered. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`): `auth`, `identity`, `place`, `discovery`, `notifications`, `reservations`, `ask`, `offers`, `wallet`, `pay`, `tickets`, `social`, `settings`, `business`. So no cycle is possible. `offers` and `tickets` are names in the list with no folder yet. `business` is last, so no guest feature may import the Business side, and only Mesita Business's routes (`business/src/app`) import it ([Two apps](two-apps.md)). `shared/` imports no app's routes. Whether Discovery is in the bar is one switch of `lib/app-features.ts` ([Mobile Discovery](mobile-discovery.md)).
 - `components` imports only `theme` and the catalog's `lib/i18n/useT.ts`, for the words a part says itself (Back, Close, Try again); never a feature, `lib/supabase` or a query.
 - `theme.ts` imports only `generated/design-system.ts` and `generated/brand.ts`.
 - `lib` and `generated` import nothing from `app`, `features` or `components`. `lib` reaches upward only by being listened to: `lib/edge.ts` exposes `onRefusal(listener)`, and `auth` subscribes to move the gate.
@@ -85,8 +82,8 @@ A file exists only when it has content; a small feature has `api.ts` and `screen
 | `place` | The place screen and its Menu, Contact, Offers, Upgrade and Report pages; Add a place |
 | `reservations` | Reserve, a reservation, Reschedule, the reads behind Me › Reservations, calendar links |
 | `ask` | Memo, the chat at `ask`, closed today (`MEMO_OPEN`) ([Chat agent](../chat-agent/README.md)) |
-| `wallet` | A place's card in both apps (`place-card-screen.tsx`), the stack of cards Pay shows (`card-stack.tsx`), Send Gift, the read behind its picker (the picker's screen is `pay`'s), and Mesita Mini's Wallet, Scan, Add this card and visits card |
-| `pay` | The Pay tab, its place lists, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
+| `wallet` | The Wallet, Scan, a place's card (`place-card-screen.tsx`), the stack of cards the hidden Pay page shows (`card-stack.tsx`), Send Gift and the read behind its picker (the picker's screen is `pay`'s) |
+| `pay` | The Buy and Pay tabs, the place lists, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
 | `social` | The feed, a person, a report |
 | `notifications` | The list, push registration |
 | `settings` | Me and its pages: settings, plan, tickets, cards, gifts, Referrals, contact, integrations, share, feedback, delete |
@@ -96,8 +93,8 @@ Where a route's feature is not obvious:
 
 | Route | Feature |
 | --- | --- |
-| `(tabs)/pay`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/bid`, `tickets/receipt` | `pay` |
-| `wallet/place/[id]`, `wallet/place/[id]/send` | `wallet` |
+| `(tabs)/buy`, `(tabs)/pay`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/bid`, `tickets/receipt` | `pay` |
+| `(tabs)/(home)` (the Wallet), `scan`, `wallet/place/[id]`, `wallet/place/[id]/send` | `wallet` |
 | `wallet/send` | `pay`, reading `wallet` through its index |
 | `me/saved` | `discovery` |
 | `tickets` but bid and receipt | `settings`, reading `wallet` and `pay` through their index |
@@ -106,6 +103,4 @@ Where a route's feature is not obvious:
 | `me/profile`, `onboarding` | `identity` |
 | `me/notifications` | `notifications` |
 | `sign-in/*`, `update` | `auth` |
-| `mini/src/app`: `(tabs)/(wallet)`, `scan`, `place/[id]/add`, `wallet/place/[id]/visits` | `wallet` |
-| `mini/src/app`: `(tabs)/buy`, `(tabs)/pay` | `pay` |
 | `business/src/app`: `business/*`, `sign-in`, `kit` | `business` |

@@ -43,8 +43,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
+import { answerFreeTest } from "../_shared/places/free-test-add.ts";
 import { parsePlaceCreateStart, startAnonymousPlaceCreateCheckout } from "../_shared/places/place-create-checkout.ts";
 
+// MESITA-8121, temporary: { google_place_id, free_test: true } adds the place
+// with no payment while the flag free_test_add is on; free_test_check: true
+// only looks it up (_shared/places/free-test-add.ts).
 serveJson("consumer-place-create-anonymous-start", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
@@ -52,6 +56,7 @@ serveJson("consumer-place-create-anonymous-start", async (req) => {
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
+  if (body.free_test === true || body.free_test_check === true) return await answerFreeTest({ ...ctx, req }, body);
   const parsed = parsePlaceCreateStart(body);
   if (!parsed.ok) return parsed.response;
 

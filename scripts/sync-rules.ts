@@ -312,7 +312,6 @@ export const FUTURE = [
   "mcp-connector",
   "memo-chat",
   "mesita-line",
-  "mesita-mini",
   "mesita-one",
   "mesita-stories",
   "organizations",
@@ -332,7 +331,9 @@ export function isFutureFile(path: string): boolean {
 // Beside docs/, not inside it (Pato, 2026-12-21): the thesis and the pitch are
 // drafts for investors, not how Mesita works. A new file is a visible row here;
 // each owes the Docs' ceiling.
-export const THESIS = ["pitch", "thesis"];
+// thesis.md is the one mesita.ai prints; the other three are the theses Pato
+// plans to publish after it (MESITA-8143).
+export const THESIS = ["bids", "customers-tomorrow", "go-to-market", "magnetic-customers", "pitch", "thesis"];
 
 /** `thesis/<name>.md` for a listed name, nothing deeper. */
 export function isThesisFile(path: string): boolean {
@@ -436,7 +437,8 @@ export const TARGETS: Target[] = [
   { label: "apps/web-rewards", dir: join(repoRoot, "apps", "web-rewards"), quickstart: false, budget: 80 },
   // The phone app: the layer rule, the commands, the nevers (MESITA-4930);
   // ceilingFor(242) since the Business app was deprecated (Rules §2, MESITA-7226).
-  { label: "apps/mobile", dir: join(repoRoot, "apps", "mobile"), quickstart: false, budget: 267 },
+  // 267 → 280 (MESITA-8138): the card gained its Web line, Mesita in a browser.
+  { label: "apps/mobile", dir: join(repoRoot, "apps", "mobile"), quickstart: false, budget: 280 },
   // The deploy path, the ACL and the RLS rules no test pins.
   { label: "supabase", dir: join(repoRoot, "supabase"), quickstart: false, budget: 351 },
   // The place screen's package: its generated copies and what feeds them.

@@ -79,11 +79,19 @@ const nextConfig: NextConfig = {
   // /app is the page alone: /app/return is a route of its own.
   async redirects() {
     return [
-      { source: "/about", destination: "/business-portal", permanent: true },
-      { source: "/business", destination: "/business-portal", permanent: true },
       { source: "/app", destination: "/consumer-app", permanent: true },
       { source: "/consumers", destination: "/consumer-app", permanent: true },
-      { source: "/businesses", destination: "/business-portal", permanent: true },
+      // The three pages became sections of /mesita (MESITA-8123). A 307: a
+      // browser keeps a 308 for good, and these may have pages again.
+      { source: "/about", destination: "/mesita", permanent: false },
+      ...["/business", "/businesses", "/business-portal"].map((source) => ({
+        source,
+        destination: "/mesita#business",
+        permanent: false,
+      })),
+      { source: "/investors", destination: "/mesita#investors", permanent: false },
+      { source: "/investors/strategy", destination: "/investors/thesis", permanent: false },
+      { source: "/investors/questions", destination: "/mesita#questions", permanent: false },
       // Create became Add (MESITA-6890): /create?code=… keeps its code.
       { source: "/create", destination: "/add", permanent: true },
     ];

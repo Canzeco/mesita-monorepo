@@ -1,4 +1,4 @@
-import { handleNextAction, handleNextActionForSetup } from "@stripe/stripe-react-native";
+import { handleNextAction, handleNextActionForSetup } from "@/lib/stripe-sdk";
 
 import { startStripe } from "@/lib/stripe";
 

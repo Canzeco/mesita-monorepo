@@ -1,4 +1,4 @@
-import { handleURLCallback, initStripe } from "@stripe/stripe-react-native";
+import { handleURLCallback, initStripe } from "@/lib/stripe-sdk";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import { useEffect } from "react";

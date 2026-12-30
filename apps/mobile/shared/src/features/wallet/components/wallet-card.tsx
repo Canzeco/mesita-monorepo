@@ -18,7 +18,7 @@ const STAMP = 26;
 /** The place's picture: big, since the card itself is one plain colour. */
 const MARK = 48;
 
-/** A CARD IN MESITA MINI'S WALLET (MESITA-8063): the place and, at the right,
+/** A CARD IN THE WALLET (MESITA-8063): the place and, at the right,
  *  what a card behind another still says; then the credits, one note, and the
  *  visits card's stamps, the last one the reward. `whole`: the card in front,
  *  whose credits are written big, so its head does not repeat them. */

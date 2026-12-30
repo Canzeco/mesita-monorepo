@@ -37,3 +37,6 @@ npm-debug.*
 ios/
 android/
 .env.eas-simulator
+
+# The web export (MESITA-8138)
+dist-web*/

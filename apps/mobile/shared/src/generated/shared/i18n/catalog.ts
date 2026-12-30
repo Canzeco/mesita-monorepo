@@ -187,7 +187,7 @@ export type PlaceProfileCatalogKey =
   | "wordMaps"
   | "wordContact"
   | "wordShare"
-  | "wordClaim"
+  | "wordMore"
   | "wordBooked"
   | "wordBooking"
   | "wordOpensCredits"
@@ -420,7 +420,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordMaps: "Maps",
     wordContact: "Contact",
     wordShare: "Share",
-    wordClaim: "Claim",
+    wordMore: "More",
     wordBooked: "Booked",
     wordBooking: "Booking",
     wordOpensCredits: "{here}. Opens Credits.",
@@ -460,7 +460,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordMenu: "Menu",
     wordPlaceSections: "Place sections",
     wordTags: "Tags",
-    wordMesitaViews: "Mesita Opens",
+    wordMesitaViews: "Mesita Views",
     wordMesitaLikes: "Mesita Likes",
     wordStats: "Stats",
     wordProximity: "Proximity",
@@ -652,7 +652,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordMaps: "Maps",
     wordContact: "Contact",
     wordShare: "Share",
-    wordClaim: "Claim",
+    wordMore: "More",
     wordBooked: "Booked",
     wordBooking: "Booking",
     wordOpensCredits: "{here}. Opens Credits.",
@@ -692,7 +692,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordMenu: "Menu",
     wordPlaceSections: "Place sections",
     wordTags: "Tags",
-    wordMesitaViews: "Mesita Opens",
+    wordMesitaViews: "Mesita Views",
     wordMesitaLikes: "Mesita Likes",
     wordStats: "Stats",
     wordProximity: "Proximity",

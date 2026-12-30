@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  BadgePercent,
   CalendarCheck,
   Compass,
   Heart,
@@ -19,7 +18,7 @@ import {
 
 // THE APP MODALS (MESITA-6664; the Design canvas's Modals row, MESITA-6946).
 // One white sheet each, the close top right:
-// - Reserve, Discounts and Like (MESITA-6690) ask the guest to use the app
+// - Reserve and Like (MESITA-6690) ask the guest to use the app
 //   for that place: a wine top with the place's name and an icon, the title,
 //   the line, the app's feature that does it (its listing words), the store
 //   pills, the QR row.
@@ -30,12 +29,11 @@ const ASK: Record<
   AppDialogKind,
   {
     Icon: LucideIcon;
-    feature: "book" | "save" | "find";
+    feature: "book" | "find";
     FeatureIcon: LucideIcon;
   }
 > = {
   reserve: { Icon: CalendarCheck, feature: "book", FeatureIcon: CalendarCheck },
-  discounts: { Icon: BadgePercent, feature: "save", FeatureIcon: BadgePercent },
   like: { Icon: Heart, feature: "find", FeatureIcon: Compass },
 };
 

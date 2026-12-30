@@ -1,12 +1,16 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { fetchPlaceProfileStats } from "./place-activity-stats.ts";
 
-// MESITA-3422: views are every open (place_view_counts over place_events);
-// likes stay one per member (place_activity, kind saved).
-Deno.test("fetchPlaceProfileStats counts every open and each like", async () => {
+// MESITA-8117: views are the card seen on a screen, every source added up;
+// opens (`viewed`) are place_view_counts; likes stay one per member.
+Deno.test("fetchPlaceProfileStats counts views, opens and likes apart", async () => {
   const calls: string[] = [];
   const admin = {
-    rpc(fn: string, args: { p_place_ids: string[] }) {
+    rpc(fn: string, args: { p_place_ids?: string[]; p_place_id?: string }) {
+      if (fn === "place_impressions_sources") {
+        assertEquals(args.p_place_id, "p1");
+        return Promise.resolve({ data: [{ source: "home", impressions: "40" }, { source: "search", impressions: 2 }], error: null });
+      }
       assertEquals(fn, "place_view_counts");
       assertEquals(args.p_place_ids, ["p1"]);
       return Promise.resolve({ data: [{ place_id: "p1", views: "3" }], error: null });
@@ -38,16 +42,24 @@ Deno.test("fetchPlaceProfileStats counts every open and each like", async () => 
     },
   };
   const stats = await fetchPlaceProfileStats(admin as never, "p1");
-  assertEquals(stats, { viewed: 3, saved: 1 });
+  assertEquals(stats, { views: 42, viewed: 3, saved: 1 });
   assertEquals(calls, ["place_id=p1", "kind=saved", "quiet=false"]);
 });
 
-Deno.test("fetchPlaceProfileStats reads 0 views when the place has none", async () => {
+Deno.test("fetchPlaceProfileStats: none is 0, a failed views read is null", async () => {
+  let failed = false;
   const admin = {
-    rpc: () => Promise.resolve({ data: [], error: null }),
+    rpc: (fn: string) =>
+      Promise.resolve(
+        failed && fn === "place_impressions_sources"
+          ? { data: null, error: { message: "down" } }
+          : { data: [], error: null },
+      ),
     from: () => ({
       select: () => ({ eq: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0, error: null }) }) }) }),
     }),
   };
-  assertEquals(await fetchPlaceProfileStats(admin as never, "p1"), { viewed: 0, saved: 0 });
+  assertEquals(await fetchPlaceProfileStats(admin as never, "p1"), { views: 0, viewed: 0, saved: 0 });
+  failed = true;
+  assertEquals(await fetchPlaceProfileStats(admin as never, "p1"), { views: null, viewed: 0, saved: 0 });
 });

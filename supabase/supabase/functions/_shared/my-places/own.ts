@@ -1,5 +1,5 @@
 // A guest's own places (MESITA-8062): the callers of guest_own_places, the
-// one rule Mesita Mini shows places by. The rule and its reasons are the
+// one rule Mesita's Wallet shows places by. The rule and its reasons are the
 // migration's; nothing here decides one.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

@@ -6,6 +6,8 @@ A purchase runs like this: the guest picks a voucher on the place's Offers page 
 
 Key words: **price** (what the guest pays), **bonus** (the percent on top, paid by the place in food), **face value** or **credit** (price plus bonus), **basket** (several vouchers in one charge), **the package** (the one row of prices and bonuses for every place, `cashback_defaults`). Prices and bonuses are Mesita's configuration on Admin › Pricing, never the owner's. Mesita's fee is 5% of the price, never of the bonus, taken at the charge as Stripe's application fee ([Mesita's fee](../pricing/mesitas-fee.md)).
 
+**No purchase without an account.** Quick Checkout, a visitor buying on mesita.ai with no sign-in, was built, never switched on, and removed (Pato, 2026-12-29, MESITA-8147). mesita.ai's Buy Credits opens the place's vouchers at app.mesita.ai, where the customer signs in first ([The frame](../guest-web/frame.md#the-app-modals)).
+
 ## Topics
 
 - [Catalog and prices](catalog-and-prices.md)

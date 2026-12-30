@@ -1,4 +1,4 @@
-// The guest's own places as Mesita Mini's Wallet draws them
+// The guest's own places as Mesita's Wallet draws them
 // (consumer-my-places-list, MESITA-8062): per place, what they hold there and
 // which actions are on.
 //

@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-my-place-add
 //
-// MESITA-8062: Mesita Mini scanned a place's QR or opened its link. Adds the
+// MESITA-8062: the guest scanned a place's QR or opened its link. Adds the
 // place to the guest's own places: its credits card, its visits card, or both.
 // Asking again is safe. docs/functions/my-places.md.
 //

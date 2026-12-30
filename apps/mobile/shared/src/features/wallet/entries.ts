@@ -47,7 +47,7 @@ export function nextLanding(entries: Pick<WalletEntry, "pending" | "available_at
 }
 
 /** EVERY CREDIT STILL TO LAND, the soonest first (MESITA-8095): one line each
- *  on a place's card in Mesita Mini. The same rule as nextLanding: pending, an
+ *  on a place's card. The same rule as nextLanding: pending, an
  *  amount, and a time still ahead. */
 export function landings(entries: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[], now: number): { cents: number; at: string }[] {
   return entries

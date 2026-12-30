@@ -5,7 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { MiniHeader } from "@/components/mini-header";
+import { DarkHeader } from "@/components/dark-header";
 import { Skeleton } from "@/components/skeleton";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError } from "@/lib/edge";
@@ -14,11 +14,10 @@ import { colors, radius, space } from "@/theme";
 
 import { SETTLING_READ_MS, walletQuery } from "../api";
 import { LastUpdated, notRefreshed } from "../components/last-updated";
-import { PoweredBy } from "../components/powered-by";
 import { CARD_PEEK, cardHeight, WalletCard } from "../components/wallet-card";
 import { cardNote, myPlacesQuery, rowSlot, type MyPlace } from "../my-places";
 
-// MESITA MINI'S FIRST PAGE (MESITA-8063; Pato, 2026-12-26: "Wallet just show
+// THE WALLET, MESITA'S FIRST PAGE (MESITA-8063, MESITA-8122; Pato, 2026-12-26: "Wallet just show
 // the cards", "like apple wallet"): the guest's own cards in one stack, the
 // last used in front and whole, the others showing their head behind it. A tap
 // on a card pushes that place's own page (MESITA-8095; Pato, 2026-12-28: "al
@@ -46,7 +45,7 @@ export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go
   const height = cardHeight(width);
   return (
     <View style={styles.page}>
-      <MiniHeader home onMethod={onMethod} />
+      <DarkHeader home onMethod={onMethod} />
       {!rows && notRefreshed(places) ? (
         <ErrorState
           title={t("pay.mini.loadFailed")}
@@ -58,7 +57,6 @@ export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go
         <View style={styles.flex}>
           <EmptyState icon="qr" title={t("pay.mini.emptyTitle")} message={t("pay.mini.emptyLine")} action={{ label: t("pay.mini.scan"), onPress: onAdd }} />
           <Button kind="quiet" label={t("pay.mini.otherSignIn")} onPress={onOtherSignIn} />
-          <PoweredBy />
         </View>
       ) : (
         <ScrollView
@@ -89,7 +87,6 @@ export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go
           </View>
           <Button kind="grey" label={t("pay.mini.scan")} icon="qr" onPress={onAdd} />
           <View style={styles.flex} />
-          <PoweredBy />
         </ScrollView>
       )}
     </View>

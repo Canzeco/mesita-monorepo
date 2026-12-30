@@ -28,8 +28,8 @@ type StackCard = {
   pending: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[];
 };
 
-/** THE GUEST'S CARDS IN ONE STACK (MESITA-8099; Pato, 2026-12-28: "como en la
- *  mini"): a place's card (PlaceCard) each, in the order given, every one over
+/** THE GUEST'S CARDS IN ONE STACK (MESITA-8099; Pato, 2026-12-28: as on the
+ *  Wallet): a place's card (PlaceCard) each, in the order given, every one over
  *  the foot of the one before it. A covered card shows its head: the place, a
  *  clock while a bonus is on its way, and the amount; the last one is whole. A
  *  place that left Mesita says to ask support and opens nothing; locked credit

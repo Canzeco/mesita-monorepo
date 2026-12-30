@@ -10,9 +10,9 @@ This is the value Mesita must give a place. Mesita does not state it as a fact t
 
 ## What Mesita says today
 
-> **Get discovered, get regulars, and get prepaid.**
+> **Get discovered and get prepaid.**
 
-Pato, 2026-12-26 ("Get discovered and get prepaid." on 2026-12-23 and 24). It is true as the product works: a place is found, its guests come back for its Rewards card, and it is paid before the visit. It claims nothing about which table the guest takes, or at what hour. It does not cover Mesita Capital, which he accepts for now ("por el momento está bien").
+Pato, 2026-12-28 (it also said "get regulars" from 2026-12-26). It is true as the product works: a place is found, and it is paid before the visit. It claims nothing about which table the guest takes, or at what hour. It does not cover Mesita Capital, which he accepts for now ("por el momento está bien").
 
 **Liquidity that comes with customers** is Mesita Capital's own line: every peso a place receives ahead comes with a guest who then shows up.
 
@@ -69,4 +69,4 @@ So the aim is not reached by limiting what a guest's credit can do. No plan here
 
 There is nothing to measure until places sell credit and guests spend it. The words Mesita uses for places change to the aim only when the numbers support it, and that is Pato's call.
 
-Until then, the line is written as an aim and is called one. `thesis/thesis.md` and the investor pages no longer say it at all: since Thesis 4.0 (MESITA-8007) the thesis is that a place's cheapest capital is its own future sales, and since 6.0 (MESITA-8023) `/investors` heads its thesis section **Prepaid beats borrowed.** ([For Investors](../guest-web/investors.md)). Credit never expires and is spent at any hour, so the thesis no longer claims that a presale fills a table.
+Until then, the line is written as an aim and is called one. `thesis/thesis.md` and the investor pages no longer say it at all: since Thesis 4.0 (MESITA-8007) the thesis is that a place's cheapest capital is its own future sales, and since 9.0 (MESITA-8143) it is titled **Independent restaurants need a prepayment platform.** ([For Investors](../guest-web/investors.md)). Credit never expires and is spent at any hour, so the thesis no longer claims that a presale fills a table. A draft beside it, `thesis/bids.md`, argues that a bid sells a seat a menu price would have left empty; nothing prints it.

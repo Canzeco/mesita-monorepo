@@ -22,7 +22,7 @@ The status words stay English; the other lines are `guest.gift.*`. Nothing can b
 
 ## A referral link, `/r/<CODE>`
 
-**Closed today:** the link goes on to `/add` ([Referrals](../referrals/README.md)). Open, it works like this. `app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what the phone's Me › Referrals shares. It is anonymous and writes nothing; the page itself reads nothing. It shows the code (normalised by `lib/referral-code.ts` on the server's rules, 3 to 15 letters and digits; an 8-symbol code drawn before MESITA-6740 shows as XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), **Add a place with this code** (`/add?code=<CODE>`, MESITA-6759), the `mesita://r/<CODE>` hand-off, and the `/consumer-app` page below. It keeps the code in the browser for 30 days, so `/add` applies it later (MESITA-6809). A string that could never be a code shows the `/consumer-app` page alone. It is `noindex` in metadata and header, and disallowed in robots.txt. How codes work is [Referrals](../referrals/README.md).
+**Closed today:** the link goes on to `/add` ([Referrals](../referrals/README.md)). Open, it works like this. `app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what the phone's Me › Referrals shares. It is anonymous and writes nothing; the page itself reads nothing. It shows the code (normalised by `lib/referral-code.ts` on the server's rules, 3 to 15 letters and digits; an 8-symbol code drawn before MESITA-6740 shows as XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), **Add a place with this code** (`/add?code=<CODE>`, MESITA-6759), the `mesita://r/<CODE>` hand-off, and the app's photo below (`AppDownload`). It keeps the code in the browser for 30 days, so `/add` applies it later (MESITA-6809). A string that could never be a code is a 307 to `/consumer-app`. It is `noindex` in metadata and header, and disallowed in robots.txt. How codes work is [Referrals](../referrals/README.md).
 
 **The code's link card** (MESITA-6906) is `/og/referral/<CODE>.jpg` (`app/og/referral/[file]/route.tsx`, drawn through `lib/og-draw.ts` and `sharp`, cached an hour): Mesita's wine edge to edge, the logo, the code large on a white ticket, and "20% off adding your restaurant to Mesita". It carries no referrer name or photo. `lib/referral-link-card.ts` writes the page's title ("Code PATO: 20% off adding your restaurant to Mesita") and description; like the card, they stay English, and the tab's title follows the request's language.
 
@@ -41,7 +41,7 @@ Only the link tags and the image ask the server whether the code is live: the an
 
 ## Every other app-only address
 
-`/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations` and `/saved` are the `(guest)/[...path]` page: the `/consumer-app` page in the guest frame (`components/guest/AppHandoff.tsx`) with one line, "This link opens in the Mesita app.", and the same path as a `mesita://` link. These pages are `noindex`, and `next.config.ts` sends `no-referrer` for their roots.
+`/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations` and `/saved` are the `(guest)/[...path]` page: the app's photo in the guest frame (`components/guest/AppHandoff.tsx`) with one line, "This link opens in the Mesita app.", and the same path as a `mesita://` link. These pages are `noindex`, and `next.config.ts` sends `no-referrer` for their roots.
 
 - `/wallet/gift/<token>` is a 307 to `/g/<token>`.
 - `/sign` is a 307 to `/consumer-app`.
@@ -60,7 +60,7 @@ Both values are set on the project's production environment (MESITA-6907): the A
 
 ## `/app/return`
 
-`app/app/return/route.ts` is how a hosted page (Stripe Checkout) gets back into the phone app: it answers a page that sends the phone to `mesita://<to>` at once, with an Open Mesita button for a browser that does not follow. `to` must be a plain app path (one leading slash, safe characters, an optional query; no scheme, no second slash), so the page can never send anyone to another site; a bad `to` reads "This link can't be opened. Go back to the app you paid in." `app=` picks another build's scheme: `dev`, `business`, `business-dev`, `mini`, `mini-dev`, each `mesita-<app>`, and the page names the app it opens. An `app` it does not know opens nothing: it reads "Go back to the app you paid in." It sits outside the guest group, answers in both switch states, and is `noindex`.
+`app/app/return/route.ts` is how a hosted page (Stripe Checkout) gets back into the phone app: it answers a page that sends the phone to `mesita://<to>` at once, with an Open Mesita button for a browser that does not follow. `to` must be a plain app path (one leading slash, safe characters, an optional query; no scheme, no second slash), so the page can never send anyone to another site; a bad `to` reads "This link can't be opened. Go back to the app you paid in." `app=` picks another build's scheme: `dev`, `business`, `business-dev`, each `mesita-<app>`, and the page names the app it opens. An `app` it does not know opens nothing: it reads "Go back to the app you paid in." It sits outside the guest group, answers in both switch states, and is `noindex`.
 
 ## The switch off
 

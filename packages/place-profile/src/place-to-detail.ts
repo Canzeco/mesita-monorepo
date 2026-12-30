@@ -44,13 +44,18 @@ export type ResolvedTag = {
 
 export { googleTagLabel } from "./lib/google-atmosphere";
 
-// consumer-place-get's `profile_stats` (MESITA-2866). Both counts or none.
+// consumer-place-get's `profile_stats` (MESITA-2866). Its `viewed` (opens) is
+// not read: customers see views and likes (MESITA-8117). Cards seen are counted
+// since 2026-12, likes since before, so an older place can hold fewer views than
+// likes; that count says nothing true, and only the likes show.
 function profileStats(raw: unknown): PlaceDetail["profile_stats"] {
   if (!raw || typeof raw !== "object") return undefined;
-  const { viewed, saved } = raw as Record<string, unknown>;
-  if (typeof viewed !== "number" || typeof saved !== "number") return undefined;
-  if (!Number.isFinite(viewed) || !Number.isFinite(saved)) return undefined;
-  return { viewed: Math.max(0, viewed), saved: Math.max(0, saved) };
+  const { views, saved } = raw as Record<string, unknown>;
+  if (typeof saved !== "number" || !Number.isFinite(saved)) return undefined;
+  const likes = Math.max(0, saved);
+  return typeof views === "number" && Number.isFinite(views) && views >= likes
+    ? { views, saved: likes }
+    : { saved: likes };
 }
 
 // consumer-place-get's and consumer-vouchers-list' `money`

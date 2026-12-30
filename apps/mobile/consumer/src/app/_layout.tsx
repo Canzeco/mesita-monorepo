@@ -20,6 +20,7 @@ import { useOpenTappedPush, useRegisterPush } from "@/features/notifications";
 import { useReservationsLive } from "@/features/reservations";
 import { useFollowLanguage } from "@/features/settings";
 import { useWalletLive } from "@/features/wallet";
+import { startBrowser } from "@/lib/browser";
 import { followTexts } from "@/lib/i18n/served-texts";
 import { queryClient } from "@/lib/query";
 import { RealtimeProvider } from "@/lib/realtime";
@@ -34,6 +35,7 @@ export { RouteError as ErrorBoundary };
 export const unstable_settings = { anchor: "(tabs)" };
 
 startReporting();
+startBrowser();
 void SplashScreen.preventAutoHideAsync();
 
 // A PAGE SLIDES IN FROM THE RIGHT (Pato, MESITA-7135: "eso tiene que ser un
@@ -66,6 +68,8 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   // progress), not a plain title bar.
   reserve: { headerShown: false },
   reservations: { headerShown: false },
+  // The camera that reads a place's QR (MESITA-8122).
+  scan: { headerShown: false, statusBarStyle: "light" },
   social: { headerShown: false },
   wallet: { headerShown: false },
 };

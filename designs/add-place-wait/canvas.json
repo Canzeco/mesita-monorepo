@@ -1,0 +1,84 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-29T23:40:00Z"
+ },
+ "title": "Add a place waiting animation",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 820,
+   "title": "La espera, en computadora",
+   "is_interactive": true
+  },
+  "Phone.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "La espera, en teléfono",
+   "is_interactive": true
+  },
+  "Closed.dc.html": {
+   "x": 0,
+   "y": 964,
+   "w": 1280,
+   "h": 820,
+   "title": "Cerrada: se sigue armando"
+  },
+  "ClosedPhone.dc.html": {
+   "x": 1360,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Cerrada, en teléfono"
+  },
+  "Ready.dc.html": {
+   "x": 0,
+   "y": 1928,
+   "w": 1280,
+   "h": 820,
+   "title": "Lista"
+  },
+  "ReadyPhone.dc.html": {
+   "x": 1360,
+   "y": 1928,
+   "w": 390,
+   "h": 844,
+   "title": "Lista y cerrada, en teléfono"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Phone.dc.html",
+  "Closed.dc.html",
+  "ClosedPhone.dc.html",
+  "Ready.dc.html",
+  "ReadyPhone.dc.html"
+ ],
+ "notes": {
+  "demo": {
+   "x": 1830,
+   "y": 0,
+   "w": 300,
+   "text": "Dale Play a las dos de arriba. En la demo, los 2 minutos duran 28 segundos. Ciérrala, vuelve a abrirla desde la barra o espera a que termine. Ver empieza otra vez.",
+   "fill": "pink"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Mesita Design System",
+   "namespace": "mesita",
+   "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+   "version": "1798143814-4361",
+   "copiedAt": "2026-12-29T23:28:55Z"
+  }
+ ]
+}

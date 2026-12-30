@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { PlaceActions, PlaceDetail } from "@mesita/place-profile";
 
 import { openAppDialog } from "@/components/guest/app/open-app-dialogs";
+import { appBuyHref } from "@/lib/app-site";
 import { placeCapabilities } from "@/lib/capabilities";
 
 import { PlaceFlash } from "./Dialog";
@@ -17,8 +18,9 @@ import { ShareModal } from "./ShareModal";
 
 // THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
-// Share, Maps, Contact, Claim and a menu work on the web; Like, Reserve,
-// Buy Credits and Credits open the Get the app modal. Claim is the fifth
+// Share, Maps, Contact, More and a menu work on the web; Like and Reserve
+// open the app modal; Buy Credits and Credits leave for that place's
+// vouchers at app.mesita.ai (MESITA-8148). Claim is the fifth
 // tile, always drawn (MESITA-7221); PlaceView points it at the dots menu. Bid has no button here (MESITA-7775): it is a choice inside Buy Credits, in the app. No voucher or reservation read, no Social, no Pay, no
 // distance or score.
 
@@ -84,7 +86,7 @@ export function useGuestPlaceActions(
   // modal for it. The shared place screen hides the tile itself.
   const caps = placeCapabilities(place);
   const openCredits = caps.payments
-    ? () => openAppDialog("discounts", place.name ?? undefined)
+    ? () => window.location.assign(appBuyHref(place.id))
     : undefined;
 
   const actions: PlaceActions = {

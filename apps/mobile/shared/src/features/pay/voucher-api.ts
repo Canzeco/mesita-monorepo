@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { z } from "zod";
 import { catalogMap } from "@/lib/i18n/catalog-map";
 import type { MoneyCode } from "@/generated/shared/money-codes";
@@ -77,9 +78,10 @@ function sendVoucherBuy(body: Record<string, unknown>): Promise<VoucherBuyAnswer
   // `earlier` (MESITA-5848): the server resumed the guest's open purchase of
   // this voucher instead of opening a second one; `charged_card`
   // (MESITA-5906): the card that purchase charges, which may not be this one.
+  // In a browser the bank is always asked for 3-D Secure (MESITA-8140).
   return callEdge(
     "consumer-voucher-buy",
-    body,
+    Platform.OS === "web" ? { ...body, browser: true } : body,
     z.object({
       purchase_id: z.string(),
       card: cardStepSchema,

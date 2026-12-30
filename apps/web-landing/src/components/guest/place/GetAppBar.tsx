@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { useT } from "@/i18n/useT";
 
-import { routeHref } from "../routes";
+import { GET_APP_HREF } from "../routes";
 
 // GET THE APP, PINNED UNDER A PLACE (MESITA-7399, Pato 2026-12-18: "at the
 // bottom of here, add bar to Get App, when seeing profile place"): the wine
@@ -38,7 +38,7 @@ export function GetAppBar() {
         </span>
       </p>
       <a
-        href={routeHref("consumerApp")}
+        href={GET_APP_HREF}
         className="focus-visible:ring-primary bg-ds-ink text-ds-on-dark flex h-11 shrink-0 items-center rounded-full px-5 text-[15px] font-semibold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         {t("guest.appBar.get")}

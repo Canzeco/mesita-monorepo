@@ -6,21 +6,21 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 
 - **Credits** — what a guest holds at one place: the place's debt to that guest, in that place's currency. They spend only there, never expire, and can be sent to another guest. One pool per place. "Credits" is the guest's word; "Prepaid capacity" is the place's.
 - **Available · Pending** — a guest's balance at a place: what can be spent now, and the bonus still on its way.
-- **Wallet** — code's word for the guest's credits, one row per place (`consumer-wallet-get`, `/wallet/place/<id>`). On the Pay tab each is a card in the black box.
+- **Wallet** — code's word for the guest's credits, one row per place (`consumer-wallet-get`, `/wallet/place/<id>`). Each is a card on the phone's **Wallet** tab.
 - **Card** — the place's card in the guest's phone app (`/wallet/place/<id>`): the guest's credits there, the bonuses still to land and the place's tickets. Pay holds them all in one stack. It shows no stamps (MESITA-8099). **Stamps** is the word for the visits counted on a [Rewards](../rewards/README.md) card; in Spanish, sellos.
 - **bonus** — the credit added on top of what the guest paid, in percent. Only a prepayment earns one: it lands 3 hours after a voucher is paid or a bid is accepted, and reads Pending until then. Paying a bill earns none.
 
 ## Getting credits
 
 - **Voucher** — one product a guest buys ahead: pay a price, get that much credit now and the bonus 3 hours later. Three are on sale, the same at every place: **Small** (MX\$200, +5%), **Medium** (MX\$500, +10%) and **Big** (MX\$2,000, +20%), up to five of each in one purchase. Stored keys keep older amounts: `voucher_200` is Small, `voucher_1000` is Medium, `voucher_5000` is Big. No voucher is off sale (`OFF_SALE_VOUCHERS` is empty). Prices live in `cashback_defaults`, set on Admin › Pricing ([Catalog and prices](../vouchers/catalog-and-prices.md)). [Vouchers](../vouchers/README.md).
-- **Buy Credits** — buying a voucher: a tile on the Pay tab ("Prepay and get a bonus"), a button on the place screen, and the button on a place's Offers page. Code keys stay `prepay`.
+- **Buy Credits** — buying a voucher: the phone's **Buy** tab, a button on the place screen, and the button on a place's Offers page. Code keys stay `prepay`.
 - **Offers** — a place's page where the guest buys its vouchers. A place that cannot sell reads "Not available" on Buy Credits. The owner switches each voucher on Mesita Business's **Payments** page.
 - **Bid Credits** — a guest offers to prepay a **Small Bid** of MX\$200 or a **Big Bid** of MX\$2,000 (in dollars, US\$10 or US\$100; `BID_AMOUNTS_BY_CURRENCY`) at two or more places, which have 10 minutes to answer **Not now** or **Accept**; the first place to Accept is paid, and the guest gets that credit plus a fixed bonus, +30% on a Small Bid and +40% on a Big Bid. Behind the `bids` flag. [Bids](../bids/README.md).
 - **Gift** — part of a guest's credit at one place, sent as a one-time link (**Send Gift**; `consumer-gift-send`, `consumer-gift-claim`, `consumer-gift-take-back`). The first signed-in guest who opens it takes it; the sender can take it back until then. A gift changes who holds the credit, never what the place owes. [Gifts](../gifts/README.md).
 
 ## Spending credits
 
-- **Pay Bill** — paying a bill at the table, led by the waiter. A tile on the Pay tab ("With credits or outside"), and a row of the owner's Payments › Sell that is **Always on**, with no switch (MESITA-7661; `place_settings.cash_payments` is the server's). Credit pays first, never the tip; the rest is paid at the place in cash or on its own terminal. No card pays a bill through Mesita. [Pay bill](../pay-bill/README.md).
+- **Pay Bill** — paying a bill at the table, led by the waiter. The phone's **Pay** tab, and a row of the owner's Payments › Sell that is **Always on**, with no switch (MESITA-7661; `place_settings.cash_payments` is the server's). Credit pays first, never the tip; the rest is paid at the place in cash or on its own terminal. No card pays a bill through Mesita. [Pay bill](../pay-bill/README.md).
 - **Pay Bill offer** — one optional box on the guest's bill, before Pay: it offers the smallest voucher on sale whose price covers what is left to pay (the bill before tip, minus spendable credit), only when that price is at most twice the remainder (`_shared/bills/bill-offer.ts`). It reads "Buy credits for {{price}} here and pay this bill with it". The admin console's **Pay Bill offer** card shows how it does.
 - **checkout** — one Pay Bill run, in limits and copy. A place where Pay Bill does not work is not listed there and shows no Pay Bill button. How many checkouts a guest or a place may open an hour is a live setting.
 

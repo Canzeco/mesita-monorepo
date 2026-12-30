@@ -79,7 +79,7 @@ const ACTION: ReadonlySet<string> = new Set([
   "consumer-voucher-buy",
   "consumer-saved-address-save",
   "consumer-loyalty-card-add",
-  // Mesita Mini (MESITA-8062): a place is added by a member.
+  // Wallet's own places (MESITA-8062): a member adds one.
   "consumer-my-place-add",
   "consumer-my-place-remove",
   "consumer-gift-claim",

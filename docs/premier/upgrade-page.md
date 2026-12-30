@@ -4,7 +4,7 @@ The Upgrade page is the guest app's door to Premier: a place's page where a sign
 
 ## Who reaches it
 
-- The place screen has **Upgrade** in one menu, for every viewer, on every Mesita place, claimed or not. The fifth tile, always **Claim** (MESITA-7221), and the ⋯ both open it: Claim this business, then Upgrade.
+- The place screen has **Upgrade** in one menu, for every viewer, on every Mesita place, claimed or not. The fifth tile, **More** (MESITA-8120), opens it: Claim this business, then Upgrade.
 - Signed out, the buttons are off and the page says to sign in to upgrade this place.
 
 ## A place already upgraded

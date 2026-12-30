@@ -10,7 +10,7 @@ import { availableIn, entryDate, entryPath, landsIn } from "./entries";
 // THIS PLACE'S TICKETS (MESITA-6292, on the Loyalty Card,
 // MESITA-4279):
 // Vouchers · Bids · Bills · Gifts, one row per thing done here (the bids
-// come from features/pay, which this feature cannot read); Mesita Mini's card
+// come from features/pay, which this feature cannot read); a place's card
 // adds Refunds and has no Bids (MESITA-8095). The Bills tab keeps the key
 // `visits`: its rows are the guest's visits and the payments beside them. A voucher carries
 // its bonus; a payment that paid a visit is written on that visit (one meal,
@@ -173,7 +173,7 @@ export function giftRows(gifts: WalletGift[]): PlaceTicketRow[] {
   });
 }
 
-/** Refunds (MESITA-7131, on Mini's card since MESITA-8095): what Mesita owes
+/** Refunds (MESITA-7131, on a place's card since MESITA-8095): what Mesita owes
  *  the guest for credit locked at this place, newest first; a row opens its
  *  Refund ticket. A status this app does not know yet draws no row. */
 export function refundRows(refunds: WalletRead["refunds"], placeId: string): PlaceTicketRow[] {

@@ -6,7 +6,7 @@ Bids are in the MVP (Pato, 2026-12-21: "return bids system", "yes, both for the 
 
 - **Buy Credits** offers Bid after the three vouchers, on the Offers page of a place the bids read lists with a bid left; it opens Send a bid (`/pay/bid`) with that place picked. Pay has no Bid Credits tile and no card has a Bid Bonus (MESITA-7775).
 - **Tell me when it's ready** is gone with the Coming soon page (MESITA-7599), and its list with it (MESITA-7602, [The promo's list](#the-promos-list)).
-- **Places** see Bids in Business, on the web and in the Mesita Business phone app, and get the team's push on that app.
+- **Places** see Bids in Business, on the web. The team's push goes to the Mesita Business phone app, or, while that app is paused, to the owner's Mesita app.
 
 ## Why one city first was the plan
 
@@ -39,7 +39,7 @@ What stays: the notification kind `bids_open` (one per guest at most), in the ki
 
 Each still holds, because a bid fails without it:
 
-1. **Pushes reach phones.** A place has 10 minutes to answer and learns of a bid only by push to the Mesita Business phone app (A11 MESITA-7591, A12 MESITA-6833).
+1. **Pushes reach phones.** A place has 10 minutes to answer and learns of a bid only by push. The Mesita Business phone app is paused (MESITA-8132), so it reaches the owner's Mesita app and opens the bid on business.mesita.ai; no phone has been seen to receive one yet.
 2. **Places can be charged into.** A bid goes only to a place with Commerce on, its Stripe account charging, card payments on, its Bids switch on (`place_settings.bids`, on by default) and room in its balance limit for the bid's full credit.
 3. **The fee.** Mesita's 5% is collected only while `money_config.collect_fee` is on; the Bids pages follow it (MESITA-7595).
 

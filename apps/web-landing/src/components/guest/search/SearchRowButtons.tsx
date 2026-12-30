@@ -1,10 +1,10 @@
 "use client";
 
 import { CalendarCheck } from "lucide-react";
-import { bonusPctWords } from "@mesita/place-profile/lib/offers";
 import type { Place } from "@/lib/api/places";
 import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
 import { useCapabilities } from "@/lib/use-capabilities";
+import { appBuyHref } from "@/lib/app-site";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -16,19 +16,15 @@ import { Skeleton } from "../home/Skeleton";
 // details:
 // - RESERVE, black, the column's full width. Never locked (MESITA-6738): a
 //   place that takes no reservations still shows it; the app says the rest.
-// - THE BONUS BUTTON, directly under Reserve, with its width, height,
-//   corner and gap: Buy Bonus, green with dark words, the column's full
-//   width. A big percent and a smaller label on one baseline, centred, in
-//   Reserve's font: "+10% Buy Bonus"; where the button is too narrow for the
-//   label it says "Buy" alone. It shows the highest bonus among the vouchers
-//   the place sells; no vouchers, no button. The blue Bid Bonus that shared
-//   the row went (Pato, 2026-12-23, MESITA-7775): Bid is a choice inside Buy
-//   Credits, in the app. No Pay Bill here.
+// - ADD TO WALLET, directly under Reserve, with its width, height, corner
+//   and font: green with dark words (Pato, 2026-12-30, MESITA-8152; it read
+//   "+10% Buy Bonus"). Only a Mesita Partner that sells vouchers has it.
 // - A HIDDEN PRODUCT HAS NO BUTTON (MESITA-7700, Admin console ›
-//   Capabilities): Reservations off, no Reserve; Payments off, no bonus
-//   buttons; both off, nothing is drawn.
-// - Every button opens the app modal naming the place (AppDialogs): the web
-//   sells nothing.
+//   Capabilities): Reservations off, no Reserve; Payments off, no Add
+//   to Wallet; both off, nothing is drawn.
+// - Reserve opens the app modal naming the place (AppDialogs). Add to
+//   Wallet leaves for that place's vouchers at app.mesita.ai (MESITA-8148):
+//   the web sells nothing.
 
 /** One button's box: 32px on the map card (Home's card button), centred,
  *  never wrapped. */
@@ -47,7 +43,7 @@ const BONUS_TONE = "bg-(--ds-buy-credits) text-(--ds-on-buy-credits)";
 const WORD = "text-[12px] font-semibold";
 const BIG_WORD = "lg:text-[13px]";
 
-/** Reserve, then the bonus button under it; Reserve is always in colour,
+/** Reserve, then Add to Wallet under it; Reserve is always in colour,
  *  never locked (MESITA-6738). */
 export function SearchRowButtons({
   place,
@@ -83,56 +79,18 @@ export function SearchRowButtons({
         </button>
       ) : null}
       {bonuses.length > 0 ? (
-        <div className="grid grid-cols-1 gap-2" data-bonus-row>
-          {bonuses.map((bonus) => {
-            const pct = bonusPctWords(bonus.pct);
-            const label = t("home.card.buyBonus");
-            // "Buy Bonus": the first word always, the rest where it fits.
-            const [first, ...rest] = label.split(" ");
-            return (
-              <button
-                key={bonus.key}
-                type="button"
-                onClick={() => openAppDialog("discounts", place.name)}
-                aria-label={t("home.card.creditsInApp", {
-                  words: `${pct} ${label}`,
-                  place: place.name,
-                })}
-                className={cn(
-                  CELL,
-                  LIVE,
-                  BONUS_TONE,
-                  "@container items-baseline gap-1 px-1",
-                  big && BIG,
-                )}
-                data-bonus-button={bonus.key}
-              >
-                <span
-                  className={cn(
-                    "text-[16px] font-bold tabular-nums",
-                    big ? "leading-10 lg:text-[18px]" : "leading-8",
-                  )}
-                >
-                  {pct}
-                </span>
-                <span
-                  className={cn(
-                    WORD,
-                    big ? cn("leading-10", BIG_WORD) : "leading-8",
-                  )}
-                >
-                  {first}
-                  {rest.length > 0 ? (
-                    <span className="hidden @min-[7.25rem]:inline">
-                      {" "}
-                      {rest.join(" ")}
-                    </span>
-                  ) : null}
-                </span>
-              </button>
-            );
+        <button
+          type="button"
+          onClick={() => window.location.assign(appBuyHref(place.id))}
+          aria-label={t("home.card.creditsInApp", {
+            words: t("guest.search.addToWallet"),
+            place: place.name,
           })}
-        </div>
+          className={cn(CELL, LIVE, BONUS_TONE, WORD, big && BIG, big && BIG_WORD)}
+          data-add-to-wallet
+        >
+          <span className="truncate">{t("guest.search.addToWallet")}</span>
+        </button>
       ) : null}
     </div>
   );

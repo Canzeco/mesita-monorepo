@@ -13,8 +13,7 @@ import { siteUrl } from "@/lib/site";
 // 24, 2026): a build never re-dates a page that did not change, so bump it
 // with the page's content.
 //
-// The guest pages (/discover, /business-portal, /add, /referrals, /consumer-app,
-// /investors)
+// The guest pages (/discover, /mesita, /add, /referrals and the thesis)
 // are listed in both switch states: an entry that 404s while the switch is
 // off is harmless, and one list keeps the test honest. `/` has no page of
 // its own (proxy.ts sends it to /discover), so it is not listed.
@@ -43,11 +42,9 @@ export function staticSitemap({
 }): MetadataRoute.Sitemap {
   return [
     entry("/discover", guestWeb ? "daily" : "monthly", 1),
-    entry("/business-portal", "monthly", 0.8),
+    entry("/mesita", "monthly", 0.8),
     entry("/add", "monthly", 0.6),
     ...(REFERRALS_OPEN ? [entry("/referrals", "monthly", 0.6)] : []),
-    entry("/consumer-app", "monthly", 0.5),
-    entry("/investors", "monthly", 0.4),
     entry("/investors/thesis", "monthly", 0.4),
     entry("/pricing", "monthly", 0.5),
     entry("/terms", "yearly", 0.3),

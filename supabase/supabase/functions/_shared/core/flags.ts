@@ -167,12 +167,12 @@ export const FLAGS = {
     reader:
       "consumer-voucher-buy (_shared/core/web-places.ts webBuyOn, _shared/wallet/voucher-buy.ts): a buy with channel web opens only with the flag on and the place listed in app_config.web_places, else 404 not_available before any row, limit slot or Stripe call; a purchase already open is answered to its end. A buy with no channel never reads it (MESITA-8078)",
   },
-  // MESITA-8062: Mesita Mini's own notifications. Off until Mini's push keys
-  // are in place and it is in guests' hands. docs/notifications/notifications-and-push.md.
-  mini_push: {
-    about: "Mesita Mini: notifications about the guest's own places reach the Mini app too. Off, Mini shows them in Me › Notifications only.",
+  // MESITA-8121, TEMPORARY: add a place on mesita.ai with no payment, to test.
+  // docs/creation/paid-add.md. A later issue deletes it.
+  free_test_add: {
+    about: "Test: a second button in mesita.ai's Add a place box adds the place for free. Anyone on the page can use it, up to the day's limit. It ends by itself on 2027-01-12.",
     reader:
-      "miniMayHear (_shared/notifications/mini-push.ts), for every guest push: on, a guest's Mini installs get the notices about their own places, never one about a bid, a team or a guarantor; off, they get none. A token is stored either way (MESITA-8062)",
+      "consumer-place-create-anonymous-start with free_test (_shared/places/free-test-add.ts freeTestOpen): off, 404 not_available before anything is counted or created; consumer-place-create-anonymous-get: free_test says whether the box shows the button (MESITA-8121)",
   },
 } as const satisfies Record<string, FlagInfo>;
 

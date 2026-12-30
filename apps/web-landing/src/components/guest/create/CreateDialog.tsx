@@ -1,13 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Loader2, MapPin, Sparkles, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Check,
+  FlaskConical,
+  Loader2,
+  MapPin,
+  Sparkles,
+  X,
+} from "lucide-react";
 
+import {
+  keepAdded,
+  keepPhoto,
+  rememberCheckout,
+  startWait,
+} from "@/components/guest/add/build-wait";
 import {
   CodeField,
   useReferralCode,
 } from "@/components/guest/create/CodeField";
 import {
+  freeTestAdd,
   startAdd,
   type AddPreview,
   type AddPricing,
@@ -20,7 +34,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { useLocale, useT } from "@/i18n/useT";
 import { inMexico, pesosAbout } from "@/lib/pesos";
 import { cn } from "@/lib/utils";
-import { PRIMARY_INK } from "../modal/parts";
+import { PRIMARY_INK, PRIMARY_PINK } from "../modal/parts";
 
 // THE PRE-CHECKOUT (MESITA-6759): the place, what adding it gives and costs,
 // a referral code (CodeField) and Continue to Stripe with the total. It sells
@@ -51,6 +65,7 @@ export function CreateDialog({
 }) {
   const t = useT();
   const language = useLocale().startsWith("es") ? "es" : "en";
+  const name = preview?.name || place.mainText;
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const code = useReferralCode(pricing ?? null, firstCode);
@@ -90,6 +105,7 @@ export function CreateDialog({
       language,
     });
     if (answer.kind === "checkout") {
+      rememberCheckout({ googlePlaceId: place.placeId, name });
       window.location.assign(answer.url);
       return;
     }
@@ -99,13 +115,66 @@ export function CreateDialog({
       openApp();
     } else if (answer.kind === "exists" && answer.building)
       setError(t("guest.addPlace.buildingSlow"));
-    else if (answer.kind === "exists")
-      onOpenPlace(placeHref(answer.slug || answer.id));
+    else if (answer.kind === "exists") {
+      const href = placeHref(answer.slug || answer.id);
+      keepAdded(place.placeId, href);
+      onOpenPlace(href);
+    }
     else if (answer.kind === "code") code.reject(answer.message);
     else setError(answer.error ?? t("guest.addPlace.failed"));
   };
 
-  const name = preview?.name || place.mainText;
+  // THE FREE TEST (MESITA-8121, temporary): add the place with no payment.
+  // The server decides; once it takes the add, the shell's window waits for
+  // the page (add/PlaceWait, MESITA-8142) and this box closes. `unsure`: the
+  // call broke, so the wait first looks whether the place was made.
+  const [asking, setAsking] = useState(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
+  const addFree = async () => {
+    setAsking(true);
+    setError(null);
+    const answer = await freeTestAdd(browserSupabase(), place.placeId);
+    const made = answer.kind === "place";
+    const href = made ? placeHref(answer.slug || answer.id) : null;
+    if (made && !answer.building && here.current) {
+      keepAdded(place.placeId, href!);
+      onClose();
+      onOpenPlace(href!);
+      return;
+    }
+    if (made || answer.kind === "unsure") {
+      if (preview !== undefined)
+        keepPhoto(place.placeId, preview?.photoUrl ?? null);
+      // Closed while the server answered: the add goes on, in the bar.
+      const open = here.current;
+      if (open) onClose();
+      startWait(
+        {
+          source: "free",
+          id: place.placeId,
+          name,
+          googlePlaceId: place.placeId,
+          state: !made ? "checking" : answer.building ? "adding" : "ready",
+          href: made && !answer.building ? href : null,
+        },
+        open,
+      );
+      return;
+    }
+    setAsking(false);
+    setError(
+      (answer.kind === "refused" ? answer.message?.[language] : null) ??
+        t("guest.addPlace.failed"),
+    );
+  };
+
   const where = [preview?.category, preview?.address || place.secondaryText]
     .filter(Boolean)
     .join(" · ");
@@ -258,7 +327,7 @@ export function CreateDialog({
           ) : null}
           <button
             type="button"
-            disabled={paying || pricePending || code.checking}
+            disabled={paying || pricePending || code.checking || asking}
             onClick={() => void pay()}
             className={PRIMARY_INK}
             data-create-pay
@@ -281,6 +350,26 @@ export function CreateDialog({
                 })
               : t("guest.addPlace.stripe")}
           </p>
+          {pricing?.paid && pricing.freeTest ? (
+            <button
+              type="button"
+              disabled={paying || code.checking || asking}
+              onClick={() => void addFree()}
+              className={PRIMARY_PINK}
+              data-create-free-test
+            >
+              {asking ? (
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+              ) : (
+                <FlaskConical
+                  className="h-5 w-5"
+                  strokeWidth={2.2}
+                  aria-hidden
+                />
+              )}
+              {t("guest.addPlace.freeTest")}
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

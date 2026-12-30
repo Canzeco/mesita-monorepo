@@ -38,6 +38,7 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { boostStripeKey } from "../_shared/integrations/stripe/stripe.ts";
+import { freeTestOpen } from "../_shared/places/free-test-add.ts";
 import { approxPesosPerUsd, placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
 import { answerAnonymousPartnerCodeCheck } from "../_shared/partners/code.ts";
 import { NOT_FOUND, pollPlaceCreateRow } from "../_shared/places/place-create-poll.ts";
@@ -54,8 +55,9 @@ serveJson("consumer-place-create-anonymous-get", async (req) => {
     return await answerAnonymousPartnerCodeCheck(req, ctx, { code: body.partner_code, list_cents: body.list_cents }, "consumer-place-create-anonymous-get");
   }
   if (body.row_id === undefined || body.row_id === null) {
-    const [pricing, pesos] = await Promise.all([placeCreatePricing(admin), approxPesosPerUsd(admin)]);
-    return json({ ...pricing, approx_pesos_per_usd: pesos });
+    // free_test (MESITA-8121, temporary): the box shows its free test button.
+    const [pricing, pesos, freeTest] = await Promise.all([placeCreatePricing(admin), approxPesosPerUsd(admin), freeTestOpen(admin)]);
+    return json({ ...pricing, approx_pesos_per_usd: pesos, free_test: freeTest });
   }
   if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
 

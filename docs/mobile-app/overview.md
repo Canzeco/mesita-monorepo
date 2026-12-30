@@ -1,18 +1,18 @@
 # The mobile app
 
-`apps/mobile` is three native apps for iPhone and Android, built with Expo SDK 58 as one workspace of three app packages on shared code ([The phone apps](two-apps.md)): Mesita, the guest's (on the web a guest signs in only for a [visits card](../rewards/guest-page.md)), **Mesita Mini**, the same with only the guest's own places, and **Mesita Business**, the owner's. It calls the same Edge Functions as the web apps, never the database, and shows the server's amounts without working them out. This page says what the app is for, who uses it and the rules that hold on every screen.
+`apps/mobile` is two native apps for iPhone and Android, built with Expo SDK 58 as one workspace of two app packages on shared code ([The phone apps](two-apps.md)): Mesita, the guest's (on the web a guest signs in only for a [visits card](../rewards/guest-page.md)), and **Mesita Business**, the owner's. It calls the same Edge Functions as the web apps, never the database, and shows the server's amounts without working them out. This page says what the app is for, who uses it and the rules that hold on every screen.
 
 ## Who uses it
 
-- **Guests** sign in first (Apple, Google or a phone code): the app has no guest mode, and signed out it shows only sign-in (MESITA-6842). Then they browse Home and Search, reserve, buy credits, pay a bill, send a gift, like and save. Sign-in itself is [Sign-in](../sign-in/README.md); the account is [Consumers](../consumers/README.md).
+- **Guests** sign in first (Apple, Google or a phone code): the app has no guest mode, and signed out it shows only sign-in (MESITA-6842). Then they see their places' cards, buy credits, pay a bill, send a gift and reserve; Home and Search are inside Me ([Mobile Discovery](mobile-discovery.md)). Sign-in itself is [Sign-in](../sign-in/README.md); the account is [Consumers](../consumers/README.md).
 - **Owners and editors of a place** use the Mesita Business app, signed in with Google ([The Business side](business-side.md)).
 - **Mesita staff** see every place in Mesita Business, plus its Admin page.
 
-mesita.ai's browse-only guest pages are a separate app, `apps/web-landing` ([Guest web](../guest-web/README.md)). There is no web guest app that signs in; do not rebuild one.
+mesita.ai's browse-only guest pages are a separate app, `apps/web-landing` ([Guest web](../guest-web/README.md)). The guest app itself also runs in a browser, at app.mesita.ai, from this same code ([Mesita on the web](web.md)); there is no other web guest app that signs in, and none is to be built.
 
 ## How a guest moves through it
 
-1. The app opens on sign-in, or on Home for the remembered member. Nothing waits for the network before the first screen ([Routing: who may open what](route-access.md)).
+1. The app opens on sign-in, or on the Wallet for the remembered member. Nothing waits for the network before the first screen ([Routing: who may open what](route-access.md)).
 2. Every screen but sign-in needs an account. A link opened signed out waits and opens after sign-in.
 3. A new account owes its profile (name, sex, year of birth) before it is a member; until then it sees only onboarding.
 4. Money tasks open above the tabs and end on their result: a purchase on the place's Credits, a bill on its receipt ([Routing](routing.md), [The money screens](buy-and-pay-screens.md)).
@@ -28,7 +28,7 @@ mesita.ai's browse-only guest pages are a separate app, `apps/web-landing` ([Gue
 - **Crash reports** go to Sentry only when the build has a DSN, and carry no personal data ([Environments, builds, release](environments-builds-release.md)).
 - **Push** for a reservation carries the place name and the state, never an amount.
 - **Delete account** is reachable in the app, from Me › Settings (App Store guideline 5.1.1(v)), as is Share Mesita.
-- **Pay's place search** lists Google-only places under the Mesita ones with a "Not on Mesita" mark and no button (`consumer-places-suggest` in fast mode, one Google session per typed search).
+- **The place lists' search** (only with Discovery in the bar) lists Google-only places under the Mesita ones with a "Not on Mesita" mark and no button (`consumer-places-suggest` in fast mode, one Google session per typed search).
 - **PDF and Drive menus** show inside the Menu tab in a web view: a Drive menu through its `/preview` page, a PDF directly on iPhone and through Google's embedded viewer on Android. Only when that frame fails does the in-app browser open (`features/place/screens/menu-viewer.tsx`).
 
 ## The look

@@ -8,7 +8,7 @@ The server-only switch `GUEST_WEB` (`src/lib/guest-web.ts`, read by `guestWebOn(
 
 ## Type and shape
 
-Inter for every word: the app loads no display face, and `.font-display` maps to Inter. Outfit 700 is loaded as `--font-wordmark` (`preload: false`), but no element uses it: the word "Mesita" in the menus is Inter extrabold. The landing kit's `--radius` is 0.875rem (14px). The guest web redeclares a smaller scale inside `.guest-web`, snapped to the design system's corners (MESITA-7625): sm and md 6, lg 8, xl 12, 2xl 16, 3xl 22, panel 12.
+Inter for every word: the app loads no display face, and `.font-display` maps to Inter. Outfit 700 is loaded as `--font-wordmark` (`preload: false`), but no element uses it: the word "mesita." in the menus is the brand's drawing (`brand/Wordmark.tsx`). The landing kit's `--radius` is 0.875rem (14px). The guest web redeclares a smaller scale inside `.guest-web`, snapped to the design system's corners (MESITA-7625): sm and md 6, lg 8, xl 12, 2xl 16, 3xl 22, panel 12.
 
 ## The landing kit: the brand at full strength
 
@@ -32,7 +32,7 @@ Since MESITA-7629 every guest page and the landing kit write their own classes w
 
 `components/guest/GuestShell.tsx`. Narrow or wide is decided by CSS alone (the menu at `lg` 1024px, the pages' layouts at `md` 768px), never by a script, so the server's first paint is already the right frame. The items are the same everywhere (Referrals is hidden while it is closed) (`nav-items.ts`, labels in `i18n/locales/en.json`): **Discover** (`/`, a compass) · **Add** (`/add`, Add a place) · **Referrals** (`/referrals`, a gift) · **Consumers** (`/app`) · **Businesses** (`/business`).
 
-- **From `lg`, the top bar** (`shell/TopBar.tsx`, MESITA-7434), the system's WebNav: an `ink` 64px band across the window's top, sticky (MESITA-7435). The white M (`/brand/mark-white.svg`) and "Mesita" in extrabold white link Discover at the left; the items sit centred in the band as words, no icons: 40px capsules, 15px semibold `on-dark-muted`, white on hover. The lit item is a `pink-950` capsule with `pink-200` words. At the right, EN / ES in 13px semibold and the `primary` Contact. A page that fills the window (Discover) is the window's height less the bar (`WIDE_PAGE_H`).
+- **From `lg`, the top bar** (`shell/TopBar.tsx`, MESITA-7434), the system's WebNav: an `ink` 64px band across the window's top, sticky (MESITA-7435). The white M (`/brand/mark-white.svg`) and "Mesita" in extrabold white link Discover at the left; the items sit centred in the band as words, no icons: 40px capsules, 15px semibold `on-dark-muted`, white on hover. The lit item is a `pink-950` capsule with `pink-200` words. At the right, EN / ES in 13px semibold, and nothing else on any page (MESITA-8135). A page that fills the window (Discover) is the window's height less the bar (`WIDE_PAGE_H`).
 - **Below `lg`, the phone's frame** (tablets too):
   - A 56px `ink` header (`PhoneMesitaHeader` in `BrandHeader.tsx`): the white M on a faint white tile and the word Mesita in white, linking Discover, centred, or at the left when the page puts its own control at the right (Discover's city button).
   - The bottom bar (`BottomBar.tsx`), `ink`, with the items in 11px semibold. The lit item is a `pink-950` circle with a `pink-200` icon, a `pink-200` label and a 4px `pink-200` bar on top; the rest are `on-dark-muted`. It navigates on finger-down, and steps aside while the keyboard is up. A place owns the whole screen and hides the bar below `md` (`barShowsOn` in `routes.ts`).
@@ -42,8 +42,8 @@ Since MESITA-7629 every guest page and the landing kit write their own classes w
 
 ## The app pages
 
-`/app` and `/business` are the Consumers and Businesses pages (`components/guest/AppListing.tsx`), one layout read like an app store listing (Pato, 2026-12-14): on white, a photo with the slogan, the wine Mesita tile and the app's name, a hairline grid of what it does and black store buttons, under the shell's menus. Consumers ends in a grey row for Mesita Mini, text with a **Not available yet** capsule ([the pages](../guest-web/app-and-business.md), MESITA-8066).
+The Mesita page and the thesis are the site's light pages (MESITA-8114, MESITA-8123): white under the site's black bar, display titles in ink, one picture a section, phones drawn in CSS around real app screens. The measures they share are `components/guest/pitch/look.ts`; the designs are `designs/mesita-page/` for the Mesita page and `designs/three-pages/` for the thesis ([the pages](../guest-web/app-and-business.md), [For Investors](../guest-web/investors.md)).
 
 ## Where the code lives
 
-`src/proxy.ts` (the switch at `/`), `src/app/(guest)/layout.tsx` (the guest group), `components/guest/*` (the guest web: `GuestShell`, `BrandHeader`, `BottomBar`, `nav-items.ts`, `routes.ts`, `chrome.ts`, `shell/TopBar`, `overlay/`, `place/`, `search/`, `create/`, `add/`, `app/`), `components/landing/*`, `components/brand/*` (generated: `MesitaLogo`, `MesitaMark`, `MesitaBetaTag`).
+`src/proxy.ts` (the switch at `/`), `src/app/(guest)/layout.tsx` (the guest group), `components/guest/*` (the guest web: `GuestShell`, `BrandHeader`, `BottomBar`, `nav-items.ts`, `routes.ts`, `chrome.ts`, `shell/TopBar`, `pitch/`, `consumers/`, `business/`, `investors/`, `overlay/`, `place/`, `search/`, `create/`, `add/`, `app/`), `components/landing/*`, `components/brand/*` (generated: `MesitaLogo`, `MesitaMark`, `MesitaBetaTag`).

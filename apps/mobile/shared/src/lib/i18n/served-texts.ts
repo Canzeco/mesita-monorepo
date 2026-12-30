@@ -8,7 +8,6 @@ import { plain } from "@/lib/storage";
 import i18n from "./config";
 import en from "./locales/en.json";
 import esMX from "./locales/es-MX.json";
-import { ownWords } from "./own-words";
 
 // THE BACKEND'S TEXTS ON THE PHONE (MESITA-7423, docs/languages/backend-texts.md).
 // The build's own catalogs are the first words and the fallback. The last
@@ -34,18 +33,12 @@ type Answer = z.infer<typeof answerSchema>;
 let version: string | undefined;
 let place: AppTexts = NO_TEXTS;
 
-/** The served texts without the sentences this app says in its own words. */
-function notOurs(texts: AppTexts): AppTexts {
-  const rest = (language: keyof AppTexts) => Object.fromEntries(Object.entries(texts[language]).filter(([key]) => !Object.hasOwn(ownWords[language], key)));
-  return { en: rest("en"), "es-MX": rest("es-MX") };
-}
-
 function show({ version: next, texts }: Answer): void {
   if (!texts) return;
   version = next;
   place = placeTexts.changed(texts.place);
   placeTexts.show(place);
-  phoneTexts.show(phoneTexts.changed(notOurs(texts.phone)));
+  phoneTexts.show(phoneTexts.changed(texts.phone));
   // Every useT() and useLocale() reader draws again, as on a change of language.
   i18n.emit("languageChanged", i18n.language);
 }

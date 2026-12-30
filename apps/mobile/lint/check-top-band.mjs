@@ -16,12 +16,17 @@ import ts from "typescript";
 /** A route file under consumer/src/app → the file under shared/src whose top band pads the
  *  status bar. Null: the page has no top band at all. */
 const OWN_TOP_BAND = {
-  // The tabs' first pages: Home draws its band; Search and Pay draw their own.
-  "(tabs)/(home)/index.tsx": "features/discovery/components/home-header.tsx",
+  // The four tabs wear the dark header (MESITA-8099, MESITA-8122).
+  "(tabs)/(home)/index.tsx": "components/dark-header.tsx",
+  "(tabs)/buy/index.tsx": "components/dark-header.tsx",
+  "(tabs)/pay/index.tsx": "components/dark-header.tsx",
+  "pay/places.tsx": "components/dark-header.tsx",
+  "scan.tsx": "features/wallet/screens/scan-screen.tsx",
+  // Discovery, inside Me: Home and Search draw their own bands under its bar
+  // (components/discovery-bar.tsx), and alone while they are tabs.
+  "(tabs)/me/discovery/index.tsx": "features/discovery/components/home-header.tsx",
+  "(tabs)/me/discovery/search.tsx": "features/discovery/screens/search-screen.tsx",
   "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
-  // Pay and its two lists wear Mesita Mini's dark header (MESITA-8099).
-  "(tabs)/pay/index.tsx": "components/mini-header.tsx",
-  "pay/places.tsx": "components/mini-header.tsx",
   // A task's small header (MESITA-6786).
   "pay/code.tsx": "components/task-header.tsx",
   // Tickets, each ticket, and a place's credits and offers (MESITA-6794).
@@ -35,8 +40,7 @@ const OWN_TOP_BAND = {
   "tickets/bid.tsx": "components/task-header.tsx",
   "tickets/referral.tsx": "components/task-header.tsx",
   "tickets/refund.tsx": "components/task-header.tsx",
-  // Me: no title bar, its card under the clock.
-  "(tabs)/me/index.tsx": "features/settings/screens/me-screen.tsx",
+  "(tabs)/me/index.tsx": "components/dark-header.tsx",
   // Sign in, on the photo.
   "sign-in/index.tsx": "features/auth/components/cover-page.tsx",
   "sign-in/code.tsx": "features/auth/components/cover-page.tsx",
@@ -104,32 +108,6 @@ const BUSINESS_OWN_TOP_BAND = {
   "business/place/[placeId]/admin/index.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/admin/[view].tsx": "components/top-bar.tsx",
   "business/place/[placeId]/index.tsx": "components/top-bar.tsx",
-};
-
-/** The same, for Mesita Mini's tree, mini/src/app (MESITA-8063). */
-const MINI_OWN_TOP_BAND = {
-  // A new account's steps, pink to the top (MESITA-8098).
-  "onboarding.tsx": "features/identity/screens/onboarding-screen.tsx",
-  // The three pages under Mini's own header, which pads the status bar.
-  "(tabs)/(wallet)/index.tsx": "components/mini-header.tsx",
-  "(tabs)/buy/index.tsx": "components/mini-header.tsx",
-  "(tabs)/pay/index.tsx": "components/mini-header.tsx",
-  "(tabs)/me/index.tsx": "components/mini-header.tsx",
-  "scan.tsx": "features/wallet/screens/scan-screen.tsx",
-  // A place's card (MESITA-8095): its own dark band, with Back.
-  "wallet/place/[id]/index.tsx": "features/wallet/screens/place-card-screen.tsx",
-  "wallet/place/[id]/visits.tsx": "components/task-header.tsx",
-  "place/[id]/add.tsx": "components/task-header.tsx",
-  // Mesita's own screens, under the same address.
-  ...Object.fromEntries(
-    [
-      "pay/places.tsx", "pay/code.tsx", "tickets/index.tsx", "wallet/send.tsx",
-      "place/[id]/offers.tsx", "tickets/credit.tsx", "tickets/visit.tsx",
-      "tickets/gift.tsx", "tickets/refund.tsx", "sign-in/index.tsx", "sign-in/code.tsx",
-      "add-card.tsx", "reserve/[placeId].tsx", "update.tsx", "reservations/index.tsx",
-      "reservations/[id]/index.tsx", "reservations/[id]/reschedule.tsx",
-    ].map((route) => [route, OWN_TOP_BAND[route]]),
-  ),
 };
 
 const LAYOUT = "_layout.tsx";
@@ -275,12 +253,11 @@ if (refused.length !== WRONG.length) failures.push(`fixture: expected ${WRONG.le
 const shared = join(app, "shared/src");
 failures.push(...topBandProblems(join(app, "consumer/src"), OWN_TOP_BAND, [shared]));
 failures.push(...topBandProblems(join(app, "business/src"), BUSINESS_OWN_TOP_BAND, [join(app, "business/src"), shared]));
-failures.push(...topBandProblems(join(app, "mini/src"), MINI_OWN_TOP_BAND, [shared]));
 
 if (failures.length > 0) {
   console.error(failures.join("\n"));
   process.exit(1);
 }
 console.log(
-  `top band: ${Object.keys(OWN_TOP_BAND).length + Object.keys(BUSINESS_OWN_TOP_BAND).length + Object.keys(MINI_OWN_TOP_BAND).length} routes draw their own, each under the status bar; ${WRONG.length} wrong fixtures refused, as designed`,
+  `top band: ${Object.keys(OWN_TOP_BAND).length + Object.keys(BUSINESS_OWN_TOP_BAND).length} routes draw their own, each under the status bar; ${WRONG.length} wrong fixtures refused, as designed`,
 );

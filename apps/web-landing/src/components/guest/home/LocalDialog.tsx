@@ -24,6 +24,7 @@ export function LocalDialog({
   scroll = false,
   fit = false,
   wide = false,
+  sheet = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -37,6 +38,8 @@ export function LocalDialog({
   fit?: boolean;
   /** 760px across on a desktop (the Create page's two cards). */
   wide?: boolean;
+  /** On a phone it sits on the foot of the screen, edge to edge. */
+  sheet?: boolean;
 }) {
   const t = useT();
   const panel = useRef<HTMLDivElement | null>(null);
@@ -95,7 +98,10 @@ export function LocalDialog({
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
-      className="guest-web fixed inset-0 z-[130] flex items-center justify-center overflow-hidden p-5"
+      className={cn(
+        "guest-web fixed inset-0 z-[130] flex items-center justify-center overflow-hidden p-5",
+        sheet && "max-md:items-end max-md:p-0",
+      )}
     >
       <button
         type="button"
@@ -112,6 +118,7 @@ export function LocalDialog({
           wide && "max-w-[520px]",
           scroll && "flex h-full min-h-0 flex-col",
           fit && "flex max-h-full min-h-0 flex-col",
+          sheet && "max-md:max-w-none max-md:rounded-b-none",
         )}
       >
         {children}

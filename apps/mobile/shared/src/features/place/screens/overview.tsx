@@ -4,7 +4,7 @@ import { usePlaceT } from "@/lib/i18n/place-catalog";
 import type { ComponentRef, ReactNode } from "react";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
+import MapView, { Marker, PROVIDER_GOOGLE } from "@/lib/maps";
 
 import { FacebookLogo, GoogleG, InstagramLogo, OpenTableMark, UberBadge, UberEatsMark, WhatsAppChannelMark } from "@/components/channel-marks";
 import { familyPicture } from "@/components/family-pictures";
@@ -296,7 +296,7 @@ function Stats({ place }: { place: PlaceDetail }) {
   const stats = place.profile_stats;
   if (!stats) return null;
   const cells = [
-    { key: "viewed", label: pt("wordMesitaViews"), n: stats.viewed, icon: "eye" as const },
+    ...(stats.views === undefined ? [] : [{ key: "views", label: pt("wordMesitaViews"), n: stats.views, icon: "eye" as const }]),
     { key: "saved", label: pt("wordMesitaLikes"), n: stats.saved, icon: "heart" as const },
   ];
   return (

@@ -13,11 +13,9 @@
 //   - with Mesita Business's store addresses set (lib/business-app-stores.ts,
 //     the env values web-landing reads): an ink App Store / Google Play
 //     button per live store, each opening its store in a new tab;
-//   - with none: the line alone, no button (MESITA-8074, Pato 2026-12-26).
-//     Get the app went to mesita.ai/business-portal, the guest web, whose
-//     one button leads back here; the bar never links to mesita.ai.
-// It has no close mark (MESITA-7678: "no se debería poder cerrar"): it shows
-// always, also on a browser that closed the earlier one. It shows on a
+//   - with none: no bar at all. The phone app is paused (Pato, 2026-12-29,
+//     MESITA-8132), so nothing here may name an app no one can get.
+// It has no close mark (MESITA-7678: "no se debería poder cerrar"). It shows on a
 // phone's browser too: that is where the app would go.
 //
 // Three mounts, each inside a language provider: the sign-in page (SignIn.tsx),
@@ -40,6 +38,7 @@ export function AppBar({ className }: { className?: string }) {
     BUSINESS_APP_STORE_URL && { href: BUSINESS_APP_STORE_URL, label: t("appbar.label.appStore"), Icon: AppleLogoIcon },
     BUSINESS_PLAY_STORE_URL && { href: BUSINESS_PLAY_STORE_URL, label: t("appbar.label.googlePlay"), Icon: GooglePlayLogoIcon },
   ].filter((s) => !!s);
+  if (!stores.length) return null;
   return (
     <div role="region" aria-label={t("tabs.label.mesitaApp")} className={cn("bg-ds-tint text-ds-on-tint", className)}>
       <div className="flex min-h-12 w-full items-center gap-ds-sm py-ds-xs pr-4 pl-4 sm:gap-ds-md sm:px-8 lg:px-12">

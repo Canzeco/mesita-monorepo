@@ -12,6 +12,9 @@
 // file uses, once a test reads that file whole; an export only a test imports,
 // when a local of the same name stands in its file; and files that only import
 // each other through type-only imports.
+// A browser's twin (`x.web.ts` beside `x.ts`, MESITA-8138) is read for what it
+// imports and never reported: the web build takes it in place of its base, so
+// its exports are the base's. Any other platform file still stops the check.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -21,7 +24,7 @@ import ts from "typescript";
 /** `path name` → why the export stays: "shared/src/lib/x.ts name": "…". */
 const KEEP = {};
 
-const FOLDERS = ["shared", "consumer", "business", "mini", "test", "lint", "scripts"];
+const FOLDERS = ["shared", "consumer", "business", "test", "lint", "scripts"];
 /** The apps have well over this many files: reading fewer means a folder moved. */
 const FEWEST = 500;
 const ENDINGS = [".ts", ".tsx", ".js", ".mjs"];
@@ -30,10 +33,11 @@ const PLATFORM = /\.(ios|android|web|native)\.(ts|tsx|js|mjs)$/;
 const isTest = (file) => /\.test\.\w+$/.test(file) || file.startsWith("test/");
 /** Whose exports are reported: the `src` folders', minus what a framework or a generator reads. */
 const isReported = (file) =>
-  /^(shared|consumer|business|mini)\/src\//.test(file) &&
-  !/^(consumer|business|mini)\/src\/app\//.test(file) &&
+  /^(shared|consumer|business)\/src\//.test(file) &&
+  !/^(consumer|business)\/src\/app\//.test(file) &&
   !/^\w+\/src\/generated\//.test(file) &&
   !isTest(file) &&
+  !PLATFORM.test(file) &&
   !file.endsWith(".d.ts");
 
 /** Every script under `folder`, by its path from `root`. */
@@ -204,11 +208,14 @@ function repairOf(entry, own, testNames) {
  *  cannot read the app, else the findings in it. */
 function exportProblems(root, keep) {
   const found = FOLDERS.flatMap((folder) => scripts(root, folder)).sort();
-  const files = new Set(found.filter((file) => !PLATFORM.test(file)));
+  // A browser's twin stands beside the file it replaces, with the SAME ending:
+  // Metro tries x.ts before x.web.tsx, so a twin of another ending is never used.
+  const isTwin = (file) => /\.web\.\w+$/.test(file) && found.includes(file.replace(/\.web(\.\w+)$/, "$1"));
+  const files = new Set(found.filter((file) => !PLATFORM.test(file) || isTwin(file)));
   const modules = new Map([...files].map((file) => [file, readModule(root, files, file)]));
   const broken = [
     ...(found.length < FEWEST ? [`read ${found.length} source files under ${FOLDERS.join(", ")}, expected at least ${FEWEST}`] : []),
-    ...found.filter((file) => PLATFORM.test(file)).map((file) => `${file} is a platform file, which this check cannot resolve yet`),
+    ...found.filter((file) => PLATFORM.test(file) && !isTwin(file)).map((file) => `${file} is a platform file, which this check cannot resolve yet`),
     ...[...modules.values()].flatMap((module) => module.broken),
   ];
 
@@ -269,7 +276,7 @@ const app = dirname(dirname(fileURLToPath(import.meta.url)));
 
 // The fixture breaks the rule in every way; each must be refused, and nothing else.
 const WRONG = [
-  "read 21 source files under shared, consumer, business, mini, test, lint, scripts, expected at least 500",
+  "read 21 source files under shared, consumer, business, test, lint, scripts, expected at least 500",
   "shared/src/lib/screen.ios.ts is a platform file, which this check cannot resolve yet",
   "shared/src/lib/lost.ts:2 imports ./nowhere, which is no file",
   "shared/src/lib/torn.ts does not parse",
