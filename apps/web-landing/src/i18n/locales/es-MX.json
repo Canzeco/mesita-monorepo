@@ -344,8 +344,6 @@
     "appAsk": {
       "reserveTitle": "Reserva en {{place}} desde la app",
       "reserveLine": "Las mesas de {{place}} se reservan en la app de Mesita.",
-      "discountsTitle": "Los descuentos de {{place}} están en la app",
-      "discountsLine": "Compra créditos para {{place}} en la app de Mesita y paga menos ahí.",
       "likeTitle": "Dale like a {{place}} en la app",
       "likeLine": "Tus likes viven en la app de Mesita, con los lugares que quieres probar."
     },
