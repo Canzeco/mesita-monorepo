@@ -395,6 +395,7 @@ Deno.test("docs/diagrams/ holds the listed lifecycles only, nothing deeper", () 
 Deno.test("docs/future/ holds the listed systems only, nothing deeper", () => {
   assert(isFutureFile("docs/future/events.md"));
   assert(isThesisFile("thesis/thesis.md") && isThesisFile("thesis/pitch.md"));
+  assert(isThesisFile("thesis/go-to-market.md") && isThesisFile("thesis/bids.md") && isThesisFile("thesis/magnetic-customers.md"));
   assert(!isThesisFile("thesis/notes.md") && !isThesisFile("thesis/a/thesis.md"));
   assertEquals(findStrayMarkdown(["docs/future/events.md"], ALLOWED), []);
   for (const bad of ["docs/future/notes.md", "docs/future/bids.md", "docs/future/sub/events.md", "future/events.md", "apps/mobile/future/events.md"]) {

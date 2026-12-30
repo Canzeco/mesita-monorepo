@@ -1,95 +1,65 @@
 import type { useT } from "@/i18n/useT";
-import { pct } from "@/lib/credit-terms";
-import { MESITA_FEE_BPS } from "@/lib/platform-prices";
 
-// THE MESITA THESIS (MESITA-7553), the text of thesis/thesis.md: one thesis in
-// two parts (Pato, 2026-12-29, MESITA-8127: "part one up, part two below, but
-// only one thesis"; two theses from MESITA-8104 until then). Part one says why
-// a place should be prepaid, part two how Mesita gets there, in three crusades.
-// The fee in the text is the server's (lib/platform-prices.ts); the other
-// figures are Pato's own words.
+// THE MESITA THESIS (MESITA-7553), the text of thesis/thesis.md: one thesis,
+// "Independent restaurants need a prepayment platform." (Thesis 9.0, Pato,
+// 2026-12-29, MESITA-8143). It was one thesis in two parts until then; part
+// two, the go-to-market, is thesis/go-to-market.md and is not printed. The
+// text states no figure, so nothing here reads a price.
 
 export const THESIS_HREF = "/investors/thesis";
 
-/** The parts, in the order they are read; each is also its key and its #. */
-export type ThesisId = "thesis" | "strategy";
-export const PARTS: readonly ThesisId[] = ["thesis", "strategy"];
+const I = "guest.apps.investors";
 
 type Part = {
   part: string;
-  /** `none`: paragraphs that follow the opening with no heading. `numbered`:
-   *  the heading's first sentence is its number ("First crusade."). */
-  heading: "plain" | "none" | "numbered";
   paragraphs: readonly string[];
+  /** Paragraphs that open on a name ("Cashflow.", "Prepaid Cards."): the
+   *  page prints that first sentence in bold. */
+  named?: readonly string[];
 };
 
-type Thesis = {
-  /** The words over the title, under guest.apps.investors.essay. */
-  order: "one" | "two";
-  parts: readonly Part[];
-};
-
-export const THESES: Record<ThesisId, Thesis> = {
-  thesis: {
-    order: "one",
-    parts: [
-      { part: "problems", heading: "plain", paragraphs: ["p1", "p2", "p3"] },
-      { part: "solution", heading: "plain", paragraphs: ["p1", "p2", "p3"] },
-      {
-        part: "product",
-        heading: "plain",
-        paragraphs: ["p1", "p2", "p3", "p4", "p5"],
-      },
-      { part: "outcome", heading: "plain", paragraphs: ["p1", "p2"] },
-    ],
+/** The headings under the opening, in the order they are read. */
+export const PARTS: readonly Part[] = [
+  { part: "problem", paragraphs: ["p1", "p2"] },
+  {
+    part: "why",
+    paragraphs: ["p1", "p2", "p3", "p4"],
+    named: ["p2", "p3", "p4"],
   },
-  strategy: {
-    order: "two",
-    parts: [
-      { part: "market", heading: "none", paragraphs: ["p1", "p2"] },
-      {
-        part: "first",
-        heading: "numbered",
-        paragraphs: ["p1", "p2", "p3", "p4"],
-      },
-      {
-        part: "second",
-        heading: "numbered",
-        paragraphs: ["p1", "p2", "p3", "p4"],
-      },
-      {
-        part: "third",
-        heading: "numbered",
-        paragraphs: ["p1", "p2", "p3", "p4"],
-      },
-      { part: "outcome", heading: "plain", paragraphs: ["p1", "p2"] },
-    ],
+  { part: "credits", paragraphs: ["p1"] },
+  { part: "prepays", paragraphs: ["p1"] },
+  { part: "trust", paragraphs: ["p1"] },
+  { part: "alone", paragraphs: ["p1"] },
+  {
+    part: "built",
+    paragraphs: ["p1", "p2", "p3", "p4"],
+    named: ["p2", "p3", "p4"],
   },
-};
-
-/** What the texts interpolate: Mesita's fee on a prepayment. */
-const VALUES = { fee: pct(MESITA_FEE_BPS.voucher) };
+  { part: "earns", paragraphs: ["p1"] },
+  { part: "conclusion", paragraphs: ["p1"] },
+];
 
 type T = ReturnType<typeof useT>;
 
 /** One paragraph's words. */
-export function paragraph(t: T, id: ThesisId, part: string, p: string): string {
-  return t(`guest.apps.investors.${id}.${part}.${p}`, VALUES);
+export function paragraph(t: T, part: string, p: string): string {
+  return t(`${I}.thesis.${part}.${p}`);
 }
 
 const WORDS_A_MINUTE = 230;
 
-/** How long the whole thesis takes to read, counted from its words. */
+/** How long the thesis takes to read, counted from its words. */
 export function readingTime(t: T): string {
-  const words = PARTS.flatMap((id) => [
-    t(`guest.apps.investors.${id}.lede`),
-    ...THESES[id].parts.flatMap(({ part, paragraphs }) =>
-      paragraphs.map((p) => paragraph(t, id, part, p)),
+  const words = [
+    t(`${I}.essay.line`),
+    t(`${I}.thesis.lede`),
+    ...PARTS.flatMap(({ part, paragraphs }) =>
+      paragraphs.map((p) => paragraph(t, part, p)),
     ),
-  ])
+  ]
     .join(" ")
     .split(/\s+/).length;
-  return t("guest.apps.investors.essay.minutes", {
+  return t(`${I}.essay.minutes`, {
     minutes: Math.max(1, Math.round(words / WORDS_A_MINUTE)),
   });
 }

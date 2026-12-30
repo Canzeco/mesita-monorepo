@@ -236,66 +236,50 @@
       "investors": {
         "thesis": {
           "eyebrow": "Tesis",
-          "title": "El prepago le gana al préstamo: capital más barato, clientes comprometidos.",
-          "lede": "Un prepago le da a un restaurante dos cosas a la vez. La primera es capital más barato. Es más barato que un préstamo porque se paga con comida, y la comida cuesta una fracción del precio del menú. La segunda es un cliente que ya se comprometió a venir. Mesita es la forma en que a los restaurantes, cafés y bares les pagan por adelantado.",
-          "problems": {
-            "title": "Los problemas",
-            "p1": "Los restaurantes, cafés y bares son una de las industrias más grandes del mundo. También es una de las más fragmentadas, operada en su mayoría por dueños independientes. Comparten dos problemas.",
-            "p2": "El primero es el efectivo. Tienen costos fijos altos y costos marginales bajos. La renta, el personal y el equipo se pagan vengan o no los clientes. Atender a un cliente más cuesta poco. Sus ventas no son fijas. Una buena semana deja una ganancia sana. Una mala semana puede dejar a un lugar sin efectivo o perdiendo dinero. La respuesta de siempre es un préstamo. Un préstamo se paga en efectivo, completo y con intereses. Sus pagos son un costo fijo más para un lugar que ya tiene demasiados.",
-            "p3": "El segundo son los clientes. Poco ata a un cliente a un lugar. Cada visita es una decisión nueva, y hay un competidor a una calle. Ningún lugar sabe quién vendrá la próxima semana."
+          "title": "Los restaurantes independientes necesitan una plataforma de prepagos.",
+          "lede": "A las grandes cadenas ya les pagan por adelantado. Sus propias apps y tarjetas reciben el dinero de los clientes antes de la visita. A los restaurantes, cafés y bares independientes les pagan hasta después, porque no tienen cómo hacer lo mismo. Mesita les da cómo.",
+          "problem": {
+            "title": "El problema",
+            "p1": "Los restaurantes, cafés y bares son una de las industrias más grandes del mundo. También es una de las más fragmentadas, operada en su mayoría por dueños independientes.",
+            "p2": "Sus costos son en su mayoría fijos. La renta, el personal y el equipo se pagan vengan o no los clientes, y se pagan antes de vender nada. Sus ventas no son fijas. Poco ata a un cliente a un lugar, cada visita es una decisión nueva, y hay un competidor a una calle. Así que un lugar paga primero y después se entera de si vendió lo suficiente."
           },
-          "solution": {
-            "title": "La solución: los prepagos",
-            "p1": "Un prepago resuelve los dos.",
-            "p2": "Resuelve el efectivo con capital más barato. El dinero llega antes de la visita. El lugar lo paga con comida y bebida en vez de efectivo. Como sus costos marginales son bajos, esa comida y esa bebida le cuestan una fracción del precio del menú. Devuelve menos de lo que recibió, sin fecha de vencimiento.",
-            "p3": "Resuelve los clientes con compromiso. Quien paga hoy la comida de mañana ya decidió venir. Puso dinero detrás de esa decisión. El lugar gana un cliente con el que puede contar. Cada pago llega como ese cliente entrando por la puerta, y puede comprar más una vez ahí."
+          "why": {
+            "title": "Por qué prepagos",
+            "p1": "Un prepago le da tres cosas a un lugar.",
+            "p2": "Flujo de efectivo. Al lugar le pagan antes de servir. Piensa en un cliente que iba a venir de todos modos y prepaga exactamente lo que va a gastar. El lugar no vende más que antes, y la decisión del cliente no cambió. Aun así el lugar gana, porque el dinero llega antes que los costos que tiene que cubrir.",
+            "p3": "Mayoreo. La mayoría de las industrias venden de dos formas: al menudeo, una unidad a precio completo, y al mayoreo, muchas unidades a un precio más bajo. Un restaurante solo vende al menudeo, un plato a la vez. Pero un plato más le cuesta poco, así que la comida vendida en volumen a un precio más bajo sigue siendo ganancia. Un prepago le permite a un lugar vender en volumen. El cliente compra más de una visita y paga un poco menos por ello.",
+            "p4": "Compromiso. Un anuncio compra atención, y un prepago compra la visita. Alguien que ve un anuncio se interesa en el lugar y lo olvida, y nada lo ata a venir. Un cliente que ya pagó, aunque sea poco, tiene una razón para ir. Ya en la mesa suele gastar más de lo que prepagó, y trae a otros con él."
           },
-          "product": {
-            "title": "El producto: la tarjeta de prepago",
-            "p1": "Las grandes cadenas ya lo hacen. Sus propias apps y tarjetas de prepago reciben el dinero de los clientes por adelantado. Un lugar independiente no va a construir eso por su cuenta. Por eso Mesita le da a cada lugar una tarjeta de prepago para sus clientes.",
-            "p2": "Un cliente carga la tarjeta de prepago de un lugar en Mesita. Paga hoy y recibe créditos. Esos créditos solo se pueden gastar en ese lugar, o enviar a un amigo. ¿Por qué lo haría un cliente? Porque recibe un pequeño bono: los créditos valen un poco más de lo que pagó.",
-            "p3": "Detrás de la tarjeta, a un lugar le pueden prepagar de dos formas. El cliente no ve ninguna diferencia: de cualquier forma carga la misma tarjeta y recibe los mismos créditos. Mesita gana en las dos.",
-            "p4": "La primera es Consumer Prepayments. El dinero del cliente va directo al lugar, y el lugar da el bono. Mesita no pone capital ni corre riesgo. Opera la tarjeta, el cobro y el registro de lo que se le debe a cada cliente. Por eso gana una comisión de {{fee}}. Una terminal de tarjetas normal cobra alrededor de 3% solo por procesar un pago.",
-            "p5": "La segunda es Mesita Capital Prepayments. Mesita compra primero los créditos del lugar, a un precio más bajo, y los revende a los clientes. Al lugar le pagan antes de que compre cualquier cliente. Mesita carga con la espera y el riesgo, y gana el diferencial: la diferencia entre lo que le paga al lugar y lo que los clientes le pagan a Mesita. El diferencial va de 10% a 30%. Depende del tamaño del trato y de cuánto tardan en venderse los créditos, de semanas a meses."
+          "credits": {
+            "title": "Qué compra un cliente",
+            "p1": "Un cliente paga hoy y recibe créditos de consumo. Un crédito de consumo no es un platillo ni una reservación. Es un monto para gastar en cualquier cosa que el lugar sirva. Los créditos solo se pueden gastar en ese lugar, o enviar a un amigo."
           },
-          "outcome": {
-            "title": "El resultado",
-            "p1": "Todos en la mesa ganan. Al lugar le pagan antes de la visita y él paga con comida, que le cuesta una fracción de lo que recibió. El cliente recibe más de lo que pagó, en un lugar que ya había elegido. Mesita gana en cada prepago: una comisión cuando el cliente le paga al lugar y un diferencial cuando Mesita le paga primero.",
-            "p2": "El mejor capital que puede conseguir un restaurante es el dinero de la gente que ya quiere comer ahí."
-          }
-        },
-        "strategy": {
-          "title": "Gana a los restaurantes, luego a los clientes, luego el diferencial.",
-          "lede": "Mesita será el marketplace para descubrir, prepagar y visitar restaurantes, cafés y bares. Un cliente encuentra un restaurante y le paga antes de ir. A cambio recibe créditos para gastar ahí, que valen más de lo que pagó.",
-          "market": {
-            "p1": "Un marketplace tiene dos lados. La oferta son los restaurantes. La demanda son los clientes. La mayoría de los marketplaces fracasa por el problema del huevo y la gallina. Los clientes no llegan sin restaurantes, y los restaurantes no llegan sin clientes.",
-            "p2": "Mesita no pelea por los dos lados a la vez. Pelea tres cruzadas, una por una, con una sola app. Cada cruzada se gana antes de empezar la siguiente."
+          "prepays": {
+            "title": "Por qué prepaga un cliente",
+            "p1": "Los créditos valen un poco más que el dinero pagado, así que el cliente recibe más de lo que pagó. Y es dinero que de todos modos iba a gastar en ese lugar."
           },
-          "first": {
-            "title": "Primera cruzada. Los restaurantes traen a sus propios clientes.",
-            "p1": "La Mesita-App empieza con Prepayments. Abre en los restaurantes a los que un cliente ya va. Discovery está ahí, pero se queda en segundo plano.",
-            "p2": "Un equipo de ventas da de alta a los restaurantes. Un restaurante entra por una razón: que le prepaguen los clientes que ya tiene. Les muestra un código QR. Cada cliente que lo escanea recibe la tarjeta de prepago de ese restaurante.",
-            "p3": "El restaurante hace el marketing. Como ningún competidor aparece junto a su tarjeta, el dueño promueve la app con gusto a cada cliente que entra. Mesita paga por dar de alta al restaurante, no por encontrar a sus clientes.",
-            "p4": "Esto le da a Mesita una oferta abierta y una demanda cerrada. La oferta es abierta porque cualquier restaurante puede entrar. La demanda es cerrada porque cada cliente llega por un restaurante que ya conoce. Una vez que sus clientes prepagan con Mesita, el restaurante se queda."
+          "trust": {
+            "title": "Por qué un cliente puede confiar",
+            "p1": "Un prepago es una promesa: el cliente paga hoy y el lugar le debe después. Alguien tiene que sostener esa promesa. Mesita lleva el registro de cada crédito, fija los términos que aceptan las dos partes y le responde al cliente si un lugar no los cumple. Una plataforma de prepagos es un producto financiero y también uno legal."
           },
-          "second": {
-            "title": "Segunda cruzada. Mesita trae clientes nuevos.",
-            "p1": "Después, Mesita pasa Discovery al frente de la misma app. Un cliente puede encontrar y prepagar cualquier restaurante en Mesita.",
-            "p2": "Mesita hace campañas de marketing para llevar clientes a ella. Esta es una demanda abierta: clientes que son nuevos para todos los restaurantes.",
-            "p3": "La primera cruzada hace que la segunda se pueda ganar. Los restaurantes ya están ahí, y sus clientes también. Un cliente nuevo encuentra mucho por descubrir desde el primer día, así que se queda.",
-            "p4": "Ahora cada lado atrae al otro. Un restaurante conserva a sus propios clientes y recibe nuevos. Más restaurantes traen más clientes, y más clientes traen más restaurantes."
+          "alone": {
+            "title": "Por qué un lugar no puede hacerlo solo",
+            "p1": "Para que le prepaguen, un lugar tiene que recibir dinero hoy por lo que sirve después. Tiene que cobrarle al cliente, llevar el registro de lo que le debe a cada uno y dejar que lo gaste en la mesa. Una cadena tiene su propia app, su propia tarjeta y millones de clientes que las usan. Un lugar independiente no va a construir nada de esto, y ningún cliente descarga una app para un solo café. Hace falta una plataforma compartida por todos los lugares, donde un cliente tenga créditos en cada uno."
           },
-          "third": {
-            "title": "Tercera cruzada. Mesita Capital.",
-            "p1": "Con los restaurantes y los clientes en un solo lugar, Mesita enciende Mesita Capital Prepayments. Mesita compra primero los créditos de un restaurante, a un precio más bajo. Luego los revende a los clientes que ya tiene. Al restaurante le pagan por adelantado. El cliente no ve ninguna diferencia.",
-            "p2": "Consumer Prepayments sigue funcionando a su lado. Mesita ahora gana un diferencial además de una comisión.",
-            "p3": "Comprar créditos por adelantado requiere capital, y ese capital no vendrá de los accionistas. Mesita Capital se fondeará con deuda, muy probablemente de bancos de inversión y fondos de crédito. El capital de los accionistas construye la empresa. La deuda fondea las compras. Así, poco capital de accionistas sostiene un gran volumen de prepagos.",
-            "p4": "Esta página está escrita para inversionistas de capital e inversionistas ángel, que fondean a la empresa misma. No está escrita para los bancos que financiarán Mesita Capital. A ellos se les buscará aparte, cuando la red ya exista."
+          "built": {
+            "title": "Construido sobre los prepagos",
+            "p1": "Mesita construye tres cosas sobre la plataforma. Cada una aumenta cuánto le prepagan a un lugar.",
+            "p2": "Prepaid Cards. Son para los clientes que un lugar ya tiene. Cargan la tarjeta del lugar y gastan los créditos en la mesa, o se los envían a un amigo como regalo. El dinero va directo al lugar.",
+            "p3": "Discovery Marketplace. Es para los clientes nuevos. Encuentran un lugar en Mesita y prepagan antes de su primera visita. El marketplace también tiene reservaciones, una capa social, un asistente que ayuda a elegir y bids, donde un cliente ofrece un monto a varios lugares a la vez.",
+            "p4": "Mesita Capital. La forma de siempre de conseguir dinero por adelantado es un préstamo. Un préstamo se paga en efectivo, completo y con intereses, en una fecha fija. Para un negocio cuyos costos ya son en su mayoría fijos, sus pagos son un costo fijo más. Mesita Capital no es un préstamo. Mesita compra primero los créditos de un lugar, en volumen y a un precio más bajo, así que al lugar le pagan antes de que compre cualquier cliente. El lugar paga con comida y bebida, que le cuestan menos que su precio en el menú, sin intereses y sin fecha de vencimiento. No se presta nada, porque es una venta. Mesita es el comprador de mayoreo, y revende los créditos por medio de las tarjetas y del marketplace."
           },
-          "outcome": {
-            "title": "El resultado",
-            "p1": "Cada cruzada paga la siguiente. Los restaurantes traen a los primeros clientes. Esos restaurantes les dan a los clientes nuevos una razón para quedarse. Los dos juntos le dan a Mesita Capital dónde vender lo que compra. Mesita nunca tiene que ganar los dos lados a la vez, y nunca gasta en un paso antes de que el anterior se sostenga.",
-            "p2": "El restaurante que entró para que le prepagaran sus propios clientes termina con clientes nuevos y con capital."
+          "earns": {
+            "title": "Cómo gana Mesita",
+            "p1": "Cuando un cliente le paga directo a un lugar, Mesita gana una comisión por operar el cobro y el registro. Cuando Mesita compra primero los créditos, carga con la espera y el riesgo, y gana la diferencia entre lo que le pagó al lugar y lo que pagan los clientes."
+          },
+          "conclusion": {
+            "title": "Conclusión",
+            "p1": "A las grandes cadenas les pagan antes de servir. Con Mesita, a cada lugar independiente también. El mejor capital que puede conseguir un restaurante es el dinero de la gente que ya quiere comer ahí."
           }
         },
         "raise": {
@@ -314,8 +298,7 @@
         "essay": {
           "back": "Inversionistas",
           "title": "La tesis de Mesita",
-          "one": "Parte uno.",
-          "two": "Parte dos.",
+          "line": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes, cafés y bares.",
           "minutes": "{{minutes}} min de lectura"
         }
       }

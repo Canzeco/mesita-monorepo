@@ -1,7 +1,7 @@
 import { ThesisPage } from "@/components/guest/investors/ThesisPage";
 import { titledMetadata } from "@/lib/request-language";
 
-// /investors/thesis (MESITA-7553): the thesis, in two parts.
+// /investors/thesis (MESITA-7553): the thesis.
 
 
 export const generateMetadata = titledMetadata("investorsThesis", {
