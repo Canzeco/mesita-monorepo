@@ -333,7 +333,7 @@ export function isFutureFile(path: string): boolean {
 // each owes the Docs' ceiling.
 // thesis.md is the one mesita.ai prints; the other three are the theses Pato
 // plans to publish after it (MESITA-8143).
-export const THESIS = ["bids", "go-to-market", "magnetic-customers", "pitch", "thesis"];
+export const THESIS = ["bids", "customers-tomorrow", "go-to-market", "magnetic-customers", "pitch", "thesis"];
 
 /** `thesis/<name>.md` for a listed name, nothing deeper. */
 export function isThesisFile(path: string): boolean {
