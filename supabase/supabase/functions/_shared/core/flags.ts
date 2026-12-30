@@ -179,7 +179,8 @@ export const FLAGS = {
   // Turning one on is Pato's, after the checks in docs/future/mesita-go.md.
   go_premier: {
     about: "Mesita Go sells Premier for a place at go.mesita.ai/premier. Off, that page says it is closed.",
-    reader: "consumer-go-doors-get: tells Mesita Go whether the door is open. No door is built yet, so nothing else reads it (MESITA-8182)",
+    reader:
+      "consumer-go-doors-get tells Mesita Go whether the door is open; consumer-premier-anonymous-start (startAnonymousRefill) reads it again and answers a start from Go 409 closed while it is off. A payment already open or paid still finishes (MESITA-8186)",
   },
   go_vouchers: {
     about: "Mesita Go sells a voucher at go.mesita.ai/vouchers, with no app and no account before paying. Off, that page says it is closed.",

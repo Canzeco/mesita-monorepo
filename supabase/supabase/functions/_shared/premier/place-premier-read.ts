@@ -149,7 +149,7 @@ export async function readPlacePremier(
   }
   // The rule business-premier-start enforces: the owner (canManage).
   const mayBuy = canManage(role) && opts.user != null;
-  const busy = mayBuy && (await othersCheckoutOpen(admin, placeId, (opts.money ?? envStripe()).livemode, opts.user?.id ?? null));
+  const busy = mayBuy && (await othersCheckoutOpen(admin, placeId, (opts.money ?? envStripe()).livemode, opts.user?.id ?? null, Date.now(), true));
   const packs = await quotePacks(admin, placeId, true, checks, mayBuy, busy);
 
   return json({

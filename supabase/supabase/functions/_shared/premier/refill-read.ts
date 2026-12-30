@@ -110,8 +110,10 @@ export async function readRefill(
   // ownership box, never whether a pack can be pressed.
   const mayBuy = true;
 
-  const busy = (plans || input.anonymousBuyer === true) &&
-    (await othersCheckoutOpen(admin, placeId, livemode, user?.id ?? null, Date.now(), input.anonymousBuyer === true));
+  const busyUntil = plans || input.anonymousBuyer === true
+    ? await othersCheckoutUntil(admin, placeId, livemode, user?.id ?? null, Date.now(), input.anonymousBuyer === true)
+    : null;
+  const busy = busyUntil !== null;
   const packs = await quotePacks(admin, placeId, plans, checks, mayBuy, busy);
 
   return json({
@@ -126,6 +128,8 @@ export async function readRefill(
     refill,
     subscription: null,
     packs,
+    // When someone else's open payment ends, at the latest.
+    ...(busyUntil === null ? {} : { busy_until: new Date(busyUntil).toISOString() }),
     no_refund: noRefund,
     ...(purchase === undefined ? {} : { purchase }),
   });
@@ -243,26 +247,31 @@ export async function settleAnonymousPurchase(
  *  the minute a start needs to attach it (SESSIONLESS_DEAD_MS). A failed read
  *  answers false: the start checks again and refuses in_progress itself.
  *  `anonymousBuyer` (MESITA-6904): the reader buys with no sign-in, so an
- *  open purchase with no buyer is theirs to resume, never someone else's. */
-export async function othersCheckoutOpen(
+ *  open purchase with no buyer is theirs to resume, never someone else's.
+ *  The place's owner reads the same way: their start closes it (MESITA-8186). */
+export async function othersCheckoutOpen(...args: Parameters<typeof othersCheckoutUntil>): Promise<boolean> {
+  return (await othersCheckoutUntil(...args)) !== null;
+}
+
+/** othersCheckoutOpen, answering when the last of them ends (ms), or null. */
+async function othersCheckoutUntil(
   admin: SupabaseClient,
   placeId: string,
   livemode: boolean,
   userId: string | null,
   nowMs: number = Date.now(),
   anonymousBuyer: boolean = false,
-): Promise<boolean> {
+): Promise<number | null> {
   try {
     const open = await openPurchases(admin, placeId, livemode);
-    return open.some((p) => {
-      if (userId !== null && p.consumer_id === userId) return false;
-      if (anonymousBuyer && p.consumer_id === null) return false;
-      const age = nowMs - Date.parse(p.created_at);
-      return p.stripe_checkout_session_id ? age < CHECKOUT_TTL_SEC * 1000 : age < SESSIONLESS_DEAD_MS;
-    });
+    const ends = open
+      .filter((p) => !(userId !== null && p.consumer_id === userId) && !(anonymousBuyer && p.consumer_id === null))
+      .map((p) => Date.parse(p.created_at) + (p.stripe_checkout_session_id ? CHECKOUT_TTL_SEC * 1000 : SESSIONLESS_DEAD_MS))
+      .filter((end) => end > nowMs);
+    return ends.length > 0 ? Math.max(...ends) : null;
   } catch (err) {
     console.error("[premier-refill-read] open_purchases", String(err));
-    return false;
+    return null;
   }
 }
 

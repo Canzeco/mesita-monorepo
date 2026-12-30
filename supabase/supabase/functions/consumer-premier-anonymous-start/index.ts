@@ -23,11 +23,14 @@
 // Body: { place_id: uuid, return_url: string }
 //   Never a tier, a price or a kind: the tier is Premier, the server prices.
 //   return_url: the place's Upgrade page, https://mesita.ai/place/<slug>/upgrade.
-// Response: { ok: true, url, notice?, resumed? }
+//   From Mesita Go (MESITA-8186): https://go.mesita.ai/premier?place=<place_id>,
+//   with shown_cents (the price on its button) and Go's secret in x-go-secret.
+// Response: { ok: true, url, session_id, notice?, resumed? }
 //   HTTP 200 { ok: false, code, error }: not_found · archived · unlisted ·
 //     cap_reached · downgrade
 //   400 place_invalid · return_url_invalid · address_unknown
-//   409 in_progress   429 slow_down
+//   shown_cents_invalid   403 go_refused
+//   409 in_progress · price_changed · closed   429 slow_down
 //   503 stripe_unavailable · prices_unavailable
 //
 // verify_jwt = true (the publishable key's JWT), like the guest web's reads.
