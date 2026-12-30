@@ -1,5 +1,4 @@
 import { googleTypeEmoji } from "@/generated/shared/lib/google-type-emoji";
-import { formatCompactCount } from "@/generated/shared/lib/format";
 import { cardBonuses, type CardBonus, type OfferInput } from "@/generated/shared/lib/offers";
 import { formatPlacePriceLevelSymbols } from "@/generated/shared/lib/place-price";
 import { computeOpenState } from "@/generated/shared/place-to-detail-helpers";
@@ -59,9 +58,6 @@ export type CatalogPlace = {
   googleType?: string | null;
   photo: string | null;
   priceLevel: number | null;
-  /** The place's followers on each network; absent from an older answer. */
-  instagramFollowers?: number | null;
-  facebookFollowers?: number | null;
   hours: unknown;
   openNow?: boolean | null;
   opensAt?: string | null;
@@ -174,19 +170,6 @@ export function factsOf(p: CatalogPlace): Facts {
   };
 }
 
-/** THE CARD'S NETWORK COUNTERS (MESITA-7687, the web's cardNetworks):
- *  Instagram, then Facebook, each its followers in short ("116K"). A network
- *  with none on record is left out; a Google-only row has none. Never
- *  Google's stars (MESITA-6802). */
-export function networksOf(p: Pick<CatalogPlace, "instagramFollowers" | "facebookFollowers" | "googleOnly">): { key: "instagram" | "facebook"; count: string }[] {
-  if (p.googleOnly) return [];
-  const rows: ["instagram" | "facebook", number | null | undefined][] = [
-    ["instagram", p.instagramFollowers],
-    ["facebook", p.facebookFollowers],
-  ];
-  return rows.flatMap(([key, n]) => (typeof n === "number" && n > 0 ? [{ key, count: formatCompactCount(n) }] : []));
-}
-
 type Placeholder = { kind: "emoji"; emoji: string } | { kind: "initial"; text: string };
 
 /** What a card draws with no photo: the web's placePlaceholder. */
@@ -196,7 +179,7 @@ export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Pla
   return { kind: "initial", text: p.name.trim().slice(0, 1).toUpperCase() || "·" };
 }
 
-/** THE CARD'S BONUS BUTTON (MESITA-7659, Pato 2026-12-22): Buy Bonus, the
+/** THE CARD'S BONUS BUTTON (MESITA-7659, Pato 2026-12-22): Prepay, the
  *  shared rule's (cardBonuses): the highest voucher bonus on sale here. No
  *  Bid button (MESITA-7775: Bid is a choice inside Buy Credits), no Pay
  *  box. None for a Google-only row. */

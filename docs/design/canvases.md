@@ -99,8 +99,8 @@ Page one, top to bottom:
 - **How vouchers work.** Five steps from picking a voucher to spending it, the money of one Big voucher as a table (guest, place, Mesita), the rules, and what happens when a payment fails, is refunded or disputed.
 - **Four doors for prepaid credit.** Credit reaches a guest straight from the place (a voucher the place offers, a bid the guest names) or through Mesita, which pays the place ahead and resells.
 - **One model: every door is a prepayment.** Never cashback, one credit whoever sold it, one limit. Three open questions: whose credit sells first, at whose price, and whose money pays the place ahead.
-- **One Credits page per place.** A phone wireframe that sells the place's vouchers, Mesita's vouchers and one bid row above one Pay button. Not built.
-- **The owner's card, inside Mesita Business.** Three wireframes: get the card, the card's home, its activity. What the owner spends becomes food the place owes, and guests who eat it refill the card. Not built; every amount is a blank.
+- **One Credits page per place.** A phone wireframe: the place's vouchers, Mesita's and one bid row above one Pay button. Not built.
+- **The owner's card, inside Mesita Business.** Three wireframes: get it, its home, its activity. What the owner spends becomes food the place owes, and guests who eat it refill the card. Not built; every amount is a blank.
 - **The structure: from the place to the card.** A person signs; a Partner account joins one person and one place; the place holds a Stripe account, a balance limit (what it may owe guests) and an advance limit (what it may owe Mesita). The team never touches money.
 - **Thesis spine.** The problem (empty tables), discovery, prepayment, three ways to prepay, who gains, and agents as the direction. It carries the earlier line, "cash and customers".
 
@@ -115,6 +115,8 @@ Left out of the snapshot: the two sections on the card's outside partners.
 ## The phone apps
 
 `designs/mini-wallet/`: [the Mesita Wallet canvas](mini-canvas.md). `designs/pay-page/`: Mesita's Pay page of 2026-12-28, with the cards inside it; [replaced](../pay-bill/mobile-pay-tab.md) (MESITA-8174).
+
+`designs/place-box/`: the place box as a ticket, alone and in Guide and Search; built ([The place card](../mobile-app/home-search-cards.md#the-place-card)).
 
 `designs/gifts-list/`: one list of gifts, each row with the sender, the amount and the receiver. Drawn, not built (MESITA-8115).
 

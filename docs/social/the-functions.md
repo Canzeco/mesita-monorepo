@@ -12,7 +12,7 @@ Social is six Edge Functions, one job each, plus the Home catalog function that 
 - **`consumer-person-report`** — members only. Body `{ place_id, kind, at, reason, note? }`. Error codes `reason`, `note_required`, `note`, `yourself` (400) and `too_many_reports` (429). See [Block and report](block-and-report.md).
 - **`consumer-saved-places-list`** — the guest's likes, members only. Body `{}` → `{ ids, places, truncated }`, newest first, at most 100. Used by Me › Liked and every heart's state.
 
-**`consumer-catalog-list`**, Home's catalog, carries the likes preview as each place's `likes`, through `place_recent_likers` (`place-likers.ts`). It is open to everyone; a valid session only adds the block filter. See [The likes preview on Home](likes-preview-on-home.md).
+**`consumer-catalog-list`**, Home's catalog, carries the likes preview as each place's `likes`, through `place_recent_likers` (`place-likers.ts`). It is open to everyone; a valid session only adds the block filter. **`consumer-places-list`**, the map's, does the same for a signed-in member only. See [The likes preview on place cards](likes-preview-on-home.md).
 
 ## The shared code
 
@@ -29,5 +29,5 @@ The `instagram-*` and `share-*` files in the same folder belong to [Consumers](.
 
 ## The apps
 
-- **Phone:** `apps/mobile/shared/src/features/social/` (`api.ts`, `new-posts.ts`, `history.ts`, screens `feed-screen.tsx`, `person-screen.tsx`, `report-screen.tsx`), routes under `src/app/social/`, the place's tab at `features/place/screens/social.tsx`, the likes bar at `features/discovery/components/likes-bar.tsx`, Me › Liked at `features/discovery/screens/saved-screen.tsx`.
+- **Phone:** `apps/mobile/shared/src/features/social/` (`api.ts`, `new-posts.ts`, `history.ts`, screens `feed-screen.tsx`, `person-screen.tsx`, `report-screen.tsx`), routes under `src/app/social/`, the place's tab at `features/place/screens/social.tsx`, who likes a place at `features/discovery/components/likes-head.tsx`, Me › Liked at `features/discovery/screens/saved-screen.tsx`.
 - **Guest web:** `apps/web-landing/src/lib/api/activity.ts` and `components/guest/home/Social*.tsx` ([Social on the guest web](guest-web.md)).

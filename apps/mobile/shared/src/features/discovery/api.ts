@@ -70,8 +70,6 @@ export const placeSchema = z
     category_label: text,
     photos: z.array(z.string()).catch([]),
     price_level: number,
-    instagram_followers_count: number,
-    facebook_followers: number,
     hours: z.unknown().optional(),
     open_now: z.boolean().nullish().catch(null),
     opens_at: text,
@@ -92,7 +90,7 @@ export const placeSchema = z
     vouchers_on_sale: z.boolean().optional().catch(undefined),
     area: areaSchema,
     lane: text,
-    // MESITA-5226: Home's like bar; anything malformed reads as none. The
+    // MESITA-5226: who likes it, on Home and Search; anything malformed reads as none. The
     // lead's name and each face's initials since MESITA-5717 (the wire of
     // MESITA-5601); an older answer without them reads as null.
     likes: z
@@ -124,8 +122,6 @@ export const placeSchema = z
       // The web keeps https photos only (stripInsecurePhotos).
       photo: googleOnly(p) ? null : (p.photos.find((u) => u.startsWith("https://")) ?? null),
       priceLevel: orNull(p.price_level),
-      instagramFollowers: orNull(p.instagram_followers_count),
-      facebookFollowers: orNull(p.facebook_followers),
       hours: p.hours,
       openNow: orNull(p.open_now),
       opensAt: orNull(p.opens_at),

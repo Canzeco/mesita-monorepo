@@ -827,42 +827,47 @@ A guest's visits card at one place, as the owner sees it before turning Rewards 
 - The consumer provides: the place's name and photo, the visits made, the visits that fill the card, and optionally the reward.
 """)
 
-comp("PlaceCard", "Places", 250, BTN + f"""
-.pc{{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--separator);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-card);width:520px;max-width:100%}}
-.pr{{display:flex}}
-.ph{{width:38%;min-height:200px;background:var(--ink);color:var(--pink-200);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;position:relative}}
-.nm{{display:flex;align-items:center;gap:6px;min-width:0}}
-.nm h3{{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
-.prem{{flex:none;height:20px;padding:0 8px;border-radius:var(--radius-full);background:var(--tint);color:var(--on-tint);font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap}}
-.bon{{display:flex;gap:var(--space-sm)}}
-.bon .btn{{flex:1;min-width:0;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-xs);gap:4px;align-items:baseline;line-height:40px;white-space:nowrap}}
-.bon .btn b{{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}}
-.bon .btn span{{font-size:15px;font-weight:600}}
-.info{{flex:1;min-width:0;padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-md)}}
+comp("PlaceCard", "Places", 270, BTN + f"""
+.pc{{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--separator);border-radius:var(--radius-xl);overflow:hidden;width:374px;max-width:100%}}
+.pt{{display:flex;flex-direction:column;gap:10px;padding:var(--space-md)}}
+.hd{{display:flex;align-items:center;gap:var(--space-sm)}}
+.fc{{display:flex;flex:none}}
+.fc span{{box-sizing:border-box;width:40px;height:40px;margin-left:-12px;border:2px solid var(--paper);border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--ink)}}
+.fc span:first-child{{margin-left:0}}
+.wh{{flex:1;min-width:0;white-space:nowrap}}
+.wh b{{display:block;font-size:20px;line-height:25px;font-weight:700;color:var(--ink)}}
+.wh span{{font-size:13px;line-height:18px;color:var(--muted)}}
+.rd{{flex:none;box-sizing:border-box;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center}}
+.pr{{display:flex;gap:var(--space-md)}}
+.ph{{flex:none;width:104px;min-height:96px;border-radius:var(--radius-md);background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700}}
+.info{{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:var(--space-xs)}}
 .info h3{{margin:0;font-size:20px;line-height:25px;font-weight:600}}
 .info p{{margin:0;font-size:15px;line-height:20px;color:var(--muted)}}
 .info p b{{color:var(--positive);font-weight:600}}
-.ps{{color:var(--ink);font-weight:600;letter-spacing:.02em}}
+.tgs{{display:flex;gap:var(--space-xs)}}
+.tg{{height:20px;padding:0 8px;border-radius:var(--radius-full);font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap}}
+.tg.prem{{background:var(--tint);color:var(--on-tint)}}
+.tg.part{{background:var(--buy-credits);color:var(--on-buy-credits)}}
+.ps{{color:var(--ink);font-weight:600}}
 .ps i{{font-style:normal;opacity:.3}}
-.info p.net{{display:flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500}}
-.info p.net svg{{flex:none}}
-.acts{{display:flex;gap:var(--space-sm);margin-top:auto}}
-.acts .btn{{flex:1;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-sm);font-size:15px;gap:6px}}
-.quiet{{display:flex;gap:var(--space-sm)}}
-.quiet .btn{{flex:1;min-height:36px;border-radius:var(--radius-md);font-size:15px;font-weight:400;gap:6px}}
-""", f"""<article class="pc"><div class="pr"><div class="ph" role="img" aria-label="Photo of Taquería Orinoco">T</div><div class="info"><div><div class="nm"><h3>Taquería Orinoco</h3><span class="prem">★ Premier</span></div><p>Taco restaurant · Tecnológico</p><p><b>Open</b> until 4 AM · <span class="ps">$<i>$$$</i></span></p><p class="net">{icon('instagram', 12, 2)}116K · {icon('facebook', 12, 2)}150K</p></div><div class="acts"><button class="btn dark">{icon('calendar-check', 16, 2.25)}Reserve</button></div><div class="bon"><button class="btn buy"><b>+10%</b><span>Buy</span></button><button class="btn bid"><b>+50%</b><span>Bid</span></button></div><div class="quiet"><button class="btn grey">{icon('heart', 16, 2)}Like</button><button class="btn grey">{icon('share-2', 16, 2)}Share</button></div></div></div></article>""", """
-One place: the photo on the left, the card's full height, and its name, facts and actions on the right, in a white card with a hairline and a 22px corner.
+.stub{{position:relative;border-top:2px dashed var(--separator);padding:var(--space-md);display:flex;gap:var(--space-sm)}}
+.stub:before,.stub:after{{content:"";position:absolute;top:-10px;width:18px;height:18px;border-radius:var(--radius-full);background:var(--page)}}
+.stub:before{{left:-10px}}
+.stub:after{{right:-10px}}
+.stub .btn{{flex:1;min-width:0;min-height:40px;border-radius:var(--radius-full);padding:0 var(--space-xs);font-size:15px;font-weight:700;gap:6px;white-space:nowrap}}
+""", f"""<article class="pc"><div class="pt"><div class="hd"><div class="fc" aria-hidden="true"><span style="background:var(--place-card-pink)">AG</span><span style="background:var(--place-card-green)">LM</span><span style="background:var(--place-card-blue)">MP</span></div><div class="wh"><b>Ana</b><span>and 12 others like this</span></div><button class="btn grey rd" aria-label="Like">{icon('heart', 16, 2)}</button><button class="btn grey rd" aria-label="Share">{icon('share-2', 16, 2)}</button></div><div class="pr"><div class="ph" role="img" aria-label="Photo of Taquería El Faro">T</div><div class="info"><div class="tgs"><span class="tg prem">★ Premier</span><span class="tg part">Partner</span></div><h3>Taquería El Faro</h3><p><span class="ps">$<i>$$$</i></span> · Taco restaurant</p><p><b>Open</b> until 23:00</p></div></div></div><div class="stub"><button class="btn dark">{icon('calendar-check', 14, 2)}Reserve</button><button class="btn buy">Prepay +20%</button></div></article>""", """
+One place as a ticket: who likes it, the place, a dashed line, then its two actions, in a white card with a hairline and a 22px corner. It lies on grey.
 
-- The name is `title-3`, one or two lines. Facts are `subhead` muted: kind · area, then **Open** in `positive` with its hours and the price tier: four dollar signs, the place's own in `ink` and the rest greyed. A card never prints a money range; the place screen does.
-- Under the facts, one small grey line counts the place's followers: each network's mark at 12px and a short number ("116K"), a dot between, `caption` size in `muted`. It fills the card's spare room and never adds height; a place with no counter has no line. Never Google's stars.
-- Reserve is `dark`, alone on its row, with its icon. Like and Share sit under it as grey buttons. A liked place's Like is `ink`.
-- The bonus buttons sit directly under Reserve, in its column, with its width, height, corner and gap, never under the photo: Buy Bonus on `buy-credits` green with `on-buy-credits` words at the left, Bid Bonus on `bid-credits` blue with white `on-bid-credits` words at the right, two equal halves. Each is a big bold percent and a smaller label on one baseline, centred, never wrapped: "+20% Buy" and "+50% Bid" as halves, "+20% Buy Bonus" when one alone takes the full width.
-- The percent is the best bonus the place offers now: the highest voucher bonus on sale, and the bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; neither, no row. A card never mentions Pay Bill.
-- Buttons inside a card use a 12px corner, not a capsule, so they read as part of the card.
-- Premier is a pink pill with dark words beside the name, on one line; nothing sits on the photo.
-- With no photo, the place's initial on `ink`.
+- Who likes it comes first: up to three 40px faces, the newest liker's first name in `title-3` bold and "and 12 others like this" under it in `footnote`, muted. A face with no photo is its initials on a soft ground. With no likes there is no head, and Like and Share stand beside the name.
+- Like and Share are grey 36px circles at the right of the head. A liked place's Like is `ink`.
+- The photo is on the left, 104px wide, with a 12px corner. With no photo, the place's initial on `ink`. Nothing sits on it.
+- The tags stand over the name: Premier, a pink pill with a star and dark words; Partner, a green pill with a card icon, for a place that sells a voucher with a bonus.
+- The name is `title-3`, one or two lines. Facts are `subhead`: the price tier and the kind, then **Open** in `positive` with its hour. The tier is four dollar signs, the place's own in `ink` and the rest faint; never a money range, never a follower count, never Google's stars.
+- The ticket line is dashed, with a notch at each side in the colour the card lies on.
+- Under it, two 40px capsules on one line: Reserve, `dark`, always left; "Prepay +20%", `buy-credits` green, always right, with the highest voucher bonus on sale. One alone takes the row. Neither, no ticket line. A card never mentions Pay Bill or a bid.
+- On a map the card is the same, smaller: 34px faces, an 84px photo, the name on one line with its tags beside it, 36px buttons, a shadow and no hairline.
 - The whole card opens the place; each button catches its own tap.
-- The consumer provides: the place (name, photo, facts, what it offers), `saved`, and the handlers.
+- The consumer provides: the place (name, photo, facts, what it offers, who likes it), `saved`, and the handlers.
 """, "features/discovery/components/place-card.tsx")
 
 def vc(size, pay, now, later, pct, cls="", extra=""):

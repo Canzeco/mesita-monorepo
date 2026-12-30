@@ -1,0 +1,50 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T22:31:22Z"
+ },
+ "title": "Mesita phone app: the place box",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 680,
+   "title": "The place box"
+  },
+  "Guide.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Guide"
+  },
+  "GuideScrolled.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Guide, scrolled"
+  },
+  "Search.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Search"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Guide.dc.html",
+  "GuideScrolled.dc.html",
+  "Search.dc.html"
+ ],
+ "notes": [],
+ "designSystems": []
+}
