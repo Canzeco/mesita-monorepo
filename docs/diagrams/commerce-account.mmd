@@ -1,8 +1,8 @@
 ---
-title: "Merchant account"
+title: "Partner account"
 ---
 stateDiagram-v2
-  accTitle: Merchant account
+  accTitle: Partner account
   accDescr: The part of a place that sells, from signing the terms to its first sale, what pauses it, and how it ends and another one opens. Terminate, paying the debt and collection are built and off until the contract text is published. Ending the account does not end the place, and the place is removed only after the account is settled.
 
   state "Setting up" as SettingUp
@@ -10,26 +10,27 @@ stateDiagram-v2
   state "Terminated: nothing sells, the guests' credit is locked" as Terminated {
     state "Payment due" as PaymentDue
     state "In collection" as InCollection
+    state "Payment clearing" as PaymentClearing
     PaymentDue --> Settled: refunds and lost disputes bring the debt to zero
-    PaymentDue --> Clearing: the restaurant or its guarantor pays in full, by card
+    PaymentDue --> PaymentClearing: the restaurant or its guarantor pays in full, by card
     PaymentDue --> InCollection: it does not pay, and staff give it to an agency or a law firm
     PaymentDue --> Settled: staff saw the whole debt arrive by bank transfer
     Settled --> PaymentDue: the payment is refunded or disputed afterwards
     InCollection --> PaymentDue: staff take it back
-    InCollection --> Clearing: the restaurant or its guarantor pays in full, by card
+    InCollection --> PaymentClearing: the restaurant or its guarantor pays in full, by card
     InCollection --> Settled: staff saw the whole debt arrive by bank transfer
-    Clearing --> Settled: Stripe says the money is available
-    Clearing --> PaymentDue: the payment is refunded or disputed
+    PaymentClearing --> Settled: Stripe says the money is available
+    PaymentClearing --> PaymentDue: the payment is refunded or disputed
   }
 
   [*] --> SettingUp: the owner signs, or connects Stripe, for the first time
-  SettingUp --> Active: Stripe charges, the Merchant account is signed (with a guarantor, once the text asks for one) and Mesita approved a balance limit
-  Active --> Paused: a Stripe problem, a new owner, a guarantor still to sign, the owner is taking the place out, or Mesita stops its sales
-  Paused --> Active: fixed
-  Active --> PaymentDue: the owner or Mesita terminates, guests hold credit
+  SettingUp --> Selling: Stripe charges, the Partner agreement is signed (with a guarantor, once the text asks for one) and Mesita approved a balance limit
+  Selling --> Paused: a Stripe problem, a new owner, a guarantor still to sign, the owner is taking the place out or switches its sales off, the place is hidden, or Mesita stops its sales
+  Paused --> Selling: fixed
+  Selling --> PaymentDue: the owner or Mesita terminates, guests hold credit
   Paused --> PaymentDue: the owner or Mesita terminates, guests hold credit
   SettingUp --> Settled: Terminate, nothing is owed
-  Active --> Settled: Terminate, nothing is owed
+  Selling --> Settled: Terminate, nothing is owed
   Paused --> Settled: Terminate, nothing is owed
   Settled --> Next: Google says the place operates, and Mesita opens another
   Settled --> [*]: the place stays on Mesita, and only now can its owner remove it

@@ -1,12 +1,12 @@
 "use client";
 
 // Revisions › Approvals › Signals (MESITA-7658), one table: the places with a
-// Merchant account that may have shut without telling Mesita, or that refuse
+// Partner account that may have shut without telling Mesita, or that refuse
 // their guests' credit. Three signals: guests reported it closed, guests
 // reported it refused their credit, Google calls it closed. A signal changes
 // nothing by itself. Review offers what Mesita can already do: stop its
 // voucher sales (Mesita's switch) or dismiss the reports with a note. Ending
-// its Merchant account is Terminate under All places, off for now.
+// its Partner account is Terminate under All places, off for now.
 
 import { useEffect, useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
@@ -14,17 +14,10 @@ import { Button, Chip, EmptyState, Notice, ReviewDialog, Spinner, TextAreaField 
 import { ObjectTable, type ObjectColumn } from "@/components/ObjectTable";
 import { PlaceName } from "@/components/PlaceName";
 import { formatShortDate, money } from "@/lib/format";
+import { partnerStateText } from "@/lib/partner-state";
 import { dismissSignal, listPlaceSignals, setPlaceOffer, type PlaceSignal, type PlaceSignals } from "./actions";
 
 const GOOGLE: Record<string, string> = { CLOSED_PERMANENTLY: "Google: closed for good", CLOSED_TEMPORARILY: "Google: closed for now" };
-
-const COMMERCE: Record<string, string> = {
-  open: "Open",
-  payment_due: "Payment due",
-  in_collection: "In collection",
-  clearing: "Clearing",
-  settled: "Settled",
-};
 
 /** "Reported closed · Refusing credits · Google: closed for good". */
 function signalText(p: PlaceSignal): string {
@@ -42,9 +35,10 @@ function reportsText(p: PlaceSignal): string {
     .join(" · ");
 }
 
-function commerceText(p: PlaceSignal): string {
-  const state = p.commerce ? COMMERCE[p.commerce] ?? p.commerce : "None";
-  return [state, p.commerce === "open" && !p.signed ? "not signed" : null, p.vouchers_off ? "vouchers stopped by Mesita" : null].filter(Boolean).join(", ");
+/** Its Partner account's state. A server from before MESITA-8171 sends none. */
+function accountText(p: PlaceSignal): string {
+  const state = p.partner ? partnerStateText(p.partner) : "State not read";
+  return p.vouchers_off && p.partner?.pausedBy !== "mesita" ? `${state}, vouchers stopped by Mesita` : state;
 }
 
 const COLUMNS: readonly ObjectColumn<PlaceSignal>[] = [
@@ -52,7 +46,7 @@ const COLUMNS: readonly ObjectColumn<PlaceSignal>[] = [
   { label: "Signal", wrap: true, cell: (p) => signalText(p) },
   { label: "Reports", wrap: true, cell: (p) => (p.over ? <Chip tone="warning">{reportsText(p)}</Chip> : reportsText(p)) },
   { label: "Guests hold", numeric: true, cell: (p) => (p.currency ? money(p.owed_cents, p.currency) : null) },
-  { label: "Commerce", wrap: true, cell: (p) => commerceText(p) },
+  { label: "Partner account", wrap: true, cell: (p) => accountText(p) },
 ];
 
 export function SignalsTab() {
@@ -97,9 +91,9 @@ export function SignalsTab() {
             Review
           </Button>
         )}
-        words={(p) => [p.place_name, signalText(p), commerceText(p)]}
+        words={(p) => [p.place_name, signalText(p), accountText(p)]}
         placeholder="Place or signal"
-        empty="No place with a Merchant account has a signal."
+        empty="No place with a Partner account has a signal."
         loadError={null}
       />
       {open ? (
@@ -164,8 +158,8 @@ function SignalDialog({
       <p>{`The threshold is ${threshold.guests} ${threshold.guests === 1 ? "guest" : "guests"} in ${threshold.days} days${p.over ? ", and this place is over it" : ""}.`}</p>
       <p>
         {p.currency
-          ? `Its guests hold ${money(p.owed_cents, p.currency)}${p.guests_holding > 0 ? `, ${p.guests_holding} of them` : ""}. Merchant account ${p.commerce_number ?? ""}: ${commerceText(p)}.`
-          : `Merchant account: ${commerceText(p)}.`}
+          ? `Its guests hold ${money(p.owed_cents, p.currency)}${p.guests_holding > 0 ? `, ${p.guests_holding} of them` : ""}. Partner account ${p.commerce_number ?? ""}: ${accountText(p)}.`
+          : `Partner account: ${accountText(p)}.`}
       </p>
       {p.notice ? (
         <p>
@@ -173,7 +167,7 @@ function SignalDialog({
         </p>
       ) : null}
       {p.google && GOOGLE[p.google] ? <p>Google&apos;s word stays on this list until Google changes it. Dismissing answers the guests&apos; reports only.</p> : null}
-      <p>Ending its Merchant account is Terminate, under All places. It is not open yet, so nothing here ends an account.</p>
+      <p>Ending its Partner account is Terminate, under All places. It is not open yet, so nothing here ends an account.</p>
       <TextAreaField label="Note (why you stop its sales, or why the reports are dismissed)" rows={2} maxLength={500} value={note} onChange={setNote} />
     </ReviewDialog>
   );

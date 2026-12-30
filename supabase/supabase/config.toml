@@ -919,12 +919,8 @@ verify_jwt = true
 [functions.admin-consumer-delete]
 verify_jwt = true
 
-# Admin › Objects › Commerces (MESITA-7368).
+# Admin › Objects › Partner Accounts (MESITA-7368, MESITA-8171).
 [functions.admin-commerces-list]
-verify_jwt = true
-
-# Admin › Objects › Stripes (MESITA-7756).
-[functions.admin-stripes-list]
 verify_jwt = true
 
 # MESITA-5413: Admin › Money issues.

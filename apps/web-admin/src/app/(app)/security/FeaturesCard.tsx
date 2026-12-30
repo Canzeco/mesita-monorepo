@@ -21,7 +21,7 @@ const FLAG_LABEL: Record<string, string> = {
   instagram_verification: "Instagram verification",
   bids: "Bids",
   global_payouts: "Payouts to people",
-  commerce_terminate: "Terminate a Merchant account",
+  commerce_terminate: "Terminate a Partner account",
   place_signal_notice: "Tell owners about guests' reports",
   special_vouchers: "Special vouchers",
 };

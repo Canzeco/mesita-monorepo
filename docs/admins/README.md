@@ -4,7 +4,7 @@ The admin console, `apps/web-admin`, served at admin.mesita.ai, is where Mesita'
 
 Every page reads and writes through `admin-*` Edge Functions (the prefix is the access rule: only a super admin passes). Configuration pages share one pattern: the page reads its section of `app_config` through `admin-config-get` on the server, the admin edits a form, and Save sends only what changed through `admin-config-update`, carrying the time the page loaded the settings. If anyone saved in between, the server answers 409 `config_conflict` and writes nothing, and the page says to reload. What a page does is explained in its FAQs, the last card, never beside a control (Pato, 2026-12-18, MESITA-7449).
 
-The rail has six groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`, with Account and Capabilities fixed at the top, under the Mesita name, while the groups scroll (Pato, 2026-12-18, MESITA-7364 and MESITA-7367; Capabilities, 2026-12-22, MESITA-7700). **Objects** is what staff look up: places and people. **Settings** is every page where something is set. **Translation** is what the apps say, on four pages, Business, Service, Consumer and Guest ([Texts from the backend](../languages/backend-texts.md), MESITA-7421). **Revisions** is what waits for staff's answer. **Activity** is what happened. **Analysis** is what things cost and whether the vendors answer. Objects reads Database, Admins, Consumers, Managers, Places, Commerces, Multiple Places (Pato's order, 2026-12-18, MESITA-7416; Organizations left with MESITA-7554); the five between the first and the last are one and the same table (`components/ObjectTable.tsx`): a search over rows and columns, nothing else. Memo's page (`/memo-config`, the chat agent's voice and search) is off the rail while Memo chat is switched off.
+The rail has six groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`, with Account and Capabilities fixed at the top, under the Mesita name, while the groups scroll (Pato, 2026-12-18, MESITA-7364 and MESITA-7367; Capabilities, 2026-12-22, MESITA-7700). **Objects** is what staff look up: places and people. **Settings** is every page where something is set. **Translation** is what the apps say, on four pages, Business, Service, Consumer and Guest ([Texts from the backend](../languages/backend-texts.md), MESITA-7421). **Revisions** is what waits for staff's answer. **Activity** is what happened. **Analysis** is what things cost and whether the vendors answer. Objects reads Database, Admins, Consumers, Managers, Places, Partner Accounts, Multiple Places (Pato's order, 2026-12-18, MESITA-7416; Organizations left with MESITA-7554, and Commerces and Stripes became Partner Accounts with MESITA-8171); the five between the first and the last are one and the same table (`components/ObjectTable.tsx`): a search over rows and columns, nothing else. Memo's page (`/memo-config`, the chat agent's voice and search) is off the rail while Memo chat is switched off.
 
 ## Page map
 
@@ -20,8 +20,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - Consumers (`/consumers`): every guest account. [Approvals and People](credit-lines-and-people.md)
 - Managers (`/managers`): everyone who runs a place on Mesita Business, one row per place. [Approvals and People](credit-lines-and-people.md)
 - Places (`/manage-single`): every place Mesita holds; a name opens it in Mesita Business. [Places](places.md)
-- Commerces (`/commerces`): every Merchant account, one row each, with its place, its state and the place's Stripe account. [Approvals and People](credit-lines-and-people.md)
-- Stripes (`/stripes`): every place's Stripe account, one row a place, the ones that need someone first. [Approvals and People](credit-lines-and-people.md)
+- Partner Accounts (`/partner-accounts`): one row per place with a Partner account or a Stripe account: its state, what Stripe still asks for, and its earlier accounts. [Partner Accounts](partner-accounts.md)
 - Multiple Places (`/manage-multiple`): search Google, select every place on Mesita, and create, refresh, show, hide or archive places in bulk by Google Place ID. [Places](places.md)
 
 **Settings**
@@ -46,7 +45,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - Verifications (`/verifications`): people waiting to be confirmed as running a place. [Approvals and People](credit-lines-and-people.md)
 - Approvals (`/credit-lines`; Activations until MESITA-7407): approve, reject or grant [balance limits](../credit-lines/README.md); decide Prepaid and Mesita Capital on their own lists; record and manage a place's advances; switch a place's sales off; close a place. [Approvals and People](credit-lines-and-people.md)
 - Reports (`/reports`): what consumers and places report, one list, newest first. [Reports](reports.md)
-- Refunds (`/refunds`): what Mesita has to pay consumers whose place closed its Merchant account. [Refunds](payouts.md)
+- Refunds (`/refunds`): what Mesita has to pay consumers whose place closed its Partner account. [Refunds](payouts.md)
 - Issues (`/issues`) left the menu (Pato, 2026-12-18, MESITA-7448) and stays at its address: money issues, voucher disputes, reservations needing attention, Google IDs to look at. [System and Activity](system-and-activity.md#issues)
 
 **Activity**
@@ -71,7 +70,8 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - [Access and navigation](access-and-navigation.md)
 - [Capabilities](capabilities.md)
 - [Places, Multiple Places and Reservations](places.md)
-- [Commerce and the People pages](credit-lines-and-people.md)
+- [Approvals and the People pages](credit-lines-and-people.md)
+- [Partner Accounts](partner-accounts.md)
 - [Reports](reports.md)
 - [Refunds](payouts.md)
 - [Settings](configurations.md)

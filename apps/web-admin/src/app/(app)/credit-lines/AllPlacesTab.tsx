@@ -2,7 +2,7 @@
 
 // Approvals › All places (split from CreditLinesClient.tsx, MESITA-7024):
 // every place with a Stripe account and its limit, in one table. Manage opens
-// what Mesita may do to a place under its row (MESITA-7449): its two switches (PlaceActions.tsx), Close place, its Merchant account's end
+// what Mesita may do to a place under its row (MESITA-7449): its two switches (PlaceActions.tsx), Close place, its Partner account's end
 // (CommerceAccountCell.tsx), its collection (CollectionPanel.tsx) and the
 // Statement. While the Special door is on, its advances too
 // (AdvancesPanel.tsx, MESITA-7725).

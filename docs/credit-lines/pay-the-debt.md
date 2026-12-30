@@ -1,10 +1,10 @@
 # Pay the debt of an ended account
 
-When a place's [Merchant account](commerce-accounts.md) is [terminated](terminate-a-commerce-account.md), the place owes Mesita what its guests held. It pays the whole debt at once, by card, on Stripe's page. When the money is in Mesita's hands the account becomes Settled by itself, and Mesita can pay the guests.
+When a place's [Partner account](commerce-accounts.md) is [terminated](terminate-a-commerce-account.md), the place owes Mesita what its guests held. It pays the whole debt at once, by card, on Stripe's page. When the money is in Mesita's hands the account becomes Settled by itself, and Mesita can pay the guests.
 
 **Built, and off,** behind the same flag, `commerce_terminate`. While it is off both doors answer 404 `not_available` and no payment opens. The Stripe webhook and the cron never read the flag, so a payment already taken is always finished.
 
-The states are drawn in [Merchant account](../diagrams/commerce-account.md).
+The states are drawn in [Partner account](../diagrams/commerce-account.md).
 
 ## What the place pays
 
@@ -42,7 +42,7 @@ Every payment is one row of `commerce_debt_payments`. Four things ask Stripe abo
 | --- | --- | --- |
 | `open` | Its Checkout waits | Payment due |
 | `expired` | It ended with no charge | Payment due |
-| `clearing` | Paid; Stripe has not released the money. `available_on` is the day Stripe gives | Clearing |
+| `clearing` | Paid; Stripe has not released the money. `available_on` is the day Stripe gives | Payment clearing |
 | `settled` | Stripe says the money is available | Settled |
 | `needs_review` | Money came that does not settle the debt | Payment due, or unchanged if another payment paid it |
 | `refunded` | All of it went back | Payment due |
