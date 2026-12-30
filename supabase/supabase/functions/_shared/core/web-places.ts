@@ -1,13 +1,13 @@
 // The places where the one-place web app is switched on (MESITA-8077).
 //
-// THE one reader of public.app_config.web_places. rewards.mesita.ai shows a
-// guest's credits and Pay Bill at a place only when BOTH hold: the flag
+// THE one reader of public.app_config.web_places. The app itself is gone
+// (MESITA-8195), so no page asks. A place is on only when BOTH hold: the flag
 // place_web_pay is on (the kill switch for every place) and the place's id
 // is in the list. Buying credits there (MESITA-8078) reads the same list
 // under its own flag, place_web_buy, so either can be stopped alone. A missing row, a list that is not an array, an id that is
 // not in it and a failed read all read as off: the web app never opens at a
 // place by accident. Nothing is cached, so a changed list reads at the next
-// request. The list changes only by a migration (docs/rewards/pay-page.md).
+// request. The list changes only by a migration (docs/vouchers/buy-on-the-web.md).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagsFrom } from "./flags.ts";

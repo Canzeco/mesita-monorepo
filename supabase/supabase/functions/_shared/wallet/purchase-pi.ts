@@ -86,7 +86,7 @@ export type PurchaseCardRow = {
   /** MESITA-5659: the minutes the guest has to pay, kept from the open
    *  (null or absent: ten, purchasePayWindowMs). */
   pay_window_minutes?: number | null;
-  /** MESITA-8078: "web" on a purchase started on rewards.mesita.ai; null
+  /** MESITA-8078: "web" on a purchase started in a browser; null
    *  or absent, the phone app. */
   channel?: string | null;
 };

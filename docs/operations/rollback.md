@@ -19,7 +19,7 @@ For a money path, the rollback is the flag, not a deploy. A new money path ships
 
 ## Vercel (the five web apps)
 
-Projects `mesita-web-admin`, `mesita-web-business`, `mesita-web-landing`, `mesita-web-service`, `mesita-web-rewards`, `mesita-web-go` and `mesita-web-consumer`, team canzeco. Each builds `main` when its files changed ([Where Mesita runs](environment.md)).
+Projects `mesita-web-admin`, `mesita-web-business`, `mesita-web-landing`, `mesita-web-service`, `mesita-web-go` and `mesita-web-consumer`, team canzeco. Each builds `main` when its files changed ([Where Mesita runs](environment.md)).
 
 1. **Stopgap**, in seconds and with no rebuild: Instant Rollback to the previous READY production deployment. In the dashboard: the project's Production Deployment tile, Instant Rollback. From a terminal: `vercel rollback`. Through the Vercel MCP: `request_rollback`.
 2. **Open and merge the revert PR.** Its build goes READY but does **not** go live: after an Instant Rollback, Vercel stops assigning the production domains to new builds of `main`.

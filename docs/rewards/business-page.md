@@ -18,7 +18,7 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 
 `business-rewards-sheet-get` takes `place_id` and `language` (`en` or `es`) and answers the sheet as a PDF (`pdf`, base64, with a `file_name`) and the QR alone as an SVG (`svg`). Anyone on the place's team gets it: everything on it is public. The drawing is `_shared/rewards/sheet.ts`: one Letter page, the place's name, one QR 8 cm wide, and "Powered by Mesita" unless Premier removes it. It is drawn on each call and stored nowhere.
 
-- **Its address is permanent.** The QR on that paper is `https://rewards.mesita.ai/<place id>`, and paper cannot be changed: that address must keep opening the place's card for as long as Mesita runs.
+- **Its address is permanent.** The QR on that paper is `https://rewards.mesita.ai/<place id>`, and paper cannot be changed: that address [forwards to the place's page on mesita.ai](../guest-web/links.md#the-old-host-rewardsmesitaai) for as long as Mesita runs.
 - An accent the font lacks is dropped and the letter stays (Phở prints as Pho). An emoji, or a script the font does not have, is left out, so a name written only in one prints no name.
 
 ## What happened on the cards

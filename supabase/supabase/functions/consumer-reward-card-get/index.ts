@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-reward-card-get
 //
-// MESITA-7703: one place's Rewards card, as rewards.mesita.ai draws it. With
+// MESITA-7703: one place's Rewards card, as the deleted rewards.mesita.ai drew it (no caller since MESITA-8195). With
 // no session it is the place's card to join; signed in, `member` is the
 // guest's own card with its one QR.
 //

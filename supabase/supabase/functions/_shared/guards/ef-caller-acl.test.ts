@@ -40,15 +40,16 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
   admin: ["web-admin"],
   // MESITA-4930 made the phone app the guest's client. MESITA-6434: the guest
   // web on mesita.ai (apps/web-landing) is its second, anonymous only.
-  // MESITA-7705: the visits card at rewards.mesita.ai (apps/web-rewards) is
-  // its third, and the one web page where a guest signs in.
-  // MESITA-8182: Mesita Go at go.mesita.ai (apps/web-go) is its fourth.
-  consumer: ["mobile", "web-landing", "web-rewards", "web-go"],
+  // MESITA-8182: Mesita Go at go.mesita.ai (apps/web-go) is its third.
+  // The four consumer-reward-* functions have no app left (MESITA-8195);
+  // MESITA-8169 deletes them.
+  consumer: ["mobile", "web-landing", "web-go"],
   // MESITA-3103: the place's own console is back, on real data. MESITA-6338:
   // the phone app's Business side is its second client (docs/mobile-app/business-side.md).
   business: ["web-business", "mobile"],
   // MESITA-3240: service.mesita.ai (apps/web-service) closes a bill, with no
-  // sign-in. The caller word is `service` since MESITA-5447 (Rules §2).
+  // sign-in. The caller word is `service` since MESITA-5447 (Rules §2). Its
+  // two service-reward-* functions have no caller either (MESITA-8195).
   service: ["web-service"],
   // The closed caller set (Rules §2, MESITA-5447) is CALLERS below; only the
   // callers with an app of their own are checked here. agent (ElevenLabs

@@ -53,7 +53,7 @@ Under a link's hand-off (`AppHandoff`) `AppDownload` draws a photo alone (`Photo
 They sit outside the guest group and answer in both switch states.
 
 - `/pricing` is [Plans and prices](../pricing/plans-and-prices-page.md).
-- **Terms** (`/terms`) and **Privacy** (`/privacy`) are the pages the phone's Settings › Support links. Both open on a banner saying they are an unreviewed draft, not a contract. Terms says a Premier place is always marked "Premier", which means a paid placement. Privacy names the [Rewards](../rewards/README.md) visits card: what its place sees, and the scanning phone's random number. Both are English only.
+- **Terms** (`/terms`) and **Privacy** (`/privacy`) are the pages the phone's Settings › Support links. Both open on a banner saying they are an unreviewed draft, not a contract. Terms says a Premier place is always marked "Premier", which means a paid placement. Both are English only.
 - The site's share card, "Enjoy more and pay less.", is [Link previews › The site's card](../links/previews.md#the-sites-card).
 
 ## The older landing

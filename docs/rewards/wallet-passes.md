@@ -1,27 +1,8 @@
 # Rewards: the card in a wallet
 
-A guest can keep their [card](README.md) in Apple Wallet or Google Wallet. It is the same card: the same count, the same QR the staff scan, the same picture. When a visit counts, the card fills or the reward is given, the pass in the wallet changes by itself.
+The server's part of keeping a [card](README.md) in Apple Wallet or Google Wallet: the same count, the same QR, the same picture. When a visit counts, the card fills or the reward is given, the pass changes by itself.
 
-**State: built, never opened on a device.** The server and the page's button are written and tested without Apple or Google. Neither account exists yet, so nothing was ever signed with a real certificate, added to a real wallet, or pushed to a phone. Until Pato does the two setups below, every wallet door answers 503 `not_configured` and the page shows no button. The phone app has no wallet button; this is the guest's page only.
-
-## What the guest sees
-
-On the card's page, under the QR, one button: **Add to Apple Wallet** on an iPhone, **Add to Google Wallet** on Android. A computer, an iPad and a browser inside another app (Instagram and the like) show none. The button is there only when all of these hold:
-
-1. The card shows its QR now (`active`, `full` or `left_full`).
-2. The card's read says that wallet is set up: `wallets.apple` or `wallets.google` from `consumer-reward-card-get`.
-3. That wallet's badge artwork is in the app (below).
-
-Pressing it shows "Getting your card ready". Apple's opens Wallet's own sheet; Google's goes to Google's save page. If it fails the guest is back on the card with "We couldn't add your card to your wallet. Try again."
-
-### The badges
-
-Apple and Google allow their button only as their own artwork, unchanged, in the guest's language. Those files are not in the repo: an agent may not redraw them, and they must be downloaded by hand from
-
-- Apple: `https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/`
-- Google: `https://developers.google.com/wallet/generic/resources/brand-guidelines`
-
-Put the English and Spanish SVG of each under `apps/web-rewards/public/wallet/`, as downloaded, and list them in `WALLET_BADGES` in `apps/web-rewards/src/lib/wallet.ts`. A wallet with no badge listed draws no button, whatever the server says.
+**State: built, never opened on a device, and with no button anywhere:** the page that had it is gone (MESITA-8195), and MESITA-8169 deletes the rest. It was written and tested without Apple or Google. Neither account exists yet, so nothing was ever signed with a real certificate, added to a real wallet, or pushed to a phone. Every wallet door answers 503 `not_configured`. Do neither setup below.
 
 ## What the pass holds
 
@@ -33,7 +14,7 @@ A card with no QR (the place's card off, Rewards paused, or the guest left) show
 
 | Door | Who calls | What it does |
 | --- | --- | --- |
-| `consumer-reward-pass-get` | the page's server, as the guest | `{ place_id, wallet }`. Apple: the signed `.pkpass` file. Google: writes the card to Google, answers `{ ok, url }`, the save link. 404 `no_card` when it is not this guest's card, 409 `no_pass` when the card shows no QR. |
+| `consumer-reward-pass-get` | nobody; it was the page's server, as the guest | `{ place_id, wallet }`. Apple: the signed `.pkpass` file. Google: writes the card to Google, answers `{ ok, url }`, the save link. 404 `no_card` when it is not this guest's card, 409 `no_pass` when the card shows no QR. |
 | `public-reward-pass-serve` | Apple Wallet itself, no session | Apple's five calls, below. |
 
 Both answer 503 `not_configured` while that wallet's secrets are missing or do not read, and the body holds that code and nothing else. Which secret, and why, is in the function's log with the issue that sets it. 503 `not_ready` is the card's own key, `REWARD_CARD_SECRET`.
@@ -65,7 +46,7 @@ Every door that changes a card calls `passChanged` (`_shared/rewards/pass-notify
 
 ## Setting it up
 
-Both are Pato's. Each secret is a Supabase Edge Function secret; a new value works on the next call, with no deploy.
+Not to be done: Rewards is gone. Each secret is a Supabase Edge Function secret; a new value works on the next call, with no deploy.
 
 **Apple (MESITA-7734).** In the Apple Developer account make a Pass Type ID (`pass.ai.mesita.rewards`) and its certificate, and export it as a `.p12`. Then, on the Mac:
 
@@ -78,8 +59,6 @@ openssl x509 -inform der -in AppleWWDRCAG4.cer -out wwdr.pem
 `AppleWWDRCAG4.cer` is Apple's intermediate, from `https://www.apple.com/certificateauthority/`; use the one that signed the certificate. Paste the three files, whole, as `APPLE_PASS_CERT_PEM`, `APPLE_PASS_KEY_PEM` (no password) and `APPLE_WWDR_CERT_PEM`. The pass type and the team are read from the certificate. It expires after a year: an expired one answers `not_configured`, and the log says so.
 
 **Google (MESITA-7735).** In the Google Pay & Wallet Console create the issuer and ask for publishing access. In Google Cloud turn on the Google Wallet API, make a service account, and add its email as a user of the issuer. Paste the issuer's number as `GOOGLE_WALLET_ISSUER_ID` and the service account's JSON key file, whole, as `GOOGLE_WALLET_SERVICE_ACCOUNT_JSON`.
-
-Then add the badges, and open a card on an iPhone and on an Android phone. That first open is the first real test.
 
 ## Work on it
 

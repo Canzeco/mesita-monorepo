@@ -1,5 +1,5 @@
 // The guest's card as the page draws it (MESITA-7731): one `state` worked out
-// here, so rewards.mesita.ai works nothing out itself.
+// here, so a page works nothing out itself (none is left, MESITA-8195).
 //
 // What a guest holds stays theirs. A full card is shown, with its QR, under
 // every switch, because it is owed; a card with some visits stays visible with

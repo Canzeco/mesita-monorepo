@@ -2,7 +2,7 @@
 
 > Part of [Rewards](README.md).
 
-Nine Edge Functions, four callers. The rules are the database's ([The model](model.md)); a door only checks who is asking, calls one function and shapes the answer. The code is `supabase/supabase/functions/_shared/rewards/`: `gate.ts` (is Rewards on here), `guest-card.ts` (the guest's card and its state), `scan.ts` (the staff), `card-code.ts` (the QR's code) and `rewards.ts` (the reads and the owner's settings).
+Edge Functions with no app left to call them: the guest's site and the staff's scan went with MESITA-8195, the owner's pages with MESITA-8190. They stay deployed until MESITA-8169 deletes them. The rules are the database's ([The model](model.md)); a door only checks who is asking, calls one function and shapes the answer. The code is `supabase/supabase/functions/_shared/rewards/`: `gate.ts` (is Rewards on here), `guest-card.ts` (the guest's card and its state), `scan.ts` (the staff), `card-code.ts` (the QR's code) and `rewards.ts` (the reads and the owner's settings).
 
 ## Is Rewards on here
 
@@ -55,9 +55,9 @@ POST service-reward-scan   { "code": "r1.…", "scanner_id": "<uuid>" }
 
 The owner's doors: [The owner's side](business-page.md).
 
-## The guest: rewards.mesita.ai
+## The guest's doors
 
-`consumer-reward-card-get` works out one `state`, so the page works nothing out:
+`consumer-reward-card-get` works out one `state`, so a page works nothing out:
 
 | State | Who | QR |
 | --- | --- | --- |
@@ -69,13 +69,13 @@ The owner's doors: [The owner's side](business-page.md).
 | `place_off` | a member, while the place's card is off or the place is closed; the count is kept | no |
 | `paused` | a member, while Rewards is off here; the count is kept | no |
 
-`can_rejoin` is true for `left`, and for `left_full` while Rewards is on. A state with no QR answers `code` and `url` as null. `picture` is the [drawn card](pictures.md)'s address, or null until it is ready. [`wallets`](wallet-passes.md#what-the-guest-sees) too.
+`can_rejoin` is true for `left`, and for `left_full` while Rewards is on. A state with no QR answers `code` and `url` as null. `picture` is the [drawn card](pictures.md)'s address, or null until it is ready. `wallets` says which [wallet](wallet-passes.md) is set up.
 
 **`stamps_only: true`** (optional, MESITA-7772) answers the count alone, for older Mesita builds: no code, no picture and no key asked, so never `not_ready`.
 
-Joining needs a first name and a year of birth on the profile, and nothing else: never sex, and Instagram only as an offer on [the guest's page](guest-page.md#getting-the-card), saved by `consumer-instagram-claim`. `consumer-profile-update` holds the age floor of 14.
+Joining needs a first name and a year of birth on the profile, and nothing else: never sex, and never Instagram. `consumer-profile-update` holds the age floor of 14.
 
-## The staff: Mesita Service
+## The staff's doors
 
 Both staff doors check in one order: the body, the key, the code's signature, the per-card limit, the card and its epoch, whether Rewards is on there, then the one database call. A forged code costs no database call and spends no card's tries. **Given asks no switch**, because what was filled is owed.
 
@@ -87,19 +87,17 @@ The limits are 30 scans and 30 Givens an hour for one card ([Limits](../admins/l
 
 ## The card's code
 
-The QR on a card is `https://service.mesita.ai/card/<code>`. The code is `r1.<membership>.<epoch>.<signature>`: which card, its code epoch, and a signature only the server can make (`_shared/rewards/card-code.ts`). Nothing is stored, so the card page, the picture and a wallet pass all carry the same code, and it never expires by itself.
+The QR on a card is `https://service.mesita.ai/card/<code>`, an address Mesita Service answers with a 404 since MESITA-8195; no card was ever given one. The code is `r1.<membership>.<epoch>.<signature>`: which card, its code epoch, and a signature only the server can make (`_shared/rewards/card-code.ts`). Nothing is stored, so the card page, the picture and a wallet pass all carry the same code, and it never expires by itself.
 
 **The key is the Edge Function secret `REWARD_CARD_SECRET`**, and nothing stands in for it: until it is set, the doors that sign or check a code answer 503 `not_ready` and log the name of the missing secret. Joining checks it before it writes. To set it: Supabase dashboard, Edge Functions › Secrets, `REWARD_CARD_SECRET`, 32 random bytes or more. Set it once: **changing it ends every guest's code at the same moment**, and each guest must open their card again. Change it only if it leaked.
 
-The Pay QR is `…/pay/<token>` on the same site, so one scanner reads both and the two can become one code later.
-
-The QR a place printed before MESITA-8190 is another address: `https://rewards.mesita.ai/<place id>`, the place's card page; paper printed since says `https://mesita.ai/w/<place id>` ([links](../guest-web/links.md#a-places-printed-qr-wplace-id)). It uses the place's id, which never changes, so a printed QR outlives a rename.
+The QR a place printed before MESITA-8190 is another address: `https://rewards.mesita.ai/<place id>`, which forwards; paper printed since says `https://mesita.ai/w/<place id>` ([links](../guest-web/links.md#a-places-printed-qr-wplace-id)). It uses the place's id, which never changes, so a printed QR outlives a rename.
 
 ## Who can scan, and what a photo of a code can do
 
 Anyone who holds the card's QR can scan it, the same as the Pay QR: no waiter codes, no paired phones. **Whoever holds a photo of a code can count that card's visit once a day, and press Given on a full card.** So a guest who opens their own QR on another phone every day can fill a whole card, and earn its reward, without coming. The staff look at the card before they give, and `scanner_id` shows a card that one phone alone fills. Closing it would need a paired staff phone, which Mesita does not ask for payments either.
 
-The one caller refused is the card's own guest when their session rides the call (403 `own_card`). Mesita Service carries no guest session, so it never fires from there.
+The one caller refused is the card's own guest when their session rides the call (403 `own_card`). Mesita Service carried no guest session, so it never fired from there.
 
 ## What an operator can do
 
