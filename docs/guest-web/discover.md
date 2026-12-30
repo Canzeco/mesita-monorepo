@@ -52,7 +52,7 @@ A pick frames the city's circle and loads exactly that circle (MESITA-6912): a c
 
 ## Where the map opens
 
-On the city in the address. On plain `/discover`, at the city stored on the device by an earlier visit (`localStorage` `mesita:guest-location`, `lib/active-location.ts`), else on Monterrey, its whole circle (MESITA-8167). The web never asks for the device's location by itself and offers no Current location. A visitor whose device still holds "here" from an older visit is asked once per load; if the browser gives nothing, the tab remembers it (`sessionStorage` `mesita:no-fix`).
+On the city in the address. On plain `/discover`, at the city stored on the device by an earlier visit (`localStorage` `mesita:guest-location`, `lib/active-location.ts`), else on Monterrey; a city opens as its whole circle. The web never asks for the device's location by itself and offers no Current location. A visitor whose device still holds "here" from an older visit is asked once per load; if the browser gives nothing, the tab remembers it (`sessionStorage` `mesita:no-fix`).
 
 ## The one read
 
