@@ -17,7 +17,6 @@ import type React from "react";
 import type { NeedsAppKey, PlaceActions } from "../../actions";
 import { inertButtonProps } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
-import { capabilityOn } from "../../capabilities";
 import { cn } from "../../lib/cn";
 import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { mesitaRowState } from "../../lib/mesita-row";
@@ -301,21 +300,17 @@ export function MesitaActions({
   const row = mesitaRowState(place, actions?.vouchersLoading === true, locale);
   const onReserve = actions?.onReserve;
   const onOpenRewards = actions?.onOpenRewards;
-  // MESITA-7700: with Reservations or Payments off nothing of it is drawn,
-  // a held table and the guest's credit included (they return with the switch).
-  const reservationsOn = capabilityOn(place, "reservations");
-  const paymentsOn = capabilityOn(place, "payments");
-  const reservation = reservationsOn ? (actions?.reservation ?? null) : null;
+  const reservation = actions?.reservation ?? null;
   const showReserve = Boolean(reservation) || row.reserve.works;
   const lead = row.offers.slides[0];
   const voucherPct = row.offers.works ? Math.max(bestVoucherPct(place.money), lead?.bonus ?? 0) : 0;
-  const bidPct = paymentsOn && actions?.takesBids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
+  const bidPct = actions?.takesBids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
   const buyPct = voucherPct > 0 ? voucherPct : bidPct;
   const fromBid = voucherPct <= 0 && bidPct > 0;
   const onBuy = buyPct > 0 && onOpenRewards ? () => onOpenRewards(lead?.section ?? "prepayment") : undefined;
   const count = (showReserve ? 1 : 0) + (buyPct > 0 ? 1 : 0);
   // CREDITS, ITS OWN LONG ROW, ONLY WITH CREDIT HERE (MESITA-5157).
-  const credit = paymentsOn ? (place.money?.balance?.spendable_cents ?? 0) : 0;
+  const credit = place.money?.balance?.spendable_cents ?? 0;
   return (
     <div className="flex flex-col gap-2">
     {credit > 0 ? <CreditsTile place={place} onOpen={actions?.onOpenCredits} mark={needsApp(actions, "credits")} /> : null}

@@ -32,7 +32,7 @@ serveJson("business-rewards-save", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const gate = await openGate(admin, placeId);
+  const gate = openGate();
   if (gate instanceof Response) return gate;
   const read = readSettingsInput(bodyRes.body);
   if (!read.ok) return json({ ok: false, code: read.code, error: read.error }, 400);

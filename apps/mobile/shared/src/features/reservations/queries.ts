@@ -70,8 +70,7 @@ type LiveTable = { id: string; when: string; timezone: string | null; confirmed:
 
 /** The guest's live table at each place (one per place, MESITA-3640; the
  *  soonest, were there ever two), never one that is over, by place id: Home's cards wear it, the place screen draws its row. Signed
- *  out, nothing. Reservations off, a table already booked is still shown
- *  (MESITA-7724). */
+ *  out, nothing. */
 export function useLiveTables(): ReadonlyMap<string, LiveTable> {
   const member = useGate().member;
   const query = useQuery({

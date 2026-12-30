@@ -1,7 +1,7 @@
 // _shared/admin/config-sections.ts — THE registry of admin config sections.
 //
 // Six sections, one jsonb column each on the public.app_config singleton
-// (discovery, enricher, reservations, money, edition, capabilities), reached
+// (discovery, enricher, reservations, money, edition), reached
 // through exactly two edge functions (MESITA-1724):
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
@@ -40,7 +40,6 @@ import {
   readMoneySection,
   writeMoneySection,
 } from "./config-section-money.ts";
-import { capabilitiesSectionFrom, writeCapabilitiesSection } from "./config-section-capabilities.ts";
 import {
   readReservationsSection,
   writeReservationsSection,
@@ -105,16 +104,6 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     normalize: editionConfigFrom,
     read: readEditionSection,
     write: writeEditionSection,
-  },
-  // Admin › Capabilities (MESITA-7700): the five switches that hide a whole
-  // product everywhere, and the Rewards test places. The read is every
-  // capability's state (stored, else its default), through the default read;
-  // the write merges per key and refuses a key that is not a capability or a
-  // value that is not a boolean.
-  capabilities: {
-    column: "capabilities_config",
-    normalize: capabilitiesSectionFrom,
-    write: writeCapabilitiesSection,
   },
 };
 

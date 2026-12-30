@@ -5,7 +5,7 @@ import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { type PlacePremier, type PremierShop, startPremier } from "@/lib/api/premier";
 import { useLanguage, useT } from "@/i18n/useT";
-import { useCapabilities } from "@/lib/place-tab";
+import { REWARDS_ON } from "@/lib/routes";
 import { CTA_BUTTON_CLASS, ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { levelName, packLabel, REFUSED } from "./premier-plans";
@@ -53,8 +53,6 @@ export function PlanTiers({
 }) {
   const t = useT();
   const { language } = useLanguage();
-  // The Rewards perk is drawn only while Rewards is on (MESITA-7711).
-  const { rewards } = useCapabilities();
   const [busy, setBusy] = useState<1 | 2 | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -164,7 +162,7 @@ export function PlanTiers({
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               period={p?.period ?? ""}
               note={p?.until && level === tier ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={[...FEATURES.pro, ...(rewards ? [REWARDS_PERK] : [])]}
+              features={[...FEATURES.pro, ...(REWARDS_ON ? [REWARDS_PERK] : [])]}
               dark
               cta={action(tier, level === tier, true)}
             />

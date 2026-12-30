@@ -1,6 +1,7 @@
 import { titledMetadata } from "@/lib/request-language";
 
-import { DiscoverScreen } from "@/components/guest/search/DiscoverScreen";
+import { GuidePage } from "@/components/guest/search/GuidePage";
+import { DEFAULT_CITY_ID } from "@/lib/guide-address";
 
 // DISCOVER (MESITA-6438, MESITA-6683): the map and its places, behind
 // GUEST_WEB like every guest page, at /discover (MESITA-7297). proxy.ts
@@ -15,7 +16,7 @@ import { DiscoverScreen } from "@/components/guest/search/DiscoverScreen";
 // and the cards still load.
 export const dynamic = "force-dynamic";
 
-// The tab reads "Discover · Mesita", in the request's language (MESITA-6456,
+// The tab reads "Mesita Guide · Mesita", in the request's language (MESITA-6456,
 // MESITA-6685).
 export const generateMetadata = titledMetadata("discover", {
   alternates: { canonical: "/discover" },
@@ -33,6 +34,12 @@ function firstQ(raw: string | string[] | undefined): string {
 
 export default async function SearchPage({ searchParams }: Props) {
   // `/discover?q=<words>` opens with them in the field, filtered as if typed
-  // (MESITA-6628).
-  return <DiscoverScreen initialQuery={firstQ((await searchParams).q)} />;
+  // (MESITA-6628). The list in the HTML is Monterrey's, where it opens
+  // (MESITA-8167).
+  return (
+    <GuidePage
+      cityId={DEFAULT_CITY_ID}
+      initialQuery={firstQ((await searchParams).q)}
+    />
+  );
 }

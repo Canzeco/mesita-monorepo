@@ -11,6 +11,8 @@
 //   label        tab / row   address
 //   Guide        discover    /discover (the map; `/` sends here, /search and
 //                            /home/* are 308s to it)
+//                discoverCity /discover/<city>, and in Spanish
+//                discoverCityEs /es/discover/<city> (MESITA-8167)
 //   Add a Place  add         /add (find a place and pay to add it)
 //   Products     products    /products (the five products, MESITA-8156)
 //   About        mesita      /mesita (what Mesita is, MESITA-8123)
@@ -50,6 +52,8 @@ const ROUTE_MAP = {
   // One thesis (MESITA-8114), opened from the Mesita page.
   thesis: row("/investors/:id", "mesita", "page", "mesita"),
   discover: row("/discover", "discover", "tab", null),
+  discoverCity: row("/discover/:city", "discover", "tab", null),
+  discoverCityEs: row("/es/discover/:city", "discover", "tab", null),
   // A place owns the whole phone screen (Back is the way out); on a desktop
   // it opens in the right column.
   place: row("/place/:id", "discover", "panel", "discover", false),

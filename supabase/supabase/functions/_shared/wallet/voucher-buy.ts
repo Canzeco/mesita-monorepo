@@ -8,7 +8,7 @@ import { readCustomer } from "../consumers/stripe-customer.ts";
 import { readAccount } from "../business/payments.ts";
 import { readVoucherPlace } from "./wallet.ts";
 import { ownCard } from "../bills/tab-card.ts";
-import { openVoucherCard, readFollowerVouchers, readRequestRow, type RequestRow, runVoucherCard } from "./voucher-card.ts";
+import { openVoucherCard, readFollowerVouchers, readRequestRow, runVoucherCard } from "./voucher-card.ts";
 import { readMoneyConfig } from "./money-config.ts";
 import { purchaseStore } from "./purchase-pi.ts";
 import { voucherOffer } from "./vouchers.ts";
@@ -21,38 +21,8 @@ import { specialGate } from "./special.ts";
 import { offerLines } from "./vouchers.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
-import { capabilityOffBody, capabilityRefusal } from "../core/capabilities.ts";
-import { isUuid } from "../places/place-id.ts";
 import { webBuyOn } from "../core/web-places.ts";
 import type { PurchaseChannel } from "./voucher-card-gates.ts";
-
-/** MESITA-7728: whether a request id's purchase may be answered while Payments
- *  is off. Only one whose PaymentIntent already exists (the row names it), or
- *  one that left `opening` and so can only be read: the replay then reads that
- *  PaymentIntent, or says the purchase is closed. A row still `opening` with
- *  no PaymentIntent is a purchase that never reached Stripe: answering it
- *  would create and confirm its PaymentIntent, a new charge. Pure. */
-function heldAnswerable(row: Pick<RequestRow, "status" | "stripe_payment_intent_id">): boolean {
-  return !!row.stripe_payment_intent_id || row.status !== "opening";
-}
-
-/** MESITA-7728, PAYMENTS OFF KEEPS WHAT A GUEST HOLDS. The buy door's lock,
- *  asked once. On: `{ heldOnly: false }`, the buy as always. Off, a request id
- *  whose purchase of this guest already has its PaymentIntent (heldAnswerable)
- *  passes as `{ heldOnly: true }`: the buy then answers from that purchase
- *  (the replay) and opens nothing, so a bank check or a wallet sheet started
- *  before the switch can be finished and a lost answer asked again. Every
- *  other tap is `refuse`, the 404 `not_available` of any closed door, before
- *  a row, a limit slot or a Stripe call: also a request id whose row is still
- *  `opening` with no PaymentIntent. One read of app_config and, only while
- *  off, one of wallet_purchases. */
-export async function heldPurchaseDoor(admin: SupabaseClient, userId: string, requestId: unknown): Promise<{ refuse: Response } | { heldOnly: boolean }> {
-  const off = await capabilityRefusal(admin, "payments");
-  if (!off) return { heldOnly: false };
-  if (!isUuid(requestId)) return { refuse: off };
-  const row = await readRequestRow(admin, userId, requestId);
-  return row && heldAnswerable(row) ? { heldOnly: true } : { refuse: off };
-}
 
 /** MESITA-5760: what the guest reads when the purchases of the window are
  *  used up. No number: the limit is Pato's to change (app_limits). The
@@ -112,8 +82,6 @@ export async function buyVoucher(
     origin: PurchaseOrigin | null;
     express: boolean;
     cardPmId: string;
-    /** MESITA-7728: Payments is off, so only the replay may answer. */
-    heldOnly?: boolean;
     /** MESITA-8078: "web" for the one-place web app; absent, the phone. */
     channel?: PurchaseChannel | null;
     /** MESITA-8140: from app.mesita.ai, the app in a browser. */
@@ -146,9 +114,6 @@ export async function buyVoucher(
   // visit), so it only reads where its PaymentIntent stands.
   {
     const replay = await readRequestRow(admin, userId, requestId);
-    // MESITA-7728: Payments is off and this purchase has no PaymentIntent yet:
-    // answering it would create one. Refused as any new tap, nothing written.
-    if (replay && input.heldOnly && !heldAnswerable(replay)) return json(capabilityOffBody("payments"), 404);
     if (replay) {
       const key = paymentsStripeKey();
       if (!key) return json({ ok: false, error: "Payments are not available right now" }, 503);
@@ -199,8 +164,6 @@ export async function buyVoucher(
     }
   }
 
-  // MESITA-7728: Payments is off and no purchase answered above: nothing new.
-  if (input.heldOnly) return json(capabilityOffBody("payments"), 404);
   // MESITA-8078: the web sells only where it is switched on (the flag and the
   // place's own entry). After the replay: a purchase already open goes on.
   if (web && !(await webBuyOn(admin, placeId))) {

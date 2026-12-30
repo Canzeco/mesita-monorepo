@@ -19,7 +19,3 @@
 - [Place notes](place-notes.md)
 - [Admin and testing](admin-and-testing.md)
 - [Not built](not-built.md)
-
-## Hidden by Capabilities
-
-Admin › Capabilities › Reservations off hides what starts a new reservation ([Capabilities](../admins/capabilities.md), MESITA-7700): no Reserve button on a card, a place or mesita.ai, no reserve page, no Book again, and in the Business app no Activity › Reservations and no reservations box on Profile. `consumer-reservation-create` answers 404 `not_available`. Everything else keeps running: a reservation already made stays on the guest's phone and is still called, confirmed, changed and cancelled; Memo books no new table; and the switch back on shows everything again.

@@ -3,6 +3,7 @@
 // vouchers and likers, the log line and the reply.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { CAPABILITIES } from "../core/capabilities.ts";
 import { json } from "../core/http.ts";
 import { stripInternal } from "./place-pool-shape.ts";
 import type { PlaceProfileRow } from "./place-pool-shape.ts";
@@ -245,7 +246,7 @@ export async function listCatalog(
     ]);
     return json({
       ok: true,
-      capabilities: loaded.capabilities,
+      capabilities: CAPABILITIES,
       rankMode,
       places: withLikes(fillPlaces, fillLikes).map((p) =>
         "area" in p ? { ...p, area: areaForWire(p.area as never, cfg.general.showScores) } : p
@@ -342,8 +343,8 @@ export async function listCatalog(
 
   return json({
     ok: true,
-    // Admin console › Capabilities (MESITA-7700): what a client draws.
-    capabilities: loaded.capabilities,
+    // For installed builds, which still read it (MESITA-8177).
+    capabilities: CAPABILITIES,
     // No radius on the wire: the Catalog has none and the location sheet
     // names none (MESITA-2914).
     location: city ? { kind: "city", radiusKm: cityRadiusKm } : { kind: location.kind },

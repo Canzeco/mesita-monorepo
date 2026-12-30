@@ -7,10 +7,10 @@ import { getConsoleLanguage, getServerT } from "@/i18n/server";
 import { word } from "@/i18n/word";
 import { listNotices } from "@/lib/api/notices";
 import { getRewards, getRewardSheet, listRewardMembers } from "@/lib/api/rewards";
-import { flagOn, requireTab } from "@/lib/identity";
+import { flagOn } from "@/lib/identity";
 import { getManagePlace } from "@/lib/place-view";
 import { rewardsError } from "@/lib/rewards";
-import { REWARDS_VIEWS, rewardsHref } from "@/lib/routes";
+import { REWARDS_ON, REWARDS_VIEWS, rewardsHref } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("tabs.label.loyalty"); } };
@@ -23,12 +23,12 @@ export const metadata = { get title() { return word("tabs.label.loyalty"); } };
 //   notifications  one line to the guests who hold the card, and what was
 //          sent (MESITA-8067); behind the flag `place_notices`, a 404 while off.
 //   qr     the sheet the place prints.
-// There while Mesita's Rewards switch is on, or at a test place; a 404
-// anywhere else, and no menu row (MESITA-8091). Everyone on the team sees
+// Rewards is off for good (MESITA-8177): every address here is a 404 and the
+// menu has no row; MESITA-8169 deletes these pages. Everyone on the team sees
 // it; a viewer changes nothing, and the server refuses them too.
 export default async function Page({ params }: { params: Promise<{ id: string; view: string }> }) {
   const { id, view } = await params;
-  await requireTab("rewards", id);
+  if (!REWARDS_ON) notFound();
   const known = REWARDS_VIEWS.find((v) => v === view);
   if (!known) notFound();
 

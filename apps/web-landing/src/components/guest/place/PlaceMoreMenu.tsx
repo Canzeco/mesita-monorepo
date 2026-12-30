@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, Crown, Store } from "lucide-react";
 import type { PlaceDetail } from "@mesita/place-profile";
 
-import { placeCapabilities } from "@/lib/capabilities";
 import { isMesitaPlaceId } from "@/lib/place-route";
 
 import { GHOST } from "../modal/parts";
@@ -21,8 +20,6 @@ import { businessClaimHref, placeUpgradePath } from "./place-links";
 // page, which sells a year of Premier with no sign-in, or says the
 // place is already upgraded (claimed and Premier, MESITA-7144). Claim opens Mesita Business.
 // Mesita places only: a Google-only place has nothing to claim or upgrade yet.
-// Premier hidden (MESITA-7700, Admin console › Capabilities): no Upgrade row;
-// Claim this business stays, it is not Premier.
 // The look is the Design canvas's (MESITA-6948): the place's name on top, a
 // row per action with its tile and chevron, a grey Cancel.
 
@@ -44,7 +41,6 @@ export function usePlaceMoreMenu(
   const t = usePlaceCopy();
   if (!isMesitaPlaceId(place.id)) return { onMore: undefined, menu: null };
   const close = () => setOpen(false);
-  const premier = placeCapabilities(place).premier;
   const menu = (
     <PlaceDialog
       open={open}
@@ -79,37 +75,35 @@ export function usePlaceMoreMenu(
             />
           </a>
         </li>
-        {premier ? (
-          <li>
-            <button
-              type="button"
-              onClick={() => {
-                close();
-                router.push(placeUpgradePath(placeRef));
-              }}
-              className={ROW}
+        <li>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              router.push(placeUpgradePath(placeRef));
+            }}
+            className={ROW}
+          >
+            <span
+              className={`${TILE} bg-ds-status-amber text-ds-status-amber-ink`}
             >
-              <span
-                className={`${TILE} bg-ds-status-amber text-ds-status-amber-ink`}
-              >
-                <Crown className="size-[19px]" strokeWidth={2} aria-hidden />
+              <Crown className="size-[19px]" strokeWidth={2} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold">
+                {t("upgrade")}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold">
-                  {t("upgrade")}
-                </span>
-                <span className="text-ds-muted block text-[13px] font-normal">
-                  {t("upgradeSub")}
-                </span>
+              <span className="text-ds-muted block text-[13px] font-normal">
+                {t("upgradeSub")}
               </span>
-              <ChevronRight
-                className="text-ds-faint size-[18px] shrink-0"
-                strokeWidth={2.2}
-                aria-hidden
-              />
-            </button>
-          </li>
-        ) : null}
+            </span>
+            <ChevronRight
+              className="text-ds-faint size-[18px] shrink-0"
+              strokeWidth={2.2}
+              aria-hidden
+            />
+          </button>
+        </li>
       </ul>
       <div className="border-ds-separator border-t px-4 pt-3 pb-4">
         <button type="button" onClick={close} className={GHOST}>

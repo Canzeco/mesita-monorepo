@@ -25,7 +25,7 @@ serveJson("business-rewards-members-list", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, offset } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const gate = await openGate(admin, placeId);
+  const gate = openGate();
   if (gate instanceof Response) return gate;
   if (offset != null && !(Number.isInteger(offset) && (offset as number) >= 0 && (offset as number) <= 100_000)) {
     return json({ ok: false, error: "offset must be a whole number" }, 400);

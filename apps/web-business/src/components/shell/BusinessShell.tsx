@@ -73,18 +73,15 @@ import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
   ADD_PLACE,
-  CAPABILITY_DEFAULTS,
   MONITOR_TABS,
   PARTNER_TABS,
   PLACES,
-  capabilitiesAt,
+  REWARDS_ON,
   commerceHref,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
   settingsHref,
-  tabOn,
-  type Capabilities,
   type PlaceTab,
 } from "@/lib/routes";
 import { creditDecisionDot, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
@@ -108,9 +105,6 @@ function menu(
   /** Payments were never turned on here: Partner wears a white "Activate" pill
    *  (MESITA-6729). */
   locked = false,
-  /** MESITA-7700: Premier and Payments have no row while their capability is
-   *  off (Bids goes with its flag, which reads off without Payments). */
-  capabilities: Capabilities = CAPABILITY_DEFAULTS,
 ): { switcher: Switcher; rows: Row[] } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const role = roleLabel(place?.role) ?? (isSuperAdmin ? word("tabs.label.mesitaStaff") : null);
@@ -133,55 +127,45 @@ function menu(
     ...tab(key),
     active: !!placeId && also.some((k) => under(placeTabHref(placeId, k))),
   });
-  // Every row of a place page goes through its capability (MESITA-7723): none
-  // reads a switch itself, so a row cannot forget it.
-  const row = (key: PlaceTab, extra: Partial<Row> = {}): Row[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
   // Partner (MESITA-8162): Payments' pages and Card, lit on all of them; it
-  // opens Account, or Card with Payments off. Google's page keeps its address
+  // opens Account. Google's page keeps its address
   // under /payments and lights its own row, never Partner.
-  const paymentsOn = tabOn("payments", capabilities);
   const onGoogle = !!placeId && under(placeTabHref(placeId, "google"));
-  const partner = (extra: Partial<Row>): Row[] => {
-    const first = PARTNER_TABS.find((k) => tabOn(k, capabilities));
-    if (!first) return [];
-    const base = lit(first, PARTNER_TABS);
-    return [{ ...base, ...PLACE_TAB_META.payments, key: "payments", href: first === "payments" && placeId ? commerceHref(placeId, "setup") : base.href, active: base.active && !onGoogle, ...extra }];
-  };
+  const paid = lit("payments", PARTNER_TABS);
+  // A credit decision's dot (MESITA-5737), else the white "Activate" pill
+  // while onboarding is unfinished (MESITA-6729), else Connect Stripe's
+  // dot (MESITA-3384).
+  const mark: Partial<Row> = creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {};
   return {
     switcher,
     // One list, no titles (Pato, 2026-12-16, MESITA-7177: "don't separate
     // sections in sidebar menu, all in the same list"). Activity is one row
     // (MESITA-7147, the phone's twin), lit on all of its sub-pages. Every page
-    // shows even when its capability is off (MESITA-4732). Reviews lives inside
+    // shows whatever the place sells (MESITA-4732). Reviews lives inside
     // Profile (MESITA-3393).
     rows: [
       // Activity opens on its first tab, Customers, open from day one; while a
       // bid is live, on Bids, since a bid lives minutes (MESITA-7738). The row
       // never wears a padlock (Pato, 2026-12-21, MESITA-7635).
       { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live },
-      ...row("profile"),
+      tab("profile"),
       // THE ORDER (Pato, 2026-12-30, MESITA-8162): Activity · Profile ·
       // Premier · Partner · Google · Developers · Settings, and Loyalty after
       // Partner where Rewards is on. The keys keep their old names (`rewards`
       // reads Loyalty, `payments` Partner).
-      ...row("premier"),
-      // A credit decision's dot (MESITA-5737), else the white "Activate" pill
-      // while onboarding is unfinished (MESITA-6729), else Connect Stripe's
-      // dot (MESITA-3384).
-      ...partner(paymentsOn ? (creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}) : {}),
+      tab("premier"),
+      { ...paid, href: placeId ? commerceHref(placeId, "setup") : paid.href, active: paid.active && !onGoogle, ...mark },
       // Loyalty, the guests' visits card (MESITA-7708): a page of its own,
-      // hidden with the Rewards capability like any other.
-      ...row("rewards"),
-      ...row("google", { soon: true }),
-      ...row("developers", { soon: true }),
-      ...row("settings", placeId ? { href: settingsHref(placeId, "team") } : {}),
+      // off for good.
+      ...(REWARDS_ON ? [tab("rewards")] : []),
+      { ...tab("google"), soon: true },
+      { ...tab("developers"), soon: true },
+      { ...tab("settings"), ...(placeId ? { href: settingsHref(placeId, "team") } : {}) },
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
-      ...(isSuperAdmin ? row("admin") : []),
+      ...(isSuperAdmin ? [tab("admin")] : []),
     ],
   };
 }
-
-const NO_PLACES: readonly string[] = [];
 
 export function BusinessShell({
   places,
@@ -190,8 +174,6 @@ export function BusinessShell({
   bids = false,
   advances = false,
   notices = false,
-  capabilities: everywhere = CAPABILITY_DEFAULTS,
-  rewardsTestPlaces = NO_PLACES,
   person = { name: null, email: null },
   children,
 }: {
@@ -207,10 +189,6 @@ export function BusinessShell({
   advances?: boolean;
   /** The `place_notices` flag: Loyalty lists Notifications (MESITA-8067). */
   notices?: boolean;
-  /** Mesita's capabilities, as the server answered (MESITA-7700). */
-  capabilities?: Capabilities;
-  /** Where Rewards is open while its switch is off (MESITA-7708). */
-  rewardsTestPlaces?: readonly string[];
   children: React.ReactNode;
 }) {
   const t = useT();
@@ -221,9 +199,7 @@ export function BusinessShell({
   const named = useTrustedShellPlace(isSuperAdmin, places.map((p) => p.id));
   // The URL's place, else the last one opened this visit, else the first you run.
   const placeId = placeIdFromPathname(pathname) ?? named?.id ?? places[0]?.id ?? null;
-  // The open place's capabilities: the menu, the tab and every page read these.
-  const capabilities = useMemo(() => capabilitiesAt(everywhere, rewardsTestPlaces, placeId), [everywhere, rewardsTestPlaces, placeId]);
-  const flags = useMemo(() => ({ bids, advances, notices, capabilities }), [bids, advances, notices, capabilities]);
+  const flags = useMemo(() => ({ bids, advances, notices }), [bids, advances, notices]);
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
@@ -243,7 +219,6 @@ export function BusinessShell({
     creditDecisionDot(placeId),
     liveBids.off ? 0 : (liveBids.data?.live.length ?? 0),
     locked,
-    capabilities,
   );
 
   // A place someone offered you waits on Places.

@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { capabilitiesFrom } from "@/generated/shared/capabilities";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { callEdge, EdgeError } from "@/lib/edge";
 import { isAppLanguage } from "@/lib/i18n/language";
@@ -62,12 +61,9 @@ const flagsSchema = z
 
 /** A read. Answers a suspended guest too. */
 export async function getMyProfile(signal?: AbortSignal): Promise<Profile> {
-  // `capabilities` (MESITA-7700): an older EF without them, or an odd value,
-  // reads as each switch's default (capabilitiesFrom).
-  const answer = await callEdge("consumer-profile-get", {}, z.object({ consumer: consumerSchema, flags: flagsSchema, capabilities: z.unknown().optional() }), { signal });
+  const answer = await callEdge("consumer-profile-get", {}, z.object({ consumer: consumerSchema, flags: flagsSchema }), { signal });
   return {
     ...answer.consumer,
-    capabilities: capabilitiesFrom(answer.capabilities),
     guestLanguage: answer.flags?.guest_language === true,
     realtime: answer.flags?.realtime === true,
   };

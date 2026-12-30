@@ -4,9 +4,11 @@
 
 How Mesita tells whether Rewards works at the first places. One query, read only, run by hand in the Supabase SQL editor. Nothing on a screen shows it.
 
+Rewards is off for good (MESITA-8177), so there is no trial to read; this page goes with MESITA-8169.
+
 ## The bar
 
-Three to five real places are put on the [test list](doors.md#test-places) (Pato, 2026-12-22). Two figures decide:
+Three to five real places were to be tried (Pato, 2026-12-22). Two figures decide:
 
 1. **Week four:** at least ten different guests with a visit, at three of five places. Read at the end of week four.
 2. **Coming back:** of the members who joined at least 30 days ago, 30% have two different visit days within 30 days of joining. Read about day 60.

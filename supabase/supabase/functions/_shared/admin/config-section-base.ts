@@ -5,10 +5,10 @@
 // default write: every section brings its own.
 //
 // The sections are registered in config-sections.ts (discovery, enricher,
-// reservations, money, edition, capabilities). They are not the same function
-// six times: every write carries real per-section validation (the enricher's
-// ranged knobs and image-funnel lock, the per-key merges of money, edition and
-// capabilities, and the stale-save 409). So a section
+// reservations, money, edition). They are not the same function
+// five times: every write carries real per-section validation (the enricher's
+// ranged knobs and image-funnel lock, the per-key merges of money and
+// edition, and the stale-save 409). So a section
 // DECLARES its column, its normalizer and its write here and MAY override the
 // read with its own module. Nothing is flattened into an if/else and nothing
 // is dropped because "the generic path covers it".
@@ -72,7 +72,7 @@ export async function readSectionColumn(
 }
 
 /**
- * The per-key merge the capabilities, edition and money sections save with:
+ * The per-key merge the edition and money sections save with:
  * `validate` refuses the save or answers the keys to lay over, every other
  * stored key stays, and the write is conditional on the `expectedUpdatedAt`
  * the page loaded: none is 409 `stampRequired()`, a stale one 409

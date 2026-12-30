@@ -1,6 +1,6 @@
 "use server";
 
-// Objects › Partner Accounts (MESITA-8171): a thin wrapper over
+// Objects › Partners (MESITA-8171): a thin wrapper over
 // admin-commerces-list, which keeps its stored name.
 
 import type { PartnerState, PausedBy } from "@/lib/partner-state";

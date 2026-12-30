@@ -15,7 +15,7 @@ No multiplier or score is named; the outcomes are said in plain words. What Prem
 
 - The route sits outside the guest web's `(guest)` group, like `/terms`, so it answers whatever the guest web switch (`GUEST_WEB`) says.
 - The footer's "Plans and prices" links it; the sitemap lists it (`src/lib/sitemap-static.ts`).
-- Language: `?lang=en|es-MX` when given (a shareable link; an old `pt-BR` link reads English), else the request's `Accept-Language`, else English. Product names stay English in every language.
+- Language: `?lang=en|es-MX` when given (a shareable link; an old `pt-BR` link reads English), else the visitor's EN / ES choice on mesita.ai, else the request's `Accept-Language`, else English. Product names stay English in every language.
 
 ## What it says
 

@@ -28,7 +28,7 @@ serveJson("business-rewards-get", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const gate = await openGate(admin, placeId);
+  const gate = openGate();
   if (gate instanceof Response) return gate;
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;

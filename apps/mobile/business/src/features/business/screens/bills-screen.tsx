@@ -3,7 +3,7 @@ import { DetailSheet, type DetailLine } from "@/components/detail-sheet";
 import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 
-import { useCapabilities } from "../access/queries";
+import { REWARDS_ON } from "../access/menu";
 import type { BusinessT } from "../access/words";
 import { visitsAnalytics } from "../monitor/api";
 import { cancelNote, cancelReason, cardPart, cardPartText, cents, collectedCents, count, isSplit, isStampOnly, money, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";
@@ -36,7 +36,6 @@ function status(row: MonitorRow, t: BusinessT) {
 export function BillsScreen({ placeId, id, customer }: { placeId: string; id?: string; customer?: string }) {
   const m = useMonitorList(placeId, "visits", { id, customer });
   const { t, lng, first, rows, open, timezone } = m;
-  const stampsOn = useCapabilities(placeId).rewards;
   const a = !m.filtered && first ? visitsAnalytics.safeParse(first.analytics) : null;
   return (
     <MonitorPage tab="bills" {...m.pageProps}>
@@ -65,7 +64,7 @@ export function BillsScreen({ placeId, id, customer }: { placeId: string; id?: s
             {m.foot}
           </MonitorCard>
           {/* MESITA-8065: the card's own list only where the server did not join the stamps to their visits (an older server). */}
-          {stampsOn && !m.filtered && first.rewards !== true ? <RewardEventsCard placeId={placeId} /> : null}
+          {REWARDS_ON && !m.filtered && first.rewards !== true ? <RewardEventsCard placeId={placeId} /> : null}
         </>
       ) : null}
       {open ? (
