@@ -1,54 +1,83 @@
 # Mesita Go
 
-**State: designed, not built.** This page is Pato's direction of 2026-12-30, by voice (MESITA-8159). There is no code, no address and no price. A line marked **Suggestion** is the writer's.
+**State: approved by Pato on 2026-12-30 (MESITA-8172), being built door by door.** This page is what every door shares. Each door has its own page, and a builder reads this one and that one, nothing else. The fraud limits are numbers kept out of this public repo: they are in the issue and, once built, in Admin.
 
 ## What it is
 
-One web address for vouchers and reservations, meant to be `go.mesita.ai`. Someone who has never used Mesita can buy a voucher or ask for a reservation there, without an account.
+One website, `go.mesita.ai`, where someone who opens a link finishes one task in the browser, with no app and no menu. Mesita App stays the home of whoever is signed in. Mesita Service, the waiter's app, stays a separate app.
 
-## The two doors
+| Door | Address | Who it is for | Waits for email |
+| --- | --- | --- | --- |
+| [Premier](go-premier.md) | `/premier` | Anyone who wants a place to be Premier | No |
+| [Vouchers](go-vouchers.md) | `/vouchers` | Someone who wants to prepay a place | Yes |
+| [Gifts](go-gifts.md) | `/g/<key>` | Someone who was sent credit | Yes |
+| [Add a Place](go-add.md) | `/add` | Someone who wants a place on Mesita Guide | No |
+| [Reservations](go-reservations.md) | `/reservations` | Someone who wants a table | Yes |
 
-The first page is one short, designed page with two entries, **Vouchers** and **Reservations** (Pato, 2026-12-30: "go.mesita.ai (vouchers, reservations)"). Each is done on this website. A shared link opens its own door and never this page: a voucher link opens that place's voucher.
+They are built in that order. The site itself comes first (MESITA-8182). A shared place never passes through Go: it opens the app.
 
-**Share and gifts never pass through Go.** A shared place and a gift go direct to the app (MESITA-8160).
+**There is no cart.** Every purchase is its own. All doors share one frame and one payment step.
 
-## How it would work
+## Switches
 
-### A voucher
+Each door has a switch on the server (`feature_flags`: `go_premier`, `go_vouchers`, `go_gifts`, `go_add`, `go_reservations`), read by `consumer-go-doors-get`. A closed door says so and takes nothing. The switch is read when a purchase starts, never after: a purchase already paid always finishes. A failed read counts as closed.
 
-The person picks the amount and pays with a card. **Suggestion:** no account is asked for first. The voucher is tied to the email they pay with, a receipt carries a link to claim it, and that link works from any account they sign in with later, so a voucher bought with one email is never lost to another.
+**The front page** shows only Vouchers and Reservations, as Pato set, and only the ones that are open. While neither is, it forwards to Mesita Guide. Its doors lead to Mesita Guide showing the places that offer that task; picking one opens Go with it chosen. An address with no place, a wrong place or a place that does not offer the task says so and leads to the same list, never to an empty form.
 
-### A reservation
+## The frame
 
-The person picks the day, the time and how many people, and leaves a name and a way to confirm. **No payment and no deposit, ever.** **Suggestion:** the request is sent once they confirm, and does not wait for the app, because a table nobody asked for is a table lost.
+- A phone first. One centred column of at most 480 px. From top to bottom: the place (photo, name, area), what the person gets and for how much, only this step's fields, one main button that names the action and the amount, then the terms and help in small text.
+- One step a screen. The browser's Back goes to the step before with nothing lost.
+- The look is [the design system](../design/design-system.md): paying is the dark capsule, any other main action the pink one. No new colour, font or corner.
+- The language comes from the link, else from the browser, with a switch that keeps what was typed. Every price carries its currency.
+- Visible labels, targets of 44 px or more, an error tied to its field and read aloud, focus on each new step's heading, waits announced, and no motion for whoever asks for none.
+- A door's first screen shows its content in 2.5 seconds on a mid-range phone on 4G and loads at most 200 KB of script, measured before it opens.
+
+## Opening and closing
+
+A button that leads to Go opens it in a new tab; the page behind stays and reads its state again. From a phone app Go opens over the app. A browser inside another app that cannot open a tab opens Go in the same one, with a link back. The last screen says "Back to Mesita" inside the app, "Back to" the place in the same tab, or "You can close this tab".
+
+Links must work inside the browsers of WhatsApp, Instagram and Facebook, on an iPhone and an Android: the code, the card, the bank's check and the way back are tried by hand there before a door opens.
+
+## Paying
+
+The server sets every price and Stripe's own page takes the money. Written before the first door opens: loading, declined, the bank's check closed or late, connection lost after paying, paid and still arriving, tapped twice, price changed, someone else already paying. Every failure says "You were not charged" or "We are checking your payment. Do not pay again." Opening the link again resumes the purchase and never starts another.
+
+Stripe is given a return address on Go's exact host and exact path. The general rule for `*.mesita.ai` is not widened.
+
+## Who the person is
+
+**An email code or a phone code.** An 8-digit code from Supabase Auth signs the person in or makes the account; there is no password and nobody reads "create an account". Email is first, "Use my phone number" is a text button beside it, and someone with Google or Apple taps "Open Mesita". A person who types a new email may end with a second account; accounts are not merged.
+
+- **Leaving to read the code loses nothing.** The server keeps the choices for 24 hours behind Go's cookie.
+- **How long Go remembers someone:** at most 24 hours, in a cookie the page's scripts cannot read.
+- **Nobody pays or claims into another person's account unseen.** Beside the main button every signed-in step says "As" and the name, with "Not you?".
+- **Codes have limits** an email, an address and a day. Owners' codes have a count of their own, decided by what the server knows (that email already has a seat at a place), so guests can never lock owners out.
+- **"Continue with email" comes to Mesita, Mesita Wallet and app.mesita.ai** before Go offers the email code, so an account made in Go opens there.
+
+**The pass.** Someone signed in on another Mesita app stays themself in Go for Premier, Add and gifts. The app asks the server for a pass: random, stored as a hash, for one person, one task and one place or gift, good for 5 minutes and once. It travels after the `#` of the address, so no server logs it, and leaves the address before any other script loads. Go trades it by a POST from its own page. It never becomes a session and never replaces another person already signed in without asking. A used or late pass is not an error: Premier and Add sell with no buyer named, gifts ask for a code. It is proved with an account that has only a phone before any button uses it.
 
 ## Bots
 
-**Vercel BotID guards the reservation** (Pato, 2026-12-30). A reservation costs nothing to ask for, and each one makes Mesita call a restaurant, so a bot could flood real places with false tables. No other captcha service is added: mesita.ai already runs on Vercel.
+- **Vercel BotID, Basic,** checks a reservation (Pato), a voucher purchase and an Add start. The person sees nothing. It runs only on Vercel, so the request passes through Go's own server, which then calls the Edge Function.
+- **Go's server proves itself** to the functions with a secret, and only then is the visitor's address it sends believed. Two secrets can be valid at once, so one can be changed without a cut. No address, no start.
+- **They slow robots; they are not the wall.** Money and calls are limited inside the functions, for every caller.
+- A person refused is told so and offered the app.
 
-- **The person sees nothing.** BotID is a check in the background, with no puzzle.
-- **It has two halves.** The page lists the protected request (`initBotId`), and the server asks for the verdict (`checkBotId`) before it does anything else. A bot is refused before a ticket exists or a call is made.
-- **The check runs on Vercel, so the request must pass through Go's own server.** An Edge Function in Supabase cannot ask BotID. Go's server checks, then calls the function, and the function must refuse a reservation without an account from anyone else; otherwise a bot skips the page and calls it directly.
-- **It has two levels.** Basic is free. Deep Analysis is paid by the check. Start with Basic.
-- **It is one wall, not the only one.** **Suggestion:** keep a limit of reservations for each contact, each address and each place, and make the person confirm before any call goes out.
+## Email
 
-A voucher needs it less, since a bot would have to pay. **Suggestion:** guard its checkout too, against people testing stolen cards.
+Vouchers, gifts and reservations wait for a sender: its account, key and domain are Pato's to set. The check is that a code and a link reach Gmail, Outlook and iCloud in under a minute. With no sender the server refuses to sell a voucher.
 
-## What exists today
+## Opening a door, and closing the old one
 
-- **A gift link** shows the gift on mesita.ai and is taken in the app ([Links](../links/README.md)).
-- **A place link** shows the place on mesita.ai, and opens the app on phones that support it.
-- **Reserving and buying** need the app and an account. mesita.ai could sell a voucher without an account until 2026-12-29, when it was removed (MESITA-8147).
+1. Today's numbers for that task are written down, with a target and a stop rule. Go must need fewer taps than app.mesita.ai, sign-in included, or its page is redesigned.
+2. Five people who have never seen it can say what they get, at which place and what happens next, before paying.
+3. The door opens. Admin counts opened, started, done and refused, by where the person came from, with no personal data. Errors carry a request id.
+4. The old screens of Premier, Add and the gift claim leave in a later change: after two weeks open, 20 real completions, a finish rate no worse than the old one and no open failure. Old screens stay reachable while a door is closed. Vouchers and reservations leave nothing: the apps keep both.
+5. Eight weeks after opening, Pato sees the numbers and decides: keep, change or close.
 
-## What is missing
+Before a phone app opens Go for a purchase, Apple's and Google's current rules are read and a decision is written for that door. A switch on the server can send phones back to their own screens.
 
-- The address and its site, with the page of two doors.
-- A link for a voucher and one for a reservation. Neither exists.
-- A reservation without an account: who the restaurant asks for, how the guest hears the answer, and how it reaches their account later. Every reservation today belongs to one ([Reservations](../reservations/README.md)).
-- A voucher without an account, brought back with a way to claim it.
-- BotID, which no Mesita site uses yet.
+## When it breaks
 
-## Open questions
-
-- Does a person confirm a web reservation by email, by WhatsApp or by a code?
-- Which app does a shared link offer someone who has none: Mesita or Mesita Wallet?
+One page of what to do, with each door's switch, and alerts for: paid and not credited after 5 minutes, codes or link emails failing, disputes past their limit, and Go's secret refused.

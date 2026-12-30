@@ -1,0 +1,22 @@
+{
+  "front": {
+    "title": "What do you want to do?",
+    "vouchers": "Vouchers",
+    "vouchersLine": "Pay ahead at a place and get more to spend there.",
+    "reservations": "Reservations",
+    "reservationsLine": "Ask for a table. It is always free."
+  },
+  "door": {
+    "closedTitle": "This is not open yet",
+    "closedLine": "Nothing was charged and nothing was sent.",
+    "openGuide": "Open Mesita Guide",
+    "wrongTitle": "This link does not work",
+    "wrongLine": "Check that the address is complete."
+  },
+  "error": {
+    "title": "Something went wrong",
+    "line": "This page did not load.",
+    "reload": "Reload"
+  },
+  "language": { "label": "Language" }
+}

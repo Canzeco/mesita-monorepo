@@ -61,6 +61,7 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-calendar-link-get": "open",
   "consumer-gift-link-get": "open",
   "consumer-gift-preview-get": "open",
+  "consumer-go-doors-get": "open",
   "consumer-pay-code-get": "pay",
   "consumer-pay-place-name-get": "open",
   "consumer-payment-get": "open",

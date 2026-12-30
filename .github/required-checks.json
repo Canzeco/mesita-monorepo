@@ -11,6 +11,7 @@
   "web-business · lint · typecheck · test · build",
   "web-service · lint · typecheck · test · build",
   "web-rewards · lint · typecheck · test · build",
+  "web-go · lint · typecheck · test · build",
   "mobile · lint · typecheck · test · export",
   "place-profile · typecheck · test",
   "render · test"
