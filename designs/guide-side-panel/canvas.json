@@ -86,9 +86,113 @@
    "w": 1440,
    "h": 900,
    "title": "J · Big photos at the right"
+  },
+  "OneRow.dc.html": {
+   "x": 0,
+   "y": 5680,
+   "w": 1440,
+   "h": 900,
+   "title": "K · Search, Go to city, Social in the categories"
+  },
+  "OneRowSocial.dc.html": {
+   "x": 1520,
+   "y": 5680,
+   "w": 1440,
+   "h": 900,
+   "title": "K · Social pressed"
+  },
+  "OneRowCity.dc.html": {
+   "x": 3040,
+   "y": 5680,
+   "w": 1440,
+   "h": 900,
+   "title": "L · The button names the city"
+  },
+  "Ten01People.dc.html": {
+   "x": 0,
+   "y": 7100,
+   "w": 1440,
+   "h": 900,
+   "title": "1 · People and places (my suggestion)"
+  },
+  "Ten02Stories.dc.html": {
+   "x": 1520,
+   "y": 7100,
+   "w": 1440,
+   "h": 900,
+   "title": "2 · Faces like stories"
+  },
+  "Ten03Grid.dc.html": {
+   "x": 3040,
+   "y": 7100,
+   "w": 1440,
+   "h": 900,
+   "title": "3 · Photo cards"
+  },
+  "Ten04Magazine.dc.html": {
+   "x": 4560,
+   "y": 7100,
+   "w": 1440,
+   "h": 900,
+   "title": "4 · One large place first"
+  },
+  "Ten05Shelves.dc.html": {
+   "x": 6080,
+   "y": 7100,
+   "w": 1440,
+   "h": 900,
+   "title": "5 · Shelves"
+  },
+  "Ten06Sentence.dc.html": {
+   "x": 0,
+   "y": 8100,
+   "w": 1440,
+   "h": 900,
+   "title": "6 · One sentence"
+  },
+  "Ten07Dark.dc.html": {
+   "x": 1520,
+   "y": 8100,
+   "w": 1440,
+   "h": 900,
+   "title": "7 · Dark"
+  },
+  "Ten08Tiles.dc.html": {
+   "x": 3040,
+   "y": 8100,
+   "w": 1440,
+   "h": 900,
+   "title": "8 · Choose first"
+  },
+  "Ten09Cover.dc.html": {
+   "x": 4560,
+   "y": 8100,
+   "w": 1440,
+   "h": 900,
+   "title": "9 · The city as a cover"
+  },
+  "Ten10Open.dc.html": {
+   "x": 6080,
+   "y": 8100,
+   "w": 1440,
+   "h": 900,
+   "title": "10 · The place opens in the list"
   }
  },
  "order": [
+  "Ten01People.dc.html",
+  "Ten02Stories.dc.html",
+  "Ten03Grid.dc.html",
+  "Ten04Magazine.dc.html",
+  "Ten05Shelves.dc.html",
+  "Ten06Sentence.dc.html",
+  "Ten07Dark.dc.html",
+  "Ten08Tiles.dc.html",
+  "Ten09Cover.dc.html",
+  "Ten10Open.dc.html",
+  "OneRow.dc.html",
+  "OneRowSocial.dc.html",
+  "OneRowCity.dc.html",
   "LineHalves.dc.html",
   "LineTitles.dc.html",
   "LinePhotos.dc.html",
@@ -126,9 +230,23 @@
   "t4": {
    "x": 0,
    "y": 3980,
-   "text": "Cleaner, with a line",
+   "text": "Cleaner, with a line: H is live",
    "kind": "title1",
    "maxW": 1440
+  },
+  "t5": {
+   "x": 0,
+   "y": 5400,
+   "text": "One row on top, Social is a category",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "t6": {
+   "x": 0,
+   "y": 6820,
+   "text": "Ten new side panels (blank faces are placeholders)",
+   "kind": "title1",
+   "maxW": 3000
   }
  },
  "designSystems": [
