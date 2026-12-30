@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
-import { CreditCard } from "lucide-react";
+import { CreditCard, LayoutGrid } from "lucide-react";
 import { PremierRosette } from "@mesita/place-profile";
 
 import { useT } from "@/i18n/useT";
@@ -12,9 +12,10 @@ import { cn } from "@/lib/utils";
 
 import type { KindFilter } from "./search-pins";
 
-// THE FILTERS (MESITA-8161, MESITA-8176): one row over the map's top that
-// scrolls sideways, for the list and the map together: All, Premier,
-// Partners, then every family with its emoji.
+// THE FILTERS (MESITA-8161, MESITA-8176): one row that scrolls sideways, for
+// the list and the map together: All, Premier, Partners, then every family
+// with its emoji. White chips over a phone's map; from md bare icons over
+// their words in the panel, a line under the one on (MESITA-8194).
 //
 // HOW THEY COMBINE: one of Premier and Partners, and one family, at a time;
 // both on asks for both (a Partner that serves coffee). The lit chip again
@@ -60,14 +61,31 @@ export function FilterChips({
       onClick={onClick}
       data-family-on={(isFamily && on) || undefined}
       className={cn(
-        "shadow-ds-card focus-visible:ring-ds-ink flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] leading-5 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset",
+        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] leading-5 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:min-w-12 md:flex-col md:gap-1.5 md:px-1 md:pt-1 md:text-[13px] md:leading-[18px]",
         on
-          ? "bg-ds-ink text-ds-on-dark focus-visible:ring-ds-pink-200"
-          : "bg-ds-paper text-ds-ink hover:bg-ds-fill",
+          ? "max-md:bg-ds-ink max-md:text-ds-on-dark max-md:focus-visible:ring-ds-pink-200 md:text-ds-ink"
+          : "max-md:bg-ds-paper max-md:text-ds-ink max-md:hover:bg-ds-fill md:text-ds-muted md:hover:text-ds-ink",
       )}
     >
-      {icon}
-      {word}
+      {icon ? (
+        <span
+          className={cn(
+            "flex items-center md:h-[26px]",
+            // A phone's All is its word alone.
+            key === "all" && "max-md:hidden",
+          )}
+        >
+          {icon}
+        </span>
+      ) : null}
+      <span
+        className={cn(
+          "md:border-b-2 md:pb-[3px]",
+          on ? "md:border-ds-ink" : "md:border-transparent",
+        )}
+      >
+        {word}
+      </span>
     </button>
   );
   const pick = (next: KindFilter) => onKind(next === kind ? "all" : next);
@@ -80,14 +98,14 @@ export function FilterChips({
       onWheel={(e) => {
         if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY;
       }}
-      className="scrollbar-hide pointer-events-auto relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-4 py-1"
+      className="scrollbar-hide pointer-events-auto relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-4 py-1 md:gap-3.5 md:[mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-48px),transparent)] md:pt-3.5 md:pb-1"
       data-guide-filters
     >
       {chip(
         "all",
         kind === "all" && !family,
         onAll,
-        null,
+        <LayoutGrid aria-hidden className="size-[22px]" />,
         t("guest.search.kinds.all"),
       )}
       {chip(
@@ -96,7 +114,7 @@ export function FilterChips({
         () => pick("premier"),
         <PremierRosette
           decorative
-          className="size-[18px]"
+          className="size-[18px] md:size-6"
           fill="var(--ds-tint)"
         />,
         t("guest.search.kinds.premier"),
@@ -108,8 +126,8 @@ export function FilterChips({
         <CreditCard
           aria-hidden
           className={cn(
-            "size-[18px]",
-            kind === "partner" ? "text-(--ds-buy-credits)" : "text-ds-positive",
+            "text-ds-positive size-[18px] md:size-6",
+            kind === "partner" && "max-md:text-(--ds-buy-credits)",
           )}
           strokeWidth={2.4}
         />,
@@ -120,7 +138,7 @@ export function FilterChips({
           key,
           family === key,
           () => toggleMapFamily(key),
-          <span aria-hidden className="text-[18px] leading-none">
+          <span aria-hidden className="text-[18px] leading-none md:text-[24px]">
             {emoji}
           </span>,
           t(`guest.search.families.${key}`),

@@ -147,7 +147,7 @@ const PLACES = [
 ] as const;
 const SITE_MENU = ["Guide", "Add", "Products", "About"] as const;
 
-/** Mesita Guide on the laptop (MESITA-8144, redrawn MESITA-8193): its menu
+/** Mesita Guide on the laptop (MESITA-8144, redrawn MESITA-8194): its menu
  *  and its list over the map, English in both languages. Draw it again when
  *  the Guide's look changes much. */
 export function WebComputer(props: Props) {
@@ -187,22 +187,27 @@ export function WebComputer(props: Props) {
             sizes="1100px"
             className="absolute -top-[264px] left-0 h-[1056px] w-[1690px] max-w-none"
           />
-          <div className="bg-ds-paper border-ds-separator absolute inset-y-0 left-0 flex w-[330px] flex-col border-r px-4 pt-3">
-            <span className="flex h-11 items-center gap-1.5 text-[26px] leading-8 font-bold tracking-[-0.01em]">
-              Monterrey
-              <ChevronDown className="size-5" strokeWidth={2.5} />
+          <div className="bg-ds-paper border-ds-separator absolute inset-y-0 left-0 flex w-[330px] flex-col border-r px-4">
+            <span className="border-ds-separator -mx-4 flex h-12 flex-none border-b text-[15px] font-semibold">
+              <span className="border-ds-ink -mb-px flex flex-1 items-center justify-center border-b-3">
+                Places
+              </span>
+              <span className="text-ds-muted flex flex-1 items-center justify-center">
+                Social
+              </span>
             </span>
-            <span className="bg-ds-fill text-ds-muted mt-1 mb-2 flex h-11 flex-none items-center gap-3 rounded-full px-4 text-[15px]">
+            <span className="bg-ds-fill text-ds-muted mt-3 mb-1.5 flex h-11 flex-none items-center gap-2 rounded-full pr-1 pl-3.5 text-[14px]">
               <Search className="size-4" />
-              Search places in Monterrey
+              <span className="flex-1">Search places</span>
+              <span className="bg-ds-paper text-ds-ink flex h-9 items-center gap-1 rounded-full px-3 font-semibold">
+                Monterrey
+                <ChevronDown className="size-3.5" strokeWidth={2.5} />
+              </span>
             </span>
-            {PLACES.map(({ name, what, x, y }, i) => (
+            {PLACES.map(({ name, what, x, y }) => (
               <span
                 key={name}
-                className={cn(
-                  "border-ds-separator flex h-[76px] flex-none items-center gap-3",
-                  i > 0 && "border-t",
-                )}
+                className="flex h-[76px] flex-none items-center gap-3"
               >
                 <span
                   className="size-12 flex-none rounded-xl"
@@ -222,12 +227,9 @@ export function WebComputer(props: Props) {
                 </span>
               </span>
             ))}
-            <span className="border-ds-separator -mx-4 mt-auto flex h-[68px] flex-none items-center gap-3 border-t px-4 text-[17px] font-semibold">
-              <span className="bg-ds-tint text-ds-on-tint flex size-10 items-center justify-center rounded-full">
-                <Plus className="size-5" strokeWidth={2.4} />
-              </span>
-              <span className="flex-1">Add a place</span>
-              <ChevronRight className="text-ds-muted size-[18px]" />
+            <span className="border-ds-separator -mx-4 mt-auto flex h-14 flex-none items-center justify-center gap-2 border-t text-[16px] font-semibold">
+              <Plus className="text-ds-pink-700 size-5" strokeWidth={2.5} />
+              Add a place
             </span>
           </div>
         </div>

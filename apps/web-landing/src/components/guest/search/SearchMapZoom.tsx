@@ -7,7 +7,7 @@ import { useT } from "@/i18n/useT";
 import { readViewportBox } from "./search-map-camera";
 import { openingCenter, viewportSight } from "./search-utils";
 
-/** The zoom buttons at the map's top right, from md; a phone pinches. The
+/** The zoom buttons at the map's foot, over Google's terms, from md; a phone pinches. The
  *  visitor's own move, so the map reloads after it like after a wheel. */
 export function SearchMapZoom() {
   const t = useT();
@@ -29,7 +29,7 @@ export function SearchMapZoom() {
   const button =
     "text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink flex size-11 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-inset";
   return (
-    <div className="bg-ds-paper shadow-ds-float rounded-ds-lg divide-ds-separator pointer-events-auto absolute top-4 right-4 hidden flex-col divide-y overflow-hidden md:flex">
+    <div className="bg-ds-paper shadow-ds-float rounded-ds-lg divide-ds-separator pointer-events-auto absolute right-4 bottom-8 hidden flex-col divide-y overflow-hidden md:flex">
       <button
         type="button"
         onClick={() => by(1)}

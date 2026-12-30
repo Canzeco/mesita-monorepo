@@ -10,14 +10,14 @@ import {
   writeSightFrameVars,
 } from "./sight-frame";
 
-/** `wide`: what floats over the top is drawn elsewhere on the two sides of
- *  md, so it is found again. */
+/** `wide`: only a phone's map has something over its top, so it is found again
+ *  when the window crosses md. */
 export function useClearWindow(wide: boolean) {
   // THE CLEAR WINDOW (MESITA-3020): the part of the map nothing covers,
   // measured live into CSS variables, never React state (MESITA-3035). What
-  // floats over the map's top (`data-guide-top`: a phone's search field and
-  // chips, the chips from md) covers its top. From md the map starts at the
-  // panel's edge (MESITA-8193), so nothing covers its sides. A phone's map ends where the lowered sheet
+  // floats over a phone's map (`data-guide-top`: the search field and the
+  // chips) covers its top. From md nothing does: the map starts at the panel's
+  // edge (MESITA-8193) and the filters are in the panel (MESITA-8194). A phone's map ends where the lowered sheet
   // starts, so the sheet covers none of it; a raised one hides the map and
   // moves nothing.
   const mapFrameRef = useRef<HTMLDivElement | null>(null);

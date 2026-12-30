@@ -34,6 +34,18 @@ export function placeOpenFact(place: Place): PlaceOpenFact | null {
   };
 }
 
+/** Open in green or Closed in red, alone; null when the hours are unknown. */
+export function PlaceOpenWord({ place, className }: { place: Place; className?: string }) {
+  const t = useT();
+  const { open } = cardFacts(place);
+  if (open === null) return null;
+  return (
+    <span className={cn("font-semibold", open ? "text-fact-open" : "text-fact-closed", className)}>
+      {t(open ? "common.label.open" : "common.label.closed")}
+    </span>
+  );
+}
+
 /** Line three of a board row: Open green or Closed red, then the hour. */
 export function PlaceOpenLine({ place, className }: { place: Place; className?: string }) {
   const t = useT();
@@ -41,9 +53,7 @@ export function PlaceOpenLine({ place, className }: { place: Place; className?: 
   if (!fact) return null;
   return (
     <span className={cn("block truncate", className)} data-row-open>
-      <span className={cn("font-semibold", fact.open ? "text-fact-open" : "text-fact-closed")}>
-        {t(fact.open ? "common.label.open" : "common.label.closed")}
-      </span>
+      <PlaceOpenWord place={place} />
       {fact.tail ? <span> · {t(`common.label.${fact.tail.key}`, { when: fact.tail.when })}</span> : null}
     </span>
   );
