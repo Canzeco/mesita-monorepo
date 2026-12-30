@@ -143,7 +143,7 @@ async function viewRows(placeId: string, list: ViewsList, customer: string | nul
   do {
     const page = await listViewsLog(placeId, list, customer, before, currentPeriod());
     for (const e of page.events) {
-      out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.person.handle ? `@${e.person.handle}` : ""]);
+      out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", e.day ?? isoLocal(e.at, timezone), e.person.handle ? `@${e.person.handle}` : ""]);
     }
     before = page.next ?? null;
   } while (before && out.length <= EXPORT_MAX);

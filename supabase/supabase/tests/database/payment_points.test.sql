@@ -162,7 +162,7 @@ select is(
 -- Bids off again, so 3 and 4 tie on 2 points and the nearer, 3, leads.
 update public.app_config set feature_flags = feature_flags || '{"bids": false}'::jsonb where id = 1;
 
--- Place 4's open Merchant account takes a live credit line its owner accepts.
+-- Place 4's open Partner account takes a live credit line its owner accepts.
 create or replace function pg_temp.line(p_place uuid) returns jsonb language plpgsql as $$
 declare
   v_line uuid;
@@ -180,7 +180,7 @@ begin
 end
 $$;
 select is(pg_temp.line('00000000-0000-4000-8000-000000691104') ->> 'ok', 'true',
-  'place 4''s owner accepts a live credit line: its Merchant account is active');
+  'place 4''s owner accepts a live credit line: its Partner account is active');
 
 select is(pg_temp.digits(pg_temp.lanes(10) -> 'ids'), '4321',
   'Pay Bill on at place 4 is a third point: it leads place 3, which has two');

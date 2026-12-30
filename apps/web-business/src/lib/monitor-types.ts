@@ -30,7 +30,7 @@ export type MonitorRow = {
   currency: string;
   payload: Record<string, unknown>;
   links: MonitorLink[];
-  /** The Merchant account and the Stripe account it happened on (MESITA-7160). */
+  /** The Partner account and the Stripe account it happened on (MESITA-7160). */
   account?: RowAccount | null;
 };
 
@@ -119,7 +119,7 @@ export type MonitorPage = {
   currency: string;
   rows: MonitorRow[];
   next: MonitorCursor;
-  /** How many Merchant accounts the place has had (MESITA-7160). */
+  /** How many Partner accounts the place has had (MESITA-7160). */
   accounts?: number;
   /** Visits (MESITA-8065): true when every row's payload carries `reward`,
    *  its card part or null, and a stamp with no bill is a row of its own. */

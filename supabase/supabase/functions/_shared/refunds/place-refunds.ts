@@ -1,4 +1,4 @@
-// What a place reads about its guests' refunds once its Merchant account
+// What a place reads about its guests' refunds once its Partner account
 // ended (MESITA-8053): one line a guest, the amount and where it stands. The
 // place decides nothing here and has no button: Mesita pays each guest once
 // the place paid Mesita.

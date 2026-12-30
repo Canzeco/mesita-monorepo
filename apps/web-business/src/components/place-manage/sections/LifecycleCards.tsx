@@ -66,7 +66,7 @@ const STRIPE_SIDE: Step[] = (["Action needed", "Payouts paused", "Restricted", "
 }));
 
 const COMMERCE: Step[] = [
-  { key: "unsigned", label: "None", line: "No Merchant account: the owner has not signed." },
+  { key: "unsigned", label: "None", line: "No Partner account: the owner has not signed." },
   { key: "signed", label: "Setup", line: "Signed. Stripe, Prepaid capacity or a voucher is still missing." },
   { key: "selling", label: "Selling", line: "Guests can buy its credit." },
 ];

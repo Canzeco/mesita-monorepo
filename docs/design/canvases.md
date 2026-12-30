@@ -84,7 +84,7 @@ One board, `MoneyMap.dc.html`, 1400 wide: who holds which Stripe account and eve
 - **Middle, What moves where.** Eleven rows, numbered 1 to 12 with no row 7: what, who pays whom, how it moves, the seller, what Mesita keeps and a state. Rows 1 to 6 are today; rows 8 to 12 are a proposal nothing in the code implements: Mesita buys meals in advance from a place, two open routes to turn that credit into money, and a card for the owner.
 - **Bottom.** When something goes wrong, three questions for Stripe and three for a Mexican tax advisor.
 
-The saved board is the canvas's own, as corrected there against the code (MESITA-7710, MESITA-7714, MESITA-8157): row 6 has no Pro or Max; a place can be in Mexico, the US or Canada; Mesita has no balance set up for payouts. Two things differ from the canvas: the subtitle says rows 8 to 12 are the proposal, and the issuer's company name is left out ([What is public](#what-is-public)). The diagram adds two rows the board lacks, both built and off: a guest's Refund and the debt of an ended Merchant account.
+The saved board is the canvas's own, as corrected there against the code (MESITA-7710, MESITA-7714, MESITA-8157): row 6 has no Pro or Max; a place can be in Mexico, the US or Canada; Mesita has no balance set up for payouts. Two things differ from the canvas: the subtitle says rows 8 to 12 are the proposal, and the issuer's company name is left out ([What is public](#what-is-public)). The diagram adds two rows the board lacks, both built and off: a guest's Refund and the debt of an ended Partner account.
 
 ### `prepaid-credit`, a whiteboard
 
@@ -97,13 +97,13 @@ Page one, top to bottom:
 - **One model: every door is a prepayment.** Never cashback, one credit whoever sold it, one limit. Three open questions: whose credit sells first, at whose price, and whose money pays the place ahead.
 - **One Credits page per place.** A phone wireframe that sells the place's vouchers, Mesita's vouchers and one bid row above one Pay button. Not built.
 - **The owner's card, inside Mesita Business.** Three wireframes: get the card, the card's home, its activity. What the owner spends becomes food the place owes, and guests who eat it refill the card. Not built; every amount is a blank.
-- **The structure: from the place to the card.** A person signs; a Merchant account joins one person and one place; the place holds a Stripe account, a balance limit (what it may owe guests) and an advance limit (what it may owe Mesita). The team never touches money.
+- **The structure: from the place to the card.** A person signs; a Partner account joins one person and one place; the place holds a Stripe account, a balance limit (what it may owe guests) and an advance limit (what it may owe Mesita). The team never touches money.
 - **Thesis spine.** The problem (empty tables), discovery, prepayment, three ways to prepay, who gains, and agents as the direction. It carries the earlier line, "cash and customers".
 
 Page two, Life cycles:
 
-- **The place and what it holds.** What a place holds, the place's life cycle, the Merchant account's life cycle, eight questions the Docs did not answer, and a proposal for ending a Merchant account apart from the place.
-- **Capacity: a box inside the Merchant account.** Two capacities: what a place may owe guests, built as the balance limit, and what it may owe Mesita, proposed.
+- **The place and what it holds.** What a place holds, the place's life cycle, the Partner account's life cycle, eight questions the Docs did not answer, and a proposal for ending a Partner account apart from the place.
+- **Capacity: a box inside the Partner account.** Two capacities: what a place may owe guests, built as the balance limit, and what it may owe Mesita, proposed.
 - **Proposed: one word for each state, by box.** A table of every state by box (Place, Profile, Team, Premier, Commerce with its capacity, Card), its kind (life cycle, switch or fact), its values, today's words and where it is stored; how the States display would read; the words retired; and what was not verified. Business › Admin › States says these words since MESITA-7691 ([Place states](../places/place-states.md#states-by-box)); the admin console does not yet.
 
 Left out of the snapshot: the two sections on the card's outside partners.

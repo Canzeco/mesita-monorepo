@@ -30,7 +30,7 @@
 // MESITA-1892 removed the organization layer, and this guard meets BOTH of its
 // halves at once. The five organization tables go IN. And `place_payment_accounts`
 // comes OUT: it was retired with the MESITA-1590 rename and is a real table again
-// under new ownership — the merchant account hangs off the PLACE now — so it joins
+// under new ownership — the Partner account hangs off the PLACE now — so it joins
 // `places` and `managers` in LIVE_AGAIN, which is the mechanism this file already
 // has for exactly that. A recycled name left in DROPPED_TABLES would fail every
 // call site that legitimately reads it.

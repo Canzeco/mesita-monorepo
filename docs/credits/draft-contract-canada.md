@@ -2,7 +2,7 @@
 
 **Version 0.4. DRAFT. NOT APPROVED. NOT LIVE.** For the lawyer (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). The lawyer fills in `[____]`; Mesita fills in `{braces}` at signing. Same clauses in [Mexico](draft-contract-mexico.md) and [United States](draft-contract-united-states.md); [version rule](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built).
 
-## Mesita Merchant Account Agreement: Canada
+## Mesita Partner Account Agreement: Canada
 
 ### In plain words
 
@@ -27,23 +27,23 @@ If this section and the clauses differ, the clauses apply.
 - Verified ID: {type, country and date of the check}
 - Email and phone for notices: {email} · {phone}
 - Restaurant: {name and address on Mesita} · {its Mesita identifier}
-- Merchant account: Number {1, 2, 3…} of this Restaurant
+- Partner account: Number {1, 2, 3…} of this Restaurant
 - Limit: US$10,000, equal to {amount in Canadian dollars} at the exchange rate of {date} ({source})
 - Mesita: Canzeco Inc, a Delaware corporation, United States, with its address at `[____]`
 
 ### 1. What this agreement is
 
-1.1. This agreement opens a Merchant account for the Restaurant. With it, the Restaurant sells credit to its guests through Mesita and is paid into its own Stripe account.
+1.1. This agreement opens a Partner account for the Restaurant. With it, the Restaurant sells credit to its guests through Mesita and is paid into its own Stripe account.
 
 1.2. You sign **in your own name**. You state that you control the Restaurant on Mesita and may make these decisions for it.
 
-1.3. Each branch has its own Merchant account and its own agreement.
+1.3. Each branch has its own Partner account and its own agreement.
 
 ### 2. Words we use
 
 - **Credit:** the balance a guest holds to spend at the Restaurant. It includes what they paid and the bonus.
 - **Bonus:** the extra credit shown to the guest before they pay.
-- **Debt:** all the Credit guests hold in this Merchant account at a given moment.
+- **Debt:** all the Credit guests hold in this Partner account at a given moment.
 - **Record:** the list of movements Mesita keeps for this account.
 
 ### 3. The Debt is yours
@@ -106,7 +106,7 @@ If this section and the clauses differ, the clauses apply.
 
 ### 9. Ending the account
 
-9.1. You may end the Merchant account at any time. Mesita may end it with `[____]` days' notice, or at once for fraud, false information, refusal to honour Credit, or where the law requires it.
+9.1. You may end the Partner account at any time. Mesita may end it with `[____]` days' notice, or at once for fraud, false information, refusal to honour Credit, or where the law requires it.
 
 9.2. Ending is final. That day, Credit stops being sold and spent, and the Debt is fixed.
 
@@ -116,7 +116,7 @@ If this section and the clauses differ, the clauses apply.
 
 9.5. What you pay Mesita for the Debt counts as paid to the guests. Mesita pays them after it receives it and never advances money.
 
-9.6. The Restaurant may open another Merchant account once the Debt is paid, under a new agreement.
+9.6. The Restaurant may open another Partner account once the Debt is paid, under a new agreement.
 
 ### 10. If you do not pay on time
 
@@ -128,7 +128,7 @@ If this section and the clauses differ, the clauses apply.
 
 11.1. Selling the Restaurant, no longer working there, closing it or deleting your Mesita account **does not erase the Debt**.
 
-11.2. Before handing over the Restaurant, you end the Merchant account and pay the Debt.
+11.2. Before handing over the Restaurant, you end the Partner account and pay the Debt.
 
 11.3. Another person may take your place only if they and Mesita sign that they take on the Debt. Until then, you remain liable.
 

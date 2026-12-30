@@ -16,7 +16,7 @@ One switch per event type (`PUSH_EVENTS` in `_shared/notifications/policy.ts`). 
 | `reservation_needs_answer` | A counter-offer or a proposed change the guest must answer |
 | `bid_team` | A place's team hears about a new bid, once |
 | `bid_guest` | The guest hears how their bid ended (accepted, failed on a declined card, expired) |
-| `commerce_ended` | A place's Merchant account ended: its guests' credit is locked, and its team and its guarantor are told |
+| `commerce_ended` | A place's Partner account ended: its guests' credit is locked, and its team and its guarantor are told |
 | `guest_payouts` | A guest's Refund moved (the restaurant paid, it was paid, it came back), or the bank account Mesita pays changed |
 | `place_notice` | A place sent its card holders a notification ([A place's notification](place-notices.md)) |
 

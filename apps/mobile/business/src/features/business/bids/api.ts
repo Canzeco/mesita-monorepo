@@ -71,7 +71,7 @@ const bid = z.object({
   places_count: z.number().catch(0),
   timeline: z.array(step).catch([]),
   guest,
-  /** The Merchant account and the Stripe account it was sent on (MESITA-7160). */
+  /** The Partner account and the Stripe account it was sent on (MESITA-7160). */
   account: rowAccount,
 });
 export type PlaceBid = z.infer<typeof bid>;

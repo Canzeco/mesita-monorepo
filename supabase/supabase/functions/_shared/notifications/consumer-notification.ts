@@ -14,7 +14,7 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // credit_arrived (MESITA-5757): a voucher purchase credited, written in SQL by
 // wallet_credit_purchase, once per purchase.
 // bill_paid (MESITA-5809): a bill paid, written in SQL by pay_bill_pay, once per bill.
-// credit_locked · commerce_ended (MESITA-7124): a place's Merchant account
+// credit_locked · commerce_ended (MESITA-7124): a place's Partner account
 // ended, to each guest with credit there and to its team; commerce_account_terminate.
 // guarantor_debt (MESITA-7130): the same end, to who signed as its guarantor, when it owes.
 // refund_not_recovered (MESITA-7180): staff could not recover a Refund's money; a trigger of 20270205001500.

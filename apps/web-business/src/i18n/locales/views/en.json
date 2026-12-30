@@ -12,6 +12,9 @@
   "filtered": "Showing {{name}}'s opens",
   "thisGuest": "this guest",
   "signedOut": "A guest who wasn't signed in. Nothing more is known.",
+  "privateUser": "A private user",
+  "privateNote": "This guest's profile is private: only the day shows, never who.",
+  "emptyPrivate": "Opens and likes from private users show from the next day, so some may not be listed here.",
   "totalsLoading": "Loading their totals",
   "totalsError": "Their totals didn't load.",
   "summaryError": "The summary didn't load. The list below did."

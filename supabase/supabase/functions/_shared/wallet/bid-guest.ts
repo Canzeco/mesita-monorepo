@@ -118,7 +118,7 @@ export async function sendBid(
     ((accounts ?? []) as Array<{ place_id: string; livemode: boolean; charges_enabled: boolean }>)
       .filter((a) => stripeStateOf(a, livemode) === "charging").map((a) => a.place_id),
   );
-  // MESITA-7108: nor a place whose new owner has not signed the Merchant account.
+  // MESITA-7108: nor a place whose new owner has not signed the Partner agreement.
   const unsigned = await placesAwaitingSignature(admin, input.placeIds);
   const notCharging = input.placeIds.filter((id) => !charging.has(id) || unsigned.has(id));
   if (notCharging.length > 0) {

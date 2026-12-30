@@ -1,6 +1,6 @@
 // Supabase Edge Function — business-commerce-debt-start
 //
-// MESITA-7128: the place's owner pays what its ended Merchant account owes.
+// MESITA-7128: the place's owner pays what its ended Partner account owes.
 // Opens one Stripe Checkout on Mesita's own account, in the account's
 // currency, for the whole debt plus the card fee. Dark behind the
 // `commerce_terminate` flag. Nothing is paid here: Stripe's webhook,

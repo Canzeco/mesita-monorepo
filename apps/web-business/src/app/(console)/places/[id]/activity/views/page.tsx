@@ -60,6 +60,7 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
         timezone={timezone}
         initial={log.data}
         total={list === "likes" && views.ok ? views.data.likes : undefined}
+        counted={views.ok ? (list === "likes" ? views.data.likes : (views.data.analytics?.views ?? views.data.views)) : 0}
         customer={customer}
         period={period}
       />

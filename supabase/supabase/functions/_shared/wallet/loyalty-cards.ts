@@ -93,7 +93,7 @@ export async function unpinLoyaltyCard(admin: SupabaseClient, consumerId: string
 }
 
 /** The guest's money at a place in this universe, every entry of its open
- *  Merchant account summed (Pending included). A pin on a place where this is not zero cannot be removed. */
+ *  Partner account summed (Pending included). A pin on a place where this is not zero cannot be removed. */
 export async function balanceAt(
   admin: SupabaseClient,
   consumerId: string,

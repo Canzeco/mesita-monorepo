@@ -1,4 +1,4 @@
-// Ending a place's Merchant account for good (MESITA-7124): the one path of
+// Ending a place's Partner account for good (MESITA-7124): the one path of
 // business-commerce-terminate (the owner) and admin-commerce-terminate
 // (Mesita staff, with a note). Dark behind the `commerce_terminate` flag.
 //
@@ -32,8 +32,8 @@ const REFUSALS: Record<string, [number, string]> = {
   not_available: [404, TERMINATE_OFF.error],
   not_found: [404, "Place not found"],
   owner_only: [403, "Only the place's owner can do this"],
-  no_account: [409, "This place has no Merchant account"],
-  not_signed: [409, "This Merchant account was never signed, so there is nothing to end"],
+  no_account: [409, "This place has no Partner account"],
+  not_signed: [409, "This Partner account was never signed, so there is nothing to end"],
   purchase_in_flight: [409, "A guest's payment is still going through. Try again in a few minutes"],
   bill_in_flight: [409, "A guest is paying a bill. Try again when it is done"],
   bid_in_flight: [409, "A bid's card is being charged. Try again in a minute"],
@@ -41,10 +41,8 @@ const REFUSALS: Record<string, [number, string]> = {
   amount_changed: [409, "The amount changed. Check it and confirm again"],
 };
 
-/** The same refusals as staff read them in Admin, which says Partner account
- *  (MESITA-8171); Mesita Business still says Merchant account. */
+/** The refusals staff read in other words in Admin. */
 const STAFF_SENTENCES: Record<string, string> = {
-  no_account: "This place has no Partner account",
   not_signed: "Its owner never signed the Partner agreement, so there is nothing to end",
 };
 
@@ -56,7 +54,7 @@ export function terminateRefusal(code: string, extra: Record<string, unknown> = 
   return json({ ...extra, ok: false, code, error: (staff && STAFF_SENTENCES[code]) || error }, status);
 }
 
-/** The place's last Merchant account as a screen reads it. */
+/** The place's last Partner account as a screen reads it. */
 type CommerceView = {
   commerce_account_id: string;
   number: number;
@@ -101,7 +99,7 @@ function commerceView(raw: Record<string, unknown>): CommerceView {
   };
 }
 
-/** The place's last Merchant account, or the code that says why not. */
+/** The place's last Partner account, or the code that says why not. */
 export async function readCommerceState(admin: SupabaseClient, placeId: string): Promise<CommerceView | { code: string }> {
   const { data, error } = await admin.rpc("commerce_account_state", { p_place_id: placeId, p_livemode: paymentsLivemode() });
   if (error) throw new Error(`commerce_account_state: ${error.message}`);

@@ -1,4 +1,4 @@
-// Paying what an ended Merchant account owes Mesita (MESITA-7128): the one
+// Paying what an ended Partner account owes Mesita (MESITA-7128): the one
 // start of its Stripe Checkout, the transfer staff record, and the debt as a
 // screen reads it. Dark behind the `commerce_terminate` flag; what Stripe says
 // afterwards is commerce-debt-sync.ts, which never reads the flag.
@@ -37,8 +37,8 @@ const REFUSALS: Record<string, [number, string]> = {
   note_required: [400, "Write a note saying how you saw the money"],
   owner_only: [403, "Only the place's owner can do this"],
   not_available: [404, TERMINATE_OFF.error],
-  no_account: [404, "This place has no such Merchant account"],
-  not_ended: [409, "This Merchant account is open, so it owes nothing yet"],
+  no_account: [404, "This place has no such Partner account"],
+  not_ended: [409, "This Partner account is open, so it owes nothing yet"],
   other_mode: [409, "This account is in Stripe's other mode"],
   already_paid: [409, "This debt is already paid"],
   payment_in_review: [409, "Mesita is checking a payment for this debt. Nothing more to pay now"],
@@ -53,16 +53,9 @@ const REFUSALS: Record<string, [number, string]> = {
   checkout_failed: [502, "Couldn't open the payment. Try again."],
 };
 
-/** The same refusals as staff read them in Admin, which says Partner account
- *  (MESITA-8171); Mesita Business still says Merchant account. */
-const STAFF_SENTENCES: Record<string, string> = {
-  no_account: "This place has no such Partner account",
-  not_ended: "This Partner account is open, so it owes nothing yet",
-};
-
-export function debtRefusal(code: string, extra: Record<string, unknown> = {}, staff = false): Response {
+export function debtRefusal(code: string, extra: Record<string, unknown> = {}): Response {
   const [status, error] = REFUSALS[code] ?? [409, "That did not go through. Try again"];
-  return json({ ...extra, ok: false, code, error: (staff && STAFF_SENTENCES[code]) || error }, status);
+  return json({ ...extra, ok: false, code, error: error }, status);
 }
 
 /** A commerce_debt_payments row as its functions answer it. */
@@ -367,7 +360,7 @@ export async function recordDebtTransfer(
   input: Record<string, unknown>,
   deps: Pick<Deps, "universe"> = {},
 ): Promise<{ ok: true; result: TransferResult } | { ok: false; response: Response }> {
-  const refuse = (code: string, extra?: Record<string, unknown>) => ({ ok: false as const, response: debtRefusal(code, extra, true) });
+  const refuse = (code: string, extra?: Record<string, unknown>) => ({ ok: false as const, response: debtRefusal(code, extra) });
   const { place_id: placeId, commerce_account_id: accountId, amount_cents: amount } = input;
   if (!isUuid(placeId) || !isUuid(accountId) || !Number.isSafeInteger(amount) || (amount as number) <= 0) return refuse("bad_request");
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");

@@ -642,10 +642,10 @@
     "billPaid": "{{amount}} paid.",
     "billPaidNoAmount": "Your bill is paid.",
     "creditLocked": "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
-    "commerceEnded": "Your Merchant account ended. Nothing sells on it anymore.",
+    "commerceEnded": "Your Partner account ended. Nothing sells on it anymore.",
     "reportedClosed": "Guests reported your place as closed.",
     "reportedCredits": "Guests reported your place as not accepting credits.",
-    "guarantorDebt": "Its Merchant account ended and it owes Mesita. You signed as its guarantor.",
+    "guarantorDebt": "Its Partner account ended and it owes Mesita. You signed as its guarantor.",
     "bidAccepted": "Accepted your bid. {{amount}} in credits now, {{bonus}} bonus {{wait}}.",
     "bidFailed": "Your card was declined, so your bid is closed. Nothing was charged.",
     "bidExpired": "No place accepted your bid. Nothing was charged.",
@@ -975,7 +975,7 @@
       "kept": "Keep this link: it opens your copy.",
       "debt": {
         "owes": "{{place}} owes {{amount}}",
-        "why": "Its Merchant account ended on {{ended}}. You signed as its guarantor on {{signed}}, so you answer for this debt with the company.",
+        "why": "Its Partner account ended on {{ended}}. You signed as its guarantor on {{signed}}, so you answer for this debt with the company.",
         "collection": "This debt is in collection. You can still pay it here.",
         "fee": "Card payment fee",
         "late": "Late charge",
@@ -1223,7 +1223,7 @@
     "privacy": {
       "minor": "Profiles of guests under 18 are always private and don't see Social. This can't be changed.",
       "noBirthYear": "Save your year of birth to choose who sees you and to see Social.",
-      "private": "Your likes show to other guests as \"A private user\", without your name, from the next day. What you open never shows to them, and you don't see their activity. A place's own team can see your name. If you go Public, your name shows on your likes, old ones included.",
+      "private": "Your likes show to other guests as \"A private user\", without your name, from the next day. What you open never shows to them, and you don't see their activity. A place's team sees your likes and opens without your name too. It sees your name on what you pay, reserve, buy or gift there. If you go Public, your name shows on your likes and opens, old ones included.",
       "public": "Your activity shows with your first name, age and sex, old likes included. No photo, no Instagram."
     },
     "notifications": {

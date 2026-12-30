@@ -1,11 +1,11 @@
-// Business › Payments: the Merchant account, its stored versions and a
+// Business › Payments: the Partner account, its stored versions and a
 // place's live signature (MESITA-3589, MESITA-5709). Split from payments.ts (MESITA-7042).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { sha256Hex } from "../core/hash.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
-/** The place's credits agreement (MESITA-3589), "the Merchant account".
+/** The place's credits agreement (MESITA-3589), "the Partner account".
  *  v2, `package-2026-11` (Pato, gate uc2a, MESITA-5134): Mesita sets one
  *  package for every place, within ceilings (each voucher bonus at most
  *  +50 %, cashback at most 10 %, the cashback_defaults CHECKs); a change
@@ -121,7 +121,7 @@ export const LOYALTY_CARDS_SIGNED_TEXTS: Readonly<Record<string, { version: stri
 };
 
 export { sha256Hex };
-/** The current Merchant account terms (MESITA-5709): the newest stored
+/** The current Partner account terms (MESITA-5709): the newest stored
  *  version. `sha256` is the stored one, which the table checks against
  *  `text`. */
 export type CreditAccountTerms = { version: string; text: string; sha256: string };
@@ -206,7 +206,7 @@ export function contractViewOf(
   };
 }
 
-/** The live agreement of the place's open Merchant account (MESITA-7123)
+/** The live agreement of the place's open Partner account (MESITA-7123)
  *  against the current stored version. Pass
  *  `terms` (or its pending read) when the caller reads it too: one read, one
  *  version. */

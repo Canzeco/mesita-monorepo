@@ -34,7 +34,7 @@ export async function signAsGuarantor(key: string, input: { legalName: string; e
 
 export const guarantorRefusal = (err: unknown): string => (err instanceof EdgeError ? err.code : "");
 
-// THE DEBT THEY ANSWER FOR (MESITA-7130), once the place's Merchant account
+// THE DEBT THEY ANSWER FOR (MESITA-7130), once the place's Partner account
 // ended: read by their own link's key, or by the account their notice names.
 // The server answers only the person who signed; anyone else gets not_found.
 

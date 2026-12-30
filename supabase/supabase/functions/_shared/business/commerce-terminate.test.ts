@@ -1,4 +1,4 @@
-// MESITA-7124: ending a Merchant account from the two doors. The money is the
+// MESITA-7124: ending a Partner account from the two doors. The money is the
 // database's (commerce_terminate.test.sql); here, who reaches it, with what
 // amount, and what a guest is owed afterwards.
 

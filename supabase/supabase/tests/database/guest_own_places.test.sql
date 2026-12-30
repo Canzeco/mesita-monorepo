@@ -59,7 +59,7 @@ insert into public.wallet_bids (id, consumer_id, request_id, livemode, currency,
   values (pg_temp.id('58062'), pg_temp.guest(), gen_random_uuid(), false, 'mxn', 20000, 3000, 3000, 0, now() + interval '9 minutes', 'pm_test8062', 'live');
 insert into public.wallet_bid_places (bid_id, place_id, answer, answered_at) values
   (pg_temp.id('58062'), pg_temp.place(5), null, null), (pg_temp.id('58062'), pg_temp.place(6), 'not_now', now());
--- 7: money owed after the Merchant account ended; its guards are another test's.
+-- 7: money owed after the Partner account ended; its guards are another test's.
 alter table public.commerce_refunds disable trigger user;
 insert into public.commerce_refunds (commerce_account_id, consumer_id, amount_cents, currency, livemode)
   select id, pg_temp.guest(), 5000, 'mxn', false from public.commerce_accounts where place_id = pg_temp.place(7);

@@ -18,7 +18,7 @@ A replay of the same `request_id` answers `already_sent` with no key. Refusals:
 | 409 `not_live` | Live mode with `money_config.sending_live` off (on since 2026-12-17, MESITA-7280). Test mode always sends. |
 | 404 `place_gone` | The place is not there any more. |
 | 409 `insufficient` | More than the giftable amount; the answer's `spendable_cents` is what can be sent. |
-| 409 `commerce_account_terminated` | The place's Merchant account ended: the guest's credit there is locked and cannot be sent ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)). |
+| 409 `commerce_account_terminated` | The place's Partner account ended: the guest's credit there is locked and cannot be sent ([Terminate a Partner account](../credit-lines/terminate-a-commerce-account.md)). |
 | 409 `too_many_open` | The sender already has 10 open links at this place (`GIFT_MAX_OPEN`); the answer carries `max_open`. |
 
 **What is giftable.** All of it, at once (Pato, 2026-12-17, MESITA-7218): under `wallet_lock`, the most a guest can send at a place is their spendable credit there, bonus included, however recently it was bought. The balance is read under the lock, so two racing sends cannot both pass. The phone's refusals name the server's numbers, for example "You have {{max}} links waiting here. Take one back first."
@@ -32,7 +32,7 @@ A friend opens the link. Signed out, the phone and the web show a read-only prev
 - **Look** (`consumer-gift-claim` with `look: true`): how much, at which place, whether it is still open, whether it is the caller's own link (`mine`) or already theirs (`yours`).
 - **Take** (`consumer-gift-claim`): `wallet_claim_gift` writes `gift_in` for the friend, Available at once at that place only, and marks the gift `claimed`. A gift is taken once, never by its sender, never across test and live mode.
 
-Refusals: 404 `gone` ("That link isn't here.", also for a gift of a place's [Merchant account](../credit-lines/commerce-accounts.md) that is no longer open: when an account ends, every open link goes back to its sender, [Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)), 409 `claimed` ("Someone already took this credit."), 409 `taken_back` ("Your friend took this credit back."), 409 `own_gift` ("This is your own link. Send it to a friend."), 409 `guest_cap` (the gift would put the friend past the most one guest holds at a place, 10 Big vouchers of credit: [Credits › The order and the fee](../credits/the-order-and-the-fee.md); the gift stays open, and the friend can take it after spending some credit there), 429 `too_many_tries` (wrong keys, [Gift links](gift-links.md)).
+Refusals: 404 `gone` ("That link isn't here.", also for a gift of a place's [Partner account](../credit-lines/commerce-accounts.md) that is no longer open: when an account ends, every open link goes back to its sender, [Terminate a Partner account](../credit-lines/terminate-a-commerce-account.md)), 409 `claimed` ("Someone already took this credit."), 409 `taken_back` ("Your friend took this credit back."), 409 `own_gift` ("This is your own link. Send it to a friend."), 409 `guest_cap` (the gift would put the friend past the most one guest holds at a place, 10 Big vouchers of credit: [Credits › The order and the fee](../credits/the-order-and-the-fee.md); the gift stays open, and the friend can take it after spending some credit there), 429 `too_many_tries` (wrong keys, [Gift links](gift-links.md)).
 
 ## Take back
 

@@ -2,7 +2,7 @@
 
 // Commerce › Account once the place is onboarded (MESITA-7230): the accounts its
 // four steps opened, in one box (./AccountsCard): the Stripe account, the
-// Merchant account and the balance limit. Before that, Account is the steps
+// Partner account and the balance limit. Before that, Account is the steps
 // themselves (./OnboardingView). Stripe's way back lands here.
 
 import { useEffect, useState } from "react";

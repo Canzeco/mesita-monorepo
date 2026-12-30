@@ -56,6 +56,14 @@ export function day(iso: string, timezone: string, lng?: string | null): string 
   return d.toLocaleString(dateLocale(lng, ENGLISH_DATES), { day: "numeric", month: "short", timeZone: timezone });
 }
 
+/** A private member's open or like (MESITA-8185) carries its UTC day alone:
+ *  "20 Dec", never an hour. Any other event reads as `when`. */
+export function eventWhen(e: { at: string; day?: string }, timezone: string, lng?: string | null): string {
+  if (!e.day) return when(e.at, timezone, lng);
+  const year = e.day.slice(0, 4);
+  return `${day(`${e.day}T12:00:00Z`, "UTC", lng)}${year === String(new Date().getUTCFullYear()) ? "" : ` ${year}`}`;
+}
+
 /** "2026-11-21T14:32:05-06:00": an instant as ISO-8601 in the place's own
  *  time with its offset, for every CSV export (MESITA-6026). */
 export function isoLocal(iso: string, timezone: string): string {
