@@ -15,18 +15,11 @@
   "join_expired": "{{name}} no respondió tu solicitud para unirte.",
   "joinOwner": "El dueño",
   "label": {
-    "explorePlaces": "Explore places",
     "inUse": "In use",
     "switch": "Switch",
     "waiting": "En espera",
     "ended": "Terminó"
   },
-  "yourPlacesSub": "El menú muestra el que está en uso. Cambia para trabajar en otro.",
-  "waitingTitle": "Esperando respuesta",
-  "waitingSub": "Se unen a tus lugares cuando se aprueban.",
-  "addFirst": "Agrega tu primer lugar",
-  "addAnother": "Agrega otro lugar",
-  "addSub": "Escribe su nombre como aparece en Google Maps y después demuestra que es tuyo.",
   "findTitle": "Find a place",
   "findSub": "Haz Claim de un lugar tuyo, pide unirte al de tu equipo o agrega uno que aún no está en Mesita por US$20.",
   "yours": "Your places",

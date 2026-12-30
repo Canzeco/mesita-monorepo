@@ -1,14 +1,10 @@
 {
   "dialogLabel": "Agregar un lugar",
   "photoBy": "Foto: {{author}}",
-  "notOnMesita": "Aún no está en Mesita. Agregarlo crea su perfil a partir de su ficha en Google Maps. No lo hace tuyo: eso lo demuestras después.",
   "adding": "Agregándolo a Mesita. Tarda unos segundos; después demuestras que es tuyo.",
   "building": "Creando el perfil… Tarda unos dos minutos.",
   "buildingSlow": "Aún se está creando. Aparecerá en tus lugares en breve.",
   "tiers": {
-    "name": "Agregar lugar",
-    "line": "Su perfil en Mesita, creado por IA a partir de su ficha en Google Maps",
-    "noControl": "Pagar agrega el lugar; no lo hace tuyo. Eso lo demuestras después.",
     "opening": "Abriendo el pago…",
     "waiting": "Recibimos el pago. Agregando el lugar a Mesita…",
     "notFinished": "El pago no se completó. No se cobró nada.",

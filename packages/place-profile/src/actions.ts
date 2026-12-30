@@ -1,42 +1,11 @@
 import type { MouseEvent, ReactNode } from "react";
 
-import type { PlaceDetail, VoucherKey } from "./place-detail";
-import type { PayCards } from "./pay-cards";
+import type { PlaceDetail } from "./place-detail";
 import type { RewardsSection } from "./rewards-section";
 
 export type { RewardsSection };
 
 type PlaceMenuItem = PlaceDetail["products"]["menu"][number];
-
-/** One line of the Offers page's basket (MESITA-3841): a voucher and how many. */
-export type VoucherBasketItem = {
-  voucher: VoucherKey;
-  qty: number;
-  /** MESITA-5134: one unit's price and credit as the guest saw them (the
-   *  catalog line); the buy door answers 409 `price_changed` when they are
-   *  not today's, or absent. */
-  expected_cents?: { price_cents: number; credit_cents: number };
-};
-/** How a voucher buy ended (MESITA-4224): the ticket moves to Credits on
- *  "paid" or "processing" and stays on Pay to try again on "failed" (the
- *  host already said why). */
-/** `full` (MESITA-4923): the place cannot issue this much credit; not charged. */
-/** MESITA-5134: `price_changed` (the catalog moved since the page drew
- *  it) and `bank_declined` (the bank check failed or was abandoned) keep the
- *  basket and leave one line on the page; the host reloads the offer. */
-/** MESITA-5760: `daily_limit` (the guest's voucher purchases reached the
- *  limit; nothing was charged) leaves the catalog's `dailyLimit` line.
- *  MESITA-5896: the host hands over the refusal's `retry_at` with it, and the
- *  line says when buying opens again (lib/limit-reopen.ts). */
-export type VoucherBuyOutcome =
-  | "paid"
-  | "processing"
-  | "failed"
-  | "full"
-  | "price_changed"
-  | "bank_declined"
-  | "daily_limit"
-  | { kind: "daily_limit"; retryAt: string | null };
 
 /** A button a visitor on the web cannot use: it wears a small phone mark
  *  and opens the app (MESITA-6437, the browse-only guest web). */
@@ -72,35 +41,6 @@ export type PlaceActions = {
   reservation?: { weekday: string; date: string; time: string; confirmed: boolean; onOpen: () => void } | null;
   onOpenMenu?: (menu: PlaceMenuItem) => void;
   onOpenLink?: (url: string) => void;
-  /** The Offers page's Pay: pays the guest's selection with the card the
-   *  page drew as selected, one charge for all, on the place's account. No
-   *  second sheet. `cardId` null: no usable card, the host opens its card
-   *  sheet. Absent, the button is inert (the Business preview). Resolves with how
-   *  it ended (MESITA-4224); a host that returns nothing leaves the sheet open. */
-  onBuyVoucher?: (items: VoucherBasketItem[], cardId: string | null) => void | Promise<VoucherBuyOutcome>;
-  /** offer_sheet_opened (MESITA-4375): a voucher's first + on the Offers shop (MESITA-4647);
-   *  `savedCard` says a usable saved card was ready. Fire-and-forget. */
-  onOfferOpened?: (voucher: VoucherKey, savedCard: boolean) => void;
-  /** The Offers shop's receipt Done (MESITA-4647): the host returns where
-   *  Offers was opened from. Absent, Done shows the list again. */
-  onOffersDone?: () => void;
-  /** A voucher of the basket being paid; while set the button reads Paying…
-   *  and the card rows and steppers are locked. */
-  buyingVoucher?: VoucherKey | null;
-  /** The guest's saved cards for the Offers page's "Pay with" (MESITA-4065).
-   *  Absent: signed out or a host with no cards; no "Pay with" is drawn. */
-  payCards?: PayCards;
-  /** The card a Pay charges (the host remembers the last one used). */
-  payCardId?: string | null;
-  onSelectPayCard?: (id: string) => void;
-  /** "Add a card": the host's Add a card modal (MESITA-4398); the ticket
-   *  stays on its Pay step and the new card becomes the selected one. */
-  onAddPayCard?: (voucher?: VoucherKey) => void;
-  /** Retry after the card list failed to load. */
-  onRetryPayCards?: () => void;
-  /** The Rewards sheet opened: the host refreshes `place.money` (the offer and
-   *  the guest's credit) from consumer-vouchers-list. */
-  onLoadVouchers?: () => void;
   /** The host's list-vouchers read has not answered yet (MESITA-3388): the
    *  Rewards rows keep their colour and show a bone where Buy goes. */
   vouchersLoading?: boolean;
@@ -115,9 +55,6 @@ export type PlaceActions = {
    *  place; signed out, the host's sign gate. Absent, the box is inert
    *  (the Business preview). */
   onOpenCredits?: () => void;
-  /** The Offers tile's Pay slide (MESITA-3352, MESITA-4151): opens the
-   *  host's Pay page. Absent, that slide is inert (the Business preview). */
-  onPay?: () => void;
   /** THE GUEST WEB (MESITA-6437): the tiles named in `keys` wear a small
    *  phone mark (their handlers open the app), and `note` ("Opens in the
    *  Mesita app", in the host's language) is said once under the Reserve ·

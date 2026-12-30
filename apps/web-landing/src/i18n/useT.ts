@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useGuestLanguage } from "./GuestLanguageProvider";
 
 /** The hook a component calls instead of writing the English word in
- *  place (MESITA-5148): `const t = useT(); t("guest.nav.home")`. Importing
+ *  place (MESITA-5148): `const t = useT(); t("guest.nav.discover")`. Importing
  *  "./config" here guarantees i18next is initialized before any component
  *  reads it.
  *

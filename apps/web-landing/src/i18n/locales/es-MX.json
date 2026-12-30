@@ -2,7 +2,6 @@
   "guest": {
     "nav": {
       "label": "Menú",
-      "home": "Home",
       "mesita": "Nosotros",
       "discover": "Guide",
       "investors": "Inversionistas",
@@ -210,13 +209,11 @@
     "title": {
       "site": "Mesita — la app para salir",
       "description": "Mesita es la app para salir. Encuentra un lugar, reserva una mesa y ahorra pagando por adelantado. Restaurantes: aparezcan y cobren antes de la comida. Llegando a Monterrey.",
-      "search": "Search",
       "discover": "Mesita Guide",
       "getApp": "Apps de Mesita",
       "guarantor": "Obligado solidario",
       "gift": "Regalo",
       "create": "Agrega un lugar",
-      "bids": "Bid Credits",
       "investorsThesis": "Tesis de Mesita",
       "mesita": "Sobre Mesita",
       "products": "Productos de Mesita",
@@ -226,35 +223,14 @@
     },
     "addYours": "Agrega un lugar a Mesita Guide",
     "apps": {
-      "title": "Las apps de Mesita",
-      "places": "Para lugares",
       "mesita": "Mesita",
       "appStore": "Descárgalo en el App Store",
       "playStore": "Disponible en Google Play",
-      "appStoreLine": "En el App Store",
-      "playStoreLine": "En Google Play",
-      "owners": "Dueños",
-      "newHere": "¿Nuevo aquí?",
-      "iphone": "Mesita para iPhone",
-      "iphoneLine": "Encuentra lugares, reserva, paga en la mesa",
-      "android": "Mesita para Android",
-      "business": "Mesita Business",
-      "service": "Mesita Service",
-      "serviceLine": "Para el equipo en las mesas: cierra una visita",
-      "addPlace": "Agrega tu lugar",
-      "addPlaceLine": "Una IA arma su perfil desde la web",
-      "about": "Para negocios",
       "terms": "Términos",
       "privacy": "Privacidad",
       "scan": "¿En una computadora? Escanea esto con tu teléfono.",
-      "heroTitle": "Disfruta más y paga menos.",
       "consumerLine": "Descubre más y paga menos.",
       "consumerWhere": "Restaurantes, cafés y bares en tu ciudad.",
-      "platform": {
-        "iphone": "iPhone",
-        "android": "Android",
-        "web": "Web"
-      },
       "soonLine": "Para iPhone y Android.",
       "listing": {
         "find": {
@@ -264,14 +240,8 @@
         "book": {
           "title": "Reservations",
           "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa."
-        },
-        "save": {
-          "title": "Discounts",
-          "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo."
         }
       },
-      "businessIphone": "Mesita Business para iPhone",
-      "businessAndroid": "Mesita Business para Android",
       "investors": {
         "raise": {
           "title": "Pronto levantaremos nuestra ronda seed.",

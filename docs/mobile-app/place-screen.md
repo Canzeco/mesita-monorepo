@@ -14,7 +14,7 @@ Anyone may open the screen, its Menu and its Contact; Offers and Upgrade need an
 
 ## The design system
 
-The screen wears Mesita's one design system ([Design system](design-system.md); MESITA-7618): every colour, corner, gap and type size is a `theme.ts` token, so a screen file writes no number but a size. The five tiles are `ink`, 50pt; the facts are 30pt outline chips (`buttonHeight.small`), 8 apart inside, 8 at the sides; the lit tab is `tint-text` with its 3pt line; the zone pin `tint`, the distance arrow `muted`, open `positive`, closed `danger`; round things (the avatar, the photo counter, Popular times' bars, a radio, a face) are capsules (`radius.full`); a full-width button (Done in the More sheet, View in a menu, the link page's buttons) is the system's 50pt capsule; gaps are 4, 8, 12, 16, 20, 24 or 32. The web's place screen (`packages/place-profile`) wears the same: its tiles `ds-ink`, its lit tab `ds-tint-text`, the How it works scene and a sold-out voucher `ds-buy-credits-wash`, Reserve's default the system's pink with dark words and Buy Credits' its green (an app may still set `--reserve` and `--buy-credits`, as the guest web does).
+The screen wears Mesita's one design system ([Design system](design-system.md); MESITA-7618): every colour, corner, gap and type size is a `theme.ts` token, so a screen file writes no number but a size. The five tiles are `ink`, 50pt; the facts are 30pt outline chips (`buttonHeight.small`), 8 apart inside, 8 at the sides; the lit tab is `tint-text` with its 3pt line; the zone pin `tint`, the distance arrow `muted`, open `positive`, closed `danger`; round things (the avatar, the photo counter, Popular times' bars, a radio, a face) are capsules (`radius.full`); a full-width button (Done in the More sheet, View in a menu, the link page's buttons) is the system's 50pt capsule; gaps are 4, 8, 12, 16, 20, 24 or 32. The web's place screen (`packages/place-profile`) wears the same: its tiles `ds-ink`, its lit tab `ds-tint-text`, Reserve's default the system's pink with dark words and Buy Credits' its green (an app may still set `--reserve` and `--buy-credits`, as the guest web does).
 
 ## Phone part by web part
 
@@ -28,9 +28,9 @@ The screen wears Mesita's one design system ([Design system](design-system.md); 
 | `money-merge.ts` | `vouchersLoading` | The money read's answer wins once it has one, "no offer" included; a failed later read keeps the last answer |
 | loading | `skeleton.tsx` | Still bones in the page's shape under a working Back; the error screen has Back too |
 | Overview, Social, Menu | `box.tsx`, `popular-times.tsx`, `location-hours.tsx`, `empty-screen.tsx` | Card titles tracking tight; "Busiest" muted then the range in semibold; the map's green box while it loads; the distance when known; "No activity here" on an untouched Social; a failed later page says "Couldn't load more." |
-| `offers-screen.tsx` rows | `vouchers.tsx` | The size and its bonus pill, the credit as the one big number, "You pay … · +… bonus in 3 h", the lock's word; a 24pt pick circle, a 2pt ink ring when picked; sold out last and faded |
-| `offers-how.tsx` | "How it works" | An offer selector (the middle one first), the in-person box, the steps with the picked offer's numbers, the wait from the server's `bonus_after_sec` |
-| pay bar | the sticky pay bar | Green "Pay X · Get Y" (`pay-pick.ts`, tested: the button and the checkout name one offer), or grey "Select an offer"; the fine print under it |
+| `offers-screen.tsx` rows | None: the web sells no credits (MESITA-8201) | The size and its bonus pill, the credit as the one big number, "You pay … · +… bonus in 3 h", the lock's word; a 24pt pick circle, a 2pt ink ring when picked; sold out last and faded |
+| `offers-how.tsx` | None | An offer selector (the middle one first), the in-person box, the steps with the picked offer's numbers, the wait from the server's `bonus_after_sec` |
+| pay bar | None | Green "Pay X · Get Y" (`pay-pick.ts`, tested: the button and the checkout name one offer), or grey "Select an offer"; the fine print under it |
 | `place-contact.tsx` | the contact sheet | WhatsApp, Call, Instagram, Website first with the web's sub-lines; every row through the place's one link opener |
 | brand marks (`components/channel-marks.tsx`) | `channel-icons.ts`, its paths copied by hand | Google, Instagram, Facebook, Uber, OpenTable and Uber Eats are the web's SVGs; tab bodies keep 16pt side margins; the photo counter reads "n / m" |
 
@@ -42,7 +42,7 @@ The screen wears Mesita's one design system ([Design system](design-system.md); 
 - The phone's place read never sends `distance_km`; the distance comes from the guest's point.
 - `ten-minute-clock.ts` is mirrored by hand, not generated, because `sync-shared` refuses modules that import React.
 - Contact keeps Facebook, OpenTable, Uber Eats and Google Maps after the web's four rows. Every row wears its service's own icon in its own colors, a 36px tile with a white mark (Pato, 2026-12-18, MESITA-7404): WhatsApp and Call green, Instagram's gradient, Website and Facebook blue, OpenTable red, Uber Eats green, and Google Maps' pin on white (`contactTiles` in `channel-marks.tsx`).
-- The Offers bar has no saved-card line and no paying state: the phone's Pay opens the buy screen, where payment happens.
+- The Offers bar's Pay opens the buy screen, where payment happens.
 - A Maps destination with no point and no address is the place's name alone.
 
 ## Social's live new-posts bar

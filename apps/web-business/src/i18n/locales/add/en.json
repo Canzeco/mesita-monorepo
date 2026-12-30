@@ -1,14 +1,10 @@
 {
   "dialogLabel": "Add a place",
   "photoBy": "Photo: {{author}}",
-  "notOnMesita": "Not on Mesita yet. Adding it creates its profile from the Google Maps listing. It doesn't make the place yours: you prove that next.",
   "adding": "Adding it to Mesita. This takes a few seconds; then you prove it's yours.",
   "building": "Building the profile… This takes about two minutes.",
   "buildingSlow": "It's still being built. It will appear in your places shortly.",
   "tiers": {
-    "name": "Add place",
-    "line": "Its profile on Mesita, built by AI from its Google Maps listing",
-    "noControl": "Paying adds the place; it doesn't make it yours. You still prove that next.",
     "opening": "Opening the payment…",
     "waiting": "Payment received. Adding the place to Mesita…",
     "notFinished": "The payment wasn't finished. Nothing was charged.",

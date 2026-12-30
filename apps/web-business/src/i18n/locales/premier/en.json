@@ -40,9 +40,6 @@
     "pro": {
       "1": "More visibility",
       "2": "The Premier tag"
-    },
-    "max": {
-      "1": "Top visibility"
     }
   },
   "featSay": {
@@ -52,9 +49,6 @@
     "pro": {
       "1": "Your place shows higher on Home and Search.",
       "2": "Guests see it on your place everywhere in the app."
-    },
-    "max": {
-      "1": "Your place shows first on Home and Search."
     }
   },
   "label": {

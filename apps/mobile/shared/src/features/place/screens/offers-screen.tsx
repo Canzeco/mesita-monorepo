@@ -184,8 +184,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
   const asked = isVoucherKey(offerKey) ? offerKey : null;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
   const buyable = (key: VoucherKey) => offerLockWord(moneyBox, key) === null && moneyBox?.catalog[key] != null;
-  // A PACK IS PICKED ON OPEN (MESITA-6219, D7, the web's vouchers.tsx;
-  // MESITA-6292): the asked one, else the largest that can be bought:
+  // A PACK IS PICKED ON OPEN (MESITA-6219, D7; MESITA-6292): the asked one, else the largest that can be bought:
   // Big, Medium, Small.
   const opener = (["voucher_5000", "voucher_1000", "voucher_200"] as const).find(buyable) ?? null;
   // A Special voucher can be asked for by its key too; one is never picked

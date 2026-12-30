@@ -16,8 +16,7 @@ export function PlaceProfileI18nProvider({ locale, children }: { locale: PlacePr
   return <PlaceProfileLocaleContext.Provider value={locale}>{children}</PlaceProfileLocaleContext.Provider>;
 }
 
-/** The active locale itself, for words that come from the server in both
- *  languages (the checkout's legal lines, MESITA-5655). */
+/** The active locale itself, for the word modules that take it as an argument. */
 export function usePlaceProfileLocale(): PlaceProfileLocale {
   return useContext(PlaceProfileLocaleContext);
 }
@@ -26,7 +25,7 @@ export function usePlaceProfileLocale(): PlaceProfileLocale {
  *  English word in place: `t("pay")` reads the active locale's catalog,
  *  falling back to English for a key a locale hasn't got yet. A sentence
  *  with amounts names them in braces and the caller hands them over:
- *  `t("payGet", { pay: "MX$100", get: "MX$110" })` (MESITA-5650). */
+ *  `t("waitHours", { n: 3 })` (MESITA-5650). */
 export function usePlaceProfileT(): (key: PlaceProfileCatalogKey, values?: Readonly<Record<string, string | number>>) => string {
   const locale = useContext(PlaceProfileLocaleContext);
   return (key, values) => {

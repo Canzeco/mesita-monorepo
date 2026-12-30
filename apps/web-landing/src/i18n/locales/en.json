@@ -2,7 +2,6 @@
   "guest": {
     "nav": {
       "label": "Menu",
-      "home": "Home",
       "mesita": "About",
       "discover": "Guide",
       "investors": "Investors",
@@ -210,13 +209,11 @@
     "title": {
       "site": "Mesita — enjoy more and pay less",
       "description": "Mesita: enjoy more and pay less. Find a place, book a table, and get extra to spend by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.",
-      "search": "Search",
       "discover": "Mesita Guide",
       "getApp": "Mesita apps",
       "guarantor": "Guarantor",
       "gift": "Gift",
       "create": "Add a place",
-      "bids": "Bid Credits",
       "investorsThesis": "Mesita Thesis",
       "mesita": "About Mesita",
       "products": "Mesita Products",
@@ -226,35 +223,14 @@
     },
     "addYours": "Add a place to Mesita Guide",
     "apps": {
-      "title": "The Mesita apps",
-      "places": "For places",
       "mesita": "Mesita",
       "appStore": "Download on the App Store",
       "playStore": "Get it on Google Play",
-      "appStoreLine": "On the App Store",
-      "playStoreLine": "On Google Play",
-      "owners": "Owners",
-      "newHere": "New here?",
-      "iphone": "Mesita for iPhone",
-      "iphoneLine": "Find places, reserve, pay at the table",
-      "android": "Mesita for Android",
-      "business": "Mesita Business",
-      "service": "Mesita Service",
-      "serviceLine": "For the team at the tables: close a visit",
-      "addPlace": "Add your place",
-      "addPlaceLine": "An AI builds its profile from the web",
-      "about": "For business",
       "terms": "Terms",
       "privacy": "Privacy",
       "scan": "On a computer? Scan this with your phone.",
-      "heroTitle": "Enjoy more and pay less.",
       "consumerLine": "Discover more and pay less.",
       "consumerWhere": "Restaurants, cafés, and bars in your city.",
-      "platform": {
-        "iphone": "iPhone",
-        "android": "Android",
-        "web": "Web"
-      },
       "soonLine": "For iPhone and Android.",
       "listing": {
         "find": {
@@ -264,14 +240,8 @@
         "book": {
           "title": "Reservations",
           "line": "Skip the phone call. Our AI phones the place and books your table."
-        },
-        "save": {
-          "title": "Discounts",
-          "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend."
         }
       },
-      "businessIphone": "Mesita Business for iPhone",
-      "businessAndroid": "Mesita Business for Android",
       "investors": {
         "raise": {
           "title": "We will soon raise our seed round.",
