@@ -8,7 +8,8 @@
       "investors": "Inversionistas",
       "products": "Productos de Mesita",
       "open": "Abrir menú",
-      "close": "Cerrar menú"
+      "close": "Cerrar menú",
+      "add": "Agrega un lugar"
     },
     "getApp": {
       "close": "Cerrar",
@@ -92,8 +93,9 @@
       "noMap": "El mapa no está disponible por ahora",
       "youAreHere": "Estás aquí",
       "add": {
-        "nothing": "Aún no hay nada aquí. Agrega uno.",
-        "short": "Agregar"
+        "nothing": "Aún no hay lugares aquí.",
+        "short": "Agregar",
+        "nothingIn": "Aún no hay lugares en {{city}}."
       },
       "cities": {
         "title": "Ir a una ciudad",
@@ -142,8 +144,10 @@
         "all": "Todos",
         "premier": "Premier",
         "partner": "Partners",
-        "other": "Los demás",
-        "none": "Aún no hay lugares de este tipo aquí.",
+        "none": {
+          "premier": "Aún no hay lugares Premier aquí.",
+          "partner": "Aún no hay Partners aquí."
+        },
         "showAll": "Ver todos"
       }
     },
@@ -164,10 +168,7 @@
       "mesita": "Sobre Mesita",
       "products": "Productos de Mesita"
     },
-    "addYours": {
-      "ask": "¿No ves tu lugar?",
-      "act": "Agrégalo"
-    },
+    "addYours": "Agrega un lugar a Mesita Guide",
     "apps": {
       "title": "Las apps de Mesita",
       "places": "Para lugares",
@@ -257,30 +258,30 @@
       }
     },
     "addPlace": {
-      "title": "Agrega un lugar a Mesita",
+      "title": "Agrega un lugar a Mesita Guide",
       "close": "Cerrar",
       "stripe": "Pagas en la página de Stripe; el recibo llega a tu correo.",
-      "pay": "Agrégalo a Mesita · {{price}}",
+      "pay": "Agrégalo a Mesita Guide · {{price}}",
       "payNoPrice": "Continuar",
       "freeTest": "Prueba: agrégalo gratis",
-      "buildingSlow": "Ya casi está. Su página aparecerá en Mesita en breve.",
+      "buildingSlow": "Ya casi está. Su página aparecerá en Mesita Guide en breve.",
       "backFailedTitle": "Este lugar no se agregó",
       "backFailedLine": "Tu pago se reembolsó o no se completó.",
       "failed": "No se pudo agregar este lugar. Intenta de nuevo.",
       "wait": {
         "aPlace": "el lugar",
-        "title": "Agregando {{name}} a Mesita",
+        "title": "Agregando {{name}} a Mesita Guide",
         "line": "Juntamos sus fotos, horario, menú y reseñas. Tarda unos 3 minutos.",
         "progress": "Avance",
         "keepExploring": "Cerrar y seguir explorando",
         "goesOn": "Se sigue agregando. Te avisamos aquí cuando esté listo.",
-        "readyTitle": "{{name}} ya está en Mesita",
+        "readyTitle": "{{name}} ya está en Mesita Guide",
         "readyLine": "Su página está lista. Cualquiera la puede encontrar.",
         "see": "Ver su página",
         "barTitle": "Agregando {{name}}",
         "barTime": "Tarda unos 3 minutos",
         "barSlow": "Ya casi está",
-        "barReady": "Ya está en Mesita",
+        "barReady": "Ya está en Mesita Guide",
         "seeShort": "Ver"
       },
       "card": {
@@ -301,11 +302,11 @@
       "likeLine": "Tus likes viven en la app de Mesita, con los lugares que quieres probar."
     },
     "create": {
-      "title": "Agrega un lugar a Mesita.",
+      "title": "Agrega un lugar a Mesita Guide.",
       "steps": {
         "name": "Escribe cualquier restaurante, café o bar que conozcas.",
         "build": "Nuestra IA busca sus datos y arma su página.",
-        "find": "Todos en Mesita lo pueden ver."
+        "find": "Todos lo pueden encontrar en la Guide."
       },
       "placeholder": "Escribe el nombre de un restaurante, café o bar",
       "go": "Agregar",
@@ -319,7 +320,7 @@
       "choice": {
         "once": "un solo pago, sin suscripción",
         "createGets": {
-          "built": "En Mesita en unos 3 minutos",
+          "built": "En Mesita Guide en unos 3 minutos",
           "facts": "Una página completa armada por IA: fotos, horario, precios y reseñas",
           "map": "Todos en Mesita lo pueden encontrar",
           "reserve": "Los comensales pueden reservar mesa ahí",
@@ -332,6 +333,10 @@
         "today": "aprox. hoy",
         "dollars": "Dólares",
         "foot": "El precio es {{price}}. Stripe te muestra el monto exacto en pesos; el recibo llega a tu correo."
+      },
+      "price": {
+        "once": "{{price}}, un solo pago.",
+        "line": "Sin suscripción."
       }
     },
     "mesita": {

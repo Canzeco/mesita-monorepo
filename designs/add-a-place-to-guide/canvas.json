@@ -1,0 +1,87 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T16:50:00Z"
+ },
+ "title": "Add a place to Mesita Guide",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 860,
+   "title": "Add a place (try it: type Casa Uno)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Price.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 860,
+   "title": "Add a place · the price",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Ready.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 860,
+   "title": "Add a place · ready",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "PhoneMenu.dc.html": {
+   "x": 470,
+   "y": 1000,
+   "w": 390,
+   "h": 844,
+   "title": "Menu · phone",
+   "is_interactive": true
+  },
+  "PhoneAdd.dc.html": {
+   "x": 940,
+   "y": 1000,
+   "w": 390,
+   "h": 844,
+   "title": "Add a place · phone",
+   "is_interactive": true
+  },
+  "PhonePrice.dc.html": {
+   "x": 1410,
+   "y": 1000,
+   "w": 390,
+   "h": 844,
+   "title": "The price · phone",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Guide.dc.html",
+  "Main.dc.html",
+  "Price.dc.html",
+  "Ready.dc.html",
+  "Looks.dc.html",
+  "PhoneGuide.dc.html",
+  "PhoneMenu.dc.html",
+  "PhoneAdd.dc.html",
+  "PhonePrice.dc.html",
+  "PhoneLooks.dc.html"
+ ],
+ "notes": {},
+ "designSystems": [
+  {
+   "title": "Mesita Design System",
+   "namespace": "mesita",
+   "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+   "version": null,
+   "copiedAt": "2026-12-30T16:50:00Z"
+  }
+ ]
+}

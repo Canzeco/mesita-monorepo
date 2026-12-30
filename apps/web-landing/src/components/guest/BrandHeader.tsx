@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Menu, X } from "lucide-react";
+import { ChevronRight, Mail, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -8,7 +8,8 @@ import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { HEADER_BAND_HEIGHT } from "./chrome";
 import { NAV_ITEMS } from "./nav-items";
-import { ContactPill, LanguageSwitch } from "./shell/TopBar";
+import { openContact } from "./shell/contact";
+import { LanguageSwitch } from "./shell/TopBar";
 import { useLitTab } from "./use-lit-tab";
 
 const FOCUS =
@@ -22,11 +23,16 @@ const ICON_BUTTON = cn(
   FOCUS,
 );
 
+/** Contact in the open menu, drawn as the language under it. */
+const SECOND_ROW =
+  "text-ds-on-dark focus-visible:ring-ds-pink-200 flex h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-[17px] font-semibold tracking-[-0.01em] transition-colors outline-none hover:bg-white/10 focus-visible:ring-2";
+
 /** THE PHONE'S MESITA HEADER (MESITA-6847, MESITA-6921): below lg only, a
  *  56px `ink` band (MESITA-7442, as the wide top bar): the word "mesita."
- *  at the left, a link to the Guide; the pink Contact and the menu button at
- *  the right (MESITA-8164). The three names are too long for one line, so
- *  they open over the whole screen, with the language under them. Sticky by
+ *  at the left, a link to the Guide, and the menu button at the right, open
+ *  or closed. The four names open over the whole screen; under them, smaller,
+ *  Contact and the other language (Pato, 2026-12-30, MESITA-8168: "ese
+ *  Contact mándalo al menú secundario también"). Sticky by
  *  default; a page that lays it over a photo passes its own position in
  *  `className`. */
 export function PhoneMesitaHeader({ className }: { className?: string }) {
@@ -45,19 +51,16 @@ export function PhoneMesitaHeader({ className }: { className?: string }) {
       data-phone-mesita-header
     >
       <HomeLink />
-      <div className="flex items-center gap-1">
-        <ContactPill className="h-9 px-4 text-[14px]" />
-        <button
-          type="button"
-          onClick={() => menu.current?.showModal()}
-          aria-label={t("guest.nav.open")}
-          aria-haspopup="dialog"
-          className={ICON_BUTTON}
-          data-open-menu
-        >
-          <Menu aria-hidden className="size-6" />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => menu.current?.showModal()}
+        aria-label={t("guest.nav.open")}
+        aria-haspopup="dialog"
+        className={ICON_BUTTON}
+        data-open-menu
+      >
+        <Menu aria-hidden className="size-6" />
+      </button>
       <dialog
         ref={menu}
         aria-label={t("guest.nav.label")}
@@ -65,17 +68,14 @@ export function PhoneMesitaHeader({ className }: { className?: string }) {
       >
         <div className={BAND}>
           <HomeLink onPress={close} />
-          <div className="flex items-center gap-1">
-            <ContactPill className="h-9 px-4 text-[14px]" onPress={close} />
-            <button
-              type="button"
-              onClick={close}
-              aria-label={t("guest.nav.close")}
-              className={ICON_BUTTON}
-            >
-              <X aria-hidden className="size-6" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={close}
+            aria-label={t("guest.nav.close")}
+            className={ICON_BUTTON}
+          >
+            <X aria-hidden className="size-6" />
+          </button>
         </div>
         <nav aria-label={t("guest.nav.label")} className="px-5 pt-5">
           {NAV_ITEMS.map(({ href, labelKey, tab }) => (
@@ -95,7 +95,21 @@ export function PhoneMesitaHeader({ className }: { className?: string }) {
             </Link>
           ))}
         </nav>
-        <LanguageSwitch className="mt-5 ml-2 h-11 text-[17px]" />
+        <div className="flex flex-col items-start gap-1 px-2 pt-5 pb-6">
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              openContact("general");
+            }}
+            className={SECOND_ROW}
+            data-get-in-touch="general"
+          >
+            <Mail aria-hidden className="size-[17px]" />
+            {t("guest.apps.investors.raise.send")}
+          </button>
+          <LanguageSwitch className="h-11 text-[17px]" />
+        </div>
       </dialog>
     </header>
   );

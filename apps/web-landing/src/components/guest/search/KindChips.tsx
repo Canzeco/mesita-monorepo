@@ -5,10 +5,11 @@ import { useCapabilities } from "@/lib/use-capabilities";
 import { useT } from "@/i18n/useT";
 import type { KindFilter } from "./search-pins";
 
-// THE QUICK FILTER (MESITA-8161, Pato 2026-12-30: "un filtrador rápido de
-// quién es premier, quién es partner y como todos los demás"): one row under
-// the search field, for the list and the map together. A product switched off
-// in Capabilities has no chip.
+// THE QUICK FILTER (MESITA-8161, MESITA-8168): All, Premier and Partners, one
+// row under the search field, for the list and the map together. All three
+// show even while no place is Premier or a Partner (Pato, 2026-12-30: "es
+// all, Premiere y Partners"). A product switched off in Capabilities has no
+// chip, and with both off there is no row.
 
 export function KindChips({
   value,
@@ -23,9 +24,8 @@ export function KindChips({
     "all",
     ...(caps.premier ? (["premier"] as const) : []),
     ...(caps.payments ? (["partner"] as const) : []),
-    "other",
   ];
-  if (kinds.length < 3) return null;
+  if (kinds.length < 2) return null;
   return (
     <div
       role="group"
