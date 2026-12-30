@@ -18,3 +18,11 @@ export function OwnPlaceOnly({ placeId, children }: { placeId: string; children:
   if (!read.data) return <PageLoading />;
   return read.data.some((place) => place.place_id === placeId) ? children : <Redirect href="/" />;
 }
+
+/** Whether a place's doors above open for this guest, so a page draws no button
+ *  that would only bring them back to the Wallet: a table that is over may be
+ *  all that tied them to a place. A list not read yet, or unreadable, says yes. */
+export function useOpensPlace(): (placeId: string) => boolean {
+  const { data } = useQuery(myPlacesQuery);
+  return (placeId) => !data || data.some((place) => place.place_id === placeId);
+}

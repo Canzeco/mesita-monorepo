@@ -42,7 +42,7 @@ Known limit: a sender killed after Expo accepted the push and before `sent_at` w
 
 ## Mesita Wallet
 
-A guest's Mesita Wallet installs get a push only while the `wallet_push` flag is on (off today, until its push keys are in place), and only about one of [the guest's own places](../functions/my-places.md): the app never tells a guest of a place they did not add. The place comes from the row, or from its reservation. Bids, a won bid's credit, and what belongs to a place's team or its guarantor never reach it. This is settled before the claim, so a notice only Mesita Wallet would refuse uses no try, and each refusal is one log line with its reason (`_shared/notifications/wallet-push.ts`). Its Me › Notifications hides the same kinds.
+A guest's Mesita Wallet installs get a push only while the `wallet_push` flag is on (off today, until its push keys are in place), and only about one of [the guest's own places](../functions/my-places.md): the app never tells a guest of a place they did not add. The place comes from the row, or from its reservation. Bids, a won bid's credit, and what belongs to a place's team or its guarantor never reach it. This is settled before the claim, so a notice only Mesita Wallet would refuse uses no try, and each refusal is one log line with its reason (`_shared/notifications/wallet-push.ts`). Its Me › Notifications hides the same kinds, except "your bank account changed", which it lists. That page filters by kind, not by place. Before the flag goes on, two notices need a decision, because today's rule refuses both: a place cancelling the only table that tied a guest to it, and the bank change.
 
 A guest with both apps gets a notice about an own place on both.
 

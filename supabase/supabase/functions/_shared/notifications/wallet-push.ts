@@ -10,7 +10,8 @@ import { readOwnPlaces } from "../my-places/own.ts";
 import { isUuid } from "../places/place-id.ts";
 
 /** Kinds Mesita Wallet never tells: bids, and what belongs to a place's team or to its
- *  guarantor. The phone hides the same ones (features/notifications/seen.ts). */
+ *  guarantor. The phone lists none of them either, but for bank_changed
+ *  (features/notifications/seen.ts): with no place in it, it cannot pass here. */
 const NEVER = new Set(["bid_ended", "bids_open", "commerce_ended", "guarantor_debt", "bank_changed", "place_reported"]);
 
 type Notice = { kind: string; payload: Record<string, unknown> };
