@@ -30,14 +30,61 @@
    "w": 1440,
    "h": 900,
    "title": "C · The place opens in the panel"
+  },
+  "CleanIcons.dc.html": {
+   "x": 0,
+   "y": 1420,
+   "w": 1440,
+   "h": 900,
+   "title": "D · Categories as icons"
+  },
+  "CleanIconsCity.dc.html": {
+   "x": 1520,
+   "y": 1420,
+   "w": 1440,
+   "h": 900,
+   "title": "D · The city pressed"
+  },
+  "CleanChips.dc.html": {
+   "x": 3040,
+   "y": 1420,
+   "w": 1440,
+   "h": 900,
+   "title": "E · Categories as chips"
+  },
+  "CleanRail.dc.html": {
+   "x": 4560,
+   "y": 1420,
+   "w": 1440,
+   "h": 900,
+   "title": "F · Categories down the side"
   }
  },
  "order": [
+  "CleanIcons.dc.html",
+  "CleanIconsCity.dc.html",
+  "CleanChips.dc.html",
+  "CleanRail.dc.html",
   "Main.dc.html",
   "Photos.dc.html",
   "PlaceInside.dc.html"
  ],
- "notes": {},
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "First round: A is live",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "t2": {
+   "x": 0,
+   "y": 1140,
+   "text": "Clean map: everything in the panel",
+   "kind": "title1",
+   "maxW": 1440
+  }
+ },
  "designSystems": [
   {
    "title": "Mesita Design System",
