@@ -331,9 +331,9 @@ export function isFutureFile(path: string): boolean {
 // Beside docs/, not inside it (Pato, 2026-12-21): the thesis and the pitch are
 // drafts for investors, not how Mesita works. A new file is a visible row here;
 // each owes the Docs' ceiling.
-// thesis.md is the one mesita.ai prints; the other three are the theses Pato
+// thesis.md is the one mesita.ai prints; the other five are the theses Pato
 // plans to publish after it (MESITA-8143).
-export const THESIS = ["bids", "customers-tomorrow", "go-to-market", "magnetic-customers", "pitch", "thesis"];
+export const THESIS = ["bids", "customers-tomorrow", "go-to-market", "magnetic-customers", "pitch", "prepayments", "thesis"];
 
 /** `thesis/<name>.md` for a listed name, nothing deeper. */
 export function isThesisFile(path: string): boolean {

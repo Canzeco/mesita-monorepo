@@ -1,6 +1,6 @@
 # Consumer bids can end restaurant deadweight loss.
 
-The third of Mesita's theses, a draft. It is a prediction built on [the first](thesis.md): once independent restaurants have a prepayment platform, a consumer can name a price to many of them at once. Nothing prints it. How bids work today is in [`docs/`](../docs/README.md).
+The third of Mesita's theses, a draft. It is a prediction built on [the prepayments thesis](prepayments.md): once independent restaurants have a prepayment platform, a consumer can name a price to many of them at once. Nothing prints it. How bids work today is in [`docs/`](../docs/README.md).
 
 A menu has one price for everyone. Some people would pay that price and more. Others would come for less, at a price that still covers what the plate costs. The menu shuts those people out, and the seat stays empty. Economists call that lost sale deadweight loss.
 

@@ -1,62 +1,26 @@
-# Mesita Thesis 9.1
+# Mesita Thesis 10.0
 
-Mesita is the global discovery and prepayment platform for visiting restaurants, cafes, and bars.
+Mesita is the global discovery and prepayments platform for visiting restaurants and cafes.
 
-This is the first of Mesita's theses, and the one mesita.ai prints at `/investors/thesis`. It answers "Why Mesita?". The others are drafts beside it: [the go-to-market](go-to-market.md), [consumer bids](bids.md), [magnetic customers](magnetic-customers.md) and [a line for owners](customers-tomorrow.md). How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
+The first of Mesita's theses, and the one mesita.ai prints, at `/investors/thesis`. The others are saved beside it: [the go-to-market](go-to-market.md), [consumer bids](bids.md), [magnetic customers](magnetic-customers.md), [a line for owners](customers-tomorrow.md) and [the full argument for prepayments](prepayments.md). How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
-## Independent restaurants need a prepayment platform.
+It rests on two bets. Independent restaurants and cafes need to be paid before they serve, as the big chains already are. And people need a far better way to find where to eat. Each bet stands alone, and each has its own product. Together they are worth more: one app where a person finds a place and prepays it, and a company that can then prepay places itself.
 
-The big chains already get prepaid. Their own apps and cards take customers' money before the visit. Independent restaurants, cafes, and bars are paid only after, because they have no way to do the same. Mesita gives them one.
+## 1. Prepay. Independent restaurants and cafes need prepayments. Enter Mesita Wallet.
 
-### The problem
+A restaurant pays rent, staff and equipment before it sells anything, and then waits to see who comes. The big chains fixed this long ago: their apps and cards take customers' money before the visit. An independent place cannot build that alone, and no customer downloads an app for one cafe. Mesita Wallet is one app that holds a prepaid card for every place. The customer prepays today and gets a little more to spend, then pays the bill at the table with the same app. The place gets cash before it serves, sells in volume, and gains a customer with a reason to come back.
 
-Restaurants, cafes, and bars are one of the world's largest industries. It is also one of the most fragmented, run mostly by independent owners.
+## 2. Discovery. People need a super guide to restaurants and cafes. Enter Mesita Guide.
 
-Their costs are mostly fixed. Rent, staff, and equipment are paid whether customers come or not, and they are paid before anything is sold. Their sales are not fixed. Little ties a customer to a place, every visit is a new decision, and a competitor is one street away. So a place pays first and finds out later whether it sold enough.
+Choosing where to eat is still hard. Maps list everything and recommend nothing, and social apps show what is popular, not what is good for you. A super guide needs three things: quantity, so every place is there; quality, so the information is true and current; and an interface that helps you choose in seconds.
 
-### Why prepayments
+## 3. Together. Discovery and Prepay complement each other. Enter Mesita.
 
-A prepayment gives a place three things.
+Alone, each product is half of a visit. The Guide helps a person find a place, but nothing ties them to going. The Wallet lets them prepay any place on Mesita, but it cannot help them find a new one. In one app, a person finds a place and prepays it before the first visit, and its prepaid card is added to their Wallet automatically. For the place, discovery now brings a paid customer instead of a view. And for Mesita, discovery finally has a business model: guides struggle to earn because people pay at the table, but Mesita earns when a customer prepays, so it gains when people actually go.
 
-Cashflow. The place is paid before it serves. Take a customer who was coming anyway and prepays exactly what they will spend. The place sells no more than before, and the customer's decision has not changed. The place still gains, because the money arrives before the costs it has to cover.
+## 4. Capital. Mesita prepays first. Enter Mesita Capital.
 
-Wholesale. Most industries sell two ways: retail, one unit at full price, and wholesale, many units at a lower price. A restaurant sells only retail, one plate at a time. Yet one more plate costs it little, so food sold in volume at a lower price is still profit. A prepayment lets a place sell in volume. The customer buys more than one visit's worth and pays a little less for it.
-
-Commitment. An ad buys attention, and a prepayment buys the visit. Someone who sees an ad likes the place and forgets it, and nothing ties them to coming. A customer who has paid, even a small amount, has a reason to go. Once at the table they often spend more than they prepaid, and they bring others with them.
-
-### What a customer buys
-
-A customer pays today and receives dining credits. A dining credit is not a dish or a reservation. It is an amount to spend on anything the place serves. The credits can be spent only at that place, or sent to a friend.
-
-### Why a customer prepays
-
-The credits are worth a little more than the money paid, so the customer gets more than they paid for. And it is money they were going to spend at that place anyway.
-
-### Why a customer can trust it
-
-A prepayment is a promise: the customer pays today and the place owes them later. Someone has to hold that promise. Mesita keeps the record of every credit, sets the terms both sides accept, and answers to the customer if a place does not honor them. So Mesita is fintech and legal tech. It moves the money, and it makes sure every place keeps its word, with set rules for refunds and disputes that protect the customer.
-
-### Why a place cannot do it alone
-
-To be prepaid, a place must take money today for what it serves later. It has to charge the customer, keep a record of what each one is owed, and let them spend it at the table. A chain has its own app, its own card, and millions of customers who use them. An independent place will not build any of this, and no customer downloads an app for one cafe. It takes one platform shared by every place, where a customer holds credits at each of them.
-
-### Built on prepayments
-
-Mesita builds three things on the platform. Each one raises how much a place is prepaid.
-
-Prepaid Cards. These are for the customers a place already has. They load the place's card and spend the credits at the table, or send them to a friend as a gift. The money goes straight to the place.
-
-Discovery Marketplace. This is for new customers. They find a place on Mesita and prepay before their first visit. The marketplace also holds reservations, a social layer, an assistant that helps people choose, and bids, where a customer offers an amount to several places at once.
-
-Mesita Capital. The usual way to get money early is a loan. A loan is repaid in cash, in full and with interest, on a fixed date. For a business whose costs are already mostly fixed, its payments are one more fixed cost. Mesita Capital is not a loan. Mesita buys a place's credits first, in volume and at a lower price, so the place is paid before any customer buys. The place repays in food and drink, which cost it less than their menu price, with no interest and no due date. Nothing is lent, because it is a sale. Mesita is the wholesale buyer, and it resells the credits through the cards and the marketplace.
-
-### How Mesita earns
-
-When a customer pays a place directly, Mesita earns a fee for running the payment and the record. When Mesita buys the credits first, it carries the wait and the risk, and earns the difference between what it paid the place and what customers pay.
-
-### Conclusion
-
-The big chains get paid before they serve. With Mesita, every independent place can too. The best capital a restaurant can raise is the money of the people who already want to eat there.
+Once customers prepay through Mesita, Mesita can prepay before them. It buys a place's credits in volume, at a lower price, so the place gets its money at once and repays in food and drink, with no interest and no due date. Mesita then resells those credits. Customers buy them in the Wallet and pay their bills with them at the table, and the Guide brings new customers to buy the rest. This only works on top of the other three: every purchase and every payment runs through the Wallet, so Mesita knows how much each place sells before it buys. Without them, Mesita would hold credits with nobody to sell them to.
 
 ## Versions
 
@@ -64,6 +28,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 10.0 | 2026-12-30 | A new text by Pato, on two bets: independent places need prepayments, and people need a super guide. Four parts, each with its product: Prepay (Mesita Wallet), Discovery (Mesita Guide), Together (Mesita), Capital (Mesita Capital). The line says "prepayments" and drops bars. The text of 9.1 is saved whole as [the sixth thesis](prepayments.md). |
 | 9.1 | 2026-12-29 | "Why a customer can trust it" names Mesita as fintech and legal tech: it moves the money and makes places keep their word. |
 | 9.0 | 2026-12-29 | Rewritten around one bet, "Independent restaurants need a prepayment platform.", under the line "the global discovery and prepayment platform for visiting restaurants, cafes, and bars". Three reasons for prepayments: cashflow, wholesale, commitment. Built on them: Prepaid Cards, Discovery Marketplace, Mesita Capital. No figures. Part two leaves the page; its three crusades are the text of [the go-to-market thesis](go-to-market.md). |
 | 8.3 | 2026-12-29 | Three crusades. The fourth, which turned Consumer Prepayments off, leaves: prepayments are never turned off. |

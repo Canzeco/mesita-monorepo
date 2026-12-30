@@ -165,7 +165,7 @@
       "create": "Agrega un lugar",
       "referrals": "Referrals",
       "bids": "Bid Credits",
-      "investorsThesis": "La tesis de Mesita",
+      "investorsThesis": "Tesis de Mesita",
       "mesita": "Sobre Mesita"
     },
     "addYours": {
@@ -235,54 +235,6 @@
       "businessIphone": "Mesita Business para iPhone",
       "businessAndroid": "Mesita Business para Android",
       "investors": {
-        "thesis": {
-          "eyebrow": "Tesis",
-          "title": "Los restaurantes independientes necesitan una plataforma de prepagos.",
-          "lede": "A las grandes cadenas ya les pagan por adelantado. Sus propias apps y tarjetas reciben el dinero de los clientes antes de la visita. A los restaurantes, cafés y bares independientes les pagan hasta después, porque no tienen cómo hacer lo mismo. Mesita les da cómo.",
-          "problem": {
-            "title": "El problema",
-            "p1": "Los restaurantes, cafés y bares son una de las industrias más grandes del mundo. También es una de las más fragmentadas, operada en su mayoría por dueños independientes.",
-            "p2": "Sus costos son en su mayoría fijos. La renta, el personal y el equipo se pagan vengan o no los clientes, y se pagan antes de vender nada. Sus ventas no son fijas. Poco ata a un cliente a un lugar, cada visita es una decisión nueva, y hay un competidor a una calle. Así que un lugar paga primero y después se entera de si vendió lo suficiente."
-          },
-          "why": {
-            "title": "Por qué prepagos",
-            "p1": "Un prepago le da tres cosas a un lugar.",
-            "p2": "Flujo de efectivo. Al lugar le pagan antes de servir. Piensa en un cliente que iba a venir de todos modos y prepaga exactamente lo que va a gastar. El lugar no vende más que antes, y la decisión del cliente no cambió. Aun así el lugar gana, porque el dinero llega antes que los costos que tiene que cubrir.",
-            "p3": "Mayoreo. La mayoría de las industrias venden de dos formas: al menudeo, una unidad a precio completo, y al mayoreo, muchas unidades a un precio más bajo. Un restaurante solo vende al menudeo, un plato a la vez. Pero un plato más le cuesta poco, así que la comida vendida en volumen a un precio más bajo sigue siendo ganancia. Un prepago le permite a un lugar vender en volumen. El cliente compra más de una visita y paga un poco menos por ello.",
-            "p4": "Compromiso. Un anuncio compra atención, y un prepago compra la visita. Alguien que ve un anuncio se interesa en el lugar y lo olvida, y nada lo ata a venir. Un cliente que ya pagó, aunque sea poco, tiene una razón para ir. Ya en la mesa suele gastar más de lo que prepagó, y trae a otros con él."
-          },
-          "credits": {
-            "title": "Qué compra un cliente",
-            "p1": "Un cliente paga hoy y recibe créditos de consumo. Un crédito de consumo no es un platillo ni una reservación. Es un monto para gastar en cualquier cosa que el lugar sirva. Los créditos solo se pueden gastar en ese lugar, o enviar a un amigo."
-          },
-          "prepays": {
-            "title": "Por qué prepaga un cliente",
-            "p1": "Los créditos valen un poco más que el dinero pagado, así que el cliente recibe más de lo que pagó. Y es dinero que de todos modos iba a gastar en ese lugar."
-          },
-          "trust": {
-            "title": "Por qué un cliente puede confiar",
-            "p1": "Un prepago es una promesa: el cliente paga hoy y el lugar le debe después. Alguien tiene que sostener esa promesa. Mesita lleva el registro de cada crédito, fija los términos que aceptan las dos partes y le responde al cliente si un lugar no los cumple. Por eso Mesita es fintech y también legal tech. Mueve el dinero y se asegura de que cada lugar cumpla, con reglas fijas de reembolsos y disputas que protegen al cliente."
-          },
-          "alone": {
-            "title": "Por qué un lugar no puede hacerlo solo",
-            "p1": "Para que le prepaguen, un lugar tiene que recibir dinero hoy por lo que sirve después. Tiene que cobrarle al cliente, llevar el registro de lo que le debe a cada uno y dejar que lo gaste en la mesa. Una cadena tiene su propia app, su propia tarjeta y millones de clientes que las usan. Un lugar independiente no va a construir nada de esto, y ningún cliente descarga una app para un solo café. Hace falta una plataforma compartida por todos los lugares, donde un cliente tenga créditos en cada uno."
-          },
-          "built": {
-            "title": "Construido sobre los prepagos",
-            "p1": "Mesita construye tres cosas sobre la plataforma. Cada una aumenta cuánto le prepagan a un lugar.",
-            "p2": "Prepaid Cards. Son para los clientes que un lugar ya tiene. Cargan la tarjeta del lugar y gastan los créditos en la mesa, o se los envían a un amigo como regalo. El dinero va directo al lugar.",
-            "p3": "Discovery Marketplace. Es para los clientes nuevos. Encuentran un lugar en Mesita y prepagan antes de su primera visita. El marketplace también tiene reservaciones, una capa social, un asistente que ayuda a elegir y bids, donde un cliente ofrece un monto a varios lugares a la vez.",
-            "p4": "Mesita Capital. La forma de siempre de conseguir dinero por adelantado es un préstamo. Un préstamo se paga en efectivo, completo y con intereses, en una fecha fija. Para un negocio cuyos costos ya son en su mayoría fijos, sus pagos son un costo fijo más. Mesita Capital no es un préstamo. Mesita compra primero los créditos de un lugar, en volumen y a un precio más bajo, así que al lugar le pagan antes de que compre cualquier cliente. El lugar paga con comida y bebida, que le cuestan menos que su precio en el menú, sin intereses y sin fecha de vencimiento. No se presta nada, porque es una venta. Mesita es el comprador de mayoreo, y revende los créditos por medio de las tarjetas y del marketplace."
-          },
-          "earns": {
-            "title": "Cómo gana Mesita",
-            "p1": "Cuando un cliente le paga directo a un lugar, Mesita gana una comisión por operar el cobro y el registro. Cuando Mesita compra primero los créditos, carga con la espera y el riesgo, y gana la diferencia entre lo que le pagó al lugar y lo que pagan los clientes."
-          },
-          "conclusion": {
-            "title": "Conclusión",
-            "p1": "A las grandes cadenas les pagan antes de servir. Con Mesita, a cada lugar independiente también. El mejor capital que puede conseguir un restaurante es el dinero de la gente que ya quiere comer ahí."
-          }
-        },
         "raise": {
           "title": "Pronto levantaremos nuestra ronda seed.",
           "line": "Mesita es un producto de Canzeco Inc, una C-Corp de Delaware en etapa pre-seed. Deja tus datos y te escribimos cuando abra la ronda.",
@@ -296,10 +248,29 @@
           "sent": "Gracias, lo recibimos.",
           "sentLine": "Te responderemos a {{email}}."
         },
+        "thesis": {
+          "title": "Tesis de Mesita",
+          "line": "Mesita es la plataforma global de descubrimiento y prepagos para visitar restaurantes y cafés.",
+          "lede": "Se apoya en dos apuestas. Los restaurantes y cafés independientes necesitan que les paguen antes de servir, como ya les pagan a las grandes cadenas. Y la gente necesita una forma mucho mejor de encontrar dónde comer. Cada apuesta se sostiene sola y tiene su propio producto. Juntas valen más: una app donde una persona encuentra un lugar y lo prepaga, y una empresa que después puede prepagarles ella misma a los lugares.",
+          "prepay": {
+            "title": "1. Prepay. Los restaurantes y cafés independientes necesitan prepagos. Para eso, Mesita Wallet.",
+            "p1": "Un restaurante paga renta, personal y equipo antes de vender nada, y luego espera a ver quién llega. Las grandes cadenas resolvieron esto hace mucho: sus apps y tarjetas reciben el dinero de los clientes antes de la visita. Un lugar independiente no puede construir eso solo, y ningún cliente descarga una app para un solo café. Mesita Wallet es una sola app que guarda una tarjeta de prepago para cada lugar. El cliente prepaga hoy y recibe un poco más para gastar, y luego paga la cuenta en la mesa con la misma app. El lugar recibe efectivo antes de servir, vende en volumen y gana un cliente con una razón para volver."
+          },
+          "discovery": {
+            "title": "2. Discovery. La gente necesita una súper guía de restaurantes y cafés. Para eso, Mesita Guide.",
+            "p1": "Elegir dónde comer sigue siendo difícil. Los mapas muestran todo y no recomiendan nada, y las redes sociales enseñan lo que es popular, no lo que es bueno para ti. Una súper guía necesita tres cosas: cantidad, para que estén todos los lugares; calidad, para que la información sea cierta y actual; y una interfaz que te ayude a elegir en segundos."
+          },
+          "together": {
+            "title": "3. Juntos. Discovery y Prepay se complementan. Para eso, Mesita.",
+            "p1": "Por separado, cada producto es la mitad de una visita. Guide ayuda a una persona a encontrar un lugar, pero nada la ata a ir. Wallet le permite prepagar cualquier lugar en Mesita, pero no le ayuda a encontrar uno nuevo. En una sola app, una persona encuentra un lugar y lo prepaga antes de la primera visita, y su tarjeta de prepago se agrega a su Wallet automáticamente. Para el lugar, el descubrimiento ahora trae un cliente que ya pagó en vez de una vista. Y para Mesita, el descubrimiento por fin tiene un modelo de negocio: a las guías les cuesta ganar dinero porque la gente paga en la mesa, pero Mesita gana cuando un cliente prepaga, así que gana cuando la gente de verdad va."
+          },
+          "capital": {
+            "title": "4. Capital. Mesita prepaga primero. Para eso, Mesita Capital.",
+            "p1": "Una vez que los clientes prepagan por medio de Mesita, Mesita puede prepagar antes que ellos. Compra los créditos de un lugar en volumen, a un precio más bajo, así que el lugar recibe su dinero de inmediato y paga con comida y bebida, sin intereses y sin fecha de vencimiento. Después Mesita revende esos créditos. Los clientes los compran en Wallet y pagan con ellos sus cuentas en la mesa, y Guide trae clientes nuevos que compran el resto. Esto solo funciona encima de los otros tres: cada compra y cada pago pasan por Wallet, así que Mesita sabe cuánto vende cada lugar antes de comprar. Sin ellos, Mesita tendría créditos y nadie a quien vendérselos."
+          }
+        },
         "essay": {
           "back": "Inversionistas",
-          "title": "La tesis de Mesita",
-          "line": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes, cafés y bares.",
           "minutes": "{{minutes}} min de lectura"
         }
       }
@@ -399,7 +370,14 @@
         "label": "En esta página",
         "guide": "Guide",
         "wallet": "Wallet",
+        "mesita": "Mesita",
         "business": "Business"
+      },
+      "groups": {
+        "consumers": "Para clientes",
+        "restaurants": "Para restaurantes",
+        "investors": "Para inversionistas",
+        "support": "Soporte"
       },
       "guide": {
         "title": "Mesita Guide",
@@ -412,6 +390,11 @@
         "title": "Mesita Wallet",
         "line": "Todas tus tarjetas de prepago de Mesita Partners en una sola app. Haz Prepay y ahorra hasta 20%.",
         "phone": "Mesita Wallet en un celular: una tarjeta por cada uno de tus lugares"
+      },
+      "mesita": {
+        "title": "Mesita",
+        "line": "Descubre y haz Prepay, todo en una sola app.",
+        "phones": "Mesita Guide y Mesita Wallet, cada uno en un celular"
       },
       "business": {
         "title": "Mesita Business",
@@ -447,10 +430,11 @@
         "close": "Mesita te compra a ti. Nunca devuelves dinero, solo comida y bebidas. Opcional, para Mesita Partners."
       },
       "footer": {
-        "investors": "Inversionistas",
         "pricing": "Precios",
         "terms": "Términos",
-        "privacy": "Privacidad"
+        "privacy": "Privacidad",
+        "label": "Pie de página",
+        "thesis": "Tesis de Mesita"
       },
       "investors": {
         "title": "Inversionistas",

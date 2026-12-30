@@ -1,6 +1,6 @@
 # Smart restaurants give magnetic customers better prices.
 
-The fourth of Mesita's theses, a draft. It names a problem nobody has solved and the tools Mesita has for it, on top of [the first thesis](thesis.md). Mesita does not do this today. Nothing prints it.
+The fourth of Mesita's theses, a draft. It names a problem nobody has solved and the tools Mesita has for it, on top of [the prepayments thesis](prepayments.md). Mesita does not do this today. Nothing prints it.
 
 People choose a place partly for who else is there. Nobody likes to say it, but everyone acts on it. A full room draws more people than an empty one, and some customers draw more than others.
 
