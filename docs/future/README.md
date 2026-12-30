@@ -22,8 +22,6 @@ Four states, and Mesita Go, which is being built. **Built, switched off:** the c
 | [Calls to guests](guest-calls.md) | Built, then removed | Guests who miss news in the app, or booking by phone |
 | [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
-| [Mesita Stories](mesita-stories.md), credits for a Story | Designed, not built | Nothing: superseded by [the Story stamp](../rewards/story-stamp.md) on the Rewards card, which is gone; kept for what the removed builds teach |
-| [Loyalty cards](loyalty-cards.md): credits on the Rewards card, and a price to drop the Mesita line | Designed, not built | A card to put them on: [Rewards](../rewards/README.md), the visits card, is gone |
 | [Mesita Go](mesita-go.md): one website to finish one task from a link, with a page per door: [Premier](go-premier.md), [vouchers](go-vouchers.md), [gifts](go-gifts.md), [Add a Place](go-add.md), [reservations](go-reservations.md) | Approved, being built | Each door in its turn; vouchers, gifts and reservations also wait for a sender of email |
 | [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |
 | [MCP connector](mcp-connector.md) | Idea | Demand, and a design |
@@ -35,7 +33,7 @@ Four states, and Mesita Go, which is being built. **Built, switched off:** the c
 | --- | --- | --- |
 | [Mesita Business, what is still to build](business-console.md): Google, Developers, Capital, Card | The menu is built; its Coming soon pages are not | An issuer for Card; Mesita Capital |
 | [Mesita Business, the phone app](business-phone-app.md) | Paused: built, never released (MESITA-8132) | Pato ends the pause; then level with the website and opened to places |
-| [Express Website](express-website.md), one template filled from the profile | Designed, not built | The loyalty card, and a domain a place can buy inside Mesita Business |
+| [Express Website](express-website.md), one template filled from the profile | Designed, not built | A domain a place can buy inside Mesita Business |
 | [Billing](billing.md), one page for what the place pays Mesita | Idea | A second thing to sell a place, beside Premier |
 | [Google Business Profile](google-business-profile.md), links from Google to Reserve and to vouchers | Idea | What Google allows, read in its own rules |
 | [Ads run by Mesita's AI](place-modules.md#ads-run-by-mesitas-ai), for a monthly fee | Idea | Set aside on 2026-12-22 as too much for now |

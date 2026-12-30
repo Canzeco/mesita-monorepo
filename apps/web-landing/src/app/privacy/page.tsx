@@ -12,10 +12,7 @@ import {
 // consumer profile actually carries, the browser/OS location prompt discovery
 // asks for, what the reservation agent tells a place, what a place and other
 // guests see (social-level.ts, monitor.ts, service-bill-get), payments
-// through Stripe, and the in-app delete (delete-history-free.ts). The visits
-// card (Rewards, MESITA-7737) follows docs/rewards: the owner's members and
-// events lists (a first name and one initial), the staff's scan and its
-// scanner_id, leaving, and the optional Instagram of its sign-up. The one thing this
+// through Stripe, and the in-app delete (delete-history-free.ts). The one thing this
 // page deliberately does NOT state is how long anything is kept — no retention
 // period has been decided, and a drafted number would be a promise nobody can
 // keep. Do not add one here; decide it, then write it.

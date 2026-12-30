@@ -48,7 +48,6 @@ export const LIMITS = {
   sign_in_codes_per_phone_hour: { counts: "Sign-in code requests", per: "phone number" },
   sign_in_codes_per_day: { counts: "Sign-in code texts", per: "everyone together" },
   credit_requests_per_place_month: { counts: "Capacity requests", per: "place" },
-  place_notices_per_place_week: { counts: "Notifications to card holders", per: "place" },
   free_test_adds_per_day: { counts: "Free test adds on mesita.ai", per: "everyone together" },
   google_suggests_per_caller_hour: { counts: "Google search suggestions", per: "caller" },
   reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
@@ -61,8 +60,6 @@ export const LIMITS = {
   share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
   contact_messages_per_caller_hour: { counts: "Contact messages from mesita.ai", per: "visitor address" },
   inbound_calls_per_caller_day: { counts: "Calls to Mesita's reservation line", per: "caller number" },
-  reward_scans_per_card_hour: { counts: "Rewards card scans", per: "card" },
-  reward_gives_per_card_hour: { counts: "Rewards marked Given", per: "card" },
   // Never taken with limit_take: the month's tickets and changes are
   // the count (_shared/reservations/reservation-cap.ts).
   reservations_per_guest_month: { counts: "Reservation requests", per: "guest", window: "calendar month" },

@@ -80,11 +80,6 @@ export const PUSH_EVENTS = {
     label: "Refunds: the restaurant paid, the money was paid, it came back, the bank account changed",
     default: true,
   },
-  // MESITA-8041: a place's own words to the guests who hold its Loyalty Card.
-  place_notice: {
-    label: "A place's notification to its card holders",
-    default: true,
-  },
 } as const satisfies Record<string, PushEventInfo>;
 
 export type PushEventType = keyof typeof PUSH_EVENTS;

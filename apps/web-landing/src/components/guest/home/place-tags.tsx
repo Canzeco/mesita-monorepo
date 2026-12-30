@@ -40,7 +40,9 @@ export function PlaceTags({
         </span>
       ) : null}
       {partner ? (
-        <span className={cn(TAG, "bg-ds-status-green text-ds-status-green-ink")}>
+        <span
+          className={cn(TAG, "bg-ds-status-green text-ds-status-green-ink")}
+        >
           <CreditCard aria-hidden className="size-3.5" strokeWidth={2.4} />
           {t("guest.search.partner")}
         </span>
@@ -50,16 +52,19 @@ export function PlaceTags({
 }
 
 /** "$$ · Deli": the price out of four signs, the ones it lacks faint, then
- *  the kind. Either alone when the other is unknown; nothing with neither. */
+ *  the kind. Either alone when the other is unknown; nothing with neither.
+ *  `zone`: the part of the city, said last and only from md. */
 export function PriceAndKind({
   place,
+  zone = null,
   className,
 }: {
   place: Place;
+  zone?: string | null;
   className?: string;
 }) {
   const { price, kind } = cardFacts(place);
-  if (!price && !kind) return null;
+  if (!price && !kind && !zone) return null;
   return (
     <span className={cn("block truncate", className)} data-row-facts>
       {price ? (
@@ -72,6 +77,12 @@ export function PriceAndKind({
       ) : null}
       {price && kind ? " · " : null}
       {kind}
+      {zone ? (
+        <span className="max-md:hidden">
+          {price || kind ? " · " : null}
+          {zone}
+        </span>
+      ) : null}
     </span>
   );
 }

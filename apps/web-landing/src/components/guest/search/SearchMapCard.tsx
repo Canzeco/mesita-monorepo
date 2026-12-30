@@ -46,7 +46,7 @@ export function SearchMapCard({
   useEffect(() => {
     const maps = (globalThis as { google?: { maps?: Maps } }).google?.maps;
     const el = box.current;
-    if (!map || !maps || !el) return;
+    if (!map?.getDiv() || !maps || !el) return;
     const wide = window.matchMedia("(min-width: 48rem)");
     // Drawn for its projection alone: it adds nothing to the map.
     const overlay = new maps.OverlayView();
@@ -100,7 +100,7 @@ export function SearchMapCard({
       className={cn(
         "pointer-events-auto invisible absolute",
         "max-md:inset-x-4 max-md:bottom-7",
-        "md:top-0 md:left-0 md:w-[340px]",
+        "md:top-0 md:left-0 md:w-[min(340px,calc(100%-84px))]",
       )}
     >
       {children}

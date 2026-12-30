@@ -14,7 +14,7 @@ Every Edge Function is named `<caller>-<thing>-<verb>`, and the caller word is t
 | `webhook` | A vendor: Stripe, Meta, ElevenLabs, Twilio, Supabase Auth. | The vendor's servers. |
 | `cron` | pg_cron. | Scheduled jobs in Postgres. |
 | `internal` | Another Edge Function, or the Render enricher. | Server to server. |
-| `public` | Nobody in particular: a token in the URL proves the right, or the answer is public. | Calendar apps (`public-calendar-feed-get`, by its token); older copies of mesita.ai (`public-capabilities-get`: five fixed booleans, no token, no input; no app in the repo calls it since MESITA-8177). |
+| `public` | Nobody in particular: a token in the URL proves the right, or the answer is public. | Calendar apps (`public-calendar-feed-get`, by its token); older copies of mesita.ai (`public-capabilities-get`: four fixed booleans, no token, no input; no app in the repo calls it since MESITA-8177). |
 
 Adding a caller is a Mixed issue that edits Rules §2 first.
 
@@ -26,7 +26,7 @@ Adding a caller is a Mixed issue that edits Rules §2 first.
 
 - **`CALLERS`**: every function folder's first word is one of the nine.
 - **`EF-NAME-IS-THE-ACL`**: a function whose caller has an app of its own (`admin`, `consumer`, `business`, `service`) is named as a quoted string only in that caller's apps: `consumer` in `mobile`, `web-landing` and `web-go`, `business` in `web-business` and `mobile`, `service` in `web-service`, `admin` in `web-admin`. Two reviewed exceptions are frozen in `GRANDFATHERED_VIOLATIONS`: the super-admin Special Actions card in Mesita Business calls `admin-place-reviews-reload`, and so does its twin on the phone's Business › Admin. The list may only shrink; a stale entry fails too.
-- **`app-ef-calls-exist.test.ts`**: every function an app names has a folder, so retiring a function an app still calls fails CI. Neither test asks for the opposite: the Rewards functions have no app left (MESITA-8195) and wait for MESITA-8169 to delete them ([The doors](../rewards/doors.md)).
+- **`app-ef-calls-exist.test.ts`**: every function an app names has a folder, so retiring a function an app still calls fails CI. Neither test asks for the opposite, a function no app calls.
 - **`internal-callers.test.ts`**: every function that runs the internal role check is on the list in `_shared/core/internal.ts` and runs with `verify_jwt = true` ([doors](doors.md)).
 
 ## Retired, never reused

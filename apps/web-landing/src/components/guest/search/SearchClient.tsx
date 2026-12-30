@@ -33,10 +33,10 @@
 //     @place slot draws over the Guide.
 //
 // A MAP FIRST (MESITA-8176, Pato: "quiero que sea un mapa. No me gustaria que
-// sea como un catalogo de lugares muertos"). From md, a white panel fills the
-// left from the header to the floor (MESITA-8193: the city, the search field,
-// Places | Social, the list, Add a place), and the map the rest, the filter
-// chips over its top. On a phone, the map fills the screen, the search field and the chips over the
+// sea como un catalogo de lugares muertos"). From md, a white panel is the
+// left half, from the header to the floor (Pato, MESITA-8197): the search
+// field and All cities, the line of cities, the filters, the list and Add a
+// place. The map is the other half, with nothing over it. On a phone, the map fills the screen, the search field and the chips over the
 // top and the list in a sheet over the foot (use-phone-sheet.ts). A tapped pin
 // or row shows the place's card on the map (MapPlaceCard.tsx).
 
@@ -47,7 +47,6 @@ import type { Place } from "@/lib/api/places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { useActiveLocation } from "@/lib/active-location";
 import { MAP_USER_ZOOM } from "@/lib/map-defaults";
-import { DISTRITO_TEC_POINT } from "@/lib/saved-locations";
 import { cardPhoto } from "@/lib/place-placeholder";
 import { MEMO_OPEN } from "@/lib/memo-open";
 import { placeHref } from "@/lib/place-route";
@@ -84,18 +83,19 @@ import {
   boxAtSight,
   boxBounds,
   catalogIsStale,
+  locationBox,
   withDistances,
 } from "./search-utils";
 import { cityCircleBox, type City } from "@/lib/cities";
 import type { CitySeed } from "@/lib/guide-server";
 import { cityAt } from "@/lib/guide-cities";
+import { CityLine } from "./CityLine";
 import { CityMenu } from "./CityMenu";
 import { FilterChips } from "./FilterChips";
 import { isArea } from "./location-line";
 import { MapPlaceCard } from "./MapPlaceCard";
 import { SearchCities } from "./SearchCities";
 import { MemoButton, MemoPanel } from "./MemoPanel";
-import { PanelTabs, type PanelTab } from "./PanelTabs";
 import { PanelAddPlace, SearchListPanel } from "./SearchListPanel";
 import { SearchAreaFailed } from "./SearchAreaFailed";
 import { SearchBar } from "./SearchBar";
@@ -104,7 +104,6 @@ import { placeOpenFact } from "../home/place-facts";
 import { useWide } from "../use-wide";
 import { SearchMap } from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
-import { SocialFeed } from "./SocialFeed";
 import { useCatalogLoad } from "./use-catalog-load";
 import { useClearWindow } from "./use-clear-window";
 import { usePhoneSheet } from "./use-phone-sheet";
@@ -145,7 +144,6 @@ export function SearchClient({
   const userLocation = useUserLocation();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<PanelTab>("places");
   // The family chips (none, or one family) ride this store and the catalog
   // call. How many is the operator's; the server ranks best first and this
   // component never recuts the catalog.
@@ -385,12 +383,7 @@ export function SearchClient({
       const point = { lat: at.lat, lng: at.lng };
       clearPendingReload();
       if (at.viewport) {
-        const box = {
-          south: at.viewport.low.lat,
-          west: at.viewport.low.lng,
-          north: at.viewport.high.lat,
-          east: at.viewport.high.lng,
-        };
+        const box = locationBox(point, at.viewport);
         askCamera({ kind: "fit", bounds: box });
         void loadAt(point, box, boxBounds(box));
       } else {
@@ -490,8 +483,8 @@ export function SearchClient({
     select(place, "center");
   };
 
-  // The card goes; a focus inside it goes to the place's row, or to the tab
-  // where that row is not in sight (Social, a phone's lowered sheet).
+  // The card goes; a focus inside it goes to the place's row, or to the
+  // sheet's handle on a phone, where the row may be under the lowered sheet.
   const closeCard = useCallback(() => {
     if (selectedId && document.activeElement?.closest("[data-map-card]")) {
       const panel = panelRef.current;
@@ -500,10 +493,8 @@ export function SearchClient({
             `[data-place-id="${CSS.escape(selectedId)}"] a`,
           )
         : null;
-      const tabOn = panel?.querySelector<HTMLElement>(
-        "[data-panel-tabs] [aria-pressed='true']",
-      );
-      (row ?? tabOn)?.focus({ preventScroll: true });
+      const handle = panel?.querySelector<HTMLElement>("[data-sheet-handle]");
+      (row ?? handle)?.focus({ preventScroll: true });
     }
     setSelectedId(null);
   }, [selectedId, wide]);
@@ -530,7 +521,6 @@ export function SearchClient({
 
   // An area with no places asks for one with its own big card.
   const nothingHere =
-    tab === "places" &&
     !catalogLoading &&
     !fetchFailed &&
     catalog.length === 0 &&
@@ -592,7 +582,7 @@ export function SearchClient({
   );
 
   // OVER A PHONE'S MAP: the field with the cities at its right, then the
-  // filters. They filter places, so Social has none. From md nothing is over
+  // filters. From md nothing is over
   // the map: both are in the panel (Pato, MESITA-8194: "keep map clean").
   const phoneTop = (
     <div
@@ -628,35 +618,35 @@ export function SearchClient({
         {memo}
       </div>
       <div className="flex items-center pt-1.5">
-        {tab === "places" && !resultsOpen ? filterRow : null}
+        {resultsOpen ? null : filterRow}
       </div>
     </div>
   );
 
-  // THE PANEL'S BAR, FROM md: the field with the city at its right. Drawn
-  // before the page knows it is wide, so the server sends the city links.
+  // THE PANEL'S TOP, FROM md (MESITA-8197): the field with All cities at its
+  // right, then the cities in one line. Drawn before the page knows it is wide,
+  // so the server sends the city links.
   const panelBar = (
     <div
-      className="hidden shrink-0 items-center gap-2 px-5 pt-4 md:flex"
+      className="hidden shrink-0 items-center gap-2.5 px-5 pt-[18px] md:flex lg:px-8"
       data-search-bar-row={wide || undefined}
     >
       <div className="bg-ds-fill has-[input:focus]:ring-ds-ink flex h-[52px] min-w-0 flex-1 items-center rounded-full pr-1 pl-4 has-[input:focus]:ring-2">
-        {wide ? field : <span className="flex-1" />}
-        {/* The words need the narrow bar's whole width. */}
-        <CityMenu
-          label={cityLabel}
-          activeId={named?.id ?? null}
-          order={cityOrder}
-          hrefOf={hrefOf}
-          onPick={pickCity}
-          query={cityQuery}
-          onQuery={setCityQuery}
-          areas={areas.rows.filter(isArea)}
-          busy={areas.busy}
-          onArea={(area) => void goToLocation(area, areas)}
-          className={querying ? "max-xl:hidden" : undefined}
-        />
+        {wide ? field : null}
       </div>
+      <CityMenu
+        activeId={named?.id ?? null}
+        order={cityOrder}
+        hrefOf={hrefOf}
+        onPick={pickCity}
+        query={cityQuery}
+        onQuery={setCityQuery}
+        areas={areas.rows.filter(isArea)}
+        busy={areas.busy}
+        onArea={(area) => void goToLocation(area, areas)}
+        // The words need the narrow bar's whole width.
+        className={querying ? "max-lg:hidden" : undefined}
+      />
       {wide ? memo : null}
     </div>
   );
@@ -666,7 +656,7 @@ export function SearchClient({
       <PhoneMesitaHeader />
       {/* `--sheet-peek`: how much of a phone's lowered sheet shows. The map
           ends there, so Google's own mark stays in sight. */}
-      <div className="bg-ds-fill relative min-h-0 flex-1 [--panel:344px] [--sheet-peek:236px] max-md:overflow-clip lg:[--panel:400px] xl:[--panel:480px]">
+      <div className="bg-ds-fill relative min-h-0 flex-1 [--panel:50%] [--sheet-peek:236px] max-md:overflow-clip">
         <div
           ref={mapFrameRef}
           inert={raised}
@@ -738,27 +728,26 @@ export function SearchClient({
               />
             </button>
           ) : null}
-          {wide || !resultsOpen ? (
-            <div className="shrink-0 px-4 md:px-0">
-              <PanelTabs
-                value={tab}
-                onChange={(next) => {
-                  setTab(next);
-                  setResultsAway(true);
-                }}
-              />
-            </div>
-          ) : null}
-          {!resultsOpen ? <div className="h-2 shrink-0 md:hidden" /> : null}
           {panelBar}
+          {/* Away while the visitor types: the results are not one city's. */}
+          {wide && resultsOpen ? null : (
+            <CityLine
+              activeId={named?.id ?? null}
+              order={cityOrder}
+              hrefOf={hrefOf}
+              onPick={pickCity}
+            />
+          )}
           {/* The filters' room is kept until the page knows it is wide. */}
           {!wide ? (
-            <div className="hidden h-[71px] shrink-0 md:block" />
-          ) : tab === "places" && !resultsOpen ? (
-            <div className="flex shrink-0">{filterRow}</div>
-          ) : null}
-          {fetchFailed && tab === "places" ? (
-            <div className="shrink-0 px-4 py-2">
+            <div className="border-ds-separator hidden h-[107px] shrink-0 border-b md:block" />
+          ) : resultsOpen ? null : (
+            <div className="border-ds-separator flex h-[107px] shrink-0 border-b">
+              {filterRow}
+            </div>
+          )}
+          {fetchFailed ? (
+            <div className="shrink-0 px-4 py-2 md:px-5 lg:px-8">
               <SearchAreaFailed onRetry={retryCatalog} />
             </div>
           ) : null}
@@ -791,36 +780,21 @@ export function SearchClient({
             <>
               {wide && memoPanel}
               <div className={wide && memoOpen ? "hidden" : "contents"}>
-                {tab === "social" ? (
-                  <SocialFeed
-                    // The opening city's centre until the map's own is known;
-                    // with neither, it waits, unless the places failed and
-                    // none is coming.
-                    center={
-                      cameraCenter ??
-                      opening ??
-                      (fetchFailed
-                        ? (chosen ?? location ?? DISTRITO_TEC_POINT)
-                        : null)
-                    }
-                    scrolls={wide || raised}
-                  />
-                ) : (
-                  <SearchListPanel
-                    places={catalog}
-                    kind={kind}
-                    family={family !== null}
-                    onShowAll={showAll}
-                    cityName={city?.name ?? null}
-                    heading={heading}
-                    loading={catalogLoading}
-                    failed={fetchFailed}
-                    selectedId={selectedId}
-                    selectFirst={wide && !mapFailed}
-                    scrolls={wide || raised}
-                    onSelect={select}
-                  />
-                )}
+                <SearchListPanel
+                  places={catalog}
+                  wide={wide}
+                  kind={kind}
+                  family={family !== null}
+                  onShowAll={showAll}
+                  cityName={city?.name ?? null}
+                  heading={heading}
+                  loading={catalogLoading}
+                  failed={fetchFailed}
+                  selectedId={selectedId}
+                  selectFirst={wide && !mapFailed}
+                  scrolls={wide || raised}
+                  onSelect={select}
+                />
                 {nothingHere ? null : <PanelAddPlace />}
               </div>
             </>
