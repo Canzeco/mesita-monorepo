@@ -24,7 +24,7 @@
 
 import { haversineKm } from "@/lib/utils";
 import type { ViewportBox } from "./SearchMap";
-import { centerForSight, viewportSight } from "./search-utils";
+import { centerForSight, clearBox, viewportSight } from "./search-utils";
 import { getSightFrame } from "./sight-frame";
 
 type LatLng = { lat: number; lng: number };
@@ -178,9 +178,10 @@ function revealInsets(): Insets {
   };
 }
 
-/** Does fitting these bounds leave the camera where it is? The view already
- *  holds them, centred on them, and they fill at least half of it on the
- *  tighter axis (a fit lands on a whole zoom, so never exactly). A fit that
+/** Does fitting these bounds leave the camera where it is? The clear window
+ *  already holds them, centred on them, and they fill at least two fifths of
+ *  it on the tighter axis (a fit lands on a whole zoom inside a margin, so
+ *  never exactly). A fit that
  *  moves nothing fires no idle, and the programmatic flag it set would
  *  strand and swallow the guest's next move. */
 function fitMovesNothing(
@@ -196,8 +197,10 @@ function fitMovesNothing(
   const bWidth = bEast - b.west;
   if (b.south < view.south || b.north > view.north) return false;
   if (b.west < view.west || bEast > east) return false;
-  if (Math.max(bHeight / height, bWidth / width) < 0.5) return false;
-  const dLat = Math.abs((b.north + b.south) / 2 - (view.north + view.south) / 2);
+  if (Math.max(bHeight / height, bWidth / width) < 0.4) return false;
+  const dLat = Math.abs(
+    (b.north + b.south) / 2 - (view.north + view.south) / 2,
+  );
   const dLng = Math.abs((b.west + bEast) / 2 - (view.west + east) / 2);
   return dLat <= height * 0.01 && dLng <= width * 0.01;
 }
@@ -212,7 +215,8 @@ export function cameraStep(
   zoom: number | null,
 ): CameraStep {
   if (intent.kind === "fit") {
-    if (view && fitMovesNothing(view, intent.bounds)) return { kind: "none" };
+    if (view && fitMovesNothing(clearBox(view), intent.bounds))
+      return { kind: "none" };
     return { kind: "fit", bounds: intent.bounds };
   }
   const target = { lat: intent.lat, lng: intent.lng };

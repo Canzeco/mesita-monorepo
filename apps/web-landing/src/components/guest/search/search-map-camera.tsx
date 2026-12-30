@@ -12,6 +12,8 @@ import {
   type CameraIntent,
   type CameraState,
 } from "./camera-intent";
+import { openingCenter } from "./search-utils";
+import { getSightFrame } from "./sight-frame";
 
 export type ViewportBox = {
   south: number;
@@ -190,6 +192,44 @@ export function ViewportReporter({
   return null;
 }
 
+/** The room a fit keeps from the clear window's edges, px. */
+const FIT_MARGIN = 16;
+
+/** What a fit leaves free: the strips the panel and the chips cover, so the
+ *  city lands in the clear window and not under them (MESITA-8156). */
+function clearPadding(map: MapInstance) {
+  const f = getSightFrame();
+  const { width, height } = map.getDiv().getBoundingClientRect();
+  return {
+    top: f.top * height + FIT_MARGIN,
+    bottom: (1 - f.bottom) * height + FIT_MARGIN,
+    left: f.left * width + FIT_MARGIN,
+    right: (1 - f.right) * width + FIT_MARGIN,
+  };
+}
+
+/** THE OPENING POINT SITS UNDER THE SIGHT (MESITA-8156): the map is made
+ *  centred on it, but from md the panel covers the map's left, and the first
+ *  load reads the clear window's middle. Moved once, before the first view is
+ *  reported. A map that is reused is centred afresh by its own options. */
+export function OpenUnderSight() {
+  const map = useMap();
+  const done = useRef(false);
+  useEffect(() => {
+    if (!map || done.current) return;
+    done.current = true;
+    const at = map.getCenter();
+    const zoom = map.getZoom();
+    if (!at || typeof zoom !== "number") return;
+    const { width, height } = map.getDiv().getBoundingClientRect();
+    if (!(width > 0) || !(height > 0)) return;
+    map.setCenter(
+      openingCenter({ lat: at.lat(), lng: at.lng() }, zoom, width, height),
+    );
+  }, [map]);
+  return null;
+}
+
 // The one place the camera moves. Keyed on the intent OBJECT — each ask is
 // a fresh one (`gen` keeps them distinct), so re-asking the same spot moves
 // again after the guest wandered off, while plain re-renders (the object is
@@ -209,7 +249,7 @@ export function CameraDirector({ intent }: { intent: CameraIntent }) {
     if (step.kind === "none") return;
     noteProgrammaticCamera();
     if (step.kind === "fit") {
-      map.fitBounds(step.bounds);
+      map.fitBounds(step.bounds, clearPadding(map));
       return;
     }
     map.panTo({ lat: step.lat, lng: step.lng });

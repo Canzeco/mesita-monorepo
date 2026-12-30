@@ -66,11 +66,27 @@ export function centerForSight(
   };
 }
 
+/** The same, for a map that has no view yet: from its size and zoom. The
+ *  world is 256 px wide at zoom 0 and doubles with each level. */
+export function openingCenter(
+  target: { lat: number; lng: number },
+  zoom: number,
+  width: number,
+  height: number,
+): { lat: number; lng: number } {
+  const world = 256 * 2 ** zoom;
+  const up = ((0.5 - sightY()) * height * 2 * Math.PI) / world;
+  return {
+    lat: latOfMercatorY(mercatorY(target.lat) - up),
+    lng: target.lng + ((0.5 - sightX()) * width * 360) / world,
+  };
+}
+
 type Box = { south: number; west: number; north: number; east: number };
 
-/** The clear window's box (MESITA-3020): `box` less the strips the header
- *  and the card rail cover, Mercator-exact. */
-function clearBox(box: Box): Box {
+/** The clear window's box (MESITA-3020): `box` less the strips the panel
+ *  and the city chips cover, Mercator-exact. */
+export function clearBox(box: Box): Box {
   const f = getSightFrame();
   const north = mercatorY(box.north);
   const span = north - mercatorY(box.south);

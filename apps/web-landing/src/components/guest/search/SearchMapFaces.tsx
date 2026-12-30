@@ -5,9 +5,14 @@
 // marker's icon cannot hold a remote picture, so this is an overlay. A place
 // that is also a Partner wears a small green dot at the photo's corner. A
 // photo that fails to load leaves the white disc and its ring.
+//
+// The photos live in the markers' own pane, each one step over its disc
+// (`z`), so the tapped pin and the blue dot still draw over them (THE STACK,
+// search-map-icons.ts). The root has no z-index, or it would lift them all.
 
 import { useEffect, useRef } from "react";
 import { useMap } from "@vis.gl/react-google-maps";
+import { photoUrl } from "@mesita/place-profile";
 
 export type MapFace = {
   id: string;
@@ -15,6 +20,8 @@ export type MapFace = {
   lng: number;
   photo: string | undefined;
   partner: boolean;
+  /** Its place in the markers' stack. */
+  z: number;
 };
 
 type FaceOverlay = {
@@ -22,7 +29,7 @@ type FaceOverlay = {
   draw: () => void;
   onRemove: () => void;
   setMap: (map: object | null) => void;
-  getPanes: () => { floatPane: HTMLElement } | null;
+  getPanes: () => { markerLayer: HTMLElement } | null;
   getProjection: () => {
     fromLatLngToDivPixel: (at: object) => { x: number; y: number } | null;
   } | null;
@@ -40,8 +47,14 @@ function faceElement(face: MapFace): HTMLElement {
     const img = document.createElement("img");
     img.alt = "";
     img.className = "size-full max-w-none rounded-full object-cover";
-    img.onerror = () => img.remove();
-    img.src = face.photo;
+    // The saved small size, else the original, else the bare disc.
+    const original = face.photo;
+    const small = photoUrl(original, "thumb");
+    img.onerror = () => {
+      if (small !== original && img.src !== original) img.src = original;
+      else img.remove();
+    };
+    img.src = small;
     el.append(img);
   }
   if (face.partner) {
@@ -72,9 +85,9 @@ export function SearchMapFaces({ faces }: { faces: MapFace[] }) {
     const overlay = new maps.OverlayView();
     overlay.onAdd = () => {
       root = document.createElement("div");
-      root.className = "pointer-events-none absolute inset-0 overflow-visible";
+      root.className = "pointer-events-none absolute top-0 left-0";
       root.setAttribute("aria-hidden", "true");
-      overlay.getPanes()?.floatPane.prepend(root);
+      overlay.getPanes()?.markerLayer.append(root);
     };
     overlay.draw = () => {
       const projection = overlay.getProjection();
@@ -96,6 +109,7 @@ export function SearchMapFaces({ faces }: { faces: MapFace[] }) {
         }
         held.el.style.left = `${at.x}px`;
         held.el.style.top = `${at.y}px`;
+        held.el.style.zIndex = String(face.z);
       }
       for (const [id, { el }] of drawn) {
         if (live.has(id)) continue;

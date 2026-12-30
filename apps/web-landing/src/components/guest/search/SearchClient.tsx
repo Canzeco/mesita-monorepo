@@ -291,13 +291,16 @@ export function SearchClient({
     (next: City) => {
       pickedRef.current = true;
       setCity(next);
+      // The results give way to the city just picked.
+      setQuery("");
+      barInputRef.current?.blur();
       const at = { lat: next.lat, lng: next.lng };
       const circle = cityCircleBox(next);
       askCamera({ kind: "fit", bounds: circle });
       clearPendingReload();
       void loadAt(at, circle, boxBounds(circle));
     },
-    [askCamera, clearPendingReload, loadAt],
+    [askCamera, barInputRef, clearPendingReload, loadAt, setQuery],
   );
 
   // A LOCATION ROW (MESITA-7298): one anchor read, then the map frames
@@ -460,14 +463,28 @@ export function SearchClient({
 
   // A result row's body: the place under the sight, its row lit, the bar
   // cleared so the list comes back. No reload: the place is already loaded.
+  const pickedRowRef = useRef<string | null>(null);
   const handlePickResult = (place: Place) => {
     pickedRef.current = true;
+    pickedRowRef.current = place.id;
     setQuery("");
     setSelectedId(place.id);
     if (typeof place.lat === "number" && typeof place.lng === "number") {
       askCamera({ kind: "center", lat: place.lat, lng: place.lng });
     }
   };
+
+  // The list is not there while results show, so the picked place's row comes
+  // into view once it is back (a phone only, as with a pin's tap).
+  useEffect(() => {
+    const id = pickedRowRef.current;
+    if (resultsOpen || !id) return;
+    pickedRowRef.current = null;
+    if (wide) return;
+    panelRef.current
+      ?.querySelector(`[data-place-id="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [resultsOpen, selectedId, wide]);
 
   // MEMO (MESITA-7170): the chat in the list's spot from md, over
   // the whole screen on a phone; hidden while closed (MESITA-7217). "Here" is where the map last loaded.
@@ -564,8 +581,14 @@ export function SearchClient({
                 clearLabel={t("guest.search.clear")}
               />
             </div>
-            {/* The cities on a phone; from md the chips on the map. */}
-            <div className="contents md:hidden">
+            {/* The cities on a phone; from md the chips on the map. Away
+                while the field is in use, which then has the whole row. */}
+            <div
+              className={cn(
+                "md:hidden [[data-search-bar-row]:has(input:focus)_&]:hidden",
+                querying && "hidden",
+              )}
+            >
               <SearchCities city={city} label={cityLabel} onPick={jumpToCity} />
             </div>
             {MEMO_OPEN ? (

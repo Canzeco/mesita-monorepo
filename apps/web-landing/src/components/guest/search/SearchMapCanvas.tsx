@@ -33,6 +33,7 @@ import {
 } from "./search-map-icons";
 import {
   CameraDirector,
+  OpenUnderSight,
   ViewportReporter,
   type ViewportBox,
   type ViewportMeta,
@@ -111,8 +112,9 @@ export function SearchMapCanvas({
           lng: place.lng,
           photo: cardPhoto(place),
           partner: kind.partner,
+          z: pinZ(kind, place.id === selectedId) + 1,
         })),
-    [located],
+    [located, selectedId],
   );
 
   return (
@@ -179,6 +181,7 @@ export function SearchMapCanvas({
           onClick={() => onTapPlacePin(place)}
         />
       ))}
+      <OpenUnderSight />
       {cameraIntent && <CameraDirector intent={cameraIntent} />}
       <SearchMapFaces faces={faces} />
       <SearchMapPinLabels focusedId={selectedId} items={labelItems} />

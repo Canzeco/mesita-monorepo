@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { Computer, WebComputer } from "../mesita/Computer";
 import {
+  Capsule,
   FOOT,
   Footer,
   GetInTouch,
@@ -68,7 +69,7 @@ export function ProductsPage() {
       </header>
       <ProductSection of="app" className={GREY}>
         {/* In no store yet, and the store addresses are the Wallet's. */}
-        <Capsule>{t(`${P}.soon`)}</Capsule>
+        <Capsule className="mt-6">{t(`${P}.soon`)}</Capsule>
         {/* The Guide's screen and the Wallet's, until the app has its own
             picture: it is both. */}
         <div className={PICTURE} role="img" aria-label={t(`${P}.app.picture`)}>
@@ -101,7 +102,7 @@ export function ProductsPage() {
             <StoreButtons apple={APP_STORE_URL} play={PLAY_STORE_URL} />
           </div>
         ) : (
-          <Capsule>{t(`${P}.soon`)}</Capsule>
+          <Capsule className="mt-6">{t(`${P}.soon`)}</Capsule>
         )}
         <div className={PICTURE}>
           <div className={CUT_PHONE}>
@@ -132,7 +133,7 @@ export function ProductsPage() {
           (docs/vocabulary/products.md). Kept abstract: no steps, no example
           (Pato, 2026-12-30). */}
       <ProductSection of="capital" className={cn(FOOT, GREY)}>
-        <Capsule>{t(`${P}.notYet`)}</Capsule>
+        <Capsule className="mt-6">{t(`${P}.notYet`)}</Capsule>
       </ProductSection>
       <Questions of="products" />
       <Footer />
@@ -170,14 +171,5 @@ function ProductSection({
       ) : null}
       {children}
     </section>
-  );
-}
-
-/** Where a product with no button says why. */
-function Capsule({ children }: { children: ReactNode }) {
-  return (
-    <span className="bg-ds-fill text-ds-ink mt-6 inline-flex h-9 items-center rounded-full px-4 text-[15px] leading-5 font-semibold">
-      {children}
-    </span>
   );
 }

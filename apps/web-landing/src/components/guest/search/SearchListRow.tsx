@@ -66,7 +66,7 @@ export function SearchListRow({
         {photo ? (
           <SizedImage
             src={photo}
-            size="card"
+            size="thumb"
             alt=""
             fill
             sizes="48px"
@@ -108,7 +108,9 @@ export function SearchListRow({
             data-row-kind
           >
             {premier ? (
-              <span className="text-ds-tint-text">
+              <span
+                className={selected ? "text-ds-pink-700" : "text-ds-tint-text"}
+              >
                 {t("home.card.premierTag")}
               </span>
             ) : null}

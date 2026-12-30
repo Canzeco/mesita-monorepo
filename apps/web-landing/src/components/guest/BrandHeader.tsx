@@ -23,7 +23,7 @@ export function PhoneMesitaHeader({ className }: { className?: string }) {
   return (
     <header
       className={cn(
-        "guest-web bg-ds-ink text-ds-on-dark sticky top-0 z-40 flex shrink-0 items-center justify-between gap-3 pr-3 pl-4 lg:hidden",
+        "guest-web bg-ds-ink text-ds-on-dark sticky top-0 z-40 flex shrink-0 items-center justify-between gap-2 pr-3 pl-4 min-[390px]:gap-3 lg:hidden",
         HEADER_BAND_HEIGHT,
         className,
       )}
@@ -39,7 +39,7 @@ export function PhoneMesitaHeader({ className }: { className?: string }) {
       </Link>
       <nav
         aria-label={t("guest.nav.label")}
-        className="flex items-center gap-1 min-[360px]:gap-3"
+        className="flex items-center gap-1 min-[390px]:gap-3"
       >
         {NAV_ITEMS.map(({ href, labelKey, tab }) => (
           <Link
@@ -47,7 +47,8 @@ export function PhoneMesitaHeader({ className }: { className?: string }) {
             href={href}
             aria-current={lit === tab ? "page" : undefined}
             className={cn(
-              "flex h-11 items-center px-1 text-[15px] leading-5 font-semibold whitespace-nowrap",
+              // Small enough for "Productos" and "Nosotros" on a 320px phone.
+              "flex h-11 items-center px-0.5 text-[13px] leading-5 font-semibold whitespace-nowrap min-[360px]:px-1 min-[360px]:text-[14px] min-[390px]:text-[15px]",
               FOCUS,
               lit === tab ? "text-ds-on-dark" : "text-ds-on-dark-muted",
             )}

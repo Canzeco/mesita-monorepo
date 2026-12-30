@@ -28,16 +28,38 @@ export const LINE =
 const PINK_LINK =
   "text-ds-tint-text focus-visible:ring-ds-ink rounded-ds-sm inline-flex min-h-11 items-center gap-1 text-[19px] outline-none hover:underline focus-visible:ring-2";
 
-/** A pink link with an arrow. */
+/** Where a product with no button says why. */
+export function Capsule({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "bg-ds-fill text-ds-ink inline-flex h-9 items-center rounded-full px-4 text-[15px] leading-5 font-semibold",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** A pink link with an arrow; `onGrey` is the darker pink a grey band needs. */
 export function PinkLink({
   href,
+  onGrey = false,
   children,
 }: {
   href: string;
+  onGrey?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={PINK_LINK}>
+    <Link href={href} className={cn(PINK_LINK, onGrey && "text-ds-pink-700")}>
       {children}
       <ChevronRight aria-hidden className="size-[17px]" strokeWidth={2.5} />
     </Link>

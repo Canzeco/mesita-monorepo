@@ -9,6 +9,7 @@ import { BUTTON_ROW, PAGE, ROW_INK, ROW_PINK, WRAP } from "../pitch/look";
 import { routeHref } from "../routes";
 import {
   ANCHOR,
+  Capsule,
   Footer,
   GetInTouch,
   LINE,
@@ -65,9 +66,16 @@ export function MesitaPage() {
               <p className="text-[20px] leading-[1.3] tracking-[-0.01em] text-balance lg:text-[28px]">
                 {t(`${M}.acts.${id}.line`)}
               </p>
-              <PinkLink href={`${routeHref("products")}#${product}`}>
-                {t(`guest.products.${product}.title`)}
-              </PinkLink>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <PinkLink href={`${routeHref("products")}#${product}`} onGrey>
+                  {t(`guest.products.${product}.title`)}
+                </PinkLink>
+                {/* Wherever Capital shows, it says it cannot be had yet
+                    (docs/vocabulary/products.md). */}
+                {product === "capital" ? (
+                  <Capsule>{t("guest.products.notYet")}</Capsule>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

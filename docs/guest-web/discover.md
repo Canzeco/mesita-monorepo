@@ -27,7 +27,7 @@ The map fills the page. Over its left floats **the panel**, white, 344px wide (3
 
 ## Below `md`: the map over the list
 
-Under the phone's header the map takes the top third. Under it are the search field with **the city button** at its right, a pink pill that opens the city pop-up, and the list, which scrolls. While the results of a search show, they cover the map too, so they stay clear of the keyboard.
+Under the phone's header the map takes the top third. Under it are the search field with **the city button** at its right, a pink pill that opens the city pop-up, and the list, which scrolls. While the field is in use the city button steps aside, and the results cover the map too, so they stay clear of the keyboard.
 
 ## The list
 
@@ -38,7 +38,7 @@ Under the phone's header the map takes the top third. Under it are the search fi
 - No Reserve (Pato: "Mesita Guide. Not reservations."), hours, price, followers, distance or Google stars. The place's page has them.
 - The last row asks "Don't see your place? **Add it**" and opens `/add` (MESITA-7174). An area with no places shows one big pink-tinted card instead (MESITA-7444), never on the first load or an error.
 
-Nothing is selected until a pin or a row is tapped; the selected row is grey. A pin's tap brings its row into view on a phone; from `md` the list never scrolls by itself. While a load runs the rows fade; the first load shows grey placeholders. An `ad` row reports its view and its tap to `consumer-premier-ad-record`.
+Nothing is selected until a pin or a row is tapped; the selected row is grey. A pin's tap, or a picked result, brings its row into view on a phone; from `md` the list never scrolls by itself. While a load runs the rows fade; the first load shows grey placeholders. An `ad` row reports its view and its tap to `consumer-premier-ad-record`.
 
 ## Picking a city
 
@@ -69,7 +69,7 @@ The field finds any place, on Mesita or not, and any address, as the phone's Sea
 
 The Maps JavaScript API through `@vis.gl/react-google-maps`, with raster markers and JSON styles (no `mapId`, no Places library). Each map load is a billed Google Dynamic Maps load. `SearchMap.tsx` draws it; beside it, `SearchMapCanvas.tsx` holds the map and its markers, `search-map-icons.ts` the marker icons and their stacking order, `search-map-camera.tsx` the camera moves and what an idle reports up, `SearchMapReticle.tsx` the search ring, and `search-map-status.tsx` the loading veil and the failed-load report.
 
-- **The pins** ([the four kinds](#the-four-kinds-of-place)) are disk markers with haloed names (`SearchMapPinLabels.tsx`; names from zoom 14). A Premier photo is laid over its marker's white disc by `SearchMapFaces.tsx`; the marker keeps the tap, and a photo that fails leaves the disc. The tapped pin grows and keeps its colour. No pin carries a Google rating.
+- **The pins** ([the four kinds](#the-four-kinds-of-place)) are disk markers with haloed names (`SearchMapPinLabels.tsx`; names from zoom 14). A Premier photo is laid over its marker's white disc by `SearchMapFaces.tsx`, in the markers' own pane one step over that disc, so the tapped pin and the blue dot stay on top; the marker keeps the tap, and a photo that fails leaves the disc. The tapped pin grows and keeps its colour. No pin carries a Google rating.
 - **The clear window** (`sight-frame.ts`): from `md` the panel covers the map's left and the city line its top; on a phone nothing covers it. They are measured live, so centring, the load point and "is it on screen" all use the clear part between them.
 
 The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It is inlined at build time, so a change needs a new build, and its Google Cloud HTTP referrers must allow `mesita.ai/*`. With no key a plain "The map isn't available" shows and the list still loads.
