@@ -45,12 +45,15 @@ export function SearchListPanel({
   failed,
   selectedId,
   onSelect,
+  onShowAll,
 }: {
   places: Place[];
   loading: boolean;
   failed: boolean;
   selectedId: string | null;
   onSelect: (place: Place) => void;
+  /** Set while the quick filter hides places: an empty list then offers all. */
+  onShowAll?: () => void;
 }) {
   const t = useT();
   const firstLoad = loading && places.length === 0;
@@ -73,7 +76,20 @@ export function SearchListPanel({
           ))}
         </ul>
       ) : places.length === 0 ? (
-        failed ? null : (
+        failed ? null : onShowAll ? (
+          <div className="flex flex-col items-center gap-3 px-2 pt-6 pb-8 text-center">
+            <p className="text-ds-muted text-[15px] leading-5">
+              {t("guest.search.kinds.none")}
+            </p>
+            <button
+              type="button"
+              onClick={onShowAll}
+              className="bg-ds-fill text-ds-ink focus-visible:ring-ds-ink h-11 cursor-pointer rounded-full px-5 text-[15px] font-semibold outline-none focus-visible:ring-2"
+            >
+              {t("guest.search.kinds.showAll")}
+            </button>
+          </div>
+        ) : (
           <>
             {/* NOTHING HERE: one big card that asks for the place (MESITA-7444,
                 Pato 2026-12-18: "make that shit bigger"). */}

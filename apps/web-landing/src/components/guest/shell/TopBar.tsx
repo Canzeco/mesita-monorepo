@@ -1,9 +1,10 @@
 "use client";
 
+import { Globe } from "lucide-react";
 import Link from "next/link";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { chooseLanguage, useGuestLanguage } from "@/i18n/GuestLanguageProvider";
-import { APP_LANGUAGES } from "@/i18n/language";
+import { APP_LANGUAGES, type AppLanguage } from "@/i18n/language";
 import { useT } from "@/i18n/useT";
 import { openContact } from "./contact";
 import { cn } from "@/lib/utils";
@@ -15,9 +16,9 @@ import { useLitTab } from "../use-lit-tab";
 // when wide, put [it] on the top"). One `ink` band on every page, the Mesita
 // page and its theses included (MESITA-8126, Pato 2026-12-29: "keep the bar
 // always black"): the design system's WebNav (MESITA-7625), the items of
-// nav-items.ts, then Get in Touch and the languages (EN / ES, a choice kept in a cookie), with
-// no Contact on any page (Pato, 2026-12-29, MESITA-8135: "use same header
-// always"). 64px tall, not the spec's 60: every wide page's
+// nav-items.ts in the middle, the one you are on in a pill; at the right the
+// other language (a choice kept in a cookie) and a pink Contact (Pato,
+// 2026-12-30, MESITA-8164: "añádele color", "ponle contacto"). 64px tall, not the spec's 60: every wide page's
 // height is the window less 4rem (WIDE_PAGE_H).
 //
 // From lg only: below it every page draws the phone's header, which holds the
@@ -28,10 +29,9 @@ const FOCUS =
 
 export function TopBar() {
   const lit = useLitTab();
-  const t = useT();
   return (
     <header
-      className="guest-web bg-ds-ink text-ds-on-dark-muted sticky top-0 z-40 hidden h-16 w-full shrink-0 items-center justify-between px-6 lg:flex xl:px-8"
+      className="guest-web bg-ds-ink text-ds-on-dark sticky top-0 z-40 hidden h-16 w-full shrink-0 items-center justify-between px-6 lg:flex xl:px-8"
       data-guest-top-bar
     >
       <Link
@@ -43,25 +43,15 @@ export function TopBar() {
         aria-label="Mesita"
         data-home-wordmark
       >
-        <Wordmark />
+        <Wordmark className="h-[25px]" />
       </Link>
       <Pages
         lit={lit}
         className="pointer-events-none absolute inset-x-0 flex justify-center [&>a]:pointer-events-auto"
       />
-      <div className="relative z-10 flex items-center gap-5">
-        <button
-          type="button"
-          onClick={() => openContact("general")}
-          className={cn(
-            "rounded-ds-sm text-ds-on-dark-muted hover:text-ds-on-dark flex h-10 cursor-pointer items-center text-[15px] font-semibold transition-colors",
-            FOCUS,
-          )}
-          data-get-in-touch="general"
-        >
-          {t("guest.apps.investors.raise.send")}
-        </button>
-        <Languages />
+      <div className="relative z-10 flex items-center gap-2">
+        <LanguageSwitch />
+        <ContactPill className="h-10 px-5 text-[15px]" />
       </div>
     </header>
   );
@@ -88,11 +78,9 @@ function Pages({
             href={href}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "flex h-10 items-center rounded-full px-3 text-[15px] leading-5 font-semibold whitespace-nowrap transition xl:px-4",
+              "text-ds-on-dark flex h-10 items-center rounded-full px-4 text-[15px] leading-5 font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors xl:px-[18px]",
               FOCUS,
-              on
-                ? "text-ds-on-dark"
-                : "text-ds-on-dark-muted hover:text-ds-on-dark",
+              on ? "bg-white/15" : "hover:bg-white/10",
             )}
           >
             {t(labelKey)}
@@ -103,29 +91,57 @@ function Pages({
   );
 }
 
-function Languages() {
-  const { active } = useGuestLanguage();
+/** The one pink thing in the header, on a computer and on a phone. */
+export function ContactPill({
+  className,
+  onPress,
+}: {
+  className: string;
+  onPress?: () => void;
+}) {
+  const t = useT();
   return (
-    <div className="text-ds-on-dark-muted relative z-10 flex items-center text-[13px] leading-[18px] font-semibold tracking-[0.04em]">
-      {APP_LANGUAGES.map((code, i) => (
-        <span key={code} className="flex items-center">
-          {i > 0 && <span aria-hidden>/</span>}
-          <button
-            type="button"
-            onClick={() => chooseLanguage(code)}
-            aria-pressed={active === code}
-            className={cn(
-              "rounded-ds-xs flex h-10 cursor-pointer items-center px-1 uppercase",
-              FOCUS,
-              active === code
-                ? "text-ds-pink-200"
-                : "text-ds-on-dark-muted hover:text-ds-on-dark",
-            )}
-          >
-            {code.slice(0, 2)}
-          </button>
-        </span>
-      ))}
-    </div>
+    <button
+      type="button"
+      onClick={() => {
+        onPress?.();
+        openContact("general");
+      }}
+      className={cn(
+        "bg-ds-tint text-ds-on-tint flex shrink-0 cursor-pointer items-center rounded-full font-bold tracking-[-0.01em] whitespace-nowrap transition-opacity hover:opacity-90",
+        FOCUS,
+        className,
+      )}
+      data-get-in-touch="general"
+    >
+      {t("guest.apps.investors.raise.send")}
+    </button>
   );
+}
+
+const LANGUAGE_NAME: Record<AppLanguage, string> = {
+  en: "English",
+  "es-MX": "Español",
+};
+
+/** The language you are not reading in, by its own name: a tap changes to
+ *  it. */
+export function LanguageSwitch({ className }: { className?: string }) {
+  const { active } = useGuestLanguage();
+  return APP_LANGUAGES.filter((code) => code !== active).map((code) => (
+    <button
+      key={code}
+      type="button"
+      lang={code}
+      onClick={() => chooseLanguage(code)}
+      className={cn(
+        "text-ds-on-dark flex h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-[15px] font-semibold tracking-[-0.01em] transition-colors hover:bg-white/10",
+        FOCUS,
+        className,
+      )}
+    >
+      <Globe aria-hidden className="size-[17px]" />
+      {LANGUAGE_NAME[code]}
+    </button>
+  ));
 }

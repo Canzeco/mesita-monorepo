@@ -1,12 +1,12 @@
 # For Investors
 
-**Investors** is a section of [About Mesita](app-and-business.md) (`/mesita#investors`), linked at the foot of Products and About (Pato, 2026-12-30, MESITA-8156; in the header for a few hours before). Under "We will raise our seed round soon." it holds two buttons of one size, the pink **Read our thesis**, to `/investors/thesis`, and **Get in Touch**, and no photo (Pato, 2026-12-30). The investors' questions are in the page's one list. `/investors` and `/investors/questions` were pages; they go on to these sections.
+**Investors** is a section of [About Mesita](app-and-business.md) (`/mesita#investors`), linked at the foot of Products and About (Pato, 2026-12-30, MESITA-8156; in the header for a few hours before). Under "We will raise our seed round soon." it holds two buttons of one size, the pink **Read our thesis**, to `/investors/thesis`, and **Contact**, and no photo (Pato, 2026-12-30). The investors' questions are in the page's one list. `/investors` and `/investors/questions` were pages; they go on to these sections.
 
 ## Getting in touch
 
 `InvestorContactDialog.tsx` is one window: **We will soon raise our seed round.**, said as coming and never as open, one line of who we are (Canzeco Inc, a pre-seed Delaware C-Corp; MESITA-7569) and the form: name, email and notes (all three required, because the `reports` table keeps no investor report without a note) and fund (optional). It goes to `consumer-contact-send` with `topic: "investor"`, which files one report, category `investor`, on Admin › Reports as **Investors** ([Reports](../admins/reports.md)). What was typed stays while the window is closed, and the window scrolls on a small phone.
 
-Two things open it, with `openContact("investor")`: the section's **Get in Touch** and the link in the answer about the round. Businesses' Get in Touch opens Write to Mesita ([The frame](frame.md)).
+Two things open it, with `openContact("investor")`: the section's **Contact** and the link in the answer about the round. Businesses' Contact opens Write to Mesita ([The frame](frame.md)).
 
 ## What the pages say and never say
 
@@ -14,7 +14,7 @@ Two things open it, with `openContact("investor")`: the section's **Get in Touch
 
 **Texts that do not resolve.** Outside production `i18n/config.ts` warns on the console when a key is missing or names an object instead of a string: six card names once shipped as raw keys with every check green (MESITA-7798).
 
-**Capital letters.** A heading is a sentence and is written as one, with one capital and a period. In English only buttons are in title case (Get in Touch); Pato, 2026-12-25: "don't abuse with the capital letters, use right spelling".
+**Capital letters.** A heading is a sentence and is written as one, with one capital and a period. In English only buttons are in title case (Contact); Pato, 2026-12-25: "don't abuse with the capital letters, use right spelling".
 
 ## The thesis
 

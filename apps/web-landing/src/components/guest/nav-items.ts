@@ -1,7 +1,8 @@
 import { routeHref, type GuestTab } from "./routes";
 
-// THE MENU (MESITA-8156, Pato 2026-12-30): "Guide. Products. About.".
-// Add a place is opened from the Guide. The wide top bar and the phone's header draw this same
+// THE MENU (MESITA-8164, Pato 2026-12-30): Mesita Guide, Mesita Products and
+// About Mesita, "aunque sean dos palabras por cada uno". Add a place is opened
+// from the Guide. The wide top bar and the phone's header draw this same
 // list. The web never signs anyone in.
 
 type NavItem = {

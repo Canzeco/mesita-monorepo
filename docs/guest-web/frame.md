@@ -4,16 +4,18 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 
 ## From `lg`: the top bar
 
-`components/guest/shell/TopBar.tsx` is the design system's WebNav (MESITA-7625): an `ink` `#1a0708` 64px band across the window's top (the system's is 60px; every wide page's height is the window less 4rem), sticky, with 15px semibold `on-dark-muted` words, the lit one white (Pato, 2026-12-18, MESITA-7442: "try kind dark", "I like D", replacing MESITA-7441's white; earlier: Pato, 2026-12-18, MESITA-7434: "move sidebar menu to the top … sidebar looks no professional", replacing MESITA-7100's side bar; white, MESITA-7441: "that gray and menu look like a 2010s page", replacing MESITA-7435's wine). There is no side menu. It is the same black bar, with the same items (Pato, 2026-12-29, MESITA-8135: "use same header always"), on every guest route, the Mesita page and its theses included (Pato, 2026-12-29, MESITA-8126: "keep the bar always black"; they wore it in white for a day). Mesita at the left, the menu (`nav-items.ts`) centred in the band, plain words with no icons and no sub-rows, and at the right **Get in Touch** (Pato, 2026-12-30, MESITA-8156; Investors before, now only in About) and **EN / ES** (the visitor's language choice, kept a year in the `mesita_lang` cookie; it wins over the device's language). **Get in Touch**, there and on Products and About, opens the contact window: `openContact()` (`shell/contact.ts`) from any button, one window in the shell (`shell/ContactWindow.tsx`), the investors' form when an investor's button asks for it ([For Investors](investors.md#getting-in-touch)) and `shell/ContactDialog.tsx` (MESITA-7445) for every other: name (optional), email and message, sent through `consumer-contact-send` to Admin › Reports ([Reports](../admins/reports.md)), then "Message sent" with the address the answer goes to (`decision:` an email until a contact page exists):
+`components/guest/shell/TopBar.tsx` is the design system's WebNav (MESITA-7625): an `ink` `#1a0708` 64px band across the window's top (the system's is 60px; every wide page's height is the window less 4rem), sticky, with 15px semibold white words, the lit one in a pill (Pato, 2026-12-18, MESITA-7442: "try kind dark", "I like D", replacing MESITA-7441's white; earlier: Pato, 2026-12-18, MESITA-7434: "move sidebar menu to the top … sidebar looks no professional", replacing MESITA-7100's side bar; white, MESITA-7441: "that gray and menu look like a 2010s page", replacing MESITA-7435's wine). There is no side menu. It is the same black bar, with the same items (Pato, 2026-12-29, MESITA-8135: "use same header always"), on every guest route, the Mesita page and its theses included (Pato, 2026-12-29, MESITA-8126: "keep the bar always black"; they wore it in white for a day). Mesita at the left, the menu (`nav-items.ts`) centred in the band, plain words with no icons and no sub-rows, and at the right the other language (the visitor's choice, kept a year in the `mesita_lang` cookie; it wins over the device's language) and **Contact**. **Contact**, there and on Products and About, opens the contact window: `openContact()` (`shell/contact.ts`) from any button, one window in the shell (`shell/ContactWindow.tsx`), the investors' form when an investor's button asks for it ([For Investors](investors.md#getting-in-touch)) and `shell/ContactDialog.tsx` (MESITA-7445) for every other: name (optional), email and message, sent through `consumer-contact-send` to Admin › Reports ([Reports](../admins/reports.md)), then "Message sent" with the address the answer goes to (`decision:` an email until a contact page exists):
 
 - the wordmark, "mesita." alone, white with a pink dot as in the phone app (`brand/Wordmark.tsx`, MESITA-8127): a link to `/discover`;
-- **Guide**, a link to `/discover`;
-- **Products**, a link to `/products` ([the page](app-and-business.md#products));
-- **About**, a link to `/mesita` ([the page](app-and-business.md#mesita)).
+- **Mesita Guide**, a link to `/discover`;
+- **Mesita Products**, a link to `/products` ([the page](app-and-business.md#products));
+- **About Mesita**, a link to `/mesita` ([the page](app-and-business.md#mesita)).
 
-The menu is **Guide · Products · About** at every width (Pato, 2026-12-30, MESITA-8156); in Spanish Guide · Productos · Nosotros. Add a place is opened from the Guide.
+The menu is **Mesita Guide · Mesita Products · About Mesita** (Pato, 2026-12-30, MESITA-8164: "aunque sean dos palabras por cada uno"; Guide · Products · About for a few hours before); in Spanish Mesita Guide · Productos de Mesita · Sobre Mesita. Add a place is opened from the Guide.
 
-The page you are on is white, the rest dimmer (`use-lit-tab.ts`, reading `routes.ts`); a place, its pages and Add light Guide. Terms and Privacy are at the foot of Products and About, not in the menu.
+The language shows by its own name, and a tap changes to it. Contact (Contacto) is the header's one pink pill (Pato, 2026-12-30, MESITA-8164: "añádele color", "palabras más estándares"; Get in Touch before).
+
+Every word is white and the page you are on stands in a lighter pill (`use-lit-tab.ts`, reading `routes.ts`); a place, its pages and Add light Guide. Terms and Privacy are at the foot of Products and About, not in the menu.
 
 The Guide asks "Don't see your place? Add it", which opens `/add`: its list's last row.
 
@@ -21,13 +23,13 @@ A page that fills the window (Discover, also behind a pasted place) takes the wi
 
 ## Below `lg`: the header with the menu
 
-One column. From `md` to `lg` the pages keep their tablet layouts inside it. Every guest page but the place draws **the phone's Mesita header** (`PhoneMesitaHeader` in `BrandHeader.tsx`): a sticky 56px `ink` band with the wordmark at the left (a link to `/discover`) and the menu's three words at the right, 15px semibold, the lit one white. There is no bottom bar (MESITA-8156). The languages and Get in Touch are not in it: the device's language decides, and Get in Touch is on Products and About. A place and its sub-pages own the whole screen, with their own Back.
+One column. From `md` to `lg` the pages keep their tablet layouts inside it. Every guest page but the place draws **the phone's Mesita header** (`PhoneMesitaHeader` in `BrandHeader.tsx`): a sticky 56px `ink` band with the wordmark at the left (a link to `/discover`), and the pink **Contact** and the menu button at the right. The button opens the menu over the whole screen (a native `<dialog>`): the three names, 30px, the lit one pink, then the other language (MESITA-8164; three words in the band before). There is no bottom bar (MESITA-8156).  A place and its sub-pages own the whole screen, with their own Back.
 
 Every text field is 16px on a phone, so iOS does not zoom the page on focus, and the page never zooms on a phone: the guest viewport says `maximum-scale=1, user-scalable=no`, `touch-action: manipulation` on the shell stops double-tap zoom, and `NoPageZoom.tsx` cancels iOS Safari's pinch anywhere outside `[data-map-zoom]` (the Guide's map, which still pinches).
 
 ## Dark bands
 
-The phone's Mesita header is the system's `ink`, as the wide top bar is (MESITA-7625): `on-dark-muted` words, the lit item `on-dark`, each set by its own classes beside `.guest-web`. The browser's `theme-color` is the same `ink` (`GUEST_THEME_COLOR` in `chrome.ts`), so an installed app's title bar is one with the bar, never wine (Pato, MESITA-7155). `.guest-web` (in `src/app/globals.css`) sets ink on its own element and wins over a utility there, so each menu item and the header's Mesita link name their colour themselves.
+The phone's Mesita header is the system's `ink`, as the wide top bar is (MESITA-7625): white words, each set by its own classes beside `.guest-web`. The browser's `theme-color` is the same `ink` (`GUEST_THEME_COLOR` in `chrome.ts`), so an installed app's title bar is one with the bar, never wine (Pato, MESITA-7155). `.guest-web` (in `src/app/globals.css`) sets ink on its own element and wins over a utility there, so each menu item and the header's Mesita link name their colour themselves.
 
 ## The modals' look
 

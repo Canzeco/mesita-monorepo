@@ -3,10 +3,12 @@
     "nav": {
       "label": "Menu",
       "home": "Home",
-      "mesita": "About",
-      "discover": "Guide",
+      "mesita": "About Mesita",
+      "discover": "Mesita Guide",
       "investors": "Investors",
-      "products": "Products"
+      "products": "Mesita Products",
+      "open": "Open menu",
+      "close": "Close menu"
     },
     "getApp": {
       "close": "Close",
@@ -134,7 +136,16 @@
       "listLabel": "Places on the map",
       "addToWallet": "Add to Wallet",
       "partner": "Mesita Partner",
-      "partnerToo": "Partner"
+      "partnerToo": "Partner",
+      "kinds": {
+        "label": "Show",
+        "all": "All",
+        "premier": "Premier",
+        "partner": "Partners",
+        "other": "Everyone else",
+        "none": "No places of this kind here yet.",
+        "showAll": "Show all"
+      }
     },
     "slideOver": {
       "close": "Close"
@@ -212,7 +223,7 @@
           "email": "Email",
           "firm": "Fund (optional)",
           "notes": "Notes",
-          "send": "Get in Touch",
+          "send": "Contact",
           "sending": "Sending…",
           "needName": "Write your name.",
           "sent": "Thanks, we got it.",
@@ -333,9 +344,8 @@
         "label": "Footer"
       },
       "investors": {
-        "title": "Investors",
-        "line": "We will raise our seed round soon.",
-        "read": "Read our thesis"
+        "title": "For Investors",
+        "line": "We will raise our seed round soon."
       },
       "faq": {
         "title": "Questions",
@@ -422,24 +432,10 @@
           "after": "and we will write to you when it opens."
         }
       },
-      "acts": {
-        "label": "What we believe",
-        "prepay": {
-          "title": "Prepay",
-          "line": "Independent restaurants and cafes need prepayments."
-        },
-        "discovery": {
-          "title": "Discovery",
-          "line": "People need a super guide to restaurants and cafes."
-        },
-        "together": {
-          "title": "Together",
-          "line": "Discovery and Prepay complement each other."
-        },
-        "capital": {
-          "title": "Capital",
-          "line": "Liquidity that comes with customers."
-        }
+      "thesis": {
+        "title": "Read our thesis",
+        "line": "Independent restaurants and cafes need prepayments. People need a super guide.",
+        "read": "Read the thesis"
       }
     },
     "products": {
@@ -458,7 +454,9 @@
         "title": "Mesita Guide",
         "line": "Discovery",
         "open": "Open the Guide",
-        "picture": "Mesita Guide on a computer: a map and its places"
+        "picture": "Mesita Guide on a computer: a map and its places",
+        "how": "Quantity, Quality, Interface.",
+        "who": "Premiers, Partners, and Everyone Else."
       },
       "wallet": {
         "short": "Wallet",
@@ -479,7 +477,7 @@
         "short": "Capital",
         "title": "Mesita Capital",
         "line": "Liquidity that comes with customers.",
-        "how": "Mesita buys a place's food and drinks ahead and resells them to Mesita's customers."
+        "picture": "A chart that grows from left to right. Each bar is a customer."
       }
     }
   },

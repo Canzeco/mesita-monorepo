@@ -67,6 +67,7 @@ import {
   useUserLocation,
   type Coords,
 } from "@/lib/use-user-location";
+import { useCapabilities } from "@/lib/use-capabilities";
 import { useT } from "@/i18n/useT";
 
 import {
@@ -76,7 +77,13 @@ import {
   type CameraIntent,
   type SelectionSource,
 } from "./camera-intent";
-import { catalogPlaceOnMesita, pinGesture } from "./search-pins";
+import {
+  catalogPlaceOnMesita,
+  kindMatches,
+  pinGesture,
+  placeKind,
+  type KindFilter,
+} from "./search-pins";
 import {
   boxAtSight,
   boxBounds,
@@ -85,6 +92,7 @@ import {
 } from "./search-utils";
 import { cityCircleBox, type City } from "@/lib/cities";
 import { CityChips } from "./CityChips";
+import { KindChips } from "./KindChips";
 import { SearchCities } from "./SearchCities";
 import { MemoButton, MemoPanel } from "./MemoPanel";
 import { SearchListPanel } from "./SearchListPanel";
@@ -127,6 +135,8 @@ export function SearchClient({
   // call. How many is the operator's; the server ranks best first and this
   // component never recuts the catalog.
   const filters = useMapFilters();
+  const caps = useCapabilities();
+  const [kind, setKind] = useState<KindFilter>("all");
   // The chosen location (Distrito Tec by default, Home's) wins over the device
   // fix as the place the map opens.
   const chosen = useActiveLocation();
@@ -181,6 +191,7 @@ export function SearchClient({
     apiKey,
     supabase,
     filters,
+    kind,
     chosen,
     location,
     userMovedRef,
@@ -193,10 +204,14 @@ export function SearchClient({
   const catalog = useMemo(
     () =>
       withDistances(
-        places.filter(catalogPlaceOnMesita).map(enrichPlaceOverview),
+        // The server filters by kind too; here a tap answers at once.
+        places
+          .filter(catalogPlaceOnMesita)
+          .map(enrichPlaceOverview)
+          .filter((p) => kindMatches(kind, placeKind(p, caps))),
         distanceCenter,
       ),
-    [places, distanceCenter],
+    [places, distanceCenter, kind, caps],
   );
   // A dot never doubles a pin (MESITA-3980).
   const mapDots = useMemo(() => {
@@ -630,8 +645,10 @@ export function SearchClient({
             <>
               {wide && memoPanel}
               <div className={wide && memoOpen ? "hidden" : "contents"}>
+                <KindChips value={kind} onChange={setKind} />
                 <SearchListPanel
                   places={catalog}
+                  onShowAll={kind === "all" ? undefined : () => setKind("all")}
                   loading={catalogLoading}
                   failed={fetchFailed}
                   selectedId={selectedId}

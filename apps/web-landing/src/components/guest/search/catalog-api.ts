@@ -17,6 +17,7 @@ import {
   withoutHiddenProducts,
   type Capabilities,
 } from "@/lib/capabilities";
+import type { KindFilter } from "./search-pins";
 
 /** A Map dot (MESITA-3980): a ranked place past the pins, where it is and
  *  nothing else ("zoom in here"), never a card. */
@@ -73,6 +74,8 @@ export async function apiFetchNearbyCatalog(
   center: { lat: number; lng: number },
   bounds: MapBounds | null,
   familyKeys: readonly string[] = [],
+  /** The quick filter (MESITA-8161); the server filters before its cap. */
+  kind: KindFilter = "all",
 ): Promise<ViewportPlaces> {
   const data = await invokeEF<{
     places?: Place[];
@@ -86,6 +89,7 @@ export async function apiFetchNearbyCatalog(
     lat: center.lat,
     lng: center.lng,
     ...(bounds ? { bounds } : {}),
+    ...(kind === "all" ? {} : { kind }),
   });
   const capabilities = capabilitiesFrom(data.capabilities);
   return {
