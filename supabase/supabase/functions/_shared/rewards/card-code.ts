@@ -84,7 +84,9 @@ export function cardCodeUrl(code: string, read: (n: string) => string | undefine
 }
 
 /** Where a place's printed Rewards QR points: its card page on the guest web.
- *  The place id, never the slug: a printed QR must outlive a rename. */
+ *  The place id, never the slug: a printed QR must outlive a rename. The host
+ *  only forwards to mesita.ai/w/<place id> since MESITA-8195
+ *  (docs/guest-web/links.md). */
 export function placeCardUrl(placeId: string, read: (n: string) => string | undefined = (n) => Deno.env.get(n)): string {
   return `${(read("REWARDS_WEB_URL") || "https://rewards.mesita.ai").replace(/\/+$/, "")}/${placeId}`;
 }

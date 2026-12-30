@@ -1,8 +1,8 @@
 name: web
 
-# The four apps and the shared place profile, one required check each. The
+# The five apps and the shared place profile, one required check each. The
 # apps install packages/place-profile as a file: dependency, so a change there
-# runs web-admin, web-landing, web-business and web-service too.
+# runs all five too.
 #
 # An app's check also runs when a file it reads from outside its folder
 # changes: tests in web-admin, web-landing and web-business import or read
@@ -19,7 +19,6 @@ on:
       - "apps/web-landing/**"
       - "apps/web-business/**"
       - "apps/web-service/**"
-      - "apps/web-rewards/**"
       - "apps/web-go/**"
       - "packages/place-profile/**"
       # Files the apps read from outside their folder (ci-filters.test.ts).
@@ -49,7 +48,6 @@ jobs:
       web-landing: ${{ steps.filter.outputs.web-landing }}
       web-business: ${{ steps.filter.outputs.web-business }}
       web-service: ${{ steps.filter.outputs.web-service }}
-      web-rewards: ${{ steps.filter.outputs.web-rewards }}
       web-go: ${{ steps.filter.outputs.web-go }}
       place-profile: ${{ steps.filter.outputs.place-profile }}
     steps:
@@ -82,12 +80,6 @@ jobs:
             web-service:
               - 'apps/web-service/**'
               # The proof page imports packages/place-profile (MESITA-3304).
-              - 'packages/place-profile/**'
-              - '.github/workflows/web.yml'
-              - '.github/actions/pnpm-check/**'
-            web-rewards:
-              - 'apps/web-rewards/**'
-              # The phone sign-in rules come from packages/place-profile.
               - 'packages/place-profile/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
@@ -151,18 +143,6 @@ jobs:
       - uses: ./.github/actions/pnpm-check
         with:
           dir: apps/web-service
-          scripts: lint typecheck test build
-
-  web-rewards:
-    name: web-rewards · lint · typecheck · test · build
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.web-rewards != 'false' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/pnpm-check
-        with:
-          dir: apps/web-rewards
           scripts: lint typecheck test build
 
   web-go:

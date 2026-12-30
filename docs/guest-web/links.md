@@ -28,7 +28,22 @@ The QR a place prints from [Business › Partner › QR](../business-app/payment
 - **With a signed Mesita Wallet installed** the phone opens the app and not this page, through the association files below; on Android only once `ANDROID_WALLET_CERT_SHA256` is set.
 - A place that is gone goes to the Guide, as `/place/<id>` does.
 - It is `noindex` and closed in `robots.ts`: the page to index is `/place/<slug>`.
-- The older paper says `https://rewards.mesita.ai/<place id>`, which still opens [the Rewards page](../rewards/guest-page.md). The scanner in the apps reads both.
+- The older paper says `https://rewards.mesita.ai/<place id>`, which [forwards here](#the-old-host-rewardsmesitaai). The scanner in the apps reads both.
+
+## The old host, rewards.mesita.ai
+
+The visits card's site is gone (MESITA-8195); its host only forwards. **The forward stays for good, and so do the domain and its DNS record:** places printed QR codes to it before MESITA-8190, and paper cannot be changed. Never remove `lib/old-host.ts`, and never let the domain leave the Vercel project `mesita-web-landing`.
+
+`src/proxy.ts` hands every address of that host to `lib/old-host.ts`, in both switch states, before anything else:
+
+| Address on rewards.mesita.ai | Answer |
+| --- | --- |
+| `/<place id>`, with or without a last slash, in capitals, or with a tail (`/<place id>/pay`) | 308 to `https://mesita.ai/w/<place id>` |
+| Any other page: `/`, `/auth/callback`, an address that never existed | 307 to `https://mesita.ai` |
+| `/.well-known/*`, `/apple-app-site-association`, `/robots.txt` | 404, plain text: a phone or a crawler asking for a file hears there is none. No app claims this host |
+| Anything sent to it (a POST from an old tab) | 410 |
+
+The query is never carried: `/auth/callback` was where Google returned with a one-time code. An address with a last slash, or one mesita.ai itself redirects (`/app`), takes one more hop and ends in the same place.
 
 ## A guarantor's link, `/guarantor/<key>`
 

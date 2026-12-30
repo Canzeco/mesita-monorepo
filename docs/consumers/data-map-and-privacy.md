@@ -24,7 +24,6 @@ One surface shows one guest to another: **Social**. A member is Private or Publi
 | A place, in Business › Opens and Likes | A Public member who opened or liked it: the first name, the photo and the exact time, and the handle when the member shares it, whole. A member who is not Public: "A private user" and the day, from the next day ([Views](../business-app/views.md#a-private-member)). A signed-out open reads "Anonymous user". | Privacy on Me › Profile |
 | A place, in Business › Customers, Bills, Vouchers, Gifts and Reservations | The name of a guest who paid, bought, gifted or reserved there, Private ones included: the place needs it to serve them. Their photo only when Public. | The Privacy window says so |
 | A place, in Business › Views | Nobody: `place_impressions` holds only how many times its card was on a screen, per hour, with no member or visitor id. | None needed |
-| A place's staff, when they scan a visits card | A guest who holds it: the first name and the count. Mesita Business shows nothing of the card since MESITA-8190. | Leave this card; the count is kept |
 | Anyone with a gift link | The sender's first name and photo, never a handle | Nothing |
 
 Never shown to another guest: the phone, a follower count, a hidden handle, the member number or the account id.

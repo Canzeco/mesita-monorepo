@@ -36,7 +36,7 @@ Prepay on mesita.ai opens this door through `appBuyHref`, only once it is open. 
 
 ## Stolen cards
 
-The place carries a lost dispute, so the door opens at a short list of places of its own (`web_places` governs rewards.mesita.ai too, and is not used). The walls: BotID and limits on starts, the bank's check whenever the bank can do one, a daily limit of sales and money for the place and for the door, and Stripe read again at the claim. The bank's early warnings stop new sales at that place. The door closes itself and alerts past its limit of disputes. Only Go's server may call the start. The numbers are in MESITA-8182.
+The place carries a lost dispute, so the door opens at a short list of places of its own (`web_places` belongs to [another door](../vouchers/buy-on-the-web.md), and is not used). The walls: BotID and limits on starts, the bank's check whenever the bank can do one, a daily limit of sales and money for the place and for the door, and Stripe read again at the claim. The bank's early warnings stop new sales at that place. The door closes itself and alerts past its limit of disputes. Only Go's server may call the start. The numbers are in MESITA-8182.
 
 ## The server
 

@@ -638,7 +638,6 @@ export const VERCEL_PROJECTS: Record<string, string> = {
   "mesita-web-business": "apps/web-business",
   "mesita-web-landing": "apps/web-landing",
   "mesita-web-service": "apps/web-service",
-  "mesita-web-rewards": "apps/web-rewards",
   "mesita-web-go": "apps/web-go",
   "mesita-web-consumer": "apps/mobile",
 };

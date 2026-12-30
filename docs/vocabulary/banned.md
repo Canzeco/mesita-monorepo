@@ -51,14 +51,14 @@ Retired words: on the left the word never to write, on the right what to say now
 
 ## Money
 
-- **reward** → bonus (a voucher's or a bid's extra credit). **Rewards**, capitalised, is the visits card and nothing else ([Rewards](../rewards/README.md)).
+- **reward** → bonus (a voucher's or a bid's extra credit). **Rewards**, capitalised, is the removed visits card and nothing else ([Rewards](../rewards/README.md)).
 - **Cashback** → nothing. No bill earns credit back.
 - **Welcome** (a voucher) → nothing.
 - **Story · Stories · Story Reward · Post** → nothing, as a thing a guest does or earns: no story earns a stamp today. The solution's name held the word, **Visit & Story Rewards**, from MESITA-8008 until MESITA-8022; it is **Rewards** now ([Products](products.md)).
 - **App Payments**, **Mesita Payments** → nothing: no card pays a bill through Mesita (MESITA-8096). Say credits, or outside Mesita.
 - **Cash Payments** → Pay Bill.
 - **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits.
-- **House Credits** → Credits. **Loyalty Cards**, as a name for the credits themselves → Credits. The **loyalty card** is the place's card in the guest app ([Money](money.md)); the visits card on the web is Rewards.
+- **House Credits** → Credits. **Loyalty Cards**, as a name for the credits themselves → Credits. The **loyalty card** is the place's card in the guest app ([Money](money.md)).
 - **Merchant agreement · Merchant terms** → Partner agreement (Pato, 2026-12-30, MESITA-8151).
 - **Credits Agreement**, **Credit Account**, **Commerce account**, **Commerce agreement**, **Merchant account** → Partner account, which an owner opens; what they sign is the Partner agreement, never "contract" (Pato, 2026-12-30, MESITA-8171; Merchant account from MESITA-8035 until then; every app, email and doc since MESITA-8188). As a place's state on Business › Admin, the row reads Commerce. Stored names keep the old words (`credit_account_terms`, `credit_account_signed`).
 - **Credits Limit · Capacity** (alone, for the prepaid one) → Prepaid capacity.

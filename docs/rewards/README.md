@@ -1,10 +1,10 @@
 # Rewards
 
-Rewards is a free visits card a place gives its guests. Every card takes **7 stamps**, at every place (Pato, 2026-12-26, MESITA-8068: "always 7 stamps"). The guest shows the card on each visit, the staff scan it, and the visit counts. When the card is full the place gives the guest whatever it wants, staff tap Given, and the card starts again.
+Rewards was a free visits card a place gave its guests, and it is being removed. **No page is left; this folder describes the server's part until MESITA-8169 deletes it.** Every card takes **7 stamps**, at every place (Pato, 2026-12-26, MESITA-8068: "always 7 stamps"). The guest shows the card on each visit, the staff scan it, and the visit counts. When the card is full the place gives the guest whatever it wants, staff tap Given, and the card starts again.
 
-It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places. The same page can also show the guest's credits there and pay a bill, built and switched off ([Credits and Pay Bill on the web](pay-page.md)).
+It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places.
 
-**State: built, and off for good** (Pato, 2026-12-30, MESITA-8177: "rewards is gone"; it was on in production from 2026-12-23 to 2026-12-27). There is no switch and no test place: `_shared/rewards/gate.ts` holds it off until MESITA-8169 deletes the rest. Its pages in Mesita Business are gone (MESITA-8190); the server, the tables, the staff's scan and the guest's page are what is left. No one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. The [wallet passes](wallet-passes.md) are built and never opened on a device: they wait on Apple's and Google's accounts (MESITA-7734, MESITA-7735).
+**State: built, and off for good** (Pato, 2026-12-30, MESITA-8177: "rewards is gone"; it was on in production from 2026-12-23 to 2026-12-27). There is no switch and no test place: `_shared/rewards/gate.ts` holds it off until MESITA-8169 deletes the rest. Its pages in Mesita Business are gone (MESITA-8190), and so are the guest's site at rewards.mesita.ai and the staff's scan in Mesita Service (MESITA-8195): production held 0 cards, 0 visits and 0 phones with a pass. The server's functions, which no app calls, and the tables are what is left. The host [forwards to mesita.ai](../guest-web/links.md#the-old-host-rewardsmesitaai) for good. The [wallet passes](wallet-passes.md) were never opened on a device.
 
 ## The rules
 
@@ -60,12 +60,9 @@ It walks every card under every switch, the order of the staff's checks, a forge
 - [The model](model.md)
 - [The doors](doors.md)
 - [The card's picture](pictures.md)
-- [The guest's page](guest-page.md)
-- [Credits and Pay Bill on the web](pay-page.md), built and switched off
-- [The staff's scan](staff-scan.md)
-- [The card in a wallet](wallet-passes.md), built and waiting on Apple's and Google's accounts
+- [The card in a wallet](wallet-passes.md), built and never used
 - [The owner's side](business-page.md): the functions left, with no page
 - [Reading the trial](trial.md)
 - [The Story stamp](story-stamp.md): a visit with a Story counts two stamps; the rule is in the database, the checking is not built
 
-The phone apps have no visits card; that is the web page's ([The guest's page](guest-page.md#on-the-phone)). What is still only a plan, one scan for the visit and the bill and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).
+The phone apps have no visits card. What is still only a plan, one scan for the visit and the bill and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).

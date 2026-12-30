@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { guestAppLink, openInAppPage, walletPlaceLink } from "@/lib/app-return";
 import { guestWebOn } from "@/lib/guest-web";
 import { isSpanishAddress, SPANISH_ADDRESS_HEADER } from "@/lib/guide-address";
+import { forwardOldHost, isOldHost } from "@/lib/old-host";
 
 // EVERY OLD GUEST ADDRESS WITH THE SWITCH OFF (MESITA-6437, MESITA-6438, MESITA-6439).
 // With GUEST_WEB off, a shared guest link (a place, a gift at /g/<token>, a
@@ -16,8 +17,9 @@ import { isSpanishAddress, SPANISH_ADDRESS_HEADER } from "@/lib/guide-address";
 // With the switch on it sends `/` and the old Discover addresses to
 // /discover, and marks a Spanish address (below).
 //
-// The matcher is the guest roots of lib/app-return.ts, written out: Next
-// reads it at build time and takes literals only.
+// The matcher is the guest roots of lib/app-return.ts, written out, and all
+// of rewards.mesita.ai (lib/old-host.ts): Next reads it at build time and
+// takes literals only.
 
 const HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
@@ -26,6 +28,7 @@ const HEADERS = {
 };
 
 export function proxy(request: NextRequest): NextResponse {
+  if (isOldHost(request)) return forwardOldHost(request);
   if (guestWebOn()) return discover(request);
   const url = request.nextUrl;
   // The Guide is no old guest root: its own layout answers 404.
@@ -61,6 +64,7 @@ function discover(request: NextRequest): NextResponse {
 
 export const config = {
   matcher: [
+    { source: "/:path*", has: [{ type: "host", value: "rewards\\.mesita\\.ai" }] },
     "/",
     "/discover/:path*",
     "/es/discover/:path*",
