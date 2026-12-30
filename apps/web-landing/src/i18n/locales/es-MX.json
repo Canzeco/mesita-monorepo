@@ -3,11 +3,13 @@
     "nav": {
       "label": "Menú",
       "home": "Home",
-      "mesita": "Nosotros",
-      "discover": "Guide",
+      "mesita": "Sobre Mesita",
+      "discover": "Mesita Guide",
       "referrals": "Referrals",
       "investors": "Inversionistas",
-      "products": "Productos"
+      "products": "Productos de Mesita",
+      "open": "Abrir menú",
+      "close": "Cerrar menú"
     },
     "getApp": {
       "close": "Cerrar",
@@ -247,7 +249,7 @@
           "email": "Correo",
           "firm": "Fondo (opcional)",
           "notes": "Notas",
-          "send": "Contáctanos",
+          "send": "Contacto",
           "sending": "Enviando…",
           "needName": "Escribe tu nombre.",
           "sent": "Gracias, lo recibimos.",
@@ -377,9 +379,8 @@
         "label": "Pie de página"
       },
       "investors": {
-        "title": "Inversionistas",
-        "line": "Pronto levantaremos nuestra ronda seed.",
-        "read": "Lee nuestra tesis"
+        "title": "Para inversionistas",
+        "line": "Pronto levantaremos nuestra ronda seed."
       },
       "faq": {
         "title": "Preguntas",
@@ -466,24 +467,10 @@
           "after": "y te escribimos cuando abra."
         }
       },
-      "acts": {
-        "label": "En qué creemos",
-        "prepay": {
-          "title": "Prepay",
-          "line": "Los restaurantes y cafés independientes necesitan prepagos."
-        },
-        "discovery": {
-          "title": "Discovery",
-          "line": "La gente necesita una súper guía de restaurantes y cafés."
-        },
-        "together": {
-          "title": "Juntos",
-          "line": "Discovery y Prepay se complementan."
-        },
-        "capital": {
-          "title": "Capital",
-          "line": "Liquidez que llega con clientes."
-        }
+      "thesis": {
+        "title": "Lee nuestra tesis",
+        "line": "Los restaurantes y cafés independientes necesitan prepagos. La gente necesita una súper guía.",
+        "read": "Leer la tesis"
       }
     },
     "products": {
@@ -525,7 +512,7 @@
         "short": "Capital",
         "title": "Mesita Capital",
         "line": "Liquidez que llega con clientes.",
-        "how": "Mesita compra por adelantado la comida y bebidas de un lugar y las revende a los clientes de Mesita."
+        "picture": "Una gráfica que crece de izquierda a derecha. Cada barra es un cliente."
       }
     }
   },

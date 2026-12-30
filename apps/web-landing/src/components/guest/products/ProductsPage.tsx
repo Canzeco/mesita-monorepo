@@ -23,6 +23,7 @@ import { BUTTON_ROW, PAGE, ROW_INK, ROW_PINK, ROW_PLUM } from "../pitch/look";
 import { PhoneFrame } from "../pitch/PhoneFrame";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
+import { CapitalPicture } from "./CapitalPicture";
 
 // /products, MESITA PRODUCTS (MESITA-8156; Pato, 2026-12-30: "Mesita App,
 // Mesita Guide, Mesita Wallet, Mesita Business, Mesita Capital",
@@ -130,10 +131,13 @@ export function ProductsPage() {
         </div>
       </ProductSection>
       {/* A purchase, never a loan, and it says it is not available yet
-          (docs/vocabulary/products.md). Kept abstract: no steps, no example
-          (Pato, 2026-12-30). */}
-      <ProductSection of="capital" className={cn(FOOT, GREY)}>
+          (docs/vocabulary/products.md). Its name, one line and a picture,
+          no steps and no example (Pato, 2026-12-30, MESITA-8164). */}
+      <ProductSection of="capital" className={GREY}>
         <Capsule className="mt-6">{t(`${P}.notYet`)}</Capsule>
+        <div className={cn(PICTURE, "w-full")}>
+          <CapitalPicture label={t(`${P}.capital.picture`)} />
+        </div>
       </ProductSection>
       <Questions of="products" />
       <Footer />
@@ -159,7 +163,7 @@ function ProductSection({
       <p className={cn(LINE, dark && "text-white/[0.78]")}>
         {t(`${P}.${of}.line`)}
       </p>
-      {of !== "app" ? (
+      {of !== "app" && of !== "capital" ? (
         <p
           className={cn(
             "mt-3 max-w-[560px] text-[17px] leading-6 text-balance lg:text-[19px] lg:leading-7",

@@ -2,7 +2,7 @@
 
 Besides the Guide, the place and Add, mesita.ai has a few fixed pages: `/products`, the five products; `/mesita`, About, what Mesita is and its investors; the thesis at `/investors/thesis`; and the pricing and legal pages. Every number on these pages comes from config twins pinned by tests, never typed into the words.
 
-The menu is **Guide · Products · About** (Pato, 2026-12-30, MESITA-8156; Mesita Guide · About Mesita for a few hours before). Both pages stand under the black bar ([The frame](frame.md)), everything centred, few words, one screen per product; the drawing is `designs/guide-products-about/`. Their shared parts are in `components/guest/mesita/parts.tsx`: each ends on its own **Questions** (`#questions`), then one line of links, Investors, Pricing, Terms, Privacy and Get in Touch.
+The menu is **Mesita Guide · Mesita Products · About Mesita** ([The frame](frame.md)). Both pages stand under the black bar ([The frame](frame.md)), everything centred, few words, one screen per product; the drawing is `designs/guide-products-about/`. Their shared parts are in `components/guest/mesita/parts.tsx`: each ends on its own **Questions** (`#questions`), then one line of links, Investors, Pricing, Terms, Privacy and Contact.
 
 ## `/products`
 
@@ -13,18 +13,20 @@ The menu is **Guide · Products · About** (Pato, 2026-12-30, MESITA-8156; Mesit
 | **Mesita App** (`#app`) | Discovery & Prepay | Coming soon | the Guide's phone and the Wallet's, until the app has its own picture |
 | **Mesita Guide** (`#guide`) | Discovery. "Quantity, Quality, Interface." and "Premiers, Partners, and Everyone Else." | **Open the Guide**, to `/discover` | the Guide on a laptop |
 | **Mesita Wallet** (`#wallet`) | Prepay. "Save your favorite Mesita Partners and get a prepaid card for each one." | Coming soon; the store buttons once an address is set | the Wallet on a phone |
-| **Mesita Business** (`#business`), dark | Get discovered, get prepaid and get capital. "Manage your place for Mesita Guide and Mesita Wallet." | **Get in Touch** and **Sign in** (business.mesita.ai) | Prepayments on a laptop |
-| **Mesita Capital** (`#capital`) | "Liquidity that comes with customers." and one line on how | Not available yet | none |
+| **Mesita Business** (`#business`), dark | Get discovered, get prepaid and get capital. "Manage your place for Mesita Guide and Mesita Wallet." | **Contact** and **Sign in** (business.mesita.ai) | Prepayments on a laptop |
+| **Mesita Capital** (`#capital`) | "Liquidity that comes with customers." | Not available yet | A growing chart whose bars are people |
 
-The Wallet's line says the cards are the ones a customer saves: not every Partner is in it, and no line promises everyone 20% (Pato, 2026-12-30). Mesita Capital stays abstract, with no steps and no example (the same day). There is no form for becoming a Partner, only Get in Touch. Mesita Business is a web portal, never an app: no store button there.
+The Wallet's line says the cards are the ones a customer saves: not every Partner is in it, and no line promises everyone 20% (Pato, 2026-12-30). Mesita Capital is its name, one line and a picture (`CapitalPicture.tsx`), with no steps, no example and no figure; the questions below explain it (Pato, the same day, MESITA-8164). There is no form for becoming a Partner, only Contact. Mesita Business is a web portal, never an app: no store button there.
 
 ## `/mesita`
 
-`components/guest/mesita/MesitaPage.tsx`, words `guest.mesita.*`, called **About** in the menu.
+`components/guest/mesita/MesitaPage.tsx`, words `guest.mesita.*`, called **About Mesita** in the menu.
 
 1. **The sentence**: "Mesita is the global discovery and prepayments platform for visiting restaurants and cafes."
-2. **The thesis's four parts**, one line and one product each: Prepay (Mesita Wallet), Discovery (Mesita Guide), Together (Mesita App), Capital (Mesita Capital). Each links its section of Products. Discovery's line never mentions prepaying; that is Together's. The rows keep the anchors `#wallet`, `#guide`, `#mesita` and `#capital` that the products had here.
-3. **Investors** (`#investors`): "We will raise our seed round soon.", the pink **Read our thesis** and **Get in Touch**, which opens the investors' form ([For Investors](investors.md)). No photo (Pato, 2026-12-30).
+2. **Read our thesis** (`#thesis`): "Independent restaurants and cafes need prepayments. People need a super guide.", and the pink **Read the thesis** ([The thesis](investors.md)).
+3. **For Investors** (`#investors`): "We will raise our seed round soon." and **Contact**, which opens the investors' form ([For Investors](investors.md)). No photo (Pato, 2026-12-30).
+
+The two sections are all it has before its questions (Pato, 2026-12-30, MESITA-8164); the thesis's four parts, each with its product, stood here for a few hours.
 
 **The questions** (`Faq.tsx`) are one list split in two, none on both pages: Products has fifteen, for customers and then for places; About has five, on the company, how it earns, Capital, a place that closes, and the round. Each opens in place, all closed at first.
 
