@@ -1,4 +1,4 @@
-// Staff open a place's next Merchant account (MESITA-7123), only when the
+// Staff open a place's next Partner account (MESITA-7123), only when the
 // last one is settled and Google says the place is operating. It starts
 // empty: no signature, no credit line, no debt, and the owner confirms Stripe
 // again. One database call, commerce_account_open; its caller,
@@ -16,9 +16,9 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
   bad_request: { status: 400, error: "Bad request" },
   note_required: { status: 400, error: "Write a note saying why the place gets a new account" },
   not_found: { status: 404, error: "Place not found" },
-  no_account: { status: 409, error: "This place never had a Merchant account. Its first one opens when it connects Stripe" },
-  already_open: { status: 409, error: "This place already has an open Merchant account" },
-  not_settled: { status: 409, error: "The last Merchant account is not settled yet" },
+  no_account: { status: 409, error: "This place never had a Partner account. Its first one opens when it connects Stripe" },
+  already_open: { status: 409, error: "This place already has an open Partner account" },
+  not_settled: { status: 409, error: "The last Partner account is not settled yet" },
   place_closed: { status: 409, error: "This place is closed on Mesita" },
   not_operating: { status: 409, error: "Google doesn't say this place is open for business" },
 };

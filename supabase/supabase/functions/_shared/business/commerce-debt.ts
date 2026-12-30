@@ -53,9 +53,16 @@ const REFUSALS: Record<string, [number, string]> = {
   checkout_failed: [502, "Couldn't open the payment. Try again."],
 };
 
-export function debtRefusal(code: string, extra: Record<string, unknown> = {}): Response {
+/** The same refusals as staff read them in Admin, which says Partner account
+ *  (MESITA-8171); Mesita Business still says Merchant account. */
+const STAFF_SENTENCES: Record<string, string> = {
+  no_account: "This place has no such Partner account",
+  not_ended: "This Partner account is open, so it owes nothing yet",
+};
+
+export function debtRefusal(code: string, extra: Record<string, unknown> = {}, staff = false): Response {
   const [status, error] = REFUSALS[code] ?? [409, "That did not go through. Try again"];
-  return json({ ...extra, ok: false, code, error }, status);
+  return json({ ...extra, ok: false, code, error: (staff && STAFF_SENTENCES[code]) || error }, status);
 }
 
 /** A commerce_debt_payments row as its functions answer it. */
@@ -360,7 +367,7 @@ export async function recordDebtTransfer(
   input: Record<string, unknown>,
   deps: Pick<Deps, "universe"> = {},
 ): Promise<{ ok: true; result: TransferResult } | { ok: false; response: Response }> {
-  const refuse = (code: string, extra?: Record<string, unknown>) => ({ ok: false as const, response: debtRefusal(code, extra) });
+  const refuse = (code: string, extra?: Record<string, unknown>) => ({ ok: false as const, response: debtRefusal(code, extra, true) });
   const { place_id: placeId, commerce_account_id: accountId, amount_cents: amount } = input;
   if (!isUuid(placeId) || !isUuid(accountId) || !Number.isSafeInteger(amount) || (amount as number) <= 0) return refuse("bad_request");
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");

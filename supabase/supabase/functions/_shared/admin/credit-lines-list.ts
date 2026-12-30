@@ -57,7 +57,7 @@ export function placeClosedRow(row: Record<string, unknown> | null, emailOf: Map
   };
 }
 
-/** The place's newest Merchant account (MESITA-7123), as All places shows it. */
+/** The place's newest Partner account (MESITA-7123), as All places shows it. */
 type PlaceCommerceAccount = {
   id: string;
   number: number;

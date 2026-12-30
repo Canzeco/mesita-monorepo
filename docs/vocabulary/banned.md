@@ -60,7 +60,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits.
 - **House Credits** → Credits. **Loyalty Cards**, as a name for the credits themselves → Credits. The **loyalty card** is the place's card in the guest app ([Money](money.md)); the visits card on the web is Rewards.
 - **Merchant agreement · Merchant terms** → Partner agreement (Pato, 2026-12-30, MESITA-8151).
-- **Credits Agreement**, **Credit Account**, **Commerce account**, **Commerce agreement** → Merchant account, which an owner opens; what they sign is the Partner agreement, never "contract" (Pato, 2026-12-26, MESITA-8035; Commerce account from MESITA-7389 until then). As a place's state, in the admin console and Business › Admin, the row reads Commerce. Stored names keep the old words (`credit_account_terms`, `credit_account_signed`).
+- **Credits Agreement**, **Credit Account**, **Commerce account**, **Commerce agreement**, **Merchant account** → Partner account, which an owner opens; what they sign is the Partner agreement, never "contract" (Pato, 2026-12-30, MESITA-8171; Merchant account from MESITA-8035 until then). Mesita Business, the guest apps, the emails and the legal texts still say Merchant account until their own issue. As a place's state on Business › Admin, the row reads Commerce. Stored names keep the old words (`credit_account_terms`, `credit_account_signed`).
 - **Credits Limit · Capacity** (alone, for the prepaid one) → Prepaid capacity.
 - **Forward capacity · Special capacity** → Growth capacity (MESITA-8056), Mesita Capital's limit. **Forward Sales · Menu Advance** → Mesita Capital (MESITA-7764).
 

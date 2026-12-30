@@ -83,6 +83,10 @@ const nextConfig: NextConfig = {
       "/filters-config/chat",
     ];
     return [
+      // Commerces and Stripes are one page, Partner Accounts (MESITA-8171).
+      // Neither had a tab or a filter in its address.
+      { source: "/commerces", destination: "/partner-accounts", permanent: false },
+      { source: "/stripes", destination: "/partner-accounts", permanent: false },
       // The empty landing page is gone (MESITA-3261); old bookmarks still land.
       { source: "/central", destination: "/manage-multiple", permanent: false },
       // Tickets is every place's activity (MESITA-7412): money issues and

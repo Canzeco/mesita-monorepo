@@ -1,6 +1,6 @@
 # The console pages
 
-Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 30 `page.tsx` files in Admin (28 pages, `/brand`, 1 redirect) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
+Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 34 `page.tsx` files in Admin (33 pages and `/brand`) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
 
 ## Admin
 
@@ -14,11 +14,11 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/manage-reservations` | — | `next.config.ts` | redirect | to `/tickets?tab=reservations` |
 | `/credit-lines` | Approvals (Revisions, with a count) | `(app)/credit-lines` | page | Balance limit requests in one table: approve, reject, grant; places and closures |
 | `/consumers` | Consumers (Objects) | `(app)/consumers` | page | Every guest on Mesita, newest first |
-| `/commerces` | Commerces (Objects) | `(app)/commerces` | page | Every Merchant account, one row each, with its place, state and Stripe account |
-| `/stripes` | Stripes (Objects) | `(app)/stripes` | page | Every place's Stripe account, one row a place, the ones that need someone first |
+| `/partner-accounts` | Partner Accounts (Objects) | `(app)/partner-accounts` | page | One row per place with a Partner account or a Stripe account: its state, what Stripe asks for, its earlier accounts |
+| `/commerces`, `/stripes` | — | `next.config.ts` | redirect | to `/partner-accounts` |
 | `/managers` | Managers (Objects) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one row per place |
 | `/verifications` | Verifications (Revisions, with a count) | `(app)/verifications` | page | Requests to run a place, waiting and decided, in one table |
-| `/refunds` | Refunds (Revisions) | `(app)/refunds` | page | What Mesita has to pay consumers whose place closed its Merchant account |
+| `/refunds` | Refunds (Revisions) | `(app)/refunds` | page | What Mesita has to pay consumers whose place closed its Partner account |
 | `/reports` | Reports (Revisions) | `(app)/reports` | page | What consumers and places report to Mesita, one list |
 | `/admin-config` | Admins (Objects) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
 | `/families` | Places (Settings) | `(app)/families` | page | Categories, Creation, Updation and Edition as four sections with one Save; `/enricher-config/*` and `/edition-config` forward here |

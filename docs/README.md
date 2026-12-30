@@ -51,7 +51,7 @@ The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referra
 - [Pay bill](pay-bill/README.md): paying the bill at the table, waiter-led.
 - [Rewards](rewards/README.md): the free visits card a place gives its guests; being built, switched on since 2026-12-23.
 - [Gifts](gifts/README.md): sending credit to a friend.
-- [Balance limit](credit-lines/README.md): the Merchant account, the balance limit, capacity.
+- [Balance limit](credit-lines/README.md): the Partner account, the balance limit, capacity.
 - [Stripe Connect](stripe-connect/README.md): how a place connects to Stripe.
 - [Disputes and refunds](disputes-and-refunds/README.md): card disputes, and why Mesita makes no refunds.
 - [Closure](closure/README.md): how a place stops.
