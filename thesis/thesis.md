@@ -2,7 +2,7 @@
 
 Mesita is the global discovery and prepayment platform for visiting restaurants, cafes, and bars.
 
-This is the first of Mesita's theses, and the one mesita.ai prints at `/investors/thesis`. It answers "Why Mesita?". The others are drafts beside it: [the go-to-market](go-to-market.md), [consumer bids](bids.md) and [magnetic customers](magnetic-customers.md). How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
+This is the first of Mesita's theses, and the one mesita.ai prints at `/investors/thesis`. It answers "Why Mesita?". The others are drafts beside it: [the go-to-market](go-to-market.md), [consumer bids](bids.md), [magnetic customers](magnetic-customers.md) and [a line for owners](customers-tomorrow.md). How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
 ## Independent restaurants need a prepayment platform.
 
