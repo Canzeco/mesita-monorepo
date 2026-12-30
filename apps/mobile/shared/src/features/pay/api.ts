@@ -3,8 +3,6 @@ import i18n from "@/lib/i18n/config";
 import { cardExpired } from "@/lib/card";
 import { callEdge, anyAnswer } from "@/lib/edge";
 import { readSavedCards } from "@/lib/saved-cards";
-import { type CardColor, cardColorOf } from "@/generated/shared/lib/card-colors";
-import { shownBalances, type WalletEntry, type WalletRead } from "@/features/wallet";
 import type { MethodCard } from "./method";
 import type { PayDoor, PayPlace } from "./places";
 import type { BillTyping, GuestBill } from "./visit";
@@ -50,25 +48,6 @@ const placeSchema = z
       offers: row.offers ?? null,
     }),
   );
-
-/** One Loyalty Card row on Pay: the balance
- *  is the server's Available; `pendingCents` still landing; `gone` the place
- *  left Mesita (the row says ask support and opens nothing). */
-export type Credit = {
-  placeId: string;
-  name: string;
-  photo: string | null;
-  address: string | null;
-  color: CardColor;
-  currency: string;
-  availableCents: number;
-  pendingCents: number;
-  /** Locked since the place's Merchant account ended (MESITA-7124). */
-  lockedCents: number;
-  gone: boolean;
-  /** The lines still landing, for the row's bonus pill (MESITA-6779). */
-  pending: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[];
-};
 
 export function listPayPlaces(at: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<PayPlace[]> {
   return callEdge(
@@ -122,33 +101,6 @@ export const payPlacesPageQuery = (o: { door: PayDoor; at: { lat: number; lng: n
   initialPageParam: 0,
   getNextPageParam: (last: { nextOffset: number | null }) => last.nextOffset ?? undefined,
 });
-
-/** Pay's cards from the wallet read. */
-function creditsFrom(answer: WalletRead): Credit[] {
-  return answer.balances.map((row) => {
-    const gone = row.place === null;
-    return {
-      placeId: row.place_id,
-      name: row.place?.name || i18n.t("pay.code.aPlace"),
-      photo: row.place?.photo ?? null,
-      address: row.place?.address?.trim() || null,
-      color: cardColorOf(row.place?.card_color),
-      currency: row.currency,
-      availableCents: Math.max(row.available_cents, 0),
-      pendingCents: gone ? 0 : Math.max(row.pending_cents, 0),
-      lockedCents: row.locked?.amount_cents ?? 0,
-      gone,
-      pending: gone ? [] : row.entries.filter((e) => e.pending),
-    };
-  });
-}
-
-/** Pay's credit rows and whether a purchase is still being confirmed
- *  (`settling`). Only the cards that show, in
- *  shownBalances' order (MESITA-6292). */
-export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean } {
-  return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true };
-}
 
 // ── Pay's Payment Method card (MESITA-6212) ────────
 

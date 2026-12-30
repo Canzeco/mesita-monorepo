@@ -17,16 +17,13 @@ const MARK = 48;
  *  wrote it (Pato, 2026-12-28: never all capitals) and the wordmark. The
  *  ground is the place's own colour (MESITA-8097). No stamps: Loyalty is off
  *  (MESITA-8090). Read as one picture; `label` says it.
- *  With Discovery in the bar, Pay stacks it (card-stack.tsx) and on the card's
- *  own page the place's name has a small arrow that opens the place (`onPlace`,
+ *  With Discovery in the bar the place's name has a small arrow that opens the place (`onPlace`,
  *  MESITA-8099). */
-export function PlaceCard({ place, amount, locked, landing = false, note, bonuses, more, holder, label, onPlace }: {
+export function PlaceCard({ place, amount, locked, note, bonuses, more, holder, label, onPlace }: {
   place: { name: string; photo: string | null; address: string | null; color: CardColor };
   amount: string;
   /** The amount is credit locked since the place's Merchant account ended. */
   locked: boolean;
-  /** Covered by the next card: a clock by the amount says a bonus is on its way. */
-  landing?: boolean;
   /** What waits here, the most pressing: a bill to pay, a purchase confirming, a refund. */
   note: { icon: IconName; text: string } | null;
   /** Each bonus still to land, the soonest first; `left` is null with no time yet. */
@@ -60,7 +57,7 @@ export function PlaceCard({ place, amount, locked, landing = false, note, bonuse
           {place.address ? <Text role="caption" tone="muted" numberOfLines={1}>{place.address}</Text> : null}
         </Pressable>
         <View style={styles.amount}>
-          {locked ? <Icon name="lock" size={16} strokeWidth={2.25} /> : landing ? <Icon name="clock" size={16} strokeWidth={2.25} color={colors.bonusPillInk} /> : null}
+          {locked ? <Icon name="lock" size={16} strokeWidth={2.25} /> : null}
           <Text role="payLine" numberOfLines={1}>{amount}</Text>
         </View>
       </View>

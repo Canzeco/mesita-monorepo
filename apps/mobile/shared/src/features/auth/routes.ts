@@ -83,7 +83,7 @@ const BUSINESS_PATHS = [
 
 /** The addresses a link may open, as patterns. `instagram` (in ME_PAGES) is
  *  the live Instagram-claim screen, not VIP. */
-const PATHS = [/^\/$/, /^\/search$/, /^\/scan$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|saved-card)$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
+const PATHS = [/^\/$/, /^\/search$/, /^\/scan$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|saved-card)$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
 
 const APP_PATHS: Record<App, readonly RegExp[]> = { consumer: PATHS, business: BUSINESS_PATHS, wallet: WALLET_PATHS };
 

@@ -35,19 +35,8 @@ export function availableIn(iso: string | null | undefined, now: number): string
   return i18n.t("tickets.credit.availableIn", { time: m ? `${h} h ${m} min` : `${h} h` });
 }
 
-/** The next credit to land (MESITA-6779): the pending entry that lands
- *  soonest, its amount and its time; null when none has a time still ahead. */
-export function nextLanding(entries: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[], now: number): { cents: number; at: string } | null {
-  let next: { cents: number; at: string } | null = null;
-  for (const e of entries) {
-    if (!e.pending || !e.available_at || e.amount_cents <= 0 || !(Date.parse(e.available_at) > now)) continue;
-    if (!next || Date.parse(e.available_at) < Date.parse(next.at)) next = { cents: e.amount_cents, at: e.available_at };
-  }
-  return next;
-}
-
 /** EVERY CREDIT STILL TO LAND, the soonest first (MESITA-8095): one line each
- *  on a place's card. The same rule as nextLanding: pending, an
+ *  on a place's card. Pending, with an
  *  amount, and a time still ahead. */
 export function landings(entries: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[], now: number): { cents: number; at: string }[] {
   return entries

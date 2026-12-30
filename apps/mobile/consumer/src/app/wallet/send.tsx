@@ -9,7 +9,7 @@ export default function Route() {
   const router = useRouter();
   return (
     <GiftPlacesScreen
-      onBack={() => (router.canGoBack() ? router.back() : router.replace("/pay"))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/wallet"))}
       onGift={(id) => router.push({ pathname: "/wallet/place/[id]/send", params: { id } })}
       onBuy={() => router.push({ pathname: "/pay/places", params: { door: "prepay" } })}
     />

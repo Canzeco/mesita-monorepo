@@ -1,10 +1,9 @@
 export { heldByCurrency, paidWithSchema, refundPath, SETTLING_READ_MS, shownBalances, toWallet, WALLET_KEY, walletQuery } from "./api";
-export { entryKeyOf, nextLanding } from "./entries";
+export { entryKeyOf } from "./entries";
 export { getGiftLink, giftLink } from "./gifts";
 export type { WalletBalance, WalletEntry, WalletPurchase, WalletRead } from "./api";
 export { useWalletLive } from "./live";
 export { myPlacesQuery, type MyPlace } from "./my-places";
 export { LastUpdated, notRefreshed } from "./components/last-updated";
 export { OwnPlaceOnly, useOpensPlace } from "./components/own-place-only";
-export { CardStack } from "./components/card-stack";
 export { PlaceCard } from "./components/place-card";

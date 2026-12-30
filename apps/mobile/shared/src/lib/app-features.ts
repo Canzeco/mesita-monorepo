@@ -22,6 +22,9 @@ const APP_FEATURES: Record<App, AppFeatures> = {
 
 export const features: AppFeatures = APP_FEATURES[thisApp];
 
+/** Where the guest's cards are: Mesita's Wallet tab, Mesita Wallet's first page. */
+export const CARDS_PATH = features.discovery ? "/wallet" : "/";
+
 /** Where a place's name leads: its page, or in Mesita Wallet the guest's card
  *  there (which goes back to the Wallet when the place is not one of theirs). */
 export function placePath(placeId: string): string {
