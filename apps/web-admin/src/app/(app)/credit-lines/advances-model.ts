@@ -158,7 +158,7 @@ export function settleRequest(purchaseId: string, reference: string, expectedCen
 
 const STOP_WORDS: Record<string, string> = {
   no_special_capacity: "The place has no live Growth capacity",
-  place_closing: "Its Merchant account is closing",
+  place_closing: "Its Partner account is closing",
   owner_not_current: "The owner has not accepted the current terms",
   guarantor_missing: "The guarantor has not signed",
 };

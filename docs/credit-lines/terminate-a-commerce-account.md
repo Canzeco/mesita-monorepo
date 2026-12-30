@@ -1,12 +1,12 @@
-# Terminate a Merchant account
+# Terminate a Partner account
 
-Terminating ends a place's [Merchant account](commerce-accounts.md) for good. It cannot be undone. The place stops selling and taking payments through Mesita at once, the credit its guests hold there locks, and the place owes the whole of it. Mesita pays each guest when the place pays Mesita, never before, and promises no date.
+Terminating ends a place's [Partner account](commerce-accounts.md) for good. It cannot be undone. The place stops selling and taking payments through Mesita at once, the credit its guests hold there locks, and the place owes the whole of it. Mesita pays each guest when the place pays Mesita, never before, and promises no date.
 
 **Built, and off.** All of it sits behind the flag `commerce_terminate`, which stays off until the lawyer's contract text is published ([For the lawyer: termination](../credits/for-the-lawyer-termination.md)). While it is off the Terminate page (Business › Settings › Place) explains how ending works and says it is not open yet, with no button (MESITA-7230); Admin shows nothing; both doors answer 404 `not_available`, and the database function refuses too. What an ended account shows (the locked card, the ended page) does not read the flag: it exists only where an account ended.
 
 **It ends the account, not the place.** The place stays on Mesita with its profile, Premier, reservations and team. It is also the step before Remove: an owner removes a place only once its account is settled ([Removing a place](../managers/joining-and-handing-over.md#removing-a-place)). While the flag is off, an owner who wants out sees the place as Closing and is sent to support@mesita.ai. Staff see the places guests report on [Signals](../closure/signals.md), which never terminates.
 
-The states are drawn in [Merchant account](../diagrams/commerce-account.md).
+The states are drawn in [Partner account](../diagrams/commerce-account.md).
 
 ## Who can end it
 
@@ -37,7 +37,7 @@ Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was
 
 ## After the end
 
-- **Nothing sells or spends.** Vouchers, bids and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Merchant account, connecting or confirming Stripe, asking for a balance limit, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
+- **Nothing sells or spends.** Vouchers, bids and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Partner agreement, connecting or confirming Stripe, asking for a balance limit, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
 - **The guest's credit is locked.** It is in no balance and spends nowhere. `consumer-wallet-get` answers it apart, as `locked: { amount_cents, since, refund_ids }` on the place's balance, from the refunds not yet sent. The phone shows the place's card with the amount, a lock, and "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita." **See your Refund** opens [the Refund ticket](../tickets/refund.md).
 - **The place sees what it owes.** Business › Partner becomes one card: "This Merchant account ended", the date, the amount owed, and how to [pay it](pay-the-debt.md).
 - **The owner sees each guest's refund** (MESITA-8053), in a second card under it, "Refunds to your guests": one line a guest with a first name and one initial, the amount, and one of five states. There is no button: the place pays Mesita once and Mesita pays each guest. Editors and staff looking at the place do not get the list.
@@ -65,7 +65,7 @@ The refunds always sum to the debt. If the payment is later refunded or disputed
 
 ## The next account, and deleting
 
-Only staff open another account, and only once this one is Settled ([Merchant accounts](commerce-accounts.md#opening-another-account)); opening it turns Mesita's two switches back on. A place that ever signed a Merchant account is never deleted, paid or not: it is closed and hidden ([Closing a place](../closure/closure.md#deleting-a-closed-place)).
+Only staff open another account, and only once this one is Settled ([Partner accounts](commerce-accounts.md#opening-another-account)); opening it turns Mesita's two switches back on. A place that ever signed the Partner agreement is never deleted, paid or not: it is closed and hidden ([Closing a place](../closure/closure.md#deleting-a-closed-place)).
 
 A guest who deletes their account while Mesita still has to pay them is warned first ([Closing an account](../consumers/closing-an-account.md)).
 

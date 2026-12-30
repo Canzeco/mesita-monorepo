@@ -3,12 +3,12 @@ title: "Place: how it closes"
 ---
 flowchart TD
   accTitle: Place: how it closes
-  accDescr: Google, guests or the owner say the place stopped. Signals are counted and shown to Mesita staff, who decide; nothing is automatic. The owner removes a place only after its Merchant account ended and is settled. Closing pays no debt and ends no Merchant account.
+  accDescr: Google, guests or the owner say the place stopped. Signals are counted and shown to Mesita staff, who decide; nothing is automatic. The owner removes a place only after its Partner account ended and is settled. Closing pays no debt and ends no Partner account.
 
   GO["Google says closed"] -->|"the place is disabled at once"| Q["Closures: places to check"]
   GU["A guest reports it Closed for good"] -->|"nothing else changes"| Q
   GC["A guest reports it did not take credits"] --> SG
-  GU --> SG["Signals: places with a Merchant account, counted by distinct guests"]
+  GU --> SG["Signals: places with a Partner account, counted by distinct guests"]
   GO --> SG
   SG -->|"at the threshold, 3 guests in 30 days by default"| TOP["First on Signals; the owner is asked once, behind a switch that is off"]
   TOP --> RV{"Mesita staff review"}
@@ -18,14 +18,14 @@ flowchart TD
   RV -->|"closed for good"| ST
   Q --> ST{"Mesita staff check"}
   ST -->|"still open"| K["Still open: reports answered"]
-  ST -->|"closed for good"| CL["Close place: hidden, sells nothing, its Merchant account stays open"]
-  CL --> OWES{"Did it ever sign a Merchant account?"}
+  ST -->|"closed for good"| CL["Close place: hidden, sells nothing, its Partner account stays open"]
+  CL --> OWES{"Did it ever sign the Partner agreement?"}
   OWES -->|"yes"| SC["Stays closed and hidden, never deleted"]
-  SC -.->|"once Terminate is on, staff end its Merchant account"| DEBT["It owes its guests' credit, can pay it, or goes to collection"]
+  SC -.->|"once Terminate is on, staff end its Partner account"| DEBT["It owes its guests' credit, can pay it, or goes to collection"]
   OWES -->|"no"| DE["Delete, if wanted"]
 
-  OW["The owner wants out"] --> HAS{"Merchant account?"}
+  OW["The owner wants out"] --> HAS{"Partner account?"}
   HAS -->|"never had one, or settled"| RM["Remove: the place leaves Mesita Business at once"]
-  HAS -->|"open, or still owes"| CG["Closing: sells no new credit; end the Merchant account first"]
+  HAS -->|"open, or still owes"| CG["Closing: sells no new credit; end the Partner account first"]
   CG -->|"the account is ended and settled"| RM
   CG -.->|"ending is off today"| SUP["The owner writes to support@mesita.ai"]

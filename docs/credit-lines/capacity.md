@@ -1,10 +1,10 @@
 # Capacity
 
-Capacity is how much more prepaid balance a place may sell right now: its limit minus its outstanding. The limit is the sum of its live lines; the outstanding is the credit its guests hold there, plus gifts sent and not yet claimed, plus purchases still being paid. Lines are revolving and work oldest first, both when credit is sold and when it is repaid. Every screen and door that needs the number reads the same two database functions. Both count the place's open [Merchant account](commerce-accounts.md) only: the lines and the debt of an earlier account never add to either.
+Capacity is how much more prepaid balance a place may sell right now: its limit minus its outstanding. The limit is the sum of its live lines; the outstanding is the credit its guests hold there, plus gifts sent and not yet claimed, plus purchases still being paid. Lines are revolving and work oldest first, both when credit is sold and when it is repaid. Every screen and door that needs the number reads the same two database functions. Both count the place's open [Partner account](commerce-accounts.md) only: the lines and the debt of an earlier account never add to either.
 
 ## The two numbers
 
-- `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's live lines (`place_credit_lines_live`: in the open Merchant account, approved, gone live, not ended) in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail). An approved one still waiting for Stripe adds nothing and is not in the chain.
+- `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's live lines (`place_credit_lines_live`: in the open Partner account, approved, gone live, not ended) in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail). An approved one still waiting for Stripe adds nothing and is not in the chain.
 - `wallet_place_outstanding(place, currency, livemode)` is the outstanding: what the place's open account owes its guests on the ledger, plus open gifts (`wallet_gifts` not yet claimed or taken back), plus purchases still being paid that are on hold.
 - Available = limit − outstanding. The owner reads it first on Business › Partner, as the balance bar ([Payments](../business-app/payments.md#the-balance-bar)); the guest reads it in one small line where they buy.
 - One guest holds at most the credit of 10 Big vouchers at one place, bonus included (`guest_credit_room`, refused as `guest_cap`; [The order and the fee](../credits/the-order-and-the-fee.md)). A guest never owes: they pay first. The place's own room bounds them too.
@@ -23,7 +23,7 @@ A line is `standard` or `special` (`place_credit_lines.kind`, MESITA-7712). The 
 - **The summed check bounds it** (it arrived with the Special sale, MESITA-7718). Whatever the split says, everything the place owes plus the sale never passes the balance limit plus Mesita Capital. A Standard sale is refused (`place_cap`) when it passes its own limit on the standard outstanding, or the two limits together on everything owed. A Special sale skips the standard test and takes its room from its advance, but is still refused (`place_cap`) when the total would pass the two limits together. With no live special line and no Special credit both tests are the one a Standard sale always had.
 - **Mesita Capital is used by** the credit linked to special lines, Special purchases still being paid, and the face still open on advances. A new advance is refused when its face does not fit in what is left, or would take the total past the two limits together (`special_limit_exceeded`).
 
-A function that reads `place_credit_lines` names the kind it means or is listed, with its reason, in `tests/database/capacity_kind_readers.test.sql`. The ones that read both kinds on purpose: ending a Merchant account ends every line, an approved line of either kind locks the place's currency, and an accepted line of either kind makes the Merchant account active.
+A function that reads `place_credit_lines` names the kind it means or is listed, with its reason, in `tests/database/capacity_kind_readers.test.sql`. The ones that read both kinds on purpose: ending a Partner account ends every line, an approved line of either kind locks the place's currency, and an accepted line of either kind makes the Partner account active.
 
 ## Revolving, at face value
 
@@ -37,7 +37,7 @@ Two guests racing for the last room get exactly one success: `wallet_open_purcha
 
 ## Oldest line first, both ways
 
-Lines are ordered by `signed_at` (when the request was sent), then id. Credit sold draws on the oldest live line with room; one waiting for Stripe is never drawn on. Credit removed repays the oldest line of its own Merchant account that is owed, an ended line included. The balance limit terms (`balance-2026-12`) say the same.
+Lines are ordered by `signed_at` (when the request was sent), then id. Credit sold draws on the oldest live line with room; one waiting for Stripe is never drawn on. Credit removed repays the oldest line of its own Partner account that is owed, an ended line included. The balance limit terms (`balance-2026-12`) say the same.
 
 Example: lines of MX$10,000 and MX$18,000, and guests hold MX$15,000. Line 1 is full and line 2 has used MX$5,000. A guest spends MX$3,000: line 1 now holds MX$7,000, and the next credit sold draws on line 1's free MX$3,000 first.
 

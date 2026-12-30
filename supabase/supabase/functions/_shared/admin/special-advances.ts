@@ -151,7 +151,7 @@ const MESSAGE: Record<string, string> = {
   reason_required: "Write the reason",
   not_found: "Nothing found with that id",
   special_off: "Special vouchers are switched off",
-  no_account: "This place has no open Merchant account",
+  no_account: "This place has no open Partner account",
   payee_required: "Say who was paid: the place's own Stripe account",
   no_payee_account: "This place has no Stripe account of its own to be paid",
   payee_not_confirmed: "The place's owner has not confirmed its Stripe account",

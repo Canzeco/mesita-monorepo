@@ -1,5 +1,5 @@
 // Admin › Payouts (MESITA-7133): the list behind admin-payouts-get, one row per
-// guest's Refund, under the Merchant account that ended, each in one section.
+// guest's Refund, under the Partner account that ended, each in one section.
 //
 // Nothing is decided here. Where a Refund stands is refundState's: a row is
 // `ready` only when a press of Pay would send it. `can` names the presses

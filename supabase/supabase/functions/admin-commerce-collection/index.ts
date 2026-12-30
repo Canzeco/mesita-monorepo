@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-commerce-collection
 //
-// MESITA-7130: staff send an ended, unpaid Merchant account to an agency or a
+// MESITA-7130: staff send an ended, unpaid Partner account to an agency or a
 // law firm, take it back, say the money could not be recovered (MESITA-7180),
 // and write down the notices they gave by hand. Only not_recovered sends
 // anything: its guests are told. Nothing moves by itself. Dark behind the

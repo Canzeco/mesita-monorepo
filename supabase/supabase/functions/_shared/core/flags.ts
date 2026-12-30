@@ -103,7 +103,7 @@ export const FLAGS = {
   // Turning it on is Pato's (needs-human): the lawyer's contract text comes
   // first (MESITA-7127). docs/credit-lines/commerce-accounts.md.
   commerce_terminate: {
-    about: "Terminate a Merchant account: the owner in Business and staff in Admin end it, each guest's credit locks and the place owes it.",
+    about: "Terminate a Partner account: the owner in Business and staff in Admin end it, each guest's credit locks and the place owes it.",
     reader:
       "business-commerce-terminate and admin-commerce-terminate (_shared/business/commerce-terminate.ts): off, both answer 404 not_available before any read; commerce_account_terminate in the database refuses again in its own transaction; business-payments-get (_shared/business/payments-page.ts): on, commerce.can_terminate is true for the owner and Commerce shows Terminate; admin-credit-lines-list (_shared/admin/credit-lines-list.ts): on, can_terminate is true and All places shows Terminate. business-commerce-debt-start and admin-commerce-debt-transfer (_shared/business/commerce-debt.ts, MESITA-7128): off, both answer 404 not_available, no debt payment opens and no transfer is recorded, and the database refuses again. What an account that already ended shows, and the webhook and cron that finish a debt payment already taken, do not read the flag",
   },
@@ -121,7 +121,7 @@ export const FLAGS = {
   place_signal_notice: {
     about: "Tell a place's owner once when guests' reports that it closed, or that it refuses their credit, reach the threshold.",
     reader:
-      "place_signal_notice in the database, called after a guest's report is stored (_shared/reports/reports.ts): off, it answers off and writes no notice and no Me › Notifications row; on, the owner of a place with a Merchant account gets one place_reported row per signal in the window. The reports themselves and Admin › Approvals › Signals do not read the flag",
+      "place_signal_notice in the database, called after a guest's report is stored (_shared/reports/reports.ts): off, it answers off and writes no notice and no Me › Notifications row; on, the owner of a place with a Partner account gets one place_reported row per signal in the window. The reports themselves and Admin › Approvals › Signals do not read the flag",
   },
   // MESITA-7583: the phone app sells Add a place (US$20) and a year of
   // Premier (US$200) through Apple's and Google's own sheet. Turning it on is

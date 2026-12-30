@@ -15,7 +15,7 @@ A guest offers a Small Bid (MX$200, +30%) or a Big Bid (MX$2,000, +40%) to 2 to 
 - A place that says Not now is out of that bid; when every place has answered, the bid is Expired at once.
 - A card the bank refuses at a place's Accept takes only that place out: the bid is Live again for the others, and Failed only when none is left or the time is up.
 - A guest has one live bid at a time.
-- A place whose Merchant account ends leaves every live bid at once; a bid sent only to that place is Expired then ([Merchant account](commerce-account.md)).
+- A place whose Partner account ends leaves every live bid at once; a bid sent only to that place is Expired then ([Partner account](commerce-account.md)).
 - A place its owner is removing (Closing) leaves its live bids the same way ([Joining, transferring, removing a place](../managers/joining-and-handing-over.md#removing-a-place)).
 - A won bid is then like a voucher: it can be Refunded or Disputed, and its credit is spent, given or settled the same way ([Voucher](voucher.md)).
 
