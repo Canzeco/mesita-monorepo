@@ -190,7 +190,6 @@ select results_eq(
     ('google_suggests_per_caller_hour',           600,    3600, true),
     ('impression_batches_per_caller_hour',        400,    3600, true),
     ('inbound_calls_per_caller_day',                5,   86400, true),
-    ('partner_code_checks_per_session',            10,   86400, true),
     ('pay_bill_checkouts_per_guest_hour',          10,    3600, true),
     ('place_notices_per_place_week',                1,  604800, true),
     ('premier_ad_records_per_caller_day',         400,   86400, true),

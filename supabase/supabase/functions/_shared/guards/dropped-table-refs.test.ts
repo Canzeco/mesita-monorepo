@@ -107,7 +107,10 @@ const DROPPED_TABLES = [
   "organization_payment_accounts",
   "organization_places",
   "organizations",
+  "partner_codes",
+  "partner_commissions",
   "partner_memberships",
+  "partners",
   "pay_guest_codes",
   "pay_tabs",
   "place_api_keys",
@@ -127,6 +130,7 @@ const DROPPED_TABLES = [
   "place_guest_customers",
   "place_managers", // renamed place_members (MESITA-5450)
   "place_name_history",
+  "place_partner_codes",
   "place_payment_settings", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
   "place_plans",
   "place_premier_periods",
