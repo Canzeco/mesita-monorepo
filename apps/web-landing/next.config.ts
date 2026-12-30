@@ -85,7 +85,7 @@ const nextConfig: NextConfig = {
       // browser keeps a 308 for good, and these may have pages again.
       ...["/about", "/business", "/businesses", "/business-portal"].map((source) => ({
         source,
-        destination: "/mesita#businesses",
+        destination: "/mesita#business",
         permanent: false,
       })),
       { source: "/investors", destination: "/mesita#investors", permanent: false },

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/app-stores";
@@ -14,21 +15,27 @@ import { PhoneFrame } from "../pitch/PhoneFrame";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
 import { openContact } from "../shell/contact";
-import { Computer } from "./Computer";
+import { Computer, WebComputer } from "./Computer";
 
-// /mesita, THE MESITA PAGE (MESITA-8123; Pato, 2026-12-28: "5 secciones"):
-// the hero, Consumers, Businesses, Investors and one list of questions. Drawn
-// again in MESITA-8127 (Pato, 2026-12-29: "one section per item, all divided
-// equally", designs/mesita-page/): the first four are one height and their
-// grounds take turns. It ends with the last question: no Contact there (Pato,
-// 2026-12-29, MESITA-8128). Businesses is a web portal, never an app (Pato,
-// the same day, MESITA-8132), on a computer's screen (MESITA-8136).
+// /mesita, THE MESITA PAGE (MESITA-8123). Since MESITA-8144 (Pato,
+// 2026-12-29, designs/apps-three-products/) it is the hero, three products,
+// Investors and one list of questions: Mesita App, Mesita Website and Mesita
+// Business Website, each a name, what it does, its buttons and its screens,
+// with no line of words. The first five are one height and their grounds take
+// turns (MESITA-8127). It ends with the last question: no Contact there
+// (MESITA-8128). Business is a web portal, never an app (MESITA-8132), on a
+// computer, never a window floating (MESITA-8136).
 
 const M = "guest.mesita";
 /** An anchor stops under the header. */
 const ANCHOR = "scroll-mt-14 lg:scroll-mt-16";
 /** The one height of the hero and the three sections after it. */
 const EQUAL = "min-h-[720px]";
+/** A product's section: its name, what it does, its buttons, its screens. */
+const SECTION = cn(
+  ANCHOR,
+  "flex h-[720px] flex-col items-center overflow-hidden px-5 pt-12 lg:pt-16",
+);
 /** Every section's title, one size. */
 const TITLE =
   "text-center text-[34px] leading-[38px] font-bold tracking-[-0.035em] lg:text-[64px] lg:leading-[68px] lg:tracking-[-0.04em]";
@@ -59,38 +66,68 @@ export function MesitaPage() {
         </div>
       </header>
       <section
-        id="consumers"
-        className={cn(
-          ANCHOR,
-          "bg-ds-page flex h-[720px] flex-col items-center overflow-hidden px-5 pt-12 lg:pt-16",
-        )}
-        data-section="consumers"
+        id="app"
+        className={cn(SECTION, "bg-ds-page")}
+        data-section="app"
       >
-        <h2 className={TITLE}>{t(`${M}.consumers.title`)}</h2>
-        <p className={LINE}>{t(`${M}.consumers.line`)}</p>
-        <div className={cn(BUTTON_ROW, "lg:max-w-[516px] lg:grid-cols-3")}>
-          <Link
-            href={routeHref("discover")}
-            className={cn(ROW_PINK, "col-span-2 lg:col-span-1")}
-            data-discover-places
-          >
-            {t(`${M}.discover`)}
-          </Link>
+        <h2 className={TITLE}>{t(`${M}.app.title`)}</h2>
+        <Features of="app" chip="bg-ds-paper" />
+        <div className={BUTTON_ROW}>
           <StoreButtons apple={APP_STORE_URL} play={PLAY_STORE_URL} />
         </div>
         <PhoneFrame
           screen="wallet"
-          label={t(`${M}.consumers.phone`)}
+          label={t(`${M}.app.phone`)}
           className="mt-8 [--u:min(7.73px,calc((100vw-40px)/41.4))] lg:mt-10 lg:[--u:8.2px]"
         />
       </section>
-      <Businesses />
+      <section
+        id="website"
+        className={cn(SECTION, "bg-ds-paper")}
+        data-section="website"
+      >
+        <h2 className={TITLE}>{t(`${M}.website.title`)}</h2>
+        <Features of="website" chip="bg-ds-fill" />
+        <div className={cn(BUTTON_ROW, "grid-cols-1 lg:max-w-[220px]")}>
+          <Link
+            href={routeHref("discover")}
+            className={ROW_PINK}
+            data-open-website
+          >
+            {t(`${M}.website.open`)}
+          </Link>
+        </div>
+        <Screens
+          phone="web"
+          phoneLabel={t(`${M}.website.phone`)}
+          computer={<WebComputer label={t(`${M}.website.computer`)} />}
+        />
+      </section>
+      <section
+        id="business"
+        className={cn(SECTION, "bg-ds-page")}
+        data-section="business"
+      >
+        <h2 className={TITLE}>{t(`${M}.business.title`)}</h2>
+        <Features of="business" chip="bg-ds-paper" />
+        <div className={BUTTON_ROW}>
+          <a href={BUSINESS_URL} className={ROW_PINK} data-open-portal>
+            {t(`${M}.business.open`)}
+          </a>
+          <GetInTouch kind="general" />
+        </div>
+        <Screens
+          phone="portal"
+          phoneLabel={t(`${M}.business.phone`)}
+          computer={<Computer label={t(`${M}.business.computer`)} />}
+        />
+      </section>
       <section
         id="investors"
         className={cn(
           ANCHOR,
           EQUAL,
-          "bg-ds-page flex flex-col items-center px-5 pt-12 pb-7 lg:pt-16 lg:pb-10",
+          "bg-ds-paper flex flex-col items-center px-5 pt-12 pb-7 lg:pt-16 lg:pb-10",
         )}
         data-section="investors"
       >
@@ -148,33 +185,63 @@ function GetInTouch({ kind }: { kind: "general" | "investor" }) {
   );
 }
 
-/** Businesses: a web portal, on a computer as Consumers is on a phone. The
- *  line is three on a phone and one from lg. */
-function Businesses() {
+/** What each product does, in the order Pato typed them (2026-12-29,
+ *  MESITA-8144). A product says nothing else: Questions explains. */
+const FEATURES = {
+  app: ["prepayments"],
+  website: ["discovery", "prepayments", "reservations"],
+  business: ["discovery", "prepayments", "capital"],
+} as const;
+
+function Features({
+  of,
+  chip,
+}: {
+  of: keyof typeof FEATURES;
+  /** The capsule's ground: the one the section is not. */
+  chip: string;
+}) {
   const t = useT();
   return (
-    <section
-      id="businesses"
-      className={cn(
-        ANCHOR,
-        "bg-ds-paper flex h-[720px] flex-col items-center overflow-hidden px-5 pt-12 lg:px-10 lg:pt-14",
-      )}
-      data-section="businesses"
+    <ul className="mt-4 flex flex-wrap justify-center gap-2" data-features={of}>
+      {FEATURES[of].map((feature) => (
+        <li
+          key={feature}
+          className={cn(
+            "flex h-9 items-center rounded-full px-4 text-[16px] leading-[22px] font-semibold lg:text-[17px]",
+            chip,
+          )}
+        >
+          {t(`${M}.features.${feature}`)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A website's two screens (Pato, 2026-12-29: a computer, never a window
+ *  floating, and a phone, since a website opens on both): the laptop with a
+ *  phone standing in front of its right edge. Whole at every width. */
+function Screens({
+  computer,
+  phone,
+  phoneLabel,
+}: {
+  computer: ReactNode;
+  phone: "web" | "portal";
+  phoneLabel: string;
+}) {
+  return (
+    <div
+      className="relative my-auto flex-none max-md:[zoom:0.48] md:mt-8 md:mb-0"
+      data-screens={phone}
     >
-      <h2 className={TITLE}>{t(`${M}.businesses.title`)}</h2>
-      <p className={cn(LINE, "lg:whitespace-normal")}>
-        {t(`${M}.businesses.line`)}
-      </p>
-      <div className={BUTTON_ROW}>
-        <a href={BUSINESS_URL} className={ROW_PINK} data-open-portal>
-          {t(`${M}.businesses.open`)}
-        </a>
-        <GetInTouch kind="general" />
-      </div>
-      <Computer
-        label={t(`${M}.businesses.portal`)}
-        className="my-auto max-md:[zoom:0.48] md:mt-8 md:mb-0"
+      {computer}
+      <PhoneFrame
+        screen={phone}
+        label={phoneLabel}
+        className="absolute right-2 bottom-0 [--u:4.4px] md:-right-14"
       />
-    </section>
+    </div>
   );
 }

@@ -392,20 +392,30 @@
       }
     },
     "mesita": {
-      "title": "Mesita es el marketplace global para descubrir, prepagar y visitar restaurantes, cafés y bares.",
+      "title": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes, cafés y bares.",
       "photo": "Un restaurante lleno de noche, con todas las mesas ocupadas y clientes comiendo y platicando bajo luces cálidas",
-      "discover": "Descubre lugares",
       "soon": "Próximamente",
-      "consumers": {
-        "title": "Usuarios",
-        "line": "Descubre lugares en la web.\nPrepaga en la app.",
+      "app": {
+        "title": "Mesita App",
         "phone": "La app de Mesita: una tarjeta por cada uno de tus lugares"
       },
-      "businesses": {
-        "title": "Negocios",
-        "line": "Un portal web para que te descubran,\nte prepaguen\ny recibas capital.",
+      "website": {
+        "title": "Mesita Website",
+        "open": "Abrir el sitio web",
+        "computer": "El sitio web de Mesita en una computadora: un mapa de lugares junto a sus tarjetas",
+        "phone": "El sitio web de Mesita en un celular: la página de un lugar"
+      },
+      "business": {
+        "title": "Mesita Business Website",
         "open": "Abrir el portal",
-        "portal": "Mesita para Negocios en la web: los prepagos de un lugar"
+        "computer": "Mesita Business en una computadora: los prepagos de un lugar",
+        "phone": "Mesita Business en un celular: los prepagos de un lugar"
+      },
+      "features": {
+        "discovery": "Descubrimiento",
+        "prepayments": "Prepagos",
+        "reservations": "Reservaciones",
+        "capital": "Capital"
       },
       "investors": {
         "title": "Inversionistas",

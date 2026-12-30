@@ -7,6 +7,7 @@ import {
   Percent,
   Store,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // THE PORTAL ON A COMPUTER (MESITA-8136; Pato, 2026-12-29: "leave a computer
@@ -49,12 +50,15 @@ const VOUCHERS = [
 
 const ROW = "grid grid-cols-[1.1fr_1.4fr_1fr_1fr] items-center px-[18px]";
 
-export function Computer({
+/** A drawn laptop around a screen laid out 960px wide and shrunk whole. */
+function Laptop({
   label,
   className,
+  children,
 }: {
   label: string;
   className?: string;
+  children: ReactNode;
 }) {
   return (
     <div
@@ -71,7 +75,7 @@ export function Computer({
         <span className="absolute inset-x-0 top-[7px] mx-auto size-[7px] rounded-full bg-[#2b2426] shadow-[inset_0_0_0_1.5px_#4b4346]" />
         <div className="rounded-[7px] shadow-[0_0_0_1px_#4b4346]">
           <div className="h-[600px] w-[960px] [zoom:0.62] overflow-hidden rounded-[11px]">
-            <Screen />
+            {children}
           </div>
         </div>
       </div>
@@ -83,19 +87,59 @@ export function Computer({
   );
 }
 
+/** A browser's bar over a screen, with the site's address. */
+function Bar({ host }: { host: string }) {
+  return (
+    <div className="bg-ds-fill flex h-10 flex-none items-center gap-1.5 px-3.5">
+      <span className="bg-ds-ink/20 size-2.5 rounded-full" />
+      <span className="bg-ds-ink/20 size-2.5 rounded-full" />
+      <span className="bg-ds-ink/20 size-2.5 rounded-full" />
+      <span className="bg-ds-paper text-ds-muted mx-auto flex h-6 items-center gap-1.5 rounded-full px-14 text-[13px] leading-4">
+        <Lock className="size-3" />
+        {host}
+      </span>
+      <span className="w-[42px]" />
+    </div>
+  );
+}
+
+type Props = { label: string; className?: string };
+
+/** Mesita Business on the laptop. */
+export function Computer(props: Props) {
+  return (
+    <Laptop {...props}>
+      <Screen />
+    </Laptop>
+  );
+}
+
+/** The Mesita website on the laptop (MESITA-8144): Discover as mesita.ai
+ *  drew it on 2026-12-29, a picture shot from the site, English in both
+ *  languages. Shoot it again when Discover's look changes much. */
+export function WebComputer(props: Props) {
+  return (
+    <Laptop {...props}>
+      <div className="flex h-full flex-col">
+        <Bar host="mesita.ai" />
+        <div className="relative min-h-0 flex-1">
+          <Image
+            src="/guest/screens/mesita-web-wide.webp"
+            alt=""
+            fill
+            sizes="600px"
+            className="object-cover object-top"
+          />
+        </div>
+      </div>
+    </Laptop>
+  );
+}
+
 function Screen() {
   return (
     <div className="flex h-full flex-col text-left">
-      <div className="bg-ds-fill flex h-10 flex-none items-center gap-1.5 px-3.5">
-        <span className="bg-ds-ink/20 size-2.5 rounded-full" />
-        <span className="bg-ds-ink/20 size-2.5 rounded-full" />
-        <span className="bg-ds-ink/20 size-2.5 rounded-full" />
-        <span className="bg-ds-paper text-ds-muted mx-auto flex h-6 items-center gap-1.5 rounded-full px-14 text-[13px] leading-4">
-          <Lock className="size-3" />
-          business.mesita.ai
-        </span>
-        <span className="w-[42px]" />
-      </div>
+      <Bar host="business.mesita.ai" />
       <div className="flex min-h-0 flex-1">
         <div className="bg-ds-ink flex w-[184px] flex-none flex-col gap-1 border-r border-white/15 px-2.5 py-[18px]">
           <span className="text-ds-on-dark px-3 pb-2.5 text-[17px] leading-[22px] font-bold">
