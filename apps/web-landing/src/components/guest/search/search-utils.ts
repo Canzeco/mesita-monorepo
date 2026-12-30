@@ -128,11 +128,14 @@ export function boxBounds(box: Box | null): MapBounds | null {
 /** The box a Location is shown in: Google's extent for it, unless the place's
  *  own point sits far off that box's middle. San Pedro Garza García's runs
  *  260 km west and 10 km east of it, half of northern Mexico (MESITA-8197).
- *  Then each side goes as far as the nearer one does, and at least 2 km. */
+ *  Then each side goes as far as the nearer one does, and at least 2 km. A box
+ *  over the dateline stays Google's. */
 export function locationBox(
   at: { lat: number; lng: number },
   { low, high }: MapBounds,
 ): Box {
+  if (low.lng > high.lng)
+    return { south: low.lat, west: low.lng, north: high.lat, east: high.lng };
   const [south, north] = halves(at.lat - low.lat, high.lat - at.lat);
   const [west, east] = halves(at.lng - low.lng, high.lng - at.lng);
   return {

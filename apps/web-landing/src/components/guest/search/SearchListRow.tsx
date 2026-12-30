@@ -38,9 +38,9 @@ import { isLocated, placeKind } from "./search-pins";
 /** A row and the loading row: 80px at least, a hairline between; from md 112
  *  and the photo as tall as the row. */
 export const PLACE_ROW =
-  "border-ds-separator relative flex min-h-20 items-center gap-3 border-t py-2 first:border-t-0 md:min-h-28 md:items-stretch md:gap-4 md:border-t-0 md:border-b md:py-0 xl:gap-6";
+  "border-ds-separator relative flex min-h-20 items-center gap-3 border-t py-2 first:border-t-0 md:min-h-28 md:items-stretch md:gap-4 md:border-t-0 md:border-b md:py-0 min-[87.5rem]:gap-6";
 export const ROW_FACE =
-  "size-14 shrink-0 overflow-hidden rounded-ds-md md:h-auto md:w-28 md:rounded-none lg:w-40 xl:w-52";
+  "size-14 shrink-0 overflow-hidden rounded-ds-md md:h-auto md:w-28 md:rounded-none lg:w-40 min-[87.5rem]:w-52";
 
 /** The families a row names, past the first few and the ones that say nothing
  *  its kind does not. */
@@ -55,11 +55,14 @@ function rowFamilies(place: Place) {
 
 export function SearchListRow({
   place,
+  wide,
   selected,
   selectFirst,
   onSelect,
 }: {
   place: Place;
+  /** From md: a big photo. */
+  wide: boolean;
   selected: boolean;
   selectFirst: boolean;
   onSelect: (place: Place) => void;
@@ -88,10 +91,12 @@ export function SearchListRow({
         {photo ? (
           <SizedImage
             src={photo}
-            size="card"
+            // A stored photo comes in fixed sizes: the small one is plenty for
+            // a phone's 56px.
+            size={wide ? "card" : "thumb"}
             alt=""
             fill
-            sizes="(min-width: 80rem) 208px, (min-width: 64rem) 160px, (min-width: 48rem) 112px, 56px"
+            sizes="(min-width: 87.5rem) 208px, (min-width: 64rem) 160px, (min-width: 48rem) 112px, 56px"
             className="object-cover"
           />
         ) : (
@@ -102,7 +107,7 @@ export function SearchListRow({
           </span>
         )}
       </span>
-      <span className="text-ds-muted flex min-w-0 flex-1 flex-col text-[13px] leading-[18px] md:justify-center md:py-3 md:pr-5 md:text-[14px] md:leading-5 xl:pr-0 xl:text-[15px]">
+      <span className="text-ds-muted flex min-w-0 flex-1 flex-col text-[13px] leading-[18px] md:justify-center md:py-3 md:pr-5 md:text-[14px] md:leading-5 min-[87.5rem]:pr-0 min-[87.5rem]:text-[15px]">
         {/* A soft navigation: the @place slot intercepts it and the place
             opens over the Guide, which stays mounted (MESITA-7302). */}
         <Link
@@ -118,12 +123,12 @@ export function SearchListRow({
             onSelect(place);
           }}
           aria-current={selected ? "true" : undefined}
-          className="text-ds-ink focus-visible:after:ring-ds-ink after:rounded-ds-lg truncate text-[17px] leading-[22px] font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 md:after:z-10 md:after:rounded-none md:focus-visible:after:ring-inset xl:text-[20px] xl:leading-[26px]"
+          className="text-ds-ink focus-visible:after:ring-ds-ink after:rounded-ds-lg truncate text-[17px] leading-[22px] font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 md:after:z-10 md:after:rounded-none md:focus-visible:after:ring-5 md:focus-visible:after:ring-inset min-[87.5rem]:text-[20px] min-[87.5rem]:leading-[26px]"
         >
           {place.name}
         </Link>
         <PriceAndKind place={place} zone={zone} />
-        <PlaceOpenLine place={place} className="xl:hidden" />
+        <PlaceOpenLine place={place} className="min-[87.5rem]:hidden" />
         {families.length > 0 ? (
           <span
             className="mt-1.5 hidden flex-wrap gap-x-3.5 gap-y-0.5 lg:flex"
@@ -142,12 +147,16 @@ export function SearchListRow({
         <PlaceTags
           premier={premier}
           partner={partner}
-          className="mt-1.5 max-md:hidden xl:hidden"
+          className="mt-1.5 max-md:hidden min-[87.5rem]:hidden"
         />
       </span>
-      <span className="text-ds-muted hidden shrink-0 flex-col items-end justify-center gap-1.5 pr-8 text-[15px] leading-5 xl:flex">
+      <span className="text-ds-muted hidden shrink-0 flex-col items-end justify-center gap-1.5 pr-8 text-[15px] leading-5 min-[87.5rem]:flex">
         <PlaceOpenLine place={place} />
-        <PlaceTags premier={premier} partner={partner} />
+        <PlaceTags
+          premier={premier}
+          partner={partner}
+          className="flex-col items-end"
+        />
       </span>
       <PlaceTags
         premier={premier}

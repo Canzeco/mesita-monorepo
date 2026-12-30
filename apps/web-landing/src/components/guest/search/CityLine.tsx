@@ -51,13 +51,13 @@ export function CityLine({
   return (
     <nav
       aria-label={t("guest.search.cities.title")}
-      className="border-ds-separator hidden shrink-0 border-b md:block"
+      className="border-ds-separator hidden shrink-0 border-b md:[@media(min-height:500px)]:block"
       data-city-line
     >
       <div
         ref={line}
         onWheel={slideWithWheel}
-        className="scrollbar-hide relative flex gap-6 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] px-5 pt-2 lg:px-8"
+        className="scrollbar-hide relative flex gap-6 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] pt-2 pr-14 pl-5 lg:pl-8"
       >
         {lineOf(order).map(({ city, country }) => {
           const on = city.id === activeId;

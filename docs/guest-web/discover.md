@@ -1,6 +1,6 @@
 # Discover
 
-Discover is the guest web's one browsing screen, Mesita Guide, at `/discover` and at one address per city ([A page per city](seo.md#a-page-per-city)): a Google map of Mesita's places first, the list beside it. The map reads `consumer-places-list` and the search field `consumer-places-suggest`. It has no Social (Pato, MESITA-8197: "we don't like nor follow people"); a place's own page keeps its tab ([The place page](place.md)).
+Discover is the guest web's one browsing screen, Mesita Guide, at `/discover` and at one address per city ([A page per city](seo.md#a-page-per-city)): a Google map of Mesita's places first, the list beside it. The map reads `consumer-places-list` and the search field `consumer-places-suggest`. It has no Social (Pato, MESITA-8197); a place's own page keeps its tab ([The place page](place.md)).
 
 ## Where it lives
 
@@ -21,7 +21,7 @@ Two separate facts make four kinds (MESITA-8156). **Premier** is a place that pa
 
 ## From `md`: the panel and the clean map
 
-**The panel** is the page's left half, from the header to the floor, white, with no margin (Pato, MESITA-8197: "later bar must be 50%"). From its top:
+**The panel** is the page's left half, from the header to the floor, white, with no margin (Pato, MESITA-8197). From its top:
 
 - **The search field**, with **All cities** at its right (**Memo** is hidden, MESITA-7217).
 - **The cities**, one line that slides, a flag and a name each (`CityLine.tsx`).
@@ -29,7 +29,7 @@ Two separate facts make four kinds (MESITA-8156). **Premier** is a place that pa
 - **The list**, scrolling.
 - **Add a place**, at its foot, to `/add`.
 
-While the visitor types, the results take the place of the cities, the filters and the list.
+While the visitor types, results replace the cities, the filters and the list.
 
 The map is the other half and stays clean: only its places, its ring, the card, Google's mark and, at the foot's right, the zoom buttons, which reload the map.
 
@@ -59,7 +59,7 @@ While the visitor types, the results cover the screen under the field. A row ope
 `SearchListPanel.tsx`: what the view loaded, best first as the server ranked it, one row a place (`SearchListRow.tsx`). While the map is on the city in the address, the page's heading is its first line on a phone; from `md` only screen readers get it.
 
 - **On a phone**: a rounded photo (the family emoji or initials with none), the name (a real link over the whole row), the price signs and kind, whether it is open and until when, and at the right the Premier and Partner tags.
-- **From `md`** a row is as wide as the panel, never a box, and its photo touches the page's edge (Pato, MESITA-8197). It adds the zone after the kind and, from `lg`, up to three of the place's families, never Restaurants. From `xl` the hours and the tags are at the right.
+- **From `md`** a row is as wide as the panel, never a box, and its photo touches the page's edge (Pato, MESITA-8197). It adds the zone after the kind and, from `lg`, up to three of the place's families, never Restaurants. From 1400px the hours and the tags are at the right.
 - A line with nothing known is not drawn. No buttons.
 - A phone's last row is pink, **Add a place to Mesita Guide**, and opens `/add` (MESITA-8168). An area with no places shows one big pink-tinted card that asks for one (MESITA-7444), never on the first load or an error.
 

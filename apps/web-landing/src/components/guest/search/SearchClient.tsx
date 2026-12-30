@@ -33,10 +33,10 @@
 //     @place slot draws over the Guide.
 //
 // A MAP FIRST (MESITA-8176, Pato: "quiero que sea un mapa. No me gustaria que
-// sea como un catalogo de lugares muertos"). From md, a white panel fills the
-// left from the header to the floor (MESITA-8193: the city, the search field,
-// Places | Social, the list, Add a place), and the map the rest, the filter
-// chips over its top. On a phone, the map fills the screen, the search field and the chips over the
+// sea como un catalogo de lugares muertos"). From md, a white panel is the
+// left half, from the header to the floor (Pato, MESITA-8197): the search
+// field and All cities, the line of cities, the filters, the list and Add a
+// place. The map is the other half, with nothing over it. On a phone, the map fills the screen, the search field and the chips over the
 // top and the list in a sheet over the foot (use-phone-sheet.ts). A tapped pin
 // or row shows the place's card on the map (MapPlaceCard.tsx).
 
@@ -782,6 +782,7 @@ export function SearchClient({
               <div className={wide && memoOpen ? "hidden" : "contents"}>
                 <SearchListPanel
                   places={catalog}
+                  wide={wide}
                   kind={kind}
                   family={family !== null}
                   onShowAll={showAll}

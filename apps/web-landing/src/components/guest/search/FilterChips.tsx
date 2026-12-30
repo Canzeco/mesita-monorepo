@@ -86,7 +86,7 @@ export function FilterChips({
       role="group"
       aria-label={t("guest.search.kinds.label")}
       onWheel={slideWithWheel}
-      className="scrollbar-hide pointer-events-auto relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-4 py-1 md:gap-0 md:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] md:px-1.5 md:pt-3 md:pb-2.5 lg:px-[18px]"
+      className="scrollbar-hide pointer-events-auto relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-4 py-1 md:gap-0 md:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] md:pt-3 md:pr-14 md:pb-2.5 md:pl-1.5 lg:pl-[18px]"
       data-guide-filters
     >
       {chip(

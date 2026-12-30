@@ -133,6 +133,28 @@ export function CityMenu({
     close();
     pill.current?.focus({ preventScroll: true });
   };
+  // Up and down go by what is drawn, columns and all: the nearest row over or
+  // under the lit one, and in it the city closest to the same column.
+  const step = (down: boolean) => {
+    const rows = [
+      ...(list.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
+    ].map((el) => ({
+      at: Number(el.dataset.row),
+      box: el.getBoundingClientRect(),
+    }));
+    const from = rows.find((r) => r.at === cursor)?.box;
+    if (!from) return setCursor(0);
+    const gap = (r: { box: DOMRect }) =>
+      down ? r.box.top - from.top : from.top - r.box.top;
+    const next = rows
+      .filter((r) => gap(r) > 1)
+      .sort(
+        (a, b) =>
+          gap(a) - gap(b) ||
+          Math.abs(a.box.left - from.left) - Math.abs(b.box.left - from.left),
+      )[0];
+    if (next) setCursor(next.at);
+  };
   const keys = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -140,10 +162,10 @@ export function CityMenu({
       pill.current?.focus({ preventScroll: true });
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      setCursor((i) => Math.max(0, Math.min(count - 1, i + 1)));
+      step(true);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setCursor((i) => Math.max(0, i - 1));
+      step(false);
     } else if (e.key === "Enter") {
       e.preventDefault();
       const area = more[cursor - shown.length];

@@ -17,13 +17,13 @@ import { PLACE_ROW, ROW_FACE, SearchListRow } from "./SearchListRow";
 // place; a filter with none offers all.
 
 /** ADD A PLACE, the panel's foot from md (MESITA-8193): always in sight, under
- *  the list. */
+ *  the list. Not in a window too short for a list (a phone on its side). */
 export function PanelAddPlace() {
   const t = useT();
   return (
     <Link
       href="/add"
-      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 text-[16px] leading-[22px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:flex"
+      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 text-[16px] leading-[22px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:[@media(min-height:500px)]:flex"
       data-panel-add
     >
       <Plus
@@ -61,6 +61,7 @@ function AddYours() {
 
 export function SearchListPanel({
   places,
+  wide,
   loading,
   failed,
   selectedId,
@@ -74,6 +75,7 @@ export function SearchListPanel({
   heading,
 }: {
   places: Place[];
+  wide: boolean;
   loading: boolean;
   failed: boolean;
   selectedId: string | null;
@@ -173,6 +175,7 @@ export function SearchListPanel({
               <SearchListRow
                 key={place.id}
                 place={place}
+                wide={wide}
                 selected={place.id === selectedId}
                 selectFirst={selectFirst}
                 onSelect={onSelect}
