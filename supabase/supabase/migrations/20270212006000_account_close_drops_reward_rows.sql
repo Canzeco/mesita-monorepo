@@ -12,10 +12,10 @@
 -- account impossible to close.
 --
 -- UNDO: drop trigger consumers_close_drops_reward_rows on public.consumers;
---       drop function public.consumer_close_drops_reward_rows();
+--       drop function internal.consumer_close_drops_reward_rows();
 -- Rows already deleted do not come back, as with any closed account.
 
-create function public.consumer_close_drops_reward_rows()
+create function internal.consumer_close_drops_reward_rows()
  returns trigger
  language plpgsql
  security definer
@@ -31,11 +31,11 @@ begin
   return null;
 end;
 $function$;
-revoke all on function public.consumer_close_drops_reward_rows() from public, anon, authenticated;
-comment on function public.consumer_close_drops_reward_rows() is
+revoke all on function internal.consumer_close_drops_reward_rows() from public, anon, authenticated;
+comment on function internal.consumer_close_drops_reward_rows() is
   'MESITA-8192: when a guest''s account is closed (consumers.deleted_at is set), deletes their Rewards cards, events, pass phones and visits. MESITA-8169 drops it with the tables.';
 
 create trigger consumers_close_drops_reward_rows
   after update of deleted_at on public.consumers
   for each row when (new.deleted_at is not null)
-  execute function public.consumer_close_drops_reward_rows();
+  execute function internal.consumer_close_drops_reward_rows();
