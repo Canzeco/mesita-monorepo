@@ -1,6 +1,6 @@
 # Add a place on the web
 
-Add a place is one of the two things a visitor can finish on mesita.ai without the app (the other is buying Premier for a place, [A place](place.md#the-upgrade-page)): a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It is the `/add` page, which every Add on the site opens (Pato, 2026-12-16, MESITA-7174: "if i click add, directly redirect to add page") and which finds and pays on the page itself (a Referrals pill sits on top of it). A window of the guest frame then waits for the place (below). Both make the calls in `src/lib/api/add-place.ts`.
+Add a place is one of the two things a visitor can finish on mesita.ai without the app (the other is buying Premier for a place, [A place](place.md#the-upgrade-page)): a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It is the `/add` page, which every Add on the site opens (Pato, MESITA-7174) and which finds and pays on the page itself (a Referrals pill sits on top of it). A window of the guest frame then waits for the place (below). Both make the calls in `src/lib/api/add-place.ts`.
 
 ## The Add page, `/add`
 
