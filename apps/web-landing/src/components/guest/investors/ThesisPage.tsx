@@ -7,8 +7,8 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 import { BackToInvestors } from "./parts";
 import { PARTS, readingTime } from "./theses";
 
-// THE THESIS (/investors/thesis): one thesis on one page (Thesis 11.0,
-// MESITA-8180). What Mesita is, the two pillars, five products, a conclusion, in one
+// THE THESIS (/investors/thesis): one thesis on one page (Thesis 11.1,
+// MESITA-8187). What Mesita is, the two pillars, five products, a conclusion, in one
 // 680px column with no photo (Pato, 2026-12-29, MESITA-8129).
 // /investors/strategy was part two; it comes here (next.config.ts).
 
