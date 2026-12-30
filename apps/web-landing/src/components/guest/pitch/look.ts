@@ -23,7 +23,6 @@ export const BUTTON_ROW =
 const ROW_BUTTON =
   "flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full px-1 text-[16px] leading-[22px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 active:opacity-ds-pressed lg:text-[17px]";
 export const ROW_PINK = `${ROW_BUTTON} bg-ds-tint text-ds-on-tint hover:opacity-90`;
-/** Get in Touch and Contact are white, never pink and never a store's ink
- *  (Pato, 2026-12-29, MESITA-8128). */
-export const ROW_CONTACT = `${ROW_BUTTON} bg-ds-paper text-ds-ink inset-ring-[1.5px] inset-ring-ds-ink hover:bg-ds-fill`;
+/** Black: the stores, and Get in Touch beside a pink button (Pato, 2026-12-29,
+ *  MESITA-8149: "get in touch, different colors"; it was white). */
 export const ROW_INK = `${ROW_BUTTON} bg-ds-ink text-ds-on-dark hover:opacity-90`;

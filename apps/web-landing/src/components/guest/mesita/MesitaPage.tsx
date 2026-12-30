@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { Faq } from "../Faq";
 import { THESIS_HREF } from "../investors/theses";
-import { BUTTON_ROW, PAGE, ROW_CONTACT, ROW_PINK, WRAP } from "../pitch/look";
+import { BUTTON_ROW, PAGE, ROW_INK, ROW_PINK, WRAP } from "../pitch/look";
 import { PhoneFrame } from "../pitch/PhoneFrame";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
@@ -177,7 +177,7 @@ function GetInTouch({ kind }: { kind: "general" | "investor" }) {
     <button
       type="button"
       onClick={() => openContact(kind)}
-      className={ROW_CONTACT}
+      className={ROW_INK}
       data-get-in-touch={kind}
     >
       {t("guest.apps.investors.raise.send")}
