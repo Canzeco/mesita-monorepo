@@ -288,14 +288,14 @@
         },
         "thesis": {
           "title": "Tesis de Mesita",
-          "line": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes y bares.",
+          "line": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes y cafés.",
           "lede": "Se construye sobre dos pilares independientes. El primero es el descubrimiento: la gente necesita una forma mucho mejor de encontrar a dónde ir. El segundo son los prepagos: los lugares independientes necesitan que les paguen antes de servir, como ya les pagan a las grandes cadenas. Cada pilar tiene su propio producto y funciona solo. Juntos se vuelven una sola app, y esa app hace posibles dos negocios muy lucrativos: Mesita Capital y Mesita Bids.",
           "guide": {
-            "title": "1. Mesita Guide. La gente necesita una súper guía de restaurantes y bares.",
+            "title": "1. Mesita Guide. La gente necesita una súper guía de restaurantes y cafés.",
             "p1": "Elegir a dónde ir sigue siendo difícil. Los mapas muestran todo y no recomiendan nada, y las redes sociales enseñan lo que es popular, no lo que es bueno para ti. Una súper guía tiene cinco principios. Cantidad: están todos los lugares. Calidad: la información es cierta y actual. Interfaz: te ayuda a elegir en segundos. Autonomía: la IA crea el perfil de cada lugar y lo sigue actualizando, sin intervención humana. Búsqueda: hay algoritmos encima que permiten consultar todos los lugares de la guía, ya sea una persona, una API o un agente de IA."
           },
           "wallet": {
-            "title": "2. Mesita Wallet. Los restaurantes y bares independientes necesitan prepagos.",
+            "title": "2. Mesita Wallet. Los restaurantes y cafés independientes necesitan prepagos.",
             "p1": "Un lugar paga renta, personal y equipo antes de vender nada, y luego espera a ver quién llega. Las grandes cadenas resolvieron esto hace mucho: sus apps y tarjetas reciben el dinero de los clientes antes de la visita. Un lugar independiente no puede construir eso solo, y ningún cliente descarga una app para un solo restaurante. Mesita Wallet es una sola app que guarda las tarjetas de prepago de un cliente para todos sus lugares favoritos. El cliente prepaga hoy y recibe un poco más para gastar, y luego paga la cuenta en la mesa con la misma app. El lugar recibe efectivo antes de servir, y un cliente con una razón para volver."
           },
           "app": {
@@ -404,7 +404,7 @@
       }
     },
     "mesita": {
-      "title": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes y bares.",
+      "title": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes y cafés.",
       "soon": "Próximamente",
       "footer": {
         "pricing": "Precios",
@@ -420,7 +420,7 @@
         "title": "Preguntas",
         "mesita": {
           "q": "¿Qué es Mesita?",
-          "a": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes y bares. Con el descubrimiento, la gente encuentra a dónde ir. Con los prepagos, le paga a un lugar antes de la visita y recibe crédito que vale más de lo que pagó: {{big}} te dan {{bigTotal}} de comida y bebidas. El lugar recibe su dinero hoy, y el cliente come y bebe más por el mismo dinero."
+          "a": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes y cafés. Con el descubrimiento, la gente encuentra a dónde ir. Con los prepagos, le paga a un lugar antes de la visita y recibe crédito que vale más de lo que pagó: {{big}} te dan {{bigTotal}} de comida y bebidas. El lugar recibe su dinero hoy, y el cliente come y bebe más por el mismo dinero."
         },
         "web": {
           "q": "¿Cuál es la diferencia entre Mesita App, Mesita Guide y Mesita Wallet?",
@@ -503,7 +503,7 @@
       },
       "thesis": {
         "title": "Lee nuestra tesis",
-        "line": "Los restaurantes y bares independientes necesitan prepagos. La gente necesita una súper guía.",
+        "line": "Los restaurantes y cafés independientes necesitan prepagos. La gente necesita una súper guía.",
         "read": "Leer la tesis"
       }
     },
