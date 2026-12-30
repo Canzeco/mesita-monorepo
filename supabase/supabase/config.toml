@@ -250,6 +250,11 @@ verify_jwt = false
 [functions.consumer-pay-place-name-get]
 verify_jwt = false
 
+# MESITA-8182: which doors of Mesita Go are open. Go is for someone with no
+# session; the answer is five booleans.
+[functions.consumer-go-doors-get]
+verify_jwt = false
+
 # MESITA-4229: a gift link, before sign-in. Sign-in and its link card show an
 # open link's amount and place; the friend has no session yet. Never the
 # sender, the recipient or an id; every other state is one 404 `gone`.

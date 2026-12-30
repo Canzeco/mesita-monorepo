@@ -8714,6 +8714,40 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "reward.offline.title": "No se pudo conectar con Mesita. Inténtalo de nuevo.",
    "reward.scanAgain.title": "Escanea la tarjeta de nuevo"
   }
+ },
+ "go": {
+  "en": {
+   "front.title": "What do you want to do?",
+   "front.vouchers": "Vouchers",
+   "front.vouchersLine": "Choose a place and get more than you put in.",
+   "front.reservations": "Reservations",
+   "front.reservationsLine": "Ask for a table. It is always free.",
+   "door.closedTitle": "This is not open yet",
+   "door.closedLine": "Nothing was charged and nothing was sent.",
+   "door.openGuide": "Open Mesita Guide",
+   "door.wrongTitle": "This link does not work",
+   "door.wrongLine": "Check that the address is complete.",
+   "error.title": "Something went wrong",
+   "error.line": "This page did not load.",
+   "error.reload": "Reload",
+   "language.label": "Language"
+  },
+  "es-MX": {
+   "front.title": "¿Qué quieres hacer?",
+   "front.vouchers": "Vouchers",
+   "front.vouchersLine": "Elige un lugar y recibe más de lo que pones.",
+   "front.reservations": "Reservations",
+   "front.reservationsLine": "Pide una mesa. Siempre es gratis.",
+   "door.closedTitle": "Esto todavía no está abierto",
+   "door.closedLine": "No se cobró ni se envió nada.",
+   "door.openGuide": "Open Mesita Guide",
+   "door.wrongTitle": "Este enlace no funciona",
+   "door.wrongLine": "Revisa que la dirección esté completa.",
+   "error.title": "Algo salió mal",
+   "error.line": "La página no cargó.",
+   "error.reload": "Reload",
+   "language.label": "Idioma"
+  }
  }
 };
 

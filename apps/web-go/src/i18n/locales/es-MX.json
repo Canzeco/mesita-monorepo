@@ -1,0 +1,22 @@
+{
+  "front": {
+    "title": "¿Qué quieres hacer?",
+    "vouchers": "Vouchers",
+    "vouchersLine": "Elige un lugar y recibe más de lo que pones.",
+    "reservations": "Reservations",
+    "reservationsLine": "Pide una mesa. Siempre es gratis."
+  },
+  "door": {
+    "closedTitle": "Esto todavía no está abierto",
+    "closedLine": "No se cobró ni se envió nada.",
+    "openGuide": "Open Mesita Guide",
+    "wrongTitle": "Este enlace no funciona",
+    "wrongLine": "Revisa que la dirección esté completa."
+  },
+  "error": {
+    "title": "Algo salió mal",
+    "line": "La página no cargó.",
+    "reload": "Reload"
+  },
+  "language": { "label": "Idioma" }
+}

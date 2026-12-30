@@ -27,7 +27,7 @@ import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments/nav";
-import { TRANSLATION_BUSINESS, TRANSLATION_CONSUMERS, TRANSLATION_GUEST, TRANSLATION_SERVICE, TRANSLATION_WALLET } from "@/app/(app)/translation/nav";
+import { TRANSLATION_BUSINESS, TRANSLATION_CONSUMERS, TRANSLATION_GO, TRANSLATION_GUEST, TRANSLATION_SERVICE, TRANSLATION_WALLET } from "@/app/(app)/translation/nav";
 import { isNavActive } from "@/lib/nav-active";
 import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 
@@ -88,7 +88,7 @@ export const SETTINGS_NAV: NavItem[] = [
 
 // Translation: one row per app, every text of it in each language
 // (Pato, 2026-12-18, MESITA-7421).
-export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_CONSUMERS, TRANSLATION_GUEST, TRANSLATION_WALLET, TRANSLATION_BUSINESS, TRANSLATION_SERVICE];
+export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_CONSUMERS, TRANSLATION_GUEST, TRANSLATION_WALLET, TRANSLATION_BUSINESS, TRANSLATION_SERVICE, TRANSLATION_GO];
 
 // Revisions: people waiting to run a place (MESITA-5699), places asking for
 // a balance limit or due to be stopped or closed, each with a badge; the refunds
