@@ -422,9 +422,65 @@
    "w": 1440,
    "h": 900,
    "title": "54 · One side panel, half the screen"
+  },
+  "More60Pick.dc.html": {
+   "x": 0,
+   "y": 20040,
+   "w": 1440,
+   "h": 900,
+   "title": "60 · My pick: three photos, the story, what it is good for"
+  },
+  "More61Small.dc.html": {
+   "x": 1520,
+   "y": 20040,
+   "w": 1024,
+   "h": 900,
+   "title": "60 · On a small laptop; the third place has one photo"
+  },
+  "More55Words.dc.html": {
+   "x": 0,
+   "y": 21040,
+   "w": 1440,
+   "h": 900,
+   "title": "55 · One photo and the story"
+  },
+  "More56Photos.dc.html": {
+   "x": 1520,
+   "y": 21040,
+   "w": 1440,
+   "h": 900,
+   "title": "56 · Four photos across"
+  },
+  "More57Buttons.dc.html": {
+   "x": 3040,
+   "y": 21040,
+   "w": 1440,
+   "h": 900,
+   "title": "57 · Story and buttons"
+  },
+  "More58Good.dc.html": {
+   "x": 4560,
+   "y": 21040,
+   "w": 1440,
+   "h": 900,
+   "title": "58 · Three photos and short tags"
+  },
+  "More59All.dc.html": {
+   "x": 6080,
+   "y": 21040,
+   "w": 1440,
+   "h": 900,
+   "title": "59 · Everything, taller"
   }
  },
  "order": [
+  "More60Pick.dc.html",
+  "More61Small.dc.html",
+  "More55Words.dc.html",
+  "More56Photos.dc.html",
+  "More57Buttons.dc.html",
+  "More58Good.dc.html",
+  "More59All.dc.html",
   "Row54Half.dc.html",
   "Row51Pick.dc.html",
   "Row52Cities.dc.html",
@@ -546,6 +602,13 @@
    "x": 0,
    "y": 14080,
    "text": "Search on top, places as full-width rows",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "t10": {
+   "x": 0,
+   "y": 19760,
+   "text": "54 with fuller place rows",
    "kind": "title1",
    "maxW": 4000
   }
