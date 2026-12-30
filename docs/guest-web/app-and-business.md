@@ -12,7 +12,7 @@ The menu is **Mesita Guide · Add a Place · Mesita Products · About Mesita** (
 | --- | --- | --- | --- |
 | **Mesita App** (`#app`) | Discovery & Prepay | Coming soon | the Guide's phone and the Wallet's, until the app has its own picture |
 | **Mesita Guide** (`#guide`) | Discovery. "Quantity, Quality, Interface." and "Premiers, Partners, and Everyone Else." | **Open the Guide**, to `/discover` | the Guide on a laptop |
-| **Mesita Wallet** (`#wallet`) | Prepay. "Save your favorite Mesita Partners and get a prepaid card for each one." | Coming soon; the store buttons once an address is set | the Wallet on a phone |
+| **Mesita Wallet App** (`#wallet`; "App" only in this title, so it is not taken for a page) | Prepay. "Save your favorite Mesita Partners and get a prepaid card for each one." | Coming soon; the store buttons once an address is set | the Wallet on a phone |
 | **Mesita Business** (`#business`), dark | Get discovered, get prepaid and get capital. "Manage your place for Mesita Guide and Mesita Wallet." | **Contact** and **Sign in** (business.mesita.ai) | Prepayments on a laptop |
 | **Mesita Capital** (`#capital`) | "Liquidity that comes with customers." | Not available yet | A growing chart whose bars are people |
 
