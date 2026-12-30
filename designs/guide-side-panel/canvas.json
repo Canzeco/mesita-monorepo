@@ -30,14 +30,107 @@
    "w": 1440,
    "h": 900,
    "title": "C · The place opens in the panel"
+  },
+  "CleanIcons.dc.html": {
+   "x": 0,
+   "y": 1420,
+   "w": 1440,
+   "h": 900,
+   "title": "D · Categories as icons"
+  },
+  "CleanIconsCity.dc.html": {
+   "x": 1520,
+   "y": 1420,
+   "w": 1440,
+   "h": 900,
+   "title": "D · The city pressed"
+  },
+  "CleanChips.dc.html": {
+   "x": 3040,
+   "y": 1420,
+   "w": 1440,
+   "h": 900,
+   "title": "E · Categories as chips"
+  },
+  "CleanRail.dc.html": {
+   "x": 4560,
+   "y": 1420,
+   "w": 1440,
+   "h": 900,
+   "title": "F · Categories down the side"
+  },
+  "CleanWide.dc.html": {
+   "x": 0,
+   "y": 2840,
+   "w": 1440,
+   "h": 900,
+   "title": "G · Wider, Places and Social on top"
+  },
+  "LineHalves.dc.html": {
+   "x": 0,
+   "y": 4260,
+   "w": 1440,
+   "h": 900,
+   "title": "H · Two halves, one line"
+  },
+  "LineTitles.dc.html": {
+   "x": 1520,
+   "y": 4260,
+   "w": 1440,
+   "h": 900,
+   "title": "I · Titles with a line, words only"
+  },
+  "LinePhotos.dc.html": {
+   "x": 3040,
+   "y": 4260,
+   "w": 1440,
+   "h": 900,
+   "title": "J · Big photos at the right"
   }
  },
  "order": [
+  "LineHalves.dc.html",
+  "LineTitles.dc.html",
+  "LinePhotos.dc.html",
+  "CleanWide.dc.html",
+  "CleanIcons.dc.html",
+  "CleanIconsCity.dc.html",
+  "CleanChips.dc.html",
+  "CleanRail.dc.html",
   "Main.dc.html",
   "Photos.dc.html",
   "PlaceInside.dc.html"
  ],
- "notes": {},
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "First round: A is live",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "t2": {
+   "x": 0,
+   "y": 1140,
+   "text": "Clean map: everything in the panel",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "t3": {
+   "x": 0,
+   "y": 2560,
+   "text": "Wider, in your order",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "t4": {
+   "x": 0,
+   "y": 3980,
+   "text": "Cleaner, with a line",
+   "kind": "title1",
+   "maxW": 1440
+  }
+ },
  "designSystems": [
   {
    "title": "Mesita Design System",

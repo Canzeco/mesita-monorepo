@@ -1,13 +1,21 @@
 "use client";
 
-// The city as the panel's title from md, and its menu of every city. A phone's
-// is SearchCities.tsx.
+// The city at the search bar's right end from md, and its quick search of every
+// city and area. A phone's is SearchCities.tsx.
 
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { Check, ChevronDown, Map as MapIcon, MapPin, X } from "lucide-react";
 import { type City, CONTINENTS, type Country, flagEmoji } from "@/lib/cities";
 import { cn } from "@/lib/utils";
+import type { SearchSuggestion } from "@/lib/api/search-suggest";
 import { useT } from "@/i18n/useT";
+import { locationLine } from "./location-line";
 import { isPlainClick } from "./plain-click";
 
 /** A CITY'S COLOURED ICON (MESITA-6711, Pato: "each city with colored icon"):
@@ -32,6 +40,8 @@ function CityIcon({ country, size = 40 }: { country: Country; size?: number }) {
   );
 }
 
+type LocationRow = Extract<SearchSuggestion, { kind: "location" }>;
+
 /** Lower case, accents gone: "México" finds "mexico" (MESITA-7380). */
 function fold(s: string): string {
   return s
@@ -40,9 +50,11 @@ function fold(s: string): string {
     .toLowerCase();
 }
 
-/** THE CITY, FROM md (MESITA-8193; a pill over the map before): its name is
- *  the panel's title; it drops the list of every city, as wide as the panel. A
- *  pick flies the map there. On a phone, SearchCities.
+/** THE CITY, FROM md (Pato, MESITA-8194: "at the right of searchbar, like a
+ *  quick search"): a white pill in the bar. Pressed, a "City or area" field
+ *  takes the bar's place and the list of every city covers the panel under
+ *  Places | Social; what is typed also finds Google's areas. A pick moves the
+ *  map there. On a phone, SearchCities.
  *  The list is always in the page, hidden while closed: each city is a real
  *  link a search engine follows to the city's page (MESITA-8167). */
 export function CityMenu({
@@ -51,6 +63,12 @@ export function CityMenu({
   order,
   hrefOf,
   onPick,
+  query,
+  onQuery,
+  areas,
+  busy,
+  onArea,
+  className,
 }: {
   /** The city the page names, or "Cities" when the map is on none. */
   label: string;
@@ -62,10 +80,17 @@ export function CityMenu({
   /** A city's page. */
   hrefOf: (city: City) => string;
   onPick: (city: City) => void;
+  /** The words in its field, and the areas Google finds for them. */
+  query: string;
+  onQuery: (next: string) => void;
+  areas: readonly LocationRow[];
+  /** Google is still looking. */
+  busy: boolean;
+  onArea: (area: LocationRow) => void;
+  className?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -97,10 +122,14 @@ export function CityMenu({
     ),
   })).filter((g) => g.rows.length > 0);
   const shown = groups.flatMap((g) => g.rows);
-  const close = () => {
+  // A listed city is not also an area.
+  const named = new Set(shown.map(({ c }) => fold(c.name)));
+  const more = q ? areas.filter((a) => !named.has(fold(a.mainText))) : [];
+  const count = shown.length + more.length;
+  const close = useCallback(() => {
     setOpen(false);
-    setQuery("");
-  };
+    onQuery("");
+  }, [onQuery]);
   useEffect(() => {
     if (!open) return;
     const down = (e: PointerEvent) => {
@@ -113,7 +142,7 @@ export function CityMenu({
       ?.scrollIntoView({ block: "center" });
     field.current?.focus({ preventScroll: true });
     return () => window.removeEventListener("pointerdown", down);
-  }, [open]);
+  }, [open, close]);
   // The highlighted row stays in view as the arrows move it.
   useEffect(() => {
     if (!open) return;
@@ -126,6 +155,11 @@ export function CityMenu({
     close();
     pill.current?.focus({ preventScroll: true });
   };
+  const pickArea = (area: LocationRow) => {
+    onArea(area);
+    close();
+    pill.current?.focus({ preventScroll: true });
+  };
   const keys = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -133,17 +167,19 @@ export function CityMenu({
       pill.current?.focus({ preventScroll: true });
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      setCursor((i) => Math.min(shown.length - 1, i + 1));
+      setCursor((i) => Math.max(0, Math.min(count - 1, i + 1)));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setCursor((i) => Math.max(0, i - 1));
-    } else if (e.key === "Enter" && shown[cursor]) {
+    } else if (e.key === "Enter") {
       e.preventDefault();
-      pick(shown[cursor].c);
+      const area = more[cursor - shown.length];
+      if (shown[cursor]) pick(shown[cursor].c);
+      else if (area) pickArea(area);
     }
   };
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className={cn("min-w-0 shrink-0", className)}>
       <button
         ref={pill}
         type="button"
@@ -160,38 +196,40 @@ export function CityMenu({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t("guest.search.cities.pill", { city: label })}
-        className="text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink rounded-ds-md -ml-2 flex h-11 max-w-full cursor-pointer items-center gap-1.5 px-2 text-[22px] leading-[28px] font-bold tracking-[-0.01em] outline-none focus-visible:ring-2 lg:text-[28px] lg:leading-[34px]"
+        className="bg-ds-paper text-ds-ink shadow-ds-card focus-visible:ring-ds-ink flex h-11 max-w-[170px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[15px] leading-5 font-semibold outline-none focus-visible:ring-2 xl:max-w-[210px]"
         data-cities-menu-button
       >
+        <MapPin
+          aria-hidden
+          className="hidden size-[17px] shrink-0 lg:block"
+          strokeWidth={2.2}
+        />
         <span className="truncate">{label}</span>
         <ChevronDown
           aria-hidden
-          className={cn(
-            "size-5 shrink-0 transition-transform motion-reduce:transition-none",
-            open && "rotate-180",
-          )}
+          className="size-[15px] shrink-0"
           strokeWidth={2.5}
         />
       </button>
       <div
         className={cn(
-          "rounded-ds-xl bg-ds-paper shadow-ds-float absolute inset-x-0 top-full z-40 mt-2 max-h-[min(520px,65vh)] flex-col overflow-hidden",
+          "bg-ds-paper absolute inset-x-0 top-[57px] bottom-0 z-40 flex-col",
           open ? "flex" : "hidden",
         )}
         data-cities-menu={open || undefined}
       >
-        <div className="shrink-0 border-b border-black/[0.06] p-2">
-          <label className="bg-soft rounded-ds-md flex h-11 items-center gap-3 px-4">
-            <Search
-              className="text-muted-foreground h-4 w-4 shrink-0"
-              strokeWidth={2.4}
+        <div className="shrink-0 px-5 pt-4 pb-2">
+          <label className="border-ds-ink flex h-[52px] items-center gap-2.5 rounded-full border-2 pr-1 pl-4">
+            <MapPin
+              className="text-ds-ink size-[18px] shrink-0"
+              strokeWidth={2.2}
               aria-hidden
             />
             <input
               ref={field}
               value={query}
               onChange={(e) => {
-                setQuery(e.target.value);
+                onQuery(e.target.value);
                 setCursor(0);
               }}
               onKeyDown={keys}
@@ -199,10 +237,25 @@ export function CityMenu({
               aria-label={t("guest.search.cities.find")}
               aria-controls="cities-menu-list"
               aria-activedescendant={
-                shown[cursor] ? `cities-menu-${shown[cursor].c.id}` : undefined
+                shown[cursor]
+                  ? `cities-menu-${shown[cursor].c.id}`
+                  : more[cursor - shown.length]
+                    ? `cities-menu-area-${cursor}`
+                    : undefined
               }
-              className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none"
+              className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[15px] outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                pill.current?.focus({ preventScroll: true });
+              }}
+              aria-label={t("guest.search.cities.close")}
+              className="text-ds-ink bg-ds-fill focus-visible:ring-ds-ink flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2"
+            >
+              <X aria-hidden className="size-4" strokeWidth={2.5} />
+            </button>
           </label>
         </div>
         <div
@@ -212,9 +265,9 @@ export function CityMenu({
           aria-label={t("guest.search.cities.title")}
           className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--ds-border)_transparent] overflow-y-auto overscroll-contain px-2 pb-2"
         >
-          {groups.length === 0 ? (
+          {count === 0 ? (
             <p className="text-muted-foreground px-3 py-8 text-center text-[15px]">
-              {t("guest.search.cities.none")}
+              {t(busy ? "guest.search.searching" : "guest.search.cities.none")}
             </p>
           ) : null}
           {/* A heading per continent (MESITA-6746, Pato: "the modal must
@@ -281,6 +334,40 @@ export function CityMenu({
               })}
             </div>
           ))}
+          {/* What Google finds beside the listed cities: a neighbourhood,
+              another city, a state (MESITA-8194). */}
+          {more.map((area, i) => {
+            const at = shown.length + i;
+            return (
+              <button
+                key={area.placeId}
+                id={`cities-menu-area-${at}`}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={false}
+                data-row={at}
+                onPointerMove={() => setCursor(at)}
+                onClick={() => pickArea(area)}
+                className={cn(
+                  "text-foreground rounded-ds-md flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left outline-none",
+                  cursor === at && "bg-soft",
+                )}
+              >
+                <span className="bg-ds-fill text-ds-muted flex size-[34px] shrink-0 items-center justify-center rounded-full">
+                  <MapIcon aria-hidden className="size-4" strokeWidth={2.2} />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[15px] leading-5 font-semibold">
+                    {area.mainText}
+                  </span>
+                  <span className="text-muted-foreground truncate text-[13px] leading-[18px]">
+                    {locationLine(t, area)}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
