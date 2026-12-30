@@ -26,10 +26,11 @@ import { openContact } from "../shell/contact";
 import { Computer, WebComputer } from "./Computer";
 
 // /mesita, ABOUT MESITA (MESITA-8152; Pato, 2026-12-30,
-// designs/guide-and-about/): the hero, then Mesita Guide (the web), Mesita
-// Wallet (the phone app), Mesita Business (a web portal, never an app),
-// Mesita Capital (not available yet) and Investors, each a name, one line and
-// its buttons. The questions stay after them. The drawing shows famous New
+// designs/guide-and-about/), in his groups of MESITA-8155. For Consumers:
+// Mesita Guide (the web), Mesita Wallet (a phone app) and Mesita (both, a
+// phone app). For Restaurants: Mesita Business (a web portal, never an app)
+// and Mesita Capital (not available yet). For Investors. Each is a name, one
+// line and its buttons; the questions and the grouped footer close the page. The drawing shows famous New
 // York places as Partners; the page shows Mesita's own screens instead, since
 // none of those places has an agreement with Mesita.
 
@@ -52,6 +53,8 @@ const PICTURE = "mt-7 flex justify-center lg:mt-[52px]";
 /** A phone cut by the section's foot. */
 const CUT_PHONE = "h-[479px] overflow-hidden px-1 lg:h-[651px]";
 const PHONE = "[--u:7.2px] lg:[--u:9.4px]";
+/** Each of the two phones of Mesita, side by side. */
+const PAIR = "[--u:3.9px] lg:[--u:9.4px]";
 /** The laptop, whole at every width. */
 const LAPTOP = "max-md:[zoom:0.46] xl:[zoom:1.3]";
 
@@ -76,7 +79,7 @@ export function MesitaPage() {
           aria-label={t(`${M}.jump.label`)}
           className="mt-6 flex flex-wrap justify-center gap-x-6 lg:mt-7 lg:gap-x-11"
         >
-          {(["guide", "wallet", "business"] as const).map((id) => (
+          {(["guide", "wallet", "mesita", "business"] as const).map((id) => (
             <a
               key={id}
               href={`#${id}`}
@@ -97,7 +100,7 @@ export function MesitaPage() {
         className={cn(SECTION, "bg-[#f5f5f5]")}
         data-section="guide"
       >
-        <Words of="guide" />
+        <Words of="guide" group="consumers" />
         <div className={cn(BUTTON_ROW, "grid-cols-1 lg:max-w-[220px]")}>
           <Link
             href={routeHref("discover")}
@@ -125,7 +128,7 @@ export function MesitaPage() {
         className={cn(SECTION, "bg-ds-paper")}
         data-section="wallet"
       >
-        <Words of="wallet" />
+        <Words of="wallet" group="consumers" />
         <div className={BUTTON_ROW}>
           <StoreButtons apple={APP_STORE_URL} play={PLAY_STORE_URL} />
         </div>
@@ -140,11 +143,35 @@ export function MesitaPage() {
         </div>
       </section>
       <section
+        id="mesita"
+        className={cn(SECTION, "bg-[#f5f5f5]")}
+        data-section="mesita"
+      >
+        <Words of="mesita" group="consumers" />
+        <div className={BUTTON_ROW}>
+          {/* In no store yet, and the store addresses are the Wallet's. */}
+          <StoreButtons apple={null} play={null} />
+        </div>
+        <div
+          className={PICTURE}
+          role="img"
+          aria-label={t(`${M}.mesita.phones`)}
+        >
+          <div
+            aria-hidden
+            className="flex h-[290px] gap-4 overflow-hidden px-1 lg:h-[651px] lg:gap-14"
+          >
+            <PhoneFrame screen="web" label="" className={PAIR} />
+            <PhoneFrame screen="wallet" label="" className={PAIR} />
+          </div>
+        </div>
+      </section>
+      <section
         id="business"
         className={cn(SECTION, FOOT, "bg-ds-ink text-ds-on-dark")}
         data-section="business"
       >
-        <Words of="business" line="text-white/[0.78]" />
+        <Words of="business" group="restaurants" dark />
         <div className={BUTTON_ROW}>
           <GetInTouch kind="general" className={ROW_PINK} />
           <a href={BUSINESS_URL} className={ROW_PLUM} data-open-portal>
@@ -161,7 +188,7 @@ export function MesitaPage() {
         className={cn(SECTION, FOOT, "bg-[#f5f5f5]")}
         data-section="investors"
       >
-        <Words of="investors" />
+        <Words of="investors" group="investors" />
         <div className={BUTTON_ROW}>
           <Link href={THESIS_HREF} className={ROW_PINK} data-read-thesis>
             {t(`${M}.investors.read`)}
@@ -192,41 +219,94 @@ export function MesitaPage() {
         </h2>
         <Faq />
       </section>
-      <footer className="border-ds-separator text-ds-muted mx-4 flex flex-wrap justify-center gap-x-7 border-t py-2 text-[13px]">
-        {(
-          [
-            ["investors", INVESTORS_HREF],
-            ["pricing", "/pricing"],
-            ["terms", "/terms"],
-            ["privacy", "/privacy"],
-          ] as const
-        ).map(([key, href]) => (
-          <Link
-            key={key}
-            href={href}
-            className="hover:text-ds-ink focus-visible:ring-ds-ink rounded-ds-sm flex min-h-11 items-center outline-none focus-visible:ring-2"
-          >
-            {t(`${M}.footer.${key}`)}
-          </Link>
-        ))}
-      </footer>
+      <Footer />
     </div>
   );
 }
 
-/** A section's name and its one line. */
+type Group = "consumers" | "restaurants" | "investors" | "support";
+
+const FOOT_LINK =
+  "hover:text-ds-ink focus-visible:ring-ds-ink rounded-ds-sm flex min-h-11 cursor-pointer items-center text-left outline-none focus-visible:ring-2";
+
+/** The page's foot: Pato's four groups (MESITA-8155), then prices and the
+ *  legal pages. Support opens Write to Mesita. */
+function Footer() {
+  const t = useT();
+  const link = (href: string, label: string) => (
+    <Link key={href} href={href} className={FOOT_LINK}>
+      {label}
+    </Link>
+  );
+  const groups: readonly (readonly [Group, ReactNode])[] = [
+    [
+      "consumers",
+      (["guide", "wallet", "mesita"] as const).map((id) =>
+        link(`#${id}`, t(`${M}.${id}.title`)),
+      ),
+    ],
+    ["restaurants", link("#business", t(`${M}.business.title`))],
+    ["investors", link(THESIS_HREF, t(`${M}.footer.thesis`))],
+    [
+      "support",
+      <button
+        key="support"
+        type="button"
+        onClick={() => openContact("general")}
+        className={FOOT_LINK}
+        data-support
+      >
+        {t("guest.apps.investors.raise.send")}
+      </button>,
+    ],
+  ];
+  return (
+    <footer
+      aria-label={t(`${M}.footer.label`)}
+      className={cn(
+        WRAP,
+        "border-ds-separator text-ds-muted border-t text-[15px]",
+      )}
+    >
+      <div className="grid grid-cols-2 gap-x-6 gap-y-8 py-10 lg:grid-cols-4 lg:py-14">
+        {groups.map(([group, items]) => (
+          <div key={group} className="flex flex-col items-start">
+            <h2 className="text-ds-ink mb-1 leading-5 font-semibold">
+              {t(`${M}.groups.${group}`)}
+            </h2>
+            {items}
+          </div>
+        ))}
+      </div>
+      <div className="border-ds-separator flex flex-wrap gap-x-7 border-t py-2 text-[13px]">
+        {(["pricing", "terms", "privacy"] as const).map((key) =>
+          link(`/${key}`, t(`${M}.footer.${key}`)),
+        )}
+      </div>
+    </footer>
+  );
+}
+
+/** A section's group, its name and its one line. */
 function Words({
   of,
-  line,
+  group,
+  dark = false,
 }: {
-  of: "guide" | "wallet" | "business" | "investors";
-  line?: string;
+  of: "guide" | "wallet" | "mesita" | "business" | "investors";
+  group: Group;
+  dark?: boolean;
 }) {
   const t = useT();
   return (
     <>
+      <p className={cn(STEP, "mb-3 lg:mb-4", dark && "text-ds-pink-200")}>
+        {t(`${M}.groups.${group}`)}
+      </p>
       <h2 className={TITLE}>{t(`${M}.${of}.title`)}</h2>
-      <p className={cn(LINE, line)}>{t(`${M}.${of}.line`)}</p>
+      <p className={cn(LINE, dark && "text-white/[0.78]")}>
+        {t(`${M}.${of}.line`)}
+      </p>
     </>
   );
 }
@@ -265,6 +345,7 @@ function Capital() {
       className={cn(SECTION, FOOT, "bg-ds-paper")}
       data-section="capital"
     >
+      <p className={cn(STEP, "mb-3 lg:mb-4")}>{t(`${M}.groups.restaurants`)}</p>
       <span className="bg-ds-fill mb-4 flex h-8 items-center rounded-full px-3.5 text-[13px] leading-[18px] font-semibold lg:mb-5">
         {t(`${C}.soon`)}
       </span>
