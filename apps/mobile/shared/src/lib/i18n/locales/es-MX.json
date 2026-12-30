@@ -184,21 +184,16 @@
     "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
     "checkoutRetry": "Reintentar",
     "pending": {
-      "yourBill": "Tu cuenta",
       "waitingWaiter": "Esperando al mesero"
     },
     "row": {
       "sendGift": "Envía un regalo de {{place}}",
-      "askSupport": "Pide ayuda al soporte de Mesita para usarla.",
       "locked": "{{amount}} bloqueado"
     },
     "tile": {
-      "pay": "Con créditos o por fuera",
-      "prepay": "Haz Prepay y recibe un bono",
       "seeBill": "Ver tu cuenta"
     },
     "wallet": {
-      "creditsFailed": "No pudimos cargar tus créditos",
       "creditFailed": "No pudimos cargar tu crédito",
       "sendingClosed": "Gift Credits llega muy pronto",
       "sendingClosedLine": "Pronto podrás enviar a un amigo tus créditos en un lugar, con un enlace.",
@@ -251,7 +246,6 @@
       "label": "Credits, {{place}}, {{amount}} disponibles",
       "pendingPlus": "+{{amount}} pendiente",
       "gone": "Tu crédito aquí sigue siendo tuyo; pide ayuda al soporte de Mesita para usarlo.",
-      "locked": "Bloqueado",
       "lockedLabel": "Credits bloqueados, {{place}}, {{amount}}",
       "lockedLine": "La cuenta del restaurante terminó, así que este crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
       "notRecoveredLine": "Intentamos recuperar este dinero del restaurante y no pudimos, así que no podemos pagarte. Lo sentimos.",
@@ -272,10 +266,6 @@
       "youHave": "Tienes {{amount}} aquí",
       "landsAt": "{{amount}} llega a las {{time}}",
       "landsSoon": "{{amount}} llega pronto"
-    },
-    "openBill": {
-      "review": "Cuenta por revisar",
-      "atPlace": "Esperando a tu mesero"
     },
     "confirmingPayment": "Confirmando tu pago…",
     "proof": {
@@ -422,19 +412,7 @@
     },
     "cards": {
       "none": "Aún no tienes tarjetas",
-      "noneLine": "Compra créditos en un lugar y su tarjeta aparece aquí.",
-      "add": "Agregar una tarjeta",
-      "search": "Busca en tus tarjetas",
-      "noMatch": "Ninguna tarjeta con ese nombre",
-      "how": {
-        "title": "Cómo agregar una tarjeta",
-        "line": "Una tarjeta se agrega sola cuando tienes créditos en un lugar.",
-        "buy": "Compra créditos",
-        "buyRest": "en el lugar, o",
-        "gift": "recíbelos de regalo",
-        "giftRest": "de un amigo.",
-        "ok": "Entendido"
-      }
+      "noneLine": "Compra créditos en un lugar y su tarjeta aparece aquí."
     }
   },
   "settings": {
@@ -1416,7 +1394,7 @@
       "mesitaCouldNotAnswer": "Mesita could not answer.",
       "somethingWentWrong": "Something went wrong.",
       "mesitasAnswerCouldNotBeRead": "Mesita's answer could not be read.",
-      "home": "Home",
+      "guide": "Guide",
       "search": "Search",
       "me": "Me",
       "profile": "Profile",

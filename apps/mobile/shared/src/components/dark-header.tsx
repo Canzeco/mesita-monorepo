@@ -14,14 +14,14 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 // the bar says which page it is (MESITA-8094). The wordmark opens the Wallet
 // from another page. On Wallet, Buy and Pay its right holds one chip, a credit
 // card and the word Method, which opens Payment methods; Me has none. In
-// Mesita, Pay and its two lists wear it (MESITA-8099): there the wordmark opens
-// Pay, and a list has a round Back before it.
+// Mesita, Pay, Wallet and the Buy Credits list wear it (MESITA-8099,
+// MESITA-8174), and the list has a round Back before it.
 
 export function DarkHeader({ home = false, cards = "/", onBack, onMethod }: {
   /** The guest's cards themselves: the wordmark leads nowhere. */
   home?: boolean;
-  /** Where the wordmark leads, the guest's cards: the Wallet, or Mesita's Pay. */
-  cards?: "/" | "/pay";
+  /** Where the wordmark leads, the guest's cards (CARDS_PATH). */
+  cards?: "/" | "/wallet";
   /** A page over the cards: a round Back before the wordmark. */
   onBack?: () => void;
   /** Opens Payment methods: the Method chip at the right. Left out, no chip. */
@@ -40,7 +40,7 @@ export function DarkHeader({ home = false, cards = "/", onBack, onMethod }: {
         ) : null}
         <Pressable
           accessibilityRole={home ? "header" : "link"}
-          accessibilityLabel={home ? "Mesita" : t(cards === "/pay" ? "app.label.pay" : "pay.wallet.title")}
+          accessibilityLabel={home ? "Mesita" : t("pay.wallet.title")}
           disabled={home}
           hitSlop={space.sm}
           onPress={() => router.navigate(cards)}

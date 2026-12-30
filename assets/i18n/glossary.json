@@ -111,12 +111,6 @@
       "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
     },
     {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "pay.cards.search",
-      "term": "Search",
-      "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
-    },
-    {
       "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
       "key": "inPersonText",
       "term": "Credits",

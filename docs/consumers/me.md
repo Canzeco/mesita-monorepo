@@ -32,7 +32,7 @@ Each cell is an icon over an English label (labels stay English in every languag
 
 ## In Mesita Wallet
 
-The dark header with the wordmark, the same top card, and six cells, two rows of three (`WALLET_TILES`): **Profile · Instagram · Method**, then **Notifications · Reservations · Settings**. Method opens Payment methods and is hidden with Payments off. There is no Liked, Tickets, Business or Feedback: a ticket opens from its notice and from its place's card. Settings has no Share Mesita and names the app Mesita Wallet.
+The dark header with the wordmark, the same top card, and six cells, two rows of three (`WALLET_TILES`): **Profile · Instagram · Method**, then **Notifications · Reservations · Settings**. Method opens Payment methods. There is no Liked, Tickets, Business or Feedback: a ticket opens from its notice and from its place's card. Settings has no Share Mesita and names the app Mesita Wallet.
 
 Payment methods (`/pay/methods`) is not on Me: it opens from the Method chip on Pay and from Buy's Change.
 

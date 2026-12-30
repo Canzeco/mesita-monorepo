@@ -89,21 +89,21 @@ function segment(raw: string): string {
 
 /** Old web addresses that land on one fixed screen (MESITA-6292). */
 const LEGACY: Record<string, string> = {
-  // Pay is the app's Pay tab (the web's /wallet): its retired doors.
+  // Pay's and the Wallet's retired doors, each on its tab (MESITA-8174).
   "/pay/pick": "/pay/code",
-  "/pay/wallet": "/pay",
+  "/pay/wallet": "/wallet",
   "/pay/qr": "/pay",
   "/qr": "/pay",
   "/wallet/buy": "/pay?tab=prepay",
   // The Buy tab of the phone app until MESITA-8153.
   "/buy": "/pay?tab=prepay",
-  "/wallet/gift": "/pay",
-  "/wallet/redeem": "/pay",
+  "/wallet/gift": "/wallet",
+  "/wallet/redeem": "/wallet",
   "/wallet/methods": "/pay/methods",
   "/wallet/cards/new": "/add-card",
   "/new-visit": "/pay",
-  "/credits": "/pay",
-  "/inbox/credits": "/pay",
+  "/credits": "/wallet",
+  "/inbox/credits": "/wallet",
   "/inbox/orders": "/pay",
   "/order": "/pay",
   "/rewards": "/pay",
@@ -158,7 +158,7 @@ const LEGACY: Record<string, string> = {
 const LEGACY_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/pay\/tab\/([^/]+)$/, (m) => `/pay/code?billId=${segment(m[1])}`],
   [/^\/pay\/(join|ticket|tickets)\/[^/]+$/, () => "/pay"],
-  [/^\/wallet\/balance\/[^/]+$/, () => "/pay"],
+  [/^\/wallet\/balance\/[^/]+$/, () => "/wallet"],
   [/^\/wallet\/cards\/([^/]+)$/, (m) => `/pay/saved-card?id=${segment(m[1])}`],
   [/^\/new-visit\/wallet(\/.*)?$/, () => "/pay"],
   [/^\/(rewards\/ticket|ticket|visit|gift)\/[^/]+$/, () => "/pay"],
@@ -294,11 +294,12 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
     if (bare === "/wallet" && /^[A-Za-z0-9_-]{1,64}$/.test(q("gift"))) return { kind: "path", path: `/pay/gift/${q("gift")}` };
     if (bare === "/wallet" && UUID.test(q("place"))) return { kind: "path", path: `/wallet/place/${segment(q("place"))}` };
   }
-  // The web's new addresses (MESITA-5438): Pay at /wallet, reservations at
+  // The web's new addresses (MESITA-5438): reservations at
   // /reservations/<chip>, Integrations and ticket chips under Me. Each opens
   // the native screen its old address opened; the chips come before the
   // native /reservations/<id> pattern, which would read "past" as an id.
-  if (bare === "/wallet") return { kind: "path", path: `/pay${url.search}` };
+  // The web's Pay was at /wallet, with its list in ?tab (MESITA-6292).
+  if (bare === "/wallet" && url.searchParams.has("tab")) return { kind: "path", path: `/pay${url.search}` };
   // A place's bare id beside /pay or /wallet (MESITA-4013): its QR, its card.
   const payRow = bare.match(/^\/pay\/([^/]+)$/);
   if (payRow && UUID.test(payRow[1])) return { kind: "path", path: `/pay/code?placeId=${segment(payRow[1])}` };

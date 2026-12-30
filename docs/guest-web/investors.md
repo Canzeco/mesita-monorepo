@@ -18,9 +18,9 @@ Two things open it, with `openContact("investor")`: the section's **Contact** an
 
 ## The thesis
 
-`/investors/thesis` prints the text of `thesis/thesis.md`, **Mesita Thesis** 11.0 (versions are listed at its end), written by Pato (2026-12-30, MESITA-8180). It is built on two independent pillars, discovery and prepayments, which together make one app and two businesses possible. Pato reviews the thesis himself; the file and this page change on his word, together.
+`/investors/thesis` prints the text of `thesis/thesis.md`, **Mesita Thesis** 11.1 (versions are listed at its end), written by Pato (2026-12-30, MESITA-8187). It is built on two independent pillars, discovery and prepayments, which together make one app and two businesses possible. Pato reviews the thesis himself; the file and this page change on his word, together.
 
-`thesis/` holds six theses, one file each, and only the first is printed. The others are saved: `go-to-market.md` ("Mesita GTM: Prepaid Cards, Discovery Marketplace, Mesita Capital."), `bids.md` ("Consumer bids can end restaurant deadweight loss."), `magnetic-customers.md` ("Smart restaurants give magnetic customers better prices."), `customers-tomorrow.md`, which holds only a line for owners, "Customers tomorrow, paying today.", and `prepayments.md` ("Independent restaurants need a prepayment platform."), the full text of Thesis 9.1, which was the printed one until 10.0.
+`thesis/` holds six theses, one file each, and only the first is printed. The others are saved: `go-to-market.md` ("Mesita GTM: Prepaid Cards, Discovery Marketplace, Mesita Capital, Mesita Bids."), `bids.md` ("Consumer bids can end restaurant deadweight loss."), `magnetic-customers.md` ("Smart restaurants give magnetic customers better prices."), `customers-tomorrow.md`, which holds only a line for owners, "Customers tomorrow, paying today.", and `prepayments.md` ("Independent restaurants need a prepayment platform."), the full text of Thesis 9.1, which was the printed one until 10.0.
 
 `ThesisPage.tsx` draws it: the way back to Investors, "Mesita Thesis", the reading time (counted from the text in the visitor's language, 230 words a minute; `readingTime` in `theses.ts`), then what Mesita is, the two pillars, the five products and the conclusion, in one 680px column with no photo (Pato, 2026-12-29, MESITA-8129). A script-free crawler reads all of it. `/investors/strategy` was part two; it is a 307 to `/investors/thesis`.
 
@@ -31,7 +31,7 @@ The words are `guest.apps.investors.thesis.*`: `line` (what Mesita is), `lede` (
 3. `app`: the Mesita App, built on both, is one channel for discovery and prepayments, with reservations and gifts. Prepay is discovery's business model.
 4. `capital`: built on the app, Mesita prepays first by buying a place's credits, and brings the customers.
 5. `bids`: built on the app, a customer offers an amount to several places and the first to accept wins ([Bids](../bids/README.md)).
-6. `conclusion`: two pillars, one app, two businesses.
+6. `conclusion`: two pillars, one app, two businesses. Mesita starts with the Wallet, because restaurants bring their own customers, and then the Guide.
 
 **Words Pato set.** The thesis says **customers** and **people**, never guests, and **places**. Its line is "discovery and prepay platform for visiting restaurants and bars", the same sentence as About Mesita's and the pitch's; the Guide's own lists still name cafes. No figures. It never uses "Capital that comes with customers", inKind's headline; Capital's title is Pato's "Liquidity that comes with customers." In Spanish a customer is "cliente", and the product names and "bid" stay in English.
 

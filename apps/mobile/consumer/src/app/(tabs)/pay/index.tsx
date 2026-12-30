@@ -1,12 +1,13 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Platform } from "react-native";
 
 import { legacyPayTarget } from "@/features/pay";
-import { PayScreen } from "@/features/pay/screens/pay-screen";
+import { PlacesScreen } from "@/features/pay/screens/places-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
+/** THE PAY TAB (MESITA-8174): Pay Bill's list of every place. The guest's cards
+ *  are the Wallet tab; Buy Credits opens from the green tip. */
 export default function Route() {
   const router = useRouter();
   const { tab, gift, place, payment } = useLocalSearchParams<{ tab?: string; gift?: string; place?: string; payment?: string }>();
@@ -22,12 +23,11 @@ export default function Route() {
     router.push(target);
   }, [router, tab, gift, place, payment]);
   return (
-    <PayScreen
-      onList={(door) => router.push({ pathname: "/pay/places", params: { door } })}
-      onCode={(id) => router.push({ pathname: "/pay/code", params: { placeId: id } })}
-      onCard={(id) => router.push({ pathname: "/wallet/place/[id]", params: { id } })}
-      // A browser has no camera page for it: the phone alone scans (MESITA-8153).
-      onScan={Platform.OS === "web" ? undefined : () => router.push("/scan")}
+    <PlacesScreen
+      door="pay"
+      onPick={(id, voucher) => router.push({ pathname: "/place/[id]/offers", params: { id, key: voucher } })}
+      onPay={(id) => router.push({ pathname: "/pay/code", params: { placeId: id } })}
+      onBuy={() => router.push({ pathname: "/pay/places", params: { door: "prepay" } })}
       onMethod={() => router.push("/pay/methods")}
       onBid={() => router.push("/pay/bid")}
     />

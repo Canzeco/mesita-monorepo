@@ -2,8 +2,9 @@
 // hand-owned, MESITA-6289). Each app's tab bar (its app/(tabs)/_layout.tsx) is
 // built from its list here, and does not compile without chrome for each.
 
-/** Mesita's bar: finding a place, paying, the guest. */
-export const CONSUMER_TABS = ["home", "search", "pay", "me"] as const;
+/** Mesita's bar (MESITA-8174): Guide, finding a place, paying, the guest's
+ *  cards, the guest. `home` is Guide's id. */
+export const CONSUMER_TABS = ["home", "search", "pay", "wallet", "me"] as const;
 export type ConsumerTabId = (typeof CONSUMER_TABS)[number];
 
 /** Mesita Wallet's bar (MESITA-8094, MESITA-8153): the guest's cards, buying

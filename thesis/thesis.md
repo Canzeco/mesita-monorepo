@@ -1,4 +1,4 @@
-# Mesita Thesis 11.0
+# Mesita Thesis 11.1
 
 Mesita is the global discovery and prepay platform for visiting restaurants and bars.
 
@@ -28,7 +28,7 @@ Mesita Bids is also built on the Mesita App. A menu has one price for everyone, 
 
 ## Conclusion. Two pillars, one app, two businesses.
 
-People need to know where to go, and independent places need to be paid before they serve. Mesita Guide solves the first, Mesita Wallet solves the second, and each is useful alone. The Mesita App joins them, so finding a place and paying it become one step. Once that step happens in Mesita, two businesses open that neither pillar could support alone. With Mesita Capital, Mesita pays places first and brings the customers after. With Mesita Bids, customers name their price and places compete to win them. The Guide and the Wallet bring people and places in. Capital and Bids are what Mesita can build once they are there.
+People need to know where to go, and independent places need to be paid before they serve. Mesita Guide solves the first, Mesita Wallet solves the second, and each is useful alone. The Mesita App joins them, so finding a place and paying it become one step. Once that step happens in Mesita, two businesses open that neither pillar could support alone. With Mesita Capital, Mesita pays places first and brings the customers after. With Mesita Bids, customers name their price and places compete to win them. We start with the Wallet, because restaurants bring their own customers; the Guide then brings them new ones. The Guide and the Wallet bring people and places in. Capital and Bids are what Mesita can build once they are there.
 
 ## Versions
 
@@ -36,6 +36,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 11.1 | 2026-12-30 | The conclusion says where Mesita starts: with the Wallet, because restaurants bring their own customers, and then the Guide. The order of the sections does not change. |
 | 11.0 | 2026-12-30 | Pato's new outline: two independent pillars, five products, a conclusion. Mesita Guide and Mesita Wallet are the pillars, the Mesita App is built on both, and Mesita Capital and Mesita Bids are built on the app. Bids is new. The line says "discovery and prepay platform" and "restaurants and bars". Capital's title is "Liquidity that comes with customers." |
 | 10.1 | 2026-12-30 | A super guide has five principles, not three: quantity, quality, interface, and now autonomy (AI builds and updates every profile) and searchability (a person, an API or an AI agent can query every place). |
 | 10.0 | 2026-12-30 | A new text by Pato, on two bets: independent places need prepayments, and people need a super guide. Four parts, each with its product: Prepay (Mesita Wallet), Discovery (Mesita Guide), Together (Mesita), Capital (Mesita Capital). The line says "prepayments" and drops bars. The text of 9.1 is saved whole as [the sixth thesis](prepayments.md). |

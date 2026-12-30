@@ -1,19 +1,20 @@
 # The Wallet, Buy and Pay tabs
 
-These are three of [Mesita Wallet](two-apps.md#mesita-wallet)'s four tabs. They show the guest's own places and no other: their cards in the **Wallet**, Buy Credits at each in **Buy**, Pay Bill at each in **Pay**. Which places those are is one rule on the server ([a guest's own places](../functions/my-places.md)). What the buttons open is [The money screens](buy-and-pay-screens.md). Mesita does the same work in one tab, [Pay](../pay-bill/mobile-pay-tab.md), over every place; it shares Scan and a place's card, below.
+These are three of [Mesita Wallet](two-apps.md#mesita-wallet)'s four tabs. They show the guest's own places and no other: their cards in the **Wallet**, Buy Credits at each in **Buy**, Pay Bill at each in **Pay**. Which places those are is one rule on the server ([a guest's own places](../functions/my-places.md)). What the buttons open is [The money screens](buy-and-pay-screens.md). Mesita has the same Wallet as a tab of its own, and shares Scan and a place's card, below; its [Pay](../pay-bill/mobile-pay-tab.md) and Buy Credits list every place.
 
 ## The bar and the header
 
-- **The bar** is dark (Pato, 2026-12-27, MESITA-8094): Wallet · Buy · Pay · Me, in that order. Resting items are soft, the lit one is an ink icon on the pink capsule with its word in white; Me wears the guest's photo and the count of what is new. With Payments off the bar is Wallet · Me, and Buy and Pay open the Wallet.
-- **The header** of the four (`components/dark-header.tsx`) is a dark band with the wordmark and no page name, since the bar says which page it is. The wordmark opens the Wallet from the other three. On Wallet, Buy and Pay one chip at its right, a credit card and the word **Method**, opens Payment methods; it is hidden with Payments off.
+- **The bar** is dark (Pato, 2026-12-27, MESITA-8094): Wallet · Buy · Pay · Me, in that order. Resting items are soft, the lit one is an ink icon on the pink capsule with its word in white; Me wears the guest's photo and the count of what is new.
+- **The header** of the four (`components/dark-header.tsx`) is a dark band with the wordmark and no page name, since the bar says which page it is. The wordmark opens the Wallet from the other three. On Wallet, Buy and Pay one chip at its right, a credit card and the word **Method**, opens Payment methods.
 
 ## The Wallet
 
-`my-wallet-screen.tsx`, at `/`: the guest's cards in one stack, like a phone's wallet. The last used is in front and whole; the others show their name and credits behind it.
+`my-wallet-screen.tsx`, one page for both guest apps (MESITA-8174): Mesita Wallet's first tab, at `/`, and Mesita's Wallet tab, at `/wallet`. It has the Method chip and no tickets: a place's tickets are inside its card. The guest's cards in one stack, like a phone's wallet. The last used is in front and whole; the others show their name and credits behind it.
 
 - **A card** (`WalletCard`) wears [the colour its place picked](../business-app/card-colour.md), with the place's picture and name and the credits. Beside them stands one note for what waits there, the most pressing first: a bill, a purchase being confirmed, a refund (`cardNote`). A bonus still to land has its own green pill, so it never hides the refund. No card shows a stamp or anything of Loyalty.
 - **A tap** pushes that place's card, which slides in from the right as every pushed page does. Nothing opens in place.
 - **Scan QR** stands under the stack, and is the page's one button when there is no card yet. An empty Wallet also offers to sign in another way, since the cards may be on the guest's other account.
+- **In Mesita**, which has no Buy tab, a green **Buy Credits** stands over Scan QR and opens the list of every place. With no card yet the page says "No cards yet" and leads with Buy Credits. In a browser there is no Scan QR.
 - **A card is never removed** (Pato, 2026-12-27): no screen of the app removes a place.
 
 ## Buy and Pay
@@ -28,7 +29,7 @@ One screen (`own-places-screen.tsx`) over the guest's own places, with no search
 
 ## Scan
 
-`/scan` (`scan-screen.tsx`) is the camera, in both guest apps: Mesita Wallet's Scan QR opens it, and in Mesita, on the phone alone, the line Scan QR inside Pay's How to add a card. It has a light and a close button. Only a place's own code counts, `rewards.mesita.ai/<place id>`, the printed QR; any other says so and the camera stays on. Scanning is the guest's yes: the place is added at once (`consumer-my-place-add`) and its card opens. A refusal says why in one line: not a restaurant's code, no card at this place yet, or a name or birth year missing, with Open my profile. A place's link opened in Mesita Wallet does not add by itself: Add this card (`/place/<id>/add`) asks for one tap.
+`/scan` (`scan-screen.tsx`) is the camera, in both guest apps: Mesita Wallet's Scan QR opens it, and so does the one on Mesita's Wallet, on the phone alone. It has a light and a close button. Only a place's own code counts, `rewards.mesita.ai/<place id>`, the printed QR; any other says so and the camera stays on. Scanning is the guest's yes: the place is added at once (`consumer-my-place-add`) and its card opens. A refusal says why in one line: not a restaurant's code, no card at this place yet, or a name or birth year missing, with Open my profile. A place's link opened in Mesita Wallet does not add by itself: Add this card (`/place/<id>/add`) asks for one tap.
 
 ## A place's card
 
@@ -39,7 +40,7 @@ One screen (`own-places-screen.tsx`) over the guest's own places, with no search
 - **Three squares of one size** (`Square`): **Buy Credits** in green with "Up to +20% bonus", the highest bonus on sale there now (`bestVoucherPct`; no line with none on sale); **Pay Bill** in pink with "At the place"; **Gift Credits** in white with "To a friend". They open the place's offers, its QR and Send Gift. One that is off there stays, dimmed, and reads Not available; a gift with nothing landed yet says why on a tap.
 - **The place's tickets**, with no heading: **Vouchers · Bills · Gifts · Refunds** (`Tickets`, in the tabs of Me › Tickets), then How it works.
 
-It has no Remove, stamps or Bids tab. In Mesita it also has View place, which opens the place's page; Mesita Wallet has no such page. A card whose place left Mesita, or whose credit is all locked, offers none of the three squares. Credit locked because the place's Merchant account ended shows with a lock and a line saying Mesita pays when the restaurant pays; See your Refund opens [its ticket](../tickets/refund.md) ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)). A place that is not one of the guest's goes back to the Wallet, or to Mesita's Pay.
+It has no Remove, stamps or Bids tab. In Mesita it also has View place, which opens the place's page; Mesita Wallet has no such page. A card whose place left Mesita, or whose credit is all locked, offers none of the three squares. Credit locked because the place's Merchant account ended shows with a lock and a line saying Mesita pays when the restaurant pays; See your Refund opens [its ticket](../tickets/refund.md) ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)). A place that is not one of the guest's goes back to the Wallet.
 
 The best bonus and the address come from the read the offers page makes (`consumer-place-get`); everything else from the wallet read and the guest's own places.
 

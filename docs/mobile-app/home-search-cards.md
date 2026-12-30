@@ -1,6 +1,6 @@
 # Home, Search and the place cards
 
-How Home and Search, the first two tabs of Mesita's bar ([Mobile Discovery](mobile-discovery.md)), look and behave: Home's ranked column of place cards, the Location page, the place card itself, Search's map, and the share code every place link carries. Which places come back and in what order is the server's ([Discovery](../discovery/README.md), [Search](../search/README.md), [Map](../map/README.md)); this page is how the phone shows them. The web copies this card at phone width, so the phone is its source.
+How Home (its tab reads **Guide**) and Search, Mesita's first two tabs ([Mobile Discovery](mobile-discovery.md)), look and behave: Home's ranked column of place cards, the Location page, the place card itself, Search's map, and the share code every place link carries. Which places come back and in what order is the server's ([Discovery](../discovery/README.md), [Search](../search/README.md), [Map](../map/README.md)); this page is how the phone shows them. The web copies this card at phone width, so the phone is its source.
 
 Look: [Design system](design-system.md) (MESITA-7617).
 

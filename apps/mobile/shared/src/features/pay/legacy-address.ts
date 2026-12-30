@@ -9,7 +9,7 @@ import { UUID } from "@/lib/uuid";
 //   ?gift=<token>    a friend's gift link      → /pay/gift/<token>
 //   ?place=<id>      a place's Loyalty Card    → /wallet/place/<id>
 //   ?payment=<id>    a payment's receipt       → /tickets/receipt?id=<id>
-//   ?tab=prepay|pay  that tile's list          → /pay/places?door=<tab>
+//   ?tab=prepay      Buy Credits' list         → /pay/places?door=prepay
 //   ?tab=<id>        a bill                    → /pay/code?billId=<id>
 
 const GIFT_TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -22,7 +22,7 @@ export function legacyPayTarget(p: LegacyPayParams): Href | null {
   if (p.gift && GIFT_TOKEN.test(p.gift)) return { pathname: "/pay/gift/[token]", params: { token: p.gift } };
   if (p.place && UUID.test(p.place)) return { pathname: "/wallet/place/[id]", params: { id: p.place } };
   if (p.payment && UUID.test(p.payment)) return { pathname: "/tickets/receipt", params: { id: p.payment } };
-  if (p.tab === "prepay" || p.tab === "pay") return { pathname: "/pay/places", params: { door: p.tab } };
+  if (p.tab === "prepay") return { pathname: "/pay/places", params: { door: p.tab } };
   if (p.tab && UUID.test(p.tab)) return { pathname: "/pay/code", params: { billId: p.tab } };
   return null;
 }

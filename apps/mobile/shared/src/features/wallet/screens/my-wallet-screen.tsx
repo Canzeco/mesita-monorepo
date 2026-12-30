@@ -25,12 +25,19 @@ import { cardNote, myPlacesQuery, rowSlot, type MyPlace } from "../my-places";
 // izquierda"); nothing opens in place. A read that failed never reads as an
 // empty wallet: that would look like lost money.
 
-export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go }: {
+// BOTH GUEST APPS OPEN THIS PAGE (Pato, 2026-12-30, MESITA-8174: "el wallet va a
+// ser exactamente el mismo"): it is Mesita's Wallet tab too. Mesita has no Buy
+// tab, so there Buy Credits stands here, under the cards.
+
+export function MyWalletScreen({ billPlaceId, onMethod, onBuy, onAdd, onOtherSignIn, go }: {
   /** The header's Method chip opens Payment methods. */
   onMethod: () => void;
   /** The place of an open bill (features/pay reads it), or null. */
   billPlaceId: string | null;
-  onAdd: () => void;
+  /** Buy Credits' list of every place; left out where the bar has a Buy tab. */
+  onBuy?: () => void;
+  /** The camera, for a place's QR; left out where there is none (a browser). */
+  onAdd?: () => void;
   onOtherSignIn: () => void;
   go: (path: string) => void;
 }) {
@@ -55,7 +62,12 @@ export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go
         />
       ) : rows?.length === 0 ? (
         <View style={styles.flex}>
-          <EmptyState icon="qr" title={t("pay.wallet.emptyTitle")} message={t("pay.wallet.emptyLine")} action={{ label: t("pay.wallet.scan"), onPress: onAdd }} />
+          {onBuy ? (
+            <EmptyState icon="wallet" title={t("pay.cards.none")} message={t("pay.cards.noneLine")} action={{ label: t("app.label.buyCredits"), onPress: onBuy }} />
+          ) : (
+            <EmptyState icon="qr" title={t("pay.wallet.emptyTitle")} message={t("pay.wallet.emptyLine")} action={onAdd && { label: t("pay.wallet.scan"), onPress: onAdd }} />
+          )}
+          {onBuy && onAdd ? <Button kind="quiet" icon="qr" label={t("pay.wallet.scan")} onPress={onAdd} /> : null}
           <Button kind="quiet" label={t("pay.wallet.otherSignIn")} onPress={onOtherSignIn} />
         </View>
       ) : (
@@ -85,7 +97,8 @@ export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go
               </View>
             )}
           </View>
-          <Button kind="grey" label={t("pay.wallet.scan")} icon="qr" onPress={onAdd} />
+          {onBuy ? <Button kind="buy" label={t("app.label.buyCredits")} onPress={onBuy} /> : null}
+          {onAdd ? <Button kind="grey" label={t("pay.wallet.scan")} icon="qr" onPress={onAdd} /> : null}
           <View style={styles.flex} />
         </ScrollView>
       )}

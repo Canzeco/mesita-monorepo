@@ -22,6 +22,7 @@
 - `consumer/` is Mesita: its `package.json`, `app.config.ts`, `eas.json`, Expo Workflows (`.eas/`), Maestro flows, icon, permission strings (`locales/`) and route tree (`src/app`).
 - `wallet/` is Mesita Wallet: the same files, its own, and nothing else. A route there renders a screen of `shared/`; nothing under `wallet/` draws one.
 - `business/` is Mesita Business: its `package.json`, `app.config.ts`, `eas.json`, icon, route tree (`src/app`), the Business feature (`src/features/business`) and the Business console's words (`src/generated/business`).
+- **`shared/` is the shared folder** (Pato, 2026-12-30, MESITA-8174: the wallet is "exactamente el mismo"): Mesita's Wallet and Me tabs and Mesita Wallet's draw the same files, `my-wallet-screen.tsx` and `me-screen.tsx`. A page both apps have is written once, there; what differs is a prop its route passes or a switch in `app-features.ts`.
 - `shared/` is what all import, not a package of its own: `src/` (every other feature, components, lib, theme, generated), `assets/` (fonts, splash, icons, pictures), `plugins/`, and `app-config.js`, the Expo config each `app.config.ts` calls with what is their own.
 - The workspace root holds the tooling all share: lint, the scripts, jest's tests across the app (`test/`), and the commands (`pnpm check` runs every app).
 
