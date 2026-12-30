@@ -51,6 +51,8 @@ Deno.test("the key list is the seed: every key has a row, every seeded row has a
   // Referrals ended (MESITA-8157): its row leaves with its tables, by a later
   // migration; that migration deletes this line.
   seeded.delete("partner_code_checks_per_session");
+  // Rewards ended (MESITA-8196): the same, with MESITA-8169's migration.
+  for (const key of ["place_notices_per_place_week", "reward_scans_per_card_hour", "reward_gives_per_card_hour"]) seeded.delete(key);
   assertEquals([...seeded].sort(), [...LIMIT_KEYS].sort());
   assert(isLimitKey("voucher_buys_per_guest_day"));
   assert(!isLimitKey("toString"));

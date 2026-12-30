@@ -15,7 +15,7 @@ Pato, 2026-12-30 (MESITA-8185): a team never learns who opened or liked its plac
 - **Opens and Likes are never one list.** A private open beside a private like would be one person's. A call that names no list reads opens.
 - **One guest's opens** (`?customer=`) hold no private row, and Customers lists nobody for a private like ([Activity](monitor.md)).
 - **Export** writes the same rows. **The numbers and charts** count everyone, at once, and name nobody. At a place with very few opens they can still say more than the rows: **Guests** 1 and **Came back** 1 over two private rows mean one person opened it on two days. Kept: the counts do not change (MESITA-8185).
-- **Where money or a table is involved** (bills, vouchers, gifts, reservations, payouts, the scan of a full [rewards card](../rewards/README.md)) the place keeps the name it needs.
+- **Where money or a table is involved** (bills, vouchers, gifts, reservations, payouts) the place keeps the name it needs.
 - **Mesita's staff** acting as a place read the same rows; Admin's own tickets still name the member.
 
 `place_views_page` (SQL) is the one read: opens or likes, 31 rows, two walks of `place_events (place_id, kind, created_at desc, id)` that stop at the page size. `place_views_log`, the read before it, answers without private rows until a later migration drops it.

@@ -490,10 +490,8 @@ verify_jwt = true
 [functions.consumer-card-remove]
 verify_jwt = true
 
-# MESITA-3582: pin / unpin a place's Loyalty Card in the Wallet (signed in).
-[functions.consumer-loyalty-card-add]
-verify_jwt = true
-
+# MESITA-3582: unpin a place's card in the Wallet (signed in). No app in the
+# repo calls it; phone builds made before 2026-12-28 do (MESITA-8099).
 [functions.consumer-loyalty-card-remove]
 verify_jwt = true
 
@@ -1265,50 +1263,7 @@ verify_jwt = true
 [functions.admin-bids-list]
 verify_jwt = true
 
-# MESITA-7703 (Rewards, the visits card): the owner's settings and numbers,
-# the guest's card, and the scan on Mesita Service (no sign-in: the card's
-# signed code is the gate). Rewards is off for good (MESITA-8177): what starts
-# something refuses, what a guest holds stays, until MESITA-8169 deletes them.
-[functions.business-rewards-get]
-verify_jwt = true
-
-[functions.business-rewards-save]
-verify_jwt = true
-
-[functions.business-rewards-members-list]
-verify_jwt = true
-
-[functions.business-rewards-events-list]
-verify_jwt = true
-
-[functions.business-notices-send]
-verify_jwt = true
-
-[functions.business-notices-list]
-verify_jwt = true
-
-[functions.business-rewards-sheet-get]
-verify_jwt = true
-
-[functions.service-reward-scan]
-verify_jwt = false
-
-[functions.service-reward-redeem]
-verify_jwt = false
-
-# Draws one Rewards card picture into Storage. Called by the card's door in the
-# background; it runs alone because it carries the renderer (MESITA-7704).
-[functions.internal-reward-card-draw]
-verify_jwt = true
-
-# An anonymous visitor reads the card to get before signing in; the function
-# checks who is asking (MESITA-7705).
-[functions.consumer-reward-card-get]
-verify_jwt = false
-
-[functions.consumer-reward-join]
-verify_jwt = true
-
+# MESITA-8062: the guest's own places in the Wallet (signed in).
 [functions.consumer-my-places-list]
 verify_jwt = true
 
@@ -1317,17 +1272,3 @@ verify_jwt = true
 
 [functions.consumer-my-place-remove]
 verify_jwt = true
-
-[functions.consumer-reward-leave]
-verify_jwt = true
-
-# The guest's card as a wallet pass: Apple's signed .pkpass, or Google's save
-# link (MESITA-7706). 503 not_configured until that wallet's secrets are set.
-[functions.consumer-reward-pass-get]
-verify_jwt = true
-
-# Apple Wallet's web service: Wallet itself calls it, with no Supabase JWT.
-# The function checks the pass's own token, "Authorization: ApplePass <token>"
-# (MESITA-7706).
-[functions.public-reward-pass-serve]
-verify_jwt = false

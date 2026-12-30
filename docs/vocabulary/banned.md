@@ -30,7 +30,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **status** (for a value Mesita owns) → state. Exempt: a payload Mesita did not author, a ticket's status, database columns.
 - **carousel** → row card, row.
 - **ambiance** *(ratchet)* → ambience.
-- **Offers** (a Mesita Business menu row, for a day under MESITA-8087) → **Partner › Prepaid Vouchers**. **Prepaid · Business** (menu rows until MESITA-8162) → **Partner**; Premier and Settings are rows of their own. **Loyalty · Rewards**, as pages of Mesita Business → gone (MESITA-8190); the guest's page stays Rewards. **Cards** (the row) → Card. **Prepayments · Visits · Advances · Funding** (Activity sub-pages in Mesita Business) → Vouchers · Bills · Injections (MESITA-8162). A voucher, a visit and the guest's loyalty card keep their words; so do the addresses and keys (`/activity/vouchers`, `/activity/bills`, `/activity/advances`).
+- **Offers** (a Mesita Business menu row, for a day under MESITA-8087) → **Partner › Prepaid Vouchers**. **Prepaid · Business** (menu rows until MESITA-8162) → **Partner**; Premier and Settings are rows of their own. **Loyalty · Rewards**, as pages of Mesita Business → gone (MESITA-8190), and the guest's page Rewards with them (MESITA-8195). **Cards** (the row) → Card. **Prepayments · Visits · Advances · Funding** (Activity sub-pages in Mesita Business) → Vouchers · Bills · Injections (MESITA-8162). A voucher, a visit and the guest's loyalty card keep their words; so do the addresses and keys (`/activity/vouchers`, `/activity/bills`, `/activity/advances`).
 
 ## Enrichment and agents
 
@@ -51,10 +51,10 @@ Retired words: on the left the word never to write, on the right what to say now
 
 ## Money
 
-- **reward** → bonus (a voucher's or a bid's extra credit). **Rewards**, capitalised, is the removed visits card and nothing else ([Rewards](../rewards/README.md)).
+- **reward** → bonus (a voucher's or a bid's extra credit). **Rewards**, capitalised, is the removed visits card and nothing else ([Gone for good](../operations/gone.md)).
 - **Cashback** → nothing. No bill earns credit back.
 - **Welcome** (a voucher) → nothing.
-- **Story · Stories · Story Reward · Post** → nothing, as a thing a guest does or earns: no story earns a stamp today. The solution's name held the word, **Visit & Story Rewards**, from MESITA-8008 until MESITA-8022; it is **Rewards** now ([Products](products.md)).
+- **Story · Stories · Story Reward · Post** → nothing, as a thing a guest does or earns: no story earns anything.
 - **App Payments**, **Mesita Payments** → nothing: no card pays a bill through Mesita (MESITA-8096). Say credits, or outside Mesita.
 - **Cash Payments** → Pay Bill.
 - **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits.
