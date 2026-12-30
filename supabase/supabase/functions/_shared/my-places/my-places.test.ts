@@ -2,10 +2,10 @@
 // list, and nothing written by an add that refuses. The rule for which places
 // are theirs, and removing one, is SQL's: supabase/tests/database/guest_own_places.test.sql.
 
-import { assertEquals, assertThrows } from "jsr:@std/assert@1";
-import { json } from "../core/http.ts";
+import { assertEquals, assertRejects, assertThrows } from "jsr:@std/assert@1";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { addMyPlace, type AddDeps } from "./add.ts";
-import { keepPlaces, type ListFacts, myPlaces } from "./list.ts";
+import { keepPlaces, type ListFacts, myPlaces, readMyPlaces } from "./list.ts";
 import type { OwnPlace } from "./own.ts";
 
 const own = (place_id: string, over: Partial<OwnPlace> = {}): OwnPlace => ({ place_id, reasons: ["credits"], kept: "has_history", last_used_at: "2026-12-26T00:00:00Z", ...over });
@@ -13,7 +13,7 @@ const place = (id: string) => ({ id, name: id, profile_photo: null, currency: "M
 
 function facts(over: Partial<ListFacts> = {}): ListFacts {
   return {
-    own: [own("a")], places: [place("a")], balances: [], refunds: [], cards: [], rewardLines: new Map(), settings: new Map(),
+    own: [own("a")], places: [place("a")], balances: [], refunds: [], settings: new Map(),
     commerce: new Set(["a"]), selling: new Set(["a"]), sending: true, ...over,
   };
 }
@@ -43,82 +43,90 @@ Deno.test("No active account: no Pay Bill, no Buy, and the credit stays on the r
   assertEquals(off.pay_bill, false);
 });
 
-Deno.test("a left card is not shown, but a full one is still owed", () => {
-  const card = { place_id: "a", visits: 3, visits_to_fill: 5, full_at: null, left_at: "2026-12-01T00:00:00Z" };
-  assertEquals(myPlaces(facts({ cards: [card] }))[0].visits, null);
-  const [full] = myPlaces(facts({ own: [own("a", { reasons: ["card_owed"], kept: "card_owed" })], cards: [{ ...card, visits: 5, full_at: "2026-12-01T00:00:00Z" }] }));
-  assertEquals([full.visits, full.card_owed, full.can_remove], [5, true, false]);
-});
-
 Deno.test("a cut list keeps the places holding credit, in the same order", () => {
   const all = ["a", "b", "c", "d"].map((id) => own(id));
   assertEquals(keepPlaces(all, new Set(["d"]), 2).map((o) => o.place_id), ["a", "d"]);
 });
 
-// ── Adding ──────────────────────────────────────────────────────────────────
+// ── The whole read ──────────────────────────────────────────────────────────
 
-function door(over: Partial<AddDeps> = {}) {
-  const writes: string[] = [];
-  const deps: AddDeps = {
-    readPlace: () => Promise.resolve({ place_id: "a", name: "A", photo_url: null }),
-    creditsOn: () => Promise.resolve(true),
-    visitsOn: () => Promise.resolve(true),
-    isMember: () => Promise.resolve(false),
-    isOwn: () => Promise.resolve(false),
-    commerceEnded: () => Promise.resolve(false),
-    checkJoin: () => Promise.resolve("key"),
-    pin: () => (writes.push("pin"), Promise.resolve(true)),
-    join: () => (writes.push("join"), Promise.resolve({ outcome: "joined" })),
-    ...over,
-  };
-  return { deps, writes };
+/** A database holding these rows; a name in `down` fails. */
+function db(rows: Record<string, unknown[]>, down: string[] = []): SupabaseClient {
+  const query = (name: string, one = false): unknown =>
+    new Proxy({}, {
+      get(_t, key) {
+        if (key !== "then") return () => query(name, one || key === "maybeSingle" || key === "single");
+        const data = rows[name] ?? [];
+        const answer = down.includes(name) ? { data: null, error: { message: "down" } } : { data: one ? data[0] ?? null : data, error: null };
+        return (ok: (v: unknown) => unknown, no: (e: unknown) => unknown) => Promise.resolve(answer).then(ok, no);
+      },
+    });
+  return { from: (table: string) => query(table), rpc: (fn: string) => query(fn) } as unknown as SupabaseClient;
 }
-async function add(over: Partial<AddDeps> = {}, testGuest = false) {
-  const { deps, writes } = door(over);
-  const { res } = await addMyPlace(deps, { testGuest });
-  const b = await res.json();
-  return { status: res.status, writes, code: b.code, outcome: b.outcome, cards: [b.credits_card, b.visits_card], retryable: b.retryable };
-}
-const refusal = (code: string, status: number) => () => Promise.resolve(json({ ok: false, code, error: "x" }, status));
-const off = () => Promise.resolve(false);
+const HELD = {
+  guest_own_places: [own("a"), own("b", { reasons: ["added"], kept: null })],
+  wallet_balances: [{ place_id: "a", currency: "mxn", spendable_cents: 700, available_cents: 1000, pending_cents: 500 }],
+  places: [place("a"), place("b")],
+  place_settings: [{ place_id: "a", admin_pay_off: false }, { place_id: "b", admin_pay_off: false }],
+  place_credit_lines: [{ place_id: "a" }],
+};
+const read = async (down: string[] = [], rows: Record<string, unknown[]> = HELD) =>
+  (await readMyPlaces(db(rows, down), "guest")).map((r) => [r.place_id, r.credits_cents, r.can_remove, r.pay_bill]);
 
-Deno.test("both cards added; asked again, both are already there", async () => {
-  assertEquals(await add(), { status: 200, writes: ["pin", "join"], code: undefined, outcome: "added", cards: ["added", "added"], retryable: undefined });
-  const again = await add({ pin: () => Promise.resolve(false), isMember: () => Promise.resolve(true) });
-  assertEquals([again.status, again.outcome, again.cards], [200, "already", ["already", "already"]]);
+Deno.test("the list with credits, with an added place, and with neither", async () => {
+  assertEquals(await read(), [["a", 1500, false, true], ["b", 0, true, false]]);
+  assertEquals(await read([], {}), []);
 });
 
-Deno.test("every refusal writes nothing", async () => {
-  const cases: [string, number, Partial<AddDeps>][] = [
-    ["place_not_found", 404, { readPlace: () => Promise.resolve(null) }],
-    ["try_again", 503, { visitsOn: () => Promise.resolve(null) }],
-    ["place_has_no_card", 409, { creditsOn: off, visitsOn: off }],
-    ["commerce_account_terminated", 409, { creditsOn: off, visitsOn: off, commerceEnded: () => Promise.resolve(true) }],
-    ["profile_needed", 409, { checkJoin: refusal("profile_needed", 409) }],
-    ["not_ready", 503, { creditsOn: off, checkJoin: refusal("not_ready", 503) }],
-  ];
-  for (const [code, status, over] of cases) {
-    const r = await add(over);
-    assertEquals([r.code, r.status, r.writes], [code, status, []], code);
+Deno.test("a read that only turns a button on never loses the list or its credit", async () => {
+  for (const down of ["place_settings", "place_credit_lines", "place_payment_accounts", "place_credit_room_batch", "app_config", "wallet_purchases"]) {
+    assertEquals((await read([down])).map((r) => r.slice(0, 2)), [["a", 1500], ["b", 0]], down);
+  }
+  // Pay Bill's switch unread is off, never on.
+  assertEquals((await read(["place_settings"]))[0][3], false);
+});
+
+Deno.test("a read of what the guest holds fails the list: never an empty one, never a zero", async () => {
+  for (const down of ["guest_own_places", "wallet_balances", "commerce_refund_facts", "places"]) {
+    await assertRejects(() => read([down]), Error, undefined, down);
   }
 });
 
-Deno.test("with credits, a visits card that cannot be made yet stops nothing", async () => {
-  const r = await add({ checkJoin: refusal("not_ready", 503) });
-  assertEquals([r.status, r.writes, r.cards], [200, ["pin"], ["added", "not_ready"]]);
+Deno.test("the visits card is never read, and its fields stay empty for older apps", async () => {
+  const rows = await readMyPlaces(db(HELD, ["reward_memberships", "place_rewards"]), "guest");
+  assertEquals(rows.map((r) => [r.visits, r.visits_goal, r.reward_line, r.card_owed]), [[null, null, null, false], [null, null, null, false]]);
 });
 
-Deno.test("the visits card failing after the pin says what was written, and to ask again", async () => {
-  const r = await add({ join: () => Promise.reject(new Error("down")) });
-  assertEquals([r.status, r.code, r.cards, r.retryable], [500, "visits_card_failed", ["added", "not_ready"], true]);
+// ── Adding ──────────────────────────────────────────────────────────────────
+
+const yes = () => Promise.resolve(true);
+const no = () => Promise.resolve(false);
+
+async function add(over: Partial<AddDeps> = {}) {
+  let pins = 0;
+  const { res } = await addMyPlace({
+    readPlace: () => Promise.resolve({ place_id: "a", name: "A", photo_url: null }),
+    acceptsPrepayments: yes,
+    isOwn: no,
+    commerceEnded: no,
+    pin: () => (pins++, Promise.resolve(true)),
+    ...over,
+  });
+  const b = await res.json();
+  return [res.status, b.code ?? b.outcome, pins];
+}
+
+Deno.test("a place that accepts prepayments is added; asked again, it is already there", async () => {
+  assertEquals(await add(), [200, "added", 1]);
+  assertEquals(await add({ pin: no }), [200, "already", 0]);
 });
 
-Deno.test("a place already theirs answers 200 with both products off", async () => {
-  const r = await add({ creditsOn: off, visitsOn: off, isOwn: () => Promise.resolve(true), commerceEnded: () => Promise.resolve(true) });
-  assertEquals([r.status, r.outcome, r.writes], [200, "already", []]);
+Deno.test("every refusal writes nothing", async () => {
+  assertEquals(await add({ readPlace: () => Promise.resolve(null) }), [404, "place_not_found", 0]);
+  assertEquals(await add({ acceptsPrepayments: no }), [409, "place_has_no_card", 0]);
+  assertEquals(await add({ acceptsPrepayments: no, commerceEnded: yes }), [409, "commerce_account_terminated", 0]);
 });
 
-Deno.test("the test guest never joins a visits card", async () => {
-  const r = await add({}, true);
-  assertEquals([r.status, r.writes, r.cards], [200, ["pin"], ["added", "off"]]);
+Deno.test("a place already theirs answers 200 when it accepts no prepayments", async () => {
+  assertEquals(await add({ acceptsPrepayments: no, isOwn: yes, commerceEnded: yes }), [200, "already", 0]);
 });
