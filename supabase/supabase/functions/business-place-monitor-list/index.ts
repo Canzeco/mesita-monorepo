@@ -14,16 +14,11 @@
 //         no_analytics?: true (the CSV export: no analytics, MESITA-6026),
 //         period?: 7d|30d|90d|all (MESITA-6728, MESITA-6861; default all;
 //                  week|month still accepted from older phone builds),
-//         special?: true (MESITA-7726), rewards?: true (MESITA-8065) }
+//         special?: true (MESITA-7726) }
 //
-// `visits` is the kind behind Business › Activity › Visits. MESITA-8065: a
-// client that draws one row a visit sends `rewards: true`. Only then, and only
-// where Rewards is on, each row's payload carries `reward`: null, or the
-// visit's card part { visits, visits_to_fill, story, full, given }, on the
-// first bill the guest paid that place day; a day with a stamp and no paid
-// bill is a row of its own, status `reward`. The answer then says
-// `rewards: true`. Without it the rows are the bills alone, as before.
-// Every card event, a guest joining included, is business-rewards-events-list.
+// `visits` is the kind behind Business › Activity › Bills: the bills alone. A
+// page or phone build that still sends `rewards: true` (MESITA-8065) is
+// accepted and the field ignored: no stamps are read (MESITA-8192).
 //
 // MESITA-7726, `special`: a client that knows Special vouchers sends
 // `special: true`. Only then, and only while the flag `special_vouchers` AND
@@ -108,5 +103,5 @@ serveJson("business-place-monitor-list", async (req) => {
     return viewerRefused("Viewers don't see these");
   }
 
-  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all", special: b.special === true, rewards: b.rewards === true }, before);
+  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all", special: b.special === true }, before);
 });

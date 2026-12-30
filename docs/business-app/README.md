@@ -21,7 +21,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/activity/likes` | redirect | team | To the Likes list of Views (MESITA-7474) |
 | `/places/<id>/activity/bookings` | Activity › Reservations | team | Tables guests booked here through Mesita |
 | `/places/<id>/activity/rewards` | redirects to Bills | team | MESITA-8036 |
-| `/places/<id>/activity/bills` | Activity › Bills | team | Bills and how they were paid, then the card's stamps and rewards where Rewards is on; the old `/activity/visits` redirects here |
+| `/places/<id>/activity/bills` | Activity › Bills | team | Bills and how they were paid; the old `/activity/visits` redirects here |
 | `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff (viewers cannot Accept a bid) | The bids (flag `bids`): the live ones to answer, the four numbers and every ended bid; then the vouchers guests bought |
 | `/places/<id>/activity/past-bids` | redirects to Vouchers | team | MESITA-8036; the old `/places/<id>/bids` lands there too |
 | `/places/<id>/activity/advances` | Activity › Injections | owner, staff | What Mesita paid the place ahead (flag `special_vouchers`) |

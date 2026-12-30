@@ -50,7 +50,7 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 
 ## What happened, in Activity
 
-**Activity › Bills** is one row a visit (MESITA-8065). Where Rewards is on, each row says what the visit did on the guest's card: the count it reached of the number that fills it, **Story** when a story gave a second stamp, and **Reward given** or **Card full**. A stamp on a day the guest paid no bill is a row of its own, status **No bill**. The page's count is then of the rows shown, since the server's number counts bills. A guest who joined is not a visit and has no row; the second export on the page (Rewards) still holds every card event. A place with Rewards and no bills sees the card's own list instead.
+**Activity › Bills** answers bills alone since MESITA-8192, whatever the page asks for. Every card event is the card's own list.
 
 `business-rewards-events-list` answers that list and that export to anyone on the place's team, one row an event, newest first, 50 a page:
 

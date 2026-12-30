@@ -8,8 +8,7 @@
 // business: both read here as "with Mesita".
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { readGuestNames } from "../rewards/guests.ts";
-import { memberName } from "../rewards/rewards.ts";
+import { memberName, readGuestNames } from "../consumers/guest-names.ts";
 import { readRefunds, type RefundFacts, refundState } from "./refund.ts";
 
 /** How many the page lists; `more` says there are others. */
