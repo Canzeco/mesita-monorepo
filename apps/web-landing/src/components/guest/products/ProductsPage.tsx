@@ -130,8 +130,8 @@ export function ProductsPage() {
         </div>
       </ProductSection>
       {/* A purchase, never a loan, and it says it is not available yet
-          (docs/vocabulary/products.md). Kept abstract: no steps, no example
-          (Pato, 2026-12-30). */}
+          (docs/vocabulary/products.md). Its name and one line, nothing else
+          (Pato, 2026-12-30: "hazlo mucho más sencillo", MESITA-8164). */}
       <ProductSection of="capital" className={cn(FOOT, GREY)}>
         <Capsule className="mt-6">{t(`${P}.notYet`)}</Capsule>
       </ProductSection>
@@ -159,7 +159,7 @@ function ProductSection({
       <p className={cn(LINE, dark && "text-white/[0.78]")}>
         {t(`${P}.${of}.line`)}
       </p>
-      {of !== "app" ? (
+      {of !== "app" && of !== "capital" ? (
         <p
           className={cn(
             "mt-3 max-w-[560px] text-[17px] leading-6 text-balance lg:text-[19px] lg:leading-7",

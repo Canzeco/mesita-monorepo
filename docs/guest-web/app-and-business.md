@@ -14,9 +14,9 @@ The menu is **Guide · Products · About** (Pato, 2026-12-30, MESITA-8156; Mesit
 | **Mesita Guide** (`#guide`) | Discovery. "Quantity, Quality, Interface." and "Premiers, Partners, and Everyone Else." | **Open the Guide**, to `/discover` | the Guide on a laptop |
 | **Mesita Wallet** (`#wallet`) | Prepay. "Save your favorite Mesita Partners and get a prepaid card for each one." | Coming soon; the store buttons once an address is set | the Wallet on a phone |
 | **Mesita Business** (`#business`), dark | Get discovered, get prepaid and get capital. "Manage your place for Mesita Guide and Mesita Wallet." | **Get in Touch** and **Sign in** (business.mesita.ai) | Prepayments on a laptop |
-| **Mesita Capital** (`#capital`) | "Liquidity that comes with customers." and one line on how | Not available yet | none |
+| **Mesita Capital** (`#capital`) | "Liquidity that comes with customers." | Not available yet | none |
 
-The Wallet's line says the cards are the ones a customer saves: not every Partner is in it, and no line promises everyone 20% (Pato, 2026-12-30). Mesita Capital stays abstract, with no steps and no example (the same day). There is no form for becoming a Partner, only Get in Touch. Mesita Business is a web portal, never an app: no store button there.
+The Wallet's line says the cards are the ones a customer saves: not every Partner is in it, and no line promises everyone 20% (Pato, 2026-12-30). Mesita Capital is its name and one line, with no steps, no example and no explanation; the questions below explain it (the same day, MESITA-8164). There is no form for becoming a Partner, only Get in Touch. Mesita Business is a web portal, never an app: no store button there.
 
 ## `/mesita`
 

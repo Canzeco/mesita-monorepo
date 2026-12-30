@@ -524,8 +524,7 @@
       "capital": {
         "short": "Capital",
         "title": "Mesita Capital",
-        "line": "Liquidez que llega con clientes.",
-        "how": "Mesita compra por adelantado la comida y bebidas de un lugar y las revende a los clientes de Mesita."
+        "line": "Liquidez que llega con clientes."
       }
     }
   },

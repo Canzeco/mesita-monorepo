@@ -92,6 +92,9 @@ export function useCatalogLoad({
   const reloadMinViewportPctRef = useRef(RELOAD_MIN_VIEWPORT_PCT_DEFAULT);
   // The view the last catalog load asked for (MESITA-2732).
   const lastReloadBoxRef = useRef<ViewportBox | null>(null);
+  // The exact bounds that load asked for (a city's circle), or null for the
+  // visible map: a new filter asks about the same area (MESITA-8164).
+  const lastExactRef = useRef<MapBounds | null>(null);
   // When the last catalog load left: the throttle counts from here (MESITA-2451).
   const lastLoadAtRef = useRef<number | null>(null);
   const pendingReload = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -127,6 +130,7 @@ export function useCatalogLoad({
       lastFetchedCenter.current = nextCenter;
       lastLoadAtRef.current = Date.now();
       lastReloadBoxRef.current = box;
+      lastExactRef.current = exact ?? null;
       moveUnservedRef.current = false;
       const gen = ++viewportGen.current;
       setCatalogLoading(true);
@@ -254,7 +258,9 @@ export function useCatalogLoad({
     if (!at) return;
     clearPendingReload();
     const box = lastBoxRef.current;
-    void loadAt(box ? viewportSight(box) : at, box);
+    // Still on the picked city: its whole circle again, not only what shows.
+    const exact = moveUnservedRef.current ? null : lastExactRef.current;
+    void loadAt(box && !exact ? viewportSight(box) : at, box, exact);
   }, [clearPendingReload, loadAt]);
 
   return {
