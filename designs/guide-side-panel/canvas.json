@@ -226,9 +226,89 @@
    "w": 1440,
    "h": 900,
    "title": "Every city, opened (for all four)"
+  },
+  "Wide21Half.dc.html": {
+   "x": 0,
+   "y": 10940,
+   "w": 1440,
+   "h": 900,
+   "title": "21 · Photos and map"
+  },
+  "Wide22Row.dc.html": {
+   "x": 1520,
+   "y": 10940,
+   "w": 1440,
+   "h": 900,
+   "title": "22 · Map, places in a row"
+  },
+  "Wide23Gallery.dc.html": {
+   "x": 3040,
+   "y": 10940,
+   "w": 1440,
+   "h": 900,
+   "title": "23 · Only photos"
+  },
+  "Wide24Cities.dc.html": {
+   "x": 4560,
+   "y": 10940,
+   "w": 1440,
+   "h": 900,
+   "title": "24 · The cities first"
+  },
+  "Wide25Kinds.dc.html": {
+   "x": 6080,
+   "y": 10940,
+   "w": 1440,
+   "h": 900,
+   "title": "25 · One column for each kind"
+  },
+  "Wide26Band.dc.html": {
+   "x": 0,
+   "y": 11940,
+   "w": 1440,
+   "h": 900,
+   "title": "26 · A band of map on top"
+  },
+  "Wide27Wall.dc.html": {
+   "x": 1520,
+   "y": 11940,
+   "w": 1440,
+   "h": 900,
+   "title": "27 · A wall of photos"
+  },
+  "Wide28Columns.dc.html": {
+   "x": 3040,
+   "y": 11940,
+   "w": 1440,
+   "h": 900,
+   "title": "28 · City, kind, place, map"
+  },
+  "Wide29Foot.dc.html": {
+   "x": 4560,
+   "y": 11940,
+   "w": 1440,
+   "h": 900,
+   "title": "29 · Every city at the foot"
+  },
+  "Wide30One.dc.html": {
+   "x": 6080,
+   "y": 11940,
+   "w": 1440,
+   "h": 900,
+   "title": "30 · One place at a time"
   }
  },
  "order": [
+  "Wide21Half.dc.html",
+  "Wide22Row.dc.html",
+  "Wide23Gallery.dc.html",
+  "Wide24Cities.dc.html",
+  "Wide25Kinds.dc.html",
+  "Wide26Band.dc.html",
+  "Wide27Wall.dc.html",
+  "Wide28Columns.dc.html",
+  "Wide29Foot.dc.html",
+  "Wide30One.dc.html",
   "City16Pick.dc.html",
   "City17Empty.dc.html",
   "City11Tabs.dc.html",
@@ -310,6 +390,13 @@
    "text": "No people, and the cities in sight",
    "kind": "title1",
    "maxW": 3000
+  },
+  "t8": {
+   "x": 0,
+   "y": 10660,
+   "text": "Ten layouts that use the whole screen, no side menu",
+   "kind": "title1",
+   "maxW": 4000
   }
  },
  "designSystems": [

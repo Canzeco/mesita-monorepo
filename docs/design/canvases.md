@@ -64,7 +64,7 @@ mesita.ai as Guide, Products and About, 2026-12-30, built in MESITA-8156: `Main`
 
 ### `guide-side-panel`, a canvas
 
-[Discover's](../guest-web/discover.md) side panel on a computer, from the header to the floor with no margin, 2026-12-30 (MESITA-8191). Built: `LineHalves` (H), with the city's quick search of `CleanIconsCity` (MESITA-8194); before it `Main` (A, MESITA-8193). Not built: `Photos`, `PlaceInside`, `CleanIcons`, `CleanChips`, `CleanRail`, `CleanWide`, `LineTitles`, `LinePhotos`, `OneRow` (K, L), ten more `Ten…`, cities `City…`. Invented place names, no photos.
+[Discover's](../guest-web/discover.md) side panel on a computer, from the header to the floor with no margin, 2026-12-30 (MESITA-8191). Built: `LineHalves` (H), with the city's quick search of `CleanIconsCity` (MESITA-8194); before it `Main` (A, MESITA-8193). Not built: `Photos`, `PlaceInside`, `CleanIcons`, `CleanChips`, `CleanRail`, `CleanWide`, `LineTitles`, `LinePhotos`, `OneRow` (K, L), ten more `Ten…`, cities `City…`, whole screen `Wide…`. Invented place names, no photos.
 
 ### `three-pages`
 
