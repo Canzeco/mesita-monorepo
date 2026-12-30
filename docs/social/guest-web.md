@@ -4,7 +4,7 @@ The guest web at mesita.ai (`apps/web-landing`) shows Social read-only, exactly 
 
 ## What a visitor sees
 
-- **No Home › Social.** The web has no Social feed of its own; Social shows only inside a place. Every person is "Guest" with the age-and-sex face, never a photo or a handle, and every time is cut to the start of its day, as the server answers any signed-out caller (`consumer-activity-list`). The web never draws a photo or handle even if one arrives.
+- **No Home › Social.** The web has no Social feed of its own; Social shows only inside a place. Every person is "Guest" with the age-and-sex face, or "A private user" with a grey one on [a private like](privacy-levels.md#a-private-like), never a photo or a handle, and every time is cut to the start of its day, as the server answers any signed-out caller (`consumer-activity-list`). The web never draws a photo or handle even if one arrives.
 - **No live updates.** No Realtime channel and no timer: a place's rows are read when its tab opens, so an idle tab makes no calls.
 - **A place's Social tab** (`SocialPlaceList.tsx`, inside `PlaceView.tsx`) lists that place's rows in one white card: face, who did what, and when; no place photo. It is read when the tab opens, with **Show more** for the next page.
 - **No likes preview.** The web has no Home cards, so it draws no [likes preview](likes-preview-on-home.md).

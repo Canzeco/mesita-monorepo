@@ -593,6 +593,7 @@
       "profileOf": "{{name}}'s profile",
       "row": {
         "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
+        "savedPrivate": "A private user liked <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> opened <place>{{place}}</place>"
       }
     },
@@ -1246,8 +1247,8 @@
     "privacy": {
       "minor": "Profiles of guests under 18 are always private and don't see Social. This can't be changed.",
       "noBirthYear": "Save your year of birth to choose who sees you and to see Social.",
-      "private": "Other guests never see you or your activity, and you don't see theirs.",
-      "public": "Your activity shows with your first name, age and sex. No photo, no Instagram."
+      "private": "Your likes show to other guests as \"A private user\", without your name, from the next day. What you open never shows to them, and you don't see their activity. A place's own team can see your name. If you go Public, your name shows on your likes, old ones included.",
+      "public": "Your activity shows with your first name, age and sex, old likes included. No photo, no Instagram."
     },
     "notifications": {
       "empty": "Nothing new yet",
@@ -1866,6 +1867,7 @@
       "addAPlace": "Add a place",
       "checkout": "Checkout",
       "likedThisPlace": "liked this place",
+      "privateLikedThisPlace": "A private user liked this place",
       "viewedThisPlace": "opened this place"
     }
   },

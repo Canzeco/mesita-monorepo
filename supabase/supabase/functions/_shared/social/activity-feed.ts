@@ -1,19 +1,30 @@
 // consumer-activity-list's feed (MESITA-5448): the viewer's standing,
-// the ranking, the blocks, and the page walk over
-// place_activity_feed with the place cards (readCards: guest-visible places only).
+// the ranking, the blocks, and the page walk over social_feed_page (all
+// places) or social_place_page (one place) with the place cards (readCards:
+// guest-visible places only).
 //
 // THE CURSOR (MESITA-6190) is sealed (activity-cursor.ts) and names the last
-// row the page held: (created_at, consumer_id, place_id, kind), the order of
-// place_activity_feed, so events sharing a time are never skipped; and `n`, how
+// row the page held: its cursor_at, cursor_id, place_id, kind and whether it is
+// private, so events sharing a time are never skipped; and `n`, how
 // many events the walk has delivered, where the next ranked page starts
 // (the client's `shown` counts only for a cursor from before this change). A
 // signed-out visitor walks on the same sealed cursor: it shows no time.
+//
+// A PRIVATE LIKE (MESITA-8173) comes back with `private`, no identity and its
+// time cut to the day. cursor_id and cursor_at are its real row and go nowhere
+// but the sealed cursor. It comes only once its day is over (the SQL). Two
+// things here keep it that way:
+//   · its place in the list, and when it leaves the ranked feed's pool, follow
+//     only what the row shows (the day, the place), never its real time: the
+//     SQL's order, and rankedFeed below;
+//   · a block never hides it. Missing for the one viewer who blocked a member,
+//     and there for everyone else, it would say whose it is.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { haversineKm } from "../core/geo.ts";
-import { type ActivityRow, anonymousFeedEvents, type FeedEvent, feedEvents } from "./place-activity.ts";
+import { type ActivityRow, anonymousFeedEvents, type FeedEvent, feedEvents, privateEvent } from "./place-activity.ts";
 import { type Card, readCards, readViewer, withInstagramProof } from "./place-activity-read.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import type { SocialConfig } from "../discovery/discovery-social-config.ts";
@@ -32,6 +43,7 @@ const MAX_SCANS = 6;
 const POOL_MAX = 500;
 const POOL_SCAN_ROWS = 200;
 const POOL_MAX_SCANS = 5;
+const DAY_MS = 86_400_000;
 /** A ranked page's cursor carries this kind: it names a position, not a row. */
 const RANKED_CURSOR_KIND = "ranked";
 /** A city's circle, km: the bounds Home's city question takes. */
@@ -76,37 +88,69 @@ export function socialScore(
 }
 
 /** The last row a read of the SQL held. */
-type RowCursor = Pick<FeedCursor, "at" | "consumerId" | "placeId" | "kind">;
+type RowCursor = Pick<FeedCursor, "at" | "consumerId" | "placeId" | "kind" | "private">;
 
-/** One read of place_activity_feed: `limit` raw rows after `cursor`, at one
- *  place or (null) at all of them. The rows still carry identities, blocked
- *  members included: the caller drops those and shapes the rest with
- *  `rowToEvent` before anything leaves. */
+/** A row as the SQL answers it: consumer_id is null on a private like, whose
+ *  real row is only cursor_id and cursor_at. */
+type FeedRow = Omit<ActivityRow, "consumer_id"> & {
+  consumer_id: string | null;
+  private: boolean;
+  cursor_id: string;
+  cursor_at: string;
+};
+
+const cursorOf = (row: FeedRow): RowCursor => ({
+  at: row.cursor_at,
+  consumerId: row.cursor_id,
+  placeId: row.place_id ?? "",
+  kind: row.kind,
+  private: row.private,
+});
+
+/** One read of the feed: `limit` raw rows after `cursor`, at one place or
+ *  (null) at all of them. The rows still carry identities, blocked members
+ *  included: the caller drops those and shapes the rest with `rowToEvent`
+ *  before anything leaves. */
 async function readFeedPage(
   admin: SupabaseClient,
   { limit, placeId, cursor }: { limit: number; placeId: string | null; cursor: RowCursor | null },
-): Promise<{ ok: true; rows: ActivityRow[] } | { ok: false; error: string }> {
-  const { data, error } = await admin.rpc("place_activity_feed", {
-    p_limit: limit,
-    ...(cursor
-      ? {
-        p_before: cursor.at,
-        p_before_consumer: cursor.consumerId,
-        p_before_place: cursor.placeId,
-        p_before_kind: cursor.kind,
-      }
-      : {}),
-    ...(placeId ? { p_place_id: placeId } : {}),
-  });
+): Promise<{ ok: true; rows: FeedRow[] } | { ok: false; error: string }> {
+  const after = cursor
+    ? {
+      p_before: cursor.at,
+      p_before_id: cursor.consumerId,
+      p_before_kind: cursor.kind,
+      ...(cursor.private ? { p_before_private: true } : {}),
+    }
+    : {};
+  const { data, error } = placeId
+    ? await admin.rpc("social_place_page", {
+      p_place_id: placeId,
+      p_limit: limit,
+      ...after,
+    })
+    : await admin.rpc("social_feed_page", {
+      p_limit: limit,
+      ...after,
+      ...(cursor ? { p_before_place: cursor.placeId } : {}),
+    });
   if (error) return { ok: false, error: error.message };
-  return { ok: true, rows: (data ?? []) as ActivityRow[] };
+  return { ok: true, rows: (data ?? []) as FeedRow[] };
 }
 
-/** One row as this viewer may see it: signed out (`user` null), nobody is
- *  named. Undefined for a row with no place or an unknown verb. */
-function rowToEvent(row: ActivityRow, user: AuthedUser | null): FeedEvent | undefined {
-  return (user ? feedEvents([row], user.id) : anonymousFeedEvents([row]))[0];
+/** One row as this viewer may see it: a private like reads the same to all;
+ *  signed out (`user` null), nobody is named. Undefined for a row with no
+ *  place, no member or an unknown verb. */
+function rowToEvent(row: FeedRow, user: AuthedUser | null): FeedEvent | undefined {
+  if (row.private) return privateEvent(row);
+  if (row.consumer_id == null) return undefined;
+  const named = { ...row, consumer_id: row.consumer_id };
+  return (user ? feedEvents([named], user.id) : anonymousFeedEvents([named]))[0];
 }
+
+/** A member on the other side of a block. Never a private like: it has no
+ *  member to match (see the top of the file). */
+const isHidden = (row: FeedRow, hidden: Set<string>): boolean => row.consumer_id != null && hidden.has(row.consumer_id);
 
 /** One page of the Social feed, all places near the guest or one place's. */
 export async function listActivityFeed(
@@ -158,7 +202,7 @@ export async function listActivityFeed(
     if (!feedRes.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", feedRes.error);
     // MESITA-5296: Verified or Not verified beside each shown handle.
     const rawRows = await withInstagramProof(admin, feedRes.rows);
-    const rows = user ? rawRows.filter((row) => !hidden.has(row.consumer_id)) : rawRows;
+    const rows = user ? rawRows.filter((row) => !isHidden(row, hidden)) : rawRows;
     // One event per row, in the SQL's order.
     const events = rows.flatMap((row) => {
       const e = rowToEvent(row, user);
@@ -183,18 +227,14 @@ export async function listActivityFeed(
           ok: true,
           viewer,
           items,
-          next: await next(
-            { at: row.created_at, consumerId: row.consumer_id, placeId: e.placeId, kind: row.kind },
-            delivered + items.length,
-          ),
+          next: await next(cursorOf(row), delivered + items.length),
         });
       }
     }
     // Fewer rows than the scan asked for (before any block was dropped): the
     // feed ends here.
     if (rawRows.length < SCAN_ROWS) return json({ ok: true, viewer, items, next: null });
-    const last = rawRows[rawRows.length - 1];
-    cursor = { at: last.created_at, consumerId: last.consumer_id, placeId: last.place_id ?? "", kind: last.kind };
+    cursor = cursorOf(rawRows[rawRows.length - 1]);
   }
   // The scans ran out on full pages: the feed goes on from the last row read.
   return json({
@@ -238,15 +278,19 @@ async function rankedFeed(
   const asOf = opened?.at ?? new Date().toISOString();
   const asOfMs = Date.parse(asOf);
 
-  const pool: Array<{ row: ActivityRow; event: FeedEvent; distanceKm: number | null; place: Card; score: number }> = [];
+  const pool: Array<{ row: FeedRow; event: FeedEvent; distanceKm: number | null; place: Card; score: number }> = [];
   let cursor: RowCursor | null = null;
+  // The row the pool stops at, when the feed goes on after it.
+  let edge: FeedRow | null = null;
   for (let scan = 0; scan < POOL_MAX_SCANS && pool.length < POOL_MAX; scan++) {
     const feedRes = await readFeedPage(admin, { limit: POOL_SCAN_ROWS, placeId: null, cursor });
     if (!feedRes.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", feedRes.error);
     const rawRows = feedRes.rows;
-    // Events written after the pool's time belong to the next refresh.
+    // Events written after the pool's time belong to the next refresh, and so
+    // does a private like whose day was not over then.
     const rows = rawRows.filter((row) =>
-      !(user && hidden.has(row.consumer_id)) && !(Date.parse(row.created_at) > asOfMs)
+      !(user && isHidden(row, hidden)) &&
+      !((row.private ? Date.parse(row.created_at) + DAY_MS : Date.parse(row.cursor_at)) > asOfMs)
     );
     const events = rows.flatMap((row) => {
       const e = rowToEvent(row, user);
@@ -260,6 +304,7 @@ async function rankedFeed(
       const km = hasPoint ? haversineKm(lat!, lng!, finiteOrNull(place.lat), finiteOrNull(place.lng)) : NaN;
       const distanceKm = Number.isFinite(km) ? km : null;
       if (city != null && (distanceKm == null || distanceKm > city)) continue;
+      // A private like is as old as its day says, never its real hour.
       const ageHours = (asOfMs - Date.parse(row.created_at)) / 3_600_000;
       // The count only ranks; no one else's is ever sent. A signed-out visitor sees
       // nobody's name, so for them it does not rank either.
@@ -270,15 +315,30 @@ async function rankedFeed(
         hasPoint && city == null,
       );
       pool.push({ row, event: e, distanceKm: city != null ? null : distanceKm, place, score });
-      if (pool.length === POOL_MAX) break;
+      if (pool.length === POOL_MAX) {
+        edge = row;
+        break;
+      }
     }
+    if (edge) break;
     if (rawRows.length < POOL_SCAN_ROWS) break;
-    const last = rawRows[rawRows.length - 1];
-    cursor = { at: last.created_at, consumerId: last.consumer_id, placeId: last.place_id ?? "", kind: last.kind };
+    const last: FeedRow = rawRows[rawRows.length - 1];
+    cursor = cursorOf(last);
+    if (scan === POOL_MAX_SCANS - 1) edge = last;
   }
+  // A pool that stops among a day's private likes holds the later ones only,
+  // which would tell their hour: that day's all leave together (MESITA-8173).
+  const cutDay = edge?.private ? Date.parse(edge.created_at) : null;
+  const whole = cutDay == null ? pool : pool.filter(({ row }) => !row.private || Date.parse(row.created_at) !== cutDay);
 
   // Highest first; the sort is stable, so equal scores keep the newest first.
-  const ordered = pool.sort((a, b) => b.score - a.score);
+  // Private likes of one day often score the same: among them the place's id
+  // decides, so a member's likes in a row never sit in a row (MESITA-8173).
+  const byDayAndPlace = (a: FeedEvent, b: FeedEvent) => b.at.localeCompare(a.at) || a.placeId.localeCompare(b.placeId);
+  const ordered = [
+    ...whole.filter(({ row }) => !row.private),
+    ...whole.filter(({ row }) => row.private).sort((a, b) => byDayAndPlace(a.event, b.event)),
+  ].sort((a, b) => b.score - a.score);
   const slice = ordered.slice(delivered, delivered + social.batch);
   // MESITA-5296: Verified or Not verified beside each shown handle.
   const proved = await withInstagramProof(admin, slice.map(({ row }) => row));

@@ -595,6 +595,7 @@
       "profileOf": "Perfil de {{name}}",
       "row": {
         "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
+        "savedPrivate": "A un usuario privado le gustó <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> abrió <place>{{place}}</place>"
       }
     },
@@ -1254,8 +1255,8 @@
     "privacy": {
       "minor": "Los perfiles de usuarios menores de 18 siempre son privados y no ven Social. Esto no se puede cambiar.",
       "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve y para ver Social.",
-      "private": "Otros usuarios nunca te ven a ti ni tu actividad, y tú no ves la suya.",
-      "public": "Tu actividad aparece con tu nombre, edad y sexo. Sin foto ni Instagram."
+      "private": "Otros usuarios ven tus me gusta como \"Un usuario privado\", sin tu nombre, desde el día siguiente. Lo que abres nunca les aparece, y tú no ves su actividad. El equipo de cada lugar sí puede ver tu nombre. Si cambias a Public, tu nombre aparece en tus me gusta, también en los anteriores.",
+      "public": "Tu actividad aparece con tu nombre, edad y sexo, también en tus me gusta anteriores. Sin foto ni Instagram."
     },
     "notifications": {
       "empty": "Nada nuevo por ahora",
@@ -1877,6 +1878,7 @@
       "addAPlace": "Add a place",
       "checkout": "Checkout",
       "likedThisPlace": "liked this place",
+      "privateLikedThisPlace": "A un usuario privado le gustó este lugar",
       "viewedThisPlace": "abrió este lugar"
     }
   },

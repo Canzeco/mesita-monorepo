@@ -20,7 +20,8 @@
 //                         is open, and counts "N new posts". The DATABASE
 //                         publishes here, not this file: a trigger on
 //                         place_activity announces { kind: "feed", id:
-//                         <place id> } when a like the feed shows is written
+//                         <place id> } when a like the feed shows is written,
+//                         never a private one: the moment would tell its time
 //                         (migration 20270126091800_realtime_feed_topic.sql),
 //                         under the same flag. One shared topic, not a
 //                         publish per guest: a like is one message.

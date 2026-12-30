@@ -3,8 +3,9 @@
 // `views` is the card seen on a screen (place_impressions, the number Business
 // calls Views), the one customers read. `viewed` is every open (MESITA-3422,
 // place_view_counts), kept for Admin and for phones that shipped with it. Likes
-// stay one per member (place_activity, kind saved), and only the ones guests
-// see: a quiet save (MESITA-2460's backfill) is no like (MESITA-6190).
+// are place_like_counts, one per Public member, everywhere: a total that moved
+// for a Private member's like would tell its minute, and one above the Social
+// tab's would tell of a minor's (MESITA-8173).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
@@ -26,17 +27,13 @@ async function countSeen(admin: SupabaseClient, placeId: string): Promise<number
 }
 
 async function countSaved(admin: SupabaseClient, placeId: string): Promise<number> {
-  const { count, error } = await admin
-    .from("place_activity")
-    .select("*", { count: "exact", head: true })
-    .eq("place_id", placeId)
-    .eq("kind", "saved")
-    .eq("quiet", false);
+  const { data, error } = await admin.from("place_like_counts").select("likes").eq("place_id", placeId).maybeSingle();
   if (error) {
     console.error("[place-activity-stats] saved:", error.message);
     return 0;
   }
-  return typeof count === "number" && count >= 0 ? count : 0;
+  // No row = no likes.
+  return Number((data as { likes: number } | null)?.likes) || 0;
 }
 
 /** Every open per place (place_view_counts). Null when the read failed. */

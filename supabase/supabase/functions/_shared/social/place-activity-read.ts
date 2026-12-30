@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
 import { type PlaceCategoryRow, withFamilyKeysList } from "../places/place-family-keys.ts";
-import { type ActivityRow, cleanHandle } from "./place-activity.ts";
+import { cleanHandle } from "./place-activity.ts";
 import { readSocialStanding } from "../consumers/consumer-doc.ts";
 import { socialBlocked } from "./social-level.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -46,10 +46,10 @@ export async function readViewer(
  *  (`consumer_instagram.instagram_proved_at`), so the handle wears Verified; every
  *  other handle is Not verified. A failed read marks none: Not verified is
  *  the safe side, and the feed still loads. */
-export async function withInstagramProof(
+export async function withInstagramProof<T extends { consumer_id: string | null; instagram_handle: string | null }>(
   admin: SupabaseClient,
-  rows: ActivityRow[],
-): Promise<ActivityRow[]> {
+  rows: T[],
+): Promise<Array<T & { instagram_verified?: boolean }>> {
   const ids = [...new Set(rows.filter((r) => cleanHandle(r.instagram_handle) != null).map((r) => r.consumer_id))];
   if (ids.length === 0) return rows;
   const { data, error } = await admin
@@ -62,5 +62,5 @@ export async function withInstagramProof(
     return rows;
   }
   const proved = new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
-  return rows.map((r) => ({ ...r, instagram_verified: proved.has(r.consumer_id) }));
+  return rows.map((r) => ({ ...r, instagram_verified: r.consumer_id != null && proved.has(r.consumer_id) }));
 }

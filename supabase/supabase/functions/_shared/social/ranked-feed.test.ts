@@ -11,14 +11,17 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 function fake(count: number, config: { social: Row }, km: (i: number) => number) {
   const rows = Array.from({ length: count }, (_, i): Row => ({
     consumer_id: uuid(i),
+    cursor_id: uuid(i),
     place_id: uuid(10_000 + i),
     kind: "viewed",
+    private: false,
     created_at: new Date(NOW - (i + 1) * 3_600_000).toISOString(),
+    cursor_at: new Date(NOW - (i + 1) * 3_600_000).toISOString(),
     instagram_followers_count: 7_654_321,
   }));
   const admin = {
     rpc: (_name: string, a: Row) => {
-      const from = a.p_before ? rows.findIndex((r) => r.consumer_id === a.p_before_consumer) + 1 : 0;
+      const from = a.p_before ? rows.findIndex((r) => r.cursor_id === a.p_before_id) + 1 : 0;
       return Promise.resolve({ data: rows.slice(from, from + (a.p_limit as number)), error: null });
     },
     from: (table: string) => {

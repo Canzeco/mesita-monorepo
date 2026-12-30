@@ -141,6 +141,8 @@ export function isMesitaPlaceId(id: string): boolean {
 
 export type PlaceActivity = {
   name: string;
+  /** A Private member's like (MESITA-8173): the row says "A private user". */
+  isPrivate: boolean;
   kind: "saved" | "viewed";
   at: string;
   /** The face the web's Social list draws (MESITA-6346): the photo, else
@@ -168,12 +170,14 @@ const activitySchema = z
         avatarUrl: z.string().nullish().catch(null),
         age: z.number().nullish().catch(null),
         sex: z.enum(["female", "male", "other"]).nullish().catch(null),
+        private: z.boolean().nullish().catch(null),
       })
       .nullish()
       .catch(null),
   })
   .transform((row): PlaceActivity => ({
     name: row.person?.name?.trim() || i18n.t("place.label.guest"),
+    isPrivate: row.person?.private === true,
     kind: row.kind,
     at: row.at,
     avatarUrl: row.person?.avatarUrl || null,

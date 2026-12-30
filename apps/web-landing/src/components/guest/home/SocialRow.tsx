@@ -7,7 +7,8 @@
 // WHAT A VISITOR SEES IS WHAT THE SERVER SENDS AN ANONYMOUS CALLER
 // (consumer-activity-list): every person is "Guest", their age on their
 // sex's colour (a grey disc with no age), never a photo or a handle, and
-// every time cut to its day. The web adds nothing and reconstructs nobody.
+// every time cut to its day. A Private member's like is "A private user"
+// (MESITA-8173). The web adds nothing and reconstructs nobody.
 //
 // THE TIME IS THE PHONE'S CLOCK ("14h", "3d"): the server cuts an anonymous
 // event's time to 00:00Z of its day, so the clock counts from there. It

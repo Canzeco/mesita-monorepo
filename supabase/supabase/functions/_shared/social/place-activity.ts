@@ -5,8 +5,9 @@
 // (Pato, MESITA-2567: "there is no visited. there is only viewed and liked"):
 // it is refused on write and dropped on read; the table's CHECK still allows
 // it, so it can come back without a migration. Who may appear is decided in
-// SQL (the readers) by consumer_social_level: private members never come
-// back, and a name, photo or handle only at the instagram level.
+// SQL (the readers) by consumer_social_level's rule: of a private member only
+// a like comes back, with no identity (MESITA-8173, privateEvent below), and a
+// photo or handle only at the instagram level.
 // This module only
 // shapes what those readers return; a handle the SQL returns is sent whole
 // (MESITA-4858, MESITA-7876: a viewer who may not see it gets no rows at all):
@@ -65,6 +66,9 @@ export type ActivityPerson = {
    *  profile is public, MESITA-4690). Every row is a door to the person card
    *  (MESITA-2609). */
   anonymous: boolean;
+  /** MESITA-8173: a Private member's like. Only on such a row: the apps say
+   *  "A private user" in the guest's language and open no person card. */
+  private?: true;
 };
 
 /** The plan (MESITA-2553). Class (regular/VIP) is deleted (MESITA-5455). */
@@ -99,7 +103,7 @@ export function cleanHandle(handle: string | null | undefined): string | null {
  *  fallback (MESITA-2612; "A member" is retired). */
 export const MEMBER_FALLBACK_NAME = "Mesita member";
 
-/** A row from place_activity_feed or place_activity_history_by. */
+/** A row from social_feed_page, social_place_page or place_activity_history_by. */
 export type ActivityRow = {
   consumer_id: string;
   place_id?: string;
@@ -111,7 +115,7 @@ export type ActivityRow = {
   instagram_followers_count: number | null;
   plan?: string | null;
   anonymous?: boolean | null;
-  /** place_activity_feed only (MESITA-2608): a verified Instagram. */
+  /** The feed's rows only (MESITA-2608): a verified Instagram. */
   instagram?: boolean | null;
   /** MESITA-5296: set by withInstagramProof before the rows are shaped. */
   instagram_verified?: boolean;
@@ -233,8 +237,41 @@ export function anonymousPerson(row: ActivityRow): ActivityPerson {
   };
 }
 
-/** An event's time as an anonymous visitor sees it: the start of its UTC
- *  day, so a feed read cannot time a member's visit to the minute. */
+/** What a phone build from before MESITA-8173 shows for a private like; a newer
+ *  app reads `private` and says it in the guest's language. */
+export const PRIVATE_NAME = "A private user";
+
+/** A PRIVATE MEMBER'S LIKE (Pato, 2026-12-30, MESITA-8173): that somebody liked
+ *  this place that day, to every caller. Built from the place and the day
+ *  alone, never from the row's other fields, so two likes of one member share
+ *  nothing. Private members' views never come back; one that did is dropped. */
+export function privateEvent(row: { place_id?: string; kind: string; created_at: string }): FeedEvent | undefined {
+  if (!row.place_id || row.kind !== "saved") return undefined;
+  return {
+    placeId: row.place_id,
+    kind: "saved",
+    at: coarseAt(row.created_at),
+    person: {
+      name: PRIVATE_NAME,
+      sex: null,
+      age: null,
+      avatarUrl: null,
+      handle: null,
+      handleLocked: false,
+      followers: 0,
+      isYou: false,
+      plan: "free",
+      instagram: false,
+      instagramVerified: false,
+      anonymous: true,
+      private: true,
+    },
+  };
+}
+
+/** An event's time as an anonymous visitor sees it, and a private like's as
+ *  everyone does: the start of its UTC day, so a feed read cannot time a
+ *  member's visit to the minute. */
 export function coarseAt(at: string): string {
   const ms = Date.parse(at);
   if (!Number.isFinite(ms)) return at;

@@ -506,6 +506,7 @@
       "loadMoreFailed": "No se pudo cargar más.",
       "row": {
         "saved": "A <who>{{who}}</who> le gustó este lugar",
+        "savedPrivate": "A <who>un usuario privado</who> le gustó este lugar",
         "viewed": "<who>{{who}}</who> abrió este lugar"
       }
     },

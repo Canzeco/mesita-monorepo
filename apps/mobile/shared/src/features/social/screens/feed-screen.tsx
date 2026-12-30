@@ -49,7 +49,8 @@ const PLACE = "\ue001";
  *  one catalog sentence, `home.social.row.<kind>`, whose
  *  two marked words are the name and the place, in the language's order ("A
  *  Ana le gustó Cosmo"). The names go in after the sentence is split, so a
- *  name is only ever text. */
+ *  name is only ever text. A private like's sentence says "A private user"
+ *  itself and marks only the place (MESITA-8173). */
 function rowParts(sentence: string): { kind: "who" | "place" | "text"; text: string }[] {
   return sentence
     .replace(/<\/?(who|place)>/g, "")
@@ -107,36 +108,47 @@ function Strip({ busy, held, onPress }: { busy: boolean; held: number; onPress: 
 
 function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void; onPlace: () => void }) {
   const t = useT();
-  const sentence = t(`home.social.row.${item.kind === "saved" ? "saved" : "viewed"}`, { who: WHO, place: PLACE });
+  const verb = item.isPrivate ? "savedPrivate" : item.kind === "saved" ? "saved" : "viewed";
+  const sentence = t(`home.social.row.${verb}`, { who: WHO, place: PLACE });
+  const words = (
+    <>
+      <Face item={item} />
+      <View style={styles.sentence}>
+        <Text role="small">
+          {rowParts(sentence).map((part, i) =>
+            part.kind === "who" ? (
+              <Text key={i} role="label" style={styles.link}>{item.name}</Text>
+            ) : part.kind === "place" ? (
+              <Text key={i} role="label" style={styles.link}>{item.placeName}</Text>
+            ) : (
+              part.text
+            ),
+          )}
+        </Text>
+        <View style={styles.quiet}>
+          {item.handle ? (
+            <>
+              <Text role="caption" tone="muted" numberOfLines={1} style={styles.handle}>@{item.handle}</Text>
+              <Text role="caption" tone="muted">·</Text>
+            </>
+          ) : null}
+          <Icon strokeWidth={2.25} name="clock" size={12} color={colors.muted} />
+          <Text role="caption" tone="muted">{ago(item.at)}</Text>
+          {item.distanceKm != null ? <Text role="caption" tone="muted">· {km(item.distanceKm)}</Text> : null}
+        </View>
+      </View>
+    </>
+  );
   return (
     <View style={styles.row}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("home.social.profileOf", { name: item.name })} onPress={onPerson} style={styles.person}>
-        <Face item={item} />
-        <View style={styles.sentence}>
-          <Text role="small">
-            {rowParts(sentence).map((part, i) =>
-              part.kind === "who" ? (
-                <Text key={i} role="label" style={styles.link}>{item.name}</Text>
-              ) : part.kind === "place" ? (
-                <Text key={i} role="label" style={styles.link}>{item.placeName}</Text>
-              ) : (
-                part.text
-              ),
-            )}
-          </Text>
-          <View style={styles.quiet}>
-            {item.handle ? (
-              <>
-                <Text role="caption" tone="muted" numberOfLines={1} style={styles.handle}>@{item.handle}</Text>
-                <Text role="caption" tone="muted">·</Text>
-              </>
-            ) : null}
-            <Icon strokeWidth={2.25} name="clock" size={12} color={colors.muted} />
-            <Text role="caption" tone="muted">{ago(item.at)}</Text>
-            {item.distanceKm != null ? <Text role="caption" tone="muted">· {km(item.distanceKm)}</Text> : null}
-          </View>
-        </View>
-      </Pressable>
+      {item.isPrivate ? (
+        // Nobody to open: the words are not a button.
+        <View accessible style={styles.person}>{words}</View>
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel={t("home.social.profileOf", { name: item.name })} onPress={onPerson} style={styles.person}>
+          {words}
+        </Pressable>
+      )}
       <Pressable accessibilityRole="button" accessibilityLabel={item.placeName} onPress={onPlace}>
         {item.photo ? (
           <Image source={item.photo} style={styles.thumb} contentFit="cover" />

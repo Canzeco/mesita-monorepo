@@ -25,6 +25,8 @@ export type ActivityPerson = {
   avatarUrl?: string | null;
   handle?: string | null;
   anonymous?: boolean;
+  /** A Private member's like (MESITA-8173): the row says "A private user". */
+  private?: boolean;
 };
 
 /** The few fields of the event's place a row reads. The server sends the
