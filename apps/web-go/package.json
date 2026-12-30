@@ -1,0 +1,40 @@
+{
+  "name": "mesita-web-go",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "packageManager": "pnpm@11.1.2",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mesita/place-profile": "file:../../packages/place-profile",
+    "i18next": "^27.2.11",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "^18.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "typescript": "^6",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependenciesMeta": {
+    "@mesita/place-profile": {
+      "injected": false
+    }
+  }
+}

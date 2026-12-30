@@ -12,7 +12,7 @@ This must be the value Mesita gives a place. **It is not true today** (Pato, 202
 
 ## The list
 
-Four states. **Built, switched off:** the code is in the repo and works; a switch hides it. **Designed, not built:** how it should work is decided, and there is no code to switch on. **Built, then removed:** it was live, its code was deleted, and git still has it. **Idea:** a sentence or two, with the design still to do.
+Four states, and Mesita Go, which is being built. **Built, switched off:** the code is in the repo and works; a switch hides it. **Designed, not built:** how it should work is decided, and there is no code to switch on. **Built, then removed:** it was live, its code was deleted, and git still has it. **Idea:** a sentence or two, with the design still to do.
 
 ### For guests
 
@@ -24,7 +24,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
 | [Mesita Stories](mesita-stories.md), credits for a Story | Designed, not built | Nothing: superseded by [the Story stamp](../rewards/story-stamp.md) on the Rewards card, whose build is MESITA-7771; kept for what the removed builds teach |
 | [Loyalty cards](loyalty-cards.md): credits on the Rewards card, and a price to drop the Mesita line | Designed, not built | [Rewards](../rewards/README.md), the visits card, built and switched on first |
-| [Mesita Go](mesita-go.md): vouchers and reservations on the web without an account, guarded by Vercel BotID | Designed, not built | Its address, and how a web guest confirms a reservation |
+| [Mesita Go](mesita-go.md): one website to finish one task from a link, with a page per door: [Premier](go-premier.md), [vouchers](go-vouchers.md), [gifts](go-gifts.md), [Add a Place](go-add.md), [reservations](go-reservations.md) | Approved, being built | Each door in its turn; vouchers, gifts and reservations also wait for a sender of email |
 | [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |
 | [MCP connector](mcp-connector.md) | Idea | Demand, and a design |
 | [Portuguese](portuguese.md), a third language | Built, then removed | A city where people read Portuguese |

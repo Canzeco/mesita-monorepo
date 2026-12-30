@@ -8,7 +8,7 @@
 // Mesita Wallet (MESITA-8178) also gets Mesita App's (`phone`), which it draws,
 // with its own few sentences (`wallet`) to say over them.
 //
-// Body: { app: "phone" | "wallet" | "web", version?: string } (version: the one held)
+// Body: { app: "phone" | "wallet" | "web" | "go", version?: string } (version: the one held)
 // Response: { ok: true, version, texts: { [app]: { en: { [key]: text }, "es-MX" }, place: {...} } }
 //         | { ok: true, version, unchanged: true } when `version` is current
 //         | 400 (no such app) | 500 (the app keeps the texts it has)
@@ -22,6 +22,7 @@ const APPS: Record<string, readonly TextApp[]> = {
   phone: ["phone", "place"],
   wallet: ["phone", "wallet", "place"],
   web: ["web", "place"],
+  go: ["go"],
 };
 
 serveJson("consumer-texts-get", async (req) => {
@@ -31,6 +32,6 @@ serveJson("consumer-texts-get", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { app, version } = bodyRes.body;
   const apps = typeof app === "string" && Object.hasOwn(APPS, app) ? APPS[app] : null;
-  if (!apps) return jsonError("app must be phone, wallet or web", 400);
+  if (!apps) return jsonError("app must be phone, wallet, web or go", 400);
   return await textsAnswer(ctx.admin, apps, version);
 });

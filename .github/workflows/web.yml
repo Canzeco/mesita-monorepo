@@ -20,6 +20,7 @@ on:
       - "apps/web-business/**"
       - "apps/web-service/**"
       - "apps/web-rewards/**"
+      - "apps/web-go/**"
       - "packages/place-profile/**"
       # Files the apps read from outside their folder (ci-filters.test.ts).
       - "supabase/supabase/functions/_shared/**"
@@ -49,6 +50,7 @@ jobs:
       web-business: ${{ steps.filter.outputs.web-business }}
       web-service: ${{ steps.filter.outputs.web-service }}
       web-rewards: ${{ steps.filter.outputs.web-rewards }}
+      web-go: ${{ steps.filter.outputs.web-go }}
       place-profile: ${{ steps.filter.outputs.place-profile }}
     steps:
       - uses: actions/checkout@v7
@@ -86,6 +88,11 @@ jobs:
             web-rewards:
               - 'apps/web-rewards/**'
               # The phone sign-in rules come from packages/place-profile.
+              - 'packages/place-profile/**'
+              - '.github/workflows/web.yml'
+              - '.github/actions/pnpm-check/**'
+            web-go:
+              - 'apps/web-go/**'
               - 'packages/place-profile/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
@@ -156,6 +163,18 @@ jobs:
       - uses: ./.github/actions/pnpm-check
         with:
           dir: apps/web-rewards
+          scripts: lint typecheck test build
+
+  web-go:
+    name: web-go · lint · typecheck · test · build
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.web-go != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/pnpm-check
+        with:
+          dir: apps/web-go
           scripts: lint typecheck test build
 
   # The package installs its own React, Next and vitest as devDependencies.

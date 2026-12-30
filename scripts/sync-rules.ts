@@ -304,6 +304,11 @@ export const FUTURE = [
   "empty-tables",
   "events",
   "express-website",
+  "go-add",
+  "go-gifts",
+  "go-premier",
+  "go-reservations",
+  "go-vouchers",
   "google-business-profile",
   "google-cutoff",
   "guest-calls",
@@ -434,6 +439,7 @@ export const TARGETS: Target[] = [
   { label: "apps/web-business", dir: join(repoRoot, "apps", "web-business"), quickstart: false, budget: 186 },
   { label: "apps/web-service", dir: join(repoRoot, "apps", "web-service"), quickstart: false, budget: 60 },
   { label: "apps/web-rewards", dir: join(repoRoot, "apps", "web-rewards"), quickstart: false, budget: 80 },
+  { label: "apps/web-go", dir: join(repoRoot, "apps", "web-go"), quickstart: false, budget: 80 },
   // The phone app: the layer rule, the commands, the nevers (MESITA-4930);
   // ceilingFor(242) since the Business app was deprecated (Rules §2, MESITA-7226).
   // 267 → 280 (MESITA-8138): the card gained its Web line, Mesita in a browser.
