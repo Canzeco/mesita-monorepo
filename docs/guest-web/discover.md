@@ -21,9 +21,9 @@ Two separate facts make four kinds (MESITA-8156). **Premier** is a place that pa
 
 ## From `md`: the panel and the map's top
 
-**The panel** fills the page's left from the header to the floor, white, with no margin (Pato, MESITA-8193): 344px wide, 400 from `lg`. From its top: the city as its title, which opens the city menu (`CityMenu.tsx`); the search field ("Search places in {city}"; **Memo** is hidden, MESITA-7217); **Places | Social**, underlined; the list or the Social feed, which scrolls; and **Add a place** at its foot, to `/add`.
+**The panel** fills the page's left from the header to the floor, white, with no margin (Pato, MESITA-8193): 344px wide, 400 from `lg`. From its top: the city as its title, which opens the city menu (`CityMenu.tsx`); the search field ("Search places in {city}"; **Memo** is hidden, MESITA-7217); **Places | Social**, underlined; the list or the Social feed, scrolling; and **Add a place** at its foot, to `/add`.
 
-The map starts at the panel's edge, so Google's mark stays in sight. Over its top is one row of **filter chips** that scrolls sideways, then the two zoom buttons, which reload the map.
+The map starts at its edge, so Google's mark stays in sight. Over the top is a row of **filter chips** that scrolls sideways, then the two zoom buttons, which reload the map.
 
 ## Below `md`: the sheet
 
