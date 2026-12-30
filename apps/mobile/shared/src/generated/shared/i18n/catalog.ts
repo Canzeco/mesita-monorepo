@@ -258,6 +258,11 @@ export type PlaceProfileCatalogKey =
   | "wordBidCredits"
   | "wordBuyLoading"
   | "wordBidSpoken"
+  | "wordPartner"
+  | "wordKindOfPlace"
+  | "wordBid"
+  | "wordPrepayAtSpoken"
+  | "wordBidAtSpoken"
   | "wordBuyBonus"
   | "wordBidBonus"
   | "wordBuyBonusSpoken"
@@ -491,6 +496,12 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBidCredits: "Bid Credits",
     wordBuyLoading: "Buy Credits, loading",
     wordBidSpoken: "Bid Credits: name an amount and let places compete with a bonus",
+    wordPartner: "Partner",
+    wordKindOfPlace: "Kind of place",
+    wordBid: "Bid",
+    wordPrepayAtSpoken: "Prepay at {place}, up to {pct}% bonus",
+    wordBidAtSpoken: "Bid at {place}, up to {pct}% bonus",
+    // The phone's bonus button; the web says Prepay and Bid (MESITA-8176).
     wordBuyBonus: "Buy Bonus",
     wordBidBonus: "Bid Bonus",
     wordBuyBonusSpoken: "Buy Credits at {place}, up to {pct}% bonus",
@@ -723,6 +734,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBidCredits: "Bid Credits",
     wordBuyLoading: "Buy Credits, loading",
     wordBidSpoken: "Bid Credits: name an amount and let places compete with a bonus",
+    wordPartner: "Partner",
+    wordKindOfPlace: "Tipo de lugar",
+    wordBid: "Bid",
+    wordPrepayAtSpoken: "Prepay en {place}, hasta {pct}% de bono",
+    wordBidAtSpoken: "Bid en {place}, hasta {pct}% de bono",
     wordBuyBonus: "Buy Bonus",
     wordBidBonus: "Bid Bonus",
     wordBuyBonusSpoken: "Buy Credits en {place}, hasta {pct}% de bono",

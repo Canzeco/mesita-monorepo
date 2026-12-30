@@ -12,9 +12,9 @@ import { ROW, ROW_FACE, SearchListRow } from "./SearchListRow";
 
 // THE GUIDE'S LIST (MESITA-8156): what the view loaded, best first as the
 // server ranked it, one row a place (SearchListRow), then the row that asks
-// for the place that isn't here. The same list under the search field on a
-// phone and in the panel over the map from md. An area with none is one card
-// that asks for a place.
+// for the place that isn't here. The same list in a phone's sheet and in the
+// panel over the map from md. An area with none is one card that asks for a
+// place; a filter with none offers all.
 
 /** The pink row at the list's foot: opens the Add page (MESITA-8168). */
 function AddYours() {
@@ -43,8 +43,11 @@ export function SearchListPanel({
   loading,
   failed,
   selectedId,
+  selectFirst,
+  scrolls,
   onSelect,
   kind,
+  family,
   onShowAll,
   cityName,
   heading,
@@ -53,9 +56,14 @@ export function SearchListPanel({
   loading: boolean;
   failed: boolean;
   selectedId: string | null;
+  /** A click on a row shows it on the map first (a computer). */
+  selectFirst: boolean;
+  /** A phone's lowered sheet does not scroll. */
+  scrolls: boolean;
   onSelect: (place: Place) => void;
-  /** The quick filter: an empty list under Premier or Partners offers all. */
+  /** The filters on: an empty list under one offers all. */
   kind: KindFilter;
+  family: boolean;
   onShowAll: () => void;
   /** The city the map was sent to, until the visitor moves it. */
   cityName: string | null;
@@ -66,9 +74,13 @@ export function SearchListPanel({
 }) {
   const t = useT();
   const firstLoad = loading && places.length === 0;
+  const none = family ? "filters" : kind === "all" ? null : kind;
   return (
     <div
-      className="scrollbar-thin-dark relative z-0 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-[env(safe-area-inset-bottom)] md:pb-1"
+      className={cn(
+        "scrollbar-thin-dark relative z-0 flex min-h-0 flex-1 flex-col overscroll-contain px-4 pb-[env(safe-area-inset-bottom)] md:pb-1",
+        scrolls ? "overflow-y-auto" : "overflow-hidden",
+      )}
       aria-busy={loading}
       data-search-list
     >
@@ -92,10 +104,10 @@ export function SearchListPanel({
           ))}
         </ul>
       ) : places.length === 0 ? (
-        failed ? null : kind !== "all" ? (
+        failed ? null : none ? (
           <div className="flex flex-col items-center gap-3 px-2 pt-6 pb-8 text-center">
             <p className="text-ds-muted text-[15px] leading-5">
-              {t(`guest.search.kinds.none.${kind}`)}
+              {t(`guest.search.kinds.none.${none}`)}
             </p>
             <button
               type="button"
@@ -140,6 +152,7 @@ export function SearchListPanel({
                 key={place.id}
                 place={place}
                 selected={place.id === selectedId}
+                selectFirst={selectFirst}
                 onSelect={onSelect}
               />
             ))}

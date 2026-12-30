@@ -1,10 +1,10 @@
 "use client";
 
-// A PREMIER PLACE'S PHOTO ON THE MAP (MESITA-8156): laid over its marker's
-// white disc (search-map-icons.ts), which keeps the tap and the pink ring. A
-// marker's icon cannot hold a remote picture, so this is an overlay. A place
-// that is also a Partner wears a small green dot at the photo's corner. A
-// photo that fails to load leaves the white disc and its ring.
+// A PLACE'S PHOTO ON THE MAP (MESITA-8156, MESITA-8176): laid over its
+// marker's white disc (search-map-icons.ts), which keeps the tap. The ring is
+// white, pink for Premier; the tapped one wears an ink outline. A Partner
+// carries its own bonus, "+N%", in green under the photo. A marker's icon cannot hold a remote picture, so this is an overlay. A photo that fails
+// to load leaves the place's emoji or initial.
 //
 // The photos live in the markers' own pane, each one step over its disc
 // (`z`), so the tapped pin and the blue dot still draw over them (THE STACK,
@@ -19,7 +19,12 @@ export type MapFace = {
   lat: number;
   lng: number;
   photo: string | undefined;
-  partner: boolean;
+  /** The place's emoji or initial, for a disc with no photo. */
+  mark: string;
+  premier: boolean;
+  held: boolean;
+  /** The Partner's bonus as words ("+20%"), or nothing. */
+  bonus: string | null;
   /** Its place in the markers' stack. */
   z: number;
 };
@@ -39,29 +44,42 @@ type Maps = {
   LatLng: new (lat: number, lng: number) => object;
 };
 
+const PILL =
+  "absolute top-[38px] left-1/2 -translate-x-1/2 rounded-full bg-(--ds-buy-credits) px-1.5 text-[12px] leading-[18px] font-bold whitespace-nowrap text-(--ds-on-buy-credits) shadow-ds-card";
+
 function faceElement(face: MapFace): HTMLElement {
   const el = document.createElement("div");
-  el.className = "absolute size-[42px] -translate-x-1/2 -translate-y-1/2";
   el.dataset.mapFace = face.id;
+  el.className = "absolute size-12 -translate-x-1/2 -translate-y-1/2";
+  const disc = document.createElement("div");
+  disc.className = [
+    "bg-ds-paper text-ds-ink shadow-ds-float flex size-full items-center justify-center overflow-hidden rounded-full border-[3px] text-[20px] leading-none font-semibold",
+    face.premier ? "border-ds-tint" : "border-ds-paper",
+    face.held ? "outline-ds-ink outline-[3px]" : "",
+  ].join(" ");
   if (face.photo) {
     const img = document.createElement("img");
     img.alt = "";
-    img.className = "size-full max-w-none rounded-full object-cover";
-    // The saved small size, else the original, else the bare disc.
+    img.decoding = "async";
+    img.className = "size-full max-w-none object-cover";
+    // The saved small size, else the original, else the emoji.
     const original = face.photo;
     const small = photoUrl(original, "thumb");
     img.onerror = () => {
       if (small !== original && img.src !== original) img.src = original;
-      else img.remove();
+      else img.replaceWith(face.mark);
     };
     img.src = small;
-    el.append(img);
+    disc.append(img);
+  } else {
+    disc.append(face.mark);
   }
-  if (face.partner) {
-    const dot = document.createElement("span");
-    dot.className =
-      "absolute -right-[7px] -bottom-[7px] size-[18px] rounded-full border-[3px] border-ds-paper bg-(--ds-buy-credits)";
-    el.append(dot);
+  el.append(disc);
+  if (face.bonus) {
+    const pill = document.createElement("span");
+    pill.className = PILL;
+    pill.textContent = face.bonus;
+    el.append(pill);
   }
   return el;
 }
@@ -99,7 +117,7 @@ export function SearchMapFaces({ faces }: { faces: MapFace[] }) {
         );
         if (!at) continue;
         live.add(face.id);
-        const key = `${face.photo ?? ""}|${face.partner}`;
+        const key = `${face.photo ?? ""}|${face.mark}|${face.premier}|${face.held}|${face.bonus ?? ""}`;
         let held = drawn.get(face.id);
         if (held?.key !== key) {
           held?.el.remove();

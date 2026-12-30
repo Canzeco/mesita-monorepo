@@ -67,9 +67,22 @@ export function pickVisiblePinLabels(
   });
   const placed: LabelRect[] = [];
   const visible = new Set<string>();
+  // A name never runs over another place's pin.
+  const onPin = (rect: LabelRect, id: string) =>
+    candidates.some(
+      (p) =>
+        p.id !== id &&
+        intersects(rect, {
+          left: p.x - p.clearance,
+          top: p.y - p.clearance,
+          right: p.x + p.clearance,
+          bottom: p.y + p.clearance,
+        }),
+    );
   for (const c of sorted) {
     const rect = inflate(estimateLabelRect(c.x, c.y, c.title, c.clearance), LABEL_GAP);
-    const blocked = placed.some((p) => intersects(rect, p));
+    const blocked =
+      placed.some((p) => intersects(rect, p)) || onPin(rect, c.id);
     if (!blocked || c.focused) {
       visible.add(c.id);
       placed.push(rect);

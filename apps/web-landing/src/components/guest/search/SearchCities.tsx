@@ -2,21 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, MapPin, X } from "lucide-react";
+import { Check, MapPin, X } from "lucide-react";
 import { type City, CONTINENTS, flagEmoji } from "@/lib/cities";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { isPlainClick } from "./plain-click";
 
-// THE CITIES SHORTCUT, FROM md (MESITA-6504; the design's "Jump to a city"):
-// on the map's top left (MESITA-6571, the Round 4 board R4Search), a
-// 40px pink pill (#ff5c97, plum words, since MESITA-7442, white words and icons, MESITA-6613, like the
-// phone app's): a pin, the city ("Monterrey" by default, the page's
-// `label`), a chevron. It opens a panel with a tab per
-// continent; under it each country is a small heading with its own colour
-// over its city names (MESITA-6562); picking one flies the map there and
-// closes the panel. The box then names the city until the guest moves the
-// map away. Names only, no counts (lib/cities.ts).
+// THE CITIES SHORTCUT ON A PHONE (MESITA-6504, MESITA-8176): a white pill at
+// the search field's right with the city's name. It opens the cities pop-up:
+// a tab per continent over its cities; picking one flies the map there. From
+// md, CityMenu.tsx. Names only, no counts (lib/cities.ts).
 /** A CITY'S MARK IS ITS COUNTRY'S FLAG (MESITA-6705, Pato: "don't use an
  *  icon … with the flag as background"): a circle the flag fills, a thin
  *  ring so a white flag still has an edge. The flag is the system's flag
@@ -63,6 +58,7 @@ export function SearchCities({
   hrefOf: (city: City) => string;
   onPick: (city: City) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -93,22 +89,15 @@ export function SearchCities({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-label={t("guest.search.cities.pill", { city: label })}
         className={cn(
           "focus-visible:ring-primary inline-flex items-center",
-          "h-[50px] max-w-[40vw] rounded-full",
-          "bg-ds-tint text-ds-ink hover:bg-ds-tint gap-2 border border-transparent px-4 text-[15px]/5 font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]",
+          "h-11 max-w-[42vw] rounded-full",
+          "bg-ds-paper text-ds-ink border-ds-border gap-2 border px-3 text-[15px]/5 font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.98]",
         )}
       >
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
         <span className="truncate">{label}</span>
-        <ChevronDown
-          className={cn(
-            "h-4 w-4 shrink-0 transition-transform",
-            open && "rotate-180",
-          )}
-          strokeWidth={2.4}
-          aria-hidden
-        />
       </button>
       {open && (
         <CitiesModal

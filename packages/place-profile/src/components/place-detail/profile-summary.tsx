@@ -2,10 +2,12 @@
 
 import { useLiveOpenState } from "./ten-minute-clock";
 import { usePlaceProfileT } from "../../i18n";
-import { Banknote, Clock, MapPin, Navigation, Star, Tag, UserStar, Users } from "lucide-react";
+import { Banknote, Clock, CreditCard, MapPin, Navigation, Star, Tag, UserStar, Users } from "lucide-react";
 
 import type { PlaceActions } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
+import { cn } from "../../lib/cn";
+import { prepayPct } from "../../lib/mesita-row";
 import { formatPlacePriceChip } from "../../lib/place-price";
 import { formatDistanceKm } from "../../lib/format";
 import { toAmPm } from "../../lib/place-time";
@@ -15,6 +17,7 @@ import { PremierRosette } from "../PremierBadge";
 import { profileChannelStats } from "./channel-stats";
 import { channelStatIcon } from "./channel-stat-icons";
 import { ProfileActions } from "./ProfileActions";
+import { WIDE } from "./wide";
 import {
   ProfileFact,
   ProfilePhoto,
@@ -40,12 +43,27 @@ export const PROFILE_STATS_GRID_CLASS = "grid min-w-0 flex-1 grid-cols-3 gap-2";
 /** The facts: outlined boxes, 8px apart, wrapping. */
 export const PROFILE_FACTS_ROW_CLASS = "flex flex-wrap items-center gap-2";
 
+/** PINK, DARK WORDS (Pato, 2026-12-22, MESITA-7659): the cards' Premier pill,
+ *  one line; it was gold (MESITA-5095). */
+function PremierFact({ className }: { className?: string }) {
+  return (
+    <ProfileFact data-profile-premier className={cn("border-ds-tint bg-ds-tint text-ds-on-tint whitespace-nowrap", className)}>
+      <PremierRosette decorative className="h-4 w-4" fill="var(--ds-ink)" check="var(--ds-paper)" />
+      {PREMIER_TAG}
+    </ProfileFact>
+  );
+}
+
 export function ProfileSummary({
   place,
   actions,
+  wide = false,
 }: {
   place: PlaceDetail;
   actions?: PlaceActions;
+  /** Two columns from lg (wide.ts): the band dissolves, the name's tags stand
+   *  under it, and the three counts are not drawn. */
+  wide?: boolean;
   /** Social v1's line (MESITA-2442): who saved or saw, where
    *  Instagram shows "Followed by". */
 }) {
@@ -87,6 +105,9 @@ export function ProfileSummary({
   // GOOGLE'S STARS ARE A FACT (Pato 2026-12-18, MESITA-7398; it reverses
   // MESITA-6801): the rating alone, the review count is at the top.
   const rating = place.google.rating;
+  const premier = isPremierPlace(place);
+  // A Partner sells a voucher with a bonus here, the Guide's own rule.
+  const partner = prepayPct(place) > 0;
 
   return (
     // Full-bleed white band under the top chrome so the summary reads as
@@ -97,10 +118,27 @@ export function ProfileSummary({
     // counts, the facts (outlined boxes), then the two
     // action rows; 16px around the band and between groups, 8px between
     // items. Only buttons wear a fill (MESITA-2623).
-    <section className={PROFILE_SUMMARY_BAND_CLASS}>
-      <div className={PROFILE_IDENTITY_ROW_CLASS} data-profile-section="identity">
-        <ProfilePhoto place={place} />
-        <div className={PROFILE_STATS_GRID_CLASS}>
+    <section className={cn(PROFILE_SUMMARY_BAND_CLASS, wide && WIDE.contents)}>
+      <div className={cn(PROFILE_IDENTITY_ROW_CLASS, wide && WIDE.contents)} data-profile-section="identity">
+        <ProfilePhoto place={place} className={wide ? WIDE.photo : undefined} />
+        {/* PREMIER AND PARTNER UNDER THE NAME, wide only (Pato, 2026-12-30,
+            MESITA-8176); the one column keeps Premier among the facts. */}
+        {wide && (premier || partner) ? (
+          <ul className={WIDE.tags} aria-label={t("wordKindOfPlace")} data-profile-tags>
+            {premier ? <PremierFact /> : null}
+            {partner ? (
+              <ProfileFact
+                icon={CreditCard}
+                iconClassName="text-ds-status-green-ink"
+                className="border-ds-status-green bg-ds-status-green text-ds-status-green-ink"
+                data-profile-partner
+              >
+                {t("wordPartner")}
+              </ProfileFact>
+            ) : null}
+          </ul>
+        ) : null}
+        <div className={cn(PROFILE_STATS_GRID_CLASS, wide && WIDE.narrowOnly)}>
           {stats.map((stat) => (
             <ProfileStat
               key={stat.key}
@@ -128,7 +166,7 @@ export function ProfileSummary({
           stars · hours · zone · distance; a missing fact draws nothing, never a
           "- km" (MESITA-2315). No work-in-flight fact: a place guests
           can open is already built (MESITA-6926). */}
-      <div className="flex flex-col gap-3" data-profile-section="facts">
+      <div className={cn("flex flex-col gap-3", wide && WIDE.facts)} data-profile-section="facts">
       <ul
         className={PROFILE_FACTS_ROW_CLASS}
         aria-label={t("wordAboutThisPlace")}
@@ -137,14 +175,7 @@ export function ProfileSummary({
         {/* PREMIER LEADS THE CATEGORY (Pato, 2026-11-26, MESITA-5019):
             the first tag before the category. The word is Premier (MESITA-7229, was Promoted), with
             the red seal and no level (MESITA-3420). */}
-        {isPremierPlace(place) ? (
-          // PINK, DARK WORDS (Pato, 2026-12-22, MESITA-7659): the cards'
-          // Premier pill, one line; it was gold (MESITA-5095).
-          <ProfileFact data-profile-premier className="border-ds-tint bg-ds-tint text-ds-on-tint whitespace-nowrap">
-            <PremierRosette decorative className="h-4 w-4" fill="var(--ds-ink)" check="var(--ds-paper)" />
-            {PREMIER_TAG}
-          </ProfileFact>
-        ) : null}
+        {premier ? <PremierFact className={wide ? WIDE.narrowOnly : undefined} /> : null}
         {place.category && (
           // The category's own emoji, Tag only when it has none (MESITA-2813).
           <ProfileFact icon={Tag} emoji={place.category_emoji}>
@@ -185,7 +216,7 @@ export function ProfileSummary({
 
       </div>
 
-      <div data-profile-section="actions">
+      <div className={wide ? WIDE.tiles : undefined} data-profile-section="actions">
         <ProfileActions place={place} actions={actions} />
       </div>
     </section>

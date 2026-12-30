@@ -73,7 +73,7 @@ export function useCatalogLoad({
   seed,
   location,
   userMovedRef,
-  setCity,
+  onLeaveCity,
 }: {
   supabase: ReturnType<typeof browserSupabase>;
   filters: MapFilters;
@@ -86,15 +86,19 @@ export function useCatalogLoad({
   seed: Place[] | null;
   location: Coords | null;
   userMovedRef: MutableRefObject<boolean>;
-  setCity: (city: City | null) => void;
+  /** The visitor moved the map off its city, to this centre. */
+  onLeaveCity: (centre: Coords) => void;
 }) {
   const [places, setPlaces] = useState<Place[] | null>(null);
-  // The page's own list, until the first answer.
-  const seeded = places === null && seed !== null;
+  // The page's own list, until the first answer. It is every family's, so a
+  // family this tab still holds waits for its own.
+  const pageList = filters.familyKeys.length === 0 ? seed : null;
+  const seeded = places === null && pageList !== null;
   // Places n+1…m of the last load (MESITA-3980): small dots, never in the rail.
   const [dots, setDots] = useState<MapDot[]>([]);
   // The filter `dots` were loaded for: a dot does not say what it is.
-  const [dotsKind, setDotsKind] = useState<KindFilter>("all");
+  const [dotsFor, setDotsFor] = useState("all:");
+  const asked = `${kind}:${filters.familyKeys.join()}`;
   // The last load failed: the alert says so in the visitor's language.
   const [fetchFailed, setFetchFailed] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -170,7 +174,7 @@ export function useCatalogLoad({
         setCameraCenter(nextCenter);
         setPlaces(result.places);
         setDots(result.dots);
-        setDotsKind(kind);
+        setDotsFor(asked);
       } catch {
         if (gen !== viewportGen.current) return;
         // This view never loaded: the next rest retries, however small the move.
@@ -180,7 +184,7 @@ export function useCatalogLoad({
         if (gen === viewportGen.current) setCatalogLoading(false);
       }
     },
-    [filters.familyKeys, kind, supabase],
+    [asked, filters.familyKeys, kind, supabase],
   );
 
   // RELOAD WHEN THE MAP COMES TO REST (MESITA-2451, MESITA-2732).
@@ -239,11 +243,11 @@ export function useCatalogLoad({
       if (lastExactRef.current && at) {
         if (holds(box, at)) return;
         // Dragged away before it first rested.
-        setCity(null);
+        onLeaveCity(viewportSight(box));
       }
       void loadAt(viewportSight(box), box);
     },
-    [loadAt, setCity],
+    [loadAt, onLeaveCity],
   );
 
   // No map, no first viewport: load the rail from the visitor's point instead.
@@ -290,10 +294,16 @@ export function useCatalogLoad({
       }
       userMovedRef.current = true;
       moveUnservedRef.current = true;
-      setCity(null);
+      onLeaveCity(viewportSight(box));
       armIdleReload();
     },
-    [armIdleReload, clearPendingReload, markViewport, setCity, userMovedRef],
+    [
+      armIdleReload,
+      clearPendingReload,
+      markViewport,
+      onLeaveCity,
+      userMovedRef,
+    ],
   );
 
   useEffect(() => () => clearPendingReload(), [clearPendingReload]);
@@ -311,8 +321,8 @@ export function useCatalogLoad({
   }, [clearPendingReload, loadAt]);
 
   return {
-    places: places ?? seed ?? NO_PLACES,
-    dots: dotsKind === kind ? dots : NO_DOTS,
+    places: places ?? pageList ?? NO_PLACES,
+    dots: dotsFor === asked ? dots : NO_DOTS,
     fetchFailed,
     // The page's list stands as an answer, but only for the filter it is.
     catalogLoading: catalogLoading && !(seeded && kind === "all"),

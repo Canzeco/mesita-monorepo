@@ -13,7 +13,8 @@ import { placeHref } from "@/lib/place-route";
 
 /** A place sub-page (MESITA-4111): Back, the
  *  title, the place's name under it, then the body. Contact and a menu file
- *  wear it. Like the place, it is a full screen below lg. */
+ *  wear it. Like the place, it is a full screen below md; in the wide window
+ *  each body keeps its own reading width, centred (MESITA-8176). */
 export function PlaceSubpage({
   title,
   placeName,

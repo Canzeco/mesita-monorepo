@@ -21,7 +21,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **About** (as a heading) → Presentation.
 - **Save · Saved** (for the heart) → Like · Liked. "Saved" stays for a stored edit or a saved card.
 - **Add** (for buying credit) → Buy Credits, on the Pay tab. On the guest web, **Add** is the menu item for adding a place.
-- **Prepay · Prepay Credits** (as a button or tile) → Buy Credits. The tile's line "Prepay and get a bonus" stays.
+- **Prepay Credits** (as a button or tile), and **Prepay** as a tile → Buy Credits. The tile's line "Prepay and get a bonus" stays, and **Prepay** is the button on a place on the web (MESITA-8176).
 - **Selected · Mesita Selected** (a place mark) → nothing.
 - **Active · Listed** (as place states) → Trading (Google status) · Live.
 - **Building · Pulsing · Rebuilding · Built · Disabled** (as place states) → New · Trading (Google status) · Build running · Full (Profile) · Hidden (MESITA-7698; [Place states](state.md)). "Building the profile…" stays as the wait line while a place is added.

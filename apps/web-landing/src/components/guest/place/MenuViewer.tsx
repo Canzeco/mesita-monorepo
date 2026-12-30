@@ -31,7 +31,7 @@ function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden
-      className={cn("bg-muted rounded-ds-xs animate-pulse", className)}
+      className={cn("bg-muted rounded-ds-xs animate-pulse motion-reduce:animate-none", className)}
     />
   );
 }
@@ -141,7 +141,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           href={menu.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="border-ds-border bg-ds-paper text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink inline-flex size-9 items-center justify-center rounded-full border transition outline-none focus-visible:ring-2"
+          className="border-ds-border bg-ds-paper text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink inline-flex size-11 shrink-0 items-center justify-center rounded-full border transition outline-none focus-visible:ring-2"
           aria-label={t("openExternally")}
         >
           <ExternalLink className="size-4" strokeWidth={2.2} />
@@ -224,7 +224,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
             onClick={() =>
               setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))
             }
-            className="text-ds-ink hover:bg-ds-fill inline-flex size-10 items-center justify-center rounded-full transition disabled:opacity-40"
+            className="text-ds-ink hover:bg-ds-fill inline-flex size-11 items-center justify-center rounded-full transition disabled:opacity-40"
             aria-label={t("zoomOut")}
           >
             <Minus className="h-4 w-4" />
@@ -238,7 +238,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
             onClick={() =>
               setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))
             }
-            className="text-ds-ink hover:bg-ds-fill inline-flex size-10 items-center justify-center rounded-full transition disabled:opacity-40"
+            className="text-ds-ink hover:bg-ds-fill inline-flex size-11 items-center justify-center rounded-full transition disabled:opacity-40"
             aria-label={t("zoomIn")}
           >
             <Plus className="h-4 w-4" />
@@ -253,7 +253,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
             href={menu.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-ds-ink text-ds-on-dark inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-bold"
+            className="bg-ds-ink text-ds-on-dark inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-bold"
           >
             {t("menuOpenFull")}
             <ExternalLink className="h-3 w-3" />

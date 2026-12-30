@@ -4,8 +4,8 @@
 // its families are a dictionary of its Google categories, never a model's
 // pick and never edited by hand (MESITA-2834). Two rails sit past the table
 // (MESITA-4588): Fun and Casino.
-// One word each (MESITA-2760): the labels are words a guest says, the keys
-// stay as stored.
+// One word each (MESITA-2760). The words are `guest.search.families.<key>` in
+// the catalogs; the keys stay as stored.
 
 export type FamilyKey =
   | "restaurants"
@@ -37,37 +37,36 @@ export type FamilyKey =
 
 type PlaceFamily = {
   key: FamilyKey;
-  label: string;
   emoji: string;
 };
 
 const PLACE_FAMILIES: PlaceFamily[] = [
-  { key: "restaurants", label: "Restaurants", emoji: "🍽️" },
-  { key: "coffee", label: "Coffee", emoji: "☕" },
-  { key: "drinks", label: "Bar", emoji: "🍻" },
-  { key: "breakfast", label: "Breakfast", emoji: "🍳" },
-  { key: "brunch", label: "Brunch", emoji: "🥞" },
-  { key: "dinner", label: "Dinner", emoji: "🌙" },
-  { key: "quick_bite", label: "Quick", emoji: "⚡" },
-  { key: "tacos", label: "Tacos", emoji: "🌮" },
-  { key: "seafood", label: "Seafood", emoji: "🦐" },
-  { key: "asian", label: "Asian", emoji: "🍥" },
-  { key: "european", label: "European", emoji: "🥨" },
-  { key: "fancy", label: "Fancy", emoji: "🥂" },
-  { key: "steak", label: "Steak", emoji: "🥩" },
-  { key: "japanese", label: "Japanese", emoji: "🍱" },
-  { key: "american", label: "American", emoji: "🍟" },
-  { key: "healthy", label: "Healthy", emoji: "🥗" },
-  { key: "italian", label: "Italian", emoji: "🍝" },
-  { key: "sushi", label: "Sushi", emoji: "🍣" },
-  { key: "pizza", label: "Pizza", emoji: "🍕" },
-  { key: "burgers", label: "Burgers", emoji: "🍔" },
-  { key: "arabic", label: "Arabic", emoji: "🧆" },
-  { key: "sweet", label: "Dessert", emoji: "🍰" },
-  { key: "night_out", label: "Club", emoji: "🪩" },
-  { key: "fun", label: "Fun", emoji: "🎯" },
-  { key: "casino", label: "Casino", emoji: "🎰" },
-  { key: "undefined", label: "Undefined", emoji: "·" },
+  { key: "restaurants", emoji: "🍽️" },
+  { key: "coffee", emoji: "☕" },
+  { key: "drinks", emoji: "🍻" },
+  { key: "breakfast", emoji: "🍳" },
+  { key: "brunch", emoji: "🥞" },
+  { key: "dinner", emoji: "🌙" },
+  { key: "quick_bite", emoji: "⚡" },
+  { key: "tacos", emoji: "🌮" },
+  { key: "seafood", emoji: "🦐" },
+  { key: "asian", emoji: "🍥" },
+  { key: "european", emoji: "🥨" },
+  { key: "fancy", emoji: "🥂" },
+  { key: "steak", emoji: "🥩" },
+  { key: "japanese", emoji: "🍱" },
+  { key: "american", emoji: "🍟" },
+  { key: "healthy", emoji: "🥗" },
+  { key: "italian", emoji: "🍝" },
+  { key: "sushi", emoji: "🍣" },
+  { key: "pizza", emoji: "🍕" },
+  { key: "burgers", emoji: "🍔" },
+  { key: "arabic", emoji: "🧆" },
+  { key: "sweet", emoji: "🍰" },
+  { key: "night_out", emoji: "🪩" },
+  { key: "fun", emoji: "🎯" },
+  { key: "casino", emoji: "🎰" },
+  { key: "undefined", emoji: "·" },
 ];
 
 export const FILTERABLE_PLACE_FAMILIES: PlaceFamily[] = PLACE_FAMILIES.filter(

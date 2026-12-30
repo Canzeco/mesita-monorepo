@@ -30,13 +30,15 @@
 //   • ONLY MESITA PLACES ON THE MAP (MESITA-2941): a Google-only stub (`g:` id)
 //     is dropped, as the phone does.
 //   • Opening a place is J5's (MESITA-6437): a push to /place/<slug>, which the
-//     @place slot draws as the centred modal on a desktop (MESITA-6563) and
-//     full screen on a phone.
+//     @place slot draws over the Guide.
 //
-// FROM md, THE ROUND 4 BOARD (MESITA-6571, R4Search): a 390px list column
-// (the header block, "N places on the map", plain rows) docked beside the
-// map, which fills the rest; pins are dots, as on the phone; the city picker is the
-// only thing on the map, at its top left.
+// A MAP FIRST (MESITA-8176, Pato: "quiero que sea un mapa. No me gustaria que
+// sea como un catalogo de lugares muertos"): the map fills the page and
+// everything floats over it. From md, a white panel at the left (Places |
+// Social, the search field, the list) and, over the map's top, the city pill
+// and the filter chips. On a phone, the search field and the chips over the
+// top and the list in a sheet over the foot (use-phone-sheet.ts). A tapped pin
+// or row shows the place's card on the map (MapPlaceCard.tsx).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -45,9 +47,11 @@ import type { Place } from "@/lib/api/places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { useActiveLocation } from "@/lib/active-location";
 import { MAP_USER_ZOOM } from "@/lib/map-defaults";
+import { DISTRITO_TEC_POINT } from "@/lib/saved-locations";
 import { cardPhoto } from "@/lib/place-placeholder";
 import { MEMO_OPEN } from "@/lib/memo-open";
 import { placeHref } from "@/lib/place-route";
+import { notePremierAd } from "@/lib/premier-ads";
 import { browserSupabase } from "@/lib/supabase/browser";
 import {
   previewToAdd,
@@ -68,17 +72,11 @@ import {
 } from "@/lib/use-user-location";
 import { useT } from "@/i18n/useT";
 
-import {
-  gpsFixMovesCamera,
-  isUnderSight,
-  selectionMovesCamera,
-  type CameraIntent,
-  type SelectionSource,
-} from "./camera-intent";
+import { gpsFixMovesCamera, type CameraIntent } from "./camera-intent";
 import {
   catalogPlaceOnMesita,
+  isLocated,
   kindMatches,
-  pinGesture,
   placeKind,
   type KindFilter,
 } from "./search-pins";
@@ -90,10 +88,13 @@ import {
 } from "./search-utils";
 import { cityCircleBox, type City } from "@/lib/cities";
 import type { CitySeed } from "@/lib/guide-server";
-import { CityChips } from "./CityChips";
-import { KindChips } from "./KindChips";
+import { cityAt } from "@/lib/guide-cities";
+import { CityMenu } from "./CityMenu";
+import { FilterChips } from "./FilterChips";
+import { MapPlaceCard } from "./MapPlaceCard";
 import { SearchCities } from "./SearchCities";
 import { MemoButton, MemoPanel } from "./MemoPanel";
+import { PanelTabs, type PanelTab } from "./PanelTabs";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchAreaFailed } from "./SearchAreaFailed";
 import { SearchBar } from "./SearchBar";
@@ -102,8 +103,10 @@ import { placeOpenFact } from "../home/place-facts";
 import { useWide } from "../use-wide";
 import { SearchMap } from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
+import { SocialFeed } from "./SocialFeed";
 import { useCatalogLoad } from "./use-catalog-load";
 import { useClearWindow } from "./use-clear-window";
+import { usePhoneSheet } from "./use-phone-sheet";
 import { useCityAddress, useGuideCity } from "./use-guide-city";
 import { useSearchQuery } from "./use-search-query";
 import { useSuggest } from "./use-suggest";
@@ -116,6 +119,10 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never;
 
+/** What the place's card takes at the foot of a phone's map, px: the camera
+ *  keeps the pin above it. */
+const PHONE_CARD = 200;
+
 export function SearchClient({
   apiKey,
   initialQuery = "",
@@ -127,7 +134,7 @@ export function SearchClient({
   initialQuery?: string;
   /** The opening city's list, from the page (MESITA-8167). */
   seed?: CitySeed | null;
-  /** The city line's order; null = the list's own. */
+  /** The city menu's order, cities with places first; null = the list's own. */
   cityOrder?: readonly string[] | null;
 }) {
   const t = useT();
@@ -137,10 +144,12 @@ export function SearchClient({
   const userLocation = useUserLocation();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tab, setTab] = useState<PanelTab>("places");
   // The family chips (none, or one family) ride this store and the catalog
   // call. How many is the operator's; the server ranks best first and this
   // component never recuts the catalog.
   const filters = useMapFilters();
+  const family = filters.familyKeys[0] ?? null;
   const [kind, setKind] = useState<KindFilter>("all");
   // The chosen location (Distrito Tec by default, Home's) wins over the device
   // fix as the place the map opens.
@@ -149,6 +158,18 @@ export function SearchClient({
   // it away, and the address that names one.
   const { city, setCity, opening, heading, hrefOf, addressCityId } =
     useGuideCity(chosen);
+  // THE CITY THE PAGE NAMES: that one, else the city the middle of the map is
+  // in once the visitor moved it, else none ("Cities").
+  const [under, setUnder] = useState<City | null>(null);
+  const named = city ?? under;
+  const cityLabel = named?.name ?? t("guest.search.cities.any");
+  const leaveCity = useCallback(
+    (centre: Coords) => {
+      setCity(null);
+      setUnder(cityAt(centre));
+    },
+    [setCity],
+  );
   const location = userLocation;
   // THE ONE CAMERA CHANNEL (MESITA-2440).
   const [cameraIntent, setCameraIntent] = useState<CameraIntent | null>(null);
@@ -189,8 +210,14 @@ export function SearchClient({
     seed: seed && seed.cityId === opening?.id ? seed.places : null,
     location,
     userMovedRef,
-    setCity,
+    onLeaveCity: leaveCity,
   });
+  // No map to show a card on: a row and a result open their place at once.
+  const [mapFailed, setMapFailed] = useState(false);
+  const handleMapFailed = useCallback(() => {
+    setMapFailed(true);
+    onMapFailed();
+  }, [onMapFailed]);
 
   // Distances follow the camera the catalog was fetched for.
   const distanceCenter = cameraCenter ?? location;
@@ -217,6 +244,7 @@ export function SearchClient({
   const { query, setQuery, barInputRef, querying, matches } = useSearchQuery(
     initialQuery,
     catalog,
+    wide,
   );
   // Google's half of the bar, leaning to where the map is (MESITA-7298).
   const suggest = useSuggest(query, distanceCenter);
@@ -226,6 +254,10 @@ export function SearchClient({
   const [resultsAway, setResultsAway] = useState(false);
   const resultsOpen = querying && !resultsAway;
   const panelRef = useRef<HTMLElement | null>(null);
+  const mapFrameRef = useClearWindow(wide);
+  // The list on a phone; the results take the whole screen instead.
+  const asSheet = !wide && !resultsOpen;
+  const { raised, setRaised, sheetProps } = usePhoneSheet(asSheet);
   useEffect(() => {
     if (!resultsOpen) return;
     const onPointerDown = (e: PointerEvent) => {
@@ -240,9 +272,6 @@ export function SearchClient({
     return () =>
       document.removeEventListener("pointerdown", onPointerDown, true);
   }, [resultsOpen]);
-
-  // The pin the camera last FLEW to on a second tap (MESITA-2488).
-  const arrivedRef = useRef<string | null>(null);
 
   // A GPS FIX MOVES THE BLUE DOT, NOT THE MAP (MESITA-2440).
   const firstFixSeen = useRef(location !== null);
@@ -299,6 +328,8 @@ export function SearchClient({
     (next: City) => {
       pickedRef.current = true;
       setCity(next);
+      setSelectedId(null);
+      setRaised(false);
       // The results give way to the city just picked.
       setQuery("");
       barInputRef.current?.blur();
@@ -308,7 +339,15 @@ export function SearchClient({
       clearPendingReload();
       void loadAt(at, circle, boxBounds(circle));
     },
-    [askCamera, barInputRef, clearPendingReload, loadAt, setCity, setQuery],
+    [
+      askCamera,
+      barInputRef,
+      clearPendingReload,
+      loadAt,
+      setCity,
+      setQuery,
+      setRaised,
+    ],
   );
 
   const pickCity = useCityAddress(addressCityId, jumpToCity);
@@ -316,9 +355,7 @@ export function SearchClient({
   // The map opens fitted to the opening city's circle.
   const openingIntent = useMemo<CameraIntent | null>(
     () =>
-      opening
-        ? { gen: 0, kind: "fit", bounds: cityCircleBox(opening) }
-        : null,
+      opening ? { gen: 0, kind: "fit", bounds: cityCircleBox(opening) } : null,
     [opening],
   );
 
@@ -335,7 +372,9 @@ export function SearchClient({
       suggest.newSession();
       if (!at) return;
       pickedRef.current = true;
-      setCity(null);
+      leaveCity(at);
+      setSelectedId(null);
+      setRaised(false);
       setQuery("");
       barInputRef.current?.blur();
       const point = { lat: at.lat, lng: at.lng };
@@ -364,9 +403,10 @@ export function SearchClient({
       barInputRef,
       clearPendingReload,
       lastBoxRef,
+      leaveCity,
       loadAt,
-      setCity,
       setQuery,
+      setRaised,
       suggest,
       supabase,
     ],
@@ -416,93 +456,78 @@ export function SearchClient({
     [router],
   );
 
-  // A tap asks the camera to REVEAL the place: a pan only if it is off-screen
-  // (or under the rail), never a zoom.
-  const revealSelection = (
-    source: SelectionSource,
-    at: { lat?: number | null; lng?: number | null },
-  ) => {
-    if (!selectionMovesCamera(source)) return;
-    if (typeof at.lat !== "number" || typeof at.lng !== "number") return;
-    askCamera({ kind: "reveal", lat: at.lat, lng: at.lng });
-  };
-
-  // NOTHING IS PRE-SELECTED (MESITA-6690): only a tap greys a row. From md
-  // the list never scrolls by itself (MESITA-6801, Pato 2026-12-12: "dont
-  // auto scroll places menu when i click"); on a phone, where the tapped
-  // pin's row may be under the fold, it comes into view.
-  const showRow = (id: string) => {
-    if (wide) return;
-    panelRef.current
-      ?.querySelector(`[data-place-id="${CSS.escape(id)}"]`)
-      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  };
-
-  // A pin's last step before it opens: select it and fly there (MESITA-2488).
-  const flyToPin = (id: string, at: { lat: number; lng: number }) => {
-    arrivedRef.current = id;
-    setSelectedId(id);
-    askCamera({ kind: "center", lat: at.lat, lng: at.lng });
-  };
-
-  const pinStage = (at: { lat?: number | null; lng?: number | null }) => ({
-    arrivedId: arrivedRef.current,
-    atSight:
-      typeof at.lat !== "number" || typeof at.lng !== "number"
-        ? true
-        : isUnderSight(lastBoxRef.current, { lat: at.lat, lng: at.lng }),
-  });
-
-  // A pin's first tap: its row lights up. A fly counts only while its pin
-  // stays selected.
-  const handleSelectPlace = (place: Place) => {
-    arrivedRef.current = null;
+  // NOTHING IS PRE-SELECTED (MESITA-6690). Selecting a place outlines its row
+  // and shows its card by its pin, over a lowered sheet on a phone. The camera
+  // "reveal"s it (a pan only if it is out of sight, never a zoom) or, for a
+  // picked result, centres it. The list never scrolls by itself (MESITA-6801).
+  const select = (place: Place, camera: "reveal" | "center" = "reveal") => {
     setSelectedId(place.id);
-    showRow(place.id);
-    revealSelection("card", place);
+    setRaised(false);
+    if (!isLocated(place)) return;
+    const height = mapFrameRef.current?.clientHeight ?? 0;
+    const foot = wide || height === 0 ? 0 : PHONE_CARD / height;
+    askCamera({ kind: camera, lat: place.lat, lng: place.lng, foot });
   };
 
-  // A catalog pin: select · fly · open.
+  // A PIN TAKES TWO TAPS (MESITA-8176): the first selects it and shows its
+  // card, the second opens the place, which an ad's place reports.
   const handleTapPlacePin = (place: Place) => {
-    switch (pinGesture(selectedId, place.id, pinStage(place))) {
-      case "select":
-        handleSelectPlace(place);
-        return;
-      case "fly":
-        if (typeof place.lat === "number" && typeof place.lng === "number") {
-          flyToPin(place.id, { lat: place.lat, lng: place.lng });
-        }
-        return;
-      case "open":
-        openPlace(place);
-        return;
-    }
+    if (selectedId !== place.id) return select(place);
+    if (place.ad === true) notePremierAd(place.id, "tap");
+    openPlace(place);
   };
 
-  // A result row's body: the place under the sight, its row lit, the bar
+  // A result row's body: the place under the sight with its card, and the bar
   // cleared so the list comes back. No reload: the place is already loaded.
-  const pickedRowRef = useRef<string | null>(null);
   const handlePickResult = (place: Place) => {
+    if (mapFailed || !isLocated(place)) return openPlace(place);
     pickedRef.current = true;
-    pickedRowRef.current = place.id;
     setQuery("");
-    setSelectedId(place.id);
-    if (typeof place.lat === "number" && typeof place.lng === "number") {
-      askCamera({ kind: "center", lat: place.lat, lng: place.lng });
-    }
+    select(place, "center");
   };
 
-  // The list is not there while results show, so the picked place's row comes
-  // into view once it is back (a phone only, as with a pin's tap).
+  // The card goes; a focus inside it goes to the place's row, or to the tab
+  // where that row is not in sight (Social, a phone's lowered sheet).
+  const closeCard = useCallback(() => {
+    if (selectedId && document.activeElement?.closest("[data-map-card]")) {
+      const panel = panelRef.current;
+      const row = wide
+        ? panel?.querySelector<HTMLElement>(
+            `[data-place-id="${CSS.escape(selectedId)}"] a`,
+          )
+        : null;
+      const tabOn = panel?.querySelector<HTMLElement>(
+        "[data-panel-tabs] [aria-pressed='true']",
+      );
+      (row ?? tabOn)?.focus({ preventScroll: true });
+    }
+    setSelectedId(null);
+  }, [selectedId, wide]);
+  // Escape closes the card, unless something over the Guide has it first: the
+  // place, a pop-up, or a field.
+  const cardOpen = selectedId !== null;
   useEffect(() => {
-    const id = pickedRowRef.current;
-    if (resultsOpen || !id) return;
-    pickedRowRef.current = null;
-    if (wide) return;
-    panelRef.current
-      ?.querySelector(`[data-place-id="${CSS.escape(id)}"]`)
-      ?.scrollIntoView({ block: "nearest" });
-  }, [resultsOpen, selectedId, wide]);
+    if (!cardOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if ((e.target as Element | null)?.closest?.("input, textarea")) return;
+      if (document.querySelector("[aria-modal='true'], [data-cities-menu]"))
+        return;
+      if (window.location.pathname.startsWith("/place/")) return;
+      closeCard();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [cardOpen, closeCard]);
+  const selectedPlace = catalog.find((p) => p.id === selectedId) ?? null;
+  // A place a filter or a reload took away is no longer selected, so its card
+  // never comes back by itself.
+  if (selectedId !== null && !selectedPlace) setSelectedId(null);
+
+  const showAll = () => {
+    setKind("all");
+    clearMapFamilies();
+  };
 
   // MEMO (MESITA-7170): the chat in the list's spot from md, over
   // the whole screen on a phone; hidden while closed (MESITA-7217). "Here" is where the map last loaded.
@@ -524,27 +549,107 @@ export function SearchClient({
     />
   );
 
-  const mapFrameRef = useClearWindow();
+  // The search field and, on a phone, the cities: over the map's top there,
+  // in the panel from md. One copy, so the field keeps one ref.
+  const searchRow = (
+    <div
+      className="pointer-events-auto flex shrink-0 items-center gap-2 px-4 pt-3"
+      data-search-bar-row
+    >
+      <div
+        className={cn(
+          "focus-within:ring-ds-ink flex h-[50px] min-w-0 flex-1 rounded-full pr-1 pl-[18px] focus-within:ring-2",
+          asSheet ? "bg-ds-paper shadow-ds-float" : "bg-ds-fill",
+        )}
+      >
+        <SearchBar
+          query={query}
+          inputRef={barInputRef}
+          showClear={query.length > 0}
+          onQueryChange={(q) => {
+            setResultsAway(false);
+            setQuery(q);
+          }}
+          onFocus={() => setResultsAway(false)}
+          onClear={() => setQuery("")}
+          placeholder={
+            wide && named
+              ? t("guest.search.placeholderIn", { city: named.name })
+              : t("guest.search.placeholder")
+          }
+          label={t("guest.search.label")}
+          clearLabel={t("guest.search.clear")}
+        />
+      </div>
+      {/* The cities on a phone; from md the pill on the map. Away while the
+          field is in use, which then has the whole row. */}
+      <div
+        className={cn(
+          "md:hidden [[data-search-bar-row]:has(input:focus)_&]:hidden",
+          querying && "hidden",
+        )}
+      >
+        <SearchCities
+          city={named}
+          label={cityLabel}
+          hrefOf={hrefOf}
+          onPick={pickCity}
+        />
+      </div>
+      {MEMO_OPEN ? (
+        <MemoButton
+          ref={memoButton}
+          open={memoOpen}
+          onClick={() => setMemoOpen((v) => !v)}
+        />
+      ) : null}
+    </div>
+  );
 
-  // No chip is left to clear a family, so a filter kept in sessionStorage
-  // from before is dropped: the Guide shows every place.
-  const filtered = filters.familyKeys.length > 0;
-  useEffect(() => {
-    if (filtered) clearMapFamilies();
-  }, [filtered]);
+  // OVER THE MAP'S TOP: from md right of the panel and short of the zoom
+  // buttons, the chips on a line of their own until lg. The chips filter
+  // places, so Social has none. The Tab key meets things in the order they
+  // are read: this first on a phone, after the panel from md.
+  const guideTop = (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0 z-30 md:top-3 md:right-[72px] md:left-[376px] lg:left-[424px]"
+      data-guide-top
+    >
+      {wide ? null : <div className="md:hidden">{searchRow}</div>}
+      <div className="flex items-center max-md:pt-1.5 md:min-h-[52px] md:max-lg:flex-wrap">
+        <div className="hidden shrink-0 md:block">
+          <CityMenu
+            label={cityLabel}
+            activeId={named?.id ?? null}
+            order={cityOrder}
+            hrefOf={hrefOf}
+            onPick={pickCity}
+          />
+        </div>
+        {tab === "places" && (wide || !resultsOpen) ? (
+          <div className="flex min-w-0 flex-1 md:max-lg:-ml-4 md:max-lg:basis-full">
+            <FilterChips
+              kind={kind}
+              family={family}
+              onKind={setKind}
+              onAll={showAll}
+            />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
 
   return (
-    // THE GUIDE (MESITA-8156, designs/guide-products-about/). On a phone the
-    // map takes the top third and the search field and the list the rest;
-    // while results show, they cover the map too, clear of the keyboard. From
-    // md the map fills the page and the same field and list float over its
-    // left as one white panel, the city chips over its top.
     <div className="relative flex min-h-0 flex-1 flex-col" data-search-grid>
       <PhoneMesitaHeader />
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* `--sheet-peek`: how much of a phone's lowered sheet shows. The map
+          ends there, so Google's own mark stays in sight. */}
+      <div className="bg-ds-fill relative min-h-0 flex-1 [--sheet-peek:236px] max-md:overflow-clip">
         <div
           ref={mapFrameRef}
-          className="relative h-[34dvh] min-h-[200px] shrink-0 overflow-hidden md:absolute md:inset-0 md:h-auto"
+          inert={raised}
+          className="absolute inset-x-0 top-0 bottom-(--sheet-peek) isolate overflow-hidden md:bottom-0"
         >
           <SearchMap
             apiKey={apiKey}
@@ -553,81 +658,80 @@ export function SearchClient({
             userLocation={userLocation}
             chosenLocation={opening ?? chosen}
             selectedId={selectedId}
-            searching={catalogLoading}
             cameraIntent={cameraIntent ?? openingIntent}
+            card={
+              selectedPlace ? (
+                <MapPlaceCard place={selectedPlace} onClose={closeCard} />
+              ) : null
+            }
             onTapPlacePin={handleTapPlacePin}
+            onTapMap={() => setSelectedId(null)}
             onFirstViewport={onFirstViewport}
-            onMapFailed={onMapFailed}
+            onMapFailed={handleMapFailed}
             onUserViewport={onUserViewport}
             onCameraMoveStart={clearPendingReload}
           />
         </div>
-        <div className="absolute top-4 right-5 left-[384px] z-30 hidden md:block lg:left-[432px]">
-          <CityChips
-            activeId={city?.id ?? null}
-            order={cityOrder}
-            hrefOf={hrefOf}
-            onPick={pickCity}
-          />
-        </div>
+        {wide ? null : guideTop}
         <section
           ref={panelRef}
           aria-label={t("guest.search.listLabel")}
           className={cn(
-            // `bottom` leaves Google's own mark and terms in sight.
-            "bg-ds-paper z-20 flex min-h-0 flex-1 flex-col md:absolute md:top-6 md:left-6 md:max-h-[calc(100%-4rem)] md:w-[344px] md:rounded-[26px] md:shadow-[0_8px_40px_rgba(26,7,8,0.14)] lg:w-[392px]",
-            resultsOpen && "max-md:absolute max-md:inset-0",
+            // From md `max-h` leaves Google's own mark and terms in sight.
+            "bg-ds-paper absolute flex min-h-0 flex-col md:top-4 md:left-4 md:z-20 md:max-h-[calc(100%-3.5rem)] md:w-[344px] md:rounded-[26px] md:shadow-[0_8px_40px_rgba(26,7,8,0.14)] lg:w-[392px]",
+            resultsOpen
+              ? "max-md:inset-0 max-md:z-[25] max-md:pt-[66px]"
+              : "max-md:shadow-ds-float max-md:inset-x-0 max-md:top-[124px] max-md:bottom-0 max-md:z-20 max-md:rounded-t-[26px] motion-safe:max-md:transition-transform motion-safe:max-md:duration-300",
+            !resultsOpen &&
+              !raised &&
+              "max-md:[transform:translateY(calc(100%_-_var(--sheet-peek)))] max-md:touch-none",
           )}
+          {...sheetProps}
+          // A mouse drags the sheet, never a link or a photo out of it.
+          onDragStart={(e) => {
+            if (asSheet) e.preventDefault();
+          }}
+          // The Tab key may land on a row below the peek.
+          onFocusCapture={(e) => {
+            if (
+              asSheet &&
+              e.target.matches(":focus-visible") &&
+              e.target.closest("[data-search-list]")
+            )
+              setRaised(true);
+          }}
           data-search-panel
         >
-          <div
-            className="flex shrink-0 items-center gap-2 px-4 pt-3 pb-1 md:pt-4"
-            data-search-bar-row
-          >
-            <div className="bg-ds-fill focus-within:ring-ds-ink flex h-[50px] min-w-0 flex-1 rounded-full pr-1 pl-[18px] focus-within:ring-2">
-              <SearchBar
-                query={query}
-                inputRef={barInputRef}
-                showClear={query.length > 0}
-                onQueryChange={(q) => {
-                  setResultsAway(false);
-                  setQuery(q);
-                }}
-                onFocus={() => setResultsAway(false)}
-                onClear={() => setQuery("")}
-                placeholder={
-                  wide && city
-                    ? t("guest.search.placeholderIn", { city: city.name })
-                    : t("guest.search.placeholder")
-                }
-                label={t("guest.search.label")}
-                clearLabel={t("guest.search.clear")}
-              />
-            </div>
-            {/* The cities on a phone; from md the chips on the map. Away
-                while the field is in use, which then has the whole row. */}
-            <div
-              className={cn(
-                "md:hidden [[data-search-bar-row]:has(input:focus)_&]:hidden",
-                querying && "hidden",
-              )}
+          {asSheet ? (
+            <button
+              type="button"
+              onClick={() => setRaised((v) => !v)}
+              aria-expanded={raised}
+              aria-label={t(`guest.search.sheet.${raised ? "map" : "list"}`)}
+              className="focus-visible:ring-ds-ink flex h-11 w-full shrink-0 cursor-pointer touch-none items-center justify-center rounded-t-[26px] outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
+              data-sheet-handle
             >
-              <SearchCities
-                city={city}
-                label={city?.name ?? t("guest.search.cities.any")}
-                hrefOf={hrefOf}
-                onPick={pickCity}
+              <span
+                aria-hidden
+                className="bg-ds-separator h-[5px] w-10 rounded-full"
+              />
+            </button>
+          ) : null}
+          {wide || !resultsOpen ? (
+            <div className="shrink-0 px-4 md:pt-4">
+              <PanelTabs
+                value={tab}
+                onChange={(next) => {
+                  setTab(next);
+                  setResultsAway(true);
+                }}
               />
             </div>
-            {MEMO_OPEN ? (
-              <MemoButton
-                ref={memoButton}
-                open={memoOpen}
-                onClick={() => setMemoOpen((v) => !v)}
-              />
-            ) : null}
-          </div>
-          {fetchFailed ? (
+          ) : null}
+          {/* Its room is kept until the page knows it is wide. */}
+          {wide ? searchRow : <div className="hidden h-[62px] md:block" />}
+          {!resultsOpen ? <div className="h-2 shrink-0" /> : null}
+          {fetchFailed && tab === "places" ? (
             <div className="shrink-0 px-4 py-2">
               <SearchAreaFailed onRetry={retryCatalog} />
             </div>
@@ -661,22 +765,41 @@ export function SearchClient({
             <>
               {wide && memoPanel}
               <div className={wide && memoOpen ? "hidden" : "contents"}>
-                <KindChips value={kind} onChange={setKind} />
-                <SearchListPanel
-                  places={catalog}
-                  kind={kind}
-                  onShowAll={() => setKind("all")}
-                  cityName={city?.name ?? null}
-                  heading={heading}
-                  loading={catalogLoading}
-                  failed={fetchFailed}
-                  selectedId={selectedId}
-                  onSelect={(p) => setSelectedId(p.id)}
-                />
+                {tab === "social" ? (
+                  <SocialFeed
+                    // The opening city's centre until the map's own is known;
+                    // with neither, it waits, unless the places failed and
+                    // none is coming.
+                    center={
+                      cameraCenter ??
+                      opening ??
+                      (fetchFailed
+                        ? (chosen ?? location ?? DISTRITO_TEC_POINT)
+                        : null)
+                    }
+                    scrolls={wide || raised}
+                  />
+                ) : (
+                  <SearchListPanel
+                    places={catalog}
+                    kind={kind}
+                    family={family !== null}
+                    onShowAll={showAll}
+                    cityName={city?.name ?? null}
+                    heading={heading}
+                    loading={catalogLoading}
+                    failed={fetchFailed}
+                    selectedId={selectedId}
+                    selectFirst={wide && !mapFailed}
+                    scrolls={wide || raised}
+                    onSelect={select}
+                  />
+                )}
               </div>
             </>
           )}
         </section>
+        {wide ? guideTop : null}
         {!wide && memoPanel}
       </div>
       <LocalDialog

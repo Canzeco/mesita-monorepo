@@ -19,9 +19,11 @@ import { useOverlayFocus } from "./focus";
 import { useOverlayPresence } from "./overlay-presence";
 
 // THE PLACE MODAL (MESITA-6563, MESITA-6864). From md a place opened from a
-// card, or a pasted /place/<id>, is a plain white panel (up to 440px wide
+// card, or a pasted /place/<id>, is a plain white panel (up to 640px wide
 // and 880px tall) centred over a light dim (black at 30%), over Discover's
-// map, which never moves or blurs. No slide, scale or fade: it appears and
+// map, which never moves or blurs. FROM LG IT IS WIDE, up to 1080px
+// (Pato, 2026-12-30, MESITA-8176: not a phone's window on a computer): the
+// place lays itself in two columns there (the package's place-detail/wide.ts). No slide, scale or fade: it appears and
 // closes at once. The dim, Escape or the place's Back closes it, and
 // closing goes back in history. The address stays /place/<id>.
 //
@@ -37,7 +39,7 @@ import { useOverlayPresence } from "./overlay-presence";
 //
 // POSITION: `fixed` over the whole window, since the document scrolls.
 
-/** md and up: every wide window opens a place as the centred modal
+/** md and up: a place opens as the centred modal
  *  (MESITA-6563). "Tablet" is the name it had when it meant md to lg only. */
 const TABLET_QUERY = "(min-width: 48rem)";
 
@@ -117,7 +119,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
         tabIndex={tablet ? -1 : undefined}
         data-overlay-panel={tablet ? "" : undefined}
         className={cn(
-          "md:rounded-ds-md md:bg-ds-paper md:shadow-ds-float contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[440px] md:-translate-x-1/2 md:flex-col md:overflow-hidden md:outline-none",
+          "md:rounded-ds-md md:bg-ds-paper md:shadow-ds-float contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[640px] md:-translate-x-1/2 lg:max-w-[1080px] md:flex-col md:overflow-hidden md:outline-none",
           "md:-translate-y-1/2",
         )}
       >

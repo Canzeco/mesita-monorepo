@@ -34,7 +34,7 @@ function todayShort(tz: string): string {
   }
 }
 
-export function PopularTimesBox({ place }: { place: PlaceDetail }) {
+export function PopularTimesBox({ place, className }: { place: PlaceDetail; className?: string }) {
   const t = usePlaceProfileT();
   const days = place.popular_times.filter((d) => d.day && d.range);
   const today = todayShort(place.timezone);
@@ -50,7 +50,7 @@ export function PopularTimesBox({ place }: { place: PlaceDetail }) {
   const bars = featured.bars.filter((v) => Number.isFinite(v));
 
   return (
-    <Box title={t("wordPopularTimes")} right={t("wordFromGoogle")}>
+    <Box title={t("wordPopularTimes")} right={t("wordFromGoogle")} className={className}>
       <div className="flex gap-1" role="tablist" aria-label={t("wordDay")}>
         {days.map((d) => {
           const active = d.day === featured.day;

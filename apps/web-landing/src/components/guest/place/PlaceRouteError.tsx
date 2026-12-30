@@ -1,7 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
+
+import { useT } from "@/i18n/useT";
+import { cn } from "@/lib/utils";
+
+import { useInSlideOver } from "../overlay/SlideOverShell";
 
 import { usePlaceCopy } from "./copy";
 import { goBack } from "./nav";
@@ -9,20 +14,44 @@ import { PlaceLayer } from "./PlaceLayer";
 
 // A PLACE THAT COULDN'T BE READ (MESITA-4917):
 // a failed consumer-place-get that is not a 404. The place screen covers the
-// menu, so this one has Back, and Try again.
+// menu, so this one has Back, and Try again. In the wide window Back is the
+// place's round close at the top right, where the place would have it.
 export function PlaceRouteError({ retry }: { retry: () => void }) {
   const router = useRouter();
   const t = usePlaceCopy();
+  const words = useT();
+  const wide = useInSlideOver();
   return (
     <PlaceLayer>
       <header className="bg-card flex h-14 shrink-0 items-center px-2">
         <button
           type="button"
           onClick={() => goBack(router, "/discover")}
-          aria-label={t("back")}
-          className="text-foreground hover:bg-muted flex h-11 w-11 items-center justify-center rounded-full transition"
+          className={cn(
+            "text-foreground hover:bg-muted flex h-11 w-11 items-center justify-center rounded-full transition",
+            wide && "lg:bg-muted lg:ml-auto",
+          )}
         >
-          <ChevronLeft className="h-6 w-6" strokeWidth={2.25} />
+          <ChevronLeft
+            className={cn("h-6 w-6", wide && "lg:hidden")}
+            strokeWidth={2.25}
+            aria-hidden
+          />
+          <span className={cn("sr-only", wide && "lg:hidden")}>
+            {t("back")}
+          </span>
+          {wide ? (
+            <>
+              <X
+                className="hidden h-5 w-5 lg:block"
+                strokeWidth={2.25}
+                aria-hidden
+              />
+              <span className="lg:sr-only hidden lg:block">
+                {words("common.label.close")}
+              </span>
+            </>
+          ) : null}
         </button>
       </header>
       <div

@@ -1,7 +1,7 @@
 import { SlideOverShell } from "@/components/guest/overlay/SlideOverShell";
 
 // EVERY PLACE OPENED FROM A CARD (MESITA-6437; the old guest web's
-// @modal/(.)place/layout.tsx). From lg the place sits in the right column,
+// @modal/(.)place/layout.tsx). From md the place sits in a window,
 // which scrolls on its own, while the feed stays in the centre. Below md each
 // screen under here is a PlaceLayer: a full screen over the shell, the bottom
 // bar under it, with Back. On a tablet (md to lg, MESITA-6442) it slides in

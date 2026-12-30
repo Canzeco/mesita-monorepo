@@ -12,14 +12,14 @@ A screen-fixed dashed ring sits centred on the cross, its diameter 0.9 of the sm
 - **Dots** are the ranked places after the pins, up to "Most marks shown" in all: no label, no tap, never in the rail. They tell the guest more places sit there; zooming in reloads a smaller ring, and its top places become pins.
 - A dot that is also the place the guest just picked in the bar is dropped: that place is card one and a pin.
 - **Colours**, three at most (Pato, MESITA-7136), all ringed white: **red** (`mapOffer`) for a place that is Premier or sells credits, **black** (`mapPin`) for every other place, **blue** (`mapYou`) for the guest's own position. Red marks stack above black ones. The selected pin keeps its colour and grows. A dot carries no offers, so only Premier reddens it.
-- **The card's Reserve and Discounts are black** on the map, on the phone and mesita.ai alike. Home's cards and the place page keep red and green.
+- **The card's Reserve and Discounts are black** on the phone's map. Home's cards and the place page keep red and green. mesita.ai's card has a black Reserve and a green Prepay, and its pins are photos ([Discover](../guest-web/discover.md)).
 - Place names show on pins from zoom 14 (`PIN_NAME_MIN_ZOOM`).
 
 ## The header
 
 On the phone one search bar floats on the map, a little see-through: a search icon, the text field, and **Locate** as a round button inside the bar's right end (`components/search-header.tsx`). Beside it a black **Memo** button, hidden today, opens the chat ([Chat agent](../chat-agent/README.md)); it goes while the bar is open. Under it, a **Menu** chip stays pinned and the family chips slide beside it; a chip picks one family, sent as `familyKeys`. While the guest types, the results box covers the chip row ([Search](../search/README.md)).
 
-mesita.ai's Discover header is the search field in the list's panel (with the **Memo** button at its right while Memo chat is open), and the city chips over the map from tablet width (`SearchClient.tsx`): no family chips, Menu or Locate there.
+mesita.ai's Discover has the city pill and one row of filter chips over the map, All, Premier, Partners and the families, and no Locate ([Discover](../guest-web/discover.md)).
 
 ## When the map reloads
 

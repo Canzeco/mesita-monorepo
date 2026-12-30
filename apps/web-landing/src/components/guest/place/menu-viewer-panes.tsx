@@ -41,7 +41,7 @@ export function ImagePane({
           onLoad={onLoaded}
           onError={onError}
           className={cn(
-            "shadow-ds-card rounded-ds-sm m-auto h-auto max-w-none shrink-0 transition-[width,opacity] duration-300",
+            "shadow-ds-card rounded-ds-sm m-auto h-auto max-w-none shrink-0 transition-[width,opacity] duration-300 motion-reduce:transition-none",
             loading ? "opacity-0" : "opacity-100",
           )}
           style={{ width: `${zoom * 100}%` }}
@@ -71,7 +71,7 @@ export function EmbedFallback({ url, kind }: { url: string; kind: MenuKind }) {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="bg-foreground text-background inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12px]/4 font-semibold"
+        className="bg-foreground text-background inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-[12px]/4 font-semibold"
       >
         {t("menuOpen")}
         <ExternalLink className="h-3.5 w-3.5" />

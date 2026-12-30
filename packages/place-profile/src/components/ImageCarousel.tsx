@@ -30,6 +30,7 @@ export function ImageCarousel({
   tapToPage = true,
   interactiveDots = false,
   onIdxChange,
+  sizes = "(max-width: 768px) 100vw, 420px",
 }: {
   photos: string[];
   alt: string;
@@ -65,6 +66,8 @@ export function ImageCarousel({
    * reflection (MESITA-2146).
    */
   onIdxChange?: (idx: number) => void;
+  /** How wide a photo is drawn, for the browser's pick of a file. */
+  sizes?: string;
 }) {
   const t = usePlaceProfileT();
   const ref = useRef<HTMLDivElement>(null);
@@ -79,7 +82,8 @@ export function ImageCarousel({
   const goTo = (i: number) => {
     const el = ref.current;
     if (!el) return;
-    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ left: i * el.clientWidth, behavior: still ? "auto" : "smooth" });
   };
 
   // Tap-vs-drag detection for the invisible side-tap paging zones. An
@@ -175,7 +179,7 @@ export function ImageCarousel({
                 size="full"
                 alt={`${alt} photo ${i + 1}`}
                 fill
-                sizes="(max-width: 768px) 100vw, 420px"
+                sizes={sizes}
                 loading={isInPreloadWindow(i) ? "eager" : "lazy"}
                 fetchPriority={i === 0 ? "high" : "low"}
                 onLoad={i === 0 ? markWarm : undefined}

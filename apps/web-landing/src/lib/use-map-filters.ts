@@ -93,6 +93,14 @@ export function clearMapFamilies() {
   patchMapFilters({ familyKeys: [], special: null });
 }
 
+/** One family at a time (MESITA-2412); the lit one again lets it go. */
+export function toggleMapFamily(key: FamilyKey) {
+  patchMapFilters({
+    familyKeys: state.familyKeys.includes(key) ? [] : [key],
+    special: null,
+  });
+}
+
 export function useMapFilters(): MapFilters {
   return useSyncExternalStore(
     subscribe,

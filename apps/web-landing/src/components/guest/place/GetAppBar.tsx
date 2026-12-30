@@ -11,16 +11,19 @@ import { GET_APP_HREF } from "../routes";
 // Mesita tile, what the app does, a black Get the app. It sits under the
 // scroller, never over it, so it hides nothing of the profile.
 //
+// FROM LG IT IS A GREY BOX at the foot of the wide window's left column
+// (MESITA-8176), not a band across it.
+//
 // A PLAIN LINK, NOT next/link: a soft navigation keeps the @place slot, so
 // the place pop-up would stay open over /consumer-app.
 export function GetAppBar() {
   const t = useT();
   return (
     <div
-      className="border-ds-separator bg-ds-paper flex shrink-0 items-center gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="border-ds-separator bg-ds-paper flex shrink-0 items-center gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:rounded-ds-lg lg:bg-ds-fill lg:border-t-0 lg:py-3"
       data-get-app-bar
     >
-      <span className="rounded-ds-md bg-ds-ink flex size-10 shrink-0 items-center justify-center">
+      <span className="rounded-ds-md bg-ds-ink flex size-10 lg:hidden xl:flex shrink-0 items-center justify-center">
         <Image
           src="/brand/mark-white.svg"
           alt=""
@@ -33,7 +36,7 @@ export function GetAppBar() {
         <span className="text-ds-ink truncate text-[15px] leading-5 font-bold">
           {t("guest.appBar.title")}
         </span>
-        <span className="text-ds-muted truncate text-[13px] leading-[18px]">
+        <span className="text-ds-muted text-[13px] leading-[18px]">
           {t("guest.appBar.line")}
         </span>
       </p>

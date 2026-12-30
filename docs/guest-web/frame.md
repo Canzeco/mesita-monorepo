@@ -42,10 +42,10 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 
 | Kind | Opened by | What it shows |
 | --- | --- | --- |
-| `reserve` | Reserve on a place, or on Memo's card | A dark plum top with the place's name and a pink calendar tile; "Reserve at {place} in the app", its line, the app's **Reservations** (`guest.apps.listing.*`), the store pills, the QR row |
+| `reserve` | Reserve on a place, on the Guide's card, or on Memo's card | A dark plum top with the place's name and a pink calendar tile; "Reserve at {place} in the app", its line, the app's **Reservations** (`guest.apps.listing.*`), the store pills, the QR row |
 | `like` | A place's Like | The same with a heart, "Like {place} in the app", "Your likes live in the Mesita app, with the places you want to try next." and **Discovery** |
 
-**Buy Credits has no modal** (Pato, 2026-12-29, MESITA-8148). Add to Wallet on a card, and Buy Bonus and Credits on a place, leave mesita.ai for that place's vouchers in the customer app, `https://app.mesita.ai/wallet/place/<id>/buy` (`lib/app-site.ts`). The app keeps the address through sign-in ([Mesita on the web](../mobile-app/web.md)), so the customer signs in first and then buys. mesita.ai itself still signs no one in and sells nothing.
+**Buy Credits has no modal** (Pato, 2026-12-29, MESITA-8148). Prepay on the Guide's card, and Prepay and Credits on a place, leave mesita.ai for that place's vouchers in the customer app, `https://app.mesita.ai/wallet/place/<id>/buy` (`lib/app-site.ts`). The app keeps the address through sign-in ([Mesita on the web](../mobile-app/web.md)), so the customer signs in first and then buys. mesita.ai itself still signs no one in and sells nothing.
 
 Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon.
 
@@ -53,7 +53,7 @@ Until a store address is set, a store pill links nothing (`aria-disabled`, no ar
 
 **The page behind an open window never scrolls** (Pato, 2026-12-29, MESITA-8139: "i don't like that you can scroll over the modals"). Every window carries `aria-modal` while it is open, and one rule in `globals.css` holds the document still for all of them; a new window gets it by saying `aria-modal`. The window's own content scrolls.
 
-A place opened from a card, or a pasted `/place/<slug>`, is from `md` a plain white modal centred over a light dim (`overlay/SlideOverShell.tsx`), up to 440px wide and 880px tall. It appears and closes at once, with no slide, scale or fade, and the page under it (Discover's map) stays sharp, never blurred, and does not move. The scrim, Escape or the place's Back closes it; closing goes back in history. Below `md` the place is a full screen of its own (`place/PlaceLayer.tsx`) with Back, over the shell.
+A place opened from a card, or a pasted `/place/<slug>`, is from `md` a plain white modal centred over a light dim (`overlay/SlideOverShell.tsx`), up to 640px wide and 880px tall, and from `lg` up to 1080px wide with the place in [two columns](place.md#where-it-draws) (MESITA-8176). It appears and closes at once, with no slide, scale or fade, and the page under it (Discover's map) stays sharp, never blurred, and does not move. The scrim, Escape or the place's Back (a round close from `lg`) closes it; closing goes back in history. Below `md` the place is a full screen of its own (`place/PlaceLayer.tsx`) with Back, over the shell.
 
 ## Add a place
 

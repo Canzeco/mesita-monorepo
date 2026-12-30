@@ -35,7 +35,7 @@ A place enters the Wallet when the guest scans its QR, opens its link and adds i
 ## From the web to an app
 
 1. A person finds a place on mesita.ai/discover, or opens a link a friend sent.
-2. A button that needs an account says so: Reserve and Like offer the app, and Add to Wallet opens that place's vouchers at app.mesita.ai ([The frame](../guest-web/frame.md#the-app-modals)).
+2. A button that needs an account says so: Reserve and Like offer the app, and Prepay opens that place's vouchers at app.mesita.ai ([The frame](../guest-web/frame.md#the-app-modals)).
 3. The app's QR, and every Get the app, is **mesita.ai/consumer-app**. It never changes. On a phone it goes to that phone's store once the app's store address is set; until then, and on a computer, it opens About Mesita.
 
 **A link when Mesita is installed.** On Android a link to a place, a gift or a ticket opens the app; on an iPhone it opens the web for now ([Routing](routing.md#incoming-links)). In the app a link opens its real screen, and Back goes to Home or to the page they were on. An address of an older build, `/buy` or a Buy Credits list among them, opens the page that does its job today.

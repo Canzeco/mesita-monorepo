@@ -4,17 +4,23 @@
 //   Premier   paid to be shown higher (`boost_tier` 1 or 2)
 //   Partner   accepts prepayments, so its credit can be added to a Wallet
 //
-// On the map a Normal place is a small ink dot, a Partner a green dot, a
-// Premier place its own photo in a pink ring, and a place that is both that
-// photo with a green dot (search-map-icons.ts, SearchMapFaces.tsx). In the
-// list the same two facts are words (SearchListRow.tsx).
+// On the map a place is its round photo, in a white ring or, Premier, a pink
+// one, and a Partner carries its bonus in green under it (search-map-icons.ts,
+// SearchMapFaces.tsx). In the list and on the map's card the same two facts
+// are tags (home/place-tags.tsx).
 
 import { isPremierPlace } from "@mesita/place-profile";
 import type { Place } from "@/lib/api/places";
 import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
 import { cardOfferBoxes } from "../home/offer-button";
 
-export type PlaceKind = { premier: boolean; partner: boolean };
+export type PlaceKind = {
+  premier: boolean;
+  partner: boolean;
+  /** A Partner's best bonus on sale now, in whole percent, the server's own
+   *  number (cardBonuses); 0 for a place that is no Partner. */
+  pct: number;
+};
 
 /** THE QUICK FILTER (MESITA-8168, Pato 2026-12-30: "es all, Premiere y
  *  Partners, se entiende perfectamente"). A place that is both answers to
@@ -28,9 +34,13 @@ export function kindMatches(filter: KindFilter, kind: PlaceKind): boolean {
 
 /** What a place is. */
 export function placeKind(place: Place): PlaceKind {
+  const pct = isGoogleOnlyPlace(place)
+    ? 0
+    : (cardOfferBoxes(place)[0]?.pct ?? 0);
   return {
     premier: isPremierPlace(place),
-    partner: !isGoogleOnlyPlace(place) && cardOfferBoxes(place).length > 0,
+    partner: pct > 0,
+    pct,
   };
 }
 
@@ -45,21 +55,9 @@ export function catalogPlaceOnMesita(place: {
   return !place.id.startsWith("g:");
 }
 
-type PinGesture = "select" | "fly" | "open";
-
-/**
- * THREE TAPS ON A PIN (Pato, MESITA-2488): the first selects (the pin
- * grows), the second flies the camera there (an animated pan that sets the
- * place under the sight, zoom untouched), the third opens it. A second tap
- * that finds the place already under the sight opens at once. Counted taps,
- * never a timed dblclick.
- */
-export function pinGesture(
-  selectedId: string | null,
-  pinId: string,
-  stage: { arrivedId: string | null; atSight: boolean },
-): PinGesture {
-  if (selectedId !== pinId) return "select";
-  if (stage.arrivedId === pinId || stage.atSight) return "open";
-  return "fly";
+/** Has the place a point on the map, so a pin and a card? */
+export function isLocated(
+  place: Place,
+): place is Place & { lat: number; lng: number } {
+  return typeof place.lat === "number" && typeof place.lng === "number";
 }

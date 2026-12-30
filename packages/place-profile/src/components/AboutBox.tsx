@@ -41,7 +41,7 @@ function formatAboutDisplay(text: string): string {
 
 const HEADING = "Presentation";
 
-export function AboutBox({ text }: { text: string }) {
+export function AboutBox({ text, className }: { text: string; className?: string }) {
   const t = usePlaceProfileT();
   const body = formatAboutDisplay(text);
   const [expanded, setExpanded] = useState(false);
@@ -49,7 +49,7 @@ export function AboutBox({ text }: { text: string }) {
 
   const folded = body.length > FOLD_OVER && !expanded;
   return (
-    <Box title={HEADING}>
+    <Box title={HEADING} className={className}>
       {/* THE TEXT IN ITS OWN PANEL (Pato, MESITA-3435: "put presentation text
           inside another box"): a grey rounded panel inside the white card, as
           the photos and the map sit inside theirs. */}

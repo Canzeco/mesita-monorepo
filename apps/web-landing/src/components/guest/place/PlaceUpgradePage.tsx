@@ -138,7 +138,7 @@ export function PlaceUpgradePage({
       placeRef={placeRef}
     >
       <div
-        className="mx-auto flex w-full max-w-[520px] flex-col gap-4 px-4 py-3"
+        className="mx-auto flex w-full max-w-[520px] flex-col gap-4 px-4 py-3 lg:py-6"
         data-place-upgrade={state.kind}
       >
         {state.kind === "loading" ? (
@@ -158,7 +158,7 @@ export function PlaceUpgradePage({
                 setState({ kind: "loading" });
                 void load();
               }}
-              className="text-foreground text-[15px]/5 font-semibold underline underline-offset-4"
+              className="text-foreground min-h-11 px-3 text-[15px]/5 font-semibold underline underline-offset-4"
             >
               {t("tryAgain")}
             </button>
@@ -246,7 +246,7 @@ function UpgradeBody({
           <button
             type="button"
             onClick={() => setMore(true)}
-            className="text-ds-ink mt-2 text-[15px]/5 font-semibold underline underline-offset-4"
+            className="text-ds-ink mt-2 min-h-11 px-3 text-[15px]/5 font-semibold underline underline-offset-4"
           >
             {t("upgradeMore")}
           </button>

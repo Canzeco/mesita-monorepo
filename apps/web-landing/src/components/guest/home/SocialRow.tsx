@@ -1,6 +1,6 @@
 // THE SOCIAL ROW'S PIECES ON THE WEB (MESITA-6440): who leads the line,
 // their face and how long ago, for a place's Social tab
-// (SocialPlaceList.tsx). The web has no Social feed of its own; the phone
+// (SocialPlaceList.tsx) and the Guide's (search/SocialFeed.tsx). The phone
 // (apps/mobile features/social/screens/feed-screen.tsx) wins on look and
 // words.
 //
