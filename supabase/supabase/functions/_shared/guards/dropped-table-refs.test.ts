@@ -225,9 +225,8 @@ const MUST_COVER = [
 
 /** Recycled: vacated once, then recreated. Must never re-enter the list.
  *  `place_payment_accounts` is back a second time (MESITA-3296: Business ›
- *  Payments connects the place's Stripe account). `place_rewards` and
- *  `place_visits` are Rewards' (MESITA-7702): new tables under old names. */
-const LIVE_AGAIN = ["places", "place_payment_accounts", "place_members", "reservations", "place_rewards", "place_visits"] as const;
+ *  Payments connects the place's Stripe account). */
+const LIVE_AGAIN = ["places", "place_payment_accounts", "place_members", "reservations"] as const;
 
 const FUNCTIONS_DIR = new URL("../../", import.meta.url).pathname;
 
