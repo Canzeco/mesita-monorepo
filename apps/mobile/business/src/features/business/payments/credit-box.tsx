@@ -260,7 +260,7 @@ export function CreditBox({
         }
         actions={
           <>
-            {/* MESITA-7661 (Pato 2026-12-22): "Merchant agreement · View agreement". */}
+            {/* MESITA-7661 (Pato 2026-12-22): "Partner agreement · View agreement". */}
             {hasSignature(contract) ? <Pill label={t("commerce.label.viewAgreement")} onPress={() => setViewing(true)} /> : null}
             {contract.signed ? null : <Pill label={t("commerce.label.sign")} primary disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />}
           </>

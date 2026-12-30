@@ -50,7 +50,7 @@ Not on the menu. Built, and hidden while the Rewards capability is off: the plac
 
 What the place sets once.
 
-- **Merchant account.** The Merchant account, renamed (MESITA-8035). What the owner signs is the Merchant agreement.
+- **Merchant account.** The Merchant account, renamed (MESITA-8035). What the owner signs is the Partner agreement.
 - **Stripe account.**
 - **Prepaid capacity.** How much prepaid credit guests may hold at the place. Today's balance limit.
 - **Growth capacity.** How much Mesita may pay the place ahead, through Mesita Capital.
