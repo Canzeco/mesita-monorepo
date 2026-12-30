@@ -143,7 +143,7 @@ function PayoutsNoAccount({ placeId }: { placeId: string }) {
           FOCUS_RING_CLASS,
         )}
       >
-        {t("common.label.commerce")}
+        {t("tabs.label.partner")}
       </Link>
     </div>
   );

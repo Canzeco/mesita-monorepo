@@ -33,7 +33,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 
 | System | State | What it waits for |
 | --- | --- | --- |
-| [Mesita Business, the new structure](business-console.md): Activity · Profile · Prepaid · Business · Card | Designed, not built | Nothing: it is being built, a step at a time |
+| [Mesita Business, what is still to build](business-console.md): Google, Developers, Capital, Card | The menu is built; its Coming soon pages are not | An issuer for Card; Mesita Capital |
 | [Mesita Business, the phone app](business-phone-app.md) | Paused: built, never released (MESITA-8132) | Pato ends the pause; then level with the website and opened to places |
 | [Express Website](express-website.md), one template filled from the profile | Designed, not built | The loyalty card, and a domain a place can buy inside Mesita Business |
 | [Billing](billing.md), one page for what the place pays Mesita | Idea | A second thing to sell a place, beside Premier |

@@ -31,6 +31,8 @@ export function RailRow({ row }: { row: Row }) {
       ) : null}
       {/* A pink pill with ink words on the dark menu (MESITA-7500). */}
       {row.badge ? <span className="bg-(--rail-news) text-(--rail-news-foreground) inline-flex h-5 shrink-0 items-center rounded-ds-full px-ds-sm text-ds-caption-1 font-semibold">{row.badge}</span> : null}
+      {/* Coming soon: grey, since it is no news and asks for nothing (MESITA-8162). */}
+      {row.soon ? <span className="text-ds-on-dark-muted inline-flex h-5 shrink-0 items-center rounded-ds-full bg-white/12 px-ds-sm text-ds-caption-1 font-semibold">{word("tabs.label.soon")}</span> : null}
       {row.dot ? <span className="bg-ds-tint size-2 shrink-0 rounded-ds-full" aria-hidden /> : null}
     </>
   );
@@ -47,7 +49,7 @@ export function RailRow({ row }: { row: Row }) {
       // No browser tooltip that only repeats the row's own label
       // (MESITA-6302): only a dot's news earns one.
       title={row.dot ? `${row.label}: ${row.dot}` : undefined}
-      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? word("tabs.label.live", { label: row.label, live: row.live }) : row.label}
+      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.soon ? `${row.label}: ${word("tabs.label.soon")}` : row.live ? word("tabs.label.live", { label: row.label, live: row.live }) : row.label}
       aria-current={row.active ? "page" : undefined}
       className={cn(RAIL_ROW, row.active ? "bg-ds-pink-950 text-ds-pink-200 font-semibold" : "text-ds-on-dark-muted hover:bg-muted hover:text-ds-on-dark")}
     >

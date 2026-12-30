@@ -6,10 +6,10 @@ Capacity is how much more prepaid balance a place may sell right now: its limit 
 
 - `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's live lines (`place_credit_lines_live`: in the open Partner account, approved, gone live, not ended) in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail). An approved one still waiting for Stripe adds nothing and is not in the chain.
 - `wallet_place_outstanding(place, currency, livemode)` is the outstanding: what the place's open account owes its guests on the ledger, plus open gifts (`wallet_gifts` not yet claimed or taken back), plus purchases still being paid that are on hold.
-- Available = limit − outstanding. The owner reads it first on Business › Payments, as the balance bar ([Payments](../business-app/payments.md#the-balance-bar)); the guest reads it in one small line where they buy.
+- Available = limit − outstanding. The owner reads it first on Business › Partner, as the balance bar ([Payments](../business-app/payments.md#the-balance-bar)); the guest reads it in one small line where they buy.
 - One guest holds at most the credit of 10 Big vouchers at one place, bonus included (`guest_credit_room`, refused as `guest_cap`; [The order and the fee](../credits/the-order-and-the-fee.md)). A guest never owes: they pay first. The place's own room bounds them too.
 
-The buy door, the offer read (`readCreditRoom`), and Business › Payments all read these, so they never disagree. The closure statement reads the same open account and leaves out the purchases still being paid.
+The buy door, the offer read (`readCreditRoom`), and Business › Partner all read these, so they never disagree. The closure statement reads the same open account and leaves out the purchases still being paid.
 
 ## Two kinds of line
 
@@ -45,7 +45,7 @@ Example: lines of MX$10,000 and MX$18,000, and guests hold MX$15,000. Line 1 is 
 
 Each ledger entry names the line or lines it moved in `wallet_entry_lines`: a positive amount drew on the line, a negative one repaid it. A trigger on `wallet_entries` writes the links under the place's lock. What no line can hold is a link with no line, so an entry's links always sum to the entry. A gift moves credit between guests and names no line.
 
-`place_credit_line_chain` answers what each line holds now (read in code through `readLineUse`); Business › Payments and Admin › Approvals both read it. The rule lives in SQL only.
+`place_credit_line_chain` answers what each line holds now (read in code through `readLineUse`); Business › Partner and Admin › Approvals both read it. The rule lives in SQL only.
 
 ## No line, no sales
 

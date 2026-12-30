@@ -1,16 +1,18 @@
 # Payments
 
-Payments (`/places/<id>/payments`) is where a place sets up and switches its money products: Stripe, the Merchant account and the capacity, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
+Payments (`/places/<id>/payments`), the menu's **Partner**, is where a place sets up and switches its money products: Stripe, the Merchant account and the capacity, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
 
-## Account, Sell and Google
+## Account, Sell and Capital
 
-Three pages. Account is in Business's bar ([The page header](page-header.md)); Sell and Google are the menu's **Prepaid** row, whose bar calls them **Vouchers · Google** (MESITA-8112). Account and Sell (Pato, 2026-12-17, MESITA-7260; the second was called Payments until MESITA-7557, 2026-12-20: "build it, call it Sell"); ending the account is a page Account links to. Each has its address, and one file draws them all (`payments/CommercePage.tsx`):
+Three of the four pages of the menu's **Partner** row (Pato, 2026-12-30, MESITA-8162); the fourth is [Card](README.md#the-menu). Partner is the menu's name; no page calls a place a Mesita Partner before it accepts prepayments. Sell is what these Docs and the code call **Prepaid Vouchers**. One file draws the three (`payments/CommercePage.tsx`):
 
 | Page | Address | Shows |
 |---|---|---|
-| **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, told step by step in [Onboarding: Payments](onboarding-payments.md)). After, the accounts those steps opened (`SetupPanel.tsx`) |
-| **Sell** | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded the page is one "Activate Payments first" panel with a button to Account |
-| **Google** | `/payments/google` | The Offer the place posts on its Google profile, every line ready to copy, and the opens it brought ([Prepaid › Google](google.md), MESITA-7684). The same padlock and panel as Sell until the place is onboarded |
+| **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, [Onboarding: Payments](onboarding-payments.md)). After, the accounts they opened (`SetupPanel.tsx`) |
+| **Prepaid Vouchers** (Sell) | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded, one "Activate Payments first" panel with a button to Account |
+| **Capital** | `/payments/capital` | [Growth capacity](#special) and its requests, while the server sends them; else "Mesita Capital isn't available yet". The old `/payments/setup#special-capacity` moves here |
+
+[Google](google.md), at `/payments/google`, is a menu row of its own.
 
 `/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Account while the place is in its steps or comes back from Stripe, else Sell, at `/payments/manage`. So when the capacity goes live the steps swap to the switches without a reload. Any other sub-address is a 404.
 
@@ -20,17 +22,17 @@ On every sub-page a notice shows Mesita's latest decision on a capacity request 
 
 ## The balance bar
 
-The first thing on Account and on Sell (not on Google) once the place has live Prepaid capacity (`CreditBar.tsx`): a card titled **Prepaid capacity** ("How much credit your guests can hold at once."), **Request more** at its right while more can be asked for (it opens Account's row), then "MX$136,000 left to sell" in large type, a bar that fills with what guests hold, and "Prepaid balance: MX$44,000 of MX$180,000. It frees up as guests spend it." Over capacity it reads "MX$2,000 over your Prepaid capacity" in red. The numbers are `credit_limit` from `business-payments-get` ([Capacity](../credit-lines/capacity.md)). It is the only place on the page that says what is left.
+The first thing on Account and on Sell (not on Capital) once the place has live Prepaid capacity (`CreditBar.tsx`): a card titled **Prepaid capacity** ("How much credit your guests can hold at once."), **Request more** at its right while more can be asked for (it opens Account's row), then "MX$136,000 left to sell" in large type, a bar that fills with what guests hold, and "Prepaid balance: MX$44,000 of MX$180,000. It frees up as guests spend it." Over capacity it reads "MX$2,000 over your Prepaid capacity" in red. The numbers are `credit_limit` from `business-payments-get` ([Capacity](../credit-lines/capacity.md)). It is the only place on the page that says what is left.
 
 ## Special
 
 Shown only while the Special gate is on ([Special vouchers](../vouchers/special.md)): the pages send `special: true`, and `business-payments-get` answers a `special` block (`_shared/business/payments-special.ts`).
 
-- **Two capacities** (MESITA-7752). **Growth capacity** (Mesita Capital's limit, MESITA-8056): "How much Mesita can pay you ahead." A second card under the first (`SpecialBar.tsx`) reads "MX$20,733.34 free for a new Mesita Capital purchase". While one paid to a former owner is open, [no figure reveals it](../vouchers/special-payee.md#on-payments). Account has a second row, `#special-capacity`, with its request dialog (`kind: "special"`, no fee row), Withdraw and requests table.
+- **Two capacities** (MESITA-7752). **Growth capacity** (Mesita Capital's limit, MESITA-8056): "How much Mesita can pay you ahead." Capital's first card (`SpecialBar.tsx`) reads "MX$20,733.34 free for a new Mesita Capital purchase". While one paid to a former owner is open, [no figure reveals it](../vouchers/special-payee.md#on-payments). Under it, `CapitalPanel.tsx`: the row `#special-capacity` with its request dialog (`kind: "special"`, no fee row), Withdraw and requests table.
 - **Sell.** **Special Small** and **Special Big** sit after Big Voucher while the place has a Mesita Capital purchase or live Growth capacity. No switch: a pill ("75 left", **Sold out**, **Paused** or **Not selling**) and a line saying why. The explanation names **Your share** and **Mesita's share** of one sale. With no Mesita Capital purchase it says Mesita pays for the credit up front, never that it already paid.
 - **Why none sells.** The server decides it once, in `stopped`, from the place's own stop and the guest offer's rule (`specialOfferFrom`), before any count. **Not selling**: a new owner (`owner`) or the guarantor (`guarantor`) has not signed, the place is closing (`closing`), no live Mesita Capital (`no_capacity`), Stripe takes no charges (`stripe`), or every voucher is off (`vouchers_off`). **Paused**: Mesita paused voucher sales (`mesita`). An unknown reason reads **Not selling**.
 
-In setup it is step 3's optional row. With no Prepaid capacity a place still sees the setup steps.
+In setup it is step 3's optional row, with a live line's card over the steps, and Capital is a padlock. After, a Growth capacity decision links to Capital. With no Prepaid capacity a place still sees the setup steps.
 
 ## Terminate
 
@@ -42,7 +44,7 @@ The web page is one card, "Terminate your Merchant account", with three rows: **
 - "Terminating isn't open yet", with how to stop selling today, while the `commerce_terminate` flag is off. This is what every place with an account reads today.
 - "You have no Merchant account yet", when nothing was signed and no guest holds credit.
 
-**An ended account** has no pills: every Payments address is `CommerceEnded.tsx`, one card with "This Merchant account ended", the date and what the place owes, with the card fee, the total and **Pay** (`PayDebt.tsx`), one line more while [in collection](../credit-lines/collection.md), then the payment on its way with its day, then Nothing is owed ([Pay the debt](../credit-lines/pay-the-debt.md)). Under it the owner reads each guest's refund (`CommerceRefunds.tsx`). All reads `commerce` from `business-payments-get`. See [Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md).
+**An ended account** leaves only Account and Card in the bar (no bar with Card off): every page but Card is `CommerceEnded.tsx`, one card with "This Merchant account ended", the date and what the place owes, with the card fee, the total and **Pay** (`PayDebt.tsx`), one line more while [in collection](../credit-lines/collection.md), then the payment on its way with its day, then Nothing is owed ([Pay the debt](../credit-lines/pay-the-debt.md)). Under it the owner reads each guest's refund (`CommerceRefunds.tsx`). All reads `commerce` from `business-payments-get`. See [Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md).
 
 ## Sell and the accounts
 

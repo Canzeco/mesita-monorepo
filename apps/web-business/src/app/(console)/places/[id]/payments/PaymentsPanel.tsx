@@ -1,6 +1,6 @@
 "use client";
 
-// Commerce › Sell (MESITA-7230; Payments until MESITA-7557, Pato 2026-12-20:
+// Partner › Prepaid Vouchers (Sell; MESITA-7230; Payments until MESITA-7557, Pato 2026-12-20:
 // "build it, call it Sell"; its accounts moved to Account, ./SetupPanel). A
 // setup page, not a dashboard. The onboarded view (MESITA-6713, Pato 2026-12-11 on the design
 // canvas, board V5: "one table for switches", the rest in one Accounts box).
@@ -355,12 +355,6 @@ export function PaymentsPanel({
 
       <p className="text-muted-foreground px-1 text-ds-footnote leading-snug">{t("offers.sellFootnote")}</p>
       {initial.card ? <CardColorCard placeId={placeId} card={initial.card} canEdit={canEdit} onError={setError} /> : null}
-      {/* MESITA-7684: only while a voucher is On, since Google shows vouchers. */}
-      {anyVoucherOn ? (
-        <Link href={commerceHref(placeId, "google")} className="text-muted-foreground hover:text-foreground self-start px-1 text-ds-subhead underline underline-offset-4">
-          {t("commerce.google.sellLink")}
-        </Link>
-      ) : null}
 
       {askingOff ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ds-dim p-4" role="presentation" onClick={() => setAskingOff(null)}>

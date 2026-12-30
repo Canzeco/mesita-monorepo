@@ -11,7 +11,8 @@
 //   /join/<id>              a team invite's join link (MESITA-6944)
 //   /places/<id>/<tab>      one place's page
 //   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
-//   /places/<id>/payments/<view>  one sub-page of Commerce (MESITA-7230)
+//   /places/<id>/payments/<view>  one sub-page of Partner (MESITA-7230, MESITA-8162)
+//   /places/<id>/payments/google  the menu's Google, a page of its own at its old address
 //   /places/<id>/rewards/<view>  one sub-page of Rewards (MESITA-7708)
 //   /places/<id>/admin/<view>  one sub-page of Admin (MESITA-7260)
 //   /places/<id>/settings/<view>  one sub-page of Settings (MESITA-7660)
@@ -60,7 +61,7 @@ export const ADD_PLACE = "/add";
 // gone: its address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "card", "settings", "admin"] as const;
+const PLACE_TABS = ["views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts", "customers", "profile", "rewards", "premier", "payments", "card", "google", "developers", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
@@ -75,22 +76,23 @@ export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes",
  *  Reservations and Rewards are open from day one (Pato, 2026-12-17, MESITA-7223). */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
 
-/** Business's pages (Pato, 2026-12-26, MESITA-8037): one menu row, Business,
- *  and one bar over Payments' sub-pages, Premier and Settings'. The addresses
- *  stay /payments, /premier and /settings. */
-export const BUSINESS_TABS: readonly PlaceTab[] = ["payments", "premier", "settings"];
+/** Partner's pages (Pato, 2026-12-30, MESITA-8162): one menu row, Partner, and
+ *  one bar over Payments' sub-pages and Card. The addresses stay /payments and
+ *  /card. Partner is the menu's name: no page says a place is a Mesita Partner. */
+export const PARTNER_TABS: readonly PlaceTab[] = ["payments", "card"];
 
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
+  if (tab === "google") return `${base}/payments/google`;
   return MONITOR_TABS.includes(tab) ? `${base}/activity/${tab === "reward-events" ? "rewards" : tab}` : `${base}/${tab}`;
 }
 
-/** Commerce's sub-pages (MESITA-7230). The menu has two (MESITA-7260): Account
- *  (`setup`: the steps, then the accounts behind them) and Payments (`manage`:
- *  what guests can pay you); `google` is the third (MESITA-7684): the Offer
- *  the place posts on its Google profile. `/payments` alone opens the one the place needs now. The
- *  phone keeps a copy of this list (apps/mobile/business …/access/menu.ts). */
-export const COMMERCE_VIEWS = ["setup", "manage", "google"] as const;
+/** Payments' sub-pages in Partner's bar (MESITA-7230, MESITA-8162): Account
+ *  (`setup`: the steps, then the accounts behind them), Prepaid Vouchers
+ *  (`manage`: what guests can buy) and Capital (`capital`: Mesita Capital).
+ *  `/payments` alone opens the one the place needs now. `/payments/google` is
+ *  the menu's Google, a tab of its own. */
+export const COMMERCE_VIEWS = ["setup", "manage", "capital"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
 export function commerceHref(placeId: string, view: CommerceView, anchor?: string): string {
@@ -113,19 +115,10 @@ export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeTabHref(placeId, "settings")}/${view}`;
 }
 
-/** Prepaid (Pato, 2026-12-27, MESITA-8091): the menu row for what the place
- *  sells ahead. It opens on Vouchers, Payments' `manage`; Google is beside it
- *  (MESITA-8112). Both keep their Payments addresses. */
-export const PREPAID_VIEWS: readonly CommerceView[] = ["manage", "google"];
-export function prepaidHref(placeId: string): string {
-  return commerceHref(placeId, "manage");
-}
-
 /** Loyalty's sub-pages (MESITA-7708, MESITA-8038): Preview, the card as a
  *  guest sees it; Stamps, at `card`: its switch, numbers, settings and
  *  members; and QR, the sheet a place prints. `/rewards` alone opens Stamps
- *  (next.config.ts). Loyalty is a page of its own, apart from Prepaid
- *  (MESITA-8091), there only while the Rewards capability is on. */
+ *  (next.config.ts). Loyalty is a page of its own, there only while the Rewards capability is on. */
 export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 
@@ -233,7 +226,9 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   const parts = pathname.split("/");
   if (parts[1] !== "places") return null;
   const inActivity = parts[3] === "activity";
-  const seg = inActivity ? parts[4] : parts[3];
+  // Google keeps the address it had as one of Payments' pages (MESITA-8162).
+  const onGoogle = parts[3] === "payments" && parts[4] === "google";
+  const seg = inActivity ? parts[4] : onGoogle ? "google" : parts[3] === "google" ? undefined : parts[3];
   if (seg === "past-bids" && !flags.bids) return null;
   if (seg === "advances" && !flags.advances) return null;
   // Activity's Rewards wears the menu page's word; its own name is no address.

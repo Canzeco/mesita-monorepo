@@ -22,7 +22,6 @@
     "reservations": "Cómo reservan mesa aquí los clientes.",
     "account": "Tu acuerdo, Stripe y tus capacidades.",
     "sell": "Lo que tus clientes te pueden pagar aquí.",
-    "google": "La oferta que tu lugar publica en Google.",
     "team": "Quién opera este lugar.",
     "place": "Transferir este lugar o quitarlo.",
     "adminScores": "Cómo se posiciona este lugar y por qué.",
@@ -35,7 +34,8 @@
     "rewardsCard": "Cuántas visitas llenan la tarjeta, la recompensa y tus miembros.",
     "loyaltyVouchers": "Lo que tus comensales pueden comprarte, y el bono.",
     "rewardsQr": "La hoja que escanean tus comensales.",
-    "rewardsNotices": "Escribe a los comensales que tienen tu tarjeta."
+    "rewardsNotices": "Escribe a los comensales que tienen tu tarjeta.",
+    "capital": "Mesita Capital: dinero que Mesita te paga por adelantado."
   },
   "label": {
     "yourAccount": "Your account",
@@ -66,7 +66,6 @@
     "reservations": "Reservations",
     "bids": "Bids",
     "visits": "Bills",
-    "prepayments": "Prepayments",
     "stamps": "Sellos y recompensas",
     "payouts": "Payouts",
     "profile": "Profile",
@@ -79,17 +78,29 @@
     "settingsPage": "Página de Settings",
     "rewards": "Rewards",
     "loyalty": "Loyalty",
-    "prepaid": "Prepaid",
     "rewardsPreview": "Preview",
     "rewardsCard": "Stamps",
     "rewardsQr": "QR",
     "card": "Card",
-    "rewardsNotices": "Notificaciones"
+    "rewardsNotices": "Notificaciones",
+    "partner": "Partner",
+    "prepaidVouchers": "Prepaid Vouchers",
+    "capital": "Capital",
+    "google": "Google",
+    "developers": "Developers",
+    "soon": "Pronto"
   },
   "settings": "Quién opera este lugar, y cómo transferirlo o quitarlo.",
   "settingsTeam": "Quién opera este lugar, y cómo salir de él.",
   "rewards": "La tarjeta digital de tus comensales: la llenan con visitas y reciben la recompensa al final.",
   "card": "Tarjetas Mesita Business: tarjetas físicas para el dinero de tu lugar. No son la tarjeta de lealtad de tus comensales.",
   "cardSoonTitle": "Card todavía no está disponible",
-  "cardSoonBody": "Cuando tu lugar pueda tener una, la vas a configurar aquí. Por ahora no tienes que hacer nada."
+  "cardSoonBody": "Cuando tu lugar pueda tener una, la vas a configurar aquí. Por ahora no tienes que hacer nada.",
+  "capitalSoonTitle": "Mesita Capital todavía no está disponible",
+  "capitalSoonBody": "Cuando tu lugar pueda usarlo, lo vas a pedir aquí. Por ahora no tienes que hacer nada.",
+  "google": "Tu lugar en Google.",
+  "developers": "Tu lugar en tus propias herramientas.",
+  "soonTitle": "Próximamente",
+  "googleSoon": "Tus vouchers y un botón de Reservar, en tu perfil de Google.",
+  "developersSoon": "Conecta tu lugar con Claude y tus herramientas, con el MCP y la API de Mesita."
 }
