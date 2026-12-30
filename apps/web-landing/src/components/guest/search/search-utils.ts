@@ -125,6 +125,35 @@ export function boxBounds(box: Box | null): MapBounds | null {
   };
 }
 
+/** The box a Location is shown in: Google's extent for it, unless the place's
+ *  own point sits far off that box's middle. San Pedro Garza García's runs
+ *  260 km west and 10 km east of it, half of northern Mexico (MESITA-8197).
+ *  Then each side goes as far as the nearer one does, and at least 2 km. */
+export function locationBox(
+  at: { lat: number; lng: number },
+  { low, high }: MapBounds,
+): Box {
+  const [south, north] = halves(at.lat - low.lat, high.lat - at.lat);
+  const [west, east] = halves(at.lng - low.lng, high.lng - at.lng);
+  return {
+    south: at.lat - south,
+    north: at.lat + north,
+    west: at.lng - west,
+    east: at.lng + east,
+  };
+}
+
+/** How many times farther one side may go than the other. */
+const LOPSIDED = 6;
+const NEAREST_DEG = 0.02;
+
+function halves(before: number, after: number): [number, number] {
+  const near = Math.max(Math.min(before, after), NEAREST_DEG);
+  return Math.max(before, after) > near * LOPSIDED
+    ? [near, near]
+    : [before, after];
+}
+
 /** The search ring's share of the cross's distance to the nearest edge, so
  *  it never touches the map's border (Pato, MESITA-2825: "add border
  *  margin"). The client mirror of the EF's SCREEN_RING_INSET. */

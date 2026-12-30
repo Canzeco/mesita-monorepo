@@ -5,12 +5,13 @@ import { SizedImage } from "@mesita/place-profile";
 
 import type { Place } from "@/lib/api/places";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
+import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { placeHref } from "@/lib/place-route";
 import { notePremierAd } from "@/lib/premier-ads";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
-import { cardFacts } from "../home/place-card";
-import { PlaceOpenLine, PlaceOpenWord } from "../home/place-facts";
+import { PlaceOpenLine } from "../home/place-facts";
 import { PlaceTags, PriceAndKind } from "../home/place-tags";
 import { PremierAdBeacon } from "../home/PremierAdBeacon";
 import { SeenBeacon } from "../home/SeenBeacon";
@@ -19,10 +20,14 @@ import { isLocated, placeKind } from "./search-pins";
 
 // ONE PLACE IN THE GUIDE'S LIST (MESITA-8156, MESITA-8176): a rounded photo,
 // the name, its price and kind, whether it is open, and at the right the
-// Premier and Partner tags, one over the other. From md (MESITA-8194) the kind
-// is alone under the name, Open or Closed and the price are at the right, and
-// the tags are a third line. No button: they are on the place's card on the
-// map.
+// Premier and Partner tags, one over the other. No button: they are on the
+// place's card on the map.
+//
+// From md (Pato, MESITA-8197: "places as laterals fully horizontal width, not
+// as different boxes", "they need more info") a row is as wide as the panel,
+// its photo touching the edge: the name; the price, kind and zone; what the
+// place is for (its families); and at the right, on a wide screen, whether it
+// is open and until when, over the tags.
 //
 // The whole row is one link, the name's, stretched over it, so it opens in a
 // new tab and crawlers follow it. On a computer (`selectFirst`) a click
@@ -30,13 +35,23 @@ import { isLocated, placeKind } from "./search-pins";
 // row opens it; Enter, any click on a phone, and a place with no point on the
 // map open it at once.
 
-/** A row and the loading row: 80px at least, a hairline between; from md no
- *  hairline, and a place's is 76px with a 60px photo (MESITA-8194). */
-export const ROW =
-  "border-ds-separator relative flex min-h-20 items-center gap-3 border-t py-2 first:border-t-0 md:border-t-0";
-export const PLACE_ROW = cn(ROW, "md:min-h-19 md:gap-3.5");
+/** A row and the loading row: 80px at least, a hairline between; from md 112
+ *  and the photo as tall as the row. */
+export const PLACE_ROW =
+  "border-ds-separator relative flex min-h-20 items-center gap-3 border-t py-2 first:border-t-0 md:min-h-28 md:items-stretch md:gap-4 md:border-t-0 md:border-b md:py-0 xl:gap-6";
 export const ROW_FACE =
-  "size-14 shrink-0 overflow-hidden rounded-ds-md md:size-15";
+  "size-14 shrink-0 overflow-hidden rounded-ds-md md:h-auto md:w-28 md:rounded-none lg:w-40 xl:w-52";
+
+/** The families a row names, past the first few and the ones that say nothing
+ *  its kind does not. */
+const FAMILIES_SHOWN = 3;
+
+function rowFamilies(place: Place) {
+  const own = new Set(place.family_keys ?? []);
+  return FILTERABLE_PLACE_FAMILIES.filter(
+    ({ key }) => key !== "restaurants" && own.has(key),
+  ).slice(0, FAMILIES_SHOWN);
+}
 
 export function SearchListRow({
   place,
@@ -50,7 +65,9 @@ export function SearchListRow({
   onSelect: (place: Place) => void;
 }) {
   const { premier, partner } = placeKind(place);
-  const { kind, price } = cardFacts(place);
+  const t = useT();
+  const zone = place.zone?.trim() || null;
+  const families = rowFamilies(place);
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
   // An ad slot (MESITA-4454): consumer-places-list marks it `ad: true`.
@@ -62,7 +79,7 @@ export function SearchListRow({
       className={cn(
         PLACE_ROW,
         selected &&
-          "before:border-ds-ink before:rounded-ds-lg before:pointer-events-none before:absolute before:-inset-x-2 before:inset-y-0 before:border-2",
+          "before:border-ds-ink before:rounded-ds-lg before:pointer-events-none before:absolute before:-inset-x-2 before:inset-y-0 before:z-10 before:border-2 md:before:inset-x-0 md:before:rounded-none",
       )}
     >
       <PremierAdBeacon placeId={place.id} ad={ad} />
@@ -71,21 +88,21 @@ export function SearchListRow({
         {photo ? (
           <SizedImage
             src={photo}
-            size="thumb"
+            size="card"
             alt=""
             fill
-            sizes="60px"
+            sizes="(min-width: 80rem) 208px, (min-width: 64rem) 160px, (min-width: 48rem) 112px, 56px"
             className="object-cover"
           />
         ) : (
-          <span className="text-ds-ink flex size-full items-center justify-center text-[20px] leading-none font-semibold select-none">
+          <span className="text-ds-ink flex size-full items-center justify-center text-[20px] leading-none font-semibold select-none md:text-[36px]">
             {placeholder.kind === "emoji"
               ? placeholder.emoji
               : placeholder.text}
           </span>
         )}
       </span>
-      <span className="text-ds-muted flex min-w-0 flex-1 flex-col text-[13px] leading-[18px] md:text-[14px] md:leading-5">
+      <span className="text-ds-muted flex min-w-0 flex-1 flex-col text-[13px] leading-[18px] md:justify-center md:py-3 md:pr-5 md:text-[14px] md:leading-5 xl:pr-0 xl:text-[15px]">
         {/* A soft navigation: the @place slot intercepts it and the place
             opens over the Guide, which stays mounted (MESITA-7302). */}
         <Link
@@ -101,28 +118,36 @@ export function SearchListRow({
             onSelect(place);
           }}
           aria-current={selected ? "true" : undefined}
-          className="text-ds-ink focus-visible:after:ring-ds-ink after:rounded-ds-lg truncate text-[17px] leading-[22px] font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2"
+          className="text-ds-ink focus-visible:after:ring-ds-ink after:rounded-ds-lg truncate text-[17px] leading-[22px] font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 md:after:z-10 md:after:rounded-none md:focus-visible:after:ring-inset xl:text-[20px] xl:leading-[26px]"
         >
           {place.name}
         </Link>
-        <PriceAndKind place={place} className="md:hidden" />
-        <PlaceOpenLine place={place} className="md:hidden" />
-        {kind ? <span className="hidden truncate md:block">{kind}</span> : null}
+        <PriceAndKind place={place} zone={zone} />
+        <PlaceOpenLine place={place} className="xl:hidden" />
+        {families.length > 0 ? (
+          <span
+            className="mt-1.5 hidden flex-wrap gap-x-3.5 gap-y-0.5 lg:flex"
+            data-row-families
+          >
+            {families.map(({ key, emoji }) => (
+              <span key={key} className="text-ds-ink whitespace-nowrap">
+                <span aria-hidden className="mr-1.5">
+                  {emoji}
+                </span>
+                {t(`guest.search.families.${key}`)}
+              </span>
+            ))}
+          </span>
+        ) : null}
         <PlaceTags
           premier={premier}
           partner={partner}
-          className="mt-1 max-md:hidden"
+          className="mt-1.5 max-md:hidden xl:hidden"
         />
       </span>
-      {/* Level with the name and the kind, whatever is missing or under them. */}
-      <span
-        className={cn(
-          "text-ds-muted hidden shrink-0 flex-col items-end text-[14px] leading-5 md:flex",
-          (premier || partner) && "pb-7",
-        )}
-      >
-        <PlaceOpenWord place={place} className="leading-[22px]" />
-        <span className="min-h-5">{price}</span>
+      <span className="text-ds-muted hidden shrink-0 flex-col items-end justify-center gap-1.5 pr-8 text-[15px] leading-5 xl:flex">
+        <PlaceOpenLine place={place} />
+        <PlaceTags premier={premier} partner={partner} />
       </span>
       <PlaceTags
         premier={premier}

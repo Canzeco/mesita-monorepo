@@ -218,8 +218,3 @@ export function cityById(id: string): City | null {
 export const CITIES: readonly City[] = CONTINENTS.flatMap((continent) =>
   continent.countries.flatMap((country) => country.cities),
 );
-
-/** A country's flag emoji from its ISO 3166-1 alpha-2 id ("mx" -> 🇲🇽). */
-export function flagEmoji(countryId: string): string {
-  return String.fromCodePoint(...[...countryId.toUpperCase()].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65));
-}

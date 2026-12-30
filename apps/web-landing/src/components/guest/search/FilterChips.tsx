@@ -11,11 +11,13 @@ import { toggleMapFamily } from "@/lib/use-map-filters";
 import { cn } from "@/lib/utils";
 
 import type { KindFilter } from "./search-pins";
+import { keepInSight, slideWithWheel } from "./slide-row";
 
 // THE FILTERS (MESITA-8161, MESITA-8176): one row that scrolls sideways, for
 // the list and the map together: All, Premier, Partners, then every family
-// with its emoji. White chips over a phone's map; from md bare icons over
-// their words in the panel, a line under the one on (MESITA-8194).
+// with its emoji. White chips over a phone's map; from md a circle over its
+// word in the panel, black when on (Pato, MESITA-8197: "put categories in
+// circle").
 //
 // HOW THEY COMBINE: one of Premier and Partners, and one family, at a time;
 // both on asks for both (a Partner that serves coffee). The lit chip again
@@ -37,14 +39,7 @@ export function FilterChips({
   const t = useT();
   const line = useRef<HTMLDivElement>(null);
   // A family kept from before the reload may sit far along the row.
-  useEffect(() => {
-    const el = line.current;
-    const on = el?.querySelector<HTMLElement>("[data-family-on]");
-    if (!el || !on) return;
-    const from = on.offsetLeft - el.scrollLeft;
-    if (from < 0 || from + on.offsetWidth > el.clientWidth)
-      el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
-  }, [family]);
+  useEffect(() => keepInSight(line.current, "[data-family-on]"), [family]);
 
   const chip = (
     key: string,
@@ -61,7 +56,7 @@ export function FilterChips({
       onClick={onClick}
       data-family-on={(isFamily && on) || undefined}
       className={cn(
-        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] leading-5 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:min-w-12 md:flex-col md:gap-1.5 md:px-1 md:pt-1 md:text-[13px] md:leading-[18px]",
+        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] leading-5 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:w-[84px] md:flex-col md:gap-1.5 md:px-0 md:py-0.5 md:text-[13px] md:leading-[18px]",
         on
           ? "max-md:bg-ds-ink max-md:text-ds-on-dark max-md:focus-visible:ring-ds-pink-200 md:text-ds-ink"
           : "max-md:bg-ds-paper max-md:text-ds-ink max-md:hover:bg-ds-fill md:text-ds-muted md:hover:text-ds-ink",
@@ -70,7 +65,10 @@ export function FilterChips({
       {icon ? (
         <span
           className={cn(
-            "flex items-center md:h-[26px]",
+            "flex items-center md:size-14 md:justify-center md:rounded-full md:transition-colors",
+            on
+              ? "md:bg-ds-ink md:text-ds-on-dark"
+              : "md:bg-ds-fill md:text-ds-ink md:group-hover:bg-ds-separator",
             // A phone's All is its word alone.
             key === "all" && "max-md:hidden",
           )}
@@ -78,14 +76,7 @@ export function FilterChips({
           {icon}
         </span>
       ) : null}
-      <span
-        className={cn(
-          "md:border-b-2 md:pb-[3px]",
-          on ? "md:border-ds-ink" : "md:border-transparent",
-        )}
-      >
-        {word}
-      </span>
+      <span>{word}</span>
     </button>
   );
   const pick = (next: KindFilter) => onKind(next === kind ? "all" : next);
@@ -94,11 +85,8 @@ export function FilterChips({
       ref={line}
       role="group"
       aria-label={t("guest.search.kinds.label")}
-      // A plain mouse wheel slides the row too.
-      onWheel={(e) => {
-        if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY;
-      }}
-      className="scrollbar-hide pointer-events-auto relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-4 py-1 md:gap-3.5 md:[mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-48px),transparent)] md:pt-3.5 md:pb-1"
+      onWheel={slideWithWheel}
+      className="scrollbar-hide pointer-events-auto relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-4 py-1 md:gap-0 md:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] md:px-1.5 md:pt-3 md:pb-2.5 lg:px-[18px]"
       data-guide-filters
     >
       {chip(
@@ -127,7 +115,7 @@ export function FilterChips({
           aria-hidden
           className={cn(
             "text-ds-positive size-[18px] md:size-6",
-            kind === "partner" && "max-md:text-(--ds-buy-credits)",
+            kind === "partner" && "text-(--ds-buy-credits)",
           )}
           strokeWidth={2.4}
         />,
