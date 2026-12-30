@@ -3,6 +3,10 @@
 // device decides, unless the visitor picked EN or ES in the top bar
 // (MESITA-7442), a choice kept in the LANGUAGE_COOKIE for a year.
 //
+// `readingLanguage` is the one rule (MESITA-8167): an `/es/` address reads in
+// Spanish, then the visitor's choice, then the device, then English. The
+// device is:
+//
 //   1. On the server, the request's Accept-Language.
 //   2. In the browser, its first language that has a catalog: en-* is
 //      English, es-* is es-MX. Portuguese, gone since
@@ -60,4 +64,21 @@ export function acceptLanguage(
     .sort((a, b) => b.weight - a.weight || a.i - b.i)
     .map((t) => t.tag);
   return tags.length ? deviceLanguage(tags) : null;
+}
+
+/** THE ONE LANGUAGE RULE (MESITA-8167), for the server's words, the titles,
+ *  `<html lang>` and the browser alike. */
+export function readingLanguage({
+  spanishAddress,
+  chosen,
+  device,
+}: {
+  /** The address is a Spanish one (`/es/…`, lib/guide-address.ts). */
+  spanishAddress: boolean;
+  /** The top bar's choice, from LANGUAGE_COOKIE. */
+  chosen: AppLanguage | null;
+  device: AppLanguage | null;
+}): AppLanguage {
+  if (spanishAddress) return "es-MX";
+  return chosen ?? device ?? "en";
 }

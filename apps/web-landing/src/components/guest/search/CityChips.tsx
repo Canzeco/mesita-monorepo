@@ -8,6 +8,7 @@ import { Check, Menu, Search, X } from "lucide-react";
 import { type City, CONTINENTS, type Country, flagEmoji } from "@/lib/cities";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
+import { isPlainClick } from "./plain-click";
 
 /** A CITY'S COLOURED ICON (MESITA-6711, Pato: "each city with colored icon"):
  *  a rounded square in its country's colour holding the country's flag. */
@@ -49,10 +50,17 @@ function fold(s: string): string {
  *  city button stays. */
 export function CityChips({
   activeId,
+  order,
+  hrefOf,
   onPick,
 }: {
   /** The city the map is in, or null when the guest has moved away. */
   activeId: string | null;
+  /** The line's order, cities with places first (MESITA-8167); null = the
+   *  list's own. Menu keeps its continents. */
+  order: readonly string[] | null;
+  /** A city's page: every city here is a real link a search engine follows. */
+  hrefOf: (city: City) => string;
   onPick: (city: City) => void;
 }) {
   const t = useT();
@@ -68,6 +76,9 @@ export function CityChips({
       country.cities.map((c) => ({ c, country })),
     ),
   );
+  const pills = order
+    ? order.flatMap((id) => all.filter(({ c }) => c.id === id))
+    : all;
   // THE MENU, CLEANER (MESITA-7380, Pato: "fix menu cities selection … that
   // feels like shit"): a find field on top that filters by city or country,
   // continents as headings that stay pinned while their cities scroll under
@@ -100,7 +111,7 @@ export function CityChips({
     window.addEventListener("pointerdown", down);
     // Opened on the city the map is in, the field ready to type.
     list.current
-      ?.querySelector('[aria-current="true"]')
+      ?.querySelector('[aria-current="page"]')
       ?.scrollIntoView({ block: "center" });
     field.current?.focus({ preventScroll: true });
     return () => window.removeEventListener("pointerdown", down);
@@ -208,15 +219,19 @@ export function CityChips({
           ref={line}
           className="flex min-w-0 flex-1 [scrollbar-width:none] items-center gap-2 overflow-x-auto [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-3 py-1 [&::-webkit-scrollbar]:hidden"
         >
-          {all.map(({ c, country }) => {
+          {pills.map(({ c, country }) => {
             const on = activeId === c.id;
             return (
-              <button
+              <a
                 key={c.id}
-                type="button"
-                onClick={() => pick(c)}
+                href={hrefOf(c)}
+                onClick={(e) => {
+                  if (!isPlainClick(e)) return;
+                  e.preventDefault();
+                  pick(c);
+                }}
                 data-city={c.id}
-                aria-current={on || undefined}
+                aria-current={on ? "page" : undefined}
                 className={cn(
                   pill,
                   "pr-4 pl-2",
@@ -227,7 +242,7 @@ export function CityChips({
               >
                 <CityIcon country={country} size={32} />
                 {c.name}
-              </button>
+              </a>
             );
           })}
         </div>
@@ -292,17 +307,19 @@ export function CityChips({
                   const on = activeId === c.id;
                   const lit = cursor === at;
                   return (
-                    <button
+                    <a
                       key={c.id}
                       id={`cities-menu-${c.id}`}
-                      type="button"
+                      href={hrefOf(c)}
                       role="option"
                       tabIndex={-1}
                       aria-selected={on}
-                      aria-current={on || undefined}
+                      aria-current={on ? "page" : undefined}
                       data-row={at}
                       onPointerMove={() => setCursor(at)}
-                      onClick={() => {
+                      onClick={(e) => {
+                        if (!isPlainClick(e)) return;
+                        e.preventDefault();
                         pick(c);
                         close();
                       }}
@@ -334,7 +351,7 @@ export function CityChips({
                           />
                         </span>
                       ) : null}
-                    </button>
+                    </a>
                   );
                 })}
               </div>
