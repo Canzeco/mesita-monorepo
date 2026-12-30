@@ -26,6 +26,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { bearerToken, type EFEnv, isAnonymousBearer, verifyBearer } from "./auth.ts";
 import { json } from "./http.ts";
+import { goCall, goVisitor } from "./go-server.ts";
 import { UUID_RE } from "./input.ts";
 
 export type LimitInfo = {
@@ -244,8 +245,11 @@ export function callerAddress(req: Request): string | null {
 
 /** callerAddress for a door that holds only the headers: the one place the
  *  two edge headers are read for a limit. A blank header counts as absent,
- *  so the answer is a non-empty trimmed string or null. */
+ *  so the answer is a non-empty trimmed string or null. A call Mesita Go's
+ *  server proves is its own counts for the visitor it names (go-server.ts),
+ *  and for nobody when it names none. */
 export function edgeAddress(headers: Headers): string | null {
+  if (goCall(headers) === "proven") return goVisitor(headers);
   return headers.get("cf-connecting-ip")?.trim() || headers.get("x-real-ip")?.trim() || null;
 }
 

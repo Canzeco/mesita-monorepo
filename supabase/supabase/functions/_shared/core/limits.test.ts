@@ -166,3 +166,29 @@ Deno.test("callerAddress, edgeAddress and clientIp name one address for every he
     assertEquals(clientIp(new Headers(headers)), want ?? "unknown");
   }
 });
+
+// MESITA-8186 (abuse): Mesita Go's server names its visitor. Without Go's
+// secret the name is ignored, or anyone could pick whose count a limit is.
+Deno.test("Go's visitor counts only with one of Go's secrets; a proven call with no visitor counts for nobody", () => {
+  const [old, now] = ["o".repeat(40), "n".repeat(40)];
+  const before = Deno.env.get("GO_SERVER_SECRETS");
+  const seen = (headers: Record<string, string>) => edgeAddress(new Headers({ "cf-connecting-ip": "76.76.21.21", ...headers }));
+  const visitor = { "x-go-visitor": "203.0.113.7" };
+  try {
+    Deno.env.set("GO_SERVER_SECRETS", `${old}, ${now}`);
+    assertEquals(seen({ ...visitor, "x-go-secret": old }), "203.0.113.7");
+    assertEquals(seen({ ...visitor, "x-go-secret": now }), "203.0.113.7");
+    assertEquals(seen(visitor), "76.76.21.21");
+    assertEquals(seen({ ...visitor, "x-go-secret": "x".repeat(40) }), "76.76.21.21");
+    assertEquals(seen({ "x-go-secret": now }), null);
+    assertEquals(seen({ "x-go-secret": now, "x-go-visitor": "anyone" }), null);
+    // No secret set, or one too short to be one: nobody is Go.
+    for (const unset of ["", ",", "short"]) {
+      Deno.env.set("GO_SERVER_SECRETS", unset);
+      assertEquals(seen({ ...visitor, "x-go-secret": "short" }), "76.76.21.21");
+    }
+  } finally {
+    if (before === undefined) Deno.env.delete("GO_SERVER_SECRETS");
+    else Deno.env.set("GO_SERVER_SECRETS", before);
+  }
+});

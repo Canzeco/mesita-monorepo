@@ -12,7 +12,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { OpenRequest } from "../core/request.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { isWebUpgradePageUrl, startAnonymousRefill, startRefill } from "./refill-checkout.ts";
+import { isGoPremierUrl, isWebUpgradePageUrl, startAnonymousRefill, startRefill } from "./refill-checkout.ts";
 import { othersCheckoutOpen, settleAnonymousPurchase } from "./refill-read.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000000aa";
@@ -27,7 +27,7 @@ type Row = Record<string, unknown> & { id: string; status: string; created_at: s
 const RUNNING_END = "2027-03-01T00:00:00Z";
 const EXTENDED_END = "2028-02-29T00:00:00Z";
 
-function shop(opts: { owner?: string; plans?: boolean; premierCents?: number; running?: boolean } = {}) {
+function shop(opts: { owner?: string; plans?: boolean; premierCents?: number; running?: boolean; goPremier?: boolean } = {}) {
   const rows: Row[] = [];
   let seq = 0;
   const admin = {
@@ -48,7 +48,7 @@ function shop(opts: { owner?: string; plans?: boolean; premierCents?: number; ru
       const matching = () => rows.filter((r) => filters.every(([k, v]) => (r[k] ?? null) === v));
       const run = async () => {
         await Promise.resolve();
-        if (table === "app_config") return { data: { feature_flags: { genesis_premier_plans: opts.plans === true } }, error: null };
+        if (table === "app_config") return { data: { feature_flags: { genesis_premier_plans: opts.plans === true, go_premier: opts.goPremier === true } }, error: null };
         if (table === "platform_prices") {
           return { data: { place_create_cents: { default: 5000 }, premier_pro_cents: { default: opts.premierCents ?? 20000 }, premier_max_cents: { default: 100000 }, updated_at: "2026-12-14T00:00:00Z", updated_by: "migration" }, error: null };
         }
@@ -289,4 +289,114 @@ Deno.test("anonymous read: an open Checkout with no buyer is not someone else's;
   const g = shop();
   await guestPress(g, GUEST);
   assertEquals(await othersCheckoutOpen(g.admin, PLACE, false, null, Date.now(), true), true);
+});
+
+// ── Mesita Go (MESITA-8186): the same door from go.mesita.ai ───────────────
+
+const GO_SECRET = "go-test-secret-0123456789abcdef0123456789";
+const GO_URL = `https://go.mesita.ai/premier?place=${PLACE}`;
+
+async function goPress(s: Shop, body: Record<string, unknown> = {}, headers: Record<string, string> = {}) {
+  const before = Deno.env.get("GO_SERVER_SECRETS");
+  Deno.env.set("GO_SERVER_SECRETS", `an-older-secret-0123456789abcdef01234567, ${GO_SECRET}`);
+  const addresses: string[] = [];
+  try {
+    const req = new Request("https://x.supabase.co/functions/v1/consumer-premier-anonymous-start", {
+      method: "POST",
+      headers: { "cf-connecting-ip": "76.76.21.21", "x-go-secret": GO_SECRET, "x-go-visitor": "203.0.113.7", ...headers },
+    });
+    const ctx = { admin: s.admin, env: { url: "https://x.supabase.co", anonKey: "a", serviceKey: "s" }, req } as OpenRequest & { req: Request };
+    const res = await startAnonymousRefill(
+      ctx,
+      { place_id: PLACE, return_url: GO_URL, shown_cents: 20000, ...body },
+      { stripe: s.stripe, livemode: false },
+      (_admin, _key, address) => (addresses.push(address), Promise.resolve(true)),
+    );
+    return { status: res.status, body: await res.json() as Record<string, unknown>, addresses };
+  } finally {
+    if (before === undefined) Deno.env.delete("GO_SERVER_SECRETS");
+    else Deno.env.set("GO_SERVER_SECRETS", before);
+  }
+}
+
+Deno.test("isGoPremierUrl: Go's own page for this place, to the letter", () => {
+  assert(isGoPremierUrl(GO_URL, PLACE));
+  for (const url of [
+    `https://go.mesita.ai.evil.example/premier?place=${PLACE}`,
+    `https://go.mesita.ai@evil.example/premier?place=${PLACE}`,
+    `http://go.mesita.ai/premier?place=${PLACE}`,
+    `https://go.mesita.ai:8443/premier?place=${PLACE}`,
+    `https://other.mesita.ai/premier?place=${PLACE}`,
+    `https://go.mesita.ai/premier/x?place=${PLACE}`,
+    `https://go.mesita.ai/premier?place=${GUEST}`,
+    `${GO_URL}&next=https://evil.example`,
+  ]) assert(!isGoPremierUrl(url, PLACE), url);
+});
+
+Deno.test("Go (money): an open door sells at the stored price, returns to Go and counts the visitor, not Go's server", async () => {
+  const s = shop({ plans: true, goPremier: true });
+  const { status, body, addresses } = await goPress(s);
+  assertEquals([status, body.ok, body.session_id], [200, true, "cs_1"]);
+  assertEquals(addresses, ["203.0.113.7"]);
+  const p = s.params[0] as { success_url: string; cancel_url: string };
+  assertEquals([p.success_url, p.cancel_url], [`${GO_URL}&refill={CHECKOUT_SESSION_ID}`, GO_URL]);
+  // Pressed again: the same payment, never a second one.
+  const again = await goPress(s);
+  assertEquals([again.body.url, again.body.session_id, again.body.resumed, s.opened()], [body.url, "cs_1", true, 1]);
+});
+
+Deno.test("Go: a closed door, a missing or wrong secret, no visitor and no price start nothing", async () => {
+  const cases: Array<[boolean, Record<string, unknown>, Record<string, string>, number, string]> = [
+    [false, {}, {}, 409, "closed"],
+    [true, {}, { "x-go-secret": "" }, 403, "go_refused"],
+    [true, {}, { "x-go-secret": `${GO_SECRET}x` }, 403, "go_refused"],
+    [true, {}, { "x-go-visitor": "" }, 400, "address_unknown"],
+    [true, { shown_cents: undefined }, {}, 400, "shown_cents_invalid"],
+    [true, { return_url: `${GO_URL}&x=1` }, {}, 400, "return_url_invalid"],
+  ];
+  for (const [open, body, headers, status, code] of cases) {
+    const s = shop({ goPremier: open });
+    const res = await goPress(s, body, headers);
+    assertEquals([res.status, res.body.code], [status, code]);
+    assertEquals([s.rows.length, s.calls.length, res.addresses.length], [0, 0, 0]);
+  }
+});
+
+Deno.test("Go (money): nobody pays an amount the button did not show", async () => {
+  for (const plans of [false, true]) {
+    const s = shop({ plans, goPremier: true, premierCents: 25000 });
+    const stale = await goPress(s, { shown_cents: 20000 });
+    assertEquals([stale.status, stale.body.code, s.rows.length], [409, "price_changed", 0]);
+    // A payment left open at the old price is closed, never resumed.
+    const t = shop({ plans, goPremier: true, premierCents: 25000 });
+    await goPress(t, { shown_cents: 25000 });
+    t.rows[0].amount_cents = 20000;
+    const next = await goPress(t, { shown_cents: 25000 });
+    assertEquals([next.status, next.body.session_id, t.sessions.cs_1.status], [200, "cs_2", "expired"]);
+  }
+});
+
+Deno.test("the owner (money): closes an unpaid purchase nobody signed in for and starts their own; never a paid one, nor a guest's", async () => {
+  const owner = { id: OWNER, email: null } as unknown as AuthedUser;
+  const own = async (s: Shop, overUnnamed = true) => {
+    const res = await startRefill({ admin: s.admin, user: owner }, { placeId: PLACE, tier: 1, returnUrl: "https://business.mesita.ai/p" }, { stripe: s.stripe, livemode: false }, "test", { overUnnamed });
+    return { status: res.status, body: await res.json() as Record<string, unknown> };
+  };
+  const s = shop({ owner: OWNER, plans: true });
+  await press(s);
+  assertEquals((await own(s, false)).body.code, "in_progress");
+  assertEquals((await own(s)).status, 200);
+  assertEquals(s.sessions.cs_1.status, "expired");
+  assertEquals(s.rows.map((r) => [r.status, r.consumer_id]), [["expired", null], ["open", OWNER]]);
+
+  const paid = shop({ owner: OWNER, plans: true });
+  await press(paid);
+  Object.assign(paid.sessions.cs_1, { status: "complete", payment_status: "paid", payment_intent: "pi_1" });
+  assertEquals((await own(paid)).body.code, "in_progress");
+  assertEquals(paid.opened(), 1);
+
+  const guest = shop({ owner: OWNER, plans: true });
+  await guestPress(guest, GUEST);
+  assertEquals((await own(guest)).body.code, "in_progress");
+  assertEquals(guest.sessions.cs_1.status, "open");
 });

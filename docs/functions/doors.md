@@ -37,4 +37,8 @@ After a guest is known, `requireConsumerRequest` and `consumerOrAnonymousRequest
 
 An agent holds no operator session, so the three doors built for agents are internal and take the pg_cron vault key `scheduler_service_role_key` through one `net.http_post` from the Supabase MCP: `internal-smoke-enrich-start` and `internal-agent-enrich-start` start Enrich, `internal-agent-place-create` adds up to 4 places by Google ID. Each writes an operator event with no actor, and nothing schedules them.
 
+## Mesita Go's server
+
+Go's browser never calls a function: its own server does, so the edge sees Vercel's address. Go sends the visitor's in `x-go-visitor` and proves itself with `x-go-secret` (`_shared/core/go-server.ts`). `edgeAddress`, which every limit by address reads, believes the visitor only with that proof; without it the header is ignored, and a proven call that names no address counts for nobody, so a start is refused. `GO_SERVER_SECRETS` takes two values separated by a comma, so a new one goes in before the old one leaves. A wrong secret logs `[go] secret_refused`.
+
 The caller words themselves are on [Names and callers](callers.md).

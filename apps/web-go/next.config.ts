@@ -18,7 +18,8 @@ const CSP = [
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // Stripe: with no script, the pay button's form is sent on to its page.
+  "form-action 'self' https://checkout.stripe.com",
   "frame-ancestors 'none'",
 ].join("; ");
 

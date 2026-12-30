@@ -30,6 +30,11 @@
 // genesis_premier_plans says: a second press gets the open anonymous
 // Checkout back, and a signed-in guest's open Checkout answers 409 in_progress. The address's
 // start slot is spent before anything is read.
+//
+// Mesita Go (go.mesita.ai/premier, MESITA-8186) is the same third door with
+// its own return address: only Go's server, proven by its secret, may use it,
+// and only while `go_premier` is on. It also sends the price it showed
+// (`shown_cents`), so nobody pays an amount the button did not say.
 
 import { errorMessage } from "../core/errors.ts";
 import { placeCheckoutPhoto } from "../places/place-checkout-photo.ts";
@@ -67,6 +72,7 @@ import {
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../consumers/stripe-customer.ts";
 import { flagOn } from "../core/flags.ts";
+import { goCall } from "../core/go-server.ts";
 
 /** The place's unrevoked seats. Throws on a failed read. */
 export async function refillSeats(admin: SupabaseClient, placeId: string): Promise<ManagerRow[]> {
@@ -113,6 +119,15 @@ export async function openPurchases(admin: SupabaseClient, placeId: string, live
   return (data ?? []) as unknown as OpenRow[];
 }
 
+type StartOptions = {
+  /** The place's owner may close an unpaid Checkout nobody signed in for
+   *  (MESITA-8186): a stranger's open tab never keeps the owner waiting. */
+  overUnnamed?: boolean;
+  /** The amount the buyer was shown, when the page sends it: any other is
+   *  refused `price_changed`, and an open Checkout at another is closed. */
+  shownCents?: number;
+};
+
 /** What an open purchase of the same place means for a new start: `clear`
  *  (it ended: closed or settled here) or a Response (resume the same guest's
  *  live Checkout, or in_progress). `mayClear` false (the check after our own
@@ -130,6 +145,7 @@ async function twinAnswer(
   tier: RefillTier,
   /** The fields a resumed start answers besides url (the new start's). */
   resumedFields: Record<string, unknown>,
+  opts: StartOptions,
 ): Promise<"clear" | Response> {
   const sessionId = twin.stripe_checkout_session_id;
   if (!sessionId) {
@@ -141,8 +157,10 @@ async function twinAnswer(
   }
   const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`);
   if (session.status === "open" && session.payment_status !== "paid") {
-    const otherPlan = twin.tier !== tier;
-    if (twin.consumer_id === userId && mayClear && otherPlan) {
+    const mine = twin.consumer_id === userId;
+    const otherPlan = twin.tier !== tier || (opts.shownCents !== undefined && twin.amount_cents !== opts.shownCents);
+    const unnamed = opts.overUnnamed === true && twin.consumer_id === null;
+    if (mayClear && ((mine && otherPlan) || unnamed)) {
       try {
         await stripe("POST", `checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
       } catch {
@@ -152,8 +170,8 @@ async function twinAnswer(
       await expireOpenRefill(admin, twin.id);
       return "clear";
     }
-    if (twin.consumer_id === userId && !otherPlan && typeof session.url === "string") {
-      return json({ ok: true, url: session.url, resumed: true, ...resumedFields });
+    if (mine && !otherPlan && typeof session.url === "string") {
+      return json({ ok: true, url: session.url, resumed: true, ...sessionField(userId, sessionId), ...resumedFields });
     }
     return refused("in_progress", 409);
   }
@@ -165,6 +183,10 @@ async function twinAnswer(
   return after === "expired" ? "clear" : refused("in_progress", 409);
 }
 
+/** A buyer with no sign-in has only the Checkout's id to ask by later: Mesita
+ *  Go keeps it in its cookie. It is in the url already. */
+const sessionField = (userId: string | null, sessionId: string) => (userId === null ? { session_id: sessionId } : {});
+
 /** The Checkout url (and notice), a refusal, or the 502 after cleanup. */
 export async function startRefill(
   /** `user` null: the guest web's buyer with no sign-in (MESITA-6904). */
@@ -172,6 +194,7 @@ export async function startRefill(
   start: RefillStart,
   money: RefillStripe = envStripe(),
   door: string = "consumer-premier-refill-start",
+  opts: StartOptions = {},
 ): Promise<Response> {
   const { admin, user } = ctx;
   const userId = user?.id ?? null;
@@ -206,9 +229,11 @@ export async function startRefill(
     const priced = plans ? await refillOffer(admin, start.placeId, start.tier, check, pack) : null;
     const notice = priced?.ok ? (upgradeNotice(priced.offer) ?? refillNotice(check, start.tier)) : refillNotice(check, start.tier);
     resumedFields = notice ? { notice } : {};
+    const nowCents = priced?.ok ? priced.offer.amount_cents : pack[start.tier];
+    if (opts.shownCents !== undefined && opts.shownCents !== nowCents && priced?.ok !== false) return refused("price_changed", 409);
     const nowMs = Date.now();
     for (const twin of await openPurchases(admin, start.placeId, livemode)) {
-      const answer = await twinAnswer(admin, stripe, twin, userId, nowMs, true, start.tier, resumedFields);
+      const answer = await twinAnswer(admin, stripe, twin, userId, nowMs, true, start.tier, resumedFields, opts);
       if (answer !== "clear") return answer;
     }
     if (priced && !priced.ok) return refused(priced.code);
@@ -248,7 +273,7 @@ export async function startRefill(
     const others = (await openPurchases(admin, start.placeId, livemode)).filter((p) => p.id !== purchaseId);
     if (others.length > 0) {
       await expireOpenRefill(admin, purchaseId);
-      const answer = await twinAnswer(admin, stripe, others[0], userId, Date.now(), false, start.tier, resumedFields);
+      const answer = await twinAnswer(admin, stripe, others[0], userId, Date.now(), false, start.tier, resumedFields, opts);
       return answer === "clear" ? refused("in_progress", 409) : answer;
     }
   }
@@ -285,7 +310,7 @@ export async function startRefill(
       const { error, written } = await setRefillSession(admin, purchaseId, sessionId);
       if (!error && written) {
         const notice = (offer && upgradeNotice(offer)) ?? refillNotice(check, start.tier);
-        return json({ ok: true, url: session.url, ...(notice ? { notice } : {}) });
+        return json({ ok: true, url: session.url, ...sessionField(userId, sessionId), ...(notice ? { notice } : {}) });
       }
       if (!error) {
         // Another start expired this purchase while Stripe was slow: a payment
@@ -354,7 +379,7 @@ export async function startOwnerRefill(
   // No seat here, or an editor's: the plan is the owner's alone.
   if (!access || !canManage(access.role)) return ownerOnly();
 
-  return await startRefill(ctx, start, money ?? envStripe(), "business-premier-start");
+  return await startRefill(ctx, start, money ?? envStripe(), "business-premier-start", { overUnnamed: true });
 }
 
 // ── The door with no sign-in: consumer-premier-anonymous-start (MESITA-6904) ─
@@ -365,6 +390,12 @@ export async function startOwnerRefill(
 export function isWebUpgradePageUrl(raw: string): boolean {
   if (!isAllowedReturnUrl(raw)) return false;
   return /^\/place\/[^/]+\/upgrade\/?$/.test(new URL(raw).pathname);
+}
+
+/** Is this the place's Premier page on Mesita Go? The whole address, to the
+ *  letter: `*.mesita.ai` says nothing here. Pure. */
+export function isGoPremierUrl(raw: string, placeId: string): boolean {
+  return raw === `https://go.mesita.ai/premier?place=${placeId}`;
 }
 
 /** The address's start slot: Creation's starts per address per hour, the
@@ -378,7 +409,9 @@ async function takeAddressSlot(admin: SupabaseClient, serviceKey: string, addres
 /** consumer-premier-anonymous-start past the door: a year of Premier for a
  *  place nobody owns, with no sign-in. Body { place_id, return_url }:
  *  never a tier, a price or a kind (the tier is Premier).
- *  return_url must be the place's Upgrade page on mesita.ai. The caller's
+ *  return_url must be the place's Upgrade page on mesita.ai, or its Premier
+ *  page on Mesita Go when Go's server asks and its door is open (then with
+ *  `shown_cents`, the price on its button). The caller's
  *  address must be known and takes one start slot before any read. Then the
  *  very start the guest's door runs, with no payer. */
 export async function startAnonymousRefill(
@@ -390,7 +423,13 @@ export async function startAnonymousRefill(
   const { admin, env, req } = ctx;
   const parsed = parseRefillStart({ place_id: body.place_id, tier: 1, return_url: body.return_url });
   if (!parsed.ok) return json({ ok: false, code: parsed.code, error: parsed.error }, 400);
-  if (!isWebUpgradePageUrl(parsed.start.returnUrl)) {
+  const fromGo = isGoPremierUrl(parsed.start.returnUrl, parsed.start.placeId);
+  const shown = body.shown_cents;
+  if (fromGo) {
+    if (goCall(req.headers) !== "proven") return json({ ok: false, code: "go_refused", error: "This page can't start a payment" }, 403);
+    if (!(await flagOn(admin, "go_premier"))) return json({ ok: false, code: "closed", error: "Premier isn't sold here right now" }, 409);
+    if (typeof shown !== "number" || !Number.isInteger(shown)) return json({ ok: false, code: "shown_cents_invalid", error: "shown_cents must be the price shown" }, 400);
+  } else if (!isWebUpgradePageUrl(parsed.start.returnUrl)) {
     return json({ ok: false, code: "return_url_invalid", error: "return_url is not a place's Upgrade page" }, 400);
   }
   const address = clientIp(req.headers);
@@ -404,7 +443,7 @@ export async function startAnonymousRefill(
     return failWithRequestId(ANONYMOUS_DOOR, "Couldn't start the payment. Try again.", err, { step: "address_slot" });
   }
   if (!allowed) return json({ ok: false, code: "slow_down", error: "Too many tries. Try again in an hour." }, 429);
-  return await startRefill({ admin, user: null }, parsed.start, money ?? envStripe(), ANONYMOUS_DOOR);
+  return await startRefill({ admin, user: null }, parsed.start, money ?? envStripe(), ANONYMOUS_DOOR, fromGo ? { shownCents: shown as number } : {});
 }
 
 const ANONYMOUS_DOOR = "consumer-premier-anonymous-start";

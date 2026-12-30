@@ -1,6 +1,6 @@
 # Where Mesita runs
 
-Mesita has one environment, production, and it lives in Oregon: one Supabase project for the database, Auth, Storage and Edge Functions; four Vercel projects for the web apps, all rendering in Portland; one Render workflow for the Enricher; and Expo (EAS) for the phone app. This page says what runs where, how each piece deploys, what each web app reads from its environment, and how health is watched.
+Mesita has one environment, production, and it lives in Oregon: one Supabase project for the database, Auth, Storage and Edge Functions; seven Vercel projects for the web apps, all rendering in Portland; one Render workflow for the Enricher; and Expo (EAS) for the phone app. This page says what runs where, how each piece deploys, what each web app reads from its environment, and how health is watched.
 
 ## Only production
 
@@ -25,7 +25,7 @@ One project per web app in team canzeco, all on `Canzeco/mesita-monorepo`:
 | `mesita-web-admin` | `apps/web-admin` | admin.mesita.ai |
 | `mesita-web-service` | `apps/web-service` | service.mesita.ai (the waiter's page) |
 | `mesita-web-rewards` | `apps/web-rewards` | rewards.mesita.ai (the visits card) |
-| `mesita-web-go` | `apps/web-go` | go.mesita.ai ([Mesita Go](../future/mesita-go.md); to be created with its first deploy) |
+| `mesita-web-go` | `apps/web-go` | go.mesita.ai ([Mesita Go](../future/mesita-go.md)) |
 | `mesita-web-consumer` | `apps/mobile` | app.mesita.ai (the guest app in a browser, static files: no region and no env values; it reads `consumer/eas.json`'s public ones, [Mesita on the web](../mobile-app/web.md)) |
 
 Each app's `vercel.json` sets:
@@ -40,8 +40,9 @@ Each app pins Node and pnpm in its `package.json` (`engines.node`, `packageManag
 
 Set per Vercel project:
 
-- **The five Next.js apps:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- **The six Next.js apps:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 - **Landing:** `NEXT_PUBLIC_GMP_KEY`, the Google Maps browser key, restricted by HTTP referrer.
+- **Go:** `GO_SERVER_SECRET`, server only: proves Go's server to the functions, with the same value in Supabase's `GO_SERVER_SECRETS` ([How a function opens](../functions/doors.md#mesita-gos-server)). Unset, Go sells nothing.
 - **Admin and business:** `NEXT_PUBLIC_SITE_URL`.
 - **Admin:** `NEXT_PUBLIC_BUSINESS_URL`, optional, for its links into Business (`lib/business-url.ts`; falls back to the production Business URL).
 - **Landing only:**
