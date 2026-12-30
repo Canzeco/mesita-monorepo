@@ -5,7 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, jsonError } from "../core/http.ts";
 import { loadModelsConfig } from "../core/models-config.ts";
 import { openaiChat } from "../enrich/enrich-config.ts";
-import { audienceApps } from "./admin-texts.ts";
+import { AUDIENCE_ERROR, audienceApps } from "./admin-texts.ts";
 import { GLOSSARY_EXCEPTIONS } from "./catalogs.ts";
 import { englishWords, hasTerm, slots, TEXT_MAX, textProblem } from "./rules.ts";
 import { englishKey, repoText, type TextApp } from "./texts.ts";
@@ -79,7 +79,7 @@ export async function draftTexts(chat: Chat, key: string, model: string, items: 
 
 export async function translateTextsForAdmin(admin: SupabaseClient, body: Record<string, unknown>, chat: Chat = openaiChat): Promise<Response> {
   const apps = audienceApps(body.audience);
-  if (!apps) return jsonError("audience must be consumers, guest, business or service", 400);
+  if (!apps) return jsonError(AUDIENCE_ERROR, 400);
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > TRANSLATE_MAX) {
     return jsonError(`items must be 1 to ${TRANSLATE_MAX} texts`, 400);
   }

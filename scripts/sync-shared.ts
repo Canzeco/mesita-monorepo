@@ -115,6 +115,8 @@ function businessIndex(catalogs: readonly string[]): string {
 /** The backend's copy of every app text, and the two single-file catalogs in it. */
 const SERVER_TEXTS = `${SOURCE_DIR}/texts/catalogs.ts`;
 const PHONE_CATALOGS = "apps/mobile/shared/src/lib/i18n/locales";
+/** Mesita Wallet's own sentences, over the phone's (MESITA-8178). */
+const WALLET_CATALOGS = `${PHONE_CATALOGS}/wallet`;
 const WEB_CATALOGS = "apps/web-landing/src/i18n/locales";
 const SERVICE_CATALOGS = "apps/web-service/src/i18n/locales";
 const TEXT_LANGUAGES = ["en", "es-MX"] as const;
@@ -125,6 +127,7 @@ type AppTexts = Record<string, Record<string, FlatCatalog>>;
 /** Which app a glossary exception's file belongs to, and its key's prefix
  *  there (a Business key starts with its namespace); null for another file. */
 function textApp(file: string): { app: string; prefix: string } | null {
+  if (file.startsWith(`${WALLET_CATALOGS}/`)) return { app: "wallet", prefix: "" };
   if (file.startsWith(`${PHONE_CATALOGS}/`)) return { app: "phone", prefix: "" };
   if (file.startsWith(`${WEB_CATALOGS}/`)) return { app: "web", prefix: "" };
   if (file.startsWith(`${SERVICE_CATALOGS}/`)) return { app: "service", prefix: "" };
@@ -355,9 +358,10 @@ async function main(check: boolean): Promise<void> {
   // Every app's texts, for the backend (MESITA-7421).
   const jsonCatalog = async (path: string) => flatten(JSON.parse((await readOrNull(join(repoRoot, path)))!));
   const place = placeProfileSet();
-  const texts: AppTexts = { phone: {}, web: {}, place: {}, business: {}, service: {} };
+  const texts: AppTexts = { phone: {}, wallet: {}, web: {}, place: {}, business: {}, service: {} };
   for (const language of TEXT_LANGUAGES) {
     texts.phone[language] = await jsonCatalog(`${PHONE_CATALOGS}/${language}.json`);
+    texts.wallet[language] = await jsonCatalog(`${WALLET_CATALOGS}/${language}.json`);
     texts.web[language] = await jsonCatalog(`${WEB_CATALOGS}/${language}.json`);
     texts.service[language] = await jsonCatalog(`${SERVICE_CATALOGS}/${language}.json`);
     texts.place[language] = [place.en, ...place.others].find((c) => c.file.endsWith(`(${language})`))!.entries;

@@ -10,7 +10,7 @@ export const maxDuration = 300;
 export default async function TranslationGuestPage() {
   const res = await listTexts("guest");
   return (
-    <ConfigPageLayout save faqs={PAGE_FAQS.translation} title="Guest" description="What the guest web, mesita.ai, says, in each language.">
+    <ConfigPageLayout save faqs={PAGE_FAQS.translation} title="Guide" description="What Mesita Guide, mesita.ai, says, in each language.">
       <TranslationClient audience="guest" initial={res} />
     </ConfigPageLayout>
   );

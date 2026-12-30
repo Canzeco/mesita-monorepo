@@ -5,6 +5,8 @@ import { liveTexts, NO_TEXTS, placeTexts, type AppTexts } from "@/generated/shar
 import { callEdge } from "@/lib/edge";
 import { plain } from "@/lib/storage";
 
+import { thisApp } from "../other-app";
+
 import i18n from "./config";
 import en from "./locales/en.json";
 import esMX from "./locales/es-MX.json";
@@ -27,17 +29,17 @@ const languages = z.object({ en: flat, "es-MX": flat });
 const answerSchema = z.object({
   version: z.string(),
   /** Absent when the version held is the current one. */
-  texts: z.object({ phone: languages, place: languages }).optional(),
+  texts: z.object({ phone: languages, wallet: languages.optional(), place: languages }).optional(),
 });
 type Answer = z.infer<typeof answerSchema>;
 
 let version: string | undefined;
 let place: AppTexts = NO_TEXTS;
 
-/** The served texts without the sentences this app says in its own words. */
-function notOurs(texts: AppTexts): AppTexts {
+/** Mesita's served texts, with this app's own over the sentences it says its own way. */
+function withOurs(texts: AppTexts, ours: AppTexts): AppTexts {
   const rest = (language: keyof AppTexts) => Object.fromEntries(Object.entries(texts[language]).filter(([key]) => !Object.hasOwn(ownWords[language], key)));
-  return { en: rest("en"), "es-MX": rest("es-MX") };
+  return { en: { ...rest("en"), ...ours.en }, "es-MX": { ...rest("es-MX"), ...ours["es-MX"] } };
 }
 
 function show({ version: next, texts }: Answer): void {
@@ -45,7 +47,7 @@ function show({ version: next, texts }: Answer): void {
   version = next;
   place = placeTexts.changed(texts.place);
   placeTexts.show(place);
-  phoneTexts.show(phoneTexts.changed(notOurs(texts.phone)));
+  phoneTexts.show(phoneTexts.changed(withOurs(texts.phone, texts.wallet ?? NO_TEXTS)));
   // Every useT() and useLocale() reader draws again, as on a change of language.
   i18n.emit("languageChanged", i18n.language);
 }
@@ -61,7 +63,7 @@ async function restore(): Promise<void> {
 
 async function refresh(): Promise<void> {
   // The sign-in screen has text too, so the call needs no account.
-  const answer = await callEdge("consumer-texts-get", { app: "phone", version }, answerSchema, { noAccount: true });
+  const answer = await callEdge("consumer-texts-get", { app: thisApp === "wallet" ? "wallet" : "phone", version }, answerSchema, { noAccount: true });
   if (!answer.texts) return;
   show(answer);
   await plain.set(KEY, JSON.stringify(answer));
