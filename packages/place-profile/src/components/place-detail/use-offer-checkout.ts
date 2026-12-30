@@ -11,8 +11,8 @@ import { BASKET_MAX } from "./voucher-basket";
 /** Who may buy what, once for the Offers page's vouchers. */
 function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   // A Google-only card has no money: every switch reads off.
-  // Only `unavailable` is valid from this local call: the read strips
-  // `pay_cards`, so its mesita_pay is not the server's.
+  // Only `unavailable` is valid from this local call: its mesita_pay is not
+  // the server's.
   const state = moneyState(
     {
       // Loyalty Cards as the server says; a read without it is read as on,

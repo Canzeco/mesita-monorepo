@@ -61,7 +61,7 @@ Deno.test("Accept Stripe Payments stays on while any offer is on (offers_on)", (
   assertEquals(anyOfferOn(OFF), false);
   // MESITA-8092: Medium is an offer like Small and Big.
   for (const key of OFFER_SWITCH_KEYS) assertEquals(anyOfferOn({ ...OFF, [key]: true }), true, key);
-  assertEquals(anyOfferOn({ ...OFF, pay_cards: true, cash_payments: true }), false);
+  assertEquals(anyOfferOn({ ...OFF, cash_payments: true }), false);
 });
 
 Deno.test("the SQL guards' words map to the owner's step; the needs_stripe: prefix is the contract", () => {
@@ -74,7 +74,7 @@ Deno.test("the SQL guards' words map to the owner's step; the needs_stripe: pref
 });
 
 Deno.test("Medium sells again (MESITA-8092): its switch turns On and Off like Small and Big; no voucher is off sale", () => {
-  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments", "pay_cards", "bids"]) {
+  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments", "bids"]) {
     assertEquals(offSaleSwitchOn(key, true), false, key);
     assertEquals(offSaleSwitchOn(key, false), false, key);
   }
@@ -83,8 +83,6 @@ Deno.test("Medium sells again (MESITA-8092): its switch turns On and Off like Sm
 Deno.test("Cashback is off in the MVP: loyalty_cards is refused as a key, the guard's cashback_off: is the owner's words (MESITA-5145)", () => {
   assertEquals(retiredKey("loyalty_cards"), true);
   assertEquals(retiredKey("prepayments"), true);
-  // MESITA-8096: no card pays a bill, so nothing turns it On again.
-  assertEquals(retiredKey("pay_cards"), true);
   for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments"]) {
     assertEquals(retiredKey(key), false, key);
   }

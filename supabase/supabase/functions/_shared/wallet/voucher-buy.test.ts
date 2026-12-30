@@ -53,7 +53,7 @@ function fakeAdmin(tables: Tables, touched: string[]) {
 }
 
 const PLACE_ROW = { id: PLACE, name: "Probe", state: "active", currency: "mxn", boost_tier: 0, profile_photo: null };
-const SETTINGS = { voucher_200: true, prepayments: true, pay_cards: true, loyalty_cards: true };
+const SETTINGS = { voucher_200: true, prepayments: true, loyalty_cards: true };
 const ACCOUNT = {
   place_id: PLACE, stripe_account_id: "acct_6199", livemode: false, account_country: "MX", charges_enabled: true,
   details_submitted: true, payouts_enabled: true, requirements_due: [], disabled_reason: null,

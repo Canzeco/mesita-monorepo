@@ -15,7 +15,6 @@ import { fakeAdmin } from "../testing/fake-admin.ts";
 
 const OWNER: PaymentSettings = {
   stripe_payments: true,
-  pay_cards: true,
   prepayments: true,
   loyalty_cards: false,
   cash_payments: true,
