@@ -18,13 +18,12 @@ import { addMyPlace, addRefusal, MY_PLACES_KEY, myPlacesQuery } from "../my-plac
  *  The header is drawn in every state, so there is always a way back, and a
  *  wallet that could not be read says so (offline it waits and never fails)
  *  instead of spinning (MESITA-8079). */
-export function AddCardLinkScreen({ placeId, name, onBack, onAdded, onProfile }: {
+export function AddCardLinkScreen({ placeId, name, onBack, onAdded }: {
   placeId: string;
   /** The place's name (features/auth reads it); null while unknown. */
   name: string | null;
   onBack: () => void;
   onAdded: (placeId: string) => void;
-  onProfile: () => void;
 }) {
   const t = useT();
   const client = useQueryClient();
@@ -62,11 +61,9 @@ export function AddCardLinkScreen({ placeId, name, onBack, onAdded, onProfile }:
           title={name ?? t("pay.label.aMesitaPlace")}
           message={t(no?.key ?? "pay.wallet.addCardLine")}
           action={
-            no?.profile
-              ? { label: t("pay.wallet.openProfile"), onPress: onProfile }
-              : no && !no.retry
-                ? undefined
-                : { label: t(no ? "app.label.tryAgain" : "pay.wallet.addCard"), onPress: () => (add.isPending ? undefined : add.mutate()) }
+            no && !no.retry
+              ? undefined
+              : { label: t(no ? "app.label.tryAgain" : "pay.wallet.addCard"), onPress: () => (add.isPending ? undefined : add.mutate()) }
           }
         />
       )}
