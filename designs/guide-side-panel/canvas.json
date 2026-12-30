@@ -317,9 +317,97 @@
    "w": 1024,
    "h": 900,
    "title": "31 · On a small laptop"
+  },
+  "Row41Base.dc.html": {
+   "x": 0,
+   "y": 14360,
+   "w": 1440,
+   "h": 900,
+   "title": "41 · Search and cities on top, simple rows"
+  },
+  "Row42Foot.dc.html": {
+   "x": 1520,
+   "y": 14360,
+   "w": 1440,
+   "h": 900,
+   "title": "42 · Long search, every city at the foot"
+  },
+  "Row43Bleed.dc.html": {
+   "x": 3040,
+   "y": 14360,
+   "w": 1440,
+   "h": 900,
+   "title": "43 · Photos from line to line"
+  },
+  "Row44Names.dc.html": {
+   "x": 4560,
+   "y": 14360,
+   "w": 1440,
+   "h": 900,
+   "title": "44 · Big names, photos at the right"
+  },
+  "Row45Strips.dc.html": {
+   "x": 6080,
+   "y": 14360,
+   "w": 1440,
+   "h": 900,
+   "title": "45 · Each row is its photo"
+  },
+  "Row46Words.dc.html": {
+   "x": 0,
+   "y": 15360,
+   "w": 1440,
+   "h": 900,
+   "title": "46 · Words only"
+  },
+  "Row47Bar.dc.html": {
+   "x": 1520,
+   "y": 15360,
+   "w": 1440,
+   "h": 900,
+   "title": "47 · One bar for everything"
+  },
+  "Row48Open.dc.html": {
+   "x": 3040,
+   "y": 15360,
+   "w": 1440,
+   "h": 900,
+   "title": "48 · The pressed place opens"
+  },
+  "Row49Table.dc.html": {
+   "x": 4560,
+   "y": 15360,
+   "w": 1440,
+   "h": 900,
+   "title": "49 · Wide rows, a smaller map"
+  },
+  "Row50Dark.dc.html": {
+   "x": 6080,
+   "y": 15360,
+   "w": 1440,
+   "h": 900,
+   "title": "50 · Search in the dark menu"
+  },
+  "Row47City.dc.html": {
+   "x": 0,
+   "y": 16360,
+   "w": 1440,
+   "h": 900,
+   "title": "47 · With City pressed"
   }
  },
  "order": [
+  "Row41Base.dc.html",
+  "Row42Foot.dc.html",
+  "Row43Bleed.dc.html",
+  "Row44Names.dc.html",
+  "Row45Strips.dc.html",
+  "Row46Words.dc.html",
+  "Row47Bar.dc.html",
+  "Row48Open.dc.html",
+  "Row49Table.dc.html",
+  "Row50Dark.dc.html",
+  "Row47City.dc.html",
   "Wide31Pick.dc.html",
   "Wide32Empty.dc.html",
   "Wide33Small.dc.html",
@@ -419,6 +507,13 @@
    "x": 0,
    "y": 10660,
    "text": "Ten layouts that use the whole screen, no side menu",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "t9": {
+   "x": 0,
+   "y": 14080,
+   "text": "Search on top, places as full-width rows",
    "kind": "title1",
    "maxW": 4000
   }
