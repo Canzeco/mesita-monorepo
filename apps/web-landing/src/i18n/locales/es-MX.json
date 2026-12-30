@@ -352,7 +352,7 @@
       }
     },
     "mesita": {
-      "title": "Mesita es la plataforma global de descubrimiento y prepagos para visitar restaurantes y cafés.",
+      "title": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes y bares.",
       "soon": "Próximamente",
       "footer": {
         "pricing": "Precios",
@@ -368,7 +368,7 @@
         "title": "Preguntas",
         "mesita": {
           "q": "¿Qué es Mesita?",
-          "a": "Mesita es la plataforma global de descubrimiento y prepagos para visitar restaurantes y cafés. Con el descubrimiento, la gente encuentra a dónde ir. Con los prepagos, le paga a un lugar antes de la visita y recibe crédito que vale más de lo que pagó: {{big}} te dan {{bigTotal}} de comida y bebidas. El lugar recibe su dinero hoy, y el cliente come y bebe más por el mismo dinero."
+          "a": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes y bares. Con el descubrimiento, la gente encuentra a dónde ir. Con los prepagos, le paga a un lugar antes de la visita y recibe crédito que vale más de lo que pagó: {{big}} te dan {{bigTotal}} de comida y bebidas. El lugar recibe su dinero hoy, y el cliente come y bebe más por el mismo dinero."
         },
         "web": {
           "q": "¿Cuál es la diferencia entre Mesita App, Mesita Guide y Mesita Wallet?",
@@ -451,7 +451,7 @@
       },
       "thesis": {
         "title": "Lee nuestra tesis",
-        "line": "Los restaurantes y cafés independientes necesitan prepagos. La gente necesita una súper guía.",
+        "line": "Los restaurantes y bares independientes necesitan prepagos. La gente necesita una súper guía.",
         "read": "Leer la tesis"
       }
     },

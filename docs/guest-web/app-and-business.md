@@ -22,8 +22,8 @@ The Wallet's line says the cards are the ones a customer saves: not every Partne
 
 `components/guest/mesita/MesitaPage.tsx`, words `guest.mesita.*`, called **About Mesita** in the menu.
 
-1. **The sentence**: "Mesita is the global discovery and prepayments platform for visiting restaurants and cafes."
-2. **Read our thesis** (`#thesis`): "Independent restaurants and cafes need prepayments. People need a super guide.", and the pink **Read the thesis** ([The thesis](investors.md)).
+1. **The sentence**: "Mesita is the global discovery and prepay platform for visiting restaurants and bars."
+2. **Read our thesis** (`#thesis`): "Independent restaurants and bars need prepayments. People need a super guide.", and the pink **Read the thesis** ([The thesis](investors.md)).
 3. **For Investors** (`#investors`): "We will raise our seed round soon." and **Contact**, which opens the investors' form ([For Investors](investors.md)). No photo (Pato, 2026-12-30).
 
 The two sections are all it has before its questions (Pato, 2026-12-30, MESITA-8164); the thesis's four parts, each with its product, stood here for a few hours.

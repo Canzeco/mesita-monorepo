@@ -352,7 +352,7 @@
       }
     },
     "mesita": {
-      "title": "Mesita is the global discovery and prepayments platform for visiting restaurants and cafes.",
+      "title": "Mesita is the global discovery and prepay platform for visiting restaurants and bars.",
       "soon": "Coming soon",
       "footer": {
         "pricing": "Pricing",
@@ -368,7 +368,7 @@
         "title": "Questions",
         "mesita": {
           "q": "What is Mesita?",
-          "a": "Mesita is the global discovery and prepayments platform for visiting restaurants and cafes. With discovery, people find where to go. With prepayments, they pay a place before the visit and receive credit worth more than they paid: {{big}} gives {{bigTotal}} of food and drinks. The place gets its money today, and the customer eats and drinks more for the same money."
+          "a": "Mesita is the global discovery and prepay platform for visiting restaurants and bars. With discovery, people find where to go. With prepayments, they pay a place before the visit and receive credit worth more than they paid: {{big}} gives {{bigTotal}} of food and drinks. The place gets its money today, and the customer eats and drinks more for the same money."
         },
         "web": {
           "q": "What is the difference between Mesita App, Mesita Guide and Mesita Wallet?",
@@ -451,7 +451,7 @@
       },
       "thesis": {
         "title": "Read our thesis",
-        "line": "Independent restaurants and cafes need prepayments. People need a super guide.",
+        "line": "Independent restaurants and bars need prepayments. People need a super guide.",
         "read": "Read the thesis"
       }
     },
