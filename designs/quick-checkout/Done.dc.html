@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>6. Ya es suyo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mesita/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{opacity:.88}
+a:focus-visible{outline:2px solid #bb0056;outline-offset:2px}
+@keyframes turn{to{transform:rotate(360deg)}}
+.spin{animation:turn 1s linear infinite}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #f2f2f2; color: #1a0708; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<header style="height: 56px; flex: none; background: #1a0708; display: flex; align-items: center; justify-content: center"><a href="#" aria-label="Mesita" style="height: 44px; display: flex; align-items: center"><span style="font-family: Outfit, sans-serif; font-weight: 700; font-size: 24px; line-height: 28px; letter-spacing: -0.5px; color: #ffffff">mesita<span style="color: #fb2b7b">.</span></span></a></header>
+<main style="flex: 1; display: flex; flex-direction: column"><div style="width: 100%; flex: 1; background: #ffffff; display: flex; flex-direction: column"><div style="flex: 1; box-sizing: border-box; padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 24px"><div style="display: flex; flex-direction: column; gap: 12px; align-items: center"><span style="width: 56px; height: 56px; border-radius: 999px; background: #bdefd2; color: #0f4d2c; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M20 6 9 17l-5-5"/></svg></span><h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.3px; text-align: center; text-wrap: balance">Ya es tuyo</h1></div><div style="border-radius: 22px; background: #fde3e8; padding: 16px; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; align-items: center; gap: 12px"><img src="img/kali.jpg" alt="" style="width: 48px; height: 48px; border-radius: 14px; object-fit: cover; object-position: 70% 50%; flex: none"><span style="flex: 1; min-width: 0; font-size: 17px; line-height: 22px; font-weight: 600">Kali Coffee House</span><span style="font-size: 20px; line-height: 25px; font-weight: 700; font-variant-numeric: tabular-nums">MX$200</span></div><div style="padding-top: 12px; border-top: 1px solid rgba(26,7,8,0.12); display: flex; align-items: center; justify-content: space-between; color: #0f4d2c; font-size: 15px; line-height: 20px; font-weight: 600"><span style="display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>2 h 47 min</span><span style="font-variant-numeric: tabular-nums">+MX$10</span></div></div><div style="display: flex; flex-direction: column; gap: 12px"><a href="#" style="height: 50px; border-radius: 999px; background: #fb2b7b; color: #1a0708; display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 22px; font-weight: 600">Pagar una cuenta aquí</a><p style="margin: 0; font-size: 13px; line-height: 18px; color: #5d5d5d; text-align: center; text-wrap: balance">Cuando estés en el lugar, ábrelo desde Pay.</p></div></div></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

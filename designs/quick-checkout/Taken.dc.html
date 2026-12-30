@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El crédito ya se tomó</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mesita/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{opacity:.88}
+a:focus-visible{outline:2px solid #bb0056;outline-offset:2px}
+@keyframes turn{to{transform:rotate(360deg)}}
+.spin{animation:turn 1s linear infinite}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 700px; box-sizing: border-box; display: flex; flex-direction: column; background: #f2f2f2; color: #1a0708; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<header style="height: 56px; flex: none; background: #1a0708; display: flex; align-items: center; justify-content: center"><a href="#" aria-label="Mesita" style="height: 44px; display: flex; align-items: center"><span style="font-family: Outfit, sans-serif; font-weight: 700; font-size: 24px; line-height: 28px; letter-spacing: -0.5px; color: #ffffff">mesita<span style="color: #fb2b7b">.</span></span></a></header>
+<main style="flex: 1; display: flex; flex-direction: column"><div style="width: 100%; flex: 1; background: #ffffff; display: flex; flex-direction: column"><img src="img/kali.jpg" alt="Fachada de Kali Coffee House" style="display: block; width: 100%; height: 190px; object-fit: cover; border-radius: 0"><div style="flex: 1; box-sizing: border-box; padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 24px"><div style="padding-top: 8px; display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-size: 22px; line-height: 27px; font-weight: 700; letter-spacing: -0.3px; text-align: center; text-wrap: balance">Este crédito ya se tomó</h1><p style="margin: 0; font-size: 15px; line-height: 20px; color: #5d5d5d; text-align: center; text-wrap: balance">MX$200 en Kali Coffee House</p></div><div style="display: flex; flex-direction: column; gap: 12px"><p style="margin: 0; font-size: 15px; line-height: 20px; color: #5d5d5d; text-align: center; text-wrap: balance">¿Fuiste tú? Ábrelo con la misma cuenta.</p><a href="Done.dc.html" style="height: 50px; border-radius: 999px; background: #fb2b7b; color: #1a0708; display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 22px; font-weight: 600">Abrir mi crédito</a></div></div></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":700}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

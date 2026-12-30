@@ -68,6 +68,10 @@ The buttons at the top right of a Mesita Business page ([The page header](../bus
 - **`Modular.dc.html`**, "Before · Modular, precise words" (board F): live from MESITA-7681 until MESITA-7794. The pink band with the form, a grey band with the thesis line beside a photo of empty tables, three cards, four steps, and the dark card How Mesita earns.
 - **Five alternatives Pato turned down**, kept to compare, never as copy: `Main.dc.html` (A), `Dark.dc.html` (B), `Picture.dc.html` (C), `Letter.dc.html` (D) and `TwoSides.dc.html` (E). Each explains on the page what belongs in the thesis.
 
+### `quick-checkout`, a canvas
+
+Buying a place's credit on the web with no account, then taking it with any account ([Quick Checkout](../vouchers/quick-checkout.md)). Six phone screens: buy, back from Stripe, the emailed link, sign in, take it, it is yours. Five more for when something changes, and three at computer width. Kali Coffee House is only the example. Not built yet.
+
 ### `money-map`, a canvas
 
 One board, `MoneyMap.dc.html`, 1400 wide: who holds which Stripe account and every way money moves. Pato drew it on 2026-12-22 inside the Business canvas, which is not saved here, and asked for it in the repo in another format: the version to read and to keep current is [Diagrams › Money](../diagrams/money.md), in tables and two Mermaid drawings.

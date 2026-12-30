@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>4. Entra a su cuenta</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/mesita/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{opacity:.88}
+a:focus-visible{outline:2px solid #bb0056;outline-offset:2px}
+@keyframes turn{to{transform:rotate(360deg)}}
+.spin{animation:turn 1s linear infinite}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #f2f2f2; color: #1a0708; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<main style="flex: 1; position: relative; background: #1a0708; overflow: hidden; display: flex"><img src="img/terrace.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%"><div style="position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(26,7,8,0.35) 0%, rgba(26,7,8,0.2) 30%, rgba(26,7,8,0.88) 62%, rgba(26,7,8,0.96) 100%)"></div><div style="position: relative; width: 100%; box-sizing: border-box; padding: 20px 20px 28px; display: flex; flex-direction: column; justify-content: space-between"><span style="font-family: Outfit, sans-serif; font-weight: 700; font-size: 28px; line-height: 34px; color: #ffffff">mesita<span style="color: #fb2b7b">.</span></span><div style="display: flex; flex-direction: column; gap: 24px"><div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.4px; color: #ffffff; text-wrap: balance">Tu crédito te espera</h1><p style="margin: 0; font-size: 17px; line-height: 22px; color: #f1e9ea">MX$200 en Kali Coffee House. Entra para tomarlo.</p></div>
+<div style="display: flex; flex-direction: column; gap: 12px"><a href="Take.dc.html" style="height: 50px; box-sizing: border-box; border-radius: 999px; border: 1px solid rgba(255,255,255,0.6); color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#ffffff" style="flex: none"><path d="M12 10.2v3.9h5.5c-.3 1.5-1.8 4.3-5.5 4.3-3.300 0-6-2.700-6-6.200s2.700-6.200 6-6.200c1.900 0 3.100.8 3.900 1.500l2.600-2.500C16.800 3.500 14.600 2.500 12 2.500 6.700 2.500 2.500 6.700 2.500 12s4.200 9.500 9.500 9.500c5.500 0 9.100-3.900 9.100-9.300 0-.8-.1-1.400-.2-2z"/></svg>Continuar con Google</a><a href="Take.dc.html" style="height: 50px; border-radius: 999px; background: #fb2b7b; color: #1a0708; display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 22px; font-weight: 600">Continuar con teléfono</a></div>
+<p style="margin: 0; font-size: 12px; line-height: 16px; color: #e3d9da; text-align: center">Al continuar aceptas los Términos y la Política de privacidad. Pueden aplicar tarifas de SMS.</p></div></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

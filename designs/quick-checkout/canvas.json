@@ -1,0 +1,160 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T04:00:00Z"
+ },
+ "title": "Quick Checkout: comprar y tomar el crédito",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 860,
+   "title": "1. Comprar"
+  },
+  "Ready.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Regresa de pagar"
+  },
+  "Link.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. Abre el enlace del correo"
+  },
+  "SignIn.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4. Entra a su cuenta"
+  },
+  "Take.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5. Toma el crédito"
+  },
+  "Done.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6. Ya es suyo"
+  },
+  "Waiting.dc.html": {
+   "x": 0,
+   "y": 1100,
+   "w": 390,
+   "h": 700,
+   "title": "El pago se está confirmando"
+  },
+  "Late.dc.html": {
+   "x": 470,
+   "y": 1100,
+   "w": 390,
+   "h": 700,
+   "title": "El pago tarda"
+  },
+  "Taken.dc.html": {
+   "x": 940,
+   "y": 1100,
+   "w": 390,
+   "h": 700,
+   "title": "El crédito ya se tomó"
+  },
+  "Refund.dc.html": {
+   "x": 1410,
+   "y": 1100,
+   "w": 390,
+   "h": 700,
+   "title": "El lugar cerró su cuenta"
+  },
+  "Off.dc.html": {
+   "x": 1880,
+   "y": 1100,
+   "w": 390,
+   "h": 700,
+   "title": "El lugar no vende"
+  },
+  "BuyWide.dc.html": {
+   "x": 0,
+   "y": 2060,
+   "w": 1280,
+   "h": 960,
+   "title": "1. Comprar, en computadora"
+  },
+  "ReadyWide.dc.html": {
+   "x": 1360,
+   "y": 2060,
+   "w": 1280,
+   "h": 820,
+   "title": "2. Regresa de pagar, en computadora"
+  },
+  "TakeWide.dc.html": {
+   "x": 2720,
+   "y": 2060,
+   "w": 1280,
+   "h": 820,
+   "title": "5. Toma el crédito, en computadora"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Ready.dc.html",
+  "Link.dc.html",
+  "SignIn.dc.html",
+  "Take.dc.html",
+  "Done.dc.html",
+  "Waiting.dc.html",
+  "Late.dc.html",
+  "Taken.dc.html",
+  "Refund.dc.html",
+  "Off.dc.html",
+  "BuyWide.dc.html",
+  "ReadyWide.dc.html",
+  "TakeWide.dc.html"
+ ],
+ "notes": {
+  "r1": {
+   "x": 0,
+   "y": -240,
+   "text": "El camino, en teléfono",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "r2": {
+   "x": 0,
+   "y": 960,
+   "text": "Cuando algo cambia",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "r3": {
+   "x": 0,
+   "y": 1850,
+   "text": "En computadora",
+   "kind": "title1",
+   "maxW": 4000
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Mesita Design System",
+   "namespace": "mesita",
+   "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+   "version": "1798143814-4361",
+   "copiedAt": "2026-12-30T04:00:24Z"
+  }
+ ]
+}
