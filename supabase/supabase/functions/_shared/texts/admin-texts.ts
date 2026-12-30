@@ -7,13 +7,17 @@ import { textProblem } from "./rules.ts";
 import { englishKey, loadSavedTexts, repoText, type SavedText, TEXT_LANGUAGES, type TextApp, textKeys, type TextLanguage } from "./texts.ts";
 
 /** Each page's apps. The place screen is drawn by every app, and is edited
- *  once; the checkout's legal lines are too, on Consumer. */
+ *  once; the checkout's legal lines are too, on App (`consumers`). Mesita Wallet
+ *  draws App's texts, so its page holds only the ones it says its own way. */
 const AUDIENCES: Record<string, readonly TextApp[]> = {
   consumers: ["phone", "place", "checkout"],
   guest: ["web"],
+  wallet: ["wallet"],
   business: ["business"],
   service: ["service"],
 };
+
+export const AUDIENCE_ERROR = `audience must be one of ${Object.keys(AUDIENCES).join(", ")}`;
 
 export function audienceApps(raw: unknown): readonly TextApp[] | null {
   return typeof raw === "string" && Object.hasOwn(AUDIENCES, raw) ? AUDIENCES[raw] : null;
@@ -48,7 +52,7 @@ function rows(apps: readonly TextApp[], saved: readonly SavedText[]): Row[] {
 
 export async function listTextsForAdmin(admin: SupabaseClient, body: Record<string, unknown>): Promise<Response> {
   const apps = audienceApps(body.audience);
-  if (!apps) return jsonError("audience must be consumers, guest, business or service", 400);
+  if (!apps) return jsonError(AUDIENCE_ERROR, 400);
   return json({ ok: true, rows: rows(apps, await loadSavedTexts(admin, apps)) });
 }
 
@@ -74,7 +78,7 @@ const CHANGES_MAX = 2000;
  *  row, unless it confirms a translation after its English changed. */
 export async function saveTextsForAdmin(admin: SupabaseClient, by: string, body: Record<string, unknown>): Promise<Response> {
   const apps = audienceApps(body.audience);
-  if (!apps) return jsonError("audience must be consumers, guest, business or service", 400);
+  if (!apps) return jsonError(AUDIENCE_ERROR, 400);
   if (!Array.isArray(body.changes) || !body.changes.length || body.changes.length > CHANGES_MAX) {
     return jsonError(`changes must be 1 to ${CHANGES_MAX} texts`, 400);
   }

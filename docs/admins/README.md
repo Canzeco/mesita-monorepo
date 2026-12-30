@@ -37,7 +37,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 
 **Translation**
 
-- Business (`/translation/business`), Service (`/translation/service`, the waiter page), Consumer (`/translation/consumers`) and Guest (`/translation/guest`, the guest web): every text of those apps in English and Spanish, edited and translated with the model. [Texts from the backend](../languages/backend-texts.md)
+- One row per app: App (`/translation/consumers`, Mesita App), Guide (`/translation/guest`, mesita.ai), Wallet (`/translation/wallet`, the sentences Mesita Wallet says its own way), Business (`/translation/business`) and Service (`/translation/service`, the waiter page): every text of those apps in English and Spanish, edited and translated with the model. [Texts from the backend](../languages/backend-texts.md)
 
 **Revisions**
 

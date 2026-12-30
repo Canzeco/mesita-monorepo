@@ -8,7 +8,8 @@ import esMX from "./locales/wallet/es-MX.json";
 // those that speak of Discovery, which it does not have. A sentence about
 // Mesita the company ("Mesita is checking this payment") is the same in both.
 // config.ts writes them over the catalogs before anything reads them, and
-// served-texts.ts keeps the backend's text of those keys out. So no screen asks
+// served-texts.ts takes those keys from the backend's `wallet` texts, never from
+// Mesita's (MESITA-8178). So no screen asks
 // which app it is to pick a sentence.
 
 export type Tree = { [name: string]: string | Tree };
