@@ -1,7 +1,7 @@
 import { useRouter, type Href } from "expo-router";
 import { Platform } from "react-native";
 
-import { signOut, useCapabilities } from "@/features/auth";
+import { signOut } from "@/features/auth";
 import { useOpenBillPlace } from "@/features/pay";
 import { MyWalletScreen } from "@/features/wallet/screens/my-wallet-screen";
 
@@ -10,8 +10,7 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 /** THE WALLET (MESITA-8174): the page Mesita Wallet opens on, the same file. */
 export default function Route() {
   const router = useRouter();
-  const { payments } = useCapabilities();
-  const billPlaceId = useOpenBillPlace(payments);
+  const billPlaceId = useOpenBillPlace();
   return (
     <MyWalletScreen
       billPlaceId={billPlaceId}

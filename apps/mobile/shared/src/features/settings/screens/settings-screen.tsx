@@ -4,7 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Text } from "@/components/text";
-import { useCapabilities, useMyProfile, signOut } from "@/features/auth";
+import { useMyProfile, signOut } from "@/features/auth";
 import { CREDITS_FAQS } from "@/generated/shared/lib/credits-help";
 import { features } from "@/lib/app-features";
 import { CONTRACT } from "@/lib/build";
@@ -36,9 +36,6 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   const phone = (profile?.phoneVerified && profile.phone?.trim()) || null;
   const account = useSignInAccount(!!profile && !phone);
   const [faqsOpen, setFaqsOpen] = useState(false);
-  // MESITA-7700: the FAQs are about credits and go with Payments. Integrations
-  // stays: a calendar already connected keeps its feed (MESITA-7724).
-  const caps = useCapabilities();
   const askSignOut = () =>
     Alert.alert(t("me.settings.signOutAsk"), undefined, [
       { text: t("app.label.cancel"), style: "cancel" },
@@ -65,8 +62,8 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
         <SettingsGroup>
           {/* FAQs (MESITA-5302): the web's questions, opened in place; a tap
               on a question opens its answer. */}
-          {caps.payments ? <SettingsRow icon="help-circle" label={t("settings.label.faqs")} onPress={() => setFaqsOpen((o) => !o)} /> : null}
-          {caps.payments && faqsOpen ? (
+          <SettingsRow icon="help-circle" label={t("settings.label.faqs")} onPress={() => setFaqsOpen((o) => !o)} />
+          {faqsOpen ? (
             <View style={styles.faqs}>
               {CREDITS_FAQS.map((f) => (
                 <Faq key={f.q} q={f.q} a={f.a} />

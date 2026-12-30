@@ -19,7 +19,6 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
-import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { MONEY_CURRENCY } from "../_shared/wallet/money.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
@@ -38,10 +37,6 @@ serveJson("service-bill-open", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const by = readOpenBy(bodyRes.body);
   if (!by) return json({ ok: false, code: "bad_request", error: "That is not a guest's Mesita QR" }, 400);
-  // MESITA-7700: with Payments off no bill opens, scanned or opened again,
-  // and the staff page says so.
-  const off = await capabilityRefusal(admin, "payments");
-  if (off) return off;
 
   try {
     const staff = await billStaff(admin, env.serviceKey, bodyRes.body, Date.now());

@@ -15,7 +15,6 @@ import {
   MAP_PIN_CURSOR,
 } from "@/lib/map-defaults";
 import { cardPhoto } from "@/lib/place-placeholder";
-import { useCapabilities } from "@/lib/use-capabilities";
 import type { Coords } from "@/lib/use-user-location";
 import { useT } from "@/i18n/useT";
 import type { MapDot } from "./catalog-api";
@@ -77,13 +76,12 @@ export function SearchMapCanvas({
   onCameraMoveStart?: () => void;
 }) {
   const t = useT();
-  const caps = useCapabilities();
   const located = useMemo(
     () =>
       places
         .filter(hasCoords)
-        .map((place) => ({ place, kind: placeKind(place, caps) })),
-    [places, caps],
+        .map((place) => ({ place, kind: placeKind(place) })),
+    [places],
   );
   // A chosen pin wins over the phone (MESITA-5008): Distrito Tec, or any
   // saved location, is where the map opens. Current location is no pin.

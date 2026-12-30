@@ -8,7 +8,7 @@ import type { FootButton } from "@/components/task-foot";
 import { Text } from "@/components/text";
 import { TicketCard } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
-import { useCapabilities, useSession } from "@/features/auth";
+import { useSession } from "@/features/auth";
 import { checkPayment, heldBuyOf, PAY_UNKNOWN, payTruthView } from "@/features/pay";
 import { SETTLING_READ_MS, WALLET_KEY, walletQuery } from "@/features/wallet";
 import { checkoutLines } from "@/generated/shared/lib/credits-help";
@@ -40,14 +40,12 @@ function Body({ credit, onBack }: { credit: Credit; onBack: () => void }) {
   const router = useRouter();
   const locale = useLocale();
   const { kind, placeId } = credit;
-  // MESITA-7724: Payments off, the ticket is only read.
-  const paymentsOn = useCapabilities().payments;
-  const payBill: FootButton[] = paymentsOn && credit.canPay ? [{ label: t("pay.payBill"), onPress: () => router.push({ pathname: "/pay/code", params: { placeId } }) }] : [];
-  const gift: FootButton[] = paymentsOn && credit.canGift
+  const payBill: FootButton[] = credit.canPay ? [{ label: t("pay.payBill"), onPress: () => router.push({ pathname: "/pay/code", params: { placeId } }) }] : [];
+  const gift: FootButton[] = credit.canGift
     ? [{ label: t("tickets.look.giftCredits"), kind: "line", onPress: () => router.push({ pathname: "/wallet/place/[id]/send", params: { id: placeId } }) }]
     : [];
   const buy = (label: string): FootButton[] =>
-    paymentsOn && credit.placeLinkId ? [{ label, onPress: () => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } }) }] : [];
+    credit.placeLinkId ? [{ label, onPress: () => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } }) }] : [];
   // MESITA-7728: the server's word on this purchase's money.
   const client = useQueryClient();
   const focused = useIsFocused();

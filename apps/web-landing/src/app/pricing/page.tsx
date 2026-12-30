@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { PRICING_WORDS, PricingPage } from "@/components/landing/pricing-page";
 import { isAppLanguage, type AppLanguage } from "@/i18n/language";
 import { requestLanguage } from "@/lib/request-language";
-import { siteCapabilities } from "@/lib/site-capabilities";
 
 // /pricing (MESITA-6470, MESITA-6696): Standard and Premier. Outside the
 // guest web's group, like /terms, so it answers whatever GUEST_WEB says. The
@@ -23,22 +22,14 @@ async function pageLanguage(
 export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
-  const [lang, on] = await Promise.all([
-    pageLanguage(searchParams),
-    siteCapabilities(),
-  ]);
-  const w = PRICING_WORDS[lang];
+  const w = PRICING_WORDS[await pageLanguage(searchParams)];
   return {
     title: w.title,
-    description: on.premier ? w.lede : w.ledeNoPremier,
+    description: w.lede,
     alternates: { canonical: "/pricing" },
   };
 }
 
 export default async function PricingRoute({ searchParams }: Props) {
-  const [lang, on] = await Promise.all([
-    pageLanguage(searchParams),
-    siteCapabilities(),
-  ]);
-  return <PricingPage lang={lang} premier={on.premier} />;
+  return <PricingPage lang={await pageLanguage(searchParams)} />;
 }

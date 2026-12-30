@@ -14,8 +14,9 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/manage-reservations` | — | `next.config.ts` | redirect | to `/tickets?tab=reservations` |
 | `/credit-lines` | Approvals (Revisions, with a count) | `(app)/credit-lines` | page | Balance limit requests in one table: approve, reject, grant; places and closures |
 | `/consumers` | Consumers (Objects) | `(app)/consumers` | page | Every guest on Mesita, newest first |
-| `/partner-accounts` | Partner Accounts (Objects) | `(app)/partner-accounts` | page | One row per place with a Partner account or a Stripe account: its state, what Stripe asks for, its earlier accounts |
+| `/partner-accounts` | Partners (Objects) | `(app)/partner-accounts` | page | One row per place with a Partner account or a Stripe account: its state, what Stripe asks for, its earlier accounts |
 | `/commerces`, `/stripes` | — | `next.config.ts` | redirect | to `/partner-accounts` |
+| `/capabilities` | — | `next.config.ts` | redirect | to `/manage-multiple` |
 | `/managers` | Managers (Objects) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one row per place |
 | `/verifications` | Verifications (Revisions, with a count) | `(app)/verifications` | page | Requests to run a place, waiting and decided, in one table |
 | `/refunds` | Refunds (Revisions) | `(app)/refunds` | page | What Mesita has to pay consumers whose place closed its Partner account |
@@ -77,7 +78,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/premier` | Premier | `(console)/places/[id]/premier` | page | Ad spots on Home and the Map, with a Premier tag: the plan and its price |
 | `/places/[id]/payments` | Partner | `(console)/places/[id]/payments` | page | Stripe, the Merchant account and its balance limit, Buy Credits, Pay Bill and Bids; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
 | `/places/[id]/payments/[view]` | Partner › Account · Prepaid Vouchers · Capital | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can buy; Growth capacity, or that Mesita Capital isn't available yet |
-| `/places/[id]/card` | Partner › Card | `(console)/places/[id]/card` | page | The place's own card, not available yet; 404 while the `card` capability is off |
+| `/places/[id]/card` | Partner › Card | `(console)/places/[id]/card` | page | The place's own card, not available yet |
 | `/places/[id]/payments/google` | Google | `(console)/places/[id]/payments/google` | page | Coming soon, at every place |
 | `/places/[id]/developers` | Developers | `(console)/places/[id]/developers` | page | Coming soon: Mesita's MCP and API |
 | `/places/[id]/general` | — | `next.config.ts` | redirect | to `profile#reservations`; the page is gone (MESITA-7443) |

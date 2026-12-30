@@ -30,8 +30,8 @@ import { cardNote, myPlacesQuery, rowSlot, type MyPlace } from "../my-places";
 // tab, so there Buy Credits stands here, under the cards.
 
 export function MyWalletScreen({ billPlaceId, onMethod, onBuy, onAdd, onOtherSignIn, go }: {
-  /** The header's Method chip opens Payment methods; left out with Payments off. */
-  onMethod?: () => void;
+  /** The header's Method chip opens Payment methods. */
+  onMethod: () => void;
   /** The place of an open bill (features/pay reads it), or null. */
   billPlaceId: string | null;
   /** Buy Credits' list of every place; left out where the bar has a Buy tab. */

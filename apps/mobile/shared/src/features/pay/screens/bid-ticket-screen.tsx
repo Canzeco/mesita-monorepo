@@ -11,7 +11,6 @@ import { TicketPage } from "@/components/ticket-page";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { clock, moment } from "@/lib/clock";
 import { useErrorCopy } from "@/lib/error-copy";
-import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 import { catalogStatus } from "@/lib/ticket-status";
 import { toast } from "@/lib/toast";
@@ -60,7 +59,6 @@ export function BidTicketScreen({ bidId, ...doors }: { bidId: string } & BidTick
 
 function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgain, onCards, onHelp }: { bid: Bid; status: BidStatus; read: BidsRead } & BidTicketDoors) {
   const t = useT();
-  const { reservations: reservationsOn, payments: paymentsOn } = useCapabilities();
   const client = useQueryClient();
   const state = catalogStatus("bid", status);
   const live = status === "live";
@@ -131,21 +129,17 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
 
   const buttons: FootButton[] = live
     ? [
-        // MESITA-7724: Payments off, no button here starts a payment; Cancel stays.
-        ...(paymentsOn ? [{ label: t("tickets.look.openLive"), onPress: onBid }] : []),
+        { label: t("tickets.look.openLive"), onPress: onBid },
         ...(bid.accepting ? [] : [{ label: t("bids.live.cancel"), kind: "line" as const, busy: cancel.isPending, onPress: askCancel }]),
       ]
     : bidCredited(status) && winnerId
       ? [
-          // MESITA-7700: no Reserve while Reservations is off.
-          ...(reservationsOn ? [{ label: t("bids.ticket.reserve"), onPress: () => onReserve(winnerId) }] : []),
-          ...(paymentsOn ? [{ label: t("pay.payBill"), kind: "line" as const, onPress: () => onPayBill(winnerId) }] : []),
+          { label: t("bids.ticket.reserve"), onPress: () => onReserve(winnerId) },
+          { label: t("pay.payBill"), kind: "line" as const, onPress: () => onPayBill(winnerId) },
         ]
       : status === "disputed"
         ? [{ label: t("tickets.look.getHelp"), kind: "line", onPress: onHelp }]
-        : !paymentsOn
-          ? []
-          : [
+        : [
             // Seeded with this one's amount and places, but for a refunded bid.
             { label: t("bids.ended.again"), onPress: status === "refunded" ? onBid : () => onAgain(bid.id) },
             ...(status === "failed" ? [{ label: t("bids.card.title"), kind: "line" as const, onPress: onCards }] : []),

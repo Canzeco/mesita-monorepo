@@ -49,9 +49,9 @@ export function commerceState(place: OwnedPlace, signed: boolean | null): Commer
 }
 
 export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace; commerce?: CommerceState; t: BusinessT }) {
-  // Ending the account waits for its switch, and for Payments (MESITA-7700).
+  // Ending the account waits for its flag.
   const identity = useBusinessIdentity().data;
-  const canEnd = identity?.flags.commerce_terminate === true && identity.capabilities.payments;
+  const canEnd = identity?.flags.commerce_terminate === true;
   const router = useRouter();
   const client = useQueryClient();
   const lng = useLocale();

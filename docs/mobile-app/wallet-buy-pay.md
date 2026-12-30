@@ -4,8 +4,8 @@ These are three of [Mesita Wallet](two-apps.md#mesita-wallet)'s four tabs. They 
 
 ## The bar and the header
 
-- **The bar** is dark (Pato, 2026-12-27, MESITA-8094): Wallet · Buy · Pay · Me, in that order. Resting items are soft, the lit one is an ink icon on the pink capsule with its word in white; Me wears the guest's photo and the count of what is new. With Payments off the bar is Wallet · Me, and Buy and Pay open the Wallet.
-- **The header** of the four (`components/dark-header.tsx`) is a dark band with the wordmark and no page name, since the bar says which page it is. The wordmark opens the Wallet from the other three. On Wallet, Buy and Pay one chip at its right, a credit card and the word **Method**, opens Payment methods; it is hidden with Payments off.
+- **The bar** is dark (Pato, 2026-12-27, MESITA-8094): Wallet · Buy · Pay · Me, in that order. Resting items are soft, the lit one is an ink icon on the pink capsule with its word in white; Me wears the guest's photo and the count of what is new.
+- **The header** of the four (`components/dark-header.tsx`) is a dark band with the wordmark and no page name, since the bar says which page it is. The wordmark opens the Wallet from the other three. On Wallet, Buy and Pay one chip at its right, a credit card and the word **Method**, opens Payment methods.
 
 ## The Wallet
 

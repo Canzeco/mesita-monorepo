@@ -11,7 +11,7 @@ import type { EFEnv } from "../core/auth.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { cardCodeUrl, mintCardCode, passAuthToken, placeCardUrl } from "./card-code.ts";
 import { type CardPictureAsk, cardPictureWhenReady, pictureDeps } from "./card-picture-store.ts";
-import { readRewardsGate } from "./gate.ts";
+import { REWARDS } from "./gate.ts";
 import { cardState, WITH_QR } from "./guest-card.ts";
 import { type AppleSigner, buildPkpass } from "./pass-apple-sign.ts";
 import { applePassFiles, googleObject, type PassCard, stripFile } from "./pass-card.ts";
@@ -40,15 +40,13 @@ async function readSpot(admin: SupabaseClient, placeId: string): Promise<{ lat: 
 
 export type PassRead = { card: PassCard; picture: Omit<CardPictureAsk, "layout"> };
 
-/** The card a pass shows, as it stands now. Null when its place is gone.
- *  Throws when the switches cannot be read: a pass is never built on a guess. */
+/** The card a pass shows, as it stands now. Null when its place is gone. */
 export async function readPassCard(admin: SupabaseClient, m: MembershipRow, secret: string): Promise<PassRead | null> {
-  const [gate, place, settings] = await Promise.all([readRewardsGate(admin, m.place_id), readRewardPlace(admin, m.place_id), readRewardSettings(admin, m.place_id)]);
-  if (!gate) throw new Error("reward_pass: the switches could not be read");
+  const [place, settings] = await Promise.all([readRewardPlace(admin, m.place_id), readRewardSettings(admin, m.place_id)]);
   if (!place) return null;
   // A card left part-filled at a place whose card is off has no state on the
   // page (the guest sees "no card here"); in a wallet it is still a left card.
-  const state = cardState({ rewards: gate.on, place: settings.enabled && place.open }, m) ?? "left";
+  const state = cardState({ rewards: REWARDS.on, place: settings.enabled && place.open }, m) ?? "left";
   const shown = WITH_QR.includes(state);
   return {
     card: {
@@ -59,7 +57,7 @@ export async function readPassCard(admin: SupabaseClient, m: MembershipRow, secr
       state,
       url: shown ? cardCodeUrl(await mintCardCode(secret, m.id, m.code_epoch)) : null,
       rewardLine: settings.reward_line,
-      poweredBy: poweredBy(place, gate.premierOn),
+      poweredBy: poweredBy(place, REWARDS.premierOn),
       pageUrl: placeCardUrl(place.id),
       near: shown && settings.nearby_notice ? await readSpot(admin, place.id) : null,
     },

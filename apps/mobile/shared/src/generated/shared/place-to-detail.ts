@@ -10,7 +10,6 @@
 import { googleTypeEmoji } from "./lib/google-type-emoji";
 import { VOUCHER_KEYS, type PlaceBalance, type PlaceDetail, type PlaceMoney, type SpecialOfferRow, type VoucherKey } from "./place-detail";
 import { isSpecialVoucher, type SpecialVoucherKey, type VoucherReason } from "./money-state";
-import { capabilitiesFrom } from "./capabilities";
 import { detectMenuKind } from "./lib/menu-url";
 import { parseMenuNutrition } from "./lib/nutrition";
 import { resolvePlaceCategoryName } from "./lib/place-category";
@@ -257,8 +256,6 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
     relativeLabel(str(row.enriched_at) ?? str(row.created_at)) ?? "recently";
 
   return {
-    // MESITA-7700: only when the read says; absent keeps the defaults.
-    ...(row.capabilities && typeof row.capabilities === "object" ? { capabilities: capabilitiesFrom(row.capabilities) } : {}),
     reservations_enabled: isReservable(row),
     ...(typeof row.can_upgrade === "boolean" ? { can_upgrade: row.can_upgrade } : {}),
     ...(typeof row.bids === "boolean" ? { bids: row.bids } : {}),

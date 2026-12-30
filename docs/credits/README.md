@@ -20,7 +20,3 @@ The key words: **face value** (price plus bonus), **outstanding** (what counts a
 - [Draft guest terms: Spanish](draft-guest-terms-spanish.md)
 - [Draft guest terms: English](draft-guest-terms-english.md)
 - [Not built, and gone](not-built-and-gone.md)
-
-## Hidden by Capabilities
-
-Admin › Capabilities › Payments off hides buying and spending credits ([Capabilities](../admins/capabilities.md), MESITA-7700): no Pay tab, and no Wallet tab in Mesita, no Buy, Bid or Gift Credits, no percent pill or bonus button on a card or a place. `consumer-voucher-buy`, `consumer-bid-send` and `consumer-gift-send` answer 404 `not_available`. A guest who holds credits sees one line on Me with what they hold, which opens nothing; the balance stays stored, untouched, and can be spent again when the switch is back on. Everything else keeps running: no balance, debt, payout, webhook or scheduled job reads the switch.

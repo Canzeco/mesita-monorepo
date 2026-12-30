@@ -9,7 +9,7 @@ const OPEN_BILL_READ_MS = 10_000;
 
 /** The place of the bill that waits for the guest, or null: the
  *  Wallet says it on that card. */
-export function useOpenBillPlace(enabled: boolean): string | null {
+export function useOpenBillPlace(enabled = true): string | null {
   const focused = useIsFocused();
   const read = useQuery({ ...openBillQuery, enabled, refetchInterval: focused ? OPEN_BILL_READ_MS : false });
   const bill = read.data?.bill ?? null;

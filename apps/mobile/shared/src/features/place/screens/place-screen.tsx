@@ -20,9 +20,7 @@ import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatCompactCount, formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
 import { profileChannelStats } from "@/generated/shared/components/place-detail/channel-stats";
-import { capabilityOn } from "@/generated/shared/capabilities";
 import { isPremierPlace } from "@/generated/shared/premier";
-import { useCapabilities } from "@/features/auth";
 import { toast } from "@/lib/toast";
 
 import { isMesitaPlaceId } from "../api";
@@ -81,21 +79,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   const copy = useErrorCopy(query.error);
   const merged = mergeMoney(query.data?.money, moneyRead);
   const money = merged.money;
-  // MESITA-7700: a product is on here when both reads say so, the profile's
-  // and the place's; everything under this screen reads `place.capabilities`.
-  const mine = useCapabilities();
-  const place = useMemo(() => {
-    const row = query.data;
-    if (!row) return row;
-    const capabilities = {
-      reservations: mine.reservations && capabilityOn(row, "reservations"),
-      payments: mine.payments && capabilityOn(row, "payments"),
-      card: mine.card && capabilityOn(row, "card"),
-      premier: mine.premier && capabilityOn(row, "premier"),
-      rewards: mine.rewards && capabilityOn(row, "rewards"),
-    };
-    return { ...row, money, capabilities };
-  }, [query.data, money, mine]);
+  const place = useMemo(() => (query.data ? { ...query.data, money } : query.data), [query.data, money]);
   if (query.isPending) return <PlaceSkeleton onBack={nav.onBack} />;
   if (query.isError) {
     return (
@@ -128,8 +112,6 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
   const [drop, setDrop] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const claimable = isMesitaPlaceId(place.id);
-  // MESITA-7700: Premier off, no Upgrade row in the menu.
-  const premierOn = capabilityOn(place, "premier");
   // Open or closed on the phone's clock, read again every ten minutes (the
   // web's useLiveOpenState); Overview's Hours reads the same.
   const live = useLiveOpenState(place);
@@ -263,7 +245,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
         open={moreOpen}
         placeId={place.id}
         onClose={() => setMoreOpen(false)}
-        onUpgrade={premierOn ? onUpgrade : null}
+        onUpgrade={onUpgrade}
         onReport={onReport}
       />
     </View>

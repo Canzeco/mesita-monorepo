@@ -11,7 +11,6 @@ import { allPlaces } from "@/lib/all-places";
 import type { Place } from "@/lib/api/places";
 import { cityById, cityCircleBox } from "@/lib/cities";
 import { cityCounts } from "@/lib/guide-cities";
-import { siteCapabilities } from "@/lib/site-capabilities";
 import { serverSupabase } from "@/lib/supabase/server";
 
 // WHAT THE GUIDE'S PAGES SEND IN THEIR HTML (MESITA-8167): a city's first
@@ -53,8 +52,7 @@ function slim(place: Place): Place {
   return out;
 }
 
-/** Mesita's own rows as the server answered them: what is hidden today is taken off
- *  when the page is drawn, not when they are kept. */
+/** Mesita's own rows as the server answered them. */
 const cityPlaces = unstable_cache(
   async (cityId: string): Promise<{ at: number; places: Place[] }> => {
     const city = cityById(cityId);
@@ -109,11 +107,8 @@ async function inTime<T extends { at: number }>(
 /** A city's first list, or null when there is none in time. `cityId` is one of
  *  ours: the page checked it. */
 export async function citySeed(cityId: string): Promise<CitySeed | null> {
-  const [kept, on] = await Promise.all([
-    inTime(`city ${cityId}`, () => cityPlaces(cityId)),
-    siteCapabilities(),
-  ]);
-  return kept ? { cityId, places: cleanNearbyPlaces(kept.places, on) } : null;
+  const kept = await inTime(`city ${cityId}`, () => cityPlaces(cityId));
+  return kept ? { cityId, places: cleanNearbyPlaces(kept.places) } : null;
 }
 
 /** How many places each city has, or null when unknown. Once per request: the

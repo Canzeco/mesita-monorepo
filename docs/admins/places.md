@@ -1,6 +1,6 @@
 # Places, Multiple Places and Reservations
 
-Three rail rows find and work on places: Places for one and Multiple Places for many at once, the first two rows of Objects, and Reservations for every reservation ticket, under Activity. Partner accounts are on [Partner Accounts](partner-accounts.md), and their requests on [Approvals](credit-lines-and-people.md).
+Three rail rows find and work on places: Places for one and Multiple Places for many at once, the first two rows of Objects, and Reservations for every reservation ticket, under Activity. Partner accounts are on [Partners](partner-accounts.md), and their requests on [Approvals](credit-lines-and-people.md).
 
 ## A place opens in the Business app
 

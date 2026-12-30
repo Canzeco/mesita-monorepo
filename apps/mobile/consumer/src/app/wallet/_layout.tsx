@@ -1,8 +1,6 @@
-import { Redirect, Stack, useSegments } from "expo-router";
+import { Stack } from "expo-router";
 
 import { taskHeaderOptions } from "@/components/header";
-import { useCapabilities, useSession } from "@/features/auth";
-import { midBuy } from "@/features/pay";
 import { useT } from "@/lib/i18n/useT";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -10,14 +8,6 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 // The Wallet's own pages (MESITA-5428): a member's only (ROUTE_GROUPS).
 export default function Layout() {
   const t = useT();
-  // Payments off, nothing is bought or sent; a card stays (MESITA-8122).
-  // MESITA-7728: except the buy screen of a guest who is mid-purchase, which
-  // stays so that purchase can be finished or checked. What it may do is the
-  // server's answer: a new buy from there is refused at the door.
-  const page = (useSegments() as string[]).at(-1);
-  const { guestId } = useSession();
-  const payments = useCapabilities().payments;
-  if (!payments && (page === "send" || (page === "buy" && !midBuy(guestId)))) return <Redirect href="/" />;
   return (
     <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="send" options={{ title: t("pay.label.giftCredits"), headerShown: false }} />

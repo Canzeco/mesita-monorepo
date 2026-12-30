@@ -26,7 +26,7 @@ import { callerLimitRefusal, limitSubjectId } from "../core/limits.ts";
 import { isUuid } from "../places/place-id.ts";
 import { readGuestFirstName } from "./guests.ts";
 import { checkCardCode } from "./card-code.ts";
-import { readRewardsGate, requireCardSecret, tryAgainRefusal } from "./gate.ts";
+import { REWARDS, requireCardSecret, tryAgainRefusal } from "./gate.ts";
 import { passChanged } from "./pass-notify.ts";
 import { callRewardRpc, type MembershipRow, readMembership, readRewardPlace, readRewardSettings, type RewardPlace, type RewardSettings } from "./rewards.ts";
 
@@ -159,7 +159,7 @@ export function scanDeps(
     limit: (id) => callerLimitRefusal(admin, fnName, limitKey, limitSubjectId(id), { code: "card_scan_limit", error: "Too many scans. Nothing was counted. Wait a few minutes." }),
     readMembership: (id) => readMembership(admin, { id }),
     ownCard: (guestId) => ownCardRefusal(req, env, guestId),
-    rewardsOn: async (placeId) => (await readRewardsGate(admin, placeId))?.on ?? null,
+    rewardsOn: () => Promise.resolve(REWARDS.on),
     readPlace: (placeId) => readRewardPlace(admin, placeId),
     readSettings: (placeId) => readRewardSettings(admin, placeId),
     readFirstName: (consumerId) => readGuestFirstName(admin, consumerId),

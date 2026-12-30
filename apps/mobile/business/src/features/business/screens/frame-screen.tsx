@@ -11,8 +11,8 @@ import { businessColors as colors, space } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { ACTIVITY_META, GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, isPerformance, menuOf, newsOf, placeHref, placeIdOf, tabOf, tabOn, titleOf, type MenuRow } from "../access/menu";
-import { isGoogleOnly, isNotYours, useBusinessIdentity, useCapabilities, useFramePlace, useHearCapabilityOff } from "../access/queries";
+import { ACTIVITY_META, GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, REWARDS_ON, TAB_META, initialsOf, isPerformance, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
+import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
@@ -40,7 +40,6 @@ function Frame({ children }: { children: ReactNode }) {
   const providers = useProviders();
   const google = providers?.includes("google") ?? false;
   const identity = useBusinessIdentity(google);
-  useHearCapabilityOff();
   const door = providers === null ? null : doorOf({ signedIn: true, providers, refusedGoogleOnly: isGoogleOnly(identity.error) });
   const onGoogle = pathname === GOOGLE;
 
@@ -87,7 +86,6 @@ function Frame({ children }: { children: ReactNode }) {
   // The live count on Activity (MESITA-6544): the light read every 30 s; a 404
   // (off) no count. Activity › Bids polls the same read itself, faster.
   const bidsOn = data?.flags.bids === true;
-  const capabilities = useCapabilities(placeId);
   const onBids = openTab === "past-bids";
   const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS, paused: onBids }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
@@ -111,7 +109,6 @@ function Frame({ children }: { children: ReactNode }) {
     creditDot,
     liveBids,
     locked,
-    capabilities,
   });
 
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -139,17 +136,9 @@ function Frame({ children }: { children: ReactNode }) {
     );
   }
   if (onGoogle) return <View style={styles.page}>{children}</View>;
-  // MESITA-7700: a page whose capability is off does not exist. Its address
-  // (a link, an old bookmark) opens the place's first page, as an off flag's
-  // does (past-bids-screen); Customers is there for every place. Rewards is off
-  // until the identity says otherwise, so its address waits for that answer.
-  if (onPlace && openTab && !tabOn(openTab, capabilities) && !data && !identity.isError)
-    return (
-      <View style={styles.wait}>
-        <Spinner />
-      </View>
-    );
-  if (onPlace && openTab && !tabOn(openTab, capabilities)) return <Redirect href={placeHref(onPlace, "customers") as Href} />;
+  // Rewards is off for good: its address (a link, an old bookmark) opens the
+  // place's first page, as an off flag's does; Customers is there for every place.
+  if (onPlace && !REWARDS_ON && (openTab === "rewards" || openTab === "reward-events")) return <Redirect href={placeHref(onPlace, "customers") as Href} />;
   // The same for a page behind a flag that is off (MESITA-7762): here, before
   // the locked panel below, which would draw it without its screen.
   if (onPlace && data && ((openTab === "past-bids" && !bidsOn) || (openTab === "advances" && data.flags.special_vouchers !== true)))

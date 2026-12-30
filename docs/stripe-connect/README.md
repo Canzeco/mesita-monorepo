@@ -6,7 +6,7 @@ Connecting Stripe is one of the three steps before a place sells: the Partner ag
 
 ## What staff read
 
-Admin › Objects › [Partner Accounts](../admins/partner-accounts.md) (`/partner-accounts`, `admin-commerces-list`; its own page, Stripes, until MESITA-8171) shows every place's Stripe account in the payments mode now set, a place with no Partner account included. The account is the place's, so a place reads once however many [Partner accounts](../credit-lines/commerce-accounts.md) it has had. It shows the account's state in the words of [Place states](../places/place-states.md), how many things Stripe asks for now, the country and the `acct_…`. It shows what Stripe last reported and never asks Stripe. It only reads: the owner connects, finishes or changes the account in Mesita Business.
+Admin › Objects › [Partners](../admins/partner-accounts.md) (`/partner-accounts`, `admin-commerces-list`; its own page, Stripes, until MESITA-8171) shows every place's Stripe account in the payments mode now set, a place with no Partner account included. The account is the place's, so a place reads once however many [Partner accounts](../credit-lines/commerce-accounts.md) it has had. It shows the account's state in the words of [Place states](../places/place-states.md), how many things Stripe asks for now, the country and the `acct_…`. It shows what Stripe last reported and never asks Stripe. It only reads: the owner connects, finishes or changes the account in Mesita Business.
 
 ## Topics
 

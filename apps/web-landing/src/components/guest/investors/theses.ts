@@ -1,16 +1,22 @@
 import type { useT } from "@/i18n/useT";
 
-// THE MESITA THESIS (MESITA-7553), the text of thesis/thesis.md: two bets in
-// four parts, each with its product (Thesis 10.1, Pato, 2026-12-30,
-// MESITA-8155). The other theses are saved in thesis/ and not printed. The
+// THE MESITA THESIS (MESITA-7553), the text of thesis/thesis.md: two pillars,
+// five products and a conclusion (Thesis 11.0, Pato, 2026-12-30, MESITA-8180). The other theses are saved in thesis/ and not printed. The
 // text states no figure, so nothing here reads a price.
 
 export const THESIS_HREF = "/investors/thesis";
 
 const I = "guest.apps.investors";
 
-/** The four parts, in the order they are read: a title and one paragraph. */
-export const PARTS = ["prepay", "discovery", "together", "capital"] as const;
+/** The five products and the conclusion, as read: a title and one paragraph. */
+export const PARTS = [
+  "guide",
+  "wallet",
+  "app",
+  "capital",
+  "bids",
+  "conclusion",
+] as const;
 
 type T = ReturnType<typeof useT>;
 

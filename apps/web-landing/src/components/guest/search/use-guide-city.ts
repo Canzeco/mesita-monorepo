@@ -16,14 +16,18 @@ import { cityHref, DEFAULT_CITY_ID, guideAddress } from "@/lib/guide-address";
 import { useT } from "@/i18n/useT";
 
 /** The city the Guide opens on, the same on the server and in the browser: the
- *  address's, else Monterrey when the device holds no point of its own, else
- *  none. */
+ *  address's, else the one an older visit stored on the device (MESITA-8179),
+ *  else Monterrey when it holds no point of its own, else none. */
 function openingCity(
   addressCityId: string | null,
-  nothingStored: boolean,
+  chosen: ReturnType<typeof useActiveLocation>,
+  waited: boolean,
 ): City | null {
-  const id = addressCityId ?? (nothingStored ? DEFAULT_CITY_ID : null);
-  return id ? cityById(id) : null;
+  if (addressCityId) return cityById(addressCityId);
+  if (chosen?.kind === "city") return cityById(chosen.key.replace("city:", ""));
+  return chosen?.kind === "distrito" && !waited
+    ? cityById(DEFAULT_CITY_ID)
+    : null;
 }
 
 export function useGuideCity(chosen: ReturnType<typeof useActiveLocation>) {
@@ -42,17 +46,12 @@ export function useGuideCity(chosen: ReturnType<typeof useActiveLocation>) {
   // in, the map opens as it always did for it.
   const [waited, setWaited] = useState(chosen === null);
   if (chosen === null && !waited) setWaited(true);
-  const opening = openingCity(
-    address?.cityId ?? null,
-    chosen?.kind === "distrito" && !waited,
-  );
+  const opening = openingCity(address?.cityId ?? null, chosen, waited);
 
   // The city the map was last sent to, null once the visitor moves it away,
   // undefined until either.
   const [sent, setCity] = useState<City | null | undefined>(undefined);
-  const stored =
-    chosen?.kind === "city" ? cityById(chosen.key.replace("city:", "")) : null;
-  const city = sent === undefined ? (opening ?? stored) : sent;
+  const city = sent === undefined ? opening : sent;
 
   const named = city && address?.cityId === city.id ? city : null;
   const heading = !address

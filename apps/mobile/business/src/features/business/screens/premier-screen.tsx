@@ -12,8 +12,8 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import { useBusinessBar } from "../access/business-bar";
-import { TAB_META } from "../access/menu";
-import { useBusinessIdentity, useCapabilities } from "../access/queries";
+import { REWARDS_ON, TAB_META } from "../access/menu";
+import { useBusinessIdentity } from "../access/queries";
 import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { headStyles } from "../components/head-button";
 import { PageHead } from "../components/page-head";
@@ -38,8 +38,8 @@ const FEATURES: Record<"free" | "pro", string[]> = {
 };
 
 /** Premier's Rewards perk, the web's (Pato, 2026-12-22, MESITA-7711): the
- *  place's Rewards card loses its "Powered by Mesita" line. Drawn only while
- *  `capabilities.rewards` is on. */
+ *  place's Rewards card loses its "Powered by Mesita" line. Not drawn:
+ *  Rewards is off (`REWARDS_ON`). */
 const REWARDS_PERK = "premier.feat.pro.3";
 
 /** The perks that are one line, with no sentence under them. */
@@ -132,8 +132,6 @@ function Panel({ placeId, data, t, lng }: { placeId: string; data: PlacePremier;
 }
 
 function Tiers({ placeId, data, t, lng, footnote }: { placeId: string; data: PlacePremier; t: BusinessT; lng: string; footnote: string | null }) {
-  // The Rewards perk is drawn only while Rewards is on (MESITA-7711).
-  const { rewards } = useCapabilities(placeId);
   const { level, shop, catalog } = data;
   const packs = shop?.packs ?? [];
   const ownerOnly = Boolean(shop) && (data.role === "editor" || data.role === "viewer" || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
@@ -192,7 +190,7 @@ function Tiers({ placeId, data, t, lng, footnote }: { placeId: string; data: Pla
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               period={p?.period ?? ""}
               note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={[...FEATURES.pro, ...(rewards ? [REWARDS_PERK] : [])]}
+              features={[...FEATURES.pro, ...(REWARDS_ON ? [REWARDS_PERK] : [])]}
               dark
               cta={action(tier, level === tier, true)}
               t={t}

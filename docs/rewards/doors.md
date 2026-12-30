@@ -6,17 +6,10 @@ Nine Edge Functions, four callers. The rules are the database's ([The model](mod
 
 ## Is Rewards on here
 
-Rewards is on at a place when its switch in `capabilities_config` is on, **or** when the place is on the list of test places beside it ([Capabilities](../admins/capabilities.md)). `rewardsOn` in `_shared/core/capabilities.ts` is the one reader. Below, "off" means off there.
+No, nowhere, for good (Pato, 2026-12-30, MESITA-8177). `REWARDS` in `_shared/rewards/gate.ts` is a constant, read by every door; there is no switch and no test place. The doors stay until MESITA-8169 deletes them.
 
-- **Off, a door that starts something refuses:** 404 `not_available`. That is joining, and the owner's four doors.
-- **Off, what a guest holds stays.** A full card is still shown with its QR, still scans as `full` and is still given. A card with some visits is shown with its count kept and no QR, and scans as `paused`. A guest can always leave.
-- **A switch that cannot be read is not off.** The doors answer 503 `try_again`, so a database fault never tells staff their card stopped working.
-
-### Test places
-
-`rewards_test_places`, beside the switches in `capabilities_config`, is a list of at most 20 place ids where Rewards works **while its switch is off** (Pato, 2026-12-22). It only ever opens Rewards: with the switch on, the list changes nothing. An entry that is not a place id opens nothing and is logged.
-
-It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. The admin's read carries it, `business-identity-get` says which of the caller's own places are on it, and no guest answer does. Nothing on screen edits it any more: its box left Admin › Capabilities on 2026-12-30 with the Rewards switch (MESITA-8170), the list being empty, because Rewards is being removed.
+- **A door that starts something refuses:** 404 `not_available`. That is joining, and the owner's four doors.
+- **What a guest holds stays.** A full card is still shown with its QR, still scans as `full` and is still given. A card with some visits is shown with its count kept and no QR, and scans as `paused`. A guest can always leave.
 
 ## Every answer
 
@@ -49,8 +42,7 @@ Every refusal is `{ ok: false, code, error }`, with two exceptions that carry no
 | | `viewer_only` | 403 | no | |
 | | `stale` | 409 | no | Read again, keep the draft, let the owner decide. |
 | any that signs or checks a code | `not_ready` | 503 | no | Mesita has not set the key. Tell Mesita; trying again does not help. |
-| any that asks the switch | `try_again` | 503 | no | Try again. |
-| | `not_available` | 404 | no | Rewards is off here. |
+| any that starts something | `not_available` | 404 | no | Rewards is off. |
 
 One scan, and what comes back:
 

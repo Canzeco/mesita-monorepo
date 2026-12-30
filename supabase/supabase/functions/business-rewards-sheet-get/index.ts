@@ -30,7 +30,7 @@ serveJson("business-rewards-sheet-get", async (req) => {
   const { place_id: placeId, language } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   if (language !== "en" && language !== "es") return json({ ok: false, error: "language must be en or es" }, 400);
-  const gate = await openGate(admin, placeId);
+  const gate = openGate();
   if (gate instanceof Response) return gate;
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
