@@ -370,7 +370,6 @@
       "voucher": "Voucher",
       "bonus": "Bonus",
       "payment": "Payment",
-      "credits2": "CREDITS",
       "payBill": "Pay Bill",
       "sendGift": "Send Gift",
       "viewPlace": "View Place",
@@ -409,6 +408,8 @@
       "finish": "Finish payment"
     },
     "cards": {
+      "add": "Add card",
+      "getBonus": "Get a bonus",
       "none": "No cards yet",
       "noneLine": "Buy credits at a place and its card shows up here."
     }
@@ -491,8 +492,6 @@
       "one": "{{name}} likes this",
       "others_one": "{{name}} and {{others}} other like this",
       "others_other": "{{name}} and {{others}} others like this",
-      "noName_one": "likes this",
-      "noName_other": "like this",
       "label_one": "Liked by {{count}} person",
       "label_other": "Liked by {{count}} people"
     },

@@ -2,84 +2,73 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { useT } from "@/lib/i18n/useT";
 import type { CardColor } from "@/generated/shared/lib/card-colors";
 import { cardGround, colors, pressedSoft, radius, shadow, space } from "@/theme";
 
 import { Mark } from "./mark";
 
-/** How much of a card shows above the one in front of it: its place, and what
- *  the guest holds there. */
-export const CARD_PEEK = 72;
-/** A bank card's shape, and never too short for its words. */
-export const cardHeight = (width: number) => Math.max(Math.round(width / 1.586), 208);
-
 /** The place's picture: big, since the card itself is one plain colour. */
 const MARK = 48;
+/** How far a card runs on under the one in front of it: its round corner. */
+const TUCK = radius.panel;
 
-/** A CARD IN THE WALLET (MESITA-8063): the place and, at the right,
- *  what a card behind another still says; then the credits and one note.
- *  `whole`: the card in front,
- *  whose credits are written big, so its head does not repeat them. */
-export function WalletCard({ place, height, amount, peek, notes, whole, label, onPress }: {
+/** A CARD IN THE WALLET (MESITA-8063), one structure for every card (MESITA-8203;
+ *  Pato, 2026-12-30: "left image and name, right amount, then pending bonuses
+ *  below the name, and at the right mesita logo"): the same order as the
+ *  place's own card (PlaceCard), and the same one text style. */
+export function WalletCard({ place, amount, notes, front, label, onPress }: {
   /** `color`: the card's ground, the place's own (MESITA-8097). */
   place: { name: string; photo: string | null; color: CardColor };
-  height: number;
   amount: string;
-  /** What the head says at its right while the card is behind another. */
-  peek: { icon: IconName | null; text: string } | null;
   /** What is on its way or waiting here, the most pressing first; `bonus`: credits still to land. */
   notes: readonly { icon: IconName; text: string; bonus?: boolean }[];
-  whole: boolean;
+  /** The last card of the stack is whole; the others show their head, and the
+   *  one in front covers their foot, where the wordmark stands. */
+  front: boolean;
   label: string;
   onPress: () => void;
 }) {
-  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, { height, backgroundColor: cardGround[place.color] }, pressed && pressedSoft]}
+      style={({ pressed }) => [styles.card, front ? styles.front : styles.behind, { backgroundColor: cardGround[place.color] }, pressed && pressedSoft]}
     >
       <View style={styles.head}>
         <Mark card={{ name: place.name, photo: place.photo }} size={MARK} />
-        <Text role="strong" numberOfLines={1} style={styles.flex}>{place.name}</Text>
-        {whole || !peek ? null : (
-          <>
-            {peek.icon ? <Icon name={peek.icon} size={16} strokeWidth={2.25} /> : null}
-            <Text role="strong" numberOfLines={1} style={styles.digits}>{peek.text}</Text>
-          </>
-        )}
-      </View>
-      <View style={styles.body}>
-        <View>
-          <Text role="cardAmount" numberOfLines={1} adjustsFontSizeToFit>{amount}</Text>
-          <View style={styles.foot}>
-            <Text role="button" style={styles.word}>{t("pay.label.credits2")}</Text>
-            <View style={styles.pills}>
-              {notes.map((note) => (
-                <View key={note.text} style={styles.pill}>
-                  <Icon name={note.icon} size={13} strokeWidth={2.25} color={note.bonus ? colors.bonusPillInk : colors.ink} />
-                  <Text role="button" tone={note.bonus ? "bonusPillInk" : "ink"} numberOfLines={1} style={styles.digits}>{note.text}</Text>
-                </View>
-              ))}
-            </View>
+        <View style={styles.flex}>
+          <View style={styles.line}>
+            <Text role="payLine" numberOfLines={1} style={styles.flex}>{place.name}</Text>
+            <Text role="payLine" numberOfLines={1}>{amount}</Text>
           </View>
+          {/* A line each, and never cut: a refund never hides behind a bonus. */}
+          {notes.map((note) => (
+            <View key={note.text} style={styles.note}>
+              <Icon name={note.icon} size={16} strokeWidth={2.25} color={note.bonus ? colors.bonusPillInk : colors.ink} />
+              <Text role="payLine" tone={note.bonus ? "bonusPillInk" : "ink"} style={styles.flex}>{note.text}</Text>
+            </View>
+          ))}
         </View>
       </View>
+      {front ? (
+        <Text role="cardWordmark" style={styles.wordmark}>
+          mesita<Text role="cardWordmark" tone="brand">.</Text>
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  digits: { fontVariant: ["tabular-nums"] },
-  card: { width: "100%", borderRadius: radius.panel, overflow: "hidden", boxShadow: shadow.stack },
-  head: { height: CARD_PEEK, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg },
-  body: { flex: 1, justifyContent: "space-between", paddingHorizontal: space.lg, paddingBottom: space.lg },
-  foot: { marginTop: space.xs, minHeight: 26, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
-  word: { letterSpacing: 1.5 },
-  pill: { flexShrink: 1, minHeight: 26, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, borderRadius: radius.full, backgroundColor: colors.paper },
-  pills: { flexShrink: 1, flexDirection: "row", justifyContent: "flex-end", gap: space.xs },
+  card: { width: "100%", paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.panel, boxShadow: shadow.stack },
+  // A bank card's size, as the place's own card.
+  front: { minHeight: 208 },
+  behind: { paddingBottom: space.md + TUCK, marginBottom: -TUCK },
+  head: { flexDirection: "row", alignItems: "center", gap: space.md },
+  line: { flexDirection: "row", alignItems: "center", gap: space.md },
+  note: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  // At the card's foot, at the right.
+  wordmark: { marginTop: "auto", alignSelf: "flex-end" },
 });

@@ -2,7 +2,7 @@
 
 The Pay tab of Mesita, on the phone and at app.mesita.ai, is for paying a bill, and nothing else: it is Pay Bill's list of every place (Pato, 2026-12-30, MESITA-8174). The guest's cards are the tab beside it, [Wallet](../mobile-app/wallet-buy-pay.md#the-wallet). Mesita Wallet's own Pay tab does the same over the guest's places alone ([The Wallet, Buy and Pay tabs](../mobile-app/wallet-buy-pay.md)). The page is `places-screen.tsx` in `apps/mobile/shared/src/features/pay/screens`, the same file that lists places for Buy Credits. Top to bottom:
 
-- **The header** is dark (`DarkHeader`): the wordmark, which opens the Wallet, and a **Method** chip that opens Payment methods (`/pay/methods`). No chip says where the guest is.
+- **The header** is dark (`DarkHeader`): the wordmark, which opens the Wallet, and a **Method** button that opens Payment methods (`/pay/methods`). No chip says where the guest is.
 - **The green tip**, "Buy credits first and get a bonus.", opens the Buy Credits list.
 - **See your bill**, a dark button, only while a bill waits for the guest: it opens that bill's QR screen. The open bill is read again every 10 s while the tab is in front.
 - **The live bid**, only while one is live: a white row with the time left, ticking, and the bid's size and fixed bonus ("Big Bid · +40% Bonus"). It opens the sent bid.

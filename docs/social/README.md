@@ -15,7 +15,7 @@ Clients never touch the data. Every read and write goes through an Edge Function
 - [On the place profile](on-the-place-profile.md)
 - [The person card](person-card.md)
 - [Block and report](block-and-report.md)
-- [The likes preview on Home](likes-preview-on-home.md)
+- [The likes preview on place cards](likes-preview-on-home.md)
 - [Social on the guest web](guest-web.md)
 - [Where the data lives](where-the-data-lives.md)
 - [The functions](the-functions.md)

@@ -18,7 +18,8 @@ const MARK = 48;
  *  ground is the place's own colour (MESITA-8097). No stamps: Loyalty is off
  *  (MESITA-8090). Read as one picture; `label` says it.
  *  With Discovery in the bar the place's name has a small arrow that opens the place (`onPlace`,
- *  MESITA-8099). */
+ *  MESITA-8099). Everything but the address is one text style (MESITA-8203; Pato,
+ *  2026-12-30: "time and amount inside card in wallet must be same font"). */
 export function PlaceCard({ place, amount, locked, note, bonuses, more, holder, label, onPlace }: {
   place: { name: string; photo: string | null; address: string | null; color: CardColor };
   amount: string;
@@ -51,7 +52,7 @@ export function PlaceCard({ place, amount, locked, note, bonuses, more, holder, 
           style={({ pressed }) => [styles.flex, pressed && pressedStyle]}
         >
           <View style={styles.name}>
-            <Text role="strong" numberOfLines={1} style={styles.shrink}>{place.name}</Text>
+            <Text role="payLine" numberOfLines={1} style={styles.shrink}>{place.name}</Text>
             {onPlace ? <Icon name="chevron-right" size={16} strokeWidth={2.25} /> : null}
           </View>
           {place.address ? <Text role="caption" tone="muted" numberOfLines={1}>{place.address}</Text> : null}
@@ -66,23 +67,23 @@ export function PlaceCard({ place, amount, locked, note, bonuses, more, holder, 
           {note ? (
             <View style={styles.left}>
               <Icon name={note.icon} size={16} strokeWidth={2.25} />
-              <Text role="small" numberOfLines={1} style={styles.flex}>{note.text}</Text>
+              <Text role="payLine" numberOfLines={1} style={styles.flex}>{note.text}</Text>
             </View>
           ) : null}
           {bonuses.map((bonus) => (
             <View key={bonus.key} style={styles.line}>
               <View style={styles.left}>
                 <Icon name="clock" size={16} strokeWidth={2.25} color={colors.bonusPillInk} />
-                <Text role="small" tone="bonusPillInk" numberOfLines={1} style={styles.digits}>{bonus.left}</Text>
+                <Text role="payLine" tone="bonusPillInk" numberOfLines={1}>{bonus.left}</Text>
               </View>
               <Text role="payLine" tone="bonusPillInk" numberOfLines={1}>{bonus.amount}</Text>
             </View>
           ))}
-          {more ? <Text role="small" tone="bonusPillInk">{more}</Text> : null}
+          {more ? <Text role="payLine" tone="bonusPillInk">{more}</Text> : null}
         </View>
       ) : null}
       <View style={[styles.foot, styles.rule]}>
-        <Text role="label" numberOfLines={1} style={styles.flex}>{holder ?? ""}</Text>
+        <Text role="payLine" numberOfLines={1} style={styles.flex}>{holder ?? ""}</Text>
         <Text role="cardWordmark">
           mesita<Text role="cardWordmark" tone="brand">.</Text>
         </Text>
@@ -95,7 +96,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   name: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  digits: { fontVariant: ["tabular-nums"] },
   // A bank card's corner; it grows with its lines and is never shorter than a card.
   card: { width: "100%", minHeight: 208, borderRadius: radius.panel, padding: space.lg, gap: space.md },
   head: { flexDirection: "row", alignItems: "center", gap: space.md },

@@ -48,8 +48,6 @@ Deno.test("the key list is the seed: every key has a row, every seeded row has a
     // A limit removed later (MESITA-6304) leaves by its own delete.
     for (const gone of sql.matchAll(/delete from public\.app_limits where key = '([a-z0-9_]+)'/g)) seeded.delete(gone[1]);
   }
-  // Rewards ended (MESITA-8196): the same, with MESITA-8169's migration.
-  for (const key of ["place_notices_per_place_week", "reward_scans_per_card_hour", "reward_gives_per_card_hour"]) seeded.delete(key);
   assertEquals([...seeded].sort(), [...LIMIT_KEYS].sort());
   assert(isLimitKey("voucher_buys_per_guest_day"));
   assert(!isLimitKey("toString"));

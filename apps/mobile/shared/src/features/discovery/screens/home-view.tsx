@@ -278,6 +278,8 @@ function Body({
       }}
       // Every card seen is a view of its place (MESITA-7470).
       viewabilityConfigCallbackPairs={SEEN_PAIRS}
+      // Grey behind the boxes, so each reads as one ticket (MESITA-8205).
+      style={styles.ground}
       contentContainerStyle={styles.list}
       contentInsetAdjustmentBehavior="automatic"
       ItemSeparatorComponent={Gap}
@@ -312,7 +314,7 @@ function Body({
                 ? { pre: rank.preShuffle[item.id] ?? null, shown: index + 1 }
                 : null
             }
-            likesBar={rank !== null}
+            ground={colors.page}
             table={props.tables?.get(item.id) ?? null}
             onOpen={() => {
               props.onOpenCard?.(item, index + 1);
@@ -361,6 +363,7 @@ const SEEN_PAIRS = [
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   list: listPadding,
+  ground: { backgroundColor: colors.page },
   // The reload's ring over the old cards (MESITA-5351), a 64 band.
   reloading: { height: 64, alignItems: "center", justifyContent: "center" },
   addRow: { marginTop: 8 },

@@ -370,7 +370,6 @@
       "voucher": "Voucher",
       "bonus": "Bonus",
       "payment": "Payment",
-      "credits2": "CREDITS",
       "payBill": "Pay Bill",
       "sendGift": "Send Gift",
       "viewPlace": "View Place",
@@ -409,6 +408,8 @@
       "finish": "Terminar pago"
     },
     "cards": {
+      "add": "Agregar tarjeta",
+      "getBonus": "Recibe un bono",
       "none": "Aún no tienes tarjetas",
       "noneLine": "Compra créditos en un lugar y su tarjeta aparece aquí."
     }
@@ -491,12 +492,9 @@
       "one": "A {{name}} le gusta esto",
       "others_one": "A {{name}} y {{others}} más les gusta esto",
       "others_other": "A {{name}} y {{others}} más les gusta esto",
-      "noName_one": "le gusta esto",
-      "noName_other": "les gusta esto",
       "label_one": "A {{count}} persona le gusta esto",
       "label_other": "A {{count}} personas les gusta esto",
-      "label_many": "A {{count}} personas les gusta esto",
-      "noName_many": "les gusta esto"
+      "label_many": "A {{count}} personas les gusta esto"
     },
     "catalog": {
       "refreshFailed": "No pudimos actualizar. Desliza hacia abajo para intentarlo de nuevo.",
