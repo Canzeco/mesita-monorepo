@@ -16,7 +16,6 @@ import { useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useMeNews } from "@/features/notifications";
 import { isOver, reservationStatus, useNow, useReservationHalf } from "@/features/reservations";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { features } from "@/lib/app-features";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
