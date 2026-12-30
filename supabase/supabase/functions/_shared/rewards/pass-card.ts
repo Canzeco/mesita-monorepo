@@ -11,7 +11,8 @@
 
 import { ascii, type Bytes } from "./pass-der.ts";
 import type { CardState } from "./guest-card.ts";
-import { imageInfo, INK } from "./card-picture.ts";
+import { imageInfo } from "../core/image-info.ts";
+import { INK } from "./card-picture.ts";
 
 export type PassCard = {
   /** The card's row: the pass's serial number, and the end of Google's object id. */

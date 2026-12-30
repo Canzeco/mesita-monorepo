@@ -13,7 +13,7 @@ Deleting a place takes its rows with it. Closing a guest's account deletes their
 
 ## A visit and its two parts
 
-A visit's **reward part** is the `reward_events` rows that name it. Its **bill part** is the guest's `pay_bills` at that place on that calendar day. Activity › Bills joins the two at read time (MESITA-8065; apart from MESITA-7750 until then): `place_monitor_list` takes a seventh argument, `p_rewards`. With it, a day's reward part sits on the first bill the guest paid that place day, as `payload.reward` (`visits`, `visits_to_fill`, `story`, `full`, `given`), else on a row of its own, status `reward`; it is chosen before the cursor and the filters, so it never moves between pages. Without it the rows are the bills alone, which is what every older phone build asks for. `business-place-monitor-list` names it only for a client that sends `rewards: true` where Rewards is on (`_shared/business/monitor-list.test.ts`; pgTAP `visit_parts.test.sql`). Nothing in the money tables points at `place_visits`, so the bill flow and its tables are unchanged. Today only a Rewards scan writes a `place_visits` row; a bill with no such row is still a visit, read from `pay_bills` alone. When the card's scan later opens the bill keypad too, the bill lands on the same day's visit with no change here.
+A visit's **reward part** is the `reward_events` rows that name it. Its **bill part** is the guest's `pay_bills` at that place on that calendar day. Nothing joins the two any more (MESITA-8192): `business-place-monitor-list` ignores `rewards: true`. `place_monitor_list` keeps its seventh argument, `p_rewards`, with no caller, until MESITA-8169 drops these tables; that migration must first replace the function without it (pgTAP `visit_parts.test.sql`). Nothing in the money tables points at `place_visits`, so the bill flow and its tables are unchanged. Today only a Rewards scan writes a `place_visits` row; a bill with no such row is still a visit, read from `pay_bills` alone. When the card's scan later opens the bill keypad too, the bill lands on the same day's visit with no change here.
 
 Given on the day the card filled joins that day's visit. Given on a later day is that day's visit, with a reward part and no new count. That day is then spent: a scan after it answers `already_today`, and visit 1 of the new card is another day.
 
@@ -34,7 +34,7 @@ All are `security definer`, granted to the service role only, and answer a JSON 
 
 ## How each rule is held
 
-- **A paid bill is a visit** (One QR, MESITA-8039). No rule of its own: `countBillVisit` calls `reward_visit` with no scanner, after `reward_join` for a guest with no card, so everything below holds it too.
+- **A paid bill is not a visit** (MESITA-8192; it was one from MESITA-8039 until Rewards ended). Only a scan calls `reward_visit`.
 - **One visit a day.** `reward_visit` compares the card's `last_visit_day` with the place's day. A unique index on `reward_events (membership_id, local_day)` for `visit` rows refuses two scans that race. The day the card filled stays counted after Given, so the new cycle's first visit is another day.
 - **A Story counts once.** Unique indexes on `reward_events (visit_id)` and `(story_ref)` for `story` rows: one Story a visit, one stamp a Story. Visits are counted by `kind = 'visit'`, so a Story stamp never moves the place's Visits number.
 - **A full card counts no more.** `reward_visit` answers `full` before it counts, and a check constraint keeps `full_at` set exactly while `visits` equals `visits_to_fill`.

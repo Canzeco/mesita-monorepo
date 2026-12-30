@@ -1,5 +1,5 @@
 // Drawing one Rewards card picture and keeping it (MESITA-7704). Only
-// internal-reward-card-draw imports this file; the renderer is renderer.ts.
+// internal-reward-card-draw imports this file; the renderer is core/image-renderer.ts.
 //
 // The photo comes through our own Storage's resizer, at the picture's width:
 // it answers a JPEG or a PNG, which the renderer can read, and
@@ -11,9 +11,10 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { resizedPhotoUrl } from "../places/photo-sizes.ts";
 import { isUuid } from "../places/place-id.ts";
-import { type CardLayout, cardPictureSvg, imageInfo, LAYOUTS, type Photo, photoScale, pixelSize } from "./card-picture.ts";
+import { type CardLayout, cardPictureSvg, LAYOUTS, type Photo, photoScale, pixelSize } from "./card-picture.ts";
 import { brandPicturePath, CARD_PICTURE_BUCKET, type CardPictureAsk, cardPicturePath } from "./card-picture-store.ts";
-import { readRenderer, renderPng, type Store } from "./renderer.ts";
+import { imageInfo } from "../core/image-info.ts";
+import { readRenderer, renderPng, type Store } from "../core/image-renderer.ts";
 import { STAMPS_TO_FILL } from "./rewards.ts";
 
 const FETCH_TIMEOUT_MS = 15_000;

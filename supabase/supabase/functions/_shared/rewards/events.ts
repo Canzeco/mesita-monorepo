@@ -8,8 +8,7 @@
 // Who scanned is not known: scanner_id is a browser's random number.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { readGuestNames } from "./guests.ts";
-import { memberName } from "./rewards.ts";
+import { memberName, readGuestNames } from "../consumers/guest-names.ts";
 
 export const EVENTS_PAGE = 50;
 const KINDS = { joined: "joined", visit: "visit", redeemed: "given" } as const;

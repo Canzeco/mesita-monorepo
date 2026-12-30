@@ -7,8 +7,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { errorMessage } from "../core/errors.ts";
-import { imageInfo } from "../rewards/card-picture.ts";
-import { readRenderer, renderPixels } from "../rewards/renderer.ts";
+import { imageInfo } from "../core/image-info.ts";
+import { readRenderer, renderPixels } from "../core/image-renderer.ts";
 import type { CardColor } from "./card-colors.ts";
 import { resizedPhotoUrl } from "./photo-sizes.ts";
 import { readPlaces } from "./place-read.ts";

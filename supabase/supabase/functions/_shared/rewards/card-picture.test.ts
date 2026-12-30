@@ -6,7 +6,7 @@ import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { resizedPhotoUrl } from "../places/photo-sizes.ts";
 import { cardPictureSvg, photoScale } from "./card-picture.ts";
 import { type DrawDeps, drawCardPicture, readAsk, readPhoto } from "./card-picture-draw.ts";
-import { readRenderer } from "./renderer.ts";
+import { readRenderer } from "../core/image-renderer.ts";
 import { type CardPictureAsk, cardPicture, cardPicturePath, type PictureDeps } from "./card-picture-store.ts";
 
 const BASE = "https://x.supabase.co";
