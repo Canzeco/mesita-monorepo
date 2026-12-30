@@ -143,7 +143,16 @@
       "listLabel": "Places on the map",
       "addToWallet": "Add to Wallet",
       "partner": "Mesita Partner",
-      "partnerToo": "Partner"
+      "partnerToo": "Partner",
+      "kinds": {
+        "label": "Show",
+        "all": "All",
+        "premier": "Premier",
+        "partner": "Partners",
+        "other": "Everyone else",
+        "none": "No places of this kind here yet.",
+        "showAll": "Show all"
+      }
     },
     "slideOver": {
       "close": "Close"
@@ -493,7 +502,9 @@
         "title": "Mesita Guide",
         "line": "Discovery",
         "open": "Open the Guide",
-        "picture": "Mesita Guide on a computer: a map and its places"
+        "picture": "Mesita Guide on a computer: a map and its places",
+        "how": "Quantity, Quality, Interface.",
+        "who": "Premiers, Partners, and Everyone Else."
       },
       "wallet": {
         "short": "Wallet",

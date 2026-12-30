@@ -35,6 +35,7 @@ import {
   reloadWaitMs,
 } from "./camera-intent";
 import { apiFetchNearbyCatalog, type MapBounds, type MapDot } from "./catalog-api";
+import type { KindFilter } from "./search-pins";
 import { sightBounds, viewportSight } from "./search-utils";
 import {
   mapFingerIsDown,
@@ -47,6 +48,9 @@ import {
  *  the places load from the visitor's point anyway (MESITA-7451). */
 const NO_MAP_WAIT_MS = 3000;
 
+/** One array, so an empty set never redraws the map. */
+const NO_DOTS: MapDot[] = [];
+
 /** A due reload under a resting finger checks again this often. */
 const FINGER_RECHECK_MS = 250;
 
@@ -54,6 +58,7 @@ export function useCatalogLoad({
   apiKey,
   supabase,
   filters,
+  kind,
   chosen,
   location,
   userMovedRef,
@@ -62,6 +67,8 @@ export function useCatalogLoad({
   apiKey: string;
   supabase: ReturnType<typeof browserSupabase>;
   filters: MapFilters;
+  /** The quick filter (MESITA-8161). */
+  kind: KindFilter;
   chosen: ReturnType<typeof useActiveLocation>;
   location: Coords | null;
   userMovedRef: MutableRefObject<boolean>;
@@ -70,6 +77,8 @@ export function useCatalogLoad({
   const [places, setPlaces] = useState<Place[]>([]);
   // Places n+1…m of the last load (MESITA-3980): small dots, never in the rail.
   const [dots, setDots] = useState<MapDot[]>([]);
+  // The filter `dots` were loaded for: a dot does not say what it is.
+  const [dotsKind, setDotsKind] = useState<KindFilter>("all");
   // The last load failed: the alert says so in the visitor's language.
   const [fetchFailed, setFetchFailed] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(() => Boolean(apiKey));
@@ -128,6 +137,7 @@ export function useCatalogLoad({
           nextCenter,
           exact ?? sightBounds(box),
           filters.familyKeys,
+          kind,
         );
         if (gen !== viewportGen.current) return;
         reloadIdleMsRef.current =
@@ -140,6 +150,7 @@ export function useCatalogLoad({
         setCameraCenter(nextCenter);
         setPlaces(result.places);
         setDots(result.dots);
+        setDotsKind(kind);
       } catch {
         if (gen !== viewportGen.current) return;
         // This view never loaded: the next rest retries, however small the move.
@@ -149,7 +160,7 @@ export function useCatalogLoad({
         if (gen === viewportGen.current) setCatalogLoading(false);
       }
     },
-    [filters.familyKeys, supabase],
+    [filters.familyKeys, kind, supabase],
   );
 
   // RELOAD WHEN THE MAP COMES TO REST (MESITA-2451, MESITA-2732).
@@ -236,16 +247,19 @@ export function useCatalogLoad({
 
   useEffect(() => () => clearPendingReload(), [clearPendingReload]);
 
-  // A family chip changes the Area pool (`loadAt` changes with it).
+  // The filter changes the pool (`loadAt` changes with it), with or without
+  // a map to read the view from.
   useEffect(() => {
-    if (!lastFetchedCenter.current || !lastBoxRef.current) return;
+    const at = lastFetchedCenter.current;
+    if (!at) return;
     clearPendingReload();
-    void loadAt(viewportSight(lastBoxRef.current), lastBoxRef.current);
+    const box = lastBoxRef.current;
+    void loadAt(box ? viewportSight(box) : at, box);
   }, [clearPendingReload, loadAt]);
 
   return {
     places,
-    dots,
+    dots: dotsKind === kind ? dots : NO_DOTS,
     fetchFailed,
     catalogLoading,
     cameraCenter,

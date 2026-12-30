@@ -15,6 +15,7 @@ import { NO_SCREEN_RADIUS_KM } from "./discovery-map-config.ts";
 import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
 import type { PoolRow } from "./area-pool-shape.ts";
 import { screenRadiusKm, selectMapPool } from "./area-pipeline.ts";
+import { readMapKind, readPartnerIds } from "./map-kind.ts";
 import {
   stripInternal,
   type PlaceProfileRow,
@@ -53,6 +54,8 @@ export type ListBody = {
   /** Ignored (the pre-2026-09-05 ordinal of the same). */
   searchPower?: number;
   familyKeys?: unknown;
+  /** The Guide's quick filter: `premier`, `partner` or `other` (MESITA-8161). */
+  kind?: unknown;
   /** Ignored: there is no reviews minimum. */
   minReviews?: unknown;
   lat?: number;
@@ -113,6 +116,7 @@ export async function listMapPlaces(
   const screenKm = screenRadiusKm(body.bounds, center);
   const radiusKm = screenKm ?? NO_SCREEN_RADIUS_KM;
   const requestId = crypto.randomUUID();
+  const kind = readMapKind(body.kind);
   // Popularity × the Premier factor; the radius only gates (MESITA-2909).
   // Every ready place in the box is ranked in SQL (map_rank_lanes,
   // MESITA-6206), then only the kept cards are read (MESITA-2950).
@@ -129,6 +133,7 @@ export async function listMapPlaces(
       cardColumns: PLACE_CARD_COLUMNS,
       wire: (rows) => rows as PoolRow[],
       growthBases: (args) => admin.rpc("discovery_growth_bases", args),
+      only: kind ? { kind, partners: kind === "premier" ? new Set() : await readPartnerIds(admin) } : null,
     });
   } catch (err) {
     if (!(err instanceof CatalogReadError)) throw err;
@@ -163,6 +168,7 @@ export async function listMapPlaces(
     // The Map's lanes (MESITA-4454): always Popular; a family only gates
     // (MESITA-5181).
     mode: "popular",
+    kind,
     radius: screenKm === null ? "fallback" : "screen",
     radiusKm,
     ...area.summary,
