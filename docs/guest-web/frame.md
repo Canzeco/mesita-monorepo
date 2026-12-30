@@ -41,8 +41,9 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 | Kind | Opened by | What it shows |
 | --- | --- | --- |
 | `reserve` | Reserve on a card, a Search row or a place | A dark plum top with the place's name and a pink calendar tile; "Reserve at {place} in the app", its line, the app's **Reservations** (`guest.apps.listing.*`), the store pills, the QR row |
-| `discounts` | Buy Bonus on a card; Buy Bonus and Credits on a place | The same with a percent tile, "Discounts at {place} are in the app" and **Discounts** |
 | `like` | A place's Like | The same with a heart, "Like {place} in the app", "Your likes live in the Mesita app, with the places you want to try next." and **Discovery** |
+
+**Buy Credits has no modal** (Pato, 2026-12-29, MESITA-8148). Buy Bonus on a card, and Buy Bonus and Credits on a place, leave mesita.ai for that place's vouchers in the customer app, `https://app.mesita.ai/wallet/place/<id>/buy` (`lib/app-site.ts`). The app keeps the address through sign-in ([Mesita on the web](../mobile-app/web.md)), so the customer signs in first and then buys. mesita.ai itself still signs no one in and sells nothing.
 
 Until a store address is set, a store pill links nothing (`aria-disabled`, no arrow) and never says Soon. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 

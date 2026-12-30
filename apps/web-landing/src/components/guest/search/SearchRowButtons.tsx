@@ -5,6 +5,7 @@ import { bonusPctWords } from "@mesita/place-profile/lib/offers";
 import type { Place } from "@/lib/api/places";
 import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
 import { useCapabilities } from "@/lib/use-capabilities";
+import { appBuyHref } from "@/lib/app-site";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -27,8 +28,9 @@ import { Skeleton } from "../home/Skeleton";
 // - A HIDDEN PRODUCT HAS NO BUTTON (MESITA-7700, Admin console ›
 //   Capabilities): Reservations off, no Reserve; Payments off, no bonus
 //   buttons; both off, nothing is drawn.
-// - Every button opens the app modal naming the place (AppDialogs): the web
-//   sells nothing.
+// - Reserve opens the app modal naming the place (AppDialogs). The bonus
+//   button leaves for that place's vouchers at app.mesita.ai (MESITA-8148):
+//   the web sells nothing.
 
 /** One button's box: 32px on the map card (Home's card button), centred,
  *  never wrapped. */
@@ -93,7 +95,7 @@ export function SearchRowButtons({
               <button
                 key={bonus.key}
                 type="button"
-                onClick={() => openAppDialog("discounts", place.name)}
+                onClick={() => window.location.assign(appBuyHref(place.id))}
                 aria-label={t("home.card.creditsInApp", {
                   words: `${pct} ${label}`,
                   place: place.name,
