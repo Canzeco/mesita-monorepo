@@ -30,7 +30,7 @@ export function KindChips({
     <div
       role="group"
       aria-label={t("guest.search.kinds.label")}
-      className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto px-4 pt-1 pb-2"
+      className="scrollbar-hide flex shrink-0 gap-1.5 overflow-x-auto px-4 pt-1 pb-2"
       data-search-kinds
     >
       {kinds.map((kind) => (
