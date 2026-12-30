@@ -1,0 +1,71 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T22:31:59Z"
+ },
+ "title": "Mesita mobile: the Wallet page",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "WalletA.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A: tiles",
+   "is_interactive": true
+  },
+  "WalletB.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "B: plus on top",
+   "is_interactive": true
+  },
+  "WalletC.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "C: list",
+   "is_interactive": true
+  },
+  "WalletD.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "D: grid",
+   "is_interactive": true
+  },
+  "NewCard.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A card, new",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "WalletA.dc.html",
+  "WalletB.dc.html",
+  "WalletC.dc.html",
+  "WalletD.dc.html",
+  "NewCard.dc.html"
+ ],
+ "notes": {},
+ "designSystems": [
+  {
+   "title": "Mesita Design System",
+   "namespace": "mesita",
+   "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+   "version": "1798143814-4361",
+   "copiedAt": "2026-12-30T22:31:59Z"
+  }
+ ]
+}

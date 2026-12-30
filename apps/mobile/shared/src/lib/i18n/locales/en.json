@@ -370,7 +370,6 @@
       "voucher": "Voucher",
       "bonus": "Bonus",
       "payment": "Payment",
-      "credits2": "CREDITS",
       "payBill": "Pay Bill",
       "sendGift": "Send Gift",
       "viewPlace": "View Place",
@@ -409,6 +408,7 @@
       "finish": "Finish payment"
     },
     "cards": {
+      "add": "Add card",
       "none": "No cards yet",
       "noneLine": "Buy credits at a place and its card shows up here."
     }

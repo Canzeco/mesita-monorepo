@@ -79,13 +79,6 @@ export function cardNote(place: Pick<MyPlace, "pending_cents" | "refund_cents">,
   return null;
 }
 
-/** What a card's row says at its right: its credits, with the note's icon
- *  beside them; with no credits the note's own words; else nothing. */
-export function rowSlot(creditsCents: number, note: CardNote | null): { cents: number | null; note: CardNote | null } | null {
-  if (creditsCents > 0) return { cents: creditsCents, note };
-  return note && { cents: null, note };
-}
-
 /** A place the guest added and holds no credits at yet has no row in the wallet
  *  read; its card is drawn from its own row, holding nothing. */
 export function cardOfMine(place: MyPlace, name: string): LoyaltyCard {
