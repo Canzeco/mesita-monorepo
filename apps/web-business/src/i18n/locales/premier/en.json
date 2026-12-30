@@ -11,7 +11,6 @@
   "gaveUp": "this can take a minute; reload to check again.",
   "notYours": "That payment isn't one of yours at this place.",
   "ownerOnly": "Only the owner manages the plan.",
-  "percentOff": "{{percent}}% off",
   "refused": {
     "archived": "This place is closed on Mesita.",
     "unlisted": "This place is hidden on Mesita right now.",
@@ -22,21 +21,7 @@
     "in_progress": "A payment for this plan is already open. Try again in a few minutes.",
     "stripe_unavailable": "Payments are not available right now.",
     "not_available": "Buying Premier here isn't available yet.",
-    "owner_only": "Only the owner manages the plan.",
-    "below_minimum": "This amount is too small to pay by card with a code."
-  },
-  "codeUnchecked": "The code could not be checked",
-  "withSavedCode": "{{percent}}% off with your saved code",
-  "savedCodeNote": "Saved for this place: every Premier checkout here takes it off by itself.",
-  "codeSaved": "Saved for this place. Next time it applies by itself.",
-  "codeNotSaved": "The code works, but it couldn't be saved. It still applies to this checkout.",
-  "savedCodeChange": "Change",
-  "savedCodeRemove": "Remove",
-  "codeCancel": "Cancel",
-  "savedRefused": {
-    "not_found": "Your saved code no longer exists. Change it or remove it to buy.",
-    "expired": "Your saved code has expired. Change it or remove it to buy.",
-    "own_code": "This is your own code, so it can't be used here. Change it or remove it to buy."
+    "owner_only": "Only the owner manages the plan."
   },
   "origin": {
     "mesita": "Given by Mesita",
@@ -74,10 +59,7 @@
     }
   },
   "label": {
-    "code": "Code",
-    "optional": "(optional)",
     "openingCheckout": "Opening checkout…",
-    "referralCode": "Referral code",
     "upgrades": "Upgrades",
     "upgrade": "Upgrade",
     "from": "From",
@@ -90,7 +72,6 @@
     "upgradeTo": "Upgrade to {{name}}",
     "anotherYear": "Buy another year",
     "buy": "Buy {{name}}",
-    "theCodeCouldNotBeChecked": "The code could not be checked",
     "thePurchaseDidntStart": "The purchase didn't start.",
     "givenByMesita": "Given by Mesita",
     "boughtByAGuest": "Bought by a guest",

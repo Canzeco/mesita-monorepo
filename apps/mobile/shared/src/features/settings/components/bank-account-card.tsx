@@ -1,6 +1,7 @@
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Field } from "@/components/field";
@@ -8,9 +9,9 @@ import { StatusBox, type StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { webReturnUrl } from "@/lib/web-return";
+import { colors, radius, space } from "@/theme";
 
 import { bankFormReturned, startBankForm, type BankAccount } from "../bank-account";
-import { Panel } from "../screens/partners-parts";
 
 /** What the card says, as catalog keys: it names what is paid. */
 export type BankWords = {
@@ -23,8 +24,8 @@ export type BankWords = {
   check: string;
 };
 
-/** The bank account Mesita pays the guest in (MESITA-7132), the one card of
- *  Me › Referrals and a Refund's ticket (MESITA-7131). While bank payouts are
+/** The bank account Mesita pays the guest in (MESITA-7132), on a
+ *  Refund's ticket (MESITA-7131). While bank payouts are
  *  closed there is no button: the card says what happens once they open, with
  *  no date. Open, one button into Stripe's form: Add bank account, or Change
  *  account once one was added (never Remove). The form is an https page, so it
@@ -63,24 +64,24 @@ export function BankAccountCard({ account, failed = false, here, words, onReturn
   };
 
   const state: { key: string; tone: StatusTone } = ready
-    ? { key: "mePartners.bankReady", tone: "green" }
+    ? { key: "bankAccount.ready", tone: "green" }
     : account.added
-      ? { key: "mePartners.bankCheck", tone: "amber" }
-      : { key: "mePartners.bankNone", tone: "grey" };
+      ? { key: "bankAccount.check", tone: "amber" }
+      : { key: "bankAccount.none", tone: "grey" };
 
   return (
-    <Panel
-      title={t("mePartners.bankTitle")}
-      action={account.open ? <StatusBox status={{ label: t(state.key), tone: state.tone }} /> : undefined}
-      testID="bank-card"
-    >
+    <View style={styles.card} testID="bank-card">
+      <View style={styles.head}>
+        <Text role="strong" style={styles.grow}>{t("bankAccount.title")}</Text>
+        {account.open ? <StatusBox status={{ label: t(state.key), tone: state.tone }} /> : null}
+      </View>
       {account.open ? (
         <>
           <Text role="small" tone="muted">{t(ready ? words.ready : account.added ? words.check : words.add)}</Text>
           {askEmail ? (
             <Field
               testID="bank-email"
-              label={t("mePartners.bankEmail")}
+              label={t("bankAccount.email")}
               value={email}
               onChangeText={(v) => {
                 setEmail(v);
@@ -96,7 +97,7 @@ export function BankAccountCard({ account, failed = false, here, words, onReturn
           <Button
             testID="bank-button"
             kind={account.added ? "secondary" : "primary"}
-            label={t(account.added ? "mePartners.changeAccount" : "mePartners.addBank")}
+            label={t(account.added ? "bankAccount.change" : "bankAccount.add")}
             busy={pending}
             disabled={askEmail && email.trim().length === 0}
             onPress={() => void start()}
@@ -106,6 +107,12 @@ export function BankAccountCard({ account, failed = false, here, words, onReturn
         <Text role="small" testID="bank-closed">{t(words.closed)}</Text>
       )}
       {error ? <Text role="small" tone="danger" accessibilityRole="alert">{error}</Text> : null}
-    </Panel>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
+  head: { flexDirection: "row", alignItems: "center", gap: space.md },
+  grow: { flex: 1 },
+});

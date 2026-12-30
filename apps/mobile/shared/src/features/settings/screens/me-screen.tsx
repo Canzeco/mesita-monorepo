@@ -23,7 +23,6 @@ import { features } from "@/lib/app-features";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { businessWebUrl, openOtherApp } from "@/lib/other-app";
-import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 
 import { listTickets } from "../hub";
@@ -46,7 +45,6 @@ type MeNav = {
   onMethod: () => void;
   onSaved: () => void;
   onSettings: () => void;
-  onPartners: () => void;
   onFeedback: () => void;
   /** Business: Mesita Business's own page, business.mesita.ai, never the
    *  guest web inside the app (Pato, MESITA-8073). */
@@ -54,13 +52,12 @@ type MeNav = {
 };
 
 /** A cell opens a page. Labels stay English in every language (glossary). */
-type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: IconName };
+type Tile = { key: keyof MeNav; label: string; icon: IconName };
 
 /** THE GRID IS NINE CELLS, THREE BY THREE (Pato, MESITA-7145: Feedback is the
  *  ninth, "visible, not hidden in Settings"; eight in pairs before it). Plan
  *  left with Mesita One (MESITA_ONE_ON); Phone is how
- *  a guest signs in, never a cell or a Profile row (MESITA-7216).
- *  Referrals is the one box under the grid. */
+ *  a guest signs in, never a cell or a Profile row (MESITA-7216). */
 const ME_TILES: readonly Tile[] = [
   { key: "onProfile", get label() { return i18n.t("settings.label.profile"); }, icon: "user" },
   { key: "onInstagram", label: "Instagram", icon: "instagram" },
@@ -99,12 +96,11 @@ function spokenTile(tile: Tile, signal: Signal | undefined, t: ReturnType<typeof
 }
 
 /** Mesita Wallet knows no place the guest did not add and sells no other app (MESITA-8063). */
-const NOT_IN_WALLET = ["onSaved", "onBusiness", "onPartners"] as const;
+const NOT_IN_WALLET = ["onSaved", "onBusiness"] as const;
 
-/** Me: the identity card, the cells (nine in Mesita, six in Mesita Wallet), then the Referrals box while
- *  Referrals is open (lib/referrals-open.ts). */
+/** Me: the identity card, the cells (nine in Mesita, six in Mesita Wallet). */
 export function MeScreen({ nav }: {
-  nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback"> & Partial<Pick<MeNav, "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback">>;
+  nav: Omit<MeNav, "onBusiness" | "onSaved" | "onMethod" | "onTickets" | "onFeedback"> & Partial<Pick<MeNav, "onSaved" | "onMethod" | "onTickets" | "onFeedback">>;
 }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
@@ -143,7 +139,7 @@ export function MeScreen({ nav }: {
     onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
   const inFlight = open > 0 || (bids.data?.bids.some((b) => b.status === "live") ?? false) || (buying.data ?? 0) > 0;
-  const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_WALLET), ...(nav.onMethod && paymentsOn ? [] : ["onMethod" as const]), ...(paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners" as const])];
+  const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_WALLET), ...(nav.onMethod && paymentsOn ? [] : ["onMethod" as const]), ...(paymentsOn || inFlight ? [] : ["onTickets" as const])];
   const credits = paymentsOn ? null : (held.data ?? []).filter((c) => c.cents > 0).map((c) => moneyLabel(c.cents, c.currency)).join(" · ") || null;
 
   const onBusiness = () => void openOtherApp("/business/places", businessWebUrl("/business/places"));
@@ -270,26 +266,6 @@ export function MeView({
               </View>
             </View>
           ) : null}
-          {/* REFERRALS, ONE BOX THE TOP CARD'S SIZE (MESITA-6716, Pato:
-              "in a box the same size than the header"): white since
-              MESITA-6968, the 50% big. */}
-          {REFERRALS_OPEN && !hidden.includes("onPartners") ? (
-            <Pressable
-              testID="me-referrals"
-              accessibilityRole="button"
-              accessibilityLabel={t("settings.label.referrals50", { earn: t("mePartners.earn") })}
-              onPress={nav?.onPartners}
-              style={({ pressed }) => [styles.card, pressed && pressedStyle]}
-            >
-              <View style={styles.cardText}>
-                <Text role="label" tone="muted">{t("settings.label.referrals")}</Text>
-                <Text role="title" tone="ink" style={styles.earn}>{t("mePartners.earn")} 50%</Text>
-              </View>
-              <View style={styles.go}>
-                <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.onInk} />
-              </View>
-            </Pressable>
-          ) : null}
         </>
       ) : null}
     </ScrollView>
@@ -360,12 +336,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
     paddingVertical: space.md,
   },
-  /** Referrals under the grid (MESITA-6716): the top card's
-   *  corners, white with a hairline and a wine arrow (MESITA-6968). */
+  /** The credits under the grid: the top card's corners, white with a hairline. */
   card: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 92, paddingHorizontal: space.lg, borderRadius: radius.panel, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
   cardText: { flex: 1, gap: 2 },
-  earn: { letterSpacing: -0.6 },
-  go: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.wine, alignItems: "center", justifyContent: "center" },
   tileLabel: { color: colors.ink },
   /** Under the word, out of the way of it: every cell's word stays level. */
   note: { position: "absolute", bottom: 7, left: 4, right: 4, textAlign: "center" },

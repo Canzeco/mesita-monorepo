@@ -20,7 +20,6 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 - **Credit can be sent.** A guest can send part of their credit at a place to a friend as a one-time link, still spendable only there. It is on in live mode since 2026-12-17, with this list open ([Gifts](../gifts/README.md)).
 - **Mesita's fee** ([Mesita's fee](../pricing/mesitas-fee.md)). 5% of a voucher's price, 5% of an accepted bid's price; never of the bonus, and nothing on a bill. One rate for every sale. It is taken at the charge: Stripe splits it off as Mesita's application fee, the place receives the rest at once, and in Mesita's model Mesita pays Stripe's card fee. Example: on a MX$200 voucher the place gets MX$190 and Mesita MX$10. The fee is switched off today until a live test passes: on 2026-11-08 Stripe refused an application fee from Mesita's US platform on a Mexican account. Until then the place keeps the whole price.
 - **What a place pays Mesita directly.** Adding a place Mesita does not list yet: US$20, one time, or nothing more when it is added with Premier ([The paid add](../creation/paid-add.md)). Premier, a visibility plan: US$200 for one year, paid once, never renewing ([Pricing](../pricing/README.md)). Both are charged on Mesita's own Stripe account.
-- **Referral codes.** Anyone, often an influencer, can take a code from Mesita and share it. A place that pays with it gets 20% off adding the place and its first Premier year, and the referrer earns 50% of what the place actually paid for either one (US$8 on a US$16 add, US$80 on a US$160 year). Mesita pays it to the referrer's own bank account in Mexico, through Stripe, once bank payouts open; refunds and disputes take it back ([Referrals](../referrals/README.md)).
 - **No refunds.** The checkout says "Credits are not refundable." Mesita makes none, for any reason: no app has a refund button. A place can refund a charge in its own Stripe dashboard, and a guest can dispute it with their bank ([Disputes and refunds](../disputes-and-refunds/README.md)). Planned, not live: a terminated Merchant account gets a Refund ([Termination](for-the-lawyer-termination.md)).
 - **A place can close.** Mesita hides it and stops its sales. No money moves: the credit its guests still hold stays the place's debt to them, and Mesita neither collects it nor pays it back ([Closing a place](../closure/closure.md)). Planned, not live: ending the place's selling account makes that debt Mesita's to claim ([Termination](for-the-lawyer-termination.md)).
 
@@ -40,7 +39,7 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 7. A guest wants prepaid money back, and neither Mesita nor the checkout offers a refund. What route must exist, and who owes it?
 8. A guest deletes their account while holding credit. May the whole balance be cancelled, or must the money they paid be returned, and by whom?
 9. Anti-money-laundering: does selling prepaid vouchers count as a "vulnerable activity" (prepaid cards, vales, monederos)? Above what amount? Big is MX$2,000 a voucher, and a guest can hold several.
-10. **"Credits are not refundable."** Does this line (under Buy Credits and on the voucher ticket) hold under PROFECO? If not, what may the checkout say? The same for the "no refunds" line on what a place pays Mesita (adding a place, Premier): a bank can reverse a card payment whatever the checkout says ([Referrals › Open questions](../referrals/open-questions.md)).
+10. **"Credits are not refundable."** Does this line (under Buy Credits and on the voucher ticket) hold under PROFECO? If not, what may the checkout say? The same for the "no refunds" line on what a place pays Mesita (adding a place, Premier): a bank can reverse a card payment whatever the checkout says.
 
 **C. Tax and invoices for the place's sales**
 
@@ -59,7 +58,7 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 **F. Mesita's own income**
 
 16. **The fee taken at the charge.** Canzeco, a US company, takes its 5% from charges on Mexican places' Stripe accounts. Does Canzeco need an RFC or a Mexican entity, must it charge IVA on its fee, and is it a "digital intermediation platform" that must withhold IVA or ISR from places? The same for adding a place and Premier, which Mexican businesses pay to Canzeco in US dollars: what invoice must they get?
-17. **Referral commissions.** Mesita pays 50% commissions to referrers, many of them individuals (influencers) in Mexico, by a payout from Mesita's Stripe balance to their bank account. How are they taxed: must Mesita withhold, collect a CFDI from the referrer, or report the payments? Does the program need terms beyond what the app shows ([The commission](../referrals/commission.md))?
+17. Not used.
 
 **G. Merchant of record**
 
@@ -69,10 +68,10 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 - A written answer under each number, 1 to 18 (19 to 46 in the second text): yes or no first, then what to change.
 - The exact wording to use where a text is wrong: the checkout lines (10), the guest terms (4, 5, 6), the privacy notice (12), the Merchant account (13, 14, 15).
-- Every registration, license or tax step Canzeco or a place must take (1, 9, 16, 17), with a deadline and whether it blocks selling now.
+- Every registration, license or tax step Canzeco or a place must take (1, 9, 16), with a deadline and whether it blocks selling now.
 - Which answers block what already runs: those come first.
 - On request: the Merchant account terms, the balance limit terms and screenshots.
 
 ## Answers
 
-None yet. When Pato pastes the lawyer's answers on MESITA-3274, an agent writes each one here under its number, with the date, and changes the topics it touches (the checkout copy, the Merchant account terms, the balance limit request, sending in live mode, Closure, referral terms).
+None yet. When Pato pastes the lawyer's answers on MESITA-3274, an agent writes each one here under its number, with the date, and changes the topics it touches (the checkout copy, the Merchant account terms, the balance limit request, sending in live mode, Closure).

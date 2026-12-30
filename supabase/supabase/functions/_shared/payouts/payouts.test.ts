@@ -57,7 +57,7 @@ function world(opts: { flag?: boolean; refundAccount?: string | null; payees?: P
 
   const table = (op: FakeOp): FakeResult => {
     if (op.table === "app_config") return { data: { feature_flags: { global_payouts: opts.flag ?? true } } };
-    if (op.table === "payout_config") return { data: { refund_account: refundAccount, referral_account: null } };
+    if (op.table === "payout_config") return { data: { refund_account: refundAccount } };
     const rows = rowsOf[op.table];
     if (!rows) throw new Error(`no such table here: ${op.table}`);
     if (op.kind === "insert") {

@@ -5,7 +5,6 @@
 // place-create-payment.ts's header.
 
 import type { CreatePlaceOutcome } from "./create-place.ts";
-import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { REFILL_PACK_CENTS } from "../premier/premier-purchase.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
@@ -141,12 +140,6 @@ export type PlaceCreateRow = {
   plan_refund_code: string | null;
   plan_refund_id: string | null;
   plan_refunded_at: string | null;
-  /** MESITA-5752: the partner code the payment used, null without one. With
-   *  a code, amount_cents = list_amount_cents − discount_cents, and the two
-   *  parts above are the discounted parts Stripe charged. */
-  partner_code?: string | null;
-  list_amount_cents?: number | null;
-  discount_cents?: number;
   /** MESITA-6390: the add flow (funnel_events.flow_id) this payment belongs to. */
   funnel_flow_id?: string | null;
   /** MESITA-6630: true only for a row the anonymous door opened
@@ -194,10 +187,6 @@ export interface PlaceCreateDb {
   ipTake(ipKey: string, limit: number): Promise<boolean>;
   /** Rows started in the last hour, by status (the cron's decline-rate line). */
   hourStatuses(sinceIso: string, livemode: boolean): Promise<PlaceCreateStatus[]>;
-  /** MESITA-5768: the partner commission's step for a row that carries a
-   *  code, as the row now stands (commissionStep: record it and keep its facts).
-   *  Never throws. Absent (the tests' stores): no commission. */
-  partnerCommission?(stripe: StripeCall, row: PlaceCreateRow): Promise<void>;
   /** MESITA-6390: ties a payment row to its add flow, once (a row that has
    *  one keeps it). Absent (the tests' stores): no funnel. */
   setFlow?(id: string, flowId: string): Promise<void>;
@@ -213,28 +202,13 @@ export type OpenArgs = {
   amountCents: number;
   livemode: boolean;
   planTier: PlanTier;
-  /** The parts as charged (discounted when a partner code applies). */
+  /** The parts as charged. */
   placeCents: number;
   planCents: number;
-  /** MESITA-5752: the code, the list total and the discount; none without a code. */
-  partnerCode?: string | null;
-  listCents?: number | null;
-  discountCents?: number;
   /** MESITA-6630: true only from the anonymous door (consumerId null); marks
    *  the row anonymous. Absent: the call is exactly as before. */
   anonymous?: true;
 };
-
-/** The row's partner commission step, when it carries a code (MESITA-5768).
- *  Never throws: the cron records or retries what fails here. */
-export async function stepCommission(db: PlaceCreateDb, stripe: StripeCall, row: PlaceCreateRow | null): Promise<void> {
-  if (!row?.partner_code || !db.partnerCommission) return;
-  try {
-    await db.partnerCommission(stripe, row);
-  } catch (err) {
-    logEvent("commission_step_failed", { row_id: row.id, error: String(err) }, "error");
-  }
-}
 
 // ── The place side ───────────────────────────────────────────────────────
 

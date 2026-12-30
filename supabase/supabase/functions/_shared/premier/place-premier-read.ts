@@ -10,14 +10,6 @@
 // Checkout. Only the owner may buy: an editor reads every plan with
 // `available: false, code: "owner_only"`.
 //
-// With genesis_partners on too (MESITA-5763) the read says `partner_codes:
-// true` and each pack carries `with_code_cents`: what a valid partner code
-// would make it cost (list − code.ts partnerDiscountCents, the amount
-// business-premier-start charges with a code). The read only quotes. The page shows the field only on that word and swaps
-// in that amount once the typed code checks. MESITA-6554: it also answers
-// `saved_code`, the place's saved code with its check now ({ code, status,
-// discount_percent? } or null), for the owner or a super-admin.
-//
 // Each Upgrade run says where it came from (MESITA-5893): `owner` when the
 // place's owner bought it, `guest` when anyone else did, `mesita` when
 // Mesita gave it (an admin grant or a code). A purchase's buyer is its
@@ -40,8 +32,6 @@ import { checkRefill, REFILL_PACK_CENTS, REFILL_PACK_DAYS, type RefillTier, SOLD
 import { envStripe, type RefillStripe, refillSeats } from "./refill-checkout.ts";
 import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { readPlaceNoRefund } from "../wallet/checkout-copy-read.ts";
-import { partnerDiscountCents } from "../partners/code.ts";
-import { readSavedCodeView } from "../partners/saved-code.ts";
 
 /** The plan running now: its tier and the end of its days, the renewals
  *  queued right behind it counted. Null when no day of the current level
@@ -147,14 +137,12 @@ export async function readPlacePremier(
   if (!plans) return json(base);
 
   // ── The shop (MESITA-5733) ──────────────────────────────────────────────
-  let checks, noRefund, partners;
+  let checks, noRefund;
   try {
-    [checks, noRefund, partners] = await Promise.all([
+    [checks, noRefund] = await Promise.all([
       Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t, { upgradeOk: true }))),
       // MESITA-5670: the no-refunds line; never fails.
       readPlaceNoRefund(admin),
-      // A failed flag read means no code field, never a failed page.
-      flagOn(admin, "genesis_partners").catch(() => false),
     ]);
   } catch (err) {
     return json({ ok: false, error: errorMessage(err) }, 500);
@@ -162,18 +150,11 @@ export async function readPlacePremier(
   // The rule business-premier-start enforces: the owner (canManage).
   const mayBuy = canManage(role) && opts.user != null;
   const busy = mayBuy && (await othersCheckoutOpen(admin, placeId, (opts.money ?? envStripe()).livemode, opts.user?.id ?? null));
-  const quoted = await quotePacks(admin, placeId, true, checks, mayBuy, busy);
-  // The code's price is any code's: the discount is one percent for all.
-  const packs = partners ? quoted.map((p) => ({ ...p, with_code_cents: p.price_cents - partnerDiscountCents(p.price_cents) })) : quoted;
-  // MESITA-6554: the place's saved code, checked now for this owner; only
-  // for whoever may keep it (owner, super-admin), and only with codes on.
-  const savedCode = partners && canManage(role) && opts.user ? await readSavedCodeView(admin, placeId, opts.user.id) : null;
+  const packs = await quotePacks(admin, placeId, true, checks, mayBuy, busy);
 
   return json({
     ...base,
     plans: true,
-    partner_codes: partners,
-    saved_code: savedCode,
     plan: currentPlan(level, days),
     packs,
     no_refund: noRefund,

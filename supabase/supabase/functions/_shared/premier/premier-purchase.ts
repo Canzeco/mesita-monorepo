@@ -67,8 +67,7 @@ export const refillLabel = (tier: number): string => (tier === 2 ? "Mesita Max" 
 /** What the plan gives, in the guest's words (MESITA-6389: Pro shows up higher, Max highest; never a multiplier). */
 export const refillPerk = (tier: number): string => (tier === 2 ? "Shows up highest" : "Shows up higher");
 
-/** `partnerCode` is the body's `partner_code`, unchecked (MESITA-5752). */
-export type RefillStart = { placeId: string; tier: RefillTier; returnUrl: string; partnerCode?: unknown; flowId?: unknown };
+export type RefillStart = { placeId: string; tier: RefillTier; returnUrl: string; flowId?: unknown };
 
 export function parseRefillStart(body: Record<string, unknown>): { ok: true; start: RefillStart } | { ok: false; code: string; error: string } {
   const placeId = body.place_id;
@@ -86,7 +85,6 @@ export function parseRefillStart(body: Record<string, unknown>): { ok: true; sta
       placeId,
       tier,
       returnUrl,
-      ...(body.partner_code !== undefined ? { partnerCode: body.partner_code } : {}),
       // MESITA-6467: the upgrade flow (upgrade-funnel.ts), checked by the door.
       ...(body.flow_id !== undefined ? { flowId: body.flow_id } : {}),
     },
@@ -229,15 +227,12 @@ export function refillCheckoutParams(args: {
   offer?: RefillOffer;
   /** MESITA-6354: the place's Pro and Max prices (Admin › Pricing). */
   packCents?: Record<RefillTier, number>;
-  /** MESITA-5752: a partner code's price; Stripe charges its charge_cents. */
-  price?: { partner_code: string | null; charge_cents: number };
   /** MESITA-7563: the place's first photo, the line's picture; else Mesita's. */
   photo?: string | null;
 }): Record<string, unknown> {
   const sep = args.returnUrl.includes("?") ? "&" : "?";
   const offer = args.offer;
-  const code = args.price?.partner_code ?? null;
-  const amount = code && args.price ? args.price.charge_cents : offer ? offer.amount_cents : (args.packCents ?? REFILL_PACK_CENTS)[args.tier];
+  const amount = offer ? offer.amount_cents : (args.packCents ?? REFILL_PACK_CENTS)[args.tier];
   const metadata = {
     mesita_kind: "premier_refill",
     purchase_id: args.purchaseId,
@@ -246,7 +241,6 @@ export function refillCheckoutParams(args: {
     tier: String(args.tier),
     days: String(offer ? offer.days : REFILL_PACK_DAYS),
     ...(offer ? { purchase_kind: offer.kind } : {}),
-    ...(code ? { partner_code: code } : {}),
   };
   const price = moneyLabel(amount, PREMIER_CURRENCY);
   const name = offer?.kind === "upgrade"

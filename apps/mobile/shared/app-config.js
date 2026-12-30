@@ -48,11 +48,9 @@ const APPS = {
   consumer: {
     appleSignIn: true,
     // APP LINKS (MESITA-6557): an https://mesita.ai link to a place, a gift
-    // (MESITA-6907), a ticket or Me › Referrals opens Mesita when it is
-    // installed. The same prefixes as the site's association files
+    // (MESITA-6907) or a ticket opens Mesita when it is installed. The same prefixes as the site's association files
     // (apps/web-landing lib/app-association.ts APP_LINK_PATHS), which mesita.ai
-    // serves since MESITA-6907. A referral link, /r/<CODE>, stays out: it opens
-    // the web (decided).
+    // serves since MESITA-6907.
     //
     // iOS does not declare them yet (MESITA-6761, MESITA-6907). Associated
     // Domains is a capability the provisioning profile must carry, and the one
@@ -61,7 +59,7 @@ const APPS = {
     // not. Declared before that, every iOS build fails at signing. So `ios`
     // turns true in the same change as the one iOS build Pato signs in to Apple
     // for (docs/mobile-app/routing.md, "App links").
-    links: { host: "mesita.ai", paths: ["/place/", "/g/", "/me/tickets", "/me/partners", "/me/referrals"], ios: false },
+    links: { host: "mesita.ai", paths: ["/place/", "/g/", "/me/tickets"], ios: false },
     spanishPrompts: true,
     tile: "#fb2b7b",
     camera: "Mesita uses the camera to read a restaurant's QR, scan a payment card or take your profile photo.",

@@ -264,15 +264,6 @@ const ONE_WRITER: Record<string, string> = {
   place_enrichment_events: "_shared/enrich/crenup-report.ts",
   google_review_observations: "_shared/places/admin-google-place-update.ts",
   admin_operator_events: "_shared/places/admin-operator-events.ts",
-  // MESITA-5726: Admin turns a partner code off.
-  partner_codes: "_shared/partners/admin.ts",
-  // MESITA-6554: a place's saved partner code; saved and removed here only.
-  place_partner_codes: "_shared/partners/saved-code.ts",
-  // MESITA-5722: a guest becomes a partner.
-  partners: "_shared/partners/join.ts",
-  // MESITA-5768, MESITA-7132: a coded purchase's commission and its facts;
-  // payout_id is written by referral_payout_open (SQL).
-  partner_commissions: "_shared/partners/commission.ts",
   // MESITA-7129: the person Mesita pays, and each payout after payout_open (SQL) made it.
   payees: "_shared/payouts/payee.ts",
   payouts: "_shared/payouts/payout.ts",

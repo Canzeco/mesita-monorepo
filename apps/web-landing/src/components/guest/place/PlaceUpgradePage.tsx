@@ -5,19 +5,12 @@ import { Check, CircleCheck, Crown, Loader2 } from "lucide-react";
 import { usePlaceProfileLocale, type PlaceDetail } from "@mesita/place-profile";
 
 import {
-  CodeField,
-  useReferralCode,
-} from "@/components/guest/create/CodeField";
-import type { AddPricing } from "@/lib/api/add-place";
-import {
-  checkPremierCode,
   readPremier,
   startPremier,
   type PremierView,
 } from "@/lib/api/premier";
 import { isMesitaPlaceId, placeHref } from "@/lib/place-route";
 import { usdCents } from "@/lib/platform-prices";
-import { codeFromLink } from "@/lib/referral-code";
 import { browserSupabase } from "@/lib/supabase/browser";
 
 import { PRIMARY_INK } from "../modal/parts";
@@ -26,8 +19,7 @@ import { PlaceSubpage } from "./PlaceSubpage";
 import { placeUpgradePath } from "./place-links";
 
 // UPGRADE, a page at /place/<slug>/upgrade (MESITA-6904, Pato 2026-12-14:
-// an owner an influencer brings must be able to pay on the place's own web
-// page). It sells one year of Mesita Premier for the place with no sign-in:
+// an owner must be able to pay on the place's own web page). It sells one year of Mesita Premier for the place with no sign-in:
 // the price, the dates, the refusals and the no-refund line are the server's
 // (consumer-premier-anonymous-get); Continue opens Stripe Checkout
 // (consumer-premier-anonymous-start) and Stripe returns here with ?refill=.
@@ -191,8 +183,7 @@ export function PlaceUpgradePage({
 }
 
 /** The page once the read is in: the note from Stripe's return, the plan, and
- *  the code field and Continue. Mounted in the
- *  browser only, so a code a referral link left is read on its first render. */
+ *  Continue. */
 function UpgradeBody({
   place,
   placeRef,
@@ -212,44 +203,21 @@ function UpgradeBody({
   const [error, setError] = useState<string | null>(null);
   /** "Buy one more year" on the already-upgraded state: the plan again. */
   const [more, setMore] = useState(false);
-  const [firstCode] = useState(() => codeFromLink());
   const pack = view.pack;
-  // The code field's pricing: the one amount the server names.
-  const pricing: AddPricing | null = pack
-    ? {
-        paid: true,
-        priceCents: pack.priceCents,
-        codesOn: view.codesOn,
-      }
-    : null;
-  const code = useReferralCode(pricing, firstCode, (typed, lists) =>
-    checkPremierCode(browserSupabase(), place.id, typed, lists),
-  );
 
   const pay = async () => {
     if (!pack || paying) return;
     setError(null);
     setPaying(true);
-    if (code.pending && code.on) {
-      // A code typed but not applied: check it first, then press again.
-      await code.apply();
-      setPaying(false);
-      return;
-    }
     const answer = await startPremier(browserSupabase(), {
       placeId: place.id,
       returnUrl: `${window.location.origin}${placeUpgradePath(placeRef)}`,
-      code: code.applied?.code ?? null,
     });
     if (answer.kind === "checkout") {
       window.location.assign(answer.url);
       return;
     }
     setPaying(false);
-    if (answer.kind === "code") {
-      code.reject(answer.message);
-      return;
-    }
     setError(t(REFUSED[answer.code ?? ""] ?? "upgradeStartFailed"));
   };
 
@@ -351,13 +319,8 @@ function UpgradeBody({
                 className="text-ds-ink text-[34px] font-extrabold tracking-[-0.03em]"
                 data-place-upgrade-price
               >
-                {usdCents(code.charge(pack.priceCents))}
+                {usdCents(pack.priceCents)}
               </span>
-              {code.charge(pack.priceCents) !== pack.priceCents ? (
-                <s className="text-ds-muted text-base font-semibold">
-                  {usdCents(pack.priceCents)}
-                </s>
-              ) : null}
               <span className="text-ds-muted text-[15px]">
                 {t("upgradeForYear")}
               </span>
@@ -389,9 +352,6 @@ function UpgradeBody({
 
           {pack && pack.available ? (
             <>
-              {code.on ? (
-                <CodeField code={code} listCents={pack.priceCents} />
-              ) : null}
               <div className="flex flex-col gap-2">
                 {error ? (
                   <p
@@ -403,7 +363,7 @@ function UpgradeBody({
                 ) : null}
                 <button
                   type="button"
-                  disabled={paying || code.checking}
+                  disabled={paying}
                   onClick={() => void pay()}
                   className={PRIMARY_INK}
                   data-place-upgrade-pay
@@ -412,7 +372,7 @@ function UpgradeBody({
                     <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
                   ) : null}
                   {t("upgradePay", {
-                    price: usdCents(code.charge(pack.priceCents)),
+                    price: usdCents(pack.priceCents),
                   })}
                 </button>
                 <p className="text-ds-muted text-center text-[13px] leading-[18px]">

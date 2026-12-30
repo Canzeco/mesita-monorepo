@@ -1,6 +1,6 @@
 # Premier
 
-Premier (`/places/<id>/premier`, `PremierPanel.tsx`; its cards are siblings: `PlanTiers.tsx` with `Tier.tsx`, `UpgradesCard.tsx`, `PartnerCode.tsx`, and the plan words in `premier-plans.ts`) is the plan page: it shows the place's visibility plan and lets the owner buy, upgrade or renew it. A place is Free or Premier (one plan, US$200 for a year, MESITA-6902); Premier shows the place higher on Home and Search, with a Premier tag for guests. Max is retired: no card sells it, and a place keeps the Max days it bought until they run out. What the plans are, how they are priced, bought, renewed and ranked is [Premier](../premier/README.md); this file is the page.
+Premier (`/places/<id>/premier`, `PremierPanel.tsx`; its cards are siblings: `PlanTiers.tsx` with `Tier.tsx`, `UpgradesCard.tsx`, and the plan words in `premier-plans.ts`) is the plan page: it shows the place's visibility plan and lets the owner buy, upgrade or renew it. A place is Free or Premier (one plan, US$200 for a year, MESITA-6902); Premier shows the place higher on Home and Search, with a Premier tag for guests. Max is retired: no card sells it, and a place keeps the Max days it bought until they run out. What the plans are, how they are priced, bought, renewed and ranked is [Premier](../premier/README.md); this file is the page.
 
 ## What it shows
 
@@ -22,14 +22,6 @@ The page has three modes, set by flags.
 
 **Subscriptions** are gone: Premier is sold one-time. The page has no subscription card, toggle, Portal or Subscribe button (MESITA-7305), the renewal and Portal doors are deleted (MESITA-7310), and the `premier_subscriptions` flag is deleted (MESITA-7313); the rest of the path leaves with MESITA-7304. The rules are in [Premier](../premier/README.md).
 
-## Referral codes
-
-Off today: `genesis_partners` is off, so no field shows ([Referrals](../referrals/README.md)).
-
-When the read says `partner_codes: true` (`genesis_premier_plans` and `genesis_partners` both on) and there is a plan to buy, an optional **Referral code** field sits in its own card under the plans. It upper-cases, strips spaces, caps at 15 characters and checks the code 450 ms after the last key through `business-partner-code-check` with the `place_id`, so the owner's own code reads "You can't use your own code". A valid code shows a tick and "20% off", and every button shows the price with the code (`with_code_cents`). A wrong code, one still checking, or a failed check shows its sentence and turns every button off.
-
-**The saved code.** The first valid code is saved for the place (`save: true`), and the field gives way to the code itself: a green "20% off" box, **Change** and **Remove**. Premier then says "20% off with your saved code", and every purchase button sends it; the server checks it again. A saved code that stopped working says why there and keeps the buttons off. Change opens the field with Cancel; Remove deletes the code without touching anything already paid. A failed read of the partner flag means no field, never a failed page. How codes and commissions work is [Referrals](../referrals/README.md).
-
 ## Functions
 
-`business-premier-get` (the read), `business-premier-start` (Checkout for a pack or a subscription), `business-partner-code-check`. They share the `_shared/premier/` flows with the guest and admin doors. `/places/<id>/billing` redirects here.
+`business-premier-get` (the read) and `business-premier-start` (Checkout for a pack or a subscription). They share the `_shared/premier/` flows with the guest and admin doors. `/places/<id>/billing` redirects here.

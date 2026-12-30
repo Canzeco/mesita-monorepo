@@ -16,22 +16,19 @@
 // the purchase is anonymous whoever sends it). A place with Premier running
 // gets a renewal: a year queued after the running one. One open purchase per
 // place: a second press gets the open anonymous Checkout back
-// (`resumed: true`), with another code it replaces it; a signed-in guest's
-// open Checkout answers 409 in_progress. Abuse limits: the caller's address
+// (`resumed: true`); a signed-in guest's open Checkout answers 409 in_progress. Abuse limits: the caller's address
 // must be known (else 400 address_unknown) and every start takes one of
 // Creation's starts per address per hour (429 slow_down).
 //
-// Body: { place_id: uuid, return_url: string, partner_code?: string }
+// Body: { place_id: uuid, return_url: string }
 //   Never a tier, a price or a kind: the tier is Premier, the server prices.
 //   return_url: the place's Upgrade page, https://mesita.ai/place/<slug>/upgrade.
-//   partner_code: 20% off a place's first Premier purchase, checked here again.
-// Response: { ok: true, url, notice?, resumed?, partner_code?, list_cents?, discount_cents? }
+// Response: { ok: true, url, notice?, resumed? }
 //   HTTP 200 { ok: false, code, error }: not_found · archived · unlisted ·
-//     cap_reached · downgrade · code_not_found · expired · code_first_only ·
-//     partner_codes_off · below_minimum
+//     cap_reached · downgrade
 //   400 place_invalid · return_url_invalid · address_unknown
 //   409 in_progress   429 slow_down
-//   503 stripe_unavailable · partner_code_unavailable · prices_unavailable
+//   503 stripe_unavailable · prices_unavailable
 //
 // verify_jwt = true (the publishable key's JWT), like the guest web's reads.
 

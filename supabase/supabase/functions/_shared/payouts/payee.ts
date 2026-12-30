@@ -1,7 +1,7 @@
 // The person Mesita pays (MESITA-7129): one `payees` row per guest and Stripe
-// mode, shared by Refunds and Referrals. The guest types their bank account on
-// Stripe's own form; Mesita keeps Stripe's ids, whether Stripe can pay them,
-// and when the account last changed. Never a CLABE or any other bank detail.
+// mode. The guest types their bank account on Stripe's own form; Mesita keeps
+// Stripe's ids, whether Stripe can pay them, and when the account last
+// changed. Never a CLABE or any other bank detail.
 //
 // Stripe Global Payouts calls them a recipient: a v2 Account in Mexico, an
 // individual, that asks for one capability, `bank_accounts.local` (Mexican
@@ -59,7 +59,7 @@ export type PayeeRow = {
 
 const PAYEE_COLUMNS = "id, consumer_id, livemode, stripe_recipient_id, stripe_payout_method_id, ready, bank_changed_at";
 
-/** Recipients are in Mexico and are paid pesos, like the referral program. */
+/** Recipients are in Mexico and are paid pesos. */
 const PAYEE_COUNTRY = "mx";
 export const PAYEE_CURRENCY = "mxn";
 

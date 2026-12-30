@@ -17,10 +17,6 @@ import {
   startWait,
 } from "@/components/guest/add/build-wait";
 import {
-  CodeField,
-  useReferralCode,
-} from "@/components/guest/create/CodeField";
-import {
   freeTestAdd,
   startAdd,
   type AddPreview,
@@ -37,17 +33,15 @@ import { cn } from "@/lib/utils";
 import { PRIMARY_INK, PRIMARY_PINK } from "../modal/parts";
 
 // THE PRE-CHECKOUT (MESITA-6759): the place, what adding it gives and costs,
-// a referral code (CodeField) and Continue to Stripe with the total. It sells
+// and Continue to Stripe with the total. It sells
 // the place only (MESITA-7219, Pato: "mejor déjalo separado"); Premier is
 // sold on the place's own Upgrade page. Every number is the server's: the
-// price from the pricing read, the discounted total from the code check; the
-// start prices it again.
+// price from the pricing read; the start prices it again.
 
 export function CreateDialog({
   place,
   preview,
   pricing,
-  firstCode,
   onClose,
   onOpenPlace,
 }: {
@@ -58,8 +52,6 @@ export function CreateDialog({
    *  (MESITA-7487). null when it could not be read: Continue still opens
    *  Checkout, which shows the price. */
   pricing: AddPricing | null | undefined;
-  /** The code a referral link brought (/add?code=…). */
-  firstCode: string;
   onClose: () => void;
   onOpenPlace: (href: string) => void;
 }) {
@@ -68,10 +60,8 @@ export function CreateDialog({
   const name = preview?.name || place.mainText;
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const code = useReferralCode(pricing ?? null, firstCode);
 
   const listCents = pricing?.priceCents ?? null;
-  const charge = code.charge;
   const pricePending = pricing === undefined;
 
   // PESOS OR DOLLARS (MESITA-7534, Pato: "Build A", then "price is always
@@ -86,22 +76,14 @@ export function CreateDialog({
   const pesos = canSwitch && wantsPesos;
   const show = (cents: number) =>
     pesos ? `MX$${pesosAbout(cents, rate)}` : usdCents(cents);
-  const saved =
-    listCents !== null && pesos
-      ? `≈ MX$${pesosAbout(listCents, rate) - pesosAbout(charge(listCents), rate)}`
-      : undefined;
 
   const pay = async () => {
-    // A code typed and not applied yet: apply it, so the total on the button
-    // is the one charged before the guest goes on.
-    if (code.on && code.pending) return code.apply();
     setPaying(true);
     setError(null);
     const answer = await startAdd(browserSupabase(), {
       googlePlaceId: place.placeId,
       name: place.mainText,
       returnUrl: `${window.location.origin}${window.location.pathname}`,
-      code: code.applied?.code ?? null,
       language,
     });
     if (answer.kind === "checkout") {
@@ -120,7 +102,6 @@ export function CreateDialog({
       keepAdded(place.placeId, href);
       onOpenPlace(href);
     }
-    else if (answer.kind === "code") code.reject(answer.message);
     else setError(answer.error ?? t("guest.addPlace.failed"));
   };
 
@@ -246,14 +227,9 @@ export function CreateDialog({
                     </span>
                   ) : (
                     <span className="text-[34px] leading-[1.1] font-bold tracking-[-0.035em] whitespace-nowrap md:text-[44px]">
-                      {show(charge(listCents))}
+                      {show(listCents)}
                     </span>
                   )}
-                  {listCents !== null && charge(listCents) !== listCents ? (
-                    <s className="text-ds-muted text-[17px] font-semibold">
-                      {show(listCents)}
-                    </s>
-                  ) : null}
                 </span>
                 {canSwitch ? (
                   <div
@@ -312,10 +288,6 @@ export function CreateDialog({
           </div>
         ) : null}
 
-        {code.on ? (
-          <CodeField code={code} listCents={listCents} saved={saved} />
-        ) : null}
-
         <div className="flex flex-col gap-3">
           {error ? (
             <p
@@ -327,7 +299,7 @@ export function CreateDialog({
           ) : null}
           <button
             type="button"
-            disabled={paying || pricePending || code.checking || asking}
+            disabled={paying || pricePending || asking}
             onClick={() => void pay()}
             className={PRIMARY_INK}
             data-create-pay
@@ -339,21 +311,21 @@ export function CreateDialog({
             )}
             {listCents !== null
               ? t("guest.addPlace.pay", {
-                  price: `${pesos ? "≈\u00a0" : ""}${show(charge(listCents))}`,
+                  price: `${pesos ? "≈\u00a0" : ""}${show(listCents)}`,
                 })
               : t("guest.addPlace.payNoPrice")}
           </button>
           <p className="text-ds-muted text-center text-[13px] leading-[1.45] text-balance">
             {pesos && listCents !== null
               ? t("guest.create.currency.foot", {
-                  price: usdCents(charge(listCents)),
+                  price: usdCents(listCents),
                 })
               : t("guest.addPlace.stripe")}
           </p>
           {pricing?.paid && pricing.freeTest ? (
             <button
               type="button"
-              disabled={paying || code.checking || asking}
+              disabled={paying || asking}
               onClick={() => void addFree()}
               className={PRIMARY_PINK}
               data-create-free-test

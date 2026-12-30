@@ -9,10 +9,6 @@
 // purchase per place, any tier) every pack reads available: false with code
 // in_progress, the word the start would answer.
 //
-// MESITA-6554: for the place's live owner, with genesis_partners on, the read
-// adds `saved_code` (the place's saved partner code and its check now, or
-// null); the Upgrade page starts its code field with it.
-//
 // MESITA-6904: consumer-premier-anonymous-get (mesita.ai's Upgrade page, no
 // sign-in) reads through here with `anonymousBuyer`: no session exists, so
 // with `session_id` (Checkout's return) it settles that purchase if it was
@@ -30,8 +26,7 @@ const READ_FAILED = "Couldn't read this place's plan. Try again.";
 import type { AuthedUser } from "../core/auth.ts";
 import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
 import { isLiveManager, type ManagerRow } from "../business/place-access.ts";
-import { isPlaceOwner, openPurchases, refillSeats, SESSIONLESS_DEAD_MS } from "./refill-checkout.ts";
-import { readSavedCodeView } from "../partners/saved-code.ts";
+import { openPurchases, refillSeats, SESSIONLESS_DEAD_MS } from "./refill-checkout.ts";
 import {
   checkRefill,
   isSoldTier,
@@ -118,11 +113,6 @@ export async function readRefill(
   const busy = (plans || input.anonymousBuyer === true) &&
     (await othersCheckoutOpen(admin, placeId, livemode, user?.id ?? null, Date.now(), input.anonymousBuyer === true));
   const packs = await quotePacks(admin, placeId, plans, checks, mayBuy, busy);
-  // MESITA-6554: the place's saved partner code, for its live owner only
-  // (the one a start applies it for), checked now; codes on only.
-  const savedCode = user && plans && isPlaceOwner(managers.rows, user.id) && (await flagOn(admin, "genesis_partners").catch(() => false))
-    ? await readSavedCodeView(admin, placeId, user.id)
-    : null;
 
   return json({
     ok: true,
@@ -137,7 +127,6 @@ export async function readRefill(
     subscription: null,
     packs,
     no_refund: noRefund,
-    saved_code: savedCode,
     ...(purchase === undefined ? {} : { purchase }),
   });
 }

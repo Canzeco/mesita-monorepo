@@ -34,7 +34,6 @@ const OWN_TOP_BAND = {
   "tickets/visit.tsx": "components/task-header.tsx",
   "tickets/gift.tsx": "components/task-header.tsx",
   "tickets/bid.tsx": "components/task-header.tsx",
-  "tickets/referral.tsx": "components/task-header.tsx",
   "tickets/refund.tsx": "components/task-header.tsx",
   // Me has no band: its page pads the status bar itself.
   "(tabs)/me/index.tsx": "features/settings/screens/me-screen.tsx",

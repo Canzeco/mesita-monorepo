@@ -22,7 +22,6 @@ import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../in
 import { PRICES_UNREADABLE, readPlatformPrices, readPlatformPricesForCharge } from "../pricing/platform-prices.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { missingStripeKeyVar, readCatalogPrice } from "../pricing/stripe-catalog.ts";
-import { partnerCodeForStart } from "../partners/code.ts";
 import { fxStore, usdRate } from "../business/fx.ts";
 import { runInBackground } from "../core/background.ts";
 import { type AddDoor, type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
@@ -66,10 +65,10 @@ export function parsePlaceCreateStart(
 /** The paid add's answer; `headers` are the request's (the caller's address). */
 export async function startPlaceCreateCheckout(
   ctx: UserRequest & { headers: Headers },
-  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown; flowId?: unknown; door?: AddDoor },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; flowId?: unknown; door?: AddDoor },
 ): Promise<Response> {
   const { admin, user, env, headers } = ctx;
-  const { googlePlaceId, name, returnUrl, plan, partnerCode } = input;
+  const { googlePlaceId, name, returnUrl, plan } = input;
   const door: AddDoor = input.door ?? "consumer";
 
   const address = clientIp(headers);
@@ -85,8 +84,6 @@ export async function startPlaceCreateCheckout(
       if (!stripe) throw new Error("stripe_unavailable");
       return ensureCustomer(admin, stripe, user.id, user.email ?? null, setup.livemode);
     },
-    // The place does not exist yet: only the payer can be the code's partner.
-    checkPartnerCode: (raw) => partnerCodeForStart(admin, { raw, payerId: user.id }),
     ipKey: await ipKeyOf(env.serviceKey, address),
     checkAddable: (placeId) =>
       addableOnGoogle(admin, placeId, config, {
@@ -97,7 +94,7 @@ export async function startPlaceCreateCheckout(
         },
         consumerId: user.id,
       }),
-  }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan, partnerCode });
+  }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan });
   const rowId = answer.status === 200 ? (answer.body as { url?: unknown; row_id?: unknown }).row_id : undefined;
   if (typeof rowId === "string" && typeof (answer.body as { url?: unknown }).url === "string") {
     // MESITA-6390: a Checkout opened. Past the answer: the step lands on the
@@ -207,9 +204,8 @@ async function addableOnGoogle(
 /** MESITA-6612 (Pato 2026-12-10: "Primero agregas el negocio y luego lo
  *  reclamas"): the guest web's Add a place with no sign-in. The same start as
  *  the signed door, at the same price, with: no payer (the row's consumer_id
- *  is null), the place or the place + Premier (MESITA-6756), a referral code
- *  on either (MESITA-6759), no Stripe Customer,
- *  no add flow. Abuse limits: the address must be known; the Google read
+ *  is null), the place or the place + Premier (MESITA-6756), no Stripe
+ *  Customer, no add flow. Abuse limits: the address must be known; the Google read
  *  takes one slot of google_suggests_per_caller_hour by a keyed hash of the
  *  address (the suggest's own meter, Admin › Etcetera); every start that gets
  *  as far as the Google read takes one of Creation's starts per address per
@@ -217,7 +213,7 @@ async function addableOnGoogle(
  *  anonymous (MESITA-6630): the only door that sets the mark. */
 export async function startAnonymousPlaceCreateCheckout(
   ctx: OpenRequest & { req: Request },
-  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown; language?: "en" | "es" | null },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; language?: "en" | "es" | null },
 ): Promise<Response> {
   const { admin, env, req } = ctx;
   const address = clientIp(req.headers);
@@ -230,10 +226,9 @@ export async function startAnonymousPlaceCreateCheckout(
   const answer = await startPlaceCreate({
     ...setupDeps(admin, setup, "consumer"),
     ensureCustomer: () => Promise.resolve(null),
-    checkPartnerCode: (raw) => partnerCodeForStart(admin, { raw, payerId: null }),
     ipKey: await ipKeyOf(env.serviceKey, address),
-    // The address's start slot is spent before the code is looked up and the
-    // paid Google read, so a refused code or verdict still costs one: one address reads at most
+    // The address's start slot is spent before the paid Google read, so a
+    // refused verdict still costs one: one address reads at most
     // startsPerIpHour Details an hour on this door.
     addressSlotFirst: true,
     checkAddable: (placeId) =>
@@ -247,7 +242,7 @@ export async function startAnonymousPlaceCreateCheckout(
         },
         consumerId: null,
       }),
-  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: input.plan, partnerCode: input.partnerCode, anonymous: true, language: input.language });
+  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: input.plan, anonymous: true, language: input.language });
   return json(answer.body, answer.status);
 }
 
@@ -291,19 +286,17 @@ export async function approxPesosPerUsd(admin: SupabaseClient): Promise<number |
 }
 
 /** The pricing read: the price and the one product, the place (MESITA-7219).
- *  `partner_codes` says whether referral codes are on (MESITA-6759). Admin ›
- *  Pricing's price (MESITA-6354), the same in every country (MESITA-6388,
+ *  Admin › Pricing's price (MESITA-6354), the same in every country (MESITA-6388,
  *  MESITA-6405): no place is asked about, so a sent `google_place_id`
  *  changes nothing. */
 export async function placeCreatePricing(
   admin: SupabaseClient,
   funnel?: { userId: string; sentFlowId: unknown; startFlow: boolean; door?: AddDoor },
 ): Promise<Record<string, unknown>> {
-  const [config, noRefund, { prices }, codesOn] = await Promise.all([
+  const [config, noRefund, { prices }] = await Promise.all([
     loadEnrichmentConfigStrict(admin),
     readPlaceNoRefund(admin),
     readPlatformPrices(admin),
-    flagOn(admin, "genesis_partners"),
   ]);
   const placeCents = prices.place_create_cents.default;
   const body: Record<string, unknown> = {
@@ -312,8 +305,9 @@ export async function placeCreatePricing(
     price_cents: placeCents,
     currency: PLACE_CREATE_CURRENCY,
     no_refund: noRefund,
-    // MESITA-6759: whether the checkout shows the referral code field.
-    partner_codes: codesOn,
+    // Installed phone builds read a missing word as true and would show a
+    // code field that no longer exists (MESITA-8157).
+    partner_codes: false,
     options: placeCreateOptions(placeCents),
   };
   // MESITA-6390: a client that carries an add flow names it (`flow_id`) or

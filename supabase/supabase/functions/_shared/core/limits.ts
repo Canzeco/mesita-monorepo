@@ -46,7 +46,6 @@ export const LIMITS = {
   pay_bill_checkouts_per_guest_hour: { counts: "Pay Bill checkouts", per: "guest" },
   sign_in_codes_per_phone_hour: { counts: "Sign-in code requests", per: "phone number" },
   sign_in_codes_per_day: { counts: "Sign-in code texts", per: "everyone together" },
-  partner_code_checks_per_session: { counts: "Partner-code checks", per: "session" },
   credit_requests_per_place_month: { counts: "Capacity requests", per: "place" },
   place_notices_per_place_week: { counts: "Notifications to card holders", per: "place" },
   free_test_adds_per_day: { counts: "Free test adds on mesita.ai", per: "everyone together" },

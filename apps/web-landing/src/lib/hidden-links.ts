@@ -13,8 +13,8 @@ import type { Capabilities } from "@/lib/capabilities";
 const HELD_MONEY = /^\/(pay\/(bill|tab|receipt)|wallet\/(bill|receipt|gift))\/[^/]+$|^\/pay\/receipt$/;
 /** The old query shapes of the same: a payment, a bill, a gift. */
 const HELD_QUERY: Record<string, readonly string[]> = { "/pay": ["payment", "tab"], "/wallet": ["gift"] };
-/** Under /me: saved cards, sending a gift, Referrals. */
-const ME_MONEY = /^\/me\/(methods(\/.*)?|card|add-card|saved-card|referrals|partners)$/;
+/** Under /me: saved cards, sending a gift. */
+const ME_MONEY = /^\/me\/(methods(\/.*)?|card|add-card|saved-card)$/;
 
 /** The capability an address starts something of, or null. */
 function startsWhat(path: string, query: URLSearchParams): "payments" | "reservations" | null {

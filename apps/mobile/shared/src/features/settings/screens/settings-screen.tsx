@@ -21,7 +21,7 @@ const PRIVACY = "https://landing.mesita.ai/privacy";
 type SettingsNav = {
   onIntegrations: () => void;
   onContact: () => void;
-  /** Share Mesita (not in Mesita Wallet) and Delete account (MESITA-6292). */
+  /** Share Mesita opens the system sheet (not in Mesita Wallet). */
   onShare?: () => void;
   onDelete: () => void;
 };
@@ -74,7 +74,6 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
             </View>
           ) : null}
           <SettingsRow icon="message" label={t("app.label.contact")} sub={t("me.settings.contactSub")} onPress={nav.onContact} />
-          {/* Share Mesita (MESITA-6292): its page existed with no way in. */}
           {nav.onShare ? <SettingsRow icon="send" label={t("settings.label.shareMesita")} sub={t("me.settings.shareSub")} onPress={nav.onShare} /> : null}
         </SettingsGroup>
       </Section>

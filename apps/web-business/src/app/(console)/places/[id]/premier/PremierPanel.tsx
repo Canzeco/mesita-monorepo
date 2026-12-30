@@ -25,26 +25,6 @@
 // and no button. Off, the page reads as before: read-only, guests upgrade the
 // place from the Mesita app.
 //
-// With genesis_partners on too (MESITA-5763; the read's `partner_codes`) an
-// optional Partner code field sits under the plans. The code is upper-cased
-// as typed and checked after a pause (business-partner-code-check, for this
-// place): a valid one shows a tick and the discount, and every plan shows
-// the server's price with a code (`with_code_cents`) beside the struck list
-// price; a wrong one says why. While a typed code is unchecked or wrong no
-// button leads to Stripe. The start sends the code and the server checks it
-// again.
-//
-// The place keeps its code (MESITA-6554, Pato 2026-12-09: "not being required
-// to input code every time"): the first code that checks valid here is saved
-// for the place (business-partner-code-check with save), and from then on the
-// field gives way to a strip in the same card: the code, a green "20% off"
-// box, Change and Remove. Premier says "20% off with your saved code" and
-// show the code's price; every Buy, Upgrade and Renew sends it, and the start
-// checks it again (the server also applies it by itself when the owner sends
-// none). A saved code that stopped working says why in the strip and keeps
-// the buttons off until it is changed or removed. Change opens the field
-// (Cancel goes back); Remove stops future discounts only.
-//
 // Off, the read's `catalog` (MESITA-6246, Pato: "show, no buy button") prices
 // the same Premier card, which says guests buy it in the Mesita app. No
 // button: a place is never billed (MESITA-5423).

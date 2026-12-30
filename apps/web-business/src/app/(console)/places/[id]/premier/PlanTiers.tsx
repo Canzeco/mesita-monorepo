@@ -1,20 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { checkPartnerCode, type PlacePremier, type PremierShop, removeSavedPartnerCode, type SavedPartnerCode, startPremier } from "@/lib/api/premier";
-import { PlainCard } from "@/components/place-manage/SettingsRows";
+import { type PlacePremier, type PremierShop, startPremier } from "@/lib/api/premier";
 import { useLanguage, useT } from "@/i18n/useT";
 import { useCapabilities } from "@/lib/place-tab";
 import { CTA_BUTTON_CLASS, ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { asCode, PartnerCodeField, SavedCodeStrip, type CodeState } from "./PartnerCode";
 import { levelName, packLabel, REFUSED } from "./premier-plans";
 import { CurrentMark, REWARDS_PERK, Tier } from "./Tier";
-
-/** The pause after the last keystroke before a typed code is checked. */
-const CODE_PAUSE_MS = 450;
 
 /** What each plan gives, as checklist rows. The paid
  *  level (keyed pro, the catalog's name) names its perks only (MESITA-6553, Pato: "it's just publicity"). */
@@ -32,8 +27,8 @@ const FEATURES: Record<"free" | "pro", string[]> = {
  *  button, MESITA-6553). Prices come from the owner's shop when it is open
  *  (`genesis_premier_plans`), else from the catalog; a plan the server
  *  offers gets its button, a refused one its reason, and without a shop the
- *  catalog's line says who buys it. The purchase just back from Checkout,
- *  the Partner code and the no-refunds line sit with the plans. */
+ *  catalog's line says who buys it. The purchase just back from Checkout
+ *  and the no-refunds line sit with the plans. */
 export function PlanTiers({
   placeId,
   flowId,
@@ -62,117 +57,22 @@ export function PlanTiers({
   const { rewards } = useCapabilities();
   const [busy, setBusy] = useState<1 | 2 | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [typed, setTyped] = useState("");
-  const [codeState, setCodeState] = useState<CodeState>({ kind: "empty" });
-  // The place's saved code (MESITA-6554) and whether the owner is changing it.
-  const [savedCode, setSavedCode] = useState<SavedPartnerCode | null>(shop?.saved_code ?? null);
-  const [editing, setEditing] = useState(false);
-  const [codeNote, setCodeNote] = useState<string | null>(null);
-  const [removing, setRemoving] = useState(false);
-
-  function onType(raw: string) {
-    const code = asCode(raw);
-    // A space or a lower-case twin of the same code changes nothing.
-    if (code === typed) return;
-    setTyped(code);
-    setCodeNote(null);
-    setCodeState(code ? { kind: "checking" } : { kind: "empty" });
-  }
-
-  // Check the typed code after a pause; a newer keystroke drops the answer.
-  useEffect(() => {
-    if (!typed) return;
-    let stale = false;
-    const timer = setTimeout(async () => {
-      let res: Awaited<ReturnType<typeof checkPartnerCode>>;
-      try {
-        res = await checkPartnerCode(placeId, typed);
-      } catch {
-        res = { ok: false, error: t("premier.codeUnchecked"), code: null };
-      }
-      if (stale) return;
-      if (res.ok && res.data.saved) {
-        // Kept for the place: the field gives way to the strip.
-        setSavedCode({ code: res.data.code, status: "ok", discount_percent: res.data.discountPercent });
-        setEditing(false);
-        setTyped("");
-        setCodeState({ kind: "empty" });
-        setCodeNote(t("premier.codeSaved"));
-        return;
-      }
-      if (res.ok) setCodeNote(t("premier.codeNotSaved"));
-      setCodeState(
-        res.ok
-          ? { kind: "ok", code: res.data.code, percent: res.data.discountPercent }
-          : { kind: "bad", message: res.code === "code_unreadable" ? t("premier.codeUnchecked") : res.error },
-      );
-    }, CODE_PAUSE_MS);
-    return () => {
-      stale = true;
-      clearTimeout(timer);
-    };
-  }, [placeId, typed, t]);
 
   const packs = shop?.packs ?? [];
   // A reader the server refuses every plan as owner_only (an editor, or a
   // seat that may not buy) reads one line and no button.
   const ownerOnly = Boolean(shop) && (editor || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
   const offered = packs.filter((p) => p.available);
-  const showCode = Boolean(shop?.partner_codes) && offered.length > 0 && !ownerOnly;
-  // The strip stands for the saved code; the field is for a first code or a change.
-  const strip = showCode && savedCode !== null && !editing;
-  const savedApplies = strip && savedCode?.status === "ok";
-  const withCode = showCode && (codeState.kind === "ok" || savedApplies);
-  const appliedCode = codeState.kind === "ok" ? codeState.code : savedApplies ? (savedCode?.code ?? null) : null;
-  const percentOff = codeState.kind === "ok" ? codeState.percent : (savedCode?.discount_percent ?? 0);
-  // A typed code that is unchecked or wrong never reaches Stripe, nor does a
-  // saved code that stopped working, nor a half-made change (the server would
-  // apply the saved code the page no longer shows).
-  const codeBlocks = showCode &&
-    (strip ? !savedApplies : (typed !== "" && codeState.kind !== "ok") || (typed === "" && savedCode !== null));
-
-  async function remove() {
-    setRemoving(true);
-    setError(null);
-    const res = await removeSavedPartnerCode(placeId);
-    setRemoving(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
-    }
-    setSavedCode(null);
-    setEditing(false);
-    setTyped("");
-    setCodeState({ kind: "empty" });
-    setCodeNote(null);
-  }
 
   async function buy(tier: 1 | 2) {
-    if (codeBlocks) return;
     setBusy(tier);
     setError(null);
-    const res = await startPremier(placeId, tier, `${window.location.origin}/places/${placeId}/premier`, appliedCode, flowId);
+    const res = await startPremier(placeId, tier, `${window.location.origin}/places/${placeId}/premier`, flowId);
     if (res.ok) {
       window.location.assign(res.data.url);
       return;
     }
     setBusy(null);
-    // The start checks the code again: a refusal there is the field's word,
-    // or the strip's when the code was the saved one.
-    // The code's not-found is code_not_found (MESITA-5893); not_found is the place's.
-    // MESITA-6698: code_first_only, the place already paid for Premier.
-    if (res.code === "code_first_only") {
-      setCodeState({ kind: "bad", message: res.error });
-      return;
-    }
-    if (res.code === "code_not_found" || res.code === "expired" || res.code === "own_code") {
-      if (strip && savedCode) {
-        setSavedCode({ code: savedCode.code, status: res.code === "code_not_found" ? "not_found" : res.code });
-        return;
-      }
-      setCodeState({ kind: "bad", message: res.error });
-      return;
-    }
     setError(res.code && REFUSED.has(res.code) ? t(`premier.refused.${res.code}`) : res.error);
   }
 
@@ -192,7 +92,7 @@ export function PlanTiers({
         <button
           type="button"
           onClick={() => buy(pack.tier)}
-          disabled={busy !== null || polling || codeBlocks}
+          disabled={busy !== null || polling}
           className={cn(
             CTA_BUTTON_CLASS,
             "h-12 w-full justify-center disabled:opacity-60",
@@ -216,17 +116,16 @@ export function PlanTiers({
     return <p className={cn("text-ds-subhead", dark ? "text-ds-on-dark-muted" : "text-muted-foreground")}>{t("premier.catalogNote")}</p>;
   }
 
-  /** The tier's price: the shop's pack (the code's price when one applies), else the catalog. */
-  function price(tier: 1 | 2): { cents: number; was: number | null; period: string; until: string | null } | null {
+  /** The tier's price: the shop's pack, else the catalog. */
+  function price(tier: 1 | 2): { cents: number; period: string; until: string | null } | null {
     const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier);
     if (pack) {
       const { period, until } = packLabel(t, pack, language);
-      const coded = withCode && typeof pack.with_code_cents === "number" ? pack.with_code_cents : null;
-      return { cents: coded ?? pack.price_cents, was: coded !== null ? pack.price_cents : null, period, until };
+      return { cents: pack.price_cents, period, until };
     }
     const c = catalog.find((x) => x.tier === tier);
     if (!c) return null;
-    return { cents: c.price_cents, was: null, period: c.days >= 365 && c.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: c.days }), until: null };
+    return { cents: c.price_cents, period: c.days >= 365 && c.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: c.days }), until: null };
   }
 
   return (
@@ -263,11 +162,9 @@ export function PlanTiers({
               name={levelName(tier)}
               flag={level === tier ? t("premier.currentPlan") : null}
               amount={p ? moneyLabel(p.cents, currency) : "—"}
-              was={p?.was != null ? moneyLabel(p.was, currency) : null}
               period={p?.period ?? ""}
               note={p?.until && level === tier ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
               features={[...FEATURES.pro, ...(rewards ? [REWARDS_PERK] : [])]}
-              codeLine={savedApplies && p?.was != null ? t("premier.withSavedCode", { percent: percentOff }) : null}
               dark
               cta={action(tier, level === tier, true)}
             />
@@ -282,40 +179,6 @@ export function PlanTiers({
           {footnote ? <p className="text-muted-foreground text-ds-subhead">{footnote}</p> : null}
           {noRefund ? <p className="text-muted-foreground text-ds-caption-1">{noRefund}</p> : null}
         </div>
-      ) : null}
-
-      {showCode ? (
-        <PlainCard title={t("premier.label.referralCode")}>
-          <div className="border-hairline flex flex-col gap-2 border-t px-4 py-4 sm:px-6">
-          {strip && savedCode ? (
-            <SavedCodeStrip
-              saved={savedCode}
-              disabled={busy !== null || polling || removing}
-              onChange={() => {
-                setEditing(true);
-                setCodeNote(null);
-              }}
-              onRemove={remove}
-            />
-          ) : (
-            <PartnerCodeField
-              value={typed}
-              state={codeState}
-              disabled={busy !== null || polling}
-              onChange={onType}
-              onCancel={savedCode
-                ? () => {
-                  setEditing(false);
-                  setTyped("");
-                  setCodeState({ kind: "empty" });
-                  setCodeNote(null);
-                }
-                : null}
-            />
-          )}
-          {codeNote ? <p className="text-muted-foreground text-ds-subhead" role="status">{codeNote}</p> : null}
-          </div>
-        </PlainCard>
       ) : null}
     </div>
   );

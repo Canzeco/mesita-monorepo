@@ -16,13 +16,6 @@
     "review": "Este pago está en revisión. Te contactaremos.",
     "slow": "Tu pago se hizo; el lugar todavía se está agregando. Búscalo de nuevo en un minuto."
   },
-  "code": {
-    "label": "Código de referido",
-    "optional": "(opcional)",
-    "checking": "Revisando el código…",
-    "off": "{{percent}}% menos",
-    "failed": "No pudimos revisar el código. Intenta de nuevo."
-  },
   "box": {
     "once": "un solo pago, sin suscripción",
     "gets": {

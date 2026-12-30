@@ -158,10 +158,9 @@ select is(
 
 select is(
   (select count(*)::int from cron.job
-    where jobname = 'partner-codes-roll' and schedule = '15 0 * * *' and active
-      and command = 'select public.partner_codes_roll()'),
-  1,
-  'the cron job exists once, daily, and runs the roll'
+    where jobname in ('partner-codes-roll', 'sync-partner-transfers')),
+  0,
+  'neither Referrals job is scheduled any more (MESITA-8157)'
 );
 
 select * from finish();

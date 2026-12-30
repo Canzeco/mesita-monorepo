@@ -10,8 +10,8 @@ import { AppQr } from "./AppQr";
 import { PhoneMesitaHeader } from "./BrandHeader";
 
 // ONE PHOTO, ONE TITLE, ONE LINE (MESITA-6804, Pato 2026-12-12: "not
-// scrollable, super simple … one big image as background for consumers and
-// for referrals"): the photo under a link's hand-off or a code, and since
+// scrollable, super simple … one big image as background"): the
+// photo under a link's hand-off, and since
 // MESITA-6831 the head of Businesses (Pato: "this must also be full
 // background"). The photo fills
 // the page; its foot falls to black, and the words and the QR sit there in
@@ -55,7 +55,7 @@ export function PhotoPage({
   soon: string;
   /** Terms and Privacy under the words on a phone. */
   legal?: boolean;
-  /** Under another block (a link's hand-off, a Referrals code): no header and
+  /** Under another block (a link's hand-off): no header and
    *  no full window. */
   embedded?: boolean;
   /** Blocks under the photo; the page scrolls on into them. */

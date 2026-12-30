@@ -620,14 +620,6 @@ verify_jwt = true
 [functions.cron-place-creates-sync]
 verify_jwt = true
 
-# MESITA-5768: partner commissions, every 5 minutes (a commission that can
-# still change is read again from its purchase and from Stripe, one whose
-# purchase is void is taken back, a missed one is recorded). It sends no
-# money: staff do, from Admin.
-# Kill switch: select cron.unschedule('sync-partner-transfers');
-[functions.cron-partner-transfers-sync]
-verify_jwt = true
-
 # MESITA-3037: weekly pg_cron refresh of the Instagram DM bot's 60-day token.
 [functions.cron-instagram-token-refresh]
 verify_jwt = true
@@ -1214,43 +1206,12 @@ verify_jwt = true
 [functions.consumer-share-open-track]
 verify_jwt = false
 
-# MESITA-5716: a typed partner code is checked at once (signed-in callers only).
-[functions.consumer-partner-code-check]
-verify_jwt = true
-
-[functions.business-partner-code-check]
-verify_jwt = true
-
-# MESITA-5722: the partners site connects the guest's Stripe account (transfers
-# only) and reads whether their payouts are ready.
-[functions.consumer-partner-get]
-verify_jwt = true
-
-# MESITA-5743: the partner creates one code, and reads the purchases that
-# used it and the transfers Mesita made.
-[functions.consumer-partner-code-create]
-verify_jwt = true
-
-[functions.consumer-partner-purchases-list]
-verify_jwt = true
-
-[functions.consumer-partner-payouts-list]
-verify_jwt = true
-
 # MESITA-7129: a guest adds or changes the bank account Mesita pays them in,
 # on Stripe's form, and reads whether it is ready. Off with global_payouts.
 [functions.consumer-payout-account-start]
 verify_jwt = true
 
 [functions.consumer-payout-account-get]
-verify_jwt = true
-
-# MESITA-5726: Admin › Manage › Partners reads every partner, code and
-# commission, and turns a code off.
-[functions.admin-partners-list]
-verify_jwt = true
-
-[functions.admin-partner-code-deactivate]
 verify_jwt = true
 
 # MESITA-7133: Admin › Payouts: who can be paid, Pay, and taking back a payout

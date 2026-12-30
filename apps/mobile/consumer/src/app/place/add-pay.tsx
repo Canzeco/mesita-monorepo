@@ -4,7 +4,7 @@ import { AddPayScreen } from "@/features/place/screens/add-pay-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** The last step before Stripe: the referral code and the total. */
+/** The last step before Stripe: the total. */
 export default function Route() {
   const router = useRouter();
   const { gid = "", name = "", address, cents } = useLocalSearchParams<{ gid?: string; name?: string; address?: string; cents?: string }>();

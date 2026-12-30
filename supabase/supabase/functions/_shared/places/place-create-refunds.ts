@@ -13,7 +13,6 @@ import {
   type PlaceDeps,
   REFUND_ALERT_AT,
   REFUNDED_IN_STRIPE,
-  stepCommission,
   type Where,
 } from "./place-create-row.ts";
 import { planRefundKey, planRequestId, refundKey } from "./place-create-session.ts";
@@ -107,9 +106,6 @@ function isTemporaryStripeError(err: unknown): boolean {
  *  any other failure stays refund_pending with the count, retried every pass. */
 export async function refundRow(db: PlaceCreateDb, stripe: StripeCall, row: PlaceCreateRow): Promise<PlaceCreateRow> {
   if (row.status !== "refund_pending") return row;
-  // The payment goes back, so its referral commission goes back whole
-  // (MESITA-7132: one already paid comes off the person's next payout).
-  await stepCommission(db, stripe, row);
   const failed = async (error: string, temporary: boolean): Promise<PlaceCreateRow> => {
     const count = row.refund_attempts + 1;
     const moved = await db.move(row.id, { status: "refund_pending", refund_attempts: row.refund_attempts }, {

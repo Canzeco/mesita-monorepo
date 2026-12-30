@@ -13,7 +13,6 @@ import type { MoneyStatus } from "../payments/money-rules";
  *  shows its stored name. */
 const FLAG_LABEL: Record<string, string> = {
   genesis_premier_plans: "Premier plans",
-  genesis_partners: "Referrals",
   claim_calls_live: "Claim calls to the place",
   business_language: "Business app language",
   guest_language: "Guest app language",

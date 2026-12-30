@@ -1,7 +1,6 @@
-// Sending one payout to a person (MESITA-7129): one Refund, or one or more
-// referral commissions, from the Stripe financial account that holds that
-// money to the person's bank account. Only staff press Pay: nothing here runs
-// by itself.
+// Sending one payout to a person (MESITA-7129): one Refund, from the Stripe
+// financial account that holds that money to the person's bank account.
+// Only staff press Pay: nothing here runs by itself.
 //
 //   openPayout    a press of Pay. The row is written first (payout_open, SQL:
 //                 one lock per person), then Stripe is asked to send it under
@@ -14,13 +13,12 @@
 //   cancelPayout  takes back a payout Stripe has not sent, so what it paid
 //                 can be paid again.
 //   payoutState   the plain state a screen shows.
-//   payoutMoney   whether a kind of payout is open, and what its own Stripe
-//                 account holds.
+//   payoutMoney   whether payouts are open, and what their Stripe account
+//                 holds.
 //
-// The money. `currency` is the currency Mesita owes the person in (a Refund
-// is in the place's, a commission in dollars). A Stripe financial account
-// holds dollars, never pesos, so Stripe converts when they differ and the
-// person is always paid pesos. Stripe never overdraws the account: a payout it
+// The money. `currency` is the currency Mesita owes the person in (the
+// place's). A Stripe financial account holds dollars, never pesos, so Stripe
+// converts when they differ and the person is always paid pesos. Stripe never overdraws the account: a payout it
 // has no money for is not sent and lands in needs_staff (insufficient_funds).
 // Mesita checks the balance first as well, so staff read it before pressing
 // sends anything.
@@ -37,7 +35,7 @@ import { isStripeRefusal, StripeError, stripeErrorCode } from "../integrations/s
 import type { StripeV2Call } from "../integrations/stripe/stripe-v2.ts";
 import { PAYEE_CURRENCY, type PayeeRow, type PayoutDeps, readPayee, refreshPayee } from "./payee.ts";
 
-export type PayoutKind = "refund" | "referral";
+type PayoutKind = "refund";
 type PayoutStatus = "sending" | "posted" | "needs_bank" | "needs_staff" | "canceled";
 
 export type PayoutRow = {
@@ -46,7 +44,7 @@ export type PayoutRow = {
   payee_id: string;
   livemode: boolean;
   kind: PayoutKind;
-  /** The ids of the Refund or the commissions it pays. */
+  /** The id of the Refund it pays. */
   pays: string[];
   amount_cents: number;
   currency: string;
@@ -63,10 +61,10 @@ export type PayoutRow = {
   returned_at: string | null;
 };
 
-export const PAYOUT_COLUMNS =
+const PAYOUT_COLUMNS =
   "id, request_id, payee_id, livemode, kind, pays, amount_cents, currency, financial_account, stripe_payout_method_id, stripe_payout_id, status, failure_code, failure_detail, pressed_by, version, created_at, posted_at, returned_at";
 
-/** The currency both financial accounts pay from. */
+/** The currency the financial account pays from. */
 const SOURCE_CURRENCY = "usd";
 
 /** Stripe forgets an idempotency key after 30 days. Past this, a payout whose
@@ -85,7 +83,7 @@ const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(
 /** Why a press of Pay did not send:
  *    not_available     the flag is off
  *    stripe_off        the payouts key is not set
- *    not_set_up        the financial account for this kind is not set, or closed
+ *    not_set_up        the financial account is not set, or closed
  *    needs_bank        Stripe cannot pay this person: they add or fix their bank account
  *    bank_changed      their bank account changed too recently; `payable_at` says when
  *    not_enough_money  the financial account does not hold enough
@@ -268,7 +266,7 @@ function payoutParams(row: PayoutRow, recipientId: string): Json {
     from: { financial_account: row.financial_account, currency: SOURCE_CURRENCY },
     to: { recipient: recipientId, payout_method: row.stripe_payout_method_id, currency: PAYEE_CURRENCY },
     amount: { value: row.amount_cents, currency: row.currency },
-    description: row.kind === "refund" ? "Mesita refund" : "Mesita referral commission",
+    description: "Mesita refund",
     metadata: { mesita_payout_id: row.id },
   };
 }
@@ -309,12 +307,11 @@ async function standingPayout(admin: SupabaseClient, payeeId: string, kind: Payo
   return ((data ?? []) as PayoutRow[]).find((p) => p.pays.some((id) => pays.includes(id))) ?? null;
 }
 
-/** The financial account a kind of payout leaves from, or null. */
-async function financialAccount(admin: SupabaseClient, kind: PayoutKind, livemode: boolean): Promise<string | null> {
-  const { data, error } = await admin.from("payout_config").select("refund_account, referral_account").eq("livemode", livemode).maybeSingle();
+/** The financial account refunds leave from, or null. */
+async function financialAccount(admin: SupabaseClient, livemode: boolean): Promise<string | null> {
+  const { data, error } = await admin.from("payout_config").select("refund_account").eq("livemode", livemode).maybeSingle();
   if (error) throw new Error(`payout_config: ${error.message}`);
-  const row = data as { refund_account: string | null; referral_account: string | null } | null;
-  return (kind === "refund" ? row?.refund_account : row?.referral_account) ?? null;
+  return (data as { refund_account: string | null } | null)?.refund_account ?? null;
 }
 
 /** What a financial account can send now, in its own currency. Null: it is not
@@ -325,22 +322,22 @@ async function availableCents(stripe: StripeV2Call, account: string, livemode: b
   return Number(obj(obj(obj(fa.balance).available)[SOURCE_CURRENCY]).value ?? 0);
 }
 
-/** Whether a kind of payout can be paid at all, and the money its own account
- *  holds. `available_usd_cents` is null when Stripe did not answer: the amount
- *  is unknown, never zero. Throws when the database cannot be read. */
-export type PayoutMoney =
+/** Whether a payout can be paid at all, and the money its account holds.
+ *  `available_usd_cents` is null when Stripe did not answer: the amount is
+ *  unknown, never zero. Throws when the database cannot be read. */
+type PayoutMoney =
   | { open: true; available_usd_cents: number | null }
   | { open: false; why: "not_available" | "stripe_off" | "not_set_up" };
-export async function payoutMoney(deps: PayoutDeps, kind: PayoutKind): Promise<PayoutMoney> {
+export async function payoutMoney(deps: PayoutDeps): Promise<PayoutMoney> {
   if (!(await flagOn(deps.admin, "global_payouts"))) return { open: false, why: "not_available" };
   if (!deps.stripe) return { open: false, why: "stripe_off" };
-  const account = await financialAccount(deps.admin, kind, deps.livemode);
+  const account = await financialAccount(deps.admin, deps.livemode);
   if (!account) return { open: false, why: "not_set_up" };
   try {
     const cents = await availableCents(deps.stripe, account, deps.livemode);
     return cents === null ? { open: false, why: "not_set_up" } : { open: true, available_usd_cents: cents };
   } catch (err) {
-    console.error(`[payouts] balance of ${kind}: ${errorMessage(err)}`);
+    console.error(`[payouts] balance: ${errorMessage(err)}`);
     return { open: true, available_usd_cents: null };
   }
 }
@@ -360,7 +357,7 @@ export type PayoutRequest = {
   /** The guest being paid. */
   consumer_id: string;
   kind: PayoutKind;
-  /** What it pays: one Refund's id, or the ids of this person's commissions. */
+  /** What it pays: one Refund's id. */
   pays: string[];
   amount_cents: number;
   /** The currency Mesita owes it in, lowercase. */
@@ -396,7 +393,7 @@ export async function openPayout(deps: PayoutDeps, req: PayoutRequest): Promise<
       if (after.status !== "canceled") return answer(after, true);
     }
 
-    const account = await financialAccount(admin, req.kind, livemode);
+    const account = await financialAccount(admin, livemode);
     if (!account) return refuse("not_set_up");
     if (!(await refreshPayee(deps, payee)).payee.ready) return refuse("needs_bank");
     const money = await checkMoney(stripe, account, livemode, req.amount_cents, req.currency);

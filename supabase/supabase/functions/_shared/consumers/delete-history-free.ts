@@ -60,9 +60,6 @@ export const HISTORY = [
   // MESITA-7129: the person Mesita pays. Money may still be owed or on its way
   // to their bank, so their record at Stripe stays too.
   ["payees", "consumer_id"],
-  // MESITA-7132: a referrer. A commission earned and not paid yet is owed to
-  // this person, and it is their row here that says who they are.
-  ["partners", "consumer_id"],
   // MESITA-7124: what a restaurant whose Merchant account ended owes them.
   ["commerce_refunds", "consumer_id"],
   // MESITA-7583: an Apple or Google in-app purchase (Add a place, Premier).
@@ -129,6 +126,7 @@ export const NULLED = [
 
 /** Foreign keys that stay as they are, and why. */
 export const KEPT: Record<string, string> = {
+  "partners.consumer_id": "Referrals ended (MESITA-8157); the key goes null if the row is ever hard-deleted",
   "consumers.id": "the row itself: tombstoned (deleted_at, the person cleared), never deleted",
   "reports.reported_id": "a report about the guest is evidence, not their data",
   "reports.member_id": "the place's report, not the person's; the key goes null if the row is ever hard-deleted",

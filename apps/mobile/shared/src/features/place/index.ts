@@ -8,6 +8,3 @@ export { useCreatedPlaceIds } from "./created";
 export type { CreatedPlaceIds } from "./created";
 export { placeDetailKey, placeDetailQuery, usePlaceMoney, usePlaceSpecial } from "./queries";
 export { mergeMoney } from "./money-merge";
-export { PartnerCodeField } from "./components/partner-code-field";
-export { partnerRefusalOf, usePartnerCode } from "./partner-code";
-export type { PartnerCode } from "./partner-code";

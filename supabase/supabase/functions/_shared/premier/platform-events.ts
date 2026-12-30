@@ -21,13 +21,9 @@
 //       always did: the webhook adds no second rule and trusts no payload.
 //   charge.refunded · charge.dispute.created
 //       the row is stamped refunded (a full refund only) or disputed, and
-//       logged. Days a pack wrote and a place a payment made stay. A
-//       purchase paid with a partner code then takes its commission back
-//       (MESITA-5786, partners/commission.ts): all of it for a full refund or
-//       a dispute, 50% of the refunded part for a part refund.
+//       logged. Days a pack wrote and a place a payment made stay.
 //   charge.dispute.closed  (MESITA-5786)
-//       a dispute Mesita won is logged for Pato with what was taken back of
-//       its commission; nothing is sent again by itself.
+//       how the dispute ended is logged; the row keeps its stamp.
 //   application_fee.refunded  (MESITA-5839)
 //       Mesita's fee on a voucher charge is an ApplicationFee on Mesita's
 //       own account, so its events reach this endpoint, never the Connect

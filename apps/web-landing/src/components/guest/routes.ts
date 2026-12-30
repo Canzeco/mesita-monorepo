@@ -1,6 +1,6 @@
 // THE GUEST WEB'S ROUTE MAP (MESITA-6435): the only place a guest-web address
 // is written, trimmed to the rows a visitor without an account can open: the
-// web is browse-only (MESITA-6431), so there are no member or partners rows.
+// web is browse-only (MESITA-6431), so there are no member rows.
 // The menu and Back read it.
 //
 // THE WORDS. tab: one of the menu's. page: pushed over the screen it was
@@ -14,13 +14,12 @@
 //   Products     products    /products (the five products, MESITA-8156)
 //   About        mesita      /mesita (what Mesita is, MESITA-8123)
 //   (no item)    discover    /add (Add a place, opened from the Guide)
-//   Referrals    referrals   /referrals (what a code earns; the app makes it)
 //
 // A place keeps its own permanent address, /place/<slug>: the phone's Share
 // sends it and the app links claim it. It lights Discover.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "discover" | "products" | "mesita" | "referrals";
+export type GuestTab = "discover" | "products" | "mesita";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 type RouteKind = "tab" | "page" | "panel";
@@ -59,8 +58,6 @@ const ROUTE_MAP = {
   placeMenu: row("/place/:id/menu/:menuId", "discover", "page", "place", false),
   // Add (MESITA-6706): one big field that opens Add a place.
   add: row("/add", "discover", "page", "discover"),
-  // Referrals (MESITA-7099): a page of its own; Add's pill links here.
-  referrals: row("/referrals", "referrals", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
 /** Investors is a section of About Mesita, and a link at the foot of

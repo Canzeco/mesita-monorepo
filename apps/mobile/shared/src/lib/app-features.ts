@@ -9,7 +9,7 @@ type AppFeatures = {
   /** Bid Credits: sending one, its rows, its tickets. */
   bids: boolean;
   /** Any place on Mesita: Home and Search in the bar, a place's own page,
-   *  Liked, Add a place, Referrals, Share. Off (Mesita Wallet): only the
+   *  Liked, Add a place, Share. Off (Mesita Wallet): only the
    *  guest's own places, and their cards are the first tab. */
   discovery: boolean;
 };
