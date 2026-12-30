@@ -34,7 +34,7 @@ Standing decisions this plan keeps: Create keeps Google's data in Mesita's stora
 
 Three things reach Google **without the key**, and so outlive a cut key but not a ban: the reviews, stars and Popular Times that Deep Update and Enrich read through Apify; the keyless map embed on the place profile; and the links that open Google Maps directions and Google's review form.
 
-Not part of this plan, because they are other Google products with their own keys and terms: Google sign-in, the Google Wallet pass of Rewards, Drive menu links, and the Google page of Mesita Business.
+Not part of this plan, because they are other Google products with their own keys and terms: Google sign-in, Drive menu links, and the Google page of Mesita Business.
 
 ## Photos first
 
@@ -60,7 +60,7 @@ The plan, in order. Each step is its own issue.
 **Still works**
 
 - Every place already created: its profile, photos, reviews, hours and links are read from Mesita's own tables and bucket.
-- Home, the feeds, the Map's ranking, the place screen, Social, Reserve, Pay Bill, vouchers, bids, Rewards and Premier. None calls Google.
+- Home, the feeds, the Map's ranking, the place screen, Social, Reserve, Pay Bill, vouchers, bids and Premier. None calls Google.
 - Everything an owner edits in Business, and Claim.
 - Chat: it reads a Google failure as "not found" and answers from Mesita.
 - Deep Update's numbers, Foursquare and Rush, which come through Apify and an LLM.

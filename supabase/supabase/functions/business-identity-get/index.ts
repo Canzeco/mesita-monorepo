@@ -10,9 +10,8 @@
 //             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note,
 //                        onboarding: { ever_approved_line }, join }],
 //             offered: boolean,
-//             flags: { <flag>: boolean }, capabilities: { <name>: boolean },
-//             rewards_test_places: [] }
-//   capabilities, rewards_test_places: fixed, for installed builds.
+//             flags: { <flag>: boolean }, capabilities: { <name>: boolean } }
+//   capabilities: fixed, for installed builds.
 //   invite_error: present only when taking the caller's team invites failed
 //          (MESITA-6171); the rest of the answer is still true.
 //   state: owner | expired | pending | rejected  ("owner" = runs it, live)
@@ -70,8 +69,7 @@ serveJson("business-identity-get", async (req) => {
     offered,
     ...(inviteError ? { invite_error: inviteError } : {}),
     flags,
-    // For installed builds, which still read both (MESITA-8177).
+    // For installed builds, which still read it (MESITA-8177).
     capabilities: CAPABILITIES,
-    rewards_test_places: [],
   });
 });

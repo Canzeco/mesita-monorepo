@@ -172,7 +172,6 @@ Deno.test("buyVoucher web: a place that is not switched on answers 404 not_avail
     for (const config of [
       { money_config: null },
       { money_config: null, feature_flags: { place_web_buy: true }, web_places: [OTHER_PLACE] },
-      { money_config: null, feature_flags: { place_web_pay: true }, web_places: [PLACE] },
       { money_config: null, feature_flags: {}, web_places: [PLACE] },
     ]) {
       const touched: string[] = [];

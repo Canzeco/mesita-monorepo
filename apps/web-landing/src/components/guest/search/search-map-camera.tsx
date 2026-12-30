@@ -168,6 +168,8 @@ export function ViewportReporter({
     // event; the lift is read on window, since a finger can leave the map
     // before it lifts.
     const div = map.getDiv();
+    // None on a map Google refused.
+    if (!div) return;
     const down = () => {
       fingerOnMap = true;
     };
@@ -246,7 +248,8 @@ export function CameraDirector({ intent }: { intent: CameraIntent }) {
       readViewportBox(map),
       map.getZoom() ?? null,
     );
-    if (step.kind === "none") return;
+    // A map Google refused (a bad key) has no box, and nothing to move.
+    if (step.kind === "none" || !map.getDiv()) return;
     noteProgrammaticCamera();
     if (step.kind === "fit") {
       map.fitBounds(step.bounds, clearPadding(map));

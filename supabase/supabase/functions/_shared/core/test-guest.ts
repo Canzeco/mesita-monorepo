@@ -21,7 +21,6 @@ export type TestGuestRule = "open" | "buy" | "pay" | "credit" | "sign" | "accoun
 
 export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-card-add": "buy",
-  "consumer-loyalty-card-add": "open",
   // MESITA-8062: the test guest's own places. An added one is its own row alone.
   "consumer-my-places-list": "open",
   "consumer-my-place-add": "open",
@@ -131,15 +130,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-profile-update": "open",
   "consumer-push-unregister": "uncounted",
   "consumer-reservation-update": "reserve",
-  // MESITA-7703 (Rewards): the test guest holds no card, so it counts in no
-  // place's Members and no scan can count its visits.
-  "consumer-reward-card-get": "open",
-  "consumer-reward-join": "uncounted",
-  "consumer-reward-leave": "open",
-  // MESITA-7706: the test guest holds no card, so there is no pass to make;
-  // Apple Wallet's own calls carry no guest at all.
-  "consumer-reward-pass-get": "open",
-  "public-reward-pass-serve": "open",
 };
 
 const REFUSALS: Partial<Record<TestGuestRule, string>> = {

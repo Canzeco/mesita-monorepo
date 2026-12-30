@@ -8,7 +8,7 @@ One page in Mesita Business for what the place pays Mesita. Three things would b
 
 - **Premier**, the one paid mark a place can carry today ([Premier](../premier/README.md)).
 - **The place's own domain** for its [Express Website](express-website.md).
-- **Removing "Powered by Mesita"** from the website and from the [loyalty card](loyalty-cards.md).
+- **Removing "Powered by Mesita"** from the website.
 
 ## Billing is not Commerce
 
@@ -37,7 +37,7 @@ Everything on the page except Premier: the two new things to buy, their prices, 
 
 ## Why it waits
 
-It has nothing to hold until the website or the loyalty card exists. One purchase does not need a page of its own.
+It has nothing to hold until the website exists. One purchase does not need a page of its own.
 
 ## Open questions
 
@@ -48,4 +48,4 @@ It has nothing to hold until the website or the loyalty card exists. One purchas
 
 ## Where the detail lives
 
-[Premier](../premier/README.md) · [Commerce](../business-app/payments.md) · [Express Website](express-website.md) · [Loyalty cards](loyalty-cards.md).
+[Premier](../premier/README.md) · [Commerce](../business-app/payments.md) · [Express Website](express-website.md).

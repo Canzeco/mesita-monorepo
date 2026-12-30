@@ -62,7 +62,7 @@ Thirty-five, each with a preview and a spec in `build.py`:
 - **Status:** StatusBox, Badge, CountBubble, TicketProgress, Steps, Spinner, Skeleton.
 - **Rows:** SettingsGroup, SectionCard, StatGrid, DataTable.
 - **Chrome:** NavBar, TaskHeader, TabBar, WebNav, PageHeader (Mesita Business's page band with its sub-page bar, MESITA-7676).
-- **Places and money:** PlaceCard, VoucherCard, PayTile, CardFace, RewardCard (a place's visits card).
+- **Places and money:** PlaceCard, VoucherCard, PayTile, CardFace.
 - **Tickets:** TicketCard, Happened.
 - **States and overlays:** EmptyState, Window, Sheet, Toast.
 

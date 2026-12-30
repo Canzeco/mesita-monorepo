@@ -3,7 +3,7 @@
 // MESITA-8177: the switches are gone and this answer is fixed. It stays only
 // for pages and builds deployed before that; delete it once none calls it.
 //
-// GET  →  { ok: true, capabilities: { reservations, payments, card, premier, rewards } }
+// GET  →  { ok: true, capabilities: { reservations, payments, card, premier } }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { CAPABILITIES } from "../_shared/core/capabilities.ts";

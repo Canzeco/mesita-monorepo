@@ -41,7 +41,8 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "bids_open",
   // MESITA-7658: guests reported the place closed or not taking their credit.
   "place_reported",
-  // MESITA-8041: a place's own words to the guests who hold its Loyalty Card; place_notice_send.
+  // MESITA-8041: a place's own words to its card holders. Its sender is gone
+  // (MESITA-8196); the kind stays for the rows the phone draws.
   "place_notice",
 ] as const;
 
