@@ -125,7 +125,8 @@
         "pill": "{{city}}. Cambiar de ciudad",
         "find": "Ciudad o zona",
         "none": "Ninguna ciudad o zona con ese nombre",
-        "any": "Ciudades"
+        "any": "Ciudades",
+        "all": "Ciudades"
       },
       "searching": "Buscando…",
       "failed": "No pudimos buscar en Google ahorita.",
@@ -147,22 +148,9 @@
       "closeCard": "Cerrar",
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",
-      "tabs": {
-        "label": "Qué ver",
-        "places": "Places",
-        "social": "Social"
-      },
       "sheet": {
         "list": "Ver la lista",
         "map": "Ver el mapa"
-      },
-      "social": {
-        "none": "Aún no hay nada aquí.",
-        "failed": "No pudimos cargar la actividad cerca de aquí.",
-        "row": {
-          "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
-          "viewed": "<who>{{who}}</who> abrió <place>{{place}}</place>"
-        }
       },
       "kinds": {
         "label": "Mostrar",

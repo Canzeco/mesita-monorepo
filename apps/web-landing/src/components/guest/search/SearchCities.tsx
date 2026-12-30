@@ -3,47 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, MapPin, X } from "lucide-react";
-import { type City, CONTINENTS, flagEmoji } from "@/lib/cities";
+import { type City, CONTINENTS } from "@/lib/cities";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
+import { CountryFlag } from "./CountryFlag";
 import { isPlainClick } from "./plain-click";
 
 // THE CITIES SHORTCUT ON A PHONE (MESITA-6504, MESITA-8176): a white pill at
 // the search field's right with the city's name. It opens the cities pop-up:
 // a tab per continent over its cities; picking one flies the map there. From
 // md, CityMenu.tsx. Names only, no counts (lib/cities.ts).
-/** A CITY'S MARK IS ITS COUNTRY'S FLAG (MESITA-6705, Pato: "don't use an
- *  icon … with the flag as background"): a circle the flag fills, a thin
- *  ring so a white flag still has an edge. The flag is the system's flag
- *  emoji, drawn larger than the circle and clipped. */
-function CityFlag({
-  countryId,
-  size = 36,
-  className,
-}: {
-  countryId: string;
-  size?: number;
-  className?: string;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "bg-ds-fill relative flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-black/10",
-        className,
-      )}
-      style={{ width: size, height: size }}
-    >
-      <span
-        className="leading-none select-none"
-        style={{ fontSize: Math.round(size * 1.45) }}
-      >
-        {flagEmoji(countryId)}
-      </span>
-    </span>
-  );
-}
-
 export function SearchCities({
   city,
   label,
@@ -279,7 +248,7 @@ function CitiesPanel({
                       on ? "font-bold" : "font-medium",
                     )}
                   >
-                    <CityFlag countryId={country.id} />
+                    <CountryFlag countryId={country.id} />
                     <span className="min-w-0 flex-1 truncate">{c.name}</span>
                     {on ? (
                       <Check

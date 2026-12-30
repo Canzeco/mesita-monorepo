@@ -17,13 +17,13 @@ import { PLACE_ROW, ROW_FACE, SearchListRow } from "./SearchListRow";
 // place; a filter with none offers all.
 
 /** ADD A PLACE, the panel's foot from md (MESITA-8193): always in sight, under
- *  the list or the Social feed. */
+ *  the list. Not in a window too short for a list (a phone on its side). */
 export function PanelAddPlace() {
   const t = useT();
   return (
     <Link
       href="/add"
-      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 text-[16px] leading-[22px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:flex"
+      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 text-[16px] leading-[22px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:[@media(min-height:500px)]:flex"
       data-panel-add
     >
       <Plus
@@ -61,6 +61,7 @@ function AddYours() {
 
 export function SearchListPanel({
   places,
+  wide,
   loading,
   failed,
   selectedId,
@@ -74,6 +75,7 @@ export function SearchListPanel({
   heading,
 }: {
   places: Place[];
+  wide: boolean;
   loading: boolean;
   failed: boolean;
   selectedId: string | null;
@@ -100,7 +102,7 @@ export function SearchListPanel({
   return (
     <div
       className={cn(
-        "scrollbar-thin-dark relative z-0 flex min-h-0 flex-1 flex-col overscroll-contain px-4 pb-[env(safe-area-inset-bottom)] md:px-5 md:pb-1",
+        "scrollbar-thin-dark relative z-0 flex min-h-0 flex-1 flex-col overscroll-contain px-4 pb-[env(safe-area-inset-bottom)] md:px-0 md:pb-0",
         scrolls ? "overflow-y-auto" : "overflow-hidden",
       )}
       aria-busy={loading}
@@ -118,7 +120,7 @@ export function SearchListPanel({
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <li key={i} className={PLACE_ROW}>
               <Skeleton className={ROW_FACE} />
-              <span className="flex flex-1 flex-col gap-2">
+              <span className="flex flex-1 flex-col gap-2 md:pr-5">
                 <Skeleton className="h-4 w-3/5 rounded-(--ds-radius-xs)" />
                 <Skeleton className="h-3 w-2/5 rounded-(--ds-radius-xs)" />
               </span>
@@ -145,7 +147,7 @@ export function SearchListPanel({
                 Pato 2026-12-18: "make that shit bigger"). */}
             <Link
               href="/add"
-              className="focus-visible:ring-primary bg-ds-tint-soft hover:bg-ds-tint-soft mt-2 mb-4 flex shrink-0 flex-col items-center gap-4 rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))] px-4 py-10 text-center transition outline-none focus-visible:ring-2"
+              className="focus-visible:ring-primary bg-ds-tint-soft hover:bg-ds-tint-soft mt-2 mb-4 flex shrink-0 flex-col items-center gap-4 rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))] px-4 py-10 text-center transition outline-none focus-visible:ring-2 md:mx-5 md:mt-5 lg:mx-8"
               data-search-add-yours
             >
               <span className="bg-ds-tint text-ds-ink flex size-16 items-center justify-center rounded-full">
@@ -173,6 +175,7 @@ export function SearchListPanel({
               <SearchListRow
                 key={place.id}
                 place={place}
+                wide={wide}
                 selected={place.id === selectedId}
                 selectFirst={selectFirst}
                 onSelect={onSelect}

@@ -125,7 +125,8 @@
         "pill": "{{city}}. Change city",
         "find": "City or area",
         "none": "No city or area by that name",
-        "any": "Cities"
+        "any": "Cities",
+        "all": "All cities"
       },
       "searching": "Searching…",
       "failed": "Couldn't search Google right now.",
@@ -147,22 +148,9 @@
       "closeCard": "Close",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "tabs": {
-        "label": "What to see",
-        "places": "Places",
-        "social": "Social"
-      },
       "sheet": {
         "list": "Show the list",
         "map": "Show the map"
-      },
-      "social": {
-        "none": "Nothing here yet.",
-        "failed": "Couldn't load the activity near here.",
-        "row": {
-          "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
-          "viewed": "<who>{{who}}</who> opened <place>{{place}}</place>"
-        }
       },
       "kinds": {
         "label": "Show",
