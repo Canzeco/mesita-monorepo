@@ -13,6 +13,8 @@ export default function Route() {
     <MyWalletScreen
       billPlaceId={billPlaceId}
       onMethod={() => router.push("/pay/methods")}
+      onBuy={() => router.navigate("/buy")}
+      onPay={() => router.navigate("/pay")}
       onAdd={() => router.push("/scan")}
       onOtherSignIn={() => void signOut()}
       go={(path) => router.push(path as Href)}

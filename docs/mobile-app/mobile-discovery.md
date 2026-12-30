@@ -22,7 +22,7 @@ The bar is **Guide · Search · Pay · Wallet · Me**, on the phone and in a bro
 | **Guide** | The list of places, Places and Social, the families and the location. It answers `/`, and its icon is Mesita's mark. The code and other Docs call it Home |
 | **Search** | The map, the search bar and the places on it |
 | **Pay** | Pay Bill's list of every place, and an open bill or a live bid over it ([The Pay tab](../pay-bill/mobile-pay-tab.md)) |
-| **Wallet** | The guest's cards, Buy Credits and Scan QR: the same page as Mesita Wallet's ([The Wallet](wallet-buy-pay.md#the-wallet)) |
+| **Wallet** | Buy Credits, Pay Bill, the guest's cards and Add card: the same page as Mesita Wallet's ([The Wallet](wallet-buy-pay.md#the-wallet)) |
 | **Me** | The profile, liked places, reservations, tickets, notifications and settings |
 
 How Home and Search work is [Home, Search and the place cards](home-search-cards.md). From a place's card or page a person reserves, likes, shares, buys credits or bids. A place's card in Wallet has View place, and Reservations with none offers Find a place.

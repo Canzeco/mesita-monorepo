@@ -41,7 +41,7 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod }
   onAdd: () => void;
   /** Pay Bill's green tip opens Buy Credits. */
   onBuy?: () => void;
-  /** A tab's header has the Method chip; it opens Payment methods. */
+  /** A tab's header has the Method button; it opens Payment methods. */
   onMethod?: () => void;
 }) {
   const t = useT();

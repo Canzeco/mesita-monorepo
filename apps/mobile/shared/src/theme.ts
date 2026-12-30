@@ -405,7 +405,6 @@ export const type = {
   numeric: { ...text.base, fontWeight: weight.semibold, ...tabular },
   code: { ...ds("body"), fontWeight: weight.normal, letterSpacing: 9 },
   status: { ...text.xs, fontWeight: weight.semibold },
-  cardAmount: { ...ds("moneyLarge"), fontWeight: weight.bold, ...tabular },
   ticketBig: { ...ds("moneyLarge"), fontWeight: weight.bold, ...tabular },
   ticketLine: { ...ds("headline"), fontWeight: weight.semibold },
   ticketFact: { ...ds("body"), fontWeight: weight.normal, ...tabular },

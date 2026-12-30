@@ -16,7 +16,10 @@ export default function Route() {
       billPlaceId={billPlaceId}
       onMethod={() => router.push("/pay/methods")}
       onBuy={() => router.push({ pathname: "/pay/places", params: { door: "prepay" } })}
-      // A browser has no camera page for it: the phone alone scans (MESITA-8153).
+      onPay={() => router.navigate("/pay")}
+      buyListsAll
+      // A browser has no camera page for it: the phone alone scans
+      // (MESITA-8153), so there Add card opens Buy Credits.
       onAdd={Platform.OS === "web" ? undefined : () => router.push("/scan")}
       onOtherSignIn={() => void signOut()}
       go={(path) => router.push(path as Href)}

@@ -57,7 +57,7 @@ export function PlacesScreen({
   onPay: (id: string) => void;
   /** The green tip on Pay Bill: the Buy Credits list. */
   onBuy: () => void;
-  /** The header's Method chip: Payment methods. */
+  /** The header's Method button: Payment methods. */
   onMethod: () => void;
   /** The live bid's row (MESITA-6543), on the tab's own page: the bid as it waits. */
   onBid?: () => void;
