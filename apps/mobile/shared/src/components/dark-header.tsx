@@ -9,18 +9,18 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 
 // THE DARK HEADER (Pato, 2026-12-26: "like apple wallet here. no top menu.
 // just some header that says Mesita"; then "better header more contrast"): a
-// dark band from the top of the phone, the wordmark at its left. Each of the
-// bar's four pages wears it, and none names itself there: the bar says which
-// page it is (MESITA-8094, MESITA-8122). The wordmark opens the Wallet from
-// another page. On Wallet, Buy and Pay its right holds one chip, a credit card
-// and the word Method, which opens Payment methods; Me has none. With
-// Discovery in the bar, Pay and its two lists wear it (MESITA-8099): there the
-// wordmark opens Pay, and a list has a round Back before it.
+// dark band from the top of the phone, the wordmark at its left. In Mesita
+// Wallet each of the bar's four pages wears it, and none names itself there:
+// the bar says which page it is (MESITA-8094). The wordmark opens the Wallet
+// from another page. On Wallet, Buy and Pay its right holds one chip, a credit
+// card and the word Method, which opens Payment methods; Me has none. In
+// Mesita, Pay and its two lists wear it (MESITA-8099): there the wordmark opens
+// Pay, and a list has a round Back before it.
 
 export function DarkHeader({ home = false, cards = "/", onBack, onMethod }: {
   /** The guest's cards themselves: the wordmark leads nowhere. */
   home?: boolean;
-  /** Where the wordmark leads, the guest's cards: the Wallet, or Pay with Discovery in the bar. */
+  /** Where the wordmark leads, the guest's cards: the Wallet, or Mesita's Pay. */
   cards?: "/" | "/pay";
   /** A page over the cards: a round Back before the wordmark. */
   onBack?: () => void;
@@ -40,7 +40,7 @@ export function DarkHeader({ home = false, cards = "/", onBack, onMethod }: {
         ) : null}
         <Pressable
           accessibilityRole={home ? "header" : "link"}
-          accessibilityLabel={home ? "Mesita" : t(cards === "/pay" ? "app.label.pay" : "pay.mini.title")}
+          accessibilityLabel={home ? "Mesita" : t(cards === "/pay" ? "app.label.pay" : "pay.wallet.title")}
           disabled={home}
           hitSlop={space.sm}
           onPress={() => router.navigate(cards)}

@@ -1,31 +1,30 @@
-import { Platform } from "react-native";
-
 import { thisApp, type App } from "./other-app";
 
-// WHAT EACH APP HAS (docs/mobile-app/two-apps.md). Where a shared screen
-// differs, it asks a switch here, never the app's name. A new app fills its
-// own row: the Record does not compile without it.
+// WHAT EACH APP HAS (docs/mobile-app/two-apps.md, MESITA-8063, MESITA-8153).
+// Mesita and Mesita Wallet draw the same shared screens; where they differ,
+// the screen asks one of these switches, never the app's name. A new app fills
+// its own row: the Record does not compile without it.
 
 type AppFeatures = {
-  /** THE ONE SWITCH THAT PUTS DISCOVERY BACK IN THE BAR
-   *  (docs/mobile-app/mobile-discovery.md, MESITA-8122). On: Mesita's bar is
-   *  Home · Search · Pay · Me and Pay lists every place. Off: the bar is
-   *  Wallet · Buy · Pay · Me over the guest's own places, and Home and Search
-   *  open only from Me's Discovery button. */
-  discoveryInBar: boolean;
+  /** Bid Credits: sending one, its rows, its tickets. */
+  bids: boolean;
+  /** Any place on Mesita: Home and Search in the bar, a place's own page,
+   *  Liked, Add a place, Referrals, Share. Off (Mesita Wallet): only the
+   *  guest's own places, and their cards are the first tab. */
+  discovery: boolean;
 };
 
 const APP_FEATURES: Record<App, AppFeatures> = {
-  // Mesita on the web is the whole app, Discovery in its bar (Pato, MESITA-8138:
-  // "Consumers only on web, Consumers Mini only on mobile"); the phone's stays
-  // the prepay app until he turns it into the big one.
-  consumer: { discoveryInBar: Platform.OS === "web" },
-  business: { discoveryInBar: true },
+  consumer: { bids: true, discovery: true },
+  business: { bids: true, discovery: true },
+  wallet: { bids: false, discovery: false },
 };
 
 export const features: AppFeatures = APP_FEATURES[thisApp];
 
-/** Where a place's name leads: its page. */
+/** Where a place's name leads: its page, or in Mesita Wallet the guest's card
+ *  there (which goes back to the Wallet when the place is not one of theirs). */
 export function placePath(placeId: string): string {
-  return `/place/${encodeURIComponent(placeId)}`;
+  const id = encodeURIComponent(placeId);
+  return features.discovery ? `/place/${id}` : `/wallet/place/${id}`;
 }

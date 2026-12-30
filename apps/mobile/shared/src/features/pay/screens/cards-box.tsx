@@ -26,7 +26,7 @@ const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g
  *  so and offers the same words; while a first purchase confirms it says that
  *  instead, and a read that failed never reads as an empty box: that would
  *  look like lost money. */
-export function CardsBox({ cards, settling, failed, now, onOpen, onBuy, onRetry }: {
+export function CardsBox({ cards, settling, failed, now, onOpen, onBuy, onScan, onRetry }: {
   /** Undefined while they load. */
   cards: Credit[] | undefined;
   /** A purchase is still being confirmed. */
@@ -36,6 +36,8 @@ export function CardsBox({ cards, settling, failed, now, onOpen, onBuy, onRetry 
   onOpen: (placeId: string) => void;
   /** The Buy Credits list. */
   onBuy: () => void;
+  /** The camera, for a place's QR; left out, the row is not drawn. */
+  onScan?: () => void;
   onRetry: () => void;
 }) {
   const t = useT();
@@ -114,6 +116,14 @@ export function CardsBox({ cards, settling, failed, now, onOpen, onBuy, onRetry 
           setHow(false);
           onBuy();
         }}
+        onScan={
+          onScan
+            ? () => {
+                setHow(false);
+                onScan();
+              }
+            : undefined
+        }
       />
     </View>
   );

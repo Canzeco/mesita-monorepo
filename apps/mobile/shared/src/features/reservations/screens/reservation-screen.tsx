@@ -36,6 +36,8 @@ type ReservationDoors = {
   onReschedule: () => void;
   /** View place: the place's own screen. */
   onPlace: (placeId: string) => void;
+  /** False: this app has no page for the place, so neither its name nor Book again is a button. Left out: it always has. */
+  opensPlace?: (placeId: string) => boolean;
   /** Book again: the place's Reserve screen. */
   onBookAgain: (placeId: string) => void;
   /** The guest's calendars: Integrations. */
@@ -66,7 +68,7 @@ export function ReservationScreen({ id, ...doors }: { id: string } & Reservation
   );
 }
 
-function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }: { row: Reservation } & ReservationDoors) {
+function Ticket({ row, onBack, onReschedule, onPlace, opensPlace = () => true, onBookAgain, onCalendars }: { row: Reservation } & ReservationDoors) {
   const t = useT();
   const client = useQueryClient();
   // MESITA-7724: Reservations off, the table stays and Book again goes.
@@ -157,7 +159,7 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
           { label: t("bookings.look.keepTime", { time }), kind: "line", busy: busy === "keep", disabled: busy !== null, onPress: () => answer(false) },
         ]
       : isOver(phase)
-        ? row.placeId && reservationsOn
+        ? row.placeId && reservationsOn && opensPlace(row.placeId)
           ? [{ label: t(phase === "declined" ? "bookings.look.tryTime" : phase === "expired" ? "tickets.look.tryAgain" : "bookings.look.bookAgain"), onPress: () => onBookAgain(row.placeId!) }]
           : []
         : phase === "confirmed"
@@ -188,7 +190,7 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
 
   return (
     <>
-      <TicketPage title={t("bookings.label.reservation")} progress={ticketProgress("reservation", status.key)} line={row.placeName} onLine={row.placeId ? () => onPlace(row.placeId!) : null} onBack={onBack} links={links} buttons={buttons}>
+      <TicketPage title={t("bookings.label.reservation")} progress={ticketProgress("reservation", status.key)} line={row.placeName} onLine={row.placeId && opensPlace(row.placeId) ? () => onPlace(row.placeId!) : null} onBack={onBack} links={links} buttons={buttons}>
         <TicketCard status={status} big={time} lines={note ? [t(note.key, note.values ?? {})] : []} facts={facts} />
         {awaitingPlace(row, now) && !picked ? <TurnOnPush /> : null}
         {picked ? (

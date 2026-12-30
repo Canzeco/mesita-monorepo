@@ -33,6 +33,7 @@ export function PayScreen({
   onList,
   onCode,
   onCard,
+  onScan,
   onMethod,
   onBid,
 }: {
@@ -41,6 +42,8 @@ export function PayScreen({
   onCode: (id: string) => void;
   /** A card: that place's own page, never the QR. */
   onCard: (placeId: string) => void;
+  /** The camera, for a place's QR; left out where there is none (a browser). */
+  onScan?: () => void;
   /** The header's Method chip: Payment methods. */
   onMethod: () => void;
   /** The live bid's row (MESITA-6543): the bid as it waits. */
@@ -126,6 +129,7 @@ export function PayScreen({
           now={now - (now % CARDS_TICK_MS)}
           onOpen={onCard}
           onBuy={() => onList("prepay")}
+          onScan={onScan}
           onRetry={() => void credits.refetch()}
         />
       </ScrollView>

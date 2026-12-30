@@ -106,7 +106,7 @@ Left out of the snapshot: the two sections on the card's outside partners.
 
 ## The phone apps
 
-`designs/mini-wallet/`: [the wallet canvas](mini-canvas.md). `designs/pay-page/`: [Mesita's Pay page](../pay-bill/mobile-pay-tab.md#its-canvas).
+`designs/mini-wallet/`: [the Mesita Wallet canvas](mini-canvas.md). `designs/pay-page/`: [Mesita's Pay page](../pay-bill/mobile-pay-tab.md#its-canvas).
 
 `designs/gifts-list/`: one list of gifts, each row with the sender, the amount and the receiver. Drawn, not built (MESITA-8115).
 

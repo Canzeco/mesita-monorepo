@@ -112,6 +112,7 @@ render("mark-badge.svg", "../favicon/iphone", 1024, { opaque: true, pdf: false }
 const phone = "../../../apps/mobile";
 render("phone-icon-consumer.svg", `${phone}/consumer/assets/icon`, 1024, { opaque: true, pdf: false });
 render("phone-icon-business.svg", `${phone}/business/assets/icon`, 1024, { opaque: true, pdf: false });
+render("phone-icon-wallet.svg", `${phone}/wallet/assets/icon`, 1024, { opaque: true, pdf: false });
 render("phone-android-foreground.svg", `${phone}/shared/assets/android-foreground`, 1024, { pdf: false });
 render("mark-color.svg", `${phone}/shared/assets/splash`, 1024, { pdf: false });
 

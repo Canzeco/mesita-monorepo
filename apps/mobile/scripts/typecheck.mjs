@@ -1,4 +1,4 @@
-// pnpm typecheck — the two apps (docs/mobile-app/two-apps.md, MESITA-6832, MESITA-6935).
+// pnpm typecheck — the three apps (docs/mobile-app/two-apps.md, MESITA-6832, MESITA-6935).
 //
 // Expo Router types every href against one route tree, and each app has its
 // own: Mesita's consumer/src/app, Mesita Business's business/src/app. So each
@@ -9,6 +9,8 @@
 //      counts only in Business's own files (business/). The shared files it
 //      imports were held to Mesita's tree in step 1; a guest href among them
 //      is never on a path Business opens.
+//   3. wallet/: the same for Mesita Wallet, whose tree is a part of Mesita's: a
+//      shared href its tree lacks is hidden there (lib/app-features.ts).
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -23,6 +25,7 @@ let failed = false;
 for (const [app, own] of [
   ["consumer", null],
   ["business", /^(?!\.\.\/)[^\s].*\(\d+,\d+\): error TS/],
+  ["wallet", /^(?!\.\.\/)[^\s].*\(\d+,\d+\): error TS/],
 ]) {
   const cwd = `${root}${app}`;
   const types = run(cwd, "npx", ["expo", "customize", "tsconfig.json"]);

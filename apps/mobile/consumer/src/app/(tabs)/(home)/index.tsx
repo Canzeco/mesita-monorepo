@@ -1,38 +1,54 @@
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { DISCOVERY_IN_BAR, signOut, useCapabilities } from "@/features/auth";
-import { useOpenBillPlace } from "@/features/pay";
-import { MyWalletScreen } from "@/features/wallet/screens/my-wallet-screen";
-
-import HomeRoute from "../me/discovery/index";
+import { useActiveLocation } from "@/features/discovery";
+import { HomeScreen } from "@/features/discovery/screens/home-screen";
+import { reserveHref, useLiveTableLines } from "@/features/reservations";
+import { FeedScreen } from "@/features/social/screens/feed-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** THE FIRST TAB, at `/`: the Wallet, or Home while Discovery is in the bar
- *  (features.discoveryInBar, MESITA-8122). */
-export default DISCOVERY_IN_BAR ? HomeRoute : WalletRoute;
+/** The lenses a link can ask (/home/nearby, /home/popular, /home/social). */
+const LENSES = new Set(["nearby", "popular", "social"] as const);
+type LinkLens = typeof LENSES extends Set<infer L> ? L : never;
+const isLens = (v: unknown): v is LinkLens => typeof v === "string" && LENSES.has(v as LinkLens);
 
-function WalletRoute() {
+export default function Route() {
   const router = useRouter();
-  const { payments } = useCapabilities();
-  const billPlaceId = useOpenBillPlace(payments);
-  // A link to one of Home's lenses (`/?lens=social`, features/auth/links.ts)
-  // opens Home where it lives now, once, over Me.
+  // Menu wears its open state while the Categories window is up.
+  const [menuOpen, setMenuOpen] = useState(false);
+  useFocusEffect(useCallback(() => setMenuOpen(false), []));
+  // A link's lens (`/?lens=social`, from links.ts) is the segment asked.
   const { lens } = useLocalSearchParams<{ lens?: string }>();
+  const { selectLens } = useActiveLocation();
   useEffect(() => {
-    if (!lens) return;
-    router.setParams({ lens: undefined });
-    router.navigate({ pathname: "/me/discovery", params: { lens } });
-  }, [lens, router]);
+    if (isLens(lens)) selectLens(lens);
+  }, [lens, selectLens]);
+  // The guest's live tables: a card's Reserve says its status (MESITA-4453).
+  const { live, tables } = useLiveTableLines();
   return (
-    <MyWalletScreen
-      billPlaceId={billPlaceId}
-      // With Payments off there is no Payment methods page (app/pay/_layout.tsx).
-      onMethod={payments ? () => router.push("/pay/methods") : undefined}
-      onAdd={() => router.push("/scan")}
-      onOtherSignIn={() => void signOut()}
-      go={(path) => router.push(path as Href)}
+    <HomeScreen
+      onOpenPlace={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId } })}
+      onReserve={(placeId) => router.push(reserveHref(live, placeId))}
+      onOffers={(placeId) => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } })}
+      onChooseLocation={() => router.push("/location")}
+      onMenu={() => {
+        setMenuOpen(true);
+        router.push("/categories");
+      }}
+      menuOpen={menuOpen}
+      onAdd={(at) => router.push(at ? `/place/add?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) }).toString()}` : "/place/add")}
+      tables={tables}
+      // Social is a chip: the feed under Home's own header and strip.
+      social={
+        <FeedScreen
+          onOpen={(item) =>
+            router.push({ pathname: "/social/person", params: { placeId: item.placeId, kind: item.kind, at: item.at } })
+          }
+          onOpenPlace={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
+          onFix={() => router.push("/me/profile")}
+        />
+      }
     />
   );
 }

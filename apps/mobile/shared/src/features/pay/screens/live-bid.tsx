@@ -11,7 +11,7 @@ import { useBids, useNow } from "../use-bids";
 
 /** THE LIVE BID'S ROW (MESITA-6543, MESITA-6779): its time left, its size and
  *  its fixed bonus (MESITA-7662); a tap opens the bid as it waits. Nothing
- *  without a live bid. On Pay, and on Buy too (MESITA-8122). There is no Bid
+ *  without a live bid. On Pay. There is no Bid
  *  Credits tile (Pato, 2026-12-23, MESITA-7775): Bid is a choice of a place's
  *  Buy Credits. */
 export function LiveBid({ onPress }: { onPress: () => void }) {

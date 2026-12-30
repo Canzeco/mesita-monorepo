@@ -17,7 +17,7 @@ import { LastUpdated, notRefreshed } from "../components/last-updated";
 import { CARD_PEEK, cardHeight, WalletCard } from "../components/wallet-card";
 import { cardNote, myPlacesQuery, rowSlot, type MyPlace } from "../my-places";
 
-// THE WALLET, MESITA'S FIRST PAGE (MESITA-8063, MESITA-8122; Pato, 2026-12-26: "Wallet just show
+// MESITA WALLET'S FIRST PAGE (MESITA-8063; Pato, 2026-12-26: "Wallet just show
 // the cards", "like apple wallet"): the guest's own cards in one stack, the
 // last used in front and whole, the others showing their head behind it. A tap
 // on a card pushes that place's own page (MESITA-8095; Pato, 2026-12-28: "al
@@ -48,15 +48,15 @@ export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go
       <DarkHeader home onMethod={onMethod} />
       {!rows && notRefreshed(places) ? (
         <ErrorState
-          title={t("pay.mini.loadFailed")}
-          message={t("pay.mini.creditsSafe")}
+          title={t("pay.wallet.loadFailed")}
+          message={t("pay.wallet.creditsSafe")}
           offline={places.fetchStatus === "paused" || (places.error instanceof EdgeError && places.error.kind === "network")}
           onRetry={() => void places.refetch()}
         />
       ) : rows?.length === 0 ? (
         <View style={styles.flex}>
-          <EmptyState icon="qr" title={t("pay.mini.emptyTitle")} message={t("pay.mini.emptyLine")} action={{ label: t("pay.mini.scan"), onPress: onAdd }} />
-          <Button kind="quiet" label={t("pay.mini.otherSignIn")} onPress={onOtherSignIn} />
+          <EmptyState icon="qr" title={t("pay.wallet.emptyTitle")} message={t("pay.wallet.emptyLine")} action={{ label: t("pay.wallet.scan"), onPress: onAdd }} />
+          <Button kind="quiet" label={t("pay.wallet.otherSignIn")} onPress={onOtherSignIn} />
         </View>
       ) : (
         <ScrollView
@@ -85,7 +85,7 @@ export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go
               </View>
             )}
           </View>
-          <Button kind="grey" label={t("pay.mini.scan")} icon="qr" onPress={onAdd} />
+          <Button kind="grey" label={t("pay.wallet.scan")} icon="qr" onPress={onAdd} />
           <View style={styles.flex} />
         </ScrollView>
       )}
@@ -99,14 +99,13 @@ function Card({ place, height, whole, bill, confirming, onPress }: { place: MyPl
   const amount = moneyLabel(place.credits_cents, place.currency);
   const note = cardNote(place, { bill, confirming });
   const words = (key: string) => t(key, note?.cents == null ? {} : { amount: moneyLabel(note.cents, place.currency) });
-  const stamps = place.visits == null || !place.visits_goal ? null : { filled: Math.max(0, Math.min(place.visits, place.visits_goal)), total: place.visits_goal };
   // A bonus still to land is always said, beside whatever else waits here.
   const pending = place.pending_cents > 0 ? t("pay.card.pendingPlus", { amount: moneyLabel(place.pending_cents, place.currency) }) : null;
   const notes = [
     ...(note && note.key !== "pay.card.pendingPlus" ? [{ icon: note.icon, text: words(note.short ?? note.key) }] : []),
     ...(pending ? [{ icon: "clock" as const, text: pending, bonus: true }] : []),
   ];
-  const said = [...notes.map((n) => n.text), stamps ? `${t("pay.stamps.title")} ${t("pay.stamps.count", stamps)}` : null].filter(Boolean);
+  const said = notes.map((n) => n.text);
   const slot = rowSlot(place.credits_cents, note);
   return (
     <WalletCard
@@ -115,7 +114,6 @@ function Card({ place, height, whole, bill, confirming, onPress }: { place: MyPl
       amount={amount}
       peek={slot && { icon: slot.note?.icon ?? null, text: slot.cents == null ? words(slot.note?.short ?? slot.note?.key ?? "") : amount }}
       notes={notes}
-      stamps={stamps}
       whole={whole}
       label={[t("pay.card.label", { place: name, amount }), ...said].join(", ")}
       onPress={onPress}

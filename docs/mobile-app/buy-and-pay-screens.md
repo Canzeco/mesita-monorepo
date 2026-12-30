@@ -4,13 +4,13 @@ How the phone shows money: the Pay tab's place lists, a place's offers and the n
 
 ## The tabs and a place's card
 
-The Wallet, Buy and Pay tabs, Scan and a place's card (`/wallet/place/<id>`) are [The Wallet, Buy and Pay tabs](wallet-buy-pay.md).
+Mesita's Pay tab is [The phone's Pay tab](../pay-bill/mobile-pay-tab.md). Mesita Wallet's three tabs, and what both apps share, Scan and a place's card (`/wallet/place/<id>`), are [The Wallet, Buy and Pay tabs](wallet-buy-pay.md).
 
 ## The place lists
 
-Hidden while Discovery is in Me: `/pay/places` opens the Buy or Pay tab, and the earlier Pay tab (`pay-screen.tsx`) returns with `discoveryInBar` ([Mobile Discovery](mobile-discovery.md)).
+Mesita's alone. In Mesita Wallet `/pay/places` opens the Buy or the Pay tab and `/wallet/send` lists the guest's own places.
 
-Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) and Gift Credits (`/wallet/send`, `gift-places-screen.tsx`) each list every place in one card (`place-box.tsx`, MESITA-7257): a round photo, name, where it is, the guest's credits, then the button. Buy Credits and Pay Bill look like the Buy and Pay tabs' lists, header included, plus a search; **the guest's own places come first, the nearest on top**, then every other place in its order ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The three draw one button (`place-button.tsx`, MESITA-7473), in the door's color; where a place cannot do it, it is grey and blocked, with a lock and **Not available**. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", without a button. On Pay Bill a green strip between the header and the search ("Tip: Buy credits first and get a bonus.") opens the Buy Credits list (MESITA-7233); Buy Credits shows it too, without arrow or tap.
+Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) and Gift Credits (`/wallet/send`, `gift-places-screen.tsx`) each list every place in one card (`place-box.tsx`, MESITA-7257): a round photo, name, where it is, the guest's credits, then the button. Buy Credits and Pay Bill look like Mesita Wallet's lists, header included, plus a search; **the guest's own places come first, the nearest on top**, then every other place in its order ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The three draw one button (`place-button.tsx`, MESITA-7473), in the door's color; where a place cannot do it, it is grey and blocked, with a lock and **Not available**. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", without a button. On Pay Bill a green strip between the header and the search ("Tip: Buy credits first and get a bonus.") opens the Buy Credits list (MESITA-7233); Buy Credits shows it too, without arrow or tap.
 
 - **On Buy Credits** a card has one green button per voucher, **Small** and **Big**, each with its bonus percent and its price; it opens the place's offers with that voucher picked. A voucher the place does not sell is blocked. The prices are `offers.voucher_cents` from `consumer-pay-places-list`, in the place's currency.
 - **On Pay Bill** a card has one wide black Pay Bill, which opens the QR for that place (`/pay/code`). Places that can take a bill come first ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)); the rest show it blocked.

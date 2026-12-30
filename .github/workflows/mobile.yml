@@ -1,8 +1,8 @@
 name: mobile
 
-# The two phone apps (apps/mobile: Mesita in consumer/, Mesita Business in
+# The three phone apps (apps/mobile: Mesita in consumer/, Mesita Wallet in wallet/, Mesita Business in
 # business/, both built on shared/). One required check: everything that can be
-# proven without a device, for both. Builds and device flows are Expo
+# proven without a device, for every app. Builds and device flows are Expo
 # Workflows (apps/mobile/consumer/.eas/workflows).
 on:
   push:
@@ -65,3 +65,4 @@ jobs:
         run: |
           (cd consumer && pnpm dlx expo-doctor@1.21.9)
           (cd business && pnpm dlx expo-doctor@1.21.9)
+          (cd wallet && pnpm dlx expo-doctor@1.21.9)

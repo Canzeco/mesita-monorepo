@@ -24,8 +24,9 @@ describe("the app return address", () => {
     expect(link("to=%2Fme%2Fplan&app=dev&plan=cs_1")).toBe("mesita-dev://me/plan?plan=cs_1");
     expect(link("to=%2Fbusiness%2Fadd&app=business&place_create=1")).toBe("mesita-business://business/add?place_create=1");
     expect(link("to=%2Fbusiness%2Fadd&app=business-dev")).toBe("mesita-business-dev://business/add");
+    expect(link("to=%2Fwallet&app=wallet&refill=cs_1")).toBe("mesita-wallet://wallet?refill=cs_1");
+    expect(link("to=%2Fwallet&app=wallet-dev")).toBe("mesita-wallet-dev://wallet");
     // An app this page does not know is not sent into Mesita (MESITA-8062).
-    expect(link("to=%2Fwallet&app=mini&refill=cs_1")).toBeNull();
     expect(link("to=%2Fme%2Fplan&app=https%3A%2F%2Fevil.example")).toBeNull();
     expect(link("to=%2Fme%2Fplan&app=constructor")).toBeNull();
   });

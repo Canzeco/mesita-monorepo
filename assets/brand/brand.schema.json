@@ -173,12 +173,13 @@
     "phoneIcons": {
       "type": "object",
       "description": "The tile colour of each phone app; `_` is the note.",
-      "required": ["consumer", "business"],
+      "required": ["consumer", "business", "wallet"],
       "additionalProperties": false,
       "properties": {
         "_": { "type": "string" },
         "consumer": { "$ref": "#/$defs/hex" },
-        "business": { "$ref": "#/$defs/hex" }
+        "business": { "$ref": "#/$defs/hex" },
+        "wallet": { "$ref": "#/$defs/hex" }
       }
     }
   },

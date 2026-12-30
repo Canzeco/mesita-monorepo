@@ -2,6 +2,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useCallback, useEffect } from "react";
 
 import { useCapabilities, useMyProfile } from "@/features/auth";
+import { features } from "@/lib/app-features";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
 import { plain } from "@/lib/storage";
 
@@ -39,9 +40,14 @@ const AREA: Record<string, NewsArea> = {
  *  something new ("bids are open") is not listed and not counted; it is kept,
  *  and returns with the switch. */
 const PAYMENTS_INVITES = new Set(["bids_open"]);
+/** What Mesita Wallet never lists (MESITA-8063): bids, a won bid's credit, and
+ *  what belongs to a place's team or its guarantor. That the guest's own bank
+ *  account changed is listed: whoever did not do it must be able to say so. */
+const NOT_IN_WALLET = new Set(["bids_open", "bid_ended", "commerce_ended", "guarantor_debt", "place_reported"]);
+const inWallet = (row: Notice): boolean => !NOT_IN_WALLET.has(row.kind) && typeof row.payload?.bid_id !== "string";
 export function useShownNotices(): (rows: readonly Notice[]) => Notice[] {
   const { payments } = useCapabilities();
-  return useCallback((rows) => rows.filter((row) => payments || !PAYMENTS_INVITES.has(row.kind)), [payments]);
+  return useCallback((rows) => rows.filter((row) => (payments || !PAYMENTS_INVITES.has(row.kind)) && (features.discovery || inWallet(row))), [payments]);
 }
 
 const keyOf = (guestId: string, area?: NewsArea) => (area ? `${KEY}.${area}:${guestId}` : `${KEY}:${guestId}`);
@@ -104,12 +110,13 @@ function useUnseenCount(enabled: boolean, area?: NewsArea): number {
 
 /** The red counts Me's cells show, and their sum, the bar's: ONE NUMBER
  *  (Pato, 2026-12-18, MESITA-7387: "1 + 1 = 1 or 2 buddy?"). A reservation's
- *  notice counts on Reservations and on Notifications, so the bar says 2. */
+ *  notice counts on Reservations and on Notifications, so the bar says 2.
+ *  Mesita Wallet's Me has no Tickets cell, so its bar does not add them. */
 export function useMeNews(enabled: boolean): { notifications: number; reservations: number; tickets: number; total: number } {
   const notifications = useUnseenCount(enabled);
   const reservations = useUnseenCount(enabled, "reservations");
   const tickets = useUnseenCount(enabled, "tickets");
-  return { notifications, reservations, tickets, total: notifications + reservations + tickets };
+  return { notifications, reservations, tickets, total: notifications + reservations + (features.discovery ? tickets : 0) };
 }
 
 /** Notifications calls this once its list is on screen. */

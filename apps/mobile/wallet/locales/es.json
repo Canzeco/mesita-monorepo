@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Mesita Wallet usa la cámara para leer el QR de un restaurante, escanear una tarjeta de pago o tomar tu foto de perfil.",
+    "NSLocationWhenInUseUsageDescription": "Mesita Wallet usa tu ubicación para mostrarte qué tan lejos está un restaurante.",
+    "NSPhotoLibraryUsageDescription": "Mesita Wallet usa tus fotos para poner tu foto de perfil."
+  }
+}

@@ -1,6 +1,6 @@
 # Me
 
-Me is the phone app's last tab, where a guest sees and runs their own account. Signed out there is no bar. It has no title (Pato, MESITA-7168): under the dark band with the wordmark it shows the identity card, the Discovery button and a grid of nine cells. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
+Me is the last tab of both guest apps, where a guest sees and runs their own account. This page is Mesita's; [Mesita Wallet's](#in-mesita-wallet) has fewer cells. Signed out there is no bar. It has no title (Pato, MESITA-7168): it shows the identity card and a grid of nine cells. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
 
 ## The top card
 
@@ -11,10 +11,6 @@ One full-width white card with a hairline, everything centred (Pato's sketch, ME
 - **The Instagram row** shows `@handle` with its mark ([Instagram on the account](instagram.md)), on grey, or a white "Connect Instagram" on Instagram's own gradient (Pato, MESITA-7393); it opens Me › Instagram.
 
 The card never shows the Plan, a follower count or the phone. If the profile read fails, Me shows the error with Retry, never guessed facts.
-
-## The Discovery button
-
-One wide white card, "Discovery" with "Home · Search" under it and a round arrow (Pato, 2026-12-28, MESITA-8122). It opens `/me/discovery` and is the app's only door to Home and Search ([Mobile Discovery](../mobile-app/mobile-discovery.md)). It stands over the cells so nobody has to scroll to it.
 
 ## The nine cells
 
@@ -34,13 +30,17 @@ One wide white card, "Discovery" with "Home · Search" under it and a round arro
 
 Each cell is an icon over an English label (labels stay English in every language). Signals have one design everywhere (Pato, 2026-12-17, MESITA-7256): a **red count** (`components/count-bubble.tsx`, "9+" past nine, the bar's own bubble) is news not opened yet, on **Notifications**, **Reservations** and **Tickets** ([how it clears](../notifications/me-notifications.md)); **quiet grey words** under the label say what is there, "2 upcoming" on Reservations and "1 open" on Tickets, never red. A read not yet landed, or failed, leaves the cell plain.
 
+## In Mesita Wallet
+
+The dark header with the wordmark, the same top card, and six cells, two rows of three (`WALLET_TILES`): **Profile · Instagram · Method**, then **Notifications · Reservations · Settings**. Method opens Payment methods and is hidden with Payments off. There is no Liked, Tickets, Business, Feedback or Referrals: a ticket opens from its notice and from its place's card. Settings has no Share Mesita and names the app Mesita Wallet.
+
 ## The Referrals card
 
 **Hidden today:** Referrals is not in the MVP (`REFERRALS_OPEN`, [Referrals](../referrals/README.md)). Open, it looks like this.
 
 Under the cells, in a white box with a hairline and a wine arrow: "Referrals" small, "Earn 50%" big, a line about bringing restaurants with your code, and a round arrow. It opens `/me/partners`, the referral program (internally "partners"; [Me › Referrals](../referrals/me-referrals.md)).
 
-Payment methods (`/pay/methods`) is not on Me: it opens from the Method chip on Wallet, Buy and Pay, and from Buy's Change.
+Payment methods (`/pay/methods`) is not on Me: it opens from the Method chip on Pay and from Buy's Change.
 
 ## The pages the cells open
 

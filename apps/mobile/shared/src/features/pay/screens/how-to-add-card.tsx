@@ -11,8 +11,9 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 /** HOW A CARD GETS TO PAY (Pato, 2026-12-28, MESITA-8099: the + "solo abre como
  *  un how que te dice como añade una tarjeta"): a card adds itself when the
  *  guest has credits at a place, bought there or sent by a friend. Buy credits
- *  opens the list of places, so an empty Pay leads somewhere. */
-export function HowToAddCard({ open, onClose, onBuy }: { open: boolean; onClose: () => void; onBuy: () => void }) {
+ *  opens the list of places, so an empty Pay leads somewhere. On the phone the
+ *  camera reads a place's printed QR and opens its card (MESITA-8153). */
+export function HowToAddCard({ open, onClose, onBuy, onScan }: { open: boolean; onClose: () => void; onBuy: () => void; onScan?: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
@@ -35,6 +36,15 @@ export function HowToAddCard({ open, onClose, onBuy }: { open: boolean; onClose:
               <Text role="paySmall">{t("pay.cards.how.gift")}</Text> {t("pay.cards.how.giftRest")}
             </Text>
           </View>
+          {onScan ? (
+            <Pressable testID="scan-qr" accessibilityRole="button" onPress={onScan} style={({ pressed }) => [styles.row, pressed && pressedStyle]}>
+              <Disc fill={colors.fill}><Icon name="qr" size={20} strokeWidth={2} /></Disc>
+              <Text role="small" style={styles.flex}>
+                <Text role="paySmall">{t("pay.wallet.scanTitle")}.</Text> {t("pay.wallet.scanLine")}
+              </Text>
+              <Icon name="chevron-right" size={18} strokeWidth={2} color={colors.muted} />
+            </Pressable>
+          ) : null}
           <Button kind="dark" label={t("pay.cards.how.ok")} onPress={onClose} />
         </View>
       </View>

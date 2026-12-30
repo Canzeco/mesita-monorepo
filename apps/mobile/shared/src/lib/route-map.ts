@@ -1,20 +1,12 @@
 // The bottom bar's tabs, in the order the bar lights them (MESITA-5109;
-// hand-owned, MESITA-6289). The tab
-// bar's items (app/(tabs)/_layout.tsx) are built from this order, and its
-// CHROME is checked against it. This is Mesita's bar with Discovery in it
-// (features.discoveryInBar, lib/app-features.ts); today it is hidden in Me and
-// Mesita wears HIDDEN_DISCOVERY_TABS (MESITA-8122).
-export const CONSUMER_TABS = [
-  "home",
-  "search",
-  "pay",
-  "me",
-] as const;
+// hand-owned, MESITA-6289). Each app's tab bar (its app/(tabs)/_layout.tsx) is
+// built from its list here, and does not compile without chrome for each.
 
-/** Mesita's bar today, with Discovery hidden in Me (MESITA-8122): the cards,
- *  buying credits, paying a bill, the guest. */
-export const HIDDEN_DISCOVERY_TABS = ["wallet", "buy", "pay", "me"] as const;
-
-export type CardsTabId = (typeof HIDDEN_DISCOVERY_TABS)[number];
-
+/** Mesita's bar: finding a place, paying, the guest. */
+export const CONSUMER_TABS = ["home", "search", "pay", "me"] as const;
 export type ConsumerTabId = (typeof CONSUMER_TABS)[number];
+
+/** Mesita Wallet's bar (MESITA-8094, MESITA-8153): the guest's cards, buying
+ *  credits, paying a bill, the guest. */
+export const WALLET_TABS = ["wallet", "buy", "pay", "me"] as const;
+export type WalletTabId = (typeof WALLET_TABS)[number];

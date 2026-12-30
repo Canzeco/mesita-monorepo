@@ -17,7 +17,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
 import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink } from "../gift-link-api";
-import { placePath } from "@/lib/app-features";
+import { features, placePath } from "@/lib/app-features";
 import { useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 
@@ -153,7 +153,8 @@ function MemberClaim({ token }: { token: string }) {
   return (
     <Frame>
       {body}
-      {placeId && !claimed ? (
+      {/* Mesita Wallet has no page for a place, and no card there before the gift is taken. */}
+      {features.discovery && placeId && !claimed ? (
         <Pressable accessibilityRole="button" onPress={() => router.push(placePath(placeId) as Href)}>
           <Text role="label" tone="muted">{t("pay.label.open", { name })}</Text>
         </Pressable>

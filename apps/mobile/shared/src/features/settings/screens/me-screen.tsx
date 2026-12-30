@@ -42,6 +42,8 @@ type MeNav = {
   onInstagram: () => void;
   onNotifications: () => void;
   onTickets: () => void;
+  /** Payment methods: Mesita Wallet's own cell; Mesita opens it from Pay. */
+  onMethod: () => void;
   onSaved: () => void;
   onSettings: () => void;
   onPartners: () => void;
@@ -49,13 +51,10 @@ type MeNav = {
   /** Business: Mesita Business's own page, business.mesita.ai, never the
    *  guest web inside the app (Pato, MESITA-8073). */
   onBusiness: () => void;
-  /** Discovery, Home and Search (MESITA-8122): Mesita's one door to them while
-   *  they are not in the bar. */
-  onDiscovery: () => void;
 };
 
 /** A cell opens a page. Labels stay English in every language (glossary). */
-type Tile = { key: Exclude<keyof MeNav, "onPartners" | "onDiscovery">; label: string; icon: IconName };
+type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: IconName };
 
 /** THE GRID IS NINE CELLS, THREE BY THREE (Pato, MESITA-7145: Feedback is the
  *  ninth, "visible, not hidden in Settings"; eight in pairs before it). Plan
@@ -74,6 +73,19 @@ const ME_TILES: readonly Tile[] = [
   { key: "onSettings", get label() { return i18n.t("settings.label.settings"); }, icon: "settings" },
 ];
 
+/** MESITA WALLET'S SIX CELLS, TWO ROWS OF THREE (Pato, 2026-12-27, MESITA-8094:
+ *  "mueve método arriba a la derecha ... deja notifications, reservations,
+ *  settings"; "quita feedback de ahí"; the cell says Method, "no le pongas
+ *  payment method"). Mesita's own grid above does not change. */
+const WALLET_TILES: readonly Tile[] = [
+  { key: "onProfile", get label() { return i18n.t("settings.label.profile"); }, icon: "user" },
+  { key: "onInstagram", label: "Instagram", icon: "instagram" },
+  { key: "onMethod", get label() { return i18n.t("pay.method.title"); }, icon: "card" },
+  { key: "onNotifications", get label() { return i18n.t("settings.label.notifications"); }, icon: "bell" },
+  { key: "onReservations", get label() { return i18n.t("settings.label.reservations"); }, icon: "calendar-check" },
+  { key: "onSettings", get label() { return i18n.t("settings.label.settings"); }, icon: "settings" },
+];
+
 /** A cell's signals (components/count-bubble.tsx): what is new, red; and what
  *  is simply there, quiet words. */
 type Signal = { fresh?: number; note?: string | null };
@@ -86,10 +98,13 @@ function spokenTile(tile: Tile, signal: Signal | undefined, t: ReturnType<typeof
   return [tile.label, fresh, signal?.note].filter(Boolean).join(", ");
 }
 
-/** Me: the identity card, the nine cells, then the Referrals box while
+/** Mesita Wallet knows no place the guest did not add and sells no other app (MESITA-8063). */
+const NOT_IN_WALLET = ["onSaved", "onBusiness", "onPartners"] as const;
+
+/** Me: the identity card, the cells (nine in Mesita, six in Mesita Wallet), then the Referrals box while
  *  Referrals is open (lib/referrals-open.ts). */
 export function MeScreen({ nav }: {
-  nav: Omit<MeNav, "onBusiness" | "onDiscovery"> & Partial<Pick<MeNav, "onDiscovery">>;
+  nav: Omit<MeNav, "onBusiness" | "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback"> & Partial<Pick<MeNav, "onSaved" | "onPartners" | "onMethod" | "onTickets" | "onFeedback">>;
 }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
@@ -101,14 +116,14 @@ export function MeScreen({ nav }: {
   // a bid or a purchase of credits (MESITA-7728) is in flight, and one line,
   // which opens nothing, says the credits.
   const paymentsOn = useCapabilities().payments;
-  // The dark header, on each of the four tabs (MESITA-8094, MESITA-8122): it pads the
-  // status bar, so the page does not. No Method chip here: the other three have it.
-  const band = features.discoveryInBar ? undefined : <DarkHeader />;
+  // Mesita Wallet's dark header, on each of its four tabs (MESITA-8094): it pads
+  // the status bar, so the page does not. No Method chip here: it is a cell below.
+  const band = features.discovery ? undefined : <DarkHeader />;
   const tables = useReservationHalf("upcoming");
   // The newest page of visits; only a visit Tickets shows counts
   // (applied in listTickets, MESITA-6292).
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
-  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn });
+  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn && features.bids });
   const held = useQuery({ ...walletQuery(heldByCurrency), enabled: !paymentsOn });
   const buying = useQuery({ ...walletQuery(undecidedPurchases), enabled: !paymentsOn });
   const state = (): MeState => {
@@ -128,7 +143,7 @@ export function MeScreen({ nav }: {
     onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
   const inFlight = open > 0 || (bids.data?.bids.some((b) => b.status === "live") ?? false) || (buying.data ?? 0) > 0;
-  const hidden: (keyof MeNav)[] = paymentsOn ? [] : inFlight ? ["onPartners"] : ["onTickets", "onPartners"];
+  const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_WALLET), ...(nav.onMethod && paymentsOn ? [] : ["onMethod" as const]), ...(paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners" as const])];
   const credits = paymentsOn ? null : (held.data ?? []).filter((c) => c.cents > 0).map((c) => moneyLabel(c.cents, c.currency)).join(" · ") || null;
 
   const onBusiness = () => void openOtherApp("/business/places", businessWebUrl("/business/places"));
@@ -223,23 +238,8 @@ export function MeView({
               {handle ? <InstagramMark verified={state.profile.instagramProvedAt != null} /> : null}
             </Pressable>
           </View>
-          {/* DISCOVERY'S ONE DOOR (Pato, 2026-12-28, MESITA-8122: "simply hide
-              it. The only way to enter there is inside Me"; the button "must
-              have Home and Search"). Over the cells, so nobody has to scroll
-              to it. */}
-          {nav?.onDiscovery ? (
-            <Pressable testID="me-discovery" accessibilityRole="button" onPress={nav.onDiscovery} style={({ pressed }) => [styles.card, pressed && pressedStyle]}>
-              <View style={styles.cardText}>
-                <Text role="title" tone="ink">Discovery</Text>
-                <Text role="label" tone="muted">{`${t("app.label.home")} · ${t("app.label.search")}`}</Text>
-              </View>
-              <View style={styles.go}>
-                <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.onInk} />
-              </View>
-            </Pressable>
-          ) : null}
           <View style={styles.grid}>
-            {ME_TILES.filter((tile) => !hidden.includes(tile.key)).map((tile) => {
+            {(features.discovery ? ME_TILES : WALLET_TILES).filter((tile) => !hidden.includes(tile.key)).map((tile) => {
               const signal = signals[tile.key];
               return (
                 <Pressable

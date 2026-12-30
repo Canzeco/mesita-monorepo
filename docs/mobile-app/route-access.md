@@ -41,9 +41,13 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 </Stack>
 ```
 
-`signedIn` means a session exists; `member` means an account past onboarding. `wall` is `/sign-in` signed out and `/onboarding` for a new account, so a link to any screen lands on the one screen that gate has. No screen inside the app checks for an account: the bar is always Wallet · Buy · Pay · Me, and there is no "Sign in to …" card, Welcome window or signed-out view of a tab.
+`signedIn` means a session exists; `member` means an account past onboarding. `wall` is `/sign-in` signed out and `/onboarding` for a new account, so a link to any screen lands on the one screen that gate has. No screen inside the app checks for an account: the bar is always the whole bar, and there is no "Sign in to …" card, Welcome window or signed-out view of a tab.
 
-A screen left out of the table could not be opened at all, and one in two groups would be open to the wrong people, so a jest test (`features/auth/rules.test.ts`) walks `consumer/src/app` and fails unless every root route is in exactly one group. It walks `business/src/app` the same way.
+A screen left out of the table could not be opened at all, and one in two groups would be open to the wrong people, so a jest test (`features/auth/rules.test.ts`) walks `consumer/src/app` and fails unless every root route is in exactly one group. It walks `wallet/src/app` and `business/src/app` the same way.
+
+## Mesita Wallet
+
+Its layout (`wallet/src/app/_layout.tsx`) has Mesita's gates and renders from `WALLET_ROUTE_GROUPS`: `update`; `sign-in`; `onboarding`; and for a member `(tabs)`, `add-card`, `pay`, `place`, `reserve`, `reservations`, `scan`, `tickets`, `wallet`. The addresses a link may open are `WALLET_PATHS`. Three routes ask one more thing: Buy Credits (`place/[id]/offers`), Reserve (`reserve/[placeId]`) and Pay Bill (`pay/code` with a `placeId`) open only for one of the guest's own places, and go back to the Wallet for any other (`OwnPlaceOnly`, MESITA-8079). It is a convenience for a guest who followed a stale link, not security: the server decides every call, so a list that could not be read lets the page through to say what failed.
 
 ## Mesita Business
 

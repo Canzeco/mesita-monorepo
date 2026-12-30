@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-my-places-list
 //
-// MESITA-8062: the signed-in guest's own places, for Mesita's Wallet:
+// MESITA-8062: the signed-in guest's own places, for Mesita Wallet and Mesita:
 // the ones they added, hold credit or a visits card at, or have paid at, and
 // never another place. The last used first; at most 200, the ones holding
 // credit kept first. docs/functions/my-places.md.
