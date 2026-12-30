@@ -1,6 +1,6 @@
 "use client";
 
-// Prepaid › Your card (MESITA-8097; Pato, 2026-12-28: "en prepaid se
+// Prepaid Vouchers › Your card (MESITA-8097; Pato, 2026-12-28: "en prepaid se
 // selecciona qué quieres de color"): the card a guest keeps of this place, as
 // the phone draws it, and the eight colours it can wear. A tap saves at once,
 // like the switches above it; a save that fails puts the old colour back and

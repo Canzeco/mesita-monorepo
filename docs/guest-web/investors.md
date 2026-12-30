@@ -18,7 +18,7 @@ Two things open it, with `openContact("investor")`: the section's **Contact** an
 
 ## The thesis
 
-`/investors/thesis` prints the text of `thesis/thesis.md`, **Mesita Thesis** 10.0 (versions are listed at its end), written by Pato (2026-12-30, MESITA-8155). It rests on two bets: independent restaurants and cafes need to be paid before they serve, and people need a far better way to find where to eat. Pato reviews the thesis himself; the file and this page change on his word, together.
+`/investors/thesis` prints the text of `thesis/thesis.md`, **Mesita Thesis** 10.1 (versions are listed at its end), written by Pato (2026-12-30, MESITA-8155, MESITA-8175). It rests on two bets: independent restaurants and cafes need to be paid before they serve, and people need a far better way to find where to eat. Pato reviews the thesis himself; the file and this page change on his word, together.
 
 `thesis/` holds six theses, one file each, and only the first is printed. The others are saved: `go-to-market.md` ("Mesita GTM: Prepaid Cards, Discovery Marketplace, Mesita Capital."), `bids.md` ("Consumer bids can end restaurant deadweight loss."), `magnetic-customers.md` ("Smart restaurants give magnetic customers better prices."), `customers-tomorrow.md`, which holds only a line for owners, "Customers tomorrow, paying today.", and `prepayments.md` ("Independent restaurants need a prepayment platform."), the full text of Thesis 9.1, which was the printed one until 10.0.
 
@@ -27,10 +27,10 @@ Two things open it, with `openContact("investor")`: the section's **Contact** an
 The words are `guest.apps.investors.thesis.*`: `line` (what Mesita is, the same sentence as About Mesita's), `lede` (the two bets), then a title and one paragraph for each part, each ending on its product:
 
 1. `prepay`: independent places need prepayments. Mesita Wallet.
-2. `discovery`: people need a super guide, with quantity, quality and an interface that helps them choose. Mesita Guide.
+2. `discovery`: people need a super guide, with five principles: quantity, quality, interface, autonomy (AI builds and updates every profile) and searchability (a person, an API or an AI agent can query every place). Mesita Guide.
 3. `together`: discovery and prepay complete each other, and prepay is discovery's business model. Mesita.
 4. `capital`: Mesita prepays first, by buying a place's credits. Mesita Capital. It works only on top of the other three.
 
 **Words Pato set.** The thesis says **customers** and **people**, never guests, and **places**. **Prepayments** in the line is plural, and bars are not in it. No figures. It never uses "Capital that comes with customers", inKind's headline. In Spanish a customer is "cliente", and Prepay, Discovery and the product names stay in English.
 
-**Where it differs from what is built.** The Mesita app, the guide and the wallet in one, is in no store, and Mesita Capital is not built. An advance recorded today has a face of twice what Mesita paid unless one is typed ([Special vouchers](../vouchers/special.md), [Credit lines](../admins/credit-lines-and-people.md)). Like the Mesita page, the thesis sells.
+**Where it differs from what is built.** The Mesita app, the guide and the wallet in one, is in no store, and Mesita Capital is not built. There is no public API or MCP for agents yet ([Future](../future/README.md)). An advance recorded today has a face of twice what Mesita paid unless one is typed ([Special vouchers](../vouchers/special.md), [Credit lines](../admins/credit-lines-and-people.md)). Like the Mesita page, the thesis sells.

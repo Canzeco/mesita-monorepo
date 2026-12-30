@@ -17,14 +17,13 @@ import { cardOfferBoxes } from "../home/offer-button";
 
 export type PlaceKind = { premier: boolean; partner: boolean };
 
-/** THE QUICK FILTER (MESITA-8161, Pato: "un filtrador rápido de quién es
- *  premier, quién es partner y como todos los demás"). A place that is both
- *  answers to either; `other` is neither. */
-export type KindFilter = "all" | "premier" | "partner" | "other";
+/** THE QUICK FILTER (MESITA-8168, Pato 2026-12-30: "es all, Premiere y
+ *  Partners, se entiende perfectamente"). A place that is both answers to
+ *  either. The server also knows `other`, which nothing here asks for. */
+export type KindFilter = "all" | "premier" | "partner";
 
 export function kindMatches(filter: KindFilter, kind: PlaceKind): boolean {
   if (filter === "all") return true;
-  if (filter === "other") return !kind.premier && !kind.partner;
   return kind[filter];
 }
 

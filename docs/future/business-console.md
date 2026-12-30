@@ -1,67 +1,32 @@
-# Mesita Business, the new structure
+# Mesita Business, what is still to build
 
-**State: designed, not built.** What Mesita Business is today is in [Business app](../business-app/README.md). This file is where it is going (Pato, 2026-12-26, MESITA-8033).
+**State: the menu is built; what is below is not, unless it says so.** What Mesita Business is today, with its menu row by row, is in [Business app](../business-app/README.md#the-menu). This file is what is left of the plan (Pato, 2026-12-26, MESITA-8033; the menu of 2026-12-30, MESITA-8162).
 
-Where this plan and the backend refactor disagree, this plan wins (Pato, the same day): it is the product a person sees.
+Where this plan and the backend refactor disagree, this plan wins (Pato, 2026-12-26): it is the product a person sees.
 
-## The menu
+## Coming soon pages
 
-Five rows, in this order: **Activity · Profile · Prepaid · Business · Card.**
-
-The menu reads these names today (Pato, 2026-12-27, MESITA-8091: Mesita sells only prepayments, so what was Offers is Prepaid; "there will be no stamps", so Loyalty is a page apart that stays hidden behind the Rewards capability); Card is on the menu and its page is built later.
+- **Google.** Vouchers and a Reserve button on the place's Google profile: [Google](../business-app/google.md#later).
+- **Developers.** Mesita's MCP and API, so a place connects to Claude and its own tools: [Business API, MCP and POS integration](business-api-and-pos.md).
 
 ## Activity
 
-What happened at the place. Records, nothing to set. Nine pages, in this order:
-
-1. **Customers.** Who the place's guests are.
-2. **Notifications.** What was sent to them: each one, how many it reached.
-3. **Views.** Who saw the place, with likes and profile opens.
-4. **Reservations.**
-5. **Prepayments.** Every voucher sold. A voucher has one of three kinds: standard (the place sold it), Mesita (Mesita bought it ahead and resold it) and bid. Bids live inside this page.
-6. **Injections.** What Mesita paid the place ahead, through Mesita Capital.
-7. **Bills.** One row a visit, holding everything that happened on it: the bill and how it was paid (credits, card, or outside the app), the stamps it gave, its story, and a reward given.
-8. **Gifts.** Credits that moved from one guest to a friend.
-9. **Payouts.** Money sent to the place, to its bank or to its card.
-
-There is no Payments page: money in is on Prepayments and Bills, money out on Payouts.
-
-## Profile
-
-What a guest sees of the place: today's Basics, Photos, Location, Hours, Links and Reviews, with Preview.
-
-**Suggestion:** Reservations (the table requests switch and the booking phone) moves to Business, since it is a setting and not something a guest sees.
-
-## Prepaid
-
-What the place sells ahead, and the bonus. On the web, two pages: **Vouchers**, the voucher switches, and **Google**, the Offer the place posts on its Google profile ([Prepaid › Google](../business-app/google.md)).
+- **Notifications.** A page of its own for what was sent to guests: each one, how many it reached.
+- **Payouts to a card.** Payouts lists money sent to the place's bank; the plan adds its card.
 
 ## Loyalty
 
-Not on the menu. Built, and hidden while the Rewards capability is off: the place's Loyalty Card, the one card a guest holds there, with the stamps and the rewards.
+Built, and hidden while the Rewards capability is off ([The owner's side](../rewards/business-page.md)). Still to build: **Design**, since the card has nothing to design yet.
 
-- **Preview.** The card as the guest sees it.
-- **Design.** Not built: the card has nothing to design yet.
-- **Stamps.** How many fill the card, and the reward.
-- **Notifications.** Where the place writes and sends them. Activity only lists what was sent.
-- **QR.** The sheet the place prints.
+## Capital
 
-## Business
-
-What the place sets once.
-
-- **Merchant account.** The Merchant account, renamed (MESITA-8035). What the owner signs is the Partner agreement.
-- **Stripe account.**
-- **Prepaid capacity.** How much prepaid credit guests may hold at the place. Today's balance limit.
-- **Growth capacity.** How much Mesita may pay the place ahead, through Mesita Capital.
+Partner › Capital is where a place sees and asks for **Growth capacity**: how much Mesita may pay it ahead. Today the page says Mesita Capital isn't available yet, unless the server sends it ([Payments](../business-app/payments.md#special)).
 
 The two capacities are two numbers, each apart from the other. Growth capacity is the limit of Mesita Capital, which is one line at one price (Pato, 2026-12-27, MESITA-8084), and it is zero for every place until Mesita Capital opens. Mesita buys at 2x1: it pays half the menu price, and resells what it bought as the same vouchers the place sells, at the same bonus (MESITA-8085). No voucher is called Special. Mesita Capital is optional: a place that does not want those terms does not take it, and keeps everything else. The line is written out in [Special vouchers](special-vouchers.md#one-line-at-2x1).
 
 Only Growth capacity is Mesita's money. Prepaid capacity caps what the place owes its own guests.
 
 It starts by hand and stays by hand: the place asks, Mesita pays. The advance is taken by the place's Stripe account, never by a card. There is no switch to pause selling and no selling hours: the capacities are the only limits.
-
-Premier and today's Settings (the team, and Transfer and Remove) are here too since MESITA-8037, so the menu is five rows.
 
 ## The prices
 
@@ -78,9 +43,12 @@ Mesita's 5% fee on each sale does not change. The bonus is small on purpose: the
 
 ## Card
 
-Mesita Business cards: physical cards for the place's own money. They are not the Loyalty Card, the digital card a guest holds, and the page's header says so. The place's cards: one or more per place, since a place can have several owners. A card receives payouts, and what is spent with it is the card's own activity. A place may send its advances to one card and its prepayments to another; one card is the default.
+Partner › Card: Mesita Business cards, physical cards for the place's own money. They are not the Loyalty Card, the digital card a guest holds, and they are not part of Capital. One or more per place, since a place can have several owners.
 
-It is not built, and it needs a company that issues cards. Pato named Pomelo as the one to talk to.
+- **What reaches it.** All the place's money, prepayments and Capital alike. What is spent with the card is the card's own activity.
+- **How it refills** (Pato, 2026-12-30, MESITA-8162). By payouts from the place's own Stripe account to the card. Mesita's part ends at the payout: it never holds the money.
+
+It is not built, and it needs a company that issues cards. The page says it isn't available yet and names no issuer.
 
 ## Rules that change with it
 
@@ -95,17 +63,12 @@ It is not built, and it needs a company that issues cards. Pato named Pomelo as 
 - **Who issues the cards,** and whether a card can be funded from the place's Stripe balance the same day.
 - **How big the first Mesita Capital purchase at a place is,** now that no smaller line comes before it.
 
-## The order it is built in
+## What is left, in order
 
-Each step is one change that can be undone.
+Each step is one change that can be undone. The names and the menu, one page for bills, the hidden Loyalty pages and the one QR are done.
 
-1. The menu's names and order, and Activity's order: done (MESITA-8034, MESITA-8087, MESITA-8091). No address changes.
-2. Merchant account becomes Merchant account: done (MESITA-8035), in every app, the server's messages and the Docs. The signed terms text and the stored names keep their words.
-3. Bills: one page for the bill, the stamps and the reward: done, one row a visit (MESITA-8036, MESITA-8065). Bids are inside Prepayments.
-4. Premier and Settings move inside Business: done (MESITA-8037), as one row and one bar, their addresses unchanged. Reservations' settings stay on Profile for now.
-5. Loyalty's pages, Preview · Stamps · QR, and Prepaid, the voucher switches, a row of its own: done (MESITA-8038, MESITA-8091), no address changed. Design waits until the card has a look to choose.
-6. One QR: a paid bill gives the stamp: done (MESITA-8039).
-7. The story that counts double: the rule is in the database (MESITA-8040), called by nothing; checking a Story on Instagram is still to build.
-8. Notifications: built and off behind the flag `place_notices` (MESITA-8041, MESITA-8067, [A place's notification](../notifications/place-notices.md)): Loyalty › Notifications writes, sends and lists. Activity has no page of its own for them yet.
-9. Mesita Capital's capacity. Waits on Mesita Capital. The word is in since MESITA-8056: the built limit reads Growth capacity.
-10. Card. Waits on an issuer.
+1. The story that counts double: the rule is in the database (MESITA-8040), called by nothing; checking a Story on Instagram is still to build.
+2. Notifications: built and off behind the flag `place_notices` (MESITA-8041, MESITA-8067, [A place's notification](../notifications/place-notices.md)): Loyalty › Notifications writes, sends and lists. Activity has no page of its own for them yet.
+3. Mesita Capital's capacity. Waits on Mesita Capital.
+4. Google and Developers.
+5. Card. Waits on an issuer.

@@ -7,6 +7,7 @@ import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { Skeleton } from "../home/Skeleton";
+import type { KindFilter } from "./search-pins";
 import { ROW, ROW_FACE, SearchListRow } from "./SearchListRow";
 
 // THE GUIDE'S LIST (MESITA-8156): what the view loaded, best first as the
@@ -15,23 +16,21 @@ import { ROW, ROW_FACE, SearchListRow } from "./SearchListRow";
 // phone and in the panel over the map from md. An area with none is one card
 // that asks for a place.
 
-/** "Don't see your place? Add it": opens the Add page (MESITA-7174). */
+/** The pink row at the list's foot: opens the Add page (MESITA-8168). */
 function AddYours() {
   const t = useT();
   return (
     <Link
       href="/add"
-      className="border-ds-separator text-ds-ink focus-visible:ring-ds-ink flex min-h-14 shrink-0 items-center justify-between gap-3 border-t text-[15px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+      className="bg-ds-tint-soft text-ds-ink focus-visible:ring-ds-ink rounded-ds-lg my-3 flex min-h-16 shrink-0 items-center gap-3 py-2.5 pr-4 pl-2.5 text-[15px] leading-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset"
       data-search-add-yours
     >
-      <span>
-        {t("guest.addYours.ask")}{" "}
-        <span className="text-ds-tint-text font-semibold">
-          {t("guest.addYours.act")}
-        </span>
+      <span className="bg-ds-tint text-ds-on-tint flex size-11 shrink-0 items-center justify-center rounded-full">
+        <Plus className="size-[22px]" strokeWidth={2.4} aria-hidden />
       </span>
+      <span className="min-w-0 flex-1 text-balance">{t("guest.addYours")}</span>
       <ChevronRight
-        className="text-ds-muted size-[18px] shrink-0"
+        className="size-[18px] shrink-0"
         strokeWidth={2.5}
         aria-hidden
       />
@@ -45,15 +44,25 @@ export function SearchListPanel({
   failed,
   selectedId,
   onSelect,
+  kind,
   onShowAll,
+  cityName,
+  heading,
 }: {
   places: Place[];
   loading: boolean;
   failed: boolean;
   selectedId: string | null;
   onSelect: (place: Place) => void;
-  /** Set while the quick filter hides places: an empty list then offers all. */
-  onShowAll?: () => void;
+  /** The quick filter: an empty list under Premier or Partners offers all. */
+  kind: KindFilter;
+  onShowAll: () => void;
+  /** The city the map was sent to, until the visitor moves it. */
+  cityName: string | null;
+  /** The page's `h1` (MESITA-8167): the city an address names while the map is
+   *  on it, in sight; "Mesita Guide" for screen readers otherwise; undefined
+   *  when the Guide is only the background of a place's own page. */
+  heading: { city: string } | "guide" | undefined;
 }) {
   const t = useT();
   const firstLoad = loading && places.length === 0;
@@ -63,6 +72,13 @@ export function SearchListPanel({
       aria-busy={loading}
       data-search-list
     >
+      {heading === undefined ? null : heading === "guide" ? (
+        <h1 className="sr-only">{t("guest.title.discover")}</h1>
+      ) : (
+        <h1 className="text-ds-ink shrink-0 pt-3 pb-1 text-[17px] leading-[22px] font-bold tracking-[-0.01em] text-balance">
+          {t("guest.title.city", heading)}
+        </h1>
+      )}
       {firstLoad ? (
         <ul role="list" aria-hidden>
           {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -76,10 +92,10 @@ export function SearchListPanel({
           ))}
         </ul>
       ) : places.length === 0 ? (
-        failed ? null : onShowAll ? (
+        failed ? null : kind !== "all" ? (
           <div className="flex flex-col items-center gap-3 px-2 pt-6 pb-8 text-center">
             <p className="text-ds-muted text-[15px] leading-5">
-              {t("guest.search.kinds.none")}
+              {t(`guest.search.kinds.none.${kind}`)}
             </p>
             <button
               type="button"
@@ -95,25 +111,19 @@ export function SearchListPanel({
                 Pato 2026-12-18: "make that shit bigger"). */}
             <Link
               href="/add"
-              className="focus-visible:ring-primary bg-ds-tint-soft hover:bg-ds-tint-soft mt-2 mb-4 flex shrink-0 flex-col items-center gap-4 rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))] px-6 py-10 text-center transition outline-none focus-visible:ring-2"
+              className="focus-visible:ring-primary bg-ds-tint-soft hover:bg-ds-tint-soft mt-2 mb-4 flex shrink-0 flex-col items-center gap-4 rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))] px-4 py-10 text-center transition outline-none focus-visible:ring-2"
               data-search-add-yours
             >
               <span className="bg-ds-tint text-ds-ink flex size-16 items-center justify-center rounded-full">
                 <Plus className="size-8" strokeWidth={2.4} aria-hidden />
               </span>
               <span className="text-foreground text-[22px] leading-7 font-extrabold tracking-[-0.02em]">
-                {t("guest.search.add.nothing")}
+                {cityName
+                  ? t("guest.search.add.nothingIn", { city: cityName })
+                  : t("guest.search.add.nothing")}
               </span>
-              <span className="text-muted-foreground text-base leading-6">
-                {t("guest.addYours.ask")}
-              </span>
-              <span className="bg-ds-tint text-ds-ink flex h-12 items-center gap-2 rounded-full px-8 text-base font-bold">
-                {t("guest.addYours.act")}
-                <ChevronRight
-                  className="size-4"
-                  strokeWidth={2.6}
-                  aria-hidden
-                />
+              <span className="bg-ds-tint text-ds-ink flex min-h-12 items-center rounded-full px-5 text-[15px] leading-5 font-bold">
+                {t("guest.addYours")}
               </span>
             </Link>
           </>

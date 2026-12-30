@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { guestAppLink, openInAppPage } from "@/lib/app-return";
 import { guestWebOn } from "@/lib/guest-web";
+import { isSpanishAddress, SPANISH_ADDRESS_HEADER } from "@/lib/guide-address";
 
 // EVERY OLD GUEST ADDRESS WITH THE SWITCH OFF (MESITA-6437, MESITA-6438, MESITA-6439).
 // With GUEST_WEB off, a shared guest link (a place, a gift at /g/<token>, a
@@ -12,8 +13,8 @@ import { guestWebOn } from "@/lib/guest-web";
 // the catch-all [...path]) are more specific than any old route, so this
 // answers those addresses here, before them, with that page and its headers
 // (no-store, no-referrer); `/`, which is no guest root, is a plain 404.
-// With the switch on it only sends `/` and the old Discover addresses to
-// /discover (below).
+// With the switch on it sends `/` and the old Discover addresses to
+// /discover, and marks a Spanish address (below).
 //
 // The matcher is the guest roots of lib/app-return.ts, written out: Next
 // reads it at build time and takes literals only.
@@ -27,6 +28,8 @@ const HEADERS = {
 export function proxy(request: NextRequest): NextResponse {
   if (guestWebOn()) return discover(request);
   const url = request.nextUrl;
+  // The Guide is no old guest root: its own layout answers 404.
+  if (/^(\/es)?\/discover(\/|$)/.test(url.pathname)) return NextResponse.next();
   const link = guestAppLink(url.pathname, url.searchParams);
   if (!link) {
     return new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -37,7 +40,9 @@ export function proxy(request: NextRequest): NextResponse {
 // DISCOVER (MESITA-6683, MESITA-7297): the map lives at /discover
 // (app/(guest)/discover/page.tsx). `/` sends there with a 307, so the home
 // address can change again; /search and the old Home addresses (`/home/*`)
-// with a 308. Both keep `?q=`.
+// with a 308. Both keep `?q=`. The pages read no pathname on the server, so
+// an `/es/` address is marked here for its language (MESITA-8167); a mark
+// that came with the request is dropped.
 function discover(request: NextRequest): NextResponse {
   const { pathname, searchParams } = request.nextUrl;
   const root = pathname === "/";
@@ -47,12 +52,17 @@ function discover(request: NextRequest): NextResponse {
     if (q) to.searchParams.set("q", q);
     return NextResponse.redirect(to, root ? 307 : 308);
   }
-  return NextResponse.next();
+  const headers = new Headers(request.headers);
+  headers.delete(SPANISH_ADDRESS_HEADER);
+  if (isSpanishAddress(pathname)) headers.set(SPANISH_ADDRESS_HEADER, "1");
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {
   matcher: [
     "/",
+    "/discover/:path*",
+    "/es/discover/:path*",
     "/g/:path*",
     "/guarantor/:path*",
     "/place/:path*",

@@ -61,6 +61,43 @@ function readMapDots(raw: unknown): MapDot[] {
 const finite = (n: unknown): number | undefined =>
   typeof n === "number" && Number.isFinite(n) ? n : undefined;
 
+type NearbyAnswer = {
+  places?: Place[];
+  dots?: unknown;
+  capabilities?: unknown;
+  reloadIdleSec?: number;
+  reloadMinViewportPct?: number;
+};
+
+/** The call alone, its answer untouched: the server keeps it (MESITA-8167,
+ *  lib/guide-server.ts), the browser reads it below. */
+export function askNearbyCatalog(
+  client: SupabaseClient,
+  center: { lat: number; lng: number },
+  bounds: MapBounds | null,
+  familyKeys: readonly string[] = [],
+  kind: KindFilter = "all",
+): Promise<NearbyAnswer> {
+  return invokeEF<NearbyAnswer>(client, "consumer-places-list", {
+    google: true,
+    familyKeys: [...familyKeys],
+    lat: center.lat,
+    lng: center.lng,
+    ...(bounds ? { bounds } : {}),
+    ...(kind === "all" ? {} : { kind }),
+  });
+}
+
+/** The answer's rows as a page may show them. */
+export function cleanNearbyPlaces(
+  places: readonly Place[] | undefined,
+  capabilities: Capabilities,
+): Place[] {
+  return (places ?? []).map((p) =>
+    withoutHiddenProducts(stripInsecurePhotos(p), capabilities),
+  );
+}
+
 /**
  * The Area pool on the visible map, best first (MESITA-2499). Posts the
  * camera centre, the visible `bounds` and the family keys; the zoom decides
@@ -77,25 +114,10 @@ export async function apiFetchNearbyCatalog(
   /** The quick filter (MESITA-8161); the server filters before its cap. */
   kind: KindFilter = "all",
 ): Promise<ViewportPlaces> {
-  const data = await invokeEF<{
-    places?: Place[];
-    dots?: unknown;
-    capabilities?: unknown;
-    reloadIdleSec?: number;
-    reloadMinViewportPct?: number;
-  }>(client, "consumer-places-list", {
-    google: true,
-    familyKeys: [...familyKeys],
-    lat: center.lat,
-    lng: center.lng,
-    ...(bounds ? { bounds } : {}),
-    ...(kind === "all" ? {} : { kind }),
-  });
+  const data = await askNearbyCatalog(client, center, bounds, familyKeys, kind);
   const capabilities = capabilitiesFrom(data.capabilities);
   return {
-    places: (data.places ?? []).map((p) =>
-      withoutHiddenProducts(stripInsecurePhotos(p), capabilities),
-    ),
+    places: cleanNearbyPlaces(data.places, capabilities),
     // Premier hidden (MESITA-7700): no dot is a Premier dot.
     dots: readMapDots(data.dots).map((d) =>
       capabilities.premier ? d : { ...d, premier: false },

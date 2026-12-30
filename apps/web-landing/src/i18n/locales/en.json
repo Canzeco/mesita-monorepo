@@ -8,7 +8,8 @@
       "investors": "Investors",
       "products": "Mesita Products",
       "open": "Open menu",
-      "close": "Close menu"
+      "close": "Close menu",
+      "add": "Add a Place"
     },
     "getApp": {
       "close": "Close",
@@ -92,8 +93,9 @@
       "noMap": "The map isn't available right now",
       "youAreHere": "You're here",
       "add": {
-        "nothing": "Nothing here yet. Add one.",
-        "short": "Add"
+        "nothing": "No places here yet.",
+        "short": "Add",
+        "nothingIn": "No places in {{city}} yet."
       },
       "cities": {
         "title": "Jump to a city",
@@ -117,7 +119,8 @@
         "close": "Close",
         "menu": "Menu",
         "find": "Find a city",
-        "none": "No city by that name"
+        "none": "No city by that name",
+        "any": "Cities"
       },
       "searching": "Searching…",
       "failed": "Couldn't search Google right now.",
@@ -142,8 +145,10 @@
         "all": "All",
         "premier": "Premier",
         "partner": "Partners",
-        "other": "Everyone else",
-        "none": "No places of this kind here yet.",
+        "none": {
+          "premier": "No Premier places here yet.",
+          "partner": "No Partners here yet."
+        },
         "showAll": "Show all"
       }
     },
@@ -162,12 +167,12 @@
       "bids": "Bid Credits",
       "investorsThesis": "Mesita Thesis",
       "mesita": "About Mesita",
-      "products": "Mesita Products"
+      "products": "Mesita Products",
+      "city": "Restaurants, cafes and bars in {{city}}",
+      "notFound": "Page not found",
+      "cityDescription": "Restaurants, cafes and bars in {{city}} on a map, with their hours, menus and photos. See them on Mesita Guide."
     },
-    "addYours": {
-      "ask": "Don't see your place?",
-      "act": "Add it"
-    },
+    "addYours": "Add a place to Mesita Guide",
     "apps": {
       "title": "The Mesita apps",
       "places": "For places",
@@ -239,7 +244,7 @@
           },
           "discovery": {
             "title": "2. Discovery. People need a super guide to restaurants and cafes. Enter Mesita Guide.",
-            "p1": "Choosing where to eat is still hard. Maps list everything and recommend nothing, and social apps show what is popular, not what is good for you. A super guide needs three things: quantity, so every place is there; quality, so the information is true and current; and an interface that helps you choose in seconds."
+            "p1": "Choosing where to eat is still hard. Maps list everything and recommend nothing, and social apps show what is popular, not what is good for you. A super guide has five principles. Quantity: every place is there. Quality: the information is true and current. Interface: it helps you choose in seconds. Autonomy: AI builds each place's profile and keeps updating it, with no human intervention. Searchability: algorithms on top let anyone query every place in the guide, whether a person, an API or an AI agent."
           },
           "together": {
             "title": "3. Together. Discovery and Prepay complement each other. Enter Mesita.",
@@ -257,30 +262,30 @@
       }
     },
     "addPlace": {
-      "title": "Add a place to Mesita",
+      "title": "Add a place to Mesita Guide",
       "close": "Close",
       "stripe": "You pay on Stripe's own page; the receipt goes to your email.",
-      "pay": "Add it to Mesita · {{price}}",
+      "pay": "Add it to Mesita Guide · {{price}}",
       "payNoPrice": "Continue",
       "freeTest": "Test: add it free",
-      "buildingSlow": "It's almost ready. Its page will appear on Mesita shortly.",
+      "buildingSlow": "It's almost ready. Its page will appear on Mesita Guide shortly.",
       "backFailedTitle": "This place wasn't added",
       "backFailedLine": "Your payment was refunded or never went through.",
       "failed": "Couldn't add this place. Try again.",
       "wait": {
         "aPlace": "the place",
-        "title": "Adding {{name}} to Mesita",
+        "title": "Adding {{name}} to Mesita Guide",
         "line": "Gathering its photos, hours, menu and reviews. It takes about 3 minutes.",
         "progress": "Progress",
         "keepExploring": "Close and keep exploring",
         "goesOn": "It keeps going. We'll tell you here when it's ready.",
-        "readyTitle": "{{name}} is on Mesita",
+        "readyTitle": "{{name}} is on Mesita Guide",
         "readyLine": "Its page is ready. Anyone can find it.",
         "see": "See its page",
         "barTitle": "Adding {{name}}",
         "barTime": "It takes about 3 minutes",
         "barSlow": "Almost ready",
-        "barReady": "Now on Mesita",
+        "barReady": "Now on Mesita Guide",
         "seeShort": "See"
       },
       "card": {
@@ -301,13 +306,13 @@
       "likeLine": "Your likes live in the Mesita app, with the places you want to try next."
     },
     "create": {
-      "title": "Add a place to Mesita.",
+      "title": "Add a place to Mesita Guide.",
       "steps": {
-        "name": "Type any restaurant, café or bar you know.",
+        "name": "Type any restaurant, cafe or bar you know.",
         "build": "Our AI finds its details and builds its page.",
-        "find": "Everyone on Mesita can see it."
+        "find": "Everyone can find it on the Guide."
       },
-      "placeholder": "Type the name of a restaurant, café or bar",
+      "placeholder": "Type the name of a restaurant, cafe or bar",
       "go": "Add",
       "results": {
         "searching": "Searching…",
@@ -319,7 +324,7 @@
       "choice": {
         "once": "once, no subscription",
         "createGets": {
-          "built": "On Mesita in about 3 minutes",
+          "built": "On Mesita Guide in about 3 minutes",
           "facts": "A full page built by AI: photos, hours, prices and reviews",
           "map": "Everyone on Mesita can find it",
           "reserve": "Guests can reserve a table there",
@@ -332,6 +337,10 @@
         "today": "about, at today's rate",
         "dollars": "Dollars",
         "foot": "The price is {{price}}. Stripe's page shows the exact pesos; the receipt goes to your email."
+      },
+      "price": {
+        "once": "{{price}}, once.",
+        "line": "No subscription."
       }
     },
     "mesita": {
@@ -479,6 +488,10 @@
         "line": "Liquidity that comes with customers.",
         "picture": "A chart that grows from left to right. Each bar is a customer."
       }
+    },
+    "notFound": {
+      "line": "This page doesn't exist.",
+      "guide": "Go to Mesita Guide"
     }
   },
   "home": {

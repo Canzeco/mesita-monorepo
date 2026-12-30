@@ -8,7 +8,7 @@ import { placeTabHref } from "@/lib/routes";
 import { PastBidsPanel } from "../past-bids/PastBidsPanel";
 
 export const dynamic = "force-dynamic";
-export const metadata = { get title() { return word("tabs.label.prepayments"); } };
+export const metadata = { get title() { return word("common.label.vouchers"); } };
 
 // Vouchers (MESITA-4538; back on the rail by MESITA-4555): prepayments guests bought, each with its badge.
 // MESITA-8036: the bids live here too, under the period and over the

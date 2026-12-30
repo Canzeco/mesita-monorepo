@@ -14,10 +14,10 @@
 //            overwhelm); its sub-pages are the bar in its header (SubPageBar).
 //            It wears how many bids are live, and opens on them while any is
 //            (Bids had its own first row until MESITA-7738)
-//   Profile · Prepaid · (Loyalty, with Rewards on) · Business · Card · Admin — the same list, no title over them
+//   Profile · Premier · Partner · (Loyalty, with Rewards on) · Google · Developers · Settings · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
-//     Payments shows the onboarding steps until the place is onboarded
+//     Partner shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a white "Activate" pill until then.
 //     Admin: Mesita super-admins only.
 //   …
@@ -61,7 +61,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ACTIVITY_META, PLACE_TAB_META, PREPAID_META } from "./place-tab-meta";
+import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
 import { AppBar } from "./AppBar";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
@@ -74,16 +74,15 @@ import {
   ACCOUNT,
   ADD_PLACE,
   CAPABILITY_DEFAULTS,
-  BUSINESS_TABS,
   MONITOR_TABS,
+  PARTNER_TABS,
   PLACES,
-  PREPAID_VIEWS,
   capabilitiesAt,
   commerceHref,
-  prepaidHref,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
+  settingsHref,
   tabOn,
   type Capabilities,
   type PlaceTab,
@@ -106,7 +105,7 @@ function menu(
   creditDot: string | null = null,
   /** MESITA-6544: how many bids are live here now; 0 with bids off. */
   live = 0,
-  /** Payments were never turned on here: Payments wears a white "Activate" pill
+  /** Payments were never turned on here: Partner wears a white "Activate" pill
    *  (MESITA-6729). */
   locked = false,
   /** MESITA-7700: Premier and Payments have no row while their capability is
@@ -137,16 +136,16 @@ function menu(
   // Every row of a place page goes through its capability (MESITA-7723): none
   // reads a switch itself, so a row cannot forget it.
   const row = (key: PlaceTab, extra: Partial<Row> = {}): Row[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
-  // MESITA-8091: what the place sells ahead is Prepaid's, a row of its own at
-  // Payments' `manage` and `google` addresses: Prepaid is lit there, Business
-  // is not, and Business opens on Account.
+  // Partner (MESITA-8162): Payments' pages and Card, lit on all of them; it
+  // opens Account, or Card with Payments off. Google's page keeps its address
+  // under /payments and lights its own row, never Partner.
   const paymentsOn = tabOn("payments", capabilities);
-  const onPrepaid = paymentsOn && !!placeId && PREPAID_VIEWS.some((v) => under(commerceHref(placeId, v)));
-  const business = (extra: Partial<Row>): Row[] => {
-    const first = BUSINESS_TABS.find((k) => tabOn(k, capabilities));
+  const onGoogle = !!placeId && under(placeTabHref(placeId, "google"));
+  const partner = (extra: Partial<Row>): Row[] => {
+    const first = PARTNER_TABS.find((k) => tabOn(k, capabilities));
     if (!first) return [];
-    const row = { ...lit(first, BUSINESS_TABS), ...PLACE_TAB_META.payments, key: "payments" as const, ...extra };
-    return [{ ...row, href: first === "payments" && placeId ? commerceHref(placeId, "setup") : row.href, active: row.active && !onPrepaid }];
+    const base = lit(first, PARTNER_TABS);
+    return [{ ...base, ...PLACE_TAB_META.payments, key: "payments", href: first === "payments" && placeId ? commerceHref(placeId, "setup") : base.href, active: base.active && !onGoogle, ...extra }];
   };
   return {
     switcher,
@@ -161,23 +160,21 @@ function menu(
       // never wears a padlock (Pato, 2026-12-21, MESITA-7635).
       { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live },
       ...row("profile"),
-      // THE ORDER (Pato, 2026-12-27, MESITA-8091): Activity · Profile ·
-      // Prepaid · Business · Card, and Loyalty after Prepaid where Rewards
-      // is on. The keys keep their old names (`rewards` reads Loyalty,
-      // `payments` Business).
-      // Prepaid: what guests can buy ahead, while Payments is on.
-      ...(paymentsOn ? [{ key: "prepaid", ...PREPAID_META, href: placeId ? prepaidHref(placeId) : null, active: onPrepaid }] : []),
+      // THE ORDER (Pato, 2026-12-30, MESITA-8162): Activity · Profile ·
+      // Premier · Partner · Google · Developers · Settings, and Loyalty after
+      // Partner where Rewards is on. The keys keep their old names (`rewards`
+      // reads Loyalty, `payments` Partner).
+      ...row("premier"),
+      // A credit decision's dot (MESITA-5737), else the white "Activate" pill
+      // while onboarding is unfinished (MESITA-6729), else Connect Stripe's
+      // dot (MESITA-3384).
+      ...partner(paymentsOn ? (creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}) : {}),
       // Loyalty, the guests' visits card (MESITA-7708): a page of its own,
       // hidden with the Rewards capability like any other.
       ...row("rewards"),
-      // Business, one row (MESITA-8037): Payments' pages, Premier and
-      // Settings, lit on all of them. It opens Payments, or the first of the
-      // three whose capability is on. A credit decision's dot (MESITA-5737),
-      // else the white "Activate" pill while onboarding is unfinished
-      // (MESITA-6729), else Connect Stripe's dot (MESITA-3384).
-      ...business(tabOn("payments", capabilities) ? (creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}) : {}),
-      // Card (MESITA-7758): its page says it is not available yet.
-      ...row("card"),
+      ...row("google", { soon: true }),
+      ...row("developers", { soon: true }),
+      ...row("settings", placeId ? { href: settingsHref(placeId, "team") } : {}),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
       ...(isSuperAdmin ? row("admin") : []),
     ],

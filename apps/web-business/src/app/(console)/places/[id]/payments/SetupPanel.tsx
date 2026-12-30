@@ -5,7 +5,7 @@
 // Merchant account and the balance limit. Before that, Account is the steps
 // themselves (./OnboardingView). Stripe's way back lands here.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TestBand } from "@mesita/place-profile";
 import { useT } from "@/i18n/useT";
@@ -14,6 +14,7 @@ import { attempt } from "@/lib/attempt";
 import { offersTestBand } from "@/lib/offers-switch";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { commerceHref } from "@/lib/routes";
 import { AccountsCard } from "./AccountsCard";
 import { openStripe, type StripeAct, stripeAsks, StripeRow } from "./StripeRow";
 
@@ -23,6 +24,12 @@ export function SetupPanel({ placeId, initial, back }: { placeId: string; initia
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(back === "refresh" ? t("offers.stripeExpired") : null);
   const { account, can_edit: canEdit } = initial;
+
+  // Mesita Capital's row was here (MESITA-8162): an old link to it opens Capital.
+  const capital = initial.special !== null;
+  useEffect(() => {
+    if (capital && window.location.hash === "#special-capacity") router.replace(commerceHref(placeId, "capital", "special-capacity"));
+  }, [capital, placeId, router]);
 
   async function stripe(act: StripeAct) {
     const asks = stripeAsks(account, act);

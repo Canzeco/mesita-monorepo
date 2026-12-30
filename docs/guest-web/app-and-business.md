@@ -2,7 +2,7 @@
 
 Besides the Guide, the place and Add, mesita.ai has a few fixed pages: `/products`, the five products; `/mesita`, About, what Mesita is and its investors; the thesis at `/investors/thesis`; and the pricing and legal pages. Every number on these pages comes from config twins pinned by tests, never typed into the words.
 
-The menu is **Mesita Guide · Mesita Products · About Mesita** ([The frame](frame.md)). Both pages stand under the black bar ([The frame](frame.md)), everything centred, few words, one screen per product; the drawing is `designs/guide-products-about/`. Their shared parts are in `components/guest/mesita/parts.tsx`: each ends on its own **Questions** (`#questions`), then one line of links, Investors, Pricing, Terms, Privacy and Contact.
+The menu is **Mesita Guide · Add a Place · Mesita Products · About Mesita** ([The frame](frame.md)). Both pages stand under the black bar ([The frame](frame.md)), everything centred, few words, one screen per product; the drawing is `designs/guide-products-about/`. Their shared parts are in `components/guest/mesita/parts.tsx`: each ends on its own **Questions** (`#questions`), then one line of links, Investors, Pricing, Terms, Privacy and Contact.
 
 ## `/products`
 

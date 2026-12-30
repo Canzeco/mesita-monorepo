@@ -22,7 +22,6 @@
     "reservations": "How guests book a table here.",
     "account": "Your agreement, Stripe and capacities.",
     "sell": "What guests can pay you here.",
-    "google": "The offer your place posts on Google.",
     "team": "Who runs this place.",
     "place": "Handing this place over or taking it down.",
     "adminScores": "How this place ranks, and why.",
@@ -35,7 +34,8 @@
     "rewardsCard": "How many visits fill the card, the reward, and your members.",
     "loyaltyVouchers": "What guests can buy from you, and the bonus.",
     "rewardsQr": "The sheet your guests scan.",
-    "rewardsNotices": "Write to the guests who hold your card."
+    "rewardsNotices": "Write to the guests who hold your card.",
+    "capital": "Mesita Capital: money Mesita pays you ahead."
   },
   "label": {
     "yourAccount": "Your account",
@@ -66,7 +66,6 @@
     "reservations": "Reservations",
     "bids": "Bids",
     "visits": "Bills",
-    "prepayments": "Prepayments",
     "stamps": "Stamps and rewards",
     "payouts": "Payouts",
     "profile": "Profile",
@@ -79,17 +78,29 @@
     "settingsPage": "Settings page",
     "rewards": "Rewards",
     "loyalty": "Loyalty",
-    "prepaid": "Prepaid",
     "rewardsPreview": "Preview",
     "rewardsCard": "Stamps",
     "rewardsQr": "QR",
     "card": "Card",
-    "rewardsNotices": "Notifications"
+    "rewardsNotices": "Notifications",
+    "partner": "Partner",
+    "prepaidVouchers": "Prepaid Vouchers",
+    "capital": "Capital",
+    "google": "Google",
+    "developers": "Developers",
+    "soon": "Soon"
   },
   "settings": "Who runs this place, and handing it over or taking it down.",
   "settingsTeam": "Who runs this place, and leaving it.",
   "rewards": "The digital card your guests hold: they fill it with visits, and get the reward at the end.",
   "card": "Mesita Business cards: physical cards for your place's own money. Not your guests' loyalty card.",
   "cardSoonTitle": "Card isn’t available yet",
-  "cardSoonBody": "When your place can have one, you’ll set it up here. There is nothing to do for now."
+  "cardSoonBody": "When your place can have one, you’ll set it up here. There is nothing to do for now.",
+  "capitalSoonTitle": "Mesita Capital isn’t available yet",
+  "capitalSoonBody": "When your place can use it, you’ll ask for it here. There is nothing to do for now.",
+  "google": "Your place on Google.",
+  "developers": "Your place in your own tools.",
+  "soonTitle": "Coming soon",
+  "googleSoon": "Your vouchers and a Reserve button, on your Google profile.",
+  "developersSoon": "Connect your place to Claude and your own tools, with Mesita's MCP and API."
 }

@@ -1,7 +1,7 @@
 import type { useT } from "@/i18n/useT";
 
 // THE MESITA THESIS (MESITA-7553), the text of thesis/thesis.md: two bets in
-// four parts, each with its product (Thesis 10.0, Pato, 2026-12-30,
+// four parts, each with its product (Thesis 10.1, Pato, 2026-12-30,
 // MESITA-8155). The other theses are saved in thesis/ and not printed. The
 // text states no figure, so nothing here reads a price.
 

@@ -45,7 +45,6 @@ import type { Place } from "@/lib/api/places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { useActiveLocation } from "@/lib/active-location";
 import { MAP_USER_ZOOM } from "@/lib/map-defaults";
-import { CONTINENTS } from "@/lib/cities";
 import { cardPhoto } from "@/lib/place-placeholder";
 import { MEMO_OPEN } from "@/lib/memo-open";
 import { placeHref } from "@/lib/place-route";
@@ -91,6 +90,7 @@ import {
   withDistances,
 } from "./search-utils";
 import { cityCircleBox, type City } from "@/lib/cities";
+import type { CitySeed } from "@/lib/guide-server";
 import { CityChips } from "./CityChips";
 import { KindChips } from "./KindChips";
 import { SearchCities } from "./SearchCities";
@@ -105,6 +105,7 @@ import { SearchMap } from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
 import { useCatalogLoad } from "./use-catalog-load";
 import { useClearWindow } from "./use-clear-window";
+import { useCityAddress, useGuideCity } from "./use-guide-city";
 import { useSearchQuery } from "./use-search-query";
 import { useSuggest } from "./use-suggest";
 import { LocalDialog } from "../home/LocalDialog";
@@ -119,10 +120,16 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
 export function SearchClient({
   apiKey,
   initialQuery = "",
+  seed = null,
+  cityOrder = null,
 }: {
   apiKey: string;
   /** `?q=` on load (MESITA-6628): the field opens with it, filtered as typed. */
   initialQuery?: string;
+  /** The opening city's list, from the page (MESITA-8167). */
+  seed?: CitySeed | null;
+  /** The city line's order; null = the list's own. */
+  cityOrder?: readonly string[] | null;
 }) {
   const t = useT();
   const wide = useWide();
@@ -140,9 +147,10 @@ export function SearchClient({
   // The chosen location (Distrito Tec by default, Home's) wins over the device
   // fix as the place the map opens.
   const chosen = useActiveLocation();
-  // THE CITY THE PAGE NAMES (MESITA-6571): the bar's "Search places in …"
-  // and the picker on the map. The picked city, else the active one, else
-  // Monterrey (LocationPicker's default; also for Distrito Tec or a pin).
+  // THE CITY THE MAP IS ON (MESITA-6571, MESITA-8167), until the visitor moves
+  // it away, and the address that names one.
+  const { city, setCity, opening, heading, hrefOf, addressCityId } =
+    useGuideCity(chosen);
   const location = userLocation;
   // THE ONE CAMERA CHANNEL (MESITA-2440).
   const [cameraIntent, setCameraIntent] = useState<CameraIntent | null>(null);
@@ -156,19 +164,6 @@ export function SearchClient({
   );
   // Has the visitor moved the map or picked a result? Then the first GPS fix
   // no longer gets to centre it.
-  // The city the shortcut last sent the map to (MESITA-6504), until the
-  // guest moves the map away.
-  const [city, setCity] = useState<City | null>(null);
-  const cityLabel =
-    city?.name ?? (chosen?.kind === "city" ? chosen.name : null) ?? "Monterrey";
-  // The lit city chip (MESITA-6690): the picked city, else the one the label
-  // names.
-  const cityChipId =
-    city?.id ??
-    CONTINENTS.flatMap((ct) => ct.countries.flatMap((c) => c.cities)).find(
-      (c) => c.name === cityLabel,
-    )?.id ??
-    null;
   const userMovedRef = useRef(false);
   const pickedRef = useRef(false);
   // The location disc was tapped with no fix yet: the answering fix centres.
@@ -188,11 +183,12 @@ export function SearchClient({
     retryCatalog,
     onUserViewport,
   } = useCatalogLoad({
-    apiKey,
     supabase,
     filters,
     kind,
     chosen,
+    opening,
+    seed: seed && seed.cityId === opening?.id ? seed.places : null,
     location,
     userMovedRef,
     setCity,
@@ -314,7 +310,18 @@ export function SearchClient({
       clearPendingReload();
       void loadAt(at, circle, boxBounds(circle));
     },
-    [askCamera, barInputRef, clearPendingReload, loadAt, setQuery],
+    [askCamera, barInputRef, clearPendingReload, loadAt, setCity, setQuery],
+  );
+
+  const pickCity = useCityAddress(addressCityId, jumpToCity);
+
+  // The map opens fitted to the opening city's circle.
+  const openingIntent = useMemo<CameraIntent | null>(
+    () =>
+      opening
+        ? { gen: 0, kind: "fit", bounds: cityCircleBox(opening) }
+        : null,
+    [opening],
   );
 
   // A LOCATION ROW (MESITA-7298): one anchor read, then the map frames
@@ -360,6 +367,7 @@ export function SearchClient({
       clearPendingReload,
       lastBoxRef,
       loadAt,
+      setCity,
       setQuery,
       suggest,
       supabase,
@@ -545,10 +553,10 @@ export function SearchClient({
             places={catalog}
             dots={mapDots}
             userLocation={userLocation}
-            chosenLocation={chosen}
+            chosenLocation={opening ?? chosen}
             selectedId={selectedId}
             searching={catalogLoading}
-            cameraIntent={cameraIntent}
+            cameraIntent={cameraIntent ?? openingIntent}
             onTapPlacePin={handleTapPlacePin}
             onFirstViewport={onFirstViewport}
             onMapFailed={onMapFailed}
@@ -557,7 +565,12 @@ export function SearchClient({
           />
         </div>
         <div className="absolute top-4 right-5 left-[384px] z-30 hidden md:block lg:left-[432px]">
-          <CityChips activeId={cityChipId} onPick={jumpToCity} />
+          <CityChips
+            activeId={city?.id ?? null}
+            order={cityOrder}
+            hrefOf={hrefOf}
+            onPick={pickCity}
+          />
         </div>
         <section
           ref={panelRef}
@@ -585,8 +598,8 @@ export function SearchClient({
                 onFocus={() => setResultsAway(false)}
                 onClear={() => setQuery("")}
                 placeholder={
-                  wide
-                    ? t("guest.search.placeholderIn", { city: cityLabel })
+                  wide && city
+                    ? t("guest.search.placeholderIn", { city: city.name })
                     : t("guest.search.placeholder")
                 }
                 label={t("guest.search.label")}
@@ -601,7 +614,12 @@ export function SearchClient({
                 querying && "hidden",
               )}
             >
-              <SearchCities city={city} label={cityLabel} onPick={jumpToCity} />
+              <SearchCities
+                city={city}
+                label={city?.name ?? t("guest.search.cities.any")}
+                hrefOf={hrefOf}
+                onPick={pickCity}
+              />
             </div>
             {MEMO_OPEN ? (
               <MemoButton
@@ -648,7 +666,10 @@ export function SearchClient({
                 <KindChips value={kind} onChange={setKind} />
                 <SearchListPanel
                   places={catalog}
-                  onShowAll={kind === "all" ? undefined : () => setKind("all")}
+                  kind={kind}
+                  onShowAll={() => setKind("all")}
+                  cityName={city?.name ?? null}
+                  heading={heading}
                   loading={catalogLoading}
                   failed={fetchFailed}
                   selectedId={selectedId}

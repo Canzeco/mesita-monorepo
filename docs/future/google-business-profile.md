@@ -8,9 +8,9 @@ The place's profile on Google carries links to its page on Mesita: one for **Res
 
 ## What exists today
 
-One half is live, by hand. Mesita Business has a page, Prepaid › Google, that hands the owner every word of an **Offer** to post on their own Google profile, with a link to the place's page on mesita.ai, where the voucher is bought. It also counts how many times that link was opened ([Prepaid › Google](../business-app/google.md)).
+A page that says Coming soon, at every place: **Google**, in Mesita Business's menu ([Google](../business-app/google.md)). Until MESITA-8162 it handed the owner every word of an **Offer** to post by hand, with a link to the place's page on mesita.ai; that kit left the screen, and the server still writes the Offer's words and counts the opens of its link.
 
-So vouchers already reach Google as a post the owner writes. What is not there:
+What is not there:
 
 - A lasting link on the profile itself, which does not scroll away as a post does.
 - Any link for Reserve.
@@ -32,9 +32,9 @@ The first question decides everything else, and nobody has read Google's rules f
 ## Steps to start
 
 1. Read what Google allows on a restaurant's profile, for booking links and for other links.
-2. If the owner can add a link by hand, add it to Prepaid › Google as one more thing to copy.
+2. If the owner can add a link by hand, give the owner that link on the Google page.
 3. Only then look at Mesita adding it for the owner.
 
 ## Where the detail lives
 
-[Prepaid › Google](../business-app/google.md) · [Vouchers](../vouchers/README.md) · [Reservations](../reservations/README.md).
+[Google](../business-app/google.md) · [Vouchers](../vouchers/README.md) · [Reservations](../reservations/README.md).
