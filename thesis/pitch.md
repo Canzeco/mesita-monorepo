@@ -4,11 +4,11 @@ The outline of the investor deck, one section a slide. A draft, edited here befo
 
 ## 1. Title
 
-**Mesita.** The global discovery and prepayments platform for visiting restaurants and cafes.
+**Mesita.** The global discovery and prepay platform for visiting restaurants and bars.
 
 ## 2. The problem
 
-Independent restaurants and cafes pay rent, staff and equipment before they sell anything. The big chains get paid before the visit, through their own apps and cards. An independent place cannot build that alone.
+Independent restaurants and bars pay rent, staff and equipment before they sell anything. The big chains get paid before the visit, through their own apps and cards. An independent place cannot build that alone.
 
 People still find it hard to choose where to eat. Maps list everything and recommend nothing.
 
@@ -16,7 +16,7 @@ People still find it hard to choose where to eat. Maps list everything and recom
 
 Two independent pillars, each with its own product, and one app built on both.
 
-- **Mesita Guide, discovery:** a super guide to restaurants and cafes.
+- **Mesita Guide, discovery:** a super guide to restaurants and bars.
 - **Mesita Wallet, prepayments:** one app with a customer's prepaid cards for their favorite places.
 - **Mesita App, both:** find a place, reserve, prepay and pay the bill, in one app.
 
