@@ -1,6 +1,6 @@
 # For Investors
 
-**Investors** is a section of [About Mesita](app-and-business.md) (`/mesita#investors`), one tap from the header of every wide page (Pato, 2026-12-30, MESITA-8152). Under "We will raise our seed round soon." it holds two buttons of one size, the pink **Read our thesis**, to `/investors/thesis`, and **Get in Touch**, and then a photo (Pato, 2026-12-29, MESITA-8127). The investors' questions are in the page's one list. `/investors` and `/investors/questions` were pages; they go on to these sections.
+**Investors** is a section of [About Mesita](app-and-business.md) (`/mesita#investors`), linked at the foot of Products and About (Pato, 2026-12-30, MESITA-8156; in the header for a few hours before). Under "We will raise our seed round soon." it holds two buttons of one size, the pink **Read our thesis**, to `/investors/thesis`, and **Get in Touch**, and no photo (Pato, 2026-12-30). The investors' questions are in the page's one list. `/investors` and `/investors/questions` were pages; they go on to these sections.
 
 ## Getting in touch
 

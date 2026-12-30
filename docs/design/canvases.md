@@ -56,7 +56,11 @@ The buttons at the top right of a Mesita Business page ([The page header](../bus
 
 ### `guide-and-about`, a canvas
 
-mesita.ai as Mesita Guide and About Mesita, 2026-12-30, built in MESITA-8152: `Main` (the Guide), `About`, `PhoneGuide`, `PhoneAbout`. The saved copies carry invented place names and no photos.
+mesita.ai as Mesita Guide and About Mesita, 2026-12-30, built in MESITA-8152: `Main` (the Guide), `About`, `PhoneGuide`, `PhoneAbout`. The saved copies carry invented place names and no photos. Replaced the same day by `guide-products-about`.
+
+### `guide-products-about`, a canvas
+
+mesita.ai as Guide, Products and About, 2026-12-30, built in MESITA-8156: `Main` (the Guide), `Kinds` (the four kinds of place), `Products`, `AboutMesita`, and their phones. Invented place names, no photos.
 
 ### `three-pages`
 

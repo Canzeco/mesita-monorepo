@@ -1,0 +1,175 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { useT } from "@/i18n/useT";
+import { BUSINESS_URL } from "@/components/landing/urls";
+import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/app-stores";
+import { cn } from "@/lib/utils";
+import { PhoneMesitaHeader } from "../BrandHeader";
+import { Computer, WebComputer } from "../mesita/Computer";
+import {
+  Capsule,
+  FOOT,
+  Footer,
+  GetInTouch,
+  LINE,
+  PinkLink,
+  Questions,
+  SECTION,
+  TITLE,
+} from "../mesita/parts";
+import { BUTTON_ROW, PAGE, ROW_INK, ROW_PINK, ROW_PLUM } from "../pitch/look";
+import { PhoneFrame } from "../pitch/PhoneFrame";
+import { StoreButtons } from "../pitch/StoreButtons";
+import { routeHref } from "../routes";
+
+// /products, MESITA PRODUCTS (MESITA-8156; Pato, 2026-12-30: "Mesita App,
+// Mesita Guide, Mesita Wallet, Mesita Business, Mesita Capital",
+// designs/guide-products-about/). Each product is a name, what it does in a
+// word or two, its button and its screen. The App is both halves, the Guide
+// only discovery, the Wallet only prepay. The drawing shows famous New York
+// places as Partners; the page shows Mesita's own screens instead, since none
+// of those places has an agreement with Mesita.
+
+const P = "guest.products";
+const PRODUCTS = ["app", "guide", "wallet", "business", "capital"] as const;
+type Product = (typeof PRODUCTS)[number];
+
+/** The room between the buttons and a section's picture. */
+const PICTURE = "mt-7 flex justify-center lg:mt-[52px]";
+/** A phone cut by the section's foot. */
+const CUT_PHONE = "h-[479px] overflow-hidden px-1 lg:h-[651px]";
+const PHONE = "[--u:7.2px] lg:[--u:9.4px]";
+/** Each of the App's two phones, side by side. */
+const PAIR = "[--u:3.9px] lg:[--u:9.4px]";
+/** The laptop, whole at every width. */
+const LAPTOP = "max-md:[zoom:0.46] xl:[zoom:1.3]";
+const GREY = "bg-[#f5f5f5]";
+
+export function ProductsPage() {
+  const t = useT();
+  return (
+    <div className={PAGE} data-guest-products>
+      <PhoneMesitaHeader />
+      <header className="flex flex-col items-center px-4 pt-16 pb-14 text-center lg:px-8 lg:pt-[120px] lg:pb-24">
+        <h1 className="text-[52px] leading-[54px] font-bold tracking-[-0.045em] text-balance lg:text-[96px] lg:leading-[100px]">
+          {t(`${P}.title`)}
+        </h1>
+        <nav
+          aria-label={t(`${P}.jump`)}
+          className="mt-6 flex flex-wrap justify-center gap-x-5 lg:mt-7 lg:gap-x-11"
+        >
+          {PRODUCTS.map((id) => (
+            <PinkLink key={id} href={`#${id}`}>
+              {t(`${P}.${id}.short`)}
+            </PinkLink>
+          ))}
+        </nav>
+      </header>
+      <ProductSection of="app" className={GREY}>
+        {/* In no store yet, and the store addresses are the Wallet's. */}
+        <Capsule className="mt-6">{t(`${P}.soon`)}</Capsule>
+        {/* The Guide's screen and the Wallet's, until the app has its own
+            picture: it is both. */}
+        <div className={PICTURE} role="img" aria-label={t(`${P}.app.picture`)}>
+          <div
+            aria-hidden
+            className="flex h-[290px] gap-4 overflow-hidden px-1 lg:h-[651px] lg:gap-14"
+          >
+            <PhoneFrame screen="web" label="" className={PAIR} />
+            <PhoneFrame screen="wallet" label="" className={PAIR} />
+          </div>
+        </div>
+      </ProductSection>
+      <ProductSection of="guide" className="bg-ds-paper pb-16 md:pb-[120px]">
+        <div className={cn(BUTTON_ROW, "grid-cols-1 lg:max-w-[220px]")}>
+          <Link
+            href={routeHref("discover")}
+            className={ROW_INK}
+            data-open-guide
+          >
+            {t(`${P}.guide.open`)}
+          </Link>
+        </div>
+        <div className={PICTURE}>
+          <WebComputer label={t(`${P}.guide.picture`)} className={LAPTOP} />
+        </div>
+      </ProductSection>
+      <ProductSection of="wallet" className={GREY}>
+        {APP_STORE_URL || PLAY_STORE_URL ? (
+          <div className={BUTTON_ROW}>
+            <StoreButtons apple={APP_STORE_URL} play={PLAY_STORE_URL} />
+          </div>
+        ) : (
+          <Capsule className="mt-6">{t(`${P}.soon`)}</Capsule>
+        )}
+        <div className={PICTURE}>
+          <div className={CUT_PHONE}>
+            <PhoneFrame
+              screen="wallet"
+              label={t(`${P}.wallet.picture`)}
+              className={PHONE}
+            />
+          </div>
+        </div>
+      </ProductSection>
+      <ProductSection
+        of="business"
+        dark
+        className={cn(FOOT, "bg-ds-ink text-ds-on-dark")}
+      >
+        <div className={BUTTON_ROW}>
+          <GetInTouch kind="general" className={ROW_PINK} />
+          <a href={BUSINESS_URL} className={ROW_PLUM} data-open-portal>
+            {t(`${P}.business.signIn`)}
+          </a>
+        </div>
+        <div className={cn(PICTURE, "text-ds-ink")}>
+          <Computer label={t(`${P}.business.picture`)} className={LAPTOP} />
+        </div>
+      </ProductSection>
+      {/* A purchase, never a loan, and it says it is not available yet
+          (docs/vocabulary/products.md). Kept abstract: no steps, no example
+          (Pato, 2026-12-30). */}
+      <ProductSection of="capital" className={cn(FOOT, GREY)}>
+        <Capsule className="mt-6">{t(`${P}.notYet`)}</Capsule>
+      </ProductSection>
+      <Questions of="products" />
+      <Footer />
+    </div>
+  );
+}
+
+function ProductSection({
+  of,
+  className,
+  dark = false,
+  children,
+}: {
+  of: Product;
+  className: string;
+  dark?: boolean;
+  children: ReactNode;
+}) {
+  const t = useT();
+  return (
+    <section id={of} className={cn(SECTION, className)} data-section={of}>
+      <h2 className={TITLE}>{t(`${P}.${of}.title`)}</h2>
+      <p className={cn(LINE, dark && "text-white/[0.78]")}>
+        {t(`${P}.${of}.line`)}
+      </p>
+      {of === "wallet" || of === "business" || of === "capital" ? (
+        <p
+          className={cn(
+            "mt-3 max-w-[560px] text-[17px] leading-6 text-balance lg:text-[19px] lg:leading-7",
+            dark ? "text-ds-on-dark-muted" : "text-ds-muted",
+          )}
+        >
+          {t(`${P}.${of}.how`)}
+        </p>
+      ) : null}
+      {children}
+    </section>
+  );
+}

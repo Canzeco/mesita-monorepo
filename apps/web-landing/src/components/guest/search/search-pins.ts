@@ -1,28 +1,37 @@
-// The pin tone is the coloured point on the map (imported from the old guest
-// web's search-pins.ts, f89818baa^; MESITA-6438). THE LAW (Pato, MESITA-2158,
-// MESITA-2925):
+// FOUR KINDS OF PLACE (Pato, 2026-12-30, MESITA-8156: "Normal, Premier,
+// Partners, Premier + Partners"), two separate facts:
 //
-//   red    a place that is Premier (`boost_tier` 1 or 2) or sells credits
-//   black  every other place of ours
+//   Premier   paid to be shown higher (`boost_tier` 1 or 2)
+//   Partner   accepts prepayments, so its credit can be added to a Wallet
 //
-// THREE COLOURS ON THE MAP AND NO MORE (Pato, MESITA-7136): red, black, and
-// blue for the visitor's own location. The held pin keeps its colour and
-// grows. Hexes live in lib/map-defaults.ts.
-//
-// The web has no typed Google search (MESITA-6438: the bar filters the loaded
-// places by name), so the old prediction and overlay-pin helpers are gone.
+// On the map a Normal place is a small ink dot, a Partner a green dot, a
+// Premier place its own photo in a pink ring, and a place that is both that
+// photo with a green dot (search-map-icons.ts, SearchMapFaces.tsx). In the
+// list the same two facts are words (SearchListRow.tsx).
 
 import { isPremierPlace } from "@mesita/place-profile";
-import {
-  MAP_PLACE_PIN_COLOR,
-  MAP_PLACE_PIN_RADIUS,
-  MAP_RED_PIN_COLOR,
-  MAP_SELECTED_PIN_RADIUS,
-} from "@/lib/map-defaults";
 import type { Place } from "@/lib/api/places";
+import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
+import type { Capabilities } from "@/lib/capabilities";
 import { cardOfferBoxes } from "../home/offer-button";
 
-export type PinTone = "red" | "black";
+export type PlaceKind = { premier: boolean; partner: boolean };
+
+/** What a place is. A hidden product (Admin console › Capabilities,
+ *  MESITA-7700) marks nobody: Premier off, no Premier; Payments off, no
+ *  Partner. */
+export function placeKind(
+  place: Place,
+  caps: Pick<Capabilities, "premier" | "payments">,
+): PlaceKind {
+  return {
+    premier: caps.premier && isPremierPlace(place),
+    partner:
+      caps.payments &&
+      !isGoogleOnlyPlace(place) &&
+      cardOfferBoxes(place).length > 0,
+  };
+}
 
 /** ONLY MESITA PLACES ON THE MAP (Pato, MESITA-2941): the Area pool may
  *  still carry a Google-only stub (`g:` id); the phone drops it, and so do we. */
@@ -33,20 +42,6 @@ export function catalogPlaceOnMesita(place: {
 }): boolean {
   if (!place.googleOnly && !place.from_google) return true;
   return !place.id.startsWith("g:");
-}
-
-const TONE_COLORS: Record<PinTone, string> = {
-  red: MAP_RED_PIN_COLOR,
-  black: MAP_PLACE_PIN_COLOR,
-};
-
-export function pinToneColor(tone: PinTone): string {
-  return TONE_COLORS[tone];
-}
-
-/** Holding a pin (the tap, MESITA-2488) grows it; the colour stays. */
-export function pinRadius(held: boolean): number {
-  return held ? MAP_SELECTED_PIN_RADIUS : MAP_PLACE_PIN_RADIUS;
 }
 
 type PinGesture = "select" | "fly" | "open";
@@ -66,14 +61,4 @@ export function pinGesture(
   if (selectedId !== pinId) return "select";
   if (stage.arrivedId === pinId || stage.atSight) return "open";
   return "fly";
-}
-
-/** A catalog row's tone: red for Premier or credits on sale (the card's
- *  Buy Bonus rule), black for every other Mesita place. */
-export function placePinTone(
-  place: Pick<Place, "boost_tier" | "offers" | "vouchers_on_sale">,
-): PinTone {
-  return isPremierPlace(place) || cardOfferBoxes(place).length > 0
-    ? "red"
-    : "black";
 }

@@ -14,7 +14,6 @@ export function AppDownload() {
       title={t("guest.apps.consumerLine")}
       line={t("guest.apps.consumerWhere")}
       soon={t("guest.apps.soonLine")}
-      bar
       embedded
       data-guest-app
     />

@@ -105,45 +105,49 @@ export const MAP_MINIMAL_STYLES = [
   },
 ] as const;
 
-// One circle for every map pin: place (black/amber/purple) and you-are-here
-// (blue). r=7 (Pato, MESITA-2757: "make the dots a bit smaller"; was 10)
-// — the 44px pad keeps it tappable, and a cluster still shows the map.
-// Every pin wears the same thin white ring (MESITA-3992, MESITA-3998); the
-// selected pin is purple at the same r 7 (MESITA-4014).
-// The visible circle sits in a 44px pad so the hit box is a finger, not
-// the painted disk. Cursor stays default — never the pointing hand.
-export const MAP_PLACE_PIN_RADIUS = 7;
-// Premier (amber) is this same radius (MESITA-5001, Pato: "red dot must be
-// same size as black dot or purple dot or blue dot"). It was r 9.
-// The selected (purple) pin is the plain pin's size, like the blue dot
-// (Pato, MESITA-4014: "purple and blue and black same size"; MESITA-3998
-// drew it at r 10): it reads by colour alone.
+// THE PINS (MESITA-8156). The visible circle sits in a 44px pad so the hit
+// box is a finger, not the painted disk. Cursor stays default, never the
+// pointing hand.
 export const MAP_PIN_HIT_SIZE = 44;
 export const MAP_PIN_CURSOR = "default";
-const MAP_PIN_STROKE_WEIGHT = 1.25;
-/** SVG for the Search pin: near-invisible full pad + the coloured disk.
- *  Boost's ⚡ badge is gone (MESITA-2925): the disk's colour says it alone. */
-function mapPinSvg(
-  fillColor: string,
-  strokeColor: string,
-  strokeWeight: number = MAP_PIN_STROKE_WEIGHT,
-  radius: number = MAP_PLACE_PIN_RADIUS,
-): string {
-  const size = MAP_PIN_HIT_SIZE;
+
+export type MapPinLook = {
+  fill: string;
+  stroke: string;
+  strokeWeight: number;
+  radius: number;
+  /** The icon's box: the hit pad, or larger for a photo's ring. */
+  size: number;
+};
+
+const MAP_INK = "#1a0708";
+const MAP_WHITE = "#ffffff";
+/** A Normal place: 14px, ink. */
+export const MAP_NORMAL_PIN: MapPinLook = { fill: MAP_INK, stroke: MAP_WHITE, strokeWeight: 2, radius: 6, size: MAP_PIN_HIT_SIZE };
+/** A Mesita Partner: 22px, voucher green. */
+export const MAP_PARTNER_PIN: MapPinLook = { fill: "#00d66f", stroke: MAP_WHITE, strokeWeight: 3, radius: 9.5, size: MAP_PIN_HIT_SIZE };
+/** A Premier place: a 48px white disc in a pink ring, its photo laid on it
+ *  (SearchMapFaces). */
+export const MAP_PREMIER_PIN: MapPinLook = { fill: MAP_WHITE, stroke: "#fb2b7b", strokeWeight: 3, radius: 22.5, size: 60 };
+/** You. iOS systemBlue: the one blue on the screen (MESITA-2469). */
+export const MAP_YOU_PIN: MapPinLook = { fill: "#007aff", stroke: MAP_WHITE, strokeWeight: 1.25, radius: 7, size: MAP_PIN_HIT_SIZE };
+/** How much the tapped pin grows; it keeps its colour (MESITA-7136). */
+export const MAP_HELD_GROWTH = 3;
+
+/** SVG for a pin: a near-invisible full pad and the disk. */
+function mapPinSvg({ fill, stroke, strokeWeight, radius, size }: MapPinLook): string {
   const mid = size / 2;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
     `<circle cx="${mid}" cy="${mid}" r="${mid - 0.5}" fill="#000000" fill-opacity="0.01"/>` +
-    `<circle cx="${mid}" cy="${mid}" r="${radius}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWeight}"/>` +
+    `<circle cx="${mid}" cy="${mid}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWeight}"/>` +
     `</svg>`
   );
 }
 
 /** A Map dot (MESITA-3980): a place past the pins, drawn small — "there is
  *  something here, zoom in". Not a hit target, so the pad is the disk. */
-// A black dot is r 3: MESITA-3994 set 3.5 (between the first 2.5 and
-// MESITA-3992's 4.5), and MESITA-4231 took half a pixel more off (Pato: "just
-// a bit smaller"). A red dot is this same r 3 (MESITA-5001); it was 4.5.
+// r 3, whatever the place is (MESITA-4231, MESITA-5001).
 export const MAP_DOT_RADIUS = 3;
 export const MAP_DOT_SIZE = 12;
 
@@ -165,42 +169,15 @@ export function mapDotIcon(
   };
 }
 
-export function mapPinIcon(
-  fillColor: string,
-  strokeColor: string,
-  strokeWeight: number = MAP_PIN_STROKE_WEIGHT,
-  radius: number = MAP_PLACE_PIN_RADIUS,
-) {
-  const size = MAP_PIN_HIT_SIZE;
+export function mapPinIcon(look: MapPinLook) {
+  const { size } = look;
   const mid = size / 2;
   return {
-    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(mapPinSvg(fillColor, strokeColor, strokeWeight, radius))}`,
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(mapPinSvg(look))}`,
     scaledSize: { width: size, height: size },
     anchor: { x: mid, y: mid },
   };
 }
-
-// Search pins. THREE COLOURS AT MOST (Pato, 2026-12-16, MESITA-7136), the
-// phone's:
-//
-//   red     a place that is Premier (`boost_tier` 1 or 2) or sells credits
-//   black   every other Mesita place
-//   blue    the guest's own location, never a place
-//
-// The selected pin keeps its colour and grows; it was purple, a fourth
-// colour (MESITA-3992 to MESITA-5261, when Premier was amber).
-export const MAP_RED_PIN_COLOR = "#da3743";
-export const MAP_PLACE_PIN_COLOR = "#111111";
-// iOS systemBlue: the one blue on the screen, and it means "you"
-// (MESITA-2469).
-export const MAP_USER_LOCATION_PIN_COLOR = "#007aff";
-
-// Every place pin rings WHITE, so a black disk reads on the map (it rang
-// dark on grey, MESITA-2482), the selected one and the blue dot included.
-/** The selected pin's disk (the phone's 22 pt); the others' is MAP_PLACE_PIN_RADIUS. */
-export const MAP_SELECTED_PIN_RADIUS = 10;
-export const MAP_PIN_STROKE_COLOR = "#ffffff";
-export const MAP_USER_LOCATION_STROKE_COLOR = "#ffffff";
 
 /** THE MAP'S GREEN, before its tiles land (Pato, 2026-11-23, MESITA-4803:
  *  "show it green the placeholder … grey seems bad"): the styled map's own

@@ -8,8 +8,8 @@ import { goBack } from "./nav";
 import { PlaceLayer } from "./PlaceLayer";
 
 // A PLACE THAT COULDN'T BE READ (MESITA-4917):
-// a failed consumer-place-get that is not a 404. The place screen hides the
-// bottom bar, so this one has Back, and Try again.
+// a failed consumer-place-get that is not a 404. The place screen covers the
+// menu, so this one has Back, and Try again.
 export function PlaceRouteError({ retry }: { retry: () => void }) {
   const router = useRouter();
   const t = usePlaceCopy();

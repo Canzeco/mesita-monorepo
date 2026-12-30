@@ -9,7 +9,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
-import { Z_BOTTOM_NAV } from "../chrome";
+import { Z_FOOT_BAR } from "../chrome";
 import { LocalDialog } from "../home/LocalDialog";
 import { barShowsOn } from "../routes";
 import { useKeyboardOpen } from "../use-keyboard-open";
@@ -342,7 +342,7 @@ function Progress({ wait }: { wait: Wait }) {
 const TUCK =
   "@keyframes wait-tuck { from { opacity: 0; transform: translateY(-28px) scale(1.06); } to { opacity: 1; transform: none; } }";
 
-/** The closed window: over the phone's bottom bar, at the right corner from
+/** The closed window: over the page's foot, at the right corner from
  *  lg. Under every window and the place modal. */
 function WaitBar({
   wait,
@@ -385,11 +385,11 @@ function WaitBar({
     <div
       ref={bar}
       className={cn(
-        "guest-web fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:left-auto md:w-[372px] lg:right-6 lg:bottom-6",
+        "guest-web fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] md:left-auto md:w-[372px] lg:right-6 lg:bottom-6",
         !barShowsOn(pathname) && "max-md:hidden",
         typing && "max-lg:hidden",
         hidden && "invisible",
-        Z_BOTTOM_NAV,
+        Z_FOOT_BAR,
       )}
       data-place-wait-bar={state}
     >

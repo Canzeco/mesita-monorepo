@@ -4,8 +4,6 @@
 /** Pin names appear from this zoom (gate d4a). */
 export const MAP_PIN_NAME_MIN_ZOOM = 14;
 
-/** Haloed type sits just outside the 7px disk, to the right (MESITA-2748, MESITA-2757). */
-const PIN_CLEARANCE_X = 9;
 /** Keep two halos from kissing. */
 const LABEL_GAP = 4;
 
@@ -14,6 +12,8 @@ type PinLabelCandidate = {
   title: string;
   x: number;
   y: number;
+  /** From the pin's centre to its name (labelClearance). */
+  clearance: number;
   focused: boolean;
 };
 
@@ -28,13 +28,14 @@ export function estimateLabelRect(
   x: number,
   y: number,
   title: string,
+  clearance: number,
 ): LabelRect {
   const charW = 6.2;
   const height = 16;
   const maxWidth = 168;
   const width = Math.min(maxWidth, Math.max(24, title.length * charW + 4));
   const top = y - height / 2;
-  const left = x + PIN_CLEARANCE_X;
+  const left = x + clearance;
   return { left, top, right: left + width, bottom: top + height };
 }
 
@@ -67,7 +68,7 @@ export function pickVisiblePinLabels(
   const placed: LabelRect[] = [];
   const visible = new Set<string>();
   for (const c of sorted) {
-    const rect = inflate(estimateLabelRect(c.x, c.y, c.title), LABEL_GAP);
+    const rect = inflate(estimateLabelRect(c.x, c.y, c.title, c.clearance), LABEL_GAP);
     const blocked = placed.some((p) => intersects(rect, p));
     if (!blocked || c.focused) {
       visible.add(c.id);

@@ -14,15 +14,26 @@ import {
   MAP_MINIMAL_STYLES,
   MAP_PIN_CURSOR,
 } from "@/lib/map-defaults";
+import { cardPhoto } from "@/lib/place-placeholder";
+import { useCapabilities } from "@/lib/use-capabilities";
 import type { Coords } from "@/lib/use-user-location";
 import { useT } from "@/i18n/useT";
 import type { MapDot } from "./catalog-api";
 import type { CameraIntent } from "./camera-intent";
 import { SearchMapPinLabels } from "./SearchMapPinLabels";
-import { placePinTone } from "./search-pins";
-import { dotIcon, pinZ, placeIcon, userIcon, Z } from "./search-map-icons";
+import { SearchMapFaces } from "./SearchMapFaces";
+import { placeKind } from "./search-pins";
+import {
+  dotIcon,
+  labelClearance,
+  pinZ,
+  placeIcon,
+  userIcon,
+  Z,
+} from "./search-map-icons";
 import {
   CameraDirector,
+  OpenUnderSight,
   ViewportReporter,
   type ViewportBox,
   type ViewportMeta,
@@ -66,7 +77,14 @@ export function SearchMapCanvas({
   onCameraMoveStart?: () => void;
 }) {
   const t = useT();
-  const located = useMemo(() => places.filter(hasCoords), [places]);
+  const caps = useCapabilities();
+  const located = useMemo(
+    () =>
+      places
+        .filter(hasCoords)
+        .map((place) => ({ place, kind: placeKind(place, caps) })),
+    [places, caps],
+  );
   // A chosen pin wins over the phone (MESITA-5008): Distrito Tec, or any
   // saved location, is where the map opens. Current location is no pin.
   const opensAt = chosenLocation ?? userLocation;
@@ -75,13 +93,28 @@ export function SearchMapCanvas({
   // not on every render of the map.
   const labelItems = useMemo(
     () =>
-      located.map((place) => ({
+      located.map(({ place, kind }) => ({
         id: place.id,
         lat: place.lat,
         lng: place.lng,
         title: place.name,
+        clearance: labelClearance(kind),
       })),
     [located],
+  );
+  const faces = useMemo(
+    () =>
+      located
+        .filter(({ kind }) => kind.premier)
+        .map(({ place, kind }) => ({
+          id: place.id,
+          lat: place.lat,
+          lng: place.lng,
+          photo: cardPhoto(place),
+          partner: kind.partner,
+          z: pinZ(kind, place.id === selectedId) + 1,
+        })),
+    [located, selectedId],
   );
 
   return (
@@ -119,7 +152,7 @@ export function SearchMapCanvas({
           position={{ lat: dot.lat, lng: dot.lng }}
           icon={dotIcon(dot.premier)}
           clickable={false}
-          zIndex={dot.premier ? Z.redDot : Z.dot}
+          zIndex={dot.premier ? Z.premierDot : Z.dot}
           optimized={false}
           cursor={MAP_PIN_CURSOR}
         />
@@ -135,20 +168,22 @@ export function SearchMapCanvas({
           cursor={MAP_PIN_CURSOR}
         />
       )}
-      {located.map((place) => (
+      {located.map(({ place, kind }) => (
         <Marker
           key={place.id}
           position={{ lat: place.lat, lng: place.lng }}
           title={place.name}
-          icon={placeIcon(placePinTone(place), place.id === selectedId)}
-          zIndex={pinZ(placePinTone(place), place.id === selectedId)}
+          icon={placeIcon(kind, place.id === selectedId)}
+          zIndex={pinZ(kind, place.id === selectedId)}
           optimized={false}
           cursor={MAP_PIN_CURSOR}
           // Select (ink pin + rail) · fly there · open — the page counts.
           onClick={() => onTapPlacePin(place)}
         />
       ))}
+      <OpenUnderSight />
       {cameraIntent && <CameraDirector intent={cameraIntent} />}
+      <SearchMapFaces faces={faces} />
       <SearchMapPinLabels focusedId={selectedId} items={labelItems} />
       <ViewportReporter
         onFirst={onFirstViewport}

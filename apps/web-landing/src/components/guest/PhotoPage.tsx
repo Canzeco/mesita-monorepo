@@ -40,7 +40,6 @@ export function PhotoPage({
   title,
   line,
   soon,
-  bar,
   legal = false,
   embedded = false,
   children,
@@ -54,8 +53,6 @@ export function PhotoPage({
   line?: string;
   /** The note while no store is live. */
   soon: string;
-  /** Whether the phone's bottom bar is on this page (routes.ts). */
-  bar: boolean;
   /** Terms and Privacy under the words on a phone. */
   legal?: boolean;
   /** Under another block (a link's hand-off, a Referrals code): no header and
@@ -72,12 +69,7 @@ export function PhotoPage({
     <div
       className={cn(
         "guest-web flex w-full flex-col",
-        embedded
-          ? "mt-10"
-          : bar
-            ? null
-            : // The shell keeps the bar's room on every page; take it back.
-              "-mb-[calc(4.5rem+env(safe-area-inset-bottom))] md:mb-0",
+        embedded && "mt-10",
       )}
       {...data}
     >
@@ -86,9 +78,7 @@ export function PhotoPage({
           "bg-ds-ink text-ds-on-dark relative isolate flex flex-col justify-end overflow-hidden",
           embedded
             ? "min-h-[560px]"
-            : bar
-              ? "min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] lg:min-h-[calc(100dvh-4rem)]"
-              : "min-h-dvh",
+            : "min-h-dvh lg:min-h-[calc(100dvh-4rem)]",
         )}
       >
         <Image

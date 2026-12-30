@@ -10,7 +10,7 @@ import {
   SIGHT_RIGHT_CSS,
   SIGHT_MID_TOP,
   SIGHT_TOP_CSS,
-} from "./search-catalog-overlays";
+} from "./sight-css";
 
 /** The search ring's diameter: RING_INSET of the clear window's smaller
  *  side — its full width, or its height between the chips and the cards

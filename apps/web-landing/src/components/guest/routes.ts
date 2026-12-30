@@ -1,7 +1,7 @@
 // THE GUEST WEB'S ROUTE MAP (MESITA-6435): the only place a guest-web address
 // is written, trimmed to the rows a visitor without an account can open: the
 // web is browse-only (MESITA-6431), so there are no member or partners rows.
-// The menu, the bottom bar and Back all read it.
+// The menu and Back read it.
 //
 // THE WORDS. tab: one of the menu's. page: pushed over the screen it was
 // opened from; it has Back. panel: a place, a modal over the map from md and
@@ -9,9 +9,10 @@
 // where Back lands.
 //
 //   label        tab / row   address
-//   Mesita Guide discover    /discover (the map; `/` sends here, /search and
+//   Guide        discover    /discover (the map; `/` sends here, /search and
 //                            /home/* are 308s to it)
-//   About Mesita mesita      /mesita (what Mesita is, MESITA-8123)
+//   Products     products    /products (the five products, MESITA-8156)
+//   About        mesita      /mesita (what Mesita is, MESITA-8123)
 //   (no item)    discover    /add (Add a place, opened from the Guide)
 //   Referrals    referrals   /referrals (what a code earns; the app makes it)
 //
@@ -19,7 +20,7 @@
 // sends it and the app links claim it. It lights Discover.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "discover" | "mesita" | "referrals";
+export type GuestTab = "discover" | "products" | "mesita" | "referrals";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 type RouteKind = "tab" | "page" | "panel";
@@ -31,7 +32,8 @@ type RouteRow<P extends string = string> = {
   kind: RouteKind;
   /** The row Back lands on when nothing of ours is under this screen. */
   parent: string | null;
-  /** Does the phone's bottom bar show? */
+  /** Is there room at the phone screen's foot for the bar of a place being
+   *  added (add/PlaceWait)? A place owns the whole screen. */
   bar: boolean;
 };
 
@@ -44,6 +46,7 @@ const row = <P extends string>(
 ): RouteRow<P> => ({ pattern, tab, kind, parent, bar });
 
 const ROUTE_MAP = {
+  products: row("/products", "products", "tab", null),
   mesita: row("/mesita", "mesita", "tab", null),
   // One thesis (MESITA-8114), opened from the Mesita page.
   thesis: row("/investors/:id", "mesita", "page", "mesita"),
@@ -60,8 +63,8 @@ const ROUTE_MAP = {
   referrals: row("/referrals", "referrals", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
-/** Investors is a section of About Mesita, one tap from every page's menu
- *  (MESITA-8152). */
+/** Investors is a section of About Mesita, and a link at the foot of
+ *  Products and About (MESITA-8156). */
 export const INVESTORS_HREF = "/mesita#investors";
 
 /** GETTING THE APP: a redirect, not a screen (app/consumer-app/route.ts), so
@@ -106,7 +109,7 @@ export function tabFor(pathname: string): GuestTab | null {
   return null;
 }
 
-/** Does the phone's bottom bar show on this pathname? */
+/** May the bar of a place being added show on a phone here? */
 export function barShowsOn(pathname: string): boolean {
   const id = routeFor(pathname);
   return id ? ROUTE_MAP[id].bar : true;

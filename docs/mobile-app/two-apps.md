@@ -9,7 +9,7 @@
 | **Mesita Wallet** | Only the wallet | The phone, `wallet/`; no web build |
 | **Mesita Business** | For places | The web, business.mesita.ai |
 
-**Mesita Wallet**: "All your prepaid cards for Mesita Partners in one app. Prepay and save up to 20%." It is where a guest keeps their favourite spots as prepaid cards ([The Wallet, Buy and Pay tabs](wallet-buy-pay.md)). It is a product of its own and stays one; it is not a step on the way to Mesita, and it advertises no other app. A guest who comes to trust it finds Mesita easier to download later. It shows no Discovery ([Mobile Discovery](mobile-discovery.md)).
+**Mesita Wallet**: "Save your favorite Mesita Partners and get a prepaid card for each one." It is where a guest keeps their favourite spots as prepaid cards ([The Wallet, Buy and Pay tabs](wallet-buy-pay.md)). It is a product of its own and stays one; it is not a step on the way to Mesita, and it advertises no other app. A guest who comes to trust it finds Mesita easier to download later. It shows no Discovery ([Mobile Discovery](mobile-discovery.md)).
 
 **A guest has one account.** Cards, credits, bonuses, gifts, tickets, reservations and saved payment cards are the same in both guest apps, since both ask the same functions.
 

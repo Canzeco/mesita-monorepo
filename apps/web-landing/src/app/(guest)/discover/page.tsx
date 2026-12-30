@@ -6,8 +6,7 @@ import { DiscoverScreen } from "@/components/guest/search/DiscoverScreen";
 // GUEST_WEB like every guest page, at /discover (MESITA-7297). proxy.ts
 // sends `/` here (307) and /search and /home/* (308), `?q=` kept; with the
 // switch off it answers /search itself with the "Open Mesita" page. The map fills the window under the top bar from lg
-// (a place opens as a modal over it) and the space between the header and
-// the bottom bar on a phone.
+// (a place opens as a modal over it) and the top third of a phone.
 //
 // The Maps key is public by design (NEXT_PUBLIC_, restricted by HTTP referrer
 // in Google Cloud). It lives on the mesita-web-landing Vercel project as a

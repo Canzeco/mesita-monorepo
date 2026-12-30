@@ -1,6 +1,6 @@
 // Small pure helpers for Search (imported from the old guest web's
 // search-utils.ts, f89818baa^; MESITA-6438): the sight and the clear window's
-// geometry, the rail's paging, and distances for the cards. The Google
+// geometry, and distances for the cards. The Google
 // session tokens, prediction matching and bar-pick anchor went with the typed
 // Google search: the web's bar filters the loaded places (name-filter.ts).
 
@@ -66,11 +66,27 @@ export function centerForSight(
   };
 }
 
+/** The same, for a map that has no view yet: from its size and zoom. The
+ *  world is 256 px wide at zoom 0 and doubles with each level. */
+export function openingCenter(
+  target: { lat: number; lng: number },
+  zoom: number,
+  width: number,
+  height: number,
+): { lat: number; lng: number } {
+  const world = 256 * 2 ** zoom;
+  const up = ((0.5 - sightY()) * height * 2 * Math.PI) / world;
+  return {
+    lat: latOfMercatorY(mercatorY(target.lat) - up),
+    lng: target.lng + ((0.5 - sightX()) * width * 360) / world,
+  };
+}
+
 type Box = { south: number; west: number; north: number; east: number };
 
-/** The clear window's box (MESITA-3020): `box` less the strips the header
- *  and the card rail cover, Mercator-exact. */
-function clearBox(box: Box): Box {
+/** The clear window's box (MESITA-3020): `box` less the strips the panel
+ *  and the city chips cover, Mercator-exact. */
+export function clearBox(box: Box): Box {
   const f = getSightFrame();
   const north = mercatorY(box.north);
   const span = north - mercatorY(box.south);
@@ -170,48 +186,6 @@ export function catalogIsStale(
       nextCenter.lng,
     ) >= minKm
   );
-}
-
-/** Which rail page is centered, given the page width in px
- *  (railPageWidth: the carousel less RAIL_PAGE_INSET_PX). */
-export function railCenterIndex(
-  scrollLeft: number,
-  pageWidth: number,
-  count: number,
-): number {
-  if (count <= 0 || pageWidth <= 0) return 0;
-  return Math.max(0, Math.min(Math.round(scrollLeft / pageWidth), count - 1));
-}
-
-/**
- * Centre the rail card for the selected place?
- *
- * A flick that already parked on the card must NOT be re-centred —
- * scrollIntoView would fight the finger, so the pager naming the card
- * (`idx === railIndex`) normally means "leave it alone". A TAP overrides
- * that (Pato, 2026-08-29): opening a collapsed rail leaves railIndex
- * stale at 0, so card 0 looked already-centred and the tap scrolled
- * nothing. The guest tapped a pin and the carousel did not move.
- */
-export function shouldCenterRailCard(
-  idx: number,
-  railIndex: number,
-  tapped: boolean,
-): boolean {
-  if (idx < 0) return false;
-  if (tapped) return true;
-  return idx !== railIndex;
-}
-
-/** First catalog card is selected until a pin or a scroll picks another.
- *  A stale id (an auto-reload replaced the set) falls back to the first card. */
-export function defaultRailSelection(
-  ids: readonly string[],
-  current: string | null,
-): string | null {
-  if (ids.length === 0) return null;
-  if (current && ids.includes(current)) return current;
-  return ids[0] ?? null;
 }
 
 /**

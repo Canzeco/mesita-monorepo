@@ -1,49 +1,44 @@
 # Discover
 
-Discover is the guest web's one browsing screen, at `/discover`: a Google map of Mesita's places, a search field that finds any place (Mesita's or Google's) and any address, a way to jump to a city, and the places as cards. From tablet width up the cards sit in a column beside the map; on a phone they are a carousel floating over the map's foot. A card's buttons ask for the app. Tapping a card opens the place as a modal over the map. The map reads one Edge Function, `consumer-places-list`; the search field reads `consumer-places-suggest`, the phone's Search lane.
+Discover is the guest web's one browsing screen, at `/discover`: a Google map of Mesita's places, a search field that finds any place (Mesita's or Google's) and any address, a way to jump to a city, and the places as one list. From tablet width up the field and the list are a white panel over the map's left; on a phone the map is the top third and the list the rest. Tapping a row opens the place as a modal over the map. The map reads one Edge Function, `consumer-places-list`; the search field reads `consumer-places-suggest`, the phone's Search lane.
 
 ## Where it lives
 
-`src/app/(guest)/discover/page.tsx` draws `components/guest/search/SearchClient.tsx`. Four hooks beside it hold its parts: `use-catalog-load.ts` loads `consumer-places-list` and decides when the map reloads, `use-search-query.ts` holds the field's words and `?q=`, `use-suggest.ts` asks Google for them, `use-rail-pager.ts` the carousel's page, and `use-clear-window.ts` measures the clear window (below). `src/proxy.ts` sends `/` there with a 307, and `/search`, `/home` and `/home/*` with a 308, each keeping `?q=`. The browser tab reads "Mesita Guide · Mesita" (`guest.title.discover`) and the canonical address is `/discover`. The page renders per request (`force-dynamic`).
+`src/app/(guest)/discover/page.tsx` draws `components/guest/search/SearchClient.tsx`. Three hooks beside it hold its parts: `use-catalog-load.ts` loads `consumer-places-list` and decides when the map reloads, `use-search-query.ts` holds the field's words and `?q=`, `use-suggest.ts` asks Google for them, and `use-clear-window.ts` measures the clear window (below). `src/proxy.ts` sends `/` there with a 307, and `/search`, `/home` and `/home/*` with a 308, each keeping `?q=`. The browser tab reads "Mesita Guide · Mesita" (`guest.title.discover`) and the canonical address is `/discover`. The page renders per request (`force-dynamic`).
 
-## From `md`: map and places column
+## The four kinds of place
 
-The map fills the space between the left edge and a **places column** at the right (420px wide, 540px from `lg`, on white, a hairline at its left).
+Two separate facts make four kinds (Pato, 2026-12-30, MESITA-8156: "Normal, Premier, Partners, Premier + Partners"). **Premier** is a place that paid to be shown higher. **Mesita Partner** is a place that accepts prepayments, so it has Add to Wallet. `placeKind` in `search-pins.ts` is the one rule the list and the map read; a product hidden in Capabilities marks nobody.
 
-Over the map's top float:
+| Kind | On the map | In the list |
+| --- | --- | --- |
+| Normal | a 14px ink dot | name and `kind · area` |
+| Partner | a 22px green dot | "Mesita Partner" in green, and Add to Wallet |
+| Premier | its photo, 48px, in a pink ring | "Premier" in pink |
+| Premier + Partner | that photo with a green dot at its corner | "Premier · Partner", and Add to Wallet |
 
-- **The search field**, white, a hairline and thin shadow (MESITA-7446), 48px tall, reading "Search places in {city}", and at its right, while Memo chat is open, the black **Memo** button ([Memo on the web](memo.md); hidden today, MESITA-7217).
-- **The city line** (`CityChips.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, its two edges fading so a pill slides out of sight instead of being cut (MESITA-7380), opened with the current city in its middle; a pick, from the line or from Menu, slides that city to the middle (MESITA-7174); moving the map never scrolls it. **Menu** drops a 360px list (MESITA-7380): a find field on top, focused, that filters by city or country name, accents ignored ("No city by that name" when nothing matches); then every city by continent, Mexico first (MESITA-7403), each continent's heading pinned while its cities scroll under it, each row the round flag, the city and its country on a second line, the current one bold with a plum round check; the arrow keys move a highlight and Enter picks it, Escape, Menu (an X while open) or a click outside closes it. Then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
+A Partner is a place that sells at least one voucher or takes bids (`cardOfferBoxes`), and never a Google-only row.
 
-**The places column** (`SearchListPanel.tsx`) opens with the count in a white box of its own, a pin and "**48 places** on the map" (Pato, MESITA-7403): what the view loaded, never a total. Then one white card per place, 12px apart (`SearchListRow.tsx`). Every card is a wide row, 184px tall, 216px from `lg` (Pato, MESITA-7438, MESITA-7439), bonus or not:
+## From `md`: the map and the panel
 
-- **the photo** at the left, 132px wide (192px from `lg`), the card's height, to its edge (MESITA-7450), bare (a place with no photo shows its family emoji or initials);
-- at its right, top to bottom, three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price as four dollar signs, the place's own dark, the rest greyed (`PriceSigns`, from its price level alone). Never the money range (MESITA-7673); the place page keeps it. A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
-- Reserve, black, 40px tall, and under it Add to Wallet ([The buttons](#the-buttons)).
+The map fills the page. Over its left floats **the panel**, white, 344px wide (392px from `lg`), 24px from the edges, at most as tall as the page: the search field (grey, 50px, "Search places in {city}"; the black **Memo** button at its right is hidden today, MESITA-7217), then the list.
 
-Under the facts, one small grey line counts its Instagram and Facebook followers ("116K"; `NetworkCounts`, MESITA-7687); none, no line. The card gets no taller. A Premier place wears a pink pill beside its name.
+**The city line** (`CityChips.tsx`, MESITA-6739) floats over the map's top, right of the panel, from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, its two edges fading so a pill slides out of sight instead of being cut (MESITA-7380), opened with the current city in its middle; a pick, from the line or from Menu, slides that city to the middle (MESITA-7174); moving the map never scrolls it. **Menu** drops a 360px list (MESITA-7380): a find field on top, focused, that filters by city or country name, accents ignored ("No city by that name" when nothing matches); then every city by continent, Mexico first (MESITA-7403), each continent's heading pinned while its cities scroll under it, each row the round flag, the city and its country on a second line, the current one bold with a plum round check; the arrow keys move a highlight and Enter picks it, Escape, Menu (an X while open) or a click outside closes it. Then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
-After the last card one white row asks "Don't see your place? **Add it**" and opens `/add` (MESITA-7174); an area with no places shows one big pink-tinted card instead (MESITA-7444); never on the first load or an error.
+## Below `md`: the map over the list
 
-Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring; the column never scrolls by itself. A tap anywhere on a card but its buttons selects and opens the place. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
+Under the phone's header the map takes the top third. Under it are the search field with **the city button** at its right, a pink pill that opens the city pop-up, and the list, which scrolls. While the field is in use the city button steps aside, and the results cover the map too, so they stay clear of the keyboard.
 
-## Below `md`: the map and the carousel
+## The list
 
-Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map / bottom menu"): the phone's Mesita header with **the city button** at its right, a pink pill naming the city that opens the city modal; then the map, the rest of the page above the bottom bar. Over the map's top floats the search field ("Search places…", `SearchHeader.tsx`) (the **Memo** button at its right is hidden today). Over its foot floats **the carousel** (`search-catalog-overlays.tsx`, `SearchRailCard.tsx`): one card per page, capped to a phone's width (30rem) and centred, its neighbours peeking at both edges. Each card is one height, with or without Add to Wallet: the photo beside the name, the grey line (no distance), Open or Closed with the hour ("· until 03:30", "· opens 13:00") Reserve and Add to Wallet. A Premier place's card wears the pill and reports its view and tap to `consumer-premier-ad-record`.
+`SearchListPanel.tsx`, the same at every width: what the view loaded, best first as the server ranked it, one row a place (`SearchListRow.tsx`), at least 80px tall, a hairline between.
 
-- The carousel's centred card is the selected place; scrolling to a card rings its pin without moving the map. A pin tap selects its place and scrolls the carousel to it.
-- An area with no places shows the **Add card** alone; its tap opens [Add](add-a-place.md). One place shows no ‹ 1/1 › counter.
-- Above the card, a small counter at the left and, at the right, a white pill, "Don't see your place? **Add it**", which opens `/add` (MESITA-8152).
-- While the search field has focus or a query, the carousel hides.
+- A 48px round photo (the family emoji or initials with none), the name, `kind · area`, and a third line only for a Premier place or a Partner.
+- **Add to Wallet**, green, at the right of a Partner's row. It opens that place's vouchers at app.mesita.ai, sign in first.
+- No Reserve (Pato: "Mesita Guide. Not reservations."), hours, price, followers, distance or Google stars. The place's page has them.
+- The last row asks "Don't see your place? **Add it**" and opens `/add` (MESITA-7174). An area with no places shows one big pink-tinted card instead (MESITA-7444), never on the first load or an error.
 
-## The buttons
-
-`SearchRowButtons.tsx`, the same on every card at every width. No Like, Share or Pay Bill on a card.
-
-- **Reserve** is black, alone in the card's details. It is never locked: the Reserve modal naming the place says the rest.
-- **Add to Wallet**, green with dark words, sits directly under Reserve with its width, height, corner and font (Pato, 2026-12-30, MESITA-8152; "+20% Buy Bonus" before). It opens that place's vouchers at app.mesita.ai, sign in first. Only a Mesita Partner that sells vouchers has it ([the rule](../mobile-app/home-search-cards.md#the-place-card)); Bid is a choice inside, in the app.
-
-The modals are described in [The frame](frame.md#the-app-modals). Buying credits happens only in the phone app ([Vouchers](../vouchers/README.md)).
+Nothing is selected until a pin or a row is tapped; the selected row is grey. A pin's tap, or a picked result, brings its row into view on a phone; from `md` the list never scrolls by itself. While a load runs the rows fade; the first load shows grey placeholders. An `ad` row reports its view and its tap to `consumer-premier-ad-record`.
 
 ## Picking a city
 
@@ -74,10 +69,10 @@ The field finds any place, on Mesita or not, and any address, as the phone's Sea
 
 The Maps JavaScript API through `@vis.gl/react-google-maps`, with raster markers and JSON styles (no `mapId`, no Places library). Each map load is a billed Google Dynamic Maps load. `SearchMap.tsx` draws it; beside it, `SearchMapCanvas.tsx` holds the map and its markers, `search-map-icons.ts` the marker icons and their stacking order, `search-map-camera.tsx` the camera moves and what an idle reports up, `SearchMapReticle.tsx` the search ring, and `search-map-status.tsx` the loading veil and the failed-load report.
 
-- **The pins**, at every width, are disk markers with haloed names (`search-pins.ts`, `SearchMapPinLabels.tsx`; names from zoom 14). No pin carries a Google rating.
-- **The clear window** (`sight-frame.ts`): the field and the city menu at the top, and the carousel at the foot on a phone, cover parts of the map. They are measured live, so centring, the load point and "is it on screen" all use the clear part between them.
+- **The pins** ([the four kinds](#the-four-kinds-of-place)) are disk markers with haloed names (`SearchMapPinLabels.tsx`; names from zoom 14). A Premier photo is laid over its marker's white disc by `SearchMapFaces.tsx`, in the markers' own pane one step over that disc, so the tapped pin and the blue dot stay on top; the marker keeps the tap, and a photo that fails leaves the disc. The tapped pin grows and keeps its colour. No pin carries a Google rating.
+- **The clear window** (`sight-frame.ts`): from `md` the panel covers the map's left and the city line its top; on a phone nothing covers it. They are measured live, so centring, the load point and "is it on screen" all use the clear part between them.
 
-The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It is inlined at build time, so a change needs a new build, and its Google Cloud HTTP referrers must allow `mesita.ai/*`. With no key a plain "The map isn't available" shows and the cards still load.
+The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It is inlined at build time, so a change needs a new build, and its Google Cloud HTTP referrers must allow `mesita.ai/*`. With no key a plain "The map isn't available" shows and the list still loads.
 
 ## No Nearby and no Popular
 

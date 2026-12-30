@@ -28,7 +28,7 @@ They open the site from a search, a link or a QR code, with no account. The site
 - **Bid Bonus**
 - **Add to Wallet**, which gives the guest the place's [loyalty card](loyalty-cards.md)
 
-The first three are the place's buttons on Mesita today ([The buttons](../guest-web/discover.md#the-buttons)). Each shows only when the place really offers it.
+The first three are the place's buttons on Mesita today ([A place on the web](../guest-web/place.md)). Each shows only when the place really offers it.
 
 ### Mesita
 

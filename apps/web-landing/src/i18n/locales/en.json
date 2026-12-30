@@ -3,10 +3,11 @@
     "nav": {
       "label": "Menu",
       "home": "Home",
-      "mesita": "About Mesita",
-      "discover": "Mesita Guide",
+      "mesita": "About",
+      "discover": "Guide",
       "referrals": "Referrals",
-      "investors": "Investors"
+      "investors": "Investors",
+      "products": "Products"
     },
     "getApp": {
       "close": "Close",
@@ -89,8 +90,6 @@
     "search": {
       "placeholder": "Search places…",
       "placeholderIn": "Search places in {{city}}",
-      "onMap_one": "<b>{{count}} place</b> on the map",
-      "onMap_other": "<b>{{count}} places</b> on the map",
       "label": "Search places",
       "clear": "Clear search",
       "open": "Open",
@@ -99,14 +98,8 @@
       "tryAgain": "Try again",
       "noMap": "The map isn't available right now",
       "youAreHere": "You're here",
-      "previous": "Previous place",
-      "next": "Next place",
       "add": {
-        "headline": "Add a new place to Mesita",
-        "button": "Add a place",
-        "nothingFor": "Nothing here for {{family}} yet. Add one.",
         "nothing": "Nothing here yet. Add one.",
-        "notYet": "Not on Mesita yet? Add it.",
         "short": "Add"
       },
       "cities": {
@@ -148,7 +141,9 @@
         "location": "Location"
       },
       "listLabel": "Places on the map",
-      "addToWallet": "Add to Wallet"
+      "addToWallet": "Add to Wallet",
+      "partner": "Mesita Partner",
+      "partnerToo": "Partner"
     },
     "slideOver": {
       "close": "Close"
@@ -166,7 +161,8 @@
       "referrals": "Referrals",
       "bids": "Bid Credits",
       "investorsThesis": "Mesita Thesis",
-      "mesita": "About Mesita"
+      "mesita": "About Mesita",
+      "products": "Mesita Products"
     },
     "addYours": {
       "ask": "Don't see your place?",
@@ -363,78 +359,13 @@
       }
     },
     "mesita": {
-      "title": "The global discovery and prepayments platform for visiting restaurants and cafes.",
-      "photo": "A full restaurant at night, every table taken, customers eating and talking under warm lights",
+      "title": "Mesita is the global discovery and prepayments platform for visiting restaurants and cafes.",
       "soon": "Coming soon",
-      "jump": {
-        "label": "On this page",
-        "guide": "Guide",
-        "wallet": "Wallet",
-        "mesita": "Mesita",
-        "business": "Business"
-      },
-      "groups": {
-        "consumers": "For Consumers",
-        "restaurants": "For Restaurants",
-        "investors": "For Investors",
-        "support": "Support"
-      },
-      "guide": {
-        "title": "Mesita Guide",
-        "line": "Discover the best restaurants and cafes. Add Mesita Partners to your Mesita Wallet.",
-        "open": "Open the Guide",
-        "computer": "Mesita Guide on a computer: a map of places beside their cards",
-        "phone": "Mesita Guide on a phone: a place's page"
-      },
-      "wallet": {
-        "title": "Mesita Wallet",
-        "line": "All your prepaid cards for Mesita Partners in one app. Prepay and save up to 20%.",
-        "phone": "Mesita Wallet on a phone: a card for each of your places"
-      },
-      "mesita": {
-        "title": "Mesita",
-        "line": "Discovery and prepay, all in one app.",
-        "phones": "Mesita Guide and Mesita Wallet, each on a phone"
-      },
-      "business": {
-        "title": "Mesita Business",
-        "line": "Manage your place for Mesita Guide and Mesita Wallet.",
-        "signIn": "Sign in",
-        "computer": "Mesita Business on a computer: a place's prepayments"
-      },
-      "capital": {
-        "soon": "Not available yet",
-        "title": "Mesita Capital",
-        "line": "Liquidity that comes with customers.",
-        "pays": {
-          "title": "Mesita pays you today.",
-          "line": "For food and drinks, at half your menu price."
-        },
-        "serve": {
-          "title": "You serve them later.",
-          "line": "As customers come in. You never pay money back."
-        },
-        "brings": {
-          "title": "Mesita brings the customers.",
-          "line": "We sell that food and drinks to Mesita Wallet customers."
-        },
-        "example": "An example",
-        "exampleGet": {
-          "title": "Mesita pays you",
-          "when": "today"
-        },
-        "exampleServe": {
-          "title": "You serve",
-          "when": "in food and drinks, later"
-        },
-        "close": "Mesita buys from you. You never pay money back, only food and drinks. Optional, for Mesita Partners."
-      },
       "footer": {
         "pricing": "Pricing",
         "terms": "Terms",
         "privacy": "Privacy",
-        "label": "Footer",
-        "thesis": "Mesita Thesis"
+        "label": "Footer"
       },
       "investors": {
         "title": "Investors",
@@ -445,11 +376,11 @@
         "title": "Questions",
         "mesita": {
           "q": "What is Mesita?",
-          "a": "Mesita is a marketplace for restaurants, cafes and bars. On mesita.ai you look at places on a map, with their photos, their hours and their menu. In the Mesita app you pay a place before you go and receive credit to spend there, worth more than you paid. For example, {{big}} gives you {{bigTotal}} of food and drinks. The place is paid today, and you eat and drink more for the same money."
+          "a": "Mesita is the global discovery and prepayments platform for visiting restaurants and cafes. With discovery, people find where to go. With prepayments, they pay a place before the visit and receive credit worth more than they paid: {{big}} gives {{bigTotal}} of food and drinks. The place gets its money today, and the customer eats and drinks more for the same money."
         },
         "web": {
-          "q": "Why is there a website and an app?",
-          "a": "Each one does one thing. The website is for discovering: anyone can open it on any phone or computer and look at every place on Mesita. The app is for paying: it keeps your credit at each place, buys more, and pays the bill at the table with a QR. We keep them apart so that the app stays short and quick when the waiter is standing next to you."
+          "q": "What is the difference between Mesita App, Mesita Guide and Mesita Wallet?",
+          "a": "Mesita Guide is this website: a map of places, for finding where to go. Mesita Wallet is a phone app that only prepays: it keeps a card for each of your places, buys credit and pays the bill at the table with a QR. Mesita App will have both, the guide and the wallet, in one phone app. It is coming soon."
         },
         "account": {
           "q": "Do I need an account?",
@@ -525,6 +456,65 @@
           "link": "Get in touch",
           "after": "and we will write to you when it opens."
         }
+      },
+      "acts": {
+        "label": "What we believe",
+        "prepay": {
+          "title": "Prepay",
+          "line": "Independent restaurants and cafes need prepayments."
+        },
+        "discovery": {
+          "title": "Discovery",
+          "line": "People need a super guide to restaurants and cafes."
+        },
+        "together": {
+          "title": "Together",
+          "line": "Discovery and Prepay complement each other."
+        },
+        "capital": {
+          "title": "Capital",
+          "line": "Liquidity that comes with customers."
+        }
+      }
+    },
+    "products": {
+      "title": "Mesita Products",
+      "jump": "On this page",
+      "soon": "Coming soon",
+      "notYet": "Not available yet",
+      "app": {
+        "short": "App",
+        "title": "Mesita App",
+        "line": "Discovery & Prepay",
+        "picture": "The guide and the wallet, each on a phone"
+      },
+      "guide": {
+        "short": "Guide",
+        "title": "Mesita Guide",
+        "line": "Discovery",
+        "open": "Open the Guide",
+        "picture": "Mesita Guide on a computer: a map and its places"
+      },
+      "wallet": {
+        "short": "Wallet",
+        "title": "Mesita Wallet",
+        "line": "Prepay",
+        "picture": "Mesita Wallet on a phone: a card for each of your places",
+        "how": "Save your favorite Mesita Partners and get a prepaid card for each one."
+      },
+      "business": {
+        "short": "Business",
+        "title": "Mesita Business",
+        "line": "Get discovered, get prepaid and get capital",
+        "signIn": "Sign in",
+        "picture": "Mesita Business on a computer: a place's prepayments",
+        "how": "Manage your place for Mesita Guide and Mesita Wallet."
+      },
+      "capital": {
+        "short": "Capital",
+        "title": "Mesita Capital",
+        "line": "Liquidity that comes with customers.",
+        "how": "Mesita buys a place's food and drinks ahead and resells them to Mesita's customers."
       }
     }
   },

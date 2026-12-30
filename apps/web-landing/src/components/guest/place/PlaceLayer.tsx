@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useInSlideOver } from "../overlay/SlideOverShell";
 
 // WHERE A PLACE SCREEN SITS (MESITA-6437). Below lg it is a full screen of
-// its own, over the shell: the bottom bar is under it, so it hides, and the
+// its own, over the shell, whose header is under it, and the
 // screen's Back leaves. From lg it fills the box it is given: the right
 // column, which scrolls on its own, or the page.
 //
