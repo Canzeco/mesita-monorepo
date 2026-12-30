@@ -16,7 +16,7 @@ insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000a7407
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a7407');
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000017407', 'mesita-7407-limit', 'active', 'generating', 'MXN', 'Limit Probe');
--- The Merchant account opens with it; Stripe does not take payments yet.
+-- The Partner account opens with it; Stripe does not take payments yet.
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
   values ('00000000-0000-4000-8000-000000017407', 'acct_test_7407', false, false);
 

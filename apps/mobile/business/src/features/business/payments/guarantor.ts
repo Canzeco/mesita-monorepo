@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { BusinessT } from "../access/words";
 import { fullDay } from "./credit";
 
-// The guarantor of the place's Merchant account as the phone reads it
+// The guarantor of the place's Partner account as the phone reads it
 // (MESITA-7125, web-business lib/guarantor.ts): null while the Credit
 // Account's text asks for none, for an older server and for a failed read.
 

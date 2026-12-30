@@ -124,7 +124,7 @@ export function rewardsHref(placeId: string, view: RewardsView): string {
   return `${placeTabHref(placeId, "rewards")}/${view}`;
 }
 
-/** The page that ends the place's Merchant account, which Settings › Place
+/** The page that ends the place's Partner account, which Settings › Place
  *  links to (MESITA-7751). `/payments/terminate` opens it too (next.config.ts). */
 export function terminateHref(placeId: string): string {
   return `${placeTabHref(placeId, "settings")}/terminate`;

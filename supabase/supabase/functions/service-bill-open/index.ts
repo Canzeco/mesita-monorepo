@@ -11,7 +11,7 @@
 //   active: it can't take payments) ·
 //   409 too_many | not_over | pay_off (Pay Bill is off here: Mesita's
 //   switch, MESITA-5557, the owner's, MESITA-5605, or a place with no active
-//   Merchant account, MESITA-7240)
+//   Partner account, MESITA-7240)
 //   429 checkout_limit, retry_at (MESITA-5762): the guest started as many new
 //   checkouts this hour as pay_bill_checkouts_per_guest_hour allows. Taken
 //   inside pay_bill_open, so a rescan of a live bill takes no slot; no bill

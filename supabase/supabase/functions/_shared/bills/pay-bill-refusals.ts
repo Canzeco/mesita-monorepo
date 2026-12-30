@@ -28,7 +28,7 @@ export async function readPayBillOff(admin: SupabaseClient, placeId: string): Pr
 }
 
 /** Everything that stops a bill at an active place, the switches first, then
- *  Commerce (MESITA-7240, Pato 2026-12-17: a place with no Merchant account
+ *  Commerce (MESITA-7240, Pato 2026-12-17: a place with no Partner account
  *  has no Pay Bill, cash included). null = a bill can open. */
 export async function readPayBillClosed(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<PayBillOffBy | "commerce" | null> {
   const [offBy, active] = await Promise.all([readPayBillOff(admin, placeId), commerceActivePlaces(admin, livemode, placeId)]);

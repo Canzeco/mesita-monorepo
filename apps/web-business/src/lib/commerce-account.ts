@@ -1,4 +1,4 @@
-// A place's last Merchant account as the server sends it (MESITA-7124):
+// A place's last Partner account as the server sends it (MESITA-7124):
 // business-payments-get's `commerce` and business-commerce-terminate. Once it
 // ended, `debt` is how what it owes is paid (MESITA-7128).
 

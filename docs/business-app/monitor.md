@@ -24,7 +24,7 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
 
 ## Which account a row belongs to
 
-Nothing leaves Activity when a Merchant account ends or the Stripe account changes: each bill, voucher, gift, card payment, bid and payout names its own ([how](../credit-lines/commerce-accounts.md#every-row-of-activity-says-its-account)). The row modal ends with **Merchant account** (its number) and **Stripe account** (`acct_…`), and the Export has both columns. The list says nothing while the place has had one Merchant account; from the second, it gains a Merchant account column (`lib/row-account.ts`). Customers, Views, Reservations and Rewards name none.
+Nothing leaves Activity when a Partner account ends or the Stripe account changes: each bill, voucher, gift, card payment, bid and payout names its own ([how](../credit-lines/commerce-accounts.md#every-row-of-activity-says-its-account)). The row modal ends with **Partner account** (its number) and **Stripe account** (`acct_…`), and the Export has both columns. The list says nothing while the place has had one Partner account; from the second, it gains a Partner account column (`lib/row-account.ts`). Customers, Views, Reservations and Rewards name none.
 
 ## The four numbers
 

@@ -25,7 +25,7 @@ import {
 } from "./commerce";
 import { attempt } from "./rules";
 
-// THE END OF A COMMERCE ACCOUNT (MESITA-7124; web TerminateCommerce and
+// THE END OF A PARTNER ACCOUNT (MESITA-7124; web TerminateCommerce and
 // CommerceEnded). The owner's three steps in one sheet: what it does, what the
 // restaurant will owe (read when asked, checked again by the server), a typed
 // word. Its button is Settings › Place's (MESITA-7751). Then Payments is one card: what is owed, and its payment.

@@ -1,4 +1,4 @@
-// The guarantor of a place's Merchant account (MESITA-7125), as Business reads
+// The guarantor of a place's Partner account (MESITA-7125), as Business reads
 // it (business-payments-get, `guarantor`): the person who signs the Credit
 // Account beside the owner, when its text asks for one. Today's text asks for
 // none, so nothing here shows.

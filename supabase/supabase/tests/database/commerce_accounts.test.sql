@@ -1,4 +1,4 @@
--- MESITA-7123 — A place's Merchant accounts. Money only:
+-- MESITA-7123 — A place's Partner accounts. Money only:
 --   · every money row a place writes names its own account 1, and the
 --     balances, the debt and the limit read it;
 --   · at most one open account; the next one only when the last is settled

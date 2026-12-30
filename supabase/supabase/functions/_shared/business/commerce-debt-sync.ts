@@ -4,7 +4,7 @@
 // of them trusts an event's payload or a screen, each only names the payment.
 //
 // The Checkout is on Mesita's OWN account in the PAYMENTS universe
-// (PAYMENTS_STRIPE_MODE), the mode every Merchant account carries; Premier's
+// (PAYMENTS_STRIPE_MODE), the mode every Partner account carries; Premier's
 // key is another universe on the same Stripe account.
 //
 // "Available" is Stripe's word, never a date that passed: the charge's

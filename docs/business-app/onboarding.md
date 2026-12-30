@@ -22,9 +22,9 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 **Onboarded.** A place is onboarded once it has held live Prepaid capacity, even one ended since (`ever_approved_line`; `placeOnboarded` in `src/lib/onboarding.ts`). Until then Partner › Account shows the steps and Prepaid Vouchers is locked; after, Prepaid Vouchers shows the switches and Account the accounts. It is one-way, and an unreadable answer counts as onboarded so a failed read never hides the switches. The facts behind the steps come from `business-place-get` as `onboarding`, each true, false or null when its read failed, derived from the rows on every read and never stored (`_shared/business/onboarding-state.ts`):
 
 - `stripe_ready`: the place's Stripe account charges in the payments mode (`place_payment_accounts`).
-- `credit_account_signed`: a live `loyalty_cards_contracts` row at the current terms version, in the place's open [Merchant account](../credit-lines/commerce-accounts.md).
-- `has_approved_line`: a live approved line of the open Merchant account, in this mode and the place's currency (`place_credit_lines_live`).
-- `ever_approved_line`: any Prepaid capacity line ever approved (Mesita Capital never counts, MESITA-7752) in this mode and currency, in any of the place's Merchant accounts (`place_credit_lines`).
+- `credit_account_signed`: a live `loyalty_cards_contracts` row at the current terms version, in the place's open [Partner account](../credit-lines/commerce-accounts.md).
+- `has_approved_line`: a live approved line of the open Partner account, in this mode and the place's currency (`place_credit_lines_live`).
+- `ever_approved_line`: any Prepaid capacity line ever approved (Mesita Capital never counts, MESITA-7752) in this mode and currency, in any of the place's Partner accounts (`place_credit_lines`).
 
 **Words.** Every sentence on these screens comes from the business catalogs in English and Spanish (Mexico). Buttons, menu words and box titles stay English.
 
@@ -38,7 +38,7 @@ Known gaps in the path as it stands:
 - With one place, every later sign-in lands on the place's first page (Bids, or Customers while the `bids` flag is off), never on the step still open.
 - A claim checked by hand sends nothing when Mesita approves or rejects it. The owner has to come back and look at Places.
 - Back from Stripe with the account still in review, the page asks the owner to reload; nothing checks again by itself.
-- A voucher can be switched On with no live Prepaid capacity (a new Merchant account starts without one), and then sells nothing.
+- A voucher can be switched On with no live Prepaid capacity (a new Partner account starts without one), and then sells nothing.
 
 **No way back**
 

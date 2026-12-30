@@ -15,12 +15,12 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 - **The place is the seller.** Every guest charge (a voucher, an accepted bid) is a direct charge on the place's own Stripe account. The place is the merchant of record (Pato, 2026-12-11, MESITA-6459). The guest's money lands with the place; Mesita never receives or holds it.
 - **Prepayments.** A guest buys credit at one place in advance: a voucher (Small MX$200 +5%, Medium MX$500 +10%, Big MX$2,000 +20%, [Vouchers](../vouchers/README.md)) or an accepted bid, an offer the guest makes and the place accepts ([Bids](../bids/README.md)). There is no cashback and no money off the bill. No card pays a bill through Mesita: what credit does not cover is paid to the place directly ([Pay bill](../pay-bill/README.md)).
 - **"Discounts" button.** A place's card on Home shows it while it sells a voucher. It leads only to buying one; the "discount" is the bonus credit.
-- **Credit is the place's debt.** Credit is spendable only at that place, at the table, through the waiter. It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (an append-only ledger); the debt is the place's, as the owner's signed Merchant account says ([Sign the Merchant account](../credit-lines/sign-the-commerce-account.md)).
-- **Balance limit.** Mesita caps how much prepaid balance a place's guests may hold at one moment. The owner signs the Merchant account once, in the app; it names no amount. Then they request US$1,000 or US$10,000 with one click and Mesita approves it. The limit only grows ([Balance limit](../credit-lines/README.md)). **The three drafts still write US$10,000 into the text: it should move out of the contract** (Pato, 2026-12-18).
+- **Credit is the place's debt.** Credit is spendable only at that place, at the table, through the waiter. It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (an append-only ledger); the debt is the place's, as the owner's signed Partner account says ([Sign the Partner agreement](../credit-lines/sign-the-commerce-account.md)).
+- **Balance limit.** Mesita caps how much prepaid balance a place's guests may hold at one moment. The owner signs the Partner agreement once, in the app; it names no amount. Then they request US$1,000 or US$10,000 with one click and Mesita approves it. The limit only grows ([Balance limit](../credit-lines/README.md)). **The three drafts still write US$10,000 into the text: it should move out of the contract** (Pato, 2026-12-18).
 - **Credit can be sent.** A guest can send part of their credit at a place to a friend as a one-time link, still spendable only there. It is on in live mode since 2026-12-17, with this list open ([Gifts](../gifts/README.md)).
 - **Mesita's fee** ([Mesita's fee](../pricing/mesitas-fee.md)). 5% of a voucher's price, 5% of an accepted bid's price; never of the bonus, and nothing on a bill. One rate for every sale. It is taken at the charge: Stripe splits it off as Mesita's application fee, the place receives the rest at once, and in Mesita's model Mesita pays Stripe's card fee. Example: on a MX$200 voucher the place gets MX$190 and Mesita MX$10. The fee is switched off today until a live test passes: on 2026-11-08 Stripe refused an application fee from Mesita's US platform on a Mexican account. Until then the place keeps the whole price.
 - **What a place pays Mesita directly.** Adding a place Mesita does not list yet: US$20, one time, or nothing more when it is added with Premier ([The paid add](../creation/paid-add.md)). Premier, a visibility plan: US$200 for one year, paid once, never renewing ([Pricing](../pricing/README.md)). Both are charged on Mesita's own Stripe account.
-- **No refunds.** The checkout says "Credits are not refundable." Mesita makes none, for any reason: no app has a refund button. A place can refund a charge in its own Stripe dashboard, and a guest can dispute it with their bank ([Disputes and refunds](../disputes-and-refunds/README.md)). Planned, not live: a terminated Merchant account gets a Refund ([Termination](for-the-lawyer-termination.md)).
+- **No refunds.** The checkout says "Credits are not refundable." Mesita makes none, for any reason: no app has a refund button. A place can refund a charge in its own Stripe dashboard, and a guest can dispute it with their bank ([Disputes and refunds](../disputes-and-refunds/README.md)). Planned, not live: a terminated Partner account gets a Refund ([Termination](for-the-lawyer-termination.md)).
 - **A place can close.** Mesita hides it and stops its sales. No money moves: the credit its guests still hold stays the place's debt to them, and Mesita neither collects it nor pays it back ([Closing a place](../closure/closure.md)). Planned, not live: ending the place's selling account makes that debt Mesita's to claim ([Termination](for-the-lawyer-termination.md)).
 
 ## The questions
@@ -51,9 +51,9 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 **E. The place's agreement**
 
-13. **Closure.** The Merchant account has no closure clause. It says the guests' credit is the place's debt and that credit already sold stays owed and honoured, but not what the place must do about it when it closes. What must it say? Does Mesita have any duty to the guests of a closed place, such as telling them or helping them claim?
-14. **The first places.** Can the first places run on the Merchant account as signed in the app, with no DocuSign? What else must the agreement with the place say?
-15. **One signature, one click per limit** (MESITA-6703, MESITA-7407). The owner signs the Merchant account once, with no amount in it. Each balance limit is requested with one recorded click that accepts its terms, with no new signature, and Mesita approves it. The peso amount is fixed the day it goes live. The click stores the amount in dollars, the person, the time, the IP address, the browser and the terms' version. Is that enough in Mexico and the US? If not, what is?
+13. **Closure.** The Partner account has no closure clause. It says the guests' credit is the place's debt and that credit already sold stays owed and honoured, but not what the place must do about it when it closes. What must it say? Does Mesita have any duty to the guests of a closed place, such as telling them or helping them claim?
+14. **The first places.** Can the first places run on the Partner account as signed in the app, with no DocuSign? What else must the agreement with the place say?
+15. **One signature, one click per limit** (MESITA-6703, MESITA-7407). The owner signs the Partner agreement once, with no amount in it. Each balance limit is requested with one recorded click that accepts its terms, with no new signature, and Mesita approves it. The peso amount is fixed the day it goes live. The click stores the amount in dollars, the person, the time, the IP address, the browser and the terms' version. Is that enough in Mexico and the US? If not, what is?
 
 **F. Mesita's own income**
 
@@ -67,11 +67,11 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 ## What we need back
 
 - A written answer under each number, 1 to 18 (19 to 46 in the second text): yes or no first, then what to change.
-- The exact wording to use where a text is wrong: the checkout lines (10), the guest terms (4, 5, 6), the privacy notice (12), the Merchant account (13, 14, 15).
+- The exact wording to use where a text is wrong: the checkout lines (10), the guest terms (4, 5, 6), the privacy notice (12), the Partner account (13, 14, 15).
 - Every registration, license or tax step Canzeco or a place must take (1, 9, 16), with a deadline and whether it blocks selling now.
 - Which answers block what already runs: those come first.
-- On request: the Merchant account terms, the balance limit terms and screenshots.
+- On request: the Partner account terms, the balance limit terms and screenshots.
 
 ## Answers
 
-None yet. When Pato pastes the lawyer's answers on MESITA-3274, an agent writes each one here under its number, with the date, and changes the topics it touches (the checkout copy, the Merchant account terms, the balance limit request, sending in live mode, Closure).
+None yet. When Pato pastes the lawyer's answers on MESITA-3274, an agent writes each one here under its number, with the date, and changes the topics it touches (the checkout copy, the Partner account terms, the balance limit request, sending in live mode, Closure).

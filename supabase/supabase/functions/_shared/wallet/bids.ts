@@ -460,7 +460,7 @@ export async function listPlaceBids(
       places_count: (counts.get(b.id) ?? []).length,
       timeline: bidTimeline(b, view),
       guest: bidGuest(b, b.consumer_id ? faces.get(b.consumer_id) : null, openIds.has(b.id) && b.consumer_id ? who.get(b.consumer_id) : null, canAccept),
-      // MESITA-7160: the Merchant account and the Stripe account it was sent on.
+      // MESITA-7160: the Partner account and the Stripe account it was sent on.
       account: accounts.of(b.id),
     };
   };

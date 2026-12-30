@@ -91,7 +91,7 @@ create temp table took as select pg_temp.moved(1, 'accept', 'c') as j;
 select is((select j ->> 'code' from took), 'ok', 'after 24 hours they accept, sending no amount');
 select is((select (j ->> 'from')::uuid from took), pg_temp.who('a'), 'the answer names the owner it left');
 select is((select j -> 'ended' from took), jsonb_build_array(pg_temp.who('b'), pg_temp.who('d')), 'and the people whose seat ended: a team is the place''s, and the new owner brings none');
-select is((select j -> 'owed_cents' from took), 'null'::jsonb, 'a place with no Merchant account owes no amount');
+select is((select j -> 'owed_cents' from took), 'null'::jsonb, 'a place with no Partner account owes no amount');
 select is(pg_temp.seats(1), 'c:owner', 'a viewer who accepts is the owner, alone');
 select ok(not exists (select 1 from public.place_handovers where place_id = pg_temp.place(1)), 'and the offer is gone with the old owner');
 select is(

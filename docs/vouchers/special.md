@@ -90,7 +90,7 @@ Neither switch affects the other kind (`collectSwitchFor`). A Special purchase p
 
 ## An advance's states
 
-`selling` → `sold_out` when not even one `special_small` fits → `selling` again on a give-back. Staff can make it `paused` (sells nothing, still takes give-backs) and resume it, or `closed`, which is final: it sells nothing, takes no give-back, and the face left is no longer sold. Ending the Merchant account closes its advances first. What was paid and to whom, the face, the currency and the reference never change.
+`selling` → `sold_out` when not even one `special_small` fits → `selling` again on a give-back. Staff can make it `paused` (sells nothing, still takes give-backs) and resume it, or `closed`, which is final: it sells nothing, takes no give-back, and the face left is no longer sold. Ending the Partner account closes its advances first. What was paid and to whom, the face, the currency and the reference never change.
 
 ## What is shown, and to whom
 

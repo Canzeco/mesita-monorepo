@@ -19,7 +19,7 @@ export const metadata = { get title() { return word("profile.label.settings"); }
 //          invites, changes roles and removes (MESITA-7554). An editor or
 //          a viewer has Leave this place under it (MESITA-7696).
 //   place  every life-cycle action of the place, one row each (MESITA-7696):
-//          Transfer this place, its Merchant account (a link to Payments ›
+//          Transfer this place, its Partner account (a link to Payments ›
 //          Account), Terminate account (../terminate, MESITA-7751; neither
 //          row with no account) and Remove this place. A Closing place whose account is open says
 //          where to end it once `commerce_terminate` is on, and support
@@ -60,7 +60,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
   );
 }
 
-/** The Merchant account's state for its row: null with no account (no row).
+/** The Partner account's state for its row: null with no account (no row).
  *  A place being removed says its account's own status; else a signed
  *  agreement is an account, selling once every step is done. */
 function commerceState(place: { sells?: boolean; closing?: { commerce?: string | null } | null }, onboarding: OnboardingState | null): "selling" | "notSelling" | "ended" | null {

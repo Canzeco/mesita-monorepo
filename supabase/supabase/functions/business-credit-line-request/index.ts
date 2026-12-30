@@ -6,7 +6,7 @@
 // an approved limit goes live once the place's Stripe account takes payments
 // (_shared/business/credit-line-go-live.ts). Idempotent on request_id.
 //
-// Owner (or Mesita staff) only. The Merchant account's terms must be accepted
+// Owner (or Mesita staff) only. The Partner account's terms must be accepted
 // at the current version; Stripe may be connected before or after.
 // US$1,000 · 10,000 · 100,000 only, above the limit live today, and
 // US$100,000 only from US$10,000. One request at a time per place and mode.

@@ -1,5 +1,5 @@
 // The debt a guarantor answers for (MESITA-7130): what the place they signed
-// for owes, and paying it, once its Merchant account ended. Dark behind the
+// for owes, and paying it, once its Partner account ended. Dark behind the
 // `commerce_terminate` flag.
 //
 // The person is the signed-in account, never the link: commerce_guarantor_account
