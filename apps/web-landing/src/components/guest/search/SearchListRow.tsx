@@ -7,7 +7,6 @@ import type { Place } from "@/lib/api/places";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { notePremierAd } from "@/lib/premier-ads";
-import { useCapabilities } from "@/lib/use-capabilities";
 import { cn } from "@/lib/utils";
 
 import { PlaceOpenLine } from "../home/place-facts";
@@ -44,7 +43,7 @@ export function SearchListRow({
   selectFirst: boolean;
   onSelect: (place: Place) => void;
 }) {
-  const { premier, partner } = placeKind(place, useCapabilities());
+  const { premier, partner } = placeKind(place);
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
   // An ad slot (MESITA-4454): consumer-places-list marks it `ad: true`.

@@ -5,7 +5,6 @@
 // and nothing is typed in here: Reserve reads the place's own bit, Offers the
 // server's list-vouchers read (place.money) through the shared slides.
 
-import { capabilityOn } from "../capabilities";
 import type { PlaceDetail } from "../place-detail";
 import type { PlaceProfileCatalogKey } from "../i18n/catalog";
 import { bestVoucherPct, rowOfferSlides, type OfferSlide } from "./offers";
@@ -31,18 +30,15 @@ export const PREPAY_PAUSED = "Prepay is paused for a moment. Try again soon.";
  *  (bestVoucherPct, the cards' number); the place read does not, and its
  *  catalog's own amounts give the same whole percent (rowOfferSlides). Above 0
  *  the place is a Mesita Partner (MESITA-8176). */
-export function prepayPct(place: Pick<PlaceDetail, "money" | "capabilities">): number {
-  if (!capabilityOn(place, "payments")) return 0;
+export function prepayPct(place: Pick<PlaceDetail, "money">): number {
   const lead = rowOfferSlides(place.money)[0];
   return lead ? Math.max(bestVoucherPct(place.money), lead.bonus ?? 0) : 0;
 }
 
-export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "reservable" | "money" | "capabilities">, loading = false, locale?: string | null): MesitaRowState {
-  // MESITA-7700: a product Mesita switched off draws nothing, whatever the
-  // place's own fields say. The server's no wins over the switch: a place with
-  // no number to call would refuse the booking (MESITA-8176).
-  const reserve: MesitaTileState = { works: capabilityOn(place, "reservations") && place.reservable !== false && isReserveActionEnabled(place) };
-  if (!capabilityOn(place, "payments")) return { reserve, offers: { works: false, loading: false, slides: [] } };
+export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "reservable" | "money">, loading = false, locale?: string | null): MesitaRowState {
+  // The server's no wins over the switch: a place with no number to call would
+  // refuse the booking (MESITA-8176).
+  const reserve: MesitaTileState = { works: place.reservable !== false && isReserveActionEnabled(place) };
   const money = place.money;
   // No read yet: a quiet "…" while it is out; none coming (admin's preview,
   // a Google-only card): Off, never a promised offer.

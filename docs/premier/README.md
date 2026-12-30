@@ -14,7 +14,3 @@ One feature flag decides what is sold: `genesis_premier_plans`, on in production
 - [Premier at add](at-add.md)
 - [Premier subscriptions](subscriptions.md)
 - [Upgrade through the claim](upgrade-via-claim.md)
-
-## Hidden by Capabilities
-
-Admin › Capabilities › Premier off makes Premier stop existing on screen ([Capabilities](../admins/capabilities.md), MESITA-7700): no Premier page in the Business app, no Upgrade entry for guests, no seal or mention anywhere, no Premier price on mesita.ai's Pricing, and the four doors that sell it (`business-premier-start`, `consumer-premier-refill-start`, `consumer-premier-upgrade-start`, `consumer-premier-anonymous-start`) answer 404 `not_available`. A payment coming back from Stripe still says what became of it. Nothing else changes: a place that paid keeps its Discovery slot and factor, and its days keep counting down.

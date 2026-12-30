@@ -11,7 +11,6 @@ import { EdgeError } from "@/lib/edge";
 import { businessColors as colors, disabledOpacity, fontMono, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import { PLACES, placeHref } from "../access/menu";
-import { useCapabilities } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { callPlaceCode, checkPlaceCode, requestVerification, type ClaimablePlace, type ClaimOutcome } from "../places/api";
 
@@ -68,7 +67,6 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
   const [busy, setBusy] = useState(false);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["business"] });
   const go = (href: string) => router.replace(href as Href);
-  const paymentsOn = useCapabilities().payments;
 
   if (outcome === "verified" || outcome === "already_owner") {
     return (
@@ -76,8 +74,7 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
         <Line>{t("claim.verifiedBody")}</Line>
         {flowId ? <Big label="Choose a plan" onPress={() => go(placeHref(place.id, "premier"))} /> : null}
         <Big secondary={!!flowId} label="Open the profile" onPress={() => go(placeHref(place.id, "profile"))} />
-        {/* MESITA-7700: no way into Commerce while Payments is off. */}
-        {paymentsOn ? <Big secondary label="Start selling" onPress={() => go(placeHref(place.id, "payments"))} /> : null}
+        <Big secondary label="Start selling" onPress={() => go(placeHref(place.id, "payments"))} />
       </Panel>
     );
   }

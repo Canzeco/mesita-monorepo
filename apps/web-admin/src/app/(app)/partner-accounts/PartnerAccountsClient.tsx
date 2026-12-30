@@ -1,6 +1,6 @@
 "use client";
 
-// Objects › Partner Accounts (MESITA-8171): one row per place in the one
+// Objects › Partners (MESITA-8171): one row per place in the one
 // Objects table, the ones that need someone first (the server's order). A
 // place's ended accounts are its history, in its own row. Read-only: acting on
 // an account is on Revisions › Approvals, and the owner fixes Stripe in Mesita
@@ -94,7 +94,7 @@ export function PartnerAccountsClient({ partners, loadError }: { partners: Partn
   return (
     <ObjectTable
       icon={<HandshakeIcon aria-hidden />}
-      title="Partner Accounts"
+      title="Partners"
       rows={partners}
       rowKey={(p) => p.placeId}
       columns={COLUMNS}

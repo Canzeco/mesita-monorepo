@@ -7,7 +7,6 @@ import { PremierRosette } from "@mesita/place-profile";
 import { useT } from "@/i18n/useT";
 import type { FamilyKey } from "@/lib/place-families";
 import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
-import { useCapabilities } from "@/lib/use-capabilities";
 import { toggleMapFamily } from "@/lib/use-map-filters";
 import { cn } from "@/lib/utils";
 
@@ -20,8 +19,7 @@ import type { KindFilter } from "./search-pins";
 // HOW THEY COMBINE: one of Premier and Partners, and one family, at a time;
 // both on asks for both (a Partner that serves coffee). The lit chip again
 // lets it go, and All clears everything. All three of the first show even
-// while no place is one (Pato, 2026-12-30: "es all, Premiere y Partners"). A
-// product switched off in Capabilities has no chip.
+// while no place is one (Pato, 2026-12-30: "es all, Premiere y Partners").
 
 export function FilterChips({
   kind,
@@ -36,7 +34,6 @@ export function FilterChips({
   onAll: () => void;
 }) {
   const t = useT();
-  const caps = useCapabilities();
   const line = useRef<HTMLDivElement>(null);
   // A family kept from before the reload may sit far along the row.
   useEffect(() => {
@@ -45,8 +42,7 @@ export function FilterChips({
     if (!el || !on) return;
     const from = on.offsetLeft - el.scrollLeft;
     if (from < 0 || from + on.offsetWidth > el.clientWidth)
-      el.scrollLeft =
-        on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+      el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
   }, [family]);
 
   const chip = (
@@ -94,37 +90,31 @@ export function FilterChips({
         null,
         t("guest.search.kinds.all"),
       )}
-      {caps.premier
-        ? chip(
-            "premier",
-            kind === "premier",
-            () => pick("premier"),
-            <PremierRosette
-              decorative
-              className="size-[18px]"
-              fill="var(--ds-tint)"
-            />,
-            t("guest.search.kinds.premier"),
-          )
-        : null}
-      {caps.payments
-        ? chip(
-            "partner",
-            kind === "partner",
-            () => pick("partner"),
-            <CreditCard
-              aria-hidden
-              className={cn(
-                "size-[18px]",
-                kind === "partner"
-                  ? "text-(--ds-buy-credits)"
-                  : "text-ds-positive",
-              )}
-              strokeWidth={2.4}
-            />,
-            t("guest.search.kinds.partner"),
-          )
-        : null}
+      {chip(
+        "premier",
+        kind === "premier",
+        () => pick("premier"),
+        <PremierRosette
+          decorative
+          className="size-[18px]"
+          fill="var(--ds-tint)"
+        />,
+        t("guest.search.kinds.premier"),
+      )}
+      {chip(
+        "partner",
+        kind === "partner",
+        () => pick("partner"),
+        <CreditCard
+          aria-hidden
+          className={cn(
+            "size-[18px]",
+            kind === "partner" ? "text-(--ds-buy-credits)" : "text-ds-positive",
+          )}
+          strokeWidth={2.4}
+        />,
+        t("guest.search.kinds.partner"),
+      )}
       {FILTERABLE_PLACE_FAMILIES.map(({ key, emoji }) =>
         chip(
           key,

@@ -51,7 +51,8 @@ export const PAGE_FAQS = {
   ],
   translation: [
     qa("What is on this page?", "Every text these apps show, by the part of the app it is in. Change one, press Save, and the app shows it the next time it loads. No release is needed."),
-    qa("Where are the place page's texts?", "On Consumer, for every app. The phone app and the guest web show the same place page, so its texts are changed once."),
+    qa("Where are the place page's texts?", "On App, for every app. They all show the same place page, so its texts are changed once."),
+    qa("Why does Wallet have so few texts?", "Mesita Wallet shows Mesita App's texts, so a change on App reaches both. Its page holds only the sentences it says its own way, such as the ones with its name."),
     qa("What does Translate do?", "It writes a Spanish draft with AI. Nothing is saved until you read it and press Save."),
     qa("What does English changed mean?", "The English was edited after the Spanish was written. Translate it again, or press Keep if the Spanish still fits."),
     qa("Why do some words stay in English?", "Mesita keeps its own words in English in every language: the menu, the main buttons, product names and ticket statuses. A translation that changes one is refused."),

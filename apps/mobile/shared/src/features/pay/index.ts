@@ -1,6 +1,6 @@
 export { defaultCardId, LAST_CARD_KEY, readLastCard, writeLastCard } from "./last-card";
 export { paidWithLabel } from "./method";
-export { heldBuyOf, midBuy } from "./mid-buy";
+export { heldBuyOf } from "./mid-buy";
 export { PAY_UNKNOWN, payTruthView } from "./pay-truth";
 export { checkPayment } from "./voucher-api";
 export { legacyPayTarget } from "./legacy-address";

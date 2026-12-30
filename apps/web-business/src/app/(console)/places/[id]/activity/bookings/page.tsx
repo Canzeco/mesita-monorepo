@@ -7,7 +7,6 @@ import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { BookingsList } from "./BookingsList";
 import { word } from "@/i18n/word";
-import { requireTab } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("general.label.reservations"); } };
@@ -16,8 +15,6 @@ export const metadata = { get title() { return word("general.label.reservations"
 // booked here through Mesita. Read-only; the switch is on General.
 export default async function BookingsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
-  // MESITA-7700: with the capability off this address is a 404, like any unknown one.
-  await requireTab("bookings");
   const period = await pagePeriod(await searchParams);
   const r = await listBookings(id, period);
   if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "bookings")} />;

@@ -3,7 +3,6 @@
 // it; every field is null-safe on the adapter side, so the view never guards
 // against a missing column — an empty list simply hides its box.
 
-import type { Capabilities } from "./capabilities";
 import type { SpecialVoucherKey, StandardVoucherKey, VoucherReason } from "./money-state";
 
 /** The vouchers a place can switch on (MESITA-3296). */
@@ -136,10 +135,6 @@ export type PlaceScore = {
 };
 
 export type PlaceDetail = {
-  /** The products Mesita has switched on (MESITA-7700), from
-   *  consumer-place-get. Absent (an older read, admin's preview): each at its
-   *  default (capabilities.ts). Read it through `capabilityOn`. */
-  capabilities?: Capabilities;
   /** Reserve: the Reservations switch on AND a number to call (MESITA-3622). */
   reservations_enabled?: boolean;
   /** Would the server take a booking here (consumer-place-get)? Absent on a

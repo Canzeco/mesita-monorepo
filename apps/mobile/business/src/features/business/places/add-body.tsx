@@ -10,7 +10,6 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, cardVeil, disabledOpacity, pressedStyle, radius, space, tileHeight } from "@/theme";
 
-import { useCapabilities } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { GenerateSteps } from "../components/generate-steps";
 import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "./api";
@@ -22,8 +21,7 @@ import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview 
 // web's Add a place box, design B (MESITA-7463). The photo fills the top
 // with the name over a dark fade and a white close, then the price (always
 // US$, MESITA-7534) with "once, no subscription", five lines with pink
-// checks (four while reservations are off), the black button with the
-// price, the Stripe line. No stars
+// checks, the black button with the price, the Stripe line. No stars
 // (MESITA-7463), no network named (MESITA-5265); the photo's author credit
 // stays. Only the wiring is Business's: the last line (you claim it next)
 // and what follows the payment, the claim sheet. Change both apps together.
@@ -60,8 +58,6 @@ export function AddBody({
   payNote: string | null;
 }) {
   const locale = useLocale();
-  // MESITA-7700: the pitch promises no reservations while they are off.
-  const reservationsOn = useCapabilities().reservations;
   const pending = tiers === undefined;
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePreview | null | undefined>(undefined);
@@ -130,7 +126,7 @@ export function AddBody({
         ) : null}
 
         <View style={styles.gets}>
-          {GETS.filter((k) => k !== "reserve" || reservationsOn).map((k) => (
+          {GETS.map((k) => (
             <View key={k} style={styles.get}>
               <Icon name="check" size={18} strokeWidth={2.6} color={colors.mesitaOne} />
               <Text role="small" tone="muted" style={styles.flex}>

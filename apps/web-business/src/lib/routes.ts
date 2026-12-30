@@ -24,8 +24,6 @@
 // (MESITA-3299), and Activity's pages from when each sat right under the
 // place (MESITA-7147)) redirect in one hop from next.config.ts `redirects()`.
 
-import { CAPABILITY_DEFAULTS, PAGE_CAPABILITY, capabilitiesAt, type Capabilities, type CapabilityName } from "./page-capability";
-
 export const PLACES = "/places";
 export const ACCOUNT = "/account";
 /** The guest app (MESITA-6330), the one web-landing calls CONSUMER_URL. */
@@ -118,7 +116,7 @@ export function settingsHref(placeId: string, view: SettingsView): string {
 /** Loyalty's sub-pages (MESITA-7708, MESITA-8038): Preview, the card as a
  *  guest sees it; Stamps, at `card`: its switch, numbers, settings and
  *  members; and QR, the sheet a place prints. `/rewards` alone opens Stamps
- *  (next.config.ts). Loyalty is a page of its own, there only while the Rewards capability is on. */
+ *  (next.config.ts). Off for good (REWARDS_ON). */
 export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 
@@ -161,30 +159,10 @@ export function adminHref(placeId: string, view: AdminView): string {
   return `${placeTabHref(placeId, "admin")}/${view}`;
 }
 
-export { CAPABILITY_DEFAULTS, capabilitiesAt, type Capabilities, type CapabilityName };
-
-/** The answer as sent: a real boolean is that state, anything else the default. */
-export function readCapabilities(v: unknown): Capabilities {
-  const sent = (v && typeof v === "object" && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
-  const out = { ...CAPABILITY_DEFAULTS };
-  for (const name of Object.keys(out) as CapabilityName[]) if (typeof sent[name] === "boolean") out[name] = sent[name];
-  return out;
-}
-
-/** Every page's capability or null: a page missing from PAGE_CAPABILITY does
- *  not compile here (MESITA-7723). */
-const TAB_CAPABILITY: Record<PlaceTab, CapabilityName | null> = PAGE_CAPABILITY;
-
-/** The capability a place page belongs to, or null. */
-export function tabCapability(tab: PlaceTab): CapabilityName | null {
-  return TAB_CAPABILITY[tab];
-}
-
-/** Whether a place page exists with these capabilities. */
-export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
-  const needs = TAB_CAPABILITY[tab];
-  return needs === null || capabilities[needs];
-}
+/** REWARDS IS OFF FOR GOOD (Pato, 2026-12-30, MESITA-8177: "rewards is gone"):
+ *  no menu row, no perk, and its addresses open nothing. Not a switch: the
+ *  code behind it goes with MESITA-8169. */
+export const REWARDS_ON: boolean = false;
 
 /** The page a place opens on: the menu's first row, Activity, on Customers
  *  (MESITA-7738; the live Bids page before, MESITA-6781). */
@@ -210,16 +188,15 @@ export function returnUrl(path: string): string {
   return `${window.location.origin}${path}`;
 }
 
-/** The server's flags a place address depends on (business-identity-get),
- *  and its capabilities (MESITA-7700); none sent reads as the defaults. */
-export type PlaceTabFlags = { bids: boolean; advances?: boolean; /** `place_notices`: Loyalty lists Notifications (MESITA-8067). */ notices?: boolean; capabilities?: Capabilities };
+/** The server's flags a place address depends on (business-identity-get). */
+export type PlaceTabFlags = { bids: boolean; advances?: boolean; /** `place_notices`: Loyalty lists Notifications (MESITA-8067). */ notices?: boolean };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
  *  `/places/<id>/activity/<tab>` for Activity's.
  *  THE ONE GUARD (MESITA-5661): `/activity/past-bids` is no tab with
  *  `bids` off (MESITA-6544), nor `/activity/advances` with `special_vouchers`
  *  off (MESITA-7762), as any unknown address; no caller checks the
- *  flag again. A page whose capability is off is no tab either (MESITA-7700).
+ *  flag again. Rewards is no tab either (REWARDS_ON).
  *  Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
 export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): PlaceTab | null {
@@ -233,7 +210,8 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   if (seg === "advances" && !flags.advances) return null;
   // Activity's Rewards wears the menu page's word; its own name is no address.
   const tab = inActivity && seg === "rewards" ? "reward-events" : seg === "reward-events" ? undefined : PLACE_TABS.find((t) => t === seg);
-  return tab && MONITOR_TABS.includes(tab) === inActivity && tabOn(tab, flags.capabilities ?? CAPABILITY_DEFAULTS) ? tab : null;
+  if (!REWARDS_ON && (tab === "rewards" || tab === "reward-events")) return null;
+  return tab && MONITOR_TABS.includes(tab) === inActivity ? tab : null;
 }
 
 /** The place id in a pathname, or null. */

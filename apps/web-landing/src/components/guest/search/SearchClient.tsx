@@ -70,7 +70,6 @@ import {
   useUserLocation,
   type Coords,
 } from "@/lib/use-user-location";
-import { useCapabilities } from "@/lib/use-capabilities";
 import { useT } from "@/i18n/useT";
 
 import { gpsFixMovesCamera, type CameraIntent } from "./camera-intent";
@@ -151,7 +150,6 @@ export function SearchClient({
   // component never recuts the catalog.
   const filters = useMapFilters();
   const family = filters.familyKeys[0] ?? null;
-  const caps = useCapabilities();
   const [kind, setKind] = useState<KindFilter>("all");
   // The chosen location (Distrito Tec by default, Home's) wins over the device
   // fix as the place the map opens.
@@ -231,10 +229,10 @@ export function SearchClient({
         places
           .filter(catalogPlaceOnMesita)
           .map(enrichPlaceOverview)
-          .filter((p) => kindMatches(kind, placeKind(p, caps))),
+          .filter((p) => kindMatches(kind, placeKind(p))),
         distanceCenter,
       ),
-    [places, distanceCenter, kind, caps],
+    [places, distanceCenter, kind],
   );
   // A dot never doubles a pin (MESITA-3980).
   const mapDots = useMemo(() => {

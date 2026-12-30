@@ -8,7 +8,7 @@ Discover is the guest web's one browsing screen, Mesita Guide, at `/discover` an
 
 ## The four kinds of place
 
-Two separate facts make four kinds (MESITA-8156). **Premier** is a place that paid to be shown higher. **Partner** is a place that accepts prepayments. `placeKind` in `search-pins.ts` is the one rule the list, the map and the card read; a product hidden in Capabilities marks nobody. A Partner is a place with a voucher on sale that carries a bonus (`cardOfferBoxes`), and never a Google-only row. Its number is always its own best bonus, never a fixed 20.
+Two separate facts make four kinds (MESITA-8156). **Premier** is a place that paid to be shown higher. **Partner** is a place that accepts prepayments. `placeKind` in `search-pins.ts` is the one rule the list, the map and the card read. A Partner is a place with a voucher on sale that carries a bonus (`cardOfferBoxes`), and never a Google-only row. Its number is always its own best bonus, never a fixed 20.
 
 | Kind | On the map | In the list and on the card |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ While the visitor types, the results cover the screen under the field. A row ope
 - One of Premier and Partners, and one family, at a time: a Partner that serves coffee.
 - The lit chip again lets it go. **All** clears everything, and is lit when nothing is on.
 - They filter the list and the map together, so the Social tab hides them. The server filters (`kind` and `familyKeys` on `consumer-places-list`) over every place in view, before the cut to the best ones.
-- All three of the first show even while no place is one. A product hidden in Capabilities has no chip.
+- All three of the first show even while no place is one.
 - Premier and Partners last until the page is left. A family rides `sessionStorage` (`mesita_map_filters_v6`, `lib/use-map-filters.ts`), so it survives a reload in the same tab.
 - An empty answer says so, with **Show all**.
 

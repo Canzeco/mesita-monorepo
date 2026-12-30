@@ -198,7 +198,9 @@ export function SocialFeed({
               disabled={loading || feed.more === "busy"}
               className={cn(BUTTON, "my-3 shrink-0 self-center")}
             >
-              {feed.more === "busy" ? t("social.loading") : t("social.showMore")}
+              {feed.more === "busy"
+                ? t("social.loading")
+                : t("social.showMore")}
             </button>
           ) : null}
         </>

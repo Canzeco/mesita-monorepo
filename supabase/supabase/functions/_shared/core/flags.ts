@@ -175,6 +175,28 @@ export const FLAGS = {
     reader:
       "walletMayHear (_shared/notifications/wallet-push.ts), for every guest push: on, a guest's Mesita Wallet installs get the notices about their own places, never one about a bid, a team or a guarantor; off, they get none. A token is stored either way (MESITA-8062)",
   },
+  // MESITA-8182: the doors of Mesita Go (go.mesita.ai), one flag each, all off.
+  // Turning one on is Pato's, after the checks in docs/future/mesita-go.md.
+  go_premier: {
+    about: "Mesita Go sells Premier for a place at go.mesita.ai/premier. Off, that page says it is closed.",
+    reader: "consumer-go-doors-get: tells Mesita Go whether the door is open. No door is built yet, so nothing else reads it (MESITA-8182)",
+  },
+  go_vouchers: {
+    about: "Mesita Go sells a voucher at go.mesita.ai/vouchers, with no app and no account before paying. Off, that page says it is closed.",
+    reader: "consumer-go-doors-get: tells Mesita Go whether the door is open. No door is built yet, so nothing else reads it (MESITA-8182)",
+  },
+  go_gifts: {
+    about: "A gift link opens on Mesita Go, where an email and a code claim it. Off, that page says it is closed.",
+    reader: "consumer-go-doors-get: tells Mesita Go whether the door is open. No door is built yet, so nothing else reads it (MESITA-8182)",
+  },
+  go_add: {
+    about: "Mesita Go sells Add a place at go.mesita.ai/add. Off, that page says it is closed.",
+    reader: "consumer-go-doors-get: tells Mesita Go whether the door is open. No door is built yet, so nothing else reads it (MESITA-8182)",
+  },
+  go_reservations: {
+    about: "Mesita Go takes a request for a table at go.mesita.ai/reservations. Off, that page says it is closed.",
+    reader: "consumer-go-doors-get: tells Mesita Go whether the door is open. No door is built yet, so nothing else reads it (MESITA-8182)",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

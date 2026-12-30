@@ -12,7 +12,6 @@ import { appBuyHref } from "@/lib/app-site";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { notePremierAd } from "@/lib/premier-ads";
-import { useCapabilities } from "@/lib/use-capabilities";
 import { cn } from "@/lib/utils";
 
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -37,7 +36,7 @@ export function MapPlaceCard({
   onClose: () => void;
 }) {
   const t = useT();
-  const { premier, partner, pct } = placeKind(place, useCapabilities());
+  const { premier, partner, pct } = placeKind(place);
   const reserves = isReservable(place);
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);

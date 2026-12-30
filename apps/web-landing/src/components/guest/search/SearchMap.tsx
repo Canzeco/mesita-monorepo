@@ -110,10 +110,7 @@ export function SearchMap({
   return (
     // data-map-zoom: a pinch here zooms the map; anywhere else on a phone it
     // is cancelled (NoPageZoom, MESITA-6849).
-    <div
-      className="absolute inset-0 overflow-hidden"
-      data-map-zoom
-    >
+    <div className="absolute inset-0 overflow-hidden" data-map-zoom>
       {/* NO PLACES LIBRARY (MESITA-6438): nothing on the web calls
           google.maps.places any more; the bar filters the loaded places. */}
       <APIProvider apiKey={apiKey}>
@@ -136,7 +133,10 @@ export function SearchMap({
         {!mapReady && <MapLoadingVeil onGiveUp={handleMapReady} />}
         <MapFailureReporter onFailed={onMapFailed} />
       </APIProvider>
-      <div ref={setOver} className="pointer-events-none absolute inset-0 z-20" />
+      <div
+        ref={setOver}
+        className="pointer-events-none absolute inset-0 z-20"
+      />
     </div>
   );
 }

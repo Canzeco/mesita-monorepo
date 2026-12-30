@@ -10,6 +10,7 @@ Every app maps a language tag to a catalog the same way, then decides whose tag 
 | Guest web (`apps/web-landing`) | The browser only | Nowhere | None |
 | Waiter page (`apps/web-service`) | The browser only | Nowhere | None |
 | Visits card (`apps/web-rewards`) | The browser only | Nowhere | None |
+| Mesita Go (`apps/web-go`) | The link's `?lang=`, else the choice kept, else the browser | A cookie, for a year | The other language's name, at the foot of every page |
 | Admin (`apps/web-admin`) | Nobody: English only | Nowhere | None |
 | Place screen (`packages/place-profile`) | Its host app | Nowhere | The host's |
 

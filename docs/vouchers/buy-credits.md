@@ -41,9 +41,9 @@ A purchase started in the browser is [Buy Credits on the web](buy-on-the-web.md)
 
 ## A purchase still undecided: what is true
 
-A guest can be mid-purchase when the app closes, an answer is lost, or Payments is switched off ([Capabilities](../admins/capabilities.md)). The server says what happened to the money; the phone never decides it from a switch it remembers (MESITA-7728).
+A guest can be mid-purchase when the app closes or an answer is lost. The server says what happened to the money; the phone never decides it (MESITA-7728).
 
-- **The check.** `consumer-voucher-purchase-get` with `check: true` reads the purchase and, while it is open, its PaymentIntent. It writes nothing: no credit, no release, no bill re-priced (`_shared/wallet/purchase-check.ts`). The answer adds `payment`, `can_finish` and `can_buy_again`, the same with Payments on or off. Without `check` the read settles, as before.
+- **The check.** `consumer-voucher-purchase-get` with `check: true` reads the purchase and, while it is open, its PaymentIntent. It writes nothing: no credit, no release, no bill re-priced (`_shared/wallet/purchase-check.ts`). The answer adds `payment`, `can_finish` and `can_buy_again`. Without `check` the read settles, as before.
 - **Four states**, one text each, in English and Spanish (`pay.truth.*`):
 
 | `payment` | When | The guest reads |
@@ -53,11 +53,10 @@ A guest can be mid-purchase when the app closes, an answer is lost, or Payments 
 | `not_charged` | Failed, expired, cancelled, a declined saved card, or still waiting on the guest's bank or wallet | You were not charged |
 | `unknown` | The bank is deciding, Stripe could not be read, no PaymentIntent yet, or the purchase is under review and never paid | Mesita is checking |
 
-- **What may be tapped.** `can_finish` (only with `not_charged`): the purchase waits on the guest, and Finish payment re-sends its own request id with the card it started with; a wallet purchase, a `resumed` twin (its row keeps another request id), or a phone that lost the id, draws Check again. Held request ids are the signed-in guest's and go at sign-out. `can_buy_again`: the purchase ended unpaid and the server read Payments on. In `charged` and `unknown` nothing on the screen pays, by card or by wallet; Check again only reads. One pure function, `features/pay/pay-truth.ts`, maps any answer (an older server's, a broken one, none) to a state and its one button.
+- **What may be tapped.** `can_finish` (only with `not_charged`): the purchase waits on the guest, and Finish payment re-sends its own request id with the card it started with; a wallet purchase, a `resumed` twin (its row keeps another request id), or a phone that lost the id, draws Check again. Held request ids are the signed-in guest's and go at sign-out. `can_buy_again`: the purchase ended unpaid. In `charged` and `unknown` nothing on the screen pays, by card or by wallet; Check again only reads. One pure function, `features/pay/pay-truth.ts`, maps any answer (an older server's, a broken one, none) to a state and its one button.
 - **Where.** The buy screen, when its status reads run out or it opens again on a purchase left undecided; and the purchase's ticket in Tickets › Vouchers, which is where a guest who closed the app finds the same truth.
-- **Payments off.** A `request_id` whose purchase already has its PaymentIntent is still answered from that purchase (the replay), so a bank check can be finished; a new one, or one still `opening` with no PaymentIntent, is 404 `not_available` before any row or charge (`heldPurchaseDoor`). The receiver and the crons read no switch, so a payment taken still lands. The phone keeps the buy screen for a guest mid-purchase, and Me keeps Tickets while a purchase is undecided.
 
-Pinned by `_shared/wallet/payments-off.test.ts` and `pay-truth.test.ts`.
+Pinned by `_shared/wallet/purchase-check.test.ts` and `pay-truth.test.ts`.
 
 ## The Pay Bill offer
 

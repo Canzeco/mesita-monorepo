@@ -18,7 +18,6 @@ import {
 } from "@/lib/map-defaults";
 import { bonusPctWords } from "@mesita/place-profile/lib/offers";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
-import { useCapabilities } from "@/lib/use-capabilities";
 import type { Coords } from "@/lib/use-user-location";
 import { useT } from "@/i18n/useT";
 import type { MapDot } from "./catalog-api";
@@ -87,7 +86,6 @@ export function SearchMapCanvas({
   onCameraMoveStart?: () => void;
 }) {
   const t = useT();
-  const caps = useCapabilities();
   // A chosen pin wins over the phone (MESITA-5008): Distrito Tec, or any
   // saved location, is where the map opens. Current location is no pin.
   const opensAt = chosenLocation ?? userLocation;
@@ -99,10 +97,10 @@ export function SearchMapCanvas({
     () =>
       places.filter(isLocated).map((place, rank) => ({
         place,
-        kind: placeKind(place, caps),
+        kind: placeKind(place),
         rank,
       })),
-    [places, caps],
+    [places],
   );
   const located = useMemo(() => {
     const photos = pickPhotoPins(

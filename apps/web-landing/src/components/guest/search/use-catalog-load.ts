@@ -21,7 +21,6 @@ import type { MapFilters } from "@/lib/map-filters-engine";
 import { DISTRITO_TEC_POINT } from "@/lib/saved-locations";
 import type { useActiveLocation } from "@/lib/active-location";
 import type { browserSupabase } from "@/lib/supabase/browser";
-import { noteCapabilities } from "@/lib/use-capabilities";
 import type { Coords } from "@/lib/use-user-location";
 
 import {
@@ -172,8 +171,6 @@ export function useCatalogLoad({
         reloadMinViewportPctRef.current = clampReloadMinViewportPct(
           result.reloadMinViewportPct,
         );
-        // What is on (MESITA-7700), for every button on Discover.
-        noteCapabilities(result.capabilities);
         setCameraCenter(nextCenter);
         setPlaces(result.places);
         setDots(result.dots);

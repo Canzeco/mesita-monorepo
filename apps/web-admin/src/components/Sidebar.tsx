@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Icon } from "@phosphor-icons/react";
 import { ShieldCheckIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
-import { CAPABILITIES_PARENT } from "@/app/(app)/capabilities/nav";
 import { BILLING_TEST_PARENT } from "@/app/(app)/billing-test/nav";
 import { COST_PARENT } from "@/app/(app)/cost/nav";
 import { DB_PARENT } from "@/app/(app)/manage-database/nav";
@@ -28,7 +27,7 @@ import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments/nav";
-import { TRANSLATION_BUSINESS, TRANSLATION_CONSUMERS, TRANSLATION_GUEST, TRANSLATION_SERVICE } from "@/app/(app)/translation/nav";
+import { TRANSLATION_BUSINESS, TRANSLATION_CONSUMERS, TRANSLATION_GO, TRANSLATION_GUEST, TRANSLATION_SERVICE, TRANSLATION_WALLET } from "@/app/(app)/translation/nav";
 import { isNavActive } from "@/lib/nav-active";
 import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 
@@ -53,10 +52,7 @@ type NavItem = {
 // Each label lives in its route's nav.ts; the Sidebar is their only consumer.
 const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCircleIcon };
 
-// Capabilities sits directly under Account, above the groups (Pato,
-// 2026-12-22, MESITA-7700): the four switches that hide a whole product
-// everywhere. Fixed with Account, so it never scrolls away.
-export const TOP_NAV: NavItem[] = [ACCOUNT_NAV, CAPABILITIES_PARENT];
+export const TOP_NAV: NavItem[] = [ACCOUNT_NAV];
 
 // The rail (MESITA-7364 and MESITA-7367, Pato, 2026-12-18), with Account fixed at the
 // top, under the wordmark (Pato, 2026-12-20, MESITA-7501): Objects is what staff look up, Settings every page where
@@ -90,9 +86,9 @@ export const SETTINGS_NAV: NavItem[] = [
   SECURITY_PARENT,
 ];
 
-// Translation: every text of the guest apps and of the Business app, in each
-// language (Pato, 2026-12-18, MESITA-7421).
-export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_BUSINESS, TRANSLATION_SERVICE, TRANSLATION_CONSUMERS, TRANSLATION_GUEST];
+// Translation: one row per app, every text of it in each language
+// (Pato, 2026-12-18, MESITA-7421).
+export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_CONSUMERS, TRANSLATION_GUEST, TRANSLATION_WALLET, TRANSLATION_BUSINESS, TRANSLATION_SERVICE, TRANSLATION_GO];
 
 // Revisions: people waiting to run a place (MESITA-5699), places asking for
 // a balance limit or due to be stopped or closed, each with a badge; the refunds

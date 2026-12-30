@@ -11,9 +11,8 @@
 //                        onboarding: { ever_approved_line }, join }],
 //             offered: boolean,
 //             flags: { <flag>: boolean }, capabilities: { <name>: boolean },
-//             rewards_test_places: [place_id] }
-//   rewards_test_places (MESITA-7739): of the places the caller runs (every one, for
-//          Mesita staff), those where Rewards works while its switch is off.
+//             rewards_test_places: [] }
+//   capabilities, rewards_test_places: fixed, for installed builds.
 //   invite_error: present only when taking the caller's team invites failed
 //          (MESITA-6171); the rest of the answer is still true.
 //   state: owner | expired | pending | rejected  ("owner" = runs it, live)
@@ -39,7 +38,7 @@ import { callerIdentity } from "../_shared/core/identity.ts";
 import { ensureConsumer } from "../_shared/consumers/ensure-consumer.ts";
 import { listBusinessPlaces } from "../_shared/business/identity.ts";
 import { placeOffers } from "../_shared/business/my-places.ts";
-import { CAPABILITY_DEFAULTS, readSwitches } from "../_shared/core/capabilities.ts";
+import { CAPABILITIES } from "../_shared/core/capabilities.ts";
 import { readFlags } from "../_shared/core/flags.ts";
 
 serveJson("business-identity-get", async (req) => {
@@ -47,11 +46,10 @@ serveJson("business-identity-get", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
 
-  const [{ isSuperAdmin }, consumer, flags, switches] = await Promise.all([
+  const [{ isSuperAdmin }, consumer, flags] = await Promise.all([
     callerIdentity(admin, user),
     ensureConsumer(admin, user),
     readFlags(admin),
-    readSwitches(admin),
   ]);
   if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
 
@@ -72,8 +70,8 @@ serveJson("business-identity-get", async (req) => {
     offered,
     ...(inviteError ? { invite_error: inviteError } : {}),
     flags,
-    // Admin console › Capabilities (MESITA-7700): what Business draws.
-    capabilities: switches?.capabilities ?? CAPABILITY_DEFAULTS,
-    rewards_test_places: (switches?.rewardsTestPlaces ?? []).filter((id) => isSuperAdmin || places.some((p) => p.place_id === id && p.state === "owner")),
+    // For installed builds, which still read both (MESITA-8177).
+    capabilities: CAPABILITIES,
+    rewards_test_places: [],
   });
 });

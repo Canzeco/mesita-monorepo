@@ -1,6 +1,6 @@
-# Partner Accounts
+# Partners
 
-Admin › Objects › **Partner Accounts** (`/partner-accounts`, `admin-commerces-list`) shows where each place stands with its prepayments: one row per place that has a [Partner account](../credit-lines/commerce-accounts.md), a Stripe account in the payments mode now set, or both (Pato, 2026-12-30, MESITA-8171: "they are Partners, Partner Accounts, and those have the life cycle"). It replaced two pages, Commerces and Stripes, whose addresses lead here. The page only reads: approving capacity, ending an account and opening another stay on Revisions › [Approvals](credit-lines-and-people.md).
+Admin › Objects › **Partners** (Pato, 2026-12-30, MESITA-8177: "rename commerces to partners"; `/partner-accounts`, `admin-commerces-list`) shows where each place stands with its prepayments: one row per place that has a [Partner account](../credit-lines/commerce-accounts.md), a Stripe account in the payments mode now set, or both (Pato, 2026-12-30, MESITA-8171: "they are Partners, Partner Accounts, and those have the life cycle"). It replaced two pages, Commerces and Stripes, whose addresses lead here. The page only reads: approving capacity, ending an account and opening another stay on Revisions › [Approvals](credit-lines-and-people.md).
 
 Each row has:
 

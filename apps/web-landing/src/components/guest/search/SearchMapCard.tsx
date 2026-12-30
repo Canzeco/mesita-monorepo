@@ -25,9 +25,7 @@ type PinOverlay = {
   onRemove: () => void;
   setMap: (map: object | null) => void;
   getProjection: () => {
-    fromLatLngToContainerPixel: (
-      at: object,
-    ) => { x: number; y: number } | null;
+    fromLatLngToContainerPixel: (at: object) => { x: number; y: number } | null;
   } | null;
 };
 type Maps = {

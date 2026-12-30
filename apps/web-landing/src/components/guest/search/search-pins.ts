@@ -12,7 +12,6 @@
 import { isPremierPlace } from "@mesita/place-profile";
 import type { Place } from "@/lib/api/places";
 import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
-import type { Capabilities } from "@/lib/capabilities";
 import { cardOfferBoxes } from "../home/offer-button";
 
 export type PlaceKind = {
@@ -33,19 +32,13 @@ export function kindMatches(filter: KindFilter, kind: PlaceKind): boolean {
   return kind[filter];
 }
 
-/** What a place is. A hidden product (Admin console › Capabilities,
- *  MESITA-7700) marks nobody: Premier off, no Premier; Payments off, no
- *  Partner. */
-export function placeKind(
-  place: Place,
-  caps: Pick<Capabilities, "premier" | "payments">,
-): PlaceKind {
-  const pct =
-    caps.payments && !isGoogleOnlyPlace(place)
-      ? (cardOfferBoxes(place)[0]?.pct ?? 0)
-      : 0;
+/** What a place is. */
+export function placeKind(place: Place): PlaceKind {
+  const pct = isGoogleOnlyPlace(place)
+    ? 0
+    : (cardOfferBoxes(place)[0]?.pct ?? 0);
   return {
-    premier: caps.premier && isPremierPlace(place),
+    premier: isPremierPlace(place),
     partner: pct > 0,
     pct,
   };

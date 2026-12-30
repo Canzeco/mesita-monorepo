@@ -31,7 +31,7 @@ serveJson("business-rewards-events-list", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, period, before } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const gate = await openGate(admin, placeId);
+  const gate = openGate();
   if (gate instanceof Response) return gate;
   if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
   const page = readEventsBefore(before);

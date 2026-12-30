@@ -6,7 +6,6 @@ import type { PlaceActions, PlaceDetail } from "@mesita/place-profile";
 
 import { openAppDialog } from "@/components/guest/app/open-app-dialogs";
 import { appBuyHref } from "@/lib/app-site";
-import { placeCapabilities } from "@/lib/capabilities";
 
 import { PlaceFlash } from "./Dialog";
 import { isGoogleMapsUrl, MapsLeaveModal } from "./MapsLeaveModal";
@@ -81,13 +80,7 @@ export function useGuestPlaceActions(
     });
   }, [place.name, placeRef, t]);
 
-  // A HIDDEN PRODUCT HAS NO BUTTON HERE (MESITA-7700): the place read says
-  // what is on; off, its handler is not passed, so nothing opens the app
-  // modal for it. The shared place screen hides the tile itself.
-  const caps = placeCapabilities(place);
-  const openCredits = caps.payments
-    ? () => window.location.assign(appBuyHref(place.id))
-    : undefined;
+  const openCredits = () => window.location.assign(appBuyHref(place.id));
 
   const actions: PlaceActions = {
     // No phone marks or "Opens in the Mesita app" line (MESITA-6883): an
@@ -97,9 +90,7 @@ export function useGuestPlaceActions(
     saved: false,
     onContact: () => router.push(contactPath),
     onShare,
-    onReserve: caps.reservations
-      ? () => openAppDialog("reserve", place.name ?? undefined)
-      : undefined,
+    onReserve: () => openAppDialog("reserve", place.name ?? undefined),
     onOpenMenu: (item) => {
       const index = place.products.menu.findIndex((m) => m.name === item.name && m.url === item.url);
       if (index < 0) return;

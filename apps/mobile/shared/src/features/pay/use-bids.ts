@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 
-import { useCapabilities } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
 import { features } from "@/lib/app-features";
 import i18n from "@/lib/i18n/config";
@@ -32,10 +31,9 @@ export function useBids(enabled = true) {
 }
 
 /** Starts the bids read when the app opens (MESITA-7643), so Pay already
- *  has it for a live bid's row. With Payments off
- *  there is no Pay to warm (MESITA-7700); a bid's own ticket still reads. */
+ *  has it for a live bid's row. */
 export function useWarmBids(): void {
-  useBids(useCapabilities().payments);
+  useBids();
 }
 
 /** The guest's saved cards, read again when the screen comes back to the
@@ -59,9 +57,9 @@ export function useNow(on: boolean, ms = 1000): number {
 /** Whether this place takes a bid now (`takesBidNow`, MESITA-7775), the one
  *  answer every Bid door reads: the card's Buy Credits, the place screen's Bid
  *  Bonus and the Bid card on the place's Buy Credits page. False while the
- *  `bids` flag is off or they are not read yet. Asked only with Payments on. */
+ *  `bids` flag is off or they are not read yet. */
 export function useTakesBids(placeId: string): boolean {
-  const on = useCapabilities().payments && !!placeId;
+  const on = !!placeId;
   const { query } = useBids(on);
   return on && query.data ? takesBidNow(placeId, query.data.places) : false;
 }

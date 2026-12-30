@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { CAPABILITY_DEFAULTS, type Capabilities } from "@/generated/shared/capabilities";
 import { queryClient } from "@/lib/query";
 
 import { getMyProfile } from "./api";
@@ -25,20 +24,6 @@ export function useMyProfile() {
   return useQuery(mine(guestId));
 }
 
-/** The products Mesita has switched on (MESITA-7700), from the profile read;
- *  the defaults until it lands, and signed out. A product that is off is not
- *  drawn anywhere and its pages do not open. It reads the app's own client,
- *  so a card or a hook drawn under no provider still answers. */
-export function useCapabilities(): Capabilities {
-  const { guestId } = useSession();
-  return useQuery(mine(guestId), queryClient).data?.capabilities ?? CAPABILITY_DEFAULTS;
-}
-
-/** The same, outside a component. */
-export function cachedCapabilities(guestId: string): Capabilities {
-  return queryClient.getQueryData<Profile>(profileKeys.mine(guestId))?.capabilities ?? CAPABILITY_DEFAULTS;
-}
-
 /** Read my profile again now, past any cached one. */
 export function rereadMyProfile(guestId: string): Promise<Profile> {
   return queryClient.fetchQuery({
@@ -58,7 +43,6 @@ export function setMyProfile(profile: Profile): void {
     instagramPhotoState: profile.instagramPhotoState ?? before?.instagramPhotoState ?? null,
     guestLanguage: profile.guestLanguage ?? before?.guestLanguage,
     realtime: profile.realtime ?? before?.realtime,
-    capabilities: profile.capabilities ?? before?.capabilities,
   }));
 }
 

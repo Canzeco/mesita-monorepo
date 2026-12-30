@@ -2,7 +2,6 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
 
-import type { CapabilityName } from "@/generated/shared/capabilities";
 import { onRefusal, type Refusal } from "@/lib/edge";
 import { askProvider, openedAt, providerReturn } from "@/lib/provider-page";
 import { dropPushInstall, resumePush, retryDropPush } from "@/lib/push";
@@ -11,7 +10,6 @@ import { report } from "@/lib/report";
 import { dropSession, followAppState, storedGuestId, supabase } from "@/lib/supabase";
 
 import { recordSignIn } from "./api";
-import { cachedCapabilities, rereadMyProfile } from "./queries";
 import { clearShareClaim, readShareClaim } from "./share";
 import { rememberSignWay, type SignWay } from "./sign-headline";
 import { getSession, setSession, tellLeft } from "./store";
@@ -74,34 +72,13 @@ export function listen(): () => void {
 
 export function hear(refusal: Refusal): void {
   if (refusal.code === "update_app") setSession({ updateRequired: true });
-  else if (refusal.code === "not_available") void rereadCapabilities(refusal.capability);
   else if (refusal.code === "session" && getSession().guestId !== null) void expire();
   // google_only is the Business door's (docs/mobile-app/business-side.md): the session is alive.
-}
-
-/** The refusals already answered with a re-read, so a server that refuses
- *  while the profile still says "on" is asked once, not on every tap. */
-const reread = new Set<CapabilityName>();
-
-/** A door said its product is off while this phone still draws it
- *  (MESITA-7724): the profile is read again, and the product goes. */
-async function rereadCapabilities(capability: CapabilityName): Promise<void> {
-  const { guestId } = getSession();
-  if (guestId === null || reread.has(capability) || !cachedCapabilities(guestId)[capability]) return;
-  reread.add(capability);
-  try {
-    const profile = await rereadMyProfile(guestId);
-    // Known off now: once it is on again, the next refusal is heard again.
-    if (profile.capabilities?.[capability] === false) reread.delete(capability);
-  } catch {
-    reread.delete(capability);
-  }
 }
 
 async function leave(notice: string | null): Promise<void> {
   const { guestId } = getSession();
   unfinished = null;
-  reread.clear();
   setSession({ guestId: null, onboarded: true, notice });
   // MESITA-7728: what a feature kept in memory for this guest goes with them.
   tellLeft();

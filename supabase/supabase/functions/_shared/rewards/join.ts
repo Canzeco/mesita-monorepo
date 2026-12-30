@@ -30,7 +30,7 @@ export const profileNeeded = (missing: string[]) =>
 /** Whether this guest may take the card: the key that signs it, or the refusal. Writes nothing. */
 export async function checkJoin(ctx: JoinCtx, input: { placeId: string; userId: string; testGuest: boolean }): Promise<string | Response> {
   const { admin } = ctx;
-  const gate = await openGate(admin, input.placeId);
+  const gate = openGate();
   if (gate instanceof Response) return gate;
   if (input.testGuest) return noCard();
   const secret = requireCardSecret(ctx.fnName);

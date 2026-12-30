@@ -13,7 +13,3 @@ A gift is only a link, never a typed code, and is taken only in the app; what th
 - [Sending credit](sending-credit.md)
 - [Gift links](gift-links.md)
 - [The gift ticket](ticket.md)
-
-## Hidden by Capabilities
-
-Admin › Capabilities › Payments off hides Gift Credits, and `consumer-gift-send` answers 404 `not_available` ([Capabilities](../admins/capabilities.md), MESITA-7700). A gift already sent is untouched: the friend's link still opens and takes it, and the sender can share it again or take it back.

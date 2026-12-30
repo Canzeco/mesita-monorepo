@@ -1122,11 +1122,6 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "app.error.offline": "No connection.",
    "app.error.generic": "Something went wrong.",
    "app.error.newerVersion": "This screen needs the newer version of Mesita.",
-   "app.error.reservationsOff": "Reservations are off right now.",
-   "app.error.paymentsOff": "Payments are off right now.",
-   "app.error.cardOff": "The card is off right now.",
-   "app.error.premierOff": "Premier is off right now.",
-   "app.error.rewardsOff": "Rewards are off right now.",
    "app.error.photoRefused": "This photo can't be used. Try another one.",
    "app.error.photoCheckUnavailable": "Couldn't check this photo. Try again.",
    "app.error.textRefused": "This text can't be used. Change it and try again.",
@@ -2990,11 +2985,6 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "app.error.offline": "Sin conexión.",
    "app.error.generic": "Algo salió mal.",
    "app.error.newerVersion": "Esta pantalla necesita la versión más nueva de Mesita.",
-   "app.error.reservationsOff": "Las reservaciones no están disponibles por ahora.",
-   "app.error.paymentsOff": "Los pagos no están disponibles por ahora.",
-   "app.error.cardOff": "La tarjeta no está disponible por ahora.",
-   "app.error.premierOff": "Premier no está disponible por ahora.",
-   "app.error.rewardsOff": "Las recompensas no están disponibles por ahora.",
    "app.error.photoRefused": "Esta foto no se puede usar. Prueba con otra.",
    "app.error.photoCheckUnavailable": "No se pudo revisar esta foto. Inténtalo de nuevo.",
    "app.error.textRefused": "Este texto no se puede usar. Cámbialo e inténtalo de nuevo.",
@@ -3731,6 +3721,36 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "memo.label.closed": "Closed"
   }
  },
+ "wallet": {
+  "en": {
+   "me.notifications.off": "Notifications are off for Mesita Wallet. Turn them on in your phone's Settings.",
+   "me.photo.permissionTitle": "Mesita Wallet needs permission",
+   "me.profile.ageNote": "It confirms you're old enough for Mesita Wallet. On a public profile, guests see your age.",
+   "me.profile.tooYoung": "You must be at least {{age}} to use Mesita Wallet.",
+   "me.onboarding.ageTooYoung": "Mesita Wallet is for {{age}} and over.",
+   "me.methods.refusal.update_app": "Update Mesita Wallet to add a card.",
+   "me.instagram.why": "If your profile is Public, other guests see your handle and can open your Instagram. If it's Private, they don't.",
+   "me.privacy.minor": "Profiles of guests under 18 are always private. This can't be changed.",
+   "me.privacy.noBirthYear": "Save your year of birth to choose who sees you.",
+   "app.error.newerVersion": "This screen needs the newer version of Mesita Wallet.",
+   "signIn.label.updateMesita": "Update Mesita Wallet",
+   "tickets.empty.vouchersAction": "Buy Credits"
+  },
+  "es-MX": {
+   "me.notifications.off": "Las notificaciones de Mesita Wallet están apagadas. Actívalas en la Configuración de tu teléfono.",
+   "me.photo.permissionTitle": "Mesita Wallet necesita permiso",
+   "me.profile.ageNote": "Confirma que tienes edad para Mesita Wallet. En un perfil público, los demás ven tu edad.",
+   "me.profile.tooYoung": "Debes tener al menos {{age}} años para usar Mesita Wallet.",
+   "me.onboarding.ageTooYoung": "Mesita Wallet es para mayores de {{age}} años.",
+   "me.methods.refusal.update_app": "Actualiza Mesita Wallet para agregar una tarjeta.",
+   "me.instagram.why": "Si tu perfil es Público, otros usuarios ven tu usuario de Instagram y pueden abrirlo. Si es Privado, no.",
+   "me.privacy.minor": "Los perfiles de usuarios menores de 18 siempre son privados. Esto no se puede cambiar.",
+   "me.privacy.noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve.",
+   "app.error.newerVersion": "Esta pantalla necesita la versión más nueva de Mesita Wallet.",
+   "signIn.label.updateMesita": "Update Mesita Wallet",
+   "tickets.empty.vouchersAction": "Buy Credits"
+  }
+ },
  "web": {
   "en": {
    "guest.nav.label": "Menu",
@@ -4103,7 +4123,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "guest.products.guide.how": "Quantity, Quality, Interface.",
    "guest.products.guide.who": "Premiers, Partners, and Everyone Else.",
    "guest.products.wallet.short": "Wallet",
-   "guest.products.wallet.title": "Mesita Wallet",
+   "guest.products.wallet.title": "Mesita Wallet App",
    "guest.products.wallet.line": "Prepay",
    "guest.products.wallet.picture": "Mesita Wallet on a phone: a card for each of your places",
    "guest.products.wallet.how": "Save your favorite Mesita Partners and get a prepaid card for each one.",
@@ -4581,7 +4601,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "guest.products.guide.how": "Cantidad, calidad, interfaz.",
    "guest.products.guide.who": "Premiers, Partners y todos los demás.",
    "guest.products.wallet.short": "Wallet",
-   "guest.products.wallet.title": "Mesita Wallet",
+   "guest.products.wallet.title": "Mesita Wallet App",
    "guest.products.wallet.line": "Prepay",
    "guest.products.wallet.picture": "Mesita Wallet en un celular: una tarjeta por cada uno de tus lugares",
    "guest.products.wallet.how": "Guarda tus Mesita Partners favoritos y recibe una tarjeta de prepago de cada uno.",
@@ -8634,7 +8654,6 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "refusal.already_final": "This bill is no longer open",
    "refusal.refused": "That did not go through. Try again.",
    "refusal.not_accepted": "The guest hasn't tapped I paid yet",
-   "refusal.not_available": "Payments are off right now.",
    "home.line": "Scan a guest's Mesita QR to send their bill. You type the bill and the tip.",
    "proof.checking": "Checking the payment",
    "proof.invalid": "This proof is not valid. Ask the guest to show it again.",
@@ -8771,7 +8790,6 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "refusal.already_final": "Esta cuenta ya no está abierta",
    "refusal.refused": "No se pudo completar. Inténtalo de nuevo.",
    "refusal.not_accepted": "El cliente todavía no toca Ya pagué",
-   "refusal.not_available": "Los pagos están desactivados por ahora.",
    "home.line": "Escanea el QR de Mesita de un cliente para enviarle su cuenta. Tú escribes la cuenta y la propina.",
    "proof.checking": "Revisando el pago",
    "proof.invalid": "Este comprobante no es válido. Pídele al cliente que lo muestre de nuevo.",
@@ -8811,6 +8829,40 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "reward.failed.title": "No se pudo leer esa tarjeta. Inténtalo de nuevo.",
    "reward.offline.title": "No se pudo conectar con Mesita. Inténtalo de nuevo.",
    "reward.scanAgain.title": "Escanea la tarjeta de nuevo"
+  }
+ },
+ "go": {
+  "en": {
+   "front.title": "What do you want to do?",
+   "front.vouchers": "Vouchers",
+   "front.vouchersLine": "Choose a place and get more than you put in.",
+   "front.reservations": "Reservations",
+   "front.reservationsLine": "Ask for a table. It is always free.",
+   "door.closedTitle": "This is not open yet",
+   "door.closedLine": "Nothing was charged and nothing was sent.",
+   "door.openGuide": "Open Mesita Guide",
+   "door.wrongTitle": "This link does not work",
+   "door.wrongLine": "Check that the address is complete.",
+   "error.title": "Something went wrong",
+   "error.line": "This page did not load.",
+   "error.reload": "Reload",
+   "language.label": "Language"
+  },
+  "es-MX": {
+   "front.title": "¿Qué quieres hacer?",
+   "front.vouchers": "Vouchers",
+   "front.vouchersLine": "Elige un lugar y recibe más de lo que pones.",
+   "front.reservations": "Reservations",
+   "front.reservationsLine": "Pide una mesa. Siempre es gratis.",
+   "door.closedTitle": "Esto todavía no está abierto",
+   "door.closedLine": "No se cobró ni se envió nada.",
+   "door.openGuide": "Open Mesita Guide",
+   "door.wrongTitle": "Este enlace no funciona",
+   "door.wrongLine": "Revisa que la dirección esté completa.",
+   "error.title": "Algo salió mal",
+   "error.line": "La página no cargó.",
+   "error.reload": "Reload",
+   "language.label": "Idioma"
   }
  }
 };

@@ -47,7 +47,7 @@ Until a place sells, the numbers are a guess: Admin › Pricing shows what sells
 
 ## The checkout copy
 
-Four lines, each in English and Spanish, edited in Admin › Translation › Consumer, section Checkout, with one leaf for their defaults and rules (`_shared/wallet/checkout-copy.ts`):
+Four lines, each in English and Spanish, edited in Admin › Translation › App, section Checkout, with one leaf for their defaults and rules (`_shared/wallet/checkout-copy.ts`):
 
 | Line | Default (English) | Where it shows |
 | --- | --- | --- |

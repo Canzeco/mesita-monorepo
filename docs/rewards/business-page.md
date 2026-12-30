@@ -2,11 +2,11 @@
 
 > Part of [Rewards](README.md).
 
-The Loyalty page of Mesita Business, what it reads and saves, the sheet a place prints, and the list of what happened, on Activity › Bills. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins. The page is named **Loyalty** in the menu and in its own words ("Turn on Loyalty", "Loyalty is on"); the product, the capability, the addresses and the functions keep the name Rewards.
+The Loyalty page of Mesita Business, what it reads and saves, the sheet a place prints, and the list of what happened, on Activity › Bills. The web (`components/rewards/`) and the phone (`features/business/rewards/`) are twins. The page is named **Loyalty** in the menu and in its own words ("Turn on Loyalty", "Loyalty is on"); the product, the addresses and the functions keep the name Rewards.
 
 ## The page
 
-**Loyalty** is a page of its own, apart from Partner (Pato, 2026-12-27, MESITA-8091: "there will be no stamps" for now). It exists only while Mesita's Rewards switch is on, or at a [test place](doors.md#test-places): there its row sits in the menu right after Partner and its bar reads **Preview · Stamps · QR**, and `/rewards` alone opens Stamps. Anywhere else, which today is every place in production, there is no row, the web's address is a 404 and the phone's opens Customers. Nothing was deleted: the pages, the functions and the tables wait for the switch.
+**Loyalty** is a page of its own, apart from Partner (Pato, 2026-12-27, MESITA-8091: "there will be no stamps" for now). It is off for good ([State](README.md)): there is no row, the web's address is a 404 and the phone's opens Customers. Until MESITA-8169 deletes them, the pages, the functions and the tables are still there; the rest of this page says how they were built. The row sat right after Partner, its bar read **Preview · Stamps · QR**, and `/rewards` alone opened Stamps.
 
 The sub-pages:
 
@@ -61,8 +61,4 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 - **`event`** is `joined`, `visit` (counted) or `given`. A card that fills is the row of its last visit, 7 of 7, and a guest who leaves is not listed.
 - **`visits` of `visits_to_fill`** is the card as it was after the event. `visits_to_fill` is not kept on the event: for the card's cycle of today it is the card's own; for an older one, the count it was given at.
 - **Who:** the guest's first name and one initial, as in Members, with no photo, no number and no link to Customers or Bills. A scan does not record which waiter made it, so no row says one.
-- **Period, `next` and `total`** work as on the other Activity lists. Rewards needs no Merchant account, so the page is not behind the Payments lock. Off at the place, it answers 404 `not_available`; a switch that cannot be read is 503 `try_again`.
-
-## Test places in Business
-
-`business-identity-get` answers `rewards_test_places`: which of the places the caller runs are on the [list of test places](doors.md#test-places) (every listed place, for Mesita staff). Business shows Loyalty at those while the switch is off.
+- **Period, `next` and `total`** work as on the other Activity lists. Rewards needs no Merchant account, so the page is not behind the Payments lock. Rewards being off, it answers 404 `not_available`.

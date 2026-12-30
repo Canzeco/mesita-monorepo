@@ -68,6 +68,6 @@ export async function readPurchase(admin: SupabaseClient, userId: string, body: 
     origin: stored?.origin ?? null,
     bonus_available_at: bonusAt,
     ...(special ? { voucher_kind: "special" } : {}),
-    ...(check ? await checkFields(admin, check) : {}),
+    ...(check ? checkFields(check) : {}),
   });
 }

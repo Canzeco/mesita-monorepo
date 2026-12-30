@@ -48,4 +48,4 @@ The code on a card names its membership row, so one scan gives the guest and the
 
 ## Not decided here
 
-The Rewards capability is read by the Edge Functions, not by these functions: a database function called with the service role does what it is asked.
+That Rewards is off is held by the Edge Functions, not by these functions: a database function called with the service role does what it is asked.
