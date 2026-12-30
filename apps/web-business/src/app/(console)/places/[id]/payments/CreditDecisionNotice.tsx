@@ -11,6 +11,7 @@
 // device shows neither. The notice itself stays for this visit. Mesita staff
 // on a place they do not run see it without stamping it (the server's rule).
 
+import Link from "next/link";
 import { useEffect } from "react";
 import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,9 @@ import { Card } from "@/components/shell/Page";
 import { markCreditDecisionSeen } from "@/lib/api/credit";
 import { attempt } from "@/lib/attempt";
 import { money, type CreditDecision } from "@/lib/credit-lines";
+import { commerceHref } from "@/lib/routes";
 import { markCreditDecisionShown } from "@/lib/shell-place";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 
 /** The size asked for, the new total in US$; a granted one in the place's
  *  currency. */
@@ -29,6 +32,7 @@ export function CreditDecisionNotice({
   placeId,
   decision,
   special = false,
+  openCapital = false,
 }: {
   placeId: string;
   decision: CreditDecision;
@@ -36,6 +40,9 @@ export function CreditDecisionNotice({
    *  (business-payments-get's `special.decision`). It says so, and it is
    *  marked read with its own kind; the menu's dot is the balance limit's. */
   special?: boolean;
+  /** MESITA-8162: a link to Capital, where Growth capacity is asked for
+   *  again. The email about it opens another of Partner's pages. */
+  openCapital?: boolean;
 }) {
   const t = useT();
   const lineId = decision.line_id;
@@ -71,6 +78,11 @@ export function CreditDecisionNotice({
             {decision.note ? t("credit.decisionReason", { reason: decision.note }) : t("credit.decisionNoReason")}
           </p>
         )}
+        {openCapital ? (
+          <Link href={commerceHref(placeId, "capital", "special-capacity")} className={cn("w-fit rounded-sm font-semibold underline underline-offset-2", FOCUS_RING_CLASS)}>
+            {t("credit.special.openCapital")}
+          </Link>
+        ) : null}
       </div>
     </Card>
   );

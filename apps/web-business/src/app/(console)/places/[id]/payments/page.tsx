@@ -3,7 +3,7 @@ import { word } from "@/i18n/word";
 import { requireTab } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
-export const metadata = { get title() { return word("common.label.commerce"); } };
+export const metadata = { get title() { return word("tabs.label.partner"); } };
 
 /** Commerce with no sub-page named: the menu's row, Stripe's way back and
  *  every older link. ./CommercePage picks the one the place needs now. */

@@ -3,20 +3,21 @@
 // Which sub-pages the open place page has, for its header's one bar
 // (SubPageBar, MESITA-7676). Every page with sub-pages is listed here, so
 // they all wear the same menu:
-//   Activity  Customers · Views · Reservations · Rewards · Vouchers ·
-//             (Bids, with its flag, after Vouchers: MESITA-7644) · Bills · Gifts ·
-//             Payouts. Every page has its place from day one (MESITA-7228).
+//   Activity  Customers · Views · Reservations · Vouchers · Bills · Gifts ·
+//             (Injections, with its flag) · Payouts. Every page has its place
+//             from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
-//   Prepaid   Vouchers · Google (MESITA-8112): Payments' `manage`, what
-//             guests can buy ahead, and `google`. Both wear a padlock until
-//             the place is activated.
+//   Partner   Account · Prepaid Vouchers · Capital · Card (MESITA-8162):
+//             Payments' three and the place's own card, Card only while its
+//             capability is on. Prepaid Vouchers wears a padlock until the
+//             place is activated, and so does Capital with its flag. Once
+//             the account ended, Account and Card alone.
 //   Loyalty   Preview · Stamps · (Notifications, with its flag) · QR
 //             (MESITA-7708); no page at all while the Rewards capability
 //             is off.
-//   Business  Account · Premier · Team · Place (MESITA-8037): Payments'
-//             Account, Premier, and Settings' two, Place its owner's alone.
-//             Ending the account is no sub-page (MESITA-7260): Place stays
-//             lit on it.
+//   Settings  Team · Place, its owner's alone: anyone else has Team and no
+//             bar. Ending the account is no sub-page (MESITA-7260): Place
+//             stays lit on it.
 //   Admin     its sub-pages (MESITA-7260); Lifecycle lights States.
 // A page with none answers null and its header has no bar.
 // Each sub-page carries its one line (MESITA-7690): the header shows the open
@@ -25,33 +26,25 @@
 import { usePathname } from "next/navigation";
 import { useCapabilities, usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
 import { useProfileView, profileViews } from "@/lib/profile-view";
-import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, BUSINESS_TABS, MONITOR_TABS, PREPAID_VIEWS, REWARDS_VIEWS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, placeTabHref, prepaidHref, rewardsHref, settingsHref, tabOn, type AdminView, type PlaceTab } from "@/lib/routes";
+import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, PARTNER_TABS, REWARDS_VIEWS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, placeTabHref, rewardsHref, settingsHref, tabOn, type AdminView, type PlaceTab } from "@/lib/routes";
 import { usePaymentsLocked } from "@/lib/shell-place";
 import { useSubPagesHidden } from "@/lib/sub-pages-hidden";
 import { useT } from "@/i18n/useT";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import type { SubPage } from "./SubPageBar";
 
-// THE ORDER (Pato, 2026-12-27, MESITA-8087): Customers · Views · Reservations ·
-// Prepayments · Injections · Bills · Gifts · Payouts. The keys keep their old
-// names: `vouchers` reads Prepayments, `advances` Injections, `bills` Bills.
+// THE ORDER (Pato, 2026-12-30, MESITA-8162): Customers · Views · Reservations ·
+// Vouchers · Bills · Gifts · Injections · Payouts: the two that are money
+// reaching the place sit together at the end. `advances` reads Injections.
 // MESITA-8036: Bills holds the card's stamps and rewards; Bids live inside
-// Prepayments. Neither has a chip of its own.
-const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "advances", "bills", "gifts", "payouts"];
+// Vouchers. Neither has a chip of its own.
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "bills", "gifts", "advances", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
 /** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */
 const PROFILE_LINE = { basics: "profile.aboutSubtitle", photos: "tabs.line.photos", location: "profile.locationSubtitle", hours: "profile.hoursSubtitle", links: "profile.linksSubtitle", reviews: "tabs.line.reviews", reservations: "tabs.line.reservations" } as const;
 /** Where Admin's page puts the count of requests that wait, after Team. */
 export const ADMIN_WAITING_SLOT_ID = "sub-page-team-waiting";
-
-/** Whether the open page is Prepaid's: Payments' `manage` (MESITA-8091) or
- *  `google` (MESITA-8112) address.
- *  `/payments` alone never stays: it opens Account or moves to `manage`
- *  (CommercePage). */
-export function onPrepaid(tab: PlaceTab | null, view: string | undefined): boolean {
-  return tab === "payments" && PREPAID_VIEWS.some((v) => v === view);
-}
 
 export type PlaceSubPages = { label: string; items: SubPage[]; current: string; line?: string };
 
@@ -64,7 +57,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   const profileView = useProfileView();
   const locked = usePaymentsLocked(placeId, who.onboarded);
   const hidden = useSubPagesHidden();
-  if (!tab || hidden) return null;
+  if (!tab) return null;
 
   if (MONITOR_TABS.includes(tab)) {
     // MESITA-7700: a sub-page whose capability is off is not listed.
@@ -81,14 +74,6 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   if (tab === "profile") {
     return { label: t("profile.label.profile"), current: profileView, items: profileViews(capabilities).map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
   }
-  if (onPrepaid(tab, view)) {
-    const padlock = locked ? t("commerce.label.locked") : undefined;
-    const items: SubPage[] = [
-      { key: "manage", label: t("common.label.vouchers"), href: prepaidHref(placeId), locked: padlock, line: t("tabs.line.loyaltyVouchers") },
-      { key: "google", label: t("commerce.label.google"), href: commerceHref(placeId, "google"), locked: padlock, line: t("tabs.line.google") },
-    ];
-    return { label: t("tabs.label.prepaid"), current: view === "google" ? "google" : "manage", items };
-  }
   if (tab === "rewards") {
     const items: SubPage[] = [
       { key: "preview", label: t("tabs.label.rewardsPreview"), href: rewardsHref(placeId, "preview"), line: t("tabs.line.rewardsPreview") },
@@ -99,22 +84,29 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     ];
     return { label: t("tabs.label.loyalty"), current: REWARDS_VIEWS.find((v) => v === view) ?? "card", items };
   }
-  if (BUSINESS_TABS.includes(tab)) {
-    // One bar for the three (MESITA-8037): Account, then Premier, then Team
-    // and, for the owner, Place. Each only while its capability is on.
+  if (PARTNER_TABS.includes(tab)) {
+    // Each only while its capability is on.
     const items: SubPage[] = [];
     if (tabOn("payments", capabilities)) {
-      // `manage` and `google` are the menu's Prepaid (MESITA-8091, MESITA-8112).
+      const padlock = locked ? t("commerce.label.locked") : undefined;
       items.push({ key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup"), line: t("tabs.line.account") });
+      // An ended account is one page at every address, Account's here.
+      if (!hidden) items.push(
+        { key: "manage", label: t("tabs.label.prepaidVouchers"), href: commerceHref(placeId, "manage"), locked: padlock, line: t("tabs.line.loyaltyVouchers") },
+        { key: "capital", label: t("tabs.label.capital"), href: commerceHref(placeId, "capital"), locked: flags.advances === true ? padlock : undefined, line: t("tabs.line.capital") },
+      );
     }
-    if (tabOn("premier", capabilities)) items.push({ key: "premier", label: t("tabs.label.premier"), href: placeTabHref(placeId, "premier"), line: t("tabs.premier") });
-    if (tabOn("settings", capabilities)) {
-      // An editor or a viewer has Team alone: Place is its owner's (MESITA-7699).
-      items.push({ key: "team", label: t("tabs.label.team"), href: settingsHref(placeId, "team"), line: t(who.owner ? "tabs.line.team" : "tabs.settingsTeam") });
-      if (who.owner) items.push({ key: "place", label: t("common.label.place"), href: settingsHref(placeId, "place"), line: t("tabs.line.place") });
-    }
-    const current = tab === "premier" ? "premier" : tab === "settings" ? (SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team")) : "setup";
-    return { label: t("common.label.commerce"), current, items };
+    if (tabOn("card", capabilities)) items.push({ key: "card", label: t("tabs.label.card"), href: placeTabHref(placeId, "card"), line: t("tabs.card") });
+    if (items.length < 2) return null;
+    return { label: t("tabs.label.partner"), current: tab === "card" ? "card" : hidden ? "setup" : (COMMERCE_VIEWS.find((v) => v === view) ?? "setup"), items };
+  }
+  // An editor or a viewer has Team alone: Place is its owner's (MESITA-7699).
+  if (tab === "settings" && who.owner) {
+    const items: SubPage[] = [
+      { key: "team", label: t("tabs.label.team"), href: settingsHref(placeId, "team"), line: t("tabs.line.team") },
+      { key: "place", label: t("common.label.place"), href: settingsHref(placeId, "place"), line: t("tabs.line.place") },
+    ];
+    return { label: t("profile.label.settings"), current: SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team"), items };
   }
   if (tab === "admin") {
     const current = adminPillOf(ADMIN_VIEWS.find((v) => v === view) ?? ADMIN_HOME);

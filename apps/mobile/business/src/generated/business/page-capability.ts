@@ -43,5 +43,8 @@ export const PAGE_CAPABILITY = {
   card: "card",
   premier: "premier",
   settings: null,
+  // Two Coming soon pages every place sees (MESITA-8162).
+  google: null,
+  developers: null,
   admin: null,
 } as const satisfies Record<string, CapabilityName | null>;

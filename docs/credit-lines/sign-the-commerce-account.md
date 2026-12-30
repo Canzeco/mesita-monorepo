@@ -4,7 +4,7 @@ The owner signs the **Partner agreement** to open the place's [Partner account](
 
 ## Who signs, and when
 
-- The place's owner signs, or Mesita staff on the owner's behalf. It is step 1 of the onboarding steps on Business › Payments ([Business app](../business-app/README.md)).
+- The place's owner signs, or Mesita staff on the owner's behalf. It is step 1 of the onboarding steps on Business › Partner ([Business app](../business-app/README.md)).
 - The signature comes before Stripe (Pato, 2026-12-17, MESITA-7260): the door never reads Stripe, so a place whose Stripe is missing or unfinished can sign.
 - A place already signed at the current version answers `already_signed`.
 - Signing never turns any offer on. That is the owner's next switch.
