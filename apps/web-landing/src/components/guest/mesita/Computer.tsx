@@ -137,7 +137,7 @@ const PLACES = [
   },
   { name: "Bardot", what: "French restaurant · Valle", x: 758, y: 601 },
 ] as const;
-const SITE_MENU = ["Guide", "Products", "About"] as const;
+const SITE_MENU = ["Mesita Guide", "Mesita Products", "About Mesita"] as const;
 
 /** Mesita Guide on the laptop (MESITA-8144, redrawn MESITA-8156): its menu
  *  and its list over the map, English in both languages. Draw it again when
@@ -147,18 +147,26 @@ export function WebComputer(props: Props) {
     <Laptop {...props}>
       <div className="flex h-full flex-col text-left">
         <Bar host="mesita.ai" />
-        <div className="bg-ds-ink text-ds-on-dark-muted relative flex h-12 flex-none items-center justify-between px-5 text-[13px] font-semibold">
-          <Wordmark className="h-[18px] w-auto" />
-          <span className="absolute inset-x-0 flex justify-center gap-8">
+        <div className="bg-ds-ink text-ds-on-dark relative flex h-12 flex-none items-center justify-between px-5 text-[13px] font-semibold">
+          <Wordmark className="h-[19px]" />
+          <span className="absolute inset-x-0 flex justify-center gap-1">
             {SITE_MENU.map((name, i) => (
-              <span key={name} className={cn(i === 0 && "text-ds-on-dark")}>
+              <span
+                key={name}
+                className={cn(
+                  "rounded-full px-3.5 py-1.5",
+                  i === 0 && "bg-white/15",
+                )}
+              >
                 {name}
               </span>
             ))}
           </span>
-          <span className="flex gap-4">
-            <span>Get in Touch</span>
-            <span>EN / ES</span>
+          <span className="flex items-center gap-4">
+            <span>Español</span>
+            <span className="bg-ds-tint text-ds-on-tint rounded-full px-4 py-1.5">
+              Contact
+            </span>
           </span>
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden">
