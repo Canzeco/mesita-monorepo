@@ -10,7 +10,6 @@ export default function Route() {
     <ScanScreen
       onClose={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       onAdded={(id) => router.replace({ pathname: "/wallet/place/[id]", params: { id } })}
-      onProfile={() => router.push("/me/profile")}
     />
   );
 }

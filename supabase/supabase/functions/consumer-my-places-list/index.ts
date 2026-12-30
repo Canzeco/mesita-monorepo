@@ -1,15 +1,15 @@
 // Supabase Edge Function — consumer-my-places-list
 //
 // MESITA-8062: the signed-in guest's own places, for Mesita Wallet and Mesita:
-// the ones they added, hold credit or a visits card at, or have paid at, and
+// the ones they added, hold credit at, or have paid at, and
 // never another place. The last used first; at most 200, the ones holding
 // credit kept first. docs/functions/my-places.md.
 //
 // Body: {}
-// Response: { ok: true, places: [{ place_id, name, photo_url, currency,
+// Response: { ok: true, places: [{ place_id, name, photo_url, card_color, currency,
 //   credits_cents, spendable_cents, pending_cents, refund_cents,
-//   visits, visits_goal, reward_line, card_owed, can_remove,
-//   pay_bill, buy, gift, reserve, last_used_at }] }
+//   can_remove, pay_bill, buy, gift, reserve, last_used_at,
+//   visits, visits_goal, reward_line: null, card_owed: false (always) }] }
 //   401 sign_in · 500 my_places_unavailable (the log says which half failed)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

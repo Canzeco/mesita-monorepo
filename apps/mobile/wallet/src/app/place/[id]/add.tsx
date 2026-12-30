@@ -16,7 +16,6 @@ export default function Route() {
       name={usePlaceName(placeId)}
       onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       onAdded={(added) => router.replace({ pathname: "/wallet/place/[id]", params: { id: added } })}
-      onProfile={() => router.push("/me/profile")}
     />
   );
 }

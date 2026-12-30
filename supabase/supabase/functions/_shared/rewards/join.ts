@@ -1,6 +1,5 @@
-// Taking a place's visits card (MESITA-7703), for its two doors:
-// consumer-reward-join, and consumer-my-place-add, which also adds the credits
-// card (MESITA-8062). One order, held here:
+// Taking a place's visits card (MESITA-7703), for consumer-reward-join. One
+// order, held here:
 //
 //   the switch      Rewards is on at the place, read strictly
 //   the test guest  holds no card: it would count in a place's Members

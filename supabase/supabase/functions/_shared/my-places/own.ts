@@ -6,7 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 export type OwnPlace = {
   place_id: string;
-  /** Why it is theirs: credits · paid_bill · open_bill · purchase_open · bid_open · refund_owed · visits_card · card_owed · added · reservation_coming. */
+  /** Why it is theirs: credits · paid_bill · open_bill · purchase_open · bid_open · refund_owed · added · reservation_coming. */
   reasons: string[];
   /** Why it cannot be removed, or null when it can. */
   kept: string | null;

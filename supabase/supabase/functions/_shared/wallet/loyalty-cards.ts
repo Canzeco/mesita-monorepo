@@ -2,29 +2,23 @@
 //
 // A Loyalty Card is a place's card in the guest's Wallet. It appears on its
 // own once the guest holds entries there (wallet_entries); a guest can also
-// pin it with $0 from the place screen ("Add card to Wallet"). A pin is a
-// Wallet preference, not money: wallet_loyalty_cards, EF-only.
+// add it with $0 (consumer-my-place-add, which takes a Mesita Partner alone).
+// A pin counts from then on, whatever the place switches later: both guest
+// apps show the same places (guest_own_places reads it too, MESITA-8189).
+// It is a Wallet preference, not money: wallet_loyalty_cards, EF-only.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { errorMessage } from "../core/errors.ts";
+import { readPlaces } from "../places/place-read.ts";
+import { MONEY_CURRENCY } from "./money.ts";
 import type { Balance } from "./wallet.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
 
-export type Pin = { place_id: string; added_at: string };
+/** `currency` is the place's own, lower case: its $0 card reads in it. */
+export type Pin = { place_id: string; added_at: string; currency: string };
 
-/** Of these places, the ones with Loyalty Cards On. A pin counts only there
- *  (MESITA-3611): the place screen and the Wallet read the same rule. */
-async function loyaltyCardsOn(admin: SupabaseClient, placeIds: string[]): Promise<{ ok: true; on: Set<string> } | { ok: false; error: string }> {
-  if (placeIds.length === 0) return { ok: true, on: new Set() };
-  const { data, error } = await admin
-    .from("place_settings")
-    .select("place_id")
-    .in("place_id", placeIds)
-    .eq("loyalty_cards", true);
-  if (error) return { ok: false, error: `settings: ${error.message}` };
-  return { ok: true, on: new Set(((data ?? []) as Array<{ place_id: string }>).map((r) => r.place_id)) };
-}
-
-/** The guest's pins at places with Loyalty Cards On, newest first. */
+/** The guest's pins, newest first. Unread currencies are logged and read as
+ *  pesos: a $0 card holds no money, so they never cost the Wallet. */
 export async function readPins(
   admin: SupabaseClient,
   consumerId: string,
@@ -36,15 +30,17 @@ export async function readPins(
     .order("added_at", { ascending: false })
     .limit(200);
   if (error) return { ok: false, error: `loyalty_cards: ${error.message}` };
-  const pins = (data ?? []) as Pin[];
-  const on = await loyaltyCardsOn(admin, pins.map((p) => p.place_id));
-  if (!on.ok) return on;
-  return { ok: true, pins: pins.filter((p) => on.on.has(p.place_id)) };
+  const pins = (data ?? []) as Omit<Pin, "currency">[];
+  if (pins.length === 0) return { ok: true, pins: [] };
+  const places = await readPlaces(admin, "id, currency").in("id", pins.map((p) => p.place_id));
+  if (places.error) console.error("[loyalty-cards] pin currencies", errorMessage(places.error));
+  const currencies = new Map(((places.data ?? []) as Array<{ id: string; currency: string | null }>).map((p) => [p.id, p.currency]));
+  return { ok: true, pins: pins.map((p) => ({ ...p, currency: (currencies.get(p.place_id) ?? MONEY_CURRENCY).toLowerCase() })) };
 }
 
 /** A pinned place with no entries reads as a $0 card, after the cards that
  *  hold money; a place that already has a balance is never added twice. */
-export function withPins(balances: Balance[], pins: Pin[], currency: string): Array<Balance & { pinned: boolean }> {
+export function withPins(balances: Balance[], pins: Pin[]): Array<Balance & { pinned: boolean }> {
   const pinned = new Set(pins.map((p) => p.place_id));
   const held = new Set(balances.map((b) => b.place_id));
   const out: Array<Balance & { pinned: boolean }> = balances.map((b) => ({ ...b, pinned: pinned.has(b.place_id) }));
@@ -53,7 +49,7 @@ export function withPins(balances: Balance[], pins: Pin[], currency: string): Ar
     held.add(p.place_id);
     out.push({
       place_id: p.place_id,
-      currency,
+      currency: p.currency,
       balance_cents: 0,
       available_cents: 0,
       pending_cents: 0,
@@ -66,23 +62,21 @@ export function withPins(balances: Balance[], pins: Pin[], currency: string): Ar
   return out;
 }
 
-/** Whether this place's card is in the guest's Wallet: pinned where Loyalty
- *  Cards is On, or holding any entry there in this universe. */
+/** Whether this place's card is in the guest's Wallet: pinned, or holding any
+ *  entry there in this universe. */
 export async function inWallet(
   admin: SupabaseClient,
   consumerId: string,
   placeId: string,
   livemode: boolean,
 ): Promise<{ ok: true; in_wallet: boolean } | { ok: false; error: string }> {
-  const [pin, entry, on] = await Promise.all([
+  const [pin, entry] = await Promise.all([
     admin.from("wallet_loyalty_cards").select("place_id").eq("consumer_id", consumerId).eq("place_id", placeId).maybeSingle(),
     admin.from("wallet_entries").select("id").eq("consumer_id", consumerId).eq("place_id", placeId).eq("livemode", livemode).limit(1),
-    loyaltyCardsOn(admin, [placeId]),
   ]);
   if (pin.error) return { ok: false, error: `loyalty_cards: ${pin.error.message}` };
   if (entry.error) return { ok: false, error: `entries: ${entry.error.message}` };
-  if (!on.ok) return on;
-  return { ok: true, in_wallet: (!!pin.data && on.on.has(placeId)) || (entry.data ?? []).length > 0 };
+  return { ok: true, in_wallet: !!pin.data || (entry.data ?? []).length > 0 };
 }
 
 /** Pins the place's card; a pin already there is left alone (no row back). */

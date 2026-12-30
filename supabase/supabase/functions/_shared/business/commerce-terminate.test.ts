@@ -89,7 +89,6 @@ Deno.test("locked credit sits beside the balances, never in them", () => {
   const balances = withPins(
     balancesOf([{ place_id: PLACE, kind: "prepay", amount_cents: 19000, currency: "mxn", created_at: "2026-12-01T00:00:00Z" }], Date.now(), new Map(), new Map(), new Map([[`${PLACE}:mxn`, { available_cents: 0, pending_cents: 0 }]])),
     [],
-    "mxn",
   );
   assertEquals(withLocked(balances, locked).map((b) => [b.place_id, b.balance_cents, b.locked]), [
     [PLACE, 0, { amount_cents: 20000, since: "2026-12-15T00:00:00Z", refund_ids: [id(91), id(92)], not_recovered: false }],
