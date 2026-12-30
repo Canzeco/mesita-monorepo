@@ -15,6 +15,7 @@ const AUDIENCES: Record<string, readonly TextApp[]> = {
   wallet: ["wallet"],
   business: ["business"],
   service: ["service"],
+  go: ["go"],
 };
 
 export const AUDIENCE_ERROR = `audience must be one of ${Object.keys(AUDIENCES).join(", ")}`;

@@ -32,6 +32,8 @@ The apps use i18next with react-i18next. Each app starts its instance in English
 
 **Visits card** (`apps/web-rewards/src/i18n/`). One flat file per language in `locales/`. Its phone sign-in lines carry the phone app's keys, which `packages/place-profile/src/lib/phone-sign-in.ts` picks. Admin › Translation does not edit it.
 
+**Mesita Go** (`apps/web-go/src/i18n/`). One file per language in `locales/`, by screen part.
+
 **Place screen** (`packages/place-profile/src/i18n/catalog.ts`). One flat map per language, `PLACE_PROFILE_CATALOGS`, read through `usePlaceProfileT` (`src/i18n/index.tsx`). It holds the screen's explanations, hints, empty states and errors: the Overview, Reviews, Social and Menu empty states, Buy Credits' How it works, its notices, confirmation and receipt labels, the Pay button's states, the daily-limit lines, and Prepay's wait scene. Its buttons, titles, tabs and spoken labels are there too, as `word…` keys (`wordReserve`, MESITA-7427), the same English word in both languages. Staff-only place states, ticket statuses and network names stay in code. Shared `lib/` files that other screens also read (`credits-help.ts`, `offers.ts`) take the language as an argument and read the same map through `placeProfileWord(locale, key)`. With no language they read English; the constants `IN_PERSON` and `CREDITS_FAQS` are the English. `deno task sync-shared` copies the map to the phone app.
 
 **The server.** Push sentences live in `supabase/supabase/functions/_shared/notifications/push-text.ts`. See [The server's language](server-language.md).

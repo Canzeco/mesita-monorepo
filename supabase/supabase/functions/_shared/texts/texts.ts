@@ -19,7 +19,7 @@ export const CATALOGS: typeof APP_CATALOGS = {
   },
 };
 
-const TEXT_APPS = ["phone", "wallet", "web", "place", "business", "service", "checkout"] as const;
+const TEXT_APPS = ["phone", "wallet", "web", "place", "business", "service", "go", "checkout"] as const;
 export type TextApp = (typeof TEXT_APPS)[number];
 export const TEXT_LANGUAGES = ["en", "es-MX"] as const;
 export type TextLanguage = (typeof TEXT_LANGUAGES)[number];
