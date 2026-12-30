@@ -1,6 +1,6 @@
 # Request a balance limit
 
-The owner asks Mesita for a [balance limit](README.md) from Business › Payments: they pick a size and press **Request**. There is no questionnaire and no second acceptance later; sending accepts the balance limit terms shown with it. The request waits for Mesita ([Approvals](staff-decision.md)) and goes live by itself.
+The owner asks Mesita for a [balance limit](README.md) from Business › Partner: they pick a size and press **Request**. There is no questionnaire and no second acceptance later; sending accepts the balance limit terms shown with it. The request waits for Mesita ([Approvals](staff-decision.md)) and goes live by itself.
 
 ## Who and when
 

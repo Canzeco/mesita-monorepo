@@ -7,7 +7,7 @@
 // the Offers page draws; a failed read never blocks a page (no line shows).
 
 import Link from "next/link";
-import { BriefcaseIcon } from "@phosphor-icons/react/dist/ssr";
+import { HandshakeIcon } from "@phosphor-icons/react/dist/ssr";
 import type { PlacePayments } from "@/lib/api/payments";
 import { stripeTakesCards, vouchersLive } from "@/lib/offers-state";
 import { commerceHref } from "@/lib/routes";
@@ -71,7 +71,7 @@ export async function CapabilityOff({ placeId, off, columns }: { placeId: string
             FOCUS_RING_CLASS,
           )}
         >
-          <BriefcaseIcon size={16} weight="bold" aria-hidden />
+          <HandshakeIcon size={16} weight="bold" aria-hidden />
           {t("commerce.label.turnOnInCommerce")}
         </Link>
       </div>

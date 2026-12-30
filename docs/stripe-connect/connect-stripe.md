@@ -1,6 +1,6 @@
 # Connect Stripe
 
-The owner presses Connect Stripe on Business › Payments; Mesita creates the place's connected account (once) and sends the owner to Stripe's hosted onboarding, where Stripe collects the identity, business and bank details. When Stripe says the account can charge, the place is **ready**. The account's money posture is fixed at creation: the place pays Stripe's fees, and Stripe, not Mesita, carries a negative balance the place cannot repay.
+The owner presses Connect Stripe on Business › Partner; Mesita creates the place's connected account (once) and sends the owner to Stripe's hosted onboarding, where Stripe collects the identity, business and bank details. When Stripe says the account can charge, the place is **ready**. The account's money posture is fixed at creation: the place pays Stripe's fees, and Stripe, not Mesita, carries a negative balance the place cannot repay.
 
 ## Starting onboarding
 

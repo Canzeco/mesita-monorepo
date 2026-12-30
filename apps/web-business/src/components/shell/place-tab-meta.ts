@@ -6,9 +6,9 @@
 import type { Icon } from "@phosphor-icons/react";
 import {
   BankIcon,
-  BriefcaseIcon,
   CalendarCheckIcon,
   ChartBarIcon,
+  CodeIcon,
   CreditCardIcon,
   EyeIcon,
   HeartIcon,
@@ -17,11 +17,12 @@ import {
   FireIcon,
   GearSixIcon,
   GiftIcon,
+  GoogleLogoIcon,
   HandCoinsIcon,
+  HandshakeIcon,
   MegaphoneIcon,
   ShieldCheckIcon,
   StorefrontIcon,
-  PercentIcon,
   TicketIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
@@ -31,12 +32,6 @@ import { word } from "@/i18n/word";
 /** Activity, the one menu row and page title over MONITOR_TABS (MESITA-7147);
  *  the icon is the Commerce banner's that leads here. */
 export const ACTIVITY_META: { label: string; icon: Icon } = { get label() { return word("tabs.label.activity"); }, icon: ChartBarIcon };
-
-/** Prepaid (Pato, 2026-12-27, MESITA-8091): the menu row and page title over
- *  Payments' `manage` and `google` pages: Vouchers and Google. No PlaceTab of its own.
- *  Its icon is the guest apps' Buy Credits mark, never the voucher's ticket, and
- *  Business is a briefcase, never a dollar (Pato, 2026-12-28, MESITA-8100). */
-export const PREPAID_META: { label: string; icon: Icon } = { get label() { return word("tabs.label.prepaid"); }, icon: PercentIcon };
 
 // Discounts left with the discount product (MESITA-3299). Activity's pills
 // are Customers · Views · Likes · Reservations · Rewards · Vouchers · Bills · Gifts · Payouts, plain
@@ -52,7 +47,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // A receipt, not footprints (Pato, MESITA-4682: "it should express it's
   // financial"): each bill and how it was paid.
   bills: { get label() { return word("tabs.label.visits"); }, icon: ReceiptIcon },
-  vouchers: { get label() { return word("tabs.label.prepayments"); }, icon: TicketIcon },
+  vouchers: { get label() { return word("common.label.vouchers"); }, icon: TicketIcon },
   // Activity's Bids (MESITA-6544): guests offer to pay now for credits; the
   // live ones, the numbers and the ended ones (MESITA-7738). A fire (Pato,
   // 2026-12-19, MESITA-7465: "bids use a fire or something"; it was a hand of coins).
@@ -72,13 +67,15 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // Offers for a day, MESITA-8087).
   rewards: { get label() { return word("tabs.label.loyalty"); }, icon: SealCheckIcon },
   premier: { get label() { return word("tabs.label.premier"); }, icon: MegaphoneIcon },
-  // Payments again (Pato, 2026-12-22, MESITA-7711); the page read Commerce
-  // from MESITA-7111 on, and the catalog key keeps that name. Was Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
-  // page called Payments"): Stripe, the Merchant account and its lines, and the
-  // offers. Was Offers (MESITA-4530); /payments is where Stripe returns.
-  payments: { get label() { return word("common.label.commerce"); }, icon: BriefcaseIcon },
+  // Partner (Pato, 2026-12-30, MESITA-8162): everything about accepting
+  // prepayments. It read Business, Payments, Commerce and Offers before; the
+  // key and the address stay `payments`, where Stripe returns.
+  payments: { get label() { return word("tabs.label.partner"); }, icon: HandshakeIcon },
   // The place's own Mesita card (MESITA-7758): not available yet, its page says so.
   card: { get label() { return word("tabs.label.card"); }, icon: CreditCardIcon },
+  // Coming soon pages, the same at every place (MESITA-8162).
+  google: { get label() { return word("tabs.label.google"); }, icon: GoogleLogoIcon },
+  developers: { get label() { return word("tabs.label.developers"); }, icon: CodeIcon },
   // Settings (MESITA-7660): the place's team (MESITA-7554) and, for its
   // owner, Transfer and Remove.
   settings: { get label() { return word("profile.label.settings"); }, icon: GearSixIcon },

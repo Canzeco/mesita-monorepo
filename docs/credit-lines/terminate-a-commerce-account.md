@@ -39,7 +39,7 @@ Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was
 
 - **Nothing sells or spends.** Vouchers, bids and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Merchant account, connecting or confirming Stripe, asking for a balance limit, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
 - **The guest's credit is locked.** It is in no balance and spends nowhere. `consumer-wallet-get` answers it apart, as `locked: { amount_cents, since, refund_ids }` on the place's balance, from the refunds not yet sent. The phone shows the place's card with the amount, a lock, and "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita." **See your Refund** opens [the Refund ticket](../tickets/refund.md).
-- **The place sees what it owes.** Business › Payments becomes one card: "This Merchant account ended", the date, the amount owed, and how to [pay it](pay-the-debt.md).
+- **The place sees what it owes.** Business › Partner becomes one card: "This Merchant account ended", the date, the amount owed, and how to [pay it](pay-the-debt.md).
 - **The owner sees each guest's refund** (MESITA-8053), in a second card under it, "Refunds to your guests": one line a guest with a first name and one initial, the amount, and one of five states. There is no button: the place pays Mesita once and Mesita pays each guest. Editors and staff looking at the place do not get the list.
 
   | The place reads | When |

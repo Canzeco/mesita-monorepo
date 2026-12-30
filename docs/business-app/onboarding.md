@@ -15,11 +15,11 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 | 7 | Sign the Partner agreement | Payments, step 1 | the owner |
 | 8 | Connect Stripe | Payments, step 2 | Stripe |
 | 9 | Request capacity: Prepaid, and Growth if they want it; Mesita approves each | Payments, step 3 | the owner, then Mesita |
-| 10 | Turn the vouchers on | Payments › Sell | the owner |
+| 10 | Turn the vouchers on | Partner › Prepaid Vouchers | the owner |
 
 **Two strips.** The claim (stop 5, its dialog and its page) shows one strip of three steps, Sign in · Find your place · Prove it's yours, at the third (`components/claim/OnboardingSteps.tsx`): the done ones grey with a green tick, the current pill ink. Stops 7 to 9 are Payments' own card of three steps: Sign agreement, Connect Stripe, Request capacity ([Onboarding: Payments](onboarding-payments.md)). Between them, the claim's success panel offers **Set up payments**.
 
-**Onboarded.** A place is onboarded once it has held live Prepaid capacity, even one ended since (`ever_approved_line`; `placeOnboarded` in `src/lib/onboarding.ts`). Until then Payments › Account shows the steps and Sell is locked; after, Payments shows the switches and Account the accounts. It is one-way, and an unreadable answer counts as onboarded so a failed read never hides the switches. The facts behind the steps come from `business-place-get` as `onboarding`, each true, false or null when its read failed, derived from the rows on every read and never stored (`_shared/business/onboarding-state.ts`):
+**Onboarded.** A place is onboarded once it has held live Prepaid capacity, even one ended since (`ever_approved_line`; `placeOnboarded` in `src/lib/onboarding.ts`). Until then Partner › Account shows the steps and Prepaid Vouchers is locked; after, Prepaid Vouchers shows the switches and Account the accounts. It is one-way, and an unreadable answer counts as onboarded so a failed read never hides the switches. The facts behind the steps come from `business-place-get` as `onboarding`, each true, false or null when its read failed, derived from the rows on every read and never stored (`_shared/business/onboarding-state.ts`):
 
 - `stripe_ready`: the place's Stripe account charges in the payments mode (`place_payment_accounts`).
 - `credit_account_signed`: a live `loyalty_cards_contracts` row at the current terms version, in the place's open [Merchant account](../credit-lines/commerce-accounts.md).
@@ -34,7 +34,7 @@ Known gaps in the path as it stands:
 
 **Missing next steps**
 
-- After the claim, a later visit to Profile does not say what comes next. The only pointer to money is the blue **Activate** box on the menu's Payments row.
+- After the claim, a later visit to Profile does not say what comes next. The only pointer to money is the blue **Activate** box on the menu's Partner row.
 - With one place, every later sign-in lands on the place's first page (Bids, or Customers while the `bids` flag is off), never on the step still open.
 - A claim checked by hand sends nothing when Mesita approves or rejects it. The owner has to come back and look at Places.
 - Back from Stripe with the account still in review, the page asks the owner to reload; nothing checks again by itself.
