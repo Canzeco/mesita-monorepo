@@ -188,7 +188,7 @@ export function SocialPlaceList({ placeId }: { placeId: string }) {
               <span className="text-foreground line-clamp-2 text-[15px] leading-snug">
                 <Trans
                   t={t}
-                  i18nKey={`place.social.row.${item.kind}`}
+                  i18nKey={`place.social.row.${item.person.private ? "savedPrivate" : item.kind}`}
                   values={{ who: feedWho(item.person) }}
                   tOptions={{ interpolation: { escapeValue: true } }}
                   components={{ who: <span className="font-semibold" /> }}

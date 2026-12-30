@@ -48,9 +48,13 @@
 // member's `before` that does not open); 401 `session_invalid` for a broken
 // session; 500 when a read fails (most with a request_id).
 //
-// Who appears is the SQL's call (consumer_social_level, MESITA-4850: private
-// members and minors never; a name, photo and handle only at the instagram
-// level; else first name, age and sex), never this file's. The guest's own row counts like anyone's,
+// A PRIVATE LIKE (Pato, 2026-12-30, MESITA-8173): a Private member's like comes
+// as `person: { name: "A private user", private: true }` with everything else
+// empty and `at` cut to its day, the same to every caller. Their views never come.
+//
+// Who appears is the SQL's call (consumer_social_level's rule, MESITA-4850:
+// minors never, a private member only as above; a photo and handle only at the
+// instagram level; else first name, age and sex), never this file's. The guest's own row counts like anyone's,
 // third person (MESITA-3051). What this file decides is whether the VIEWER
 // sees anyone: every viewer the social gate does not block (socialBlocked is
 // null, MESITA-4858) sees each shared handle whole, with no need of their

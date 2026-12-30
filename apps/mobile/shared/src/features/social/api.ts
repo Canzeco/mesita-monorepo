@@ -12,6 +12,9 @@ export type FeedItem = {
   kind: "saved" | "viewed";
   at: string;
   name: string;
+  /** A Private member's like (MESITA-8173): "A private user", and no person
+   *  card to open. */
+  isPrivate: boolean;
   avatarUrl: string | null;
   age: number | null;
   sex: "female" | "male" | "other" | null;
@@ -38,6 +41,7 @@ const itemSchema = z
         handleLocked: z.boolean().nullish().catch(null),
         age: z.number().nullish().catch(null),
         sex,
+        private: z.boolean().nullish().catch(null),
       })
       .nullish()
       .catch(null),
@@ -58,6 +62,7 @@ const itemSchema = z
       kind: row.kind,
       at: row.at,
       name: row.person?.name ?? i18n.t("social.label.guest"),
+      isPrivate: row.person?.private === true,
       avatarUrl: row.person?.avatarUrl ?? null,
       age: row.person?.age ?? null,
       sex: row.person?.sex ?? null,

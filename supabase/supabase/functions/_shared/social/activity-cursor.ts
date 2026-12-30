@@ -9,11 +9,14 @@
 import { base64Url } from "../core/link-token.ts";
 
 export type FeedCursor = {
-  /** The last row's created_at, as the database wrote it. */
+  /** The last row's real time (cursor_at), as the database wrote it. */
   at: string;
   consumerId: string;
   placeId: string;
   kind: string;
+  /** The last row was a private like (MESITA-8173): a place's tab puts those
+   *  after their day's public events. Absent on a cursor from before it. */
+  private?: boolean;
   /** Events delivered before the next page. */
   n: number;
   /** The viewer's id, or "anonymous". */

@@ -34,12 +34,12 @@ How many times a place is seen, opened or not (MESITA-7470). It is a count, not 
 - **Only Mesita places.** A Google-only card (an id starting `g:`) is refused with 400 until it becomes a Mesita place. A place that does not exist answers 404 "That place isn't available".
 - **No location is stored.** Older apps may send `lat` and `lng` with an event; they are ignored. The distance a feed row shows is the guest's distance to the place, measured at read time.
 - **The test guest:** their views are not recorded and their likes are always quiet, so only their own Liked list sees them.
-- **Recording never checks privacy.** A Private member's events are stored like anyone's; the readers decide who is shown ([Privacy levels](privacy-levels.md)).
+- **Recording never checks privacy.** A Private member's events are stored like anyone's; the readers decide who is shown and how ([Privacy levels](privacy-levels.md)).
 - **Recording never checks the owner.** A like, a view and a share are written for every Mesita place, whether or not anyone has claimed it: no writer reads `place_members` or the claim. Business Opens and Customers read every row with no date floor, so an owner who claims a place sees its views, likes and customers from before the claim on day one. A gate on the claim here would leave a new owner's Analytics empty.
 
 ## Counts a place shows
 
-The Stats card on a place's Overview tab shows **Mesita Views** (every time the place's card was on a screen, the same Views as Mesita Business) and **Mesita Likes** (every like that is not quiet), read by `_shared/social/place-activity-stats.ts`. Opens are never a number customers see (Pato, 2026-12-28, MESITA-8117); the feed is where an open shows, as an event beside likes. Views are counted since December 2026, so a place with fewer views than likes, or whose views could not be read, shows only its likes. These are counts for the place, not Social: they include Private members. The likes preview on Home uses a different total that counts only shown members ([Where the data lives](where-the-data-lives.md)).
+The Stats card on a place's Overview tab shows **Mesita Views** (every time the place's card was on a screen, the same Views as Mesita Business) and **Mesita Likes** (`place_like_counts`: likes of Public members, not quiet), read by `_shared/social/place-activity-stats.ts`. Opens are never a number customers see (Pato, 2026-12-28, MESITA-8117); the feed is where an open shows, as an event beside likes. Views are counted since December 2026, so a place with fewer views than likes, or whose views could not be read, shows only its likes. Mesita Likes is the same total as the likes preview on Home and Admin's place search ([Where the data lives](where-the-data-lives.md)): counting a Private member's like would tell the minute it was made (MESITA-8173).
 
 ## Code
 

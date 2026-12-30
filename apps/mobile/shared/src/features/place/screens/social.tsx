@@ -120,8 +120,14 @@ export function Social({ placeId }: { placeId: string }) {
           <Face item={item} />
           <View style={styles.words}>
             <Text role="quote" numberOfLines={2}>
-              <Text role="quote" style={styles.name}>{item.name}</Text>
-              {` ${t(DID[item.kind])}`}
+              {item.isPrivate ? (
+                t("place.label.privateLikedThisPlace")
+              ) : (
+                <>
+                  <Text role="quote" style={styles.name}>{item.name}</Text>
+                  {` ${t(DID[item.kind])}`}
+                </>
+              )}
             </Text>
             <View style={styles.when}>
               <Icon name="clock" size={12} strokeWidth={2.25} color={colors.muted} />

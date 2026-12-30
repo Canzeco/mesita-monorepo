@@ -522,6 +522,7 @@
       "loadMoreFailed": "Couldn't load more.",
       "row": {
         "saved": "<who>{{who}}</who> liked this place",
+        "savedPrivate": "<who>A private user</who> liked this place",
         "viewed": "<who>{{who}}</who> opened this place"
       }
     },

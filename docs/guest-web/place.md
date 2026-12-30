@@ -52,7 +52,7 @@ The two calls go past the anonymous gate through `invokeAddEF`, like Add a place
 
 ## The Social tab
 
-The place's Social tab (`components/guest/home/SocialPlaceList.tsx`, passed as the package's `renderSocial`) lists who viewed and liked this place, through `consumer-activity-list` with `place_id`. It shows what the server sends anyone without an account: every person is "Guest" with their age on their sex's colour, never a photo or a handle, and the time cut to its day ("3d"). The words are "views" and "likes", never "visits". **Show more** reads the next page (paged by `shown`, how many rows the list already holds); there is no Realtime and no timer. With nobody yet it shows the package's "No activity here". A person's face and name open `/consumer-app`. What Social is is [Social](../social/README.md).
+The place's Social tab (`components/guest/home/SocialPlaceList.tsx`, passed as the package's `renderSocial`) lists who viewed and liked this place, through `consumer-activity-list` with `place_id`. It shows what the server sends anyone without an account: every person is "Guest" with their age on their sex's colour, never a photo or a handle, and the time cut to its day ("3d"); a Private member's like is "A private user". The words are "views" and "likes", never "visits". **Show more** reads the next page (paged by `shown`, how many rows the list already holds); there is no Realtime and no timer. With nobody yet it shows the package's "No activity here". A person's face and name open `/consumer-app`. What Social is is [Social](../social/README.md).
 
 ## Counts
 

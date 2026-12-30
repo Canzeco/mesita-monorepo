@@ -4,7 +4,7 @@ A signed-in guest can **report** the member behind any Social event, with the fl
 
 ## Block
 
-- **Effect, both ways:** a block hides each of the two members from the other. The feed and a place's Social tab drop the other member's events, the person card answers with no person, and Home's likes preview never shows the other as a face ([The likes preview on Home](likes-preview-on-home.md)). A failed read of blocks fails the read rather than showing someone who should be hidden.
+- **Effect, both ways:** a block hides each of the two members from the other. The feed and a place's Social tab drop the other member's events (never [a private like](privacy-levels.md#a-private-like), which names nobody), the person card answers with no person, and Home's likes preview never shows the other as a face ([The likes preview on Home](likes-preview-on-home.md)). A failed read of blocks fails the read rather than showing someone who should be hidden.
 - **Stored:** one row in `social_blocks` (`consumer_id` blocked `blocked_id`); blocking the same member again changes nothing. Blocking yourself is refused (400). There is no unblock in the app.
 - **Function:** `consumer-person-block`. Readers use `readBlockedMembers` and `isBlockedBetween` in `_shared/social/social-blocks.ts`.
 

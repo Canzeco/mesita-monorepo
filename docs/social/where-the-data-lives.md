@@ -36,9 +36,11 @@ From `consumer_instagram`: `instagram_handle`; `instagram_verified_at`, the time
 
 ## The SQL readers
 
-All are `security definer`, callable only by the service role, and gate on `consumer_social_level(c) <> 'private'` and `deleted_at is null`.
+All are `security definer`, callable only by the service role, and leave out deleted accounts and, but for [private likes](privacy-levels.md#a-private-like), Private members.
 
-- **`place_activity_feed`** — the feed and a place's Social tab: views from `place_events`, non-quiet likes from `place_activity`, ordered by (`created_at`, `consumer_id`, `place_id`, `kind`) descending, paged strictly after a given row. It returns the first name, birth year and sex for everyone shown, and the photo, handle (through `place_shown_handle`) and follower count only at the `instagram` level.
+- **`social_feed_page`** — the feed, all places: views from `place_events`, non-quiet likes from `place_activity`, newest first, each day's private likes after its public events, paged strictly after a given row. It returns the first name, birth year and sex for everyone Public, and the photo, handle and follower count only at the `instagram` level. A private like comes with `private` true, every identity column null and `created_at` cut to its day, and only once that day is over. `cursor_id` and `cursor_at` are the real row, only for the sealed cursor.
+- **`social_place_page`** — the same rows in the same order for one place's Social tab.
+- **How they stay cheap:** one read a page. Each walks an index in the feed's order (`place_events_viewed_recent_idx`, `place_activity_recent_idx`; for a place, `place_events_place_idx`, `place_activity_place_idx`), looks each member up by key for the privacy level, and stops at the page size. `place_activity_feed`, the read before them, is called by nothing and waits for its drop.
 - **`place_activity_history_by`** — the person card: the member behind one event, then their every view and like.
 
 ## What a person looks like on the wire
