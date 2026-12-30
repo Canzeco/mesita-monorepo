@@ -13,28 +13,12 @@ import {
   type PlaceCreateRow,
   type PlaceDeps,
   type PlanGrantResult,
-  stepCommission,
   type Where,
 } from "./place-create-row.ts";
 import { planRequestId } from "./place-create-session.ts";
 import { refundPlan } from "./place-create-refunds.ts";
 
 // ── The plan bought with the place (MESITA-5712) ─────────────────────────
-
-/** A created row: its plan starts, then the partner's commission steps on
- *  the row as the plan left it. A plan still pending or refunding keeps the
- *  commission waiting (the cron transfers 50% of what was kept once the
- *  plan is final), so a plan refunded here is never commissioned. */
-export async function createdThenCommission(
-  db: PlaceCreateDb,
-  stripe: StripeCall,
-  places: PlaceDeps,
-  row: PlaceCreateRow,
-): Promise<PlaceCreateRow> {
-  const after = await startPlanAfterCreate(db, stripe, places, row);
-  await stepCommission(db, stripe, after);
-  return after;
-}
 
 /** Right after the create: the plan starts now if the row owes one. Never
  *  throws: an error leaves the plan pending for the next runner. */

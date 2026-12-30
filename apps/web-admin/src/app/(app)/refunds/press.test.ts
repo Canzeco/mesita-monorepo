@@ -15,7 +15,6 @@ const item = (n: number, over: Partial<PayoutItem> = {}): PayoutItem => ({
   code: null,
   amount_cents: 1_000 * n,
   currency: "mxn",
-  owed_back_cents: 0,
   at: null,
   why: null,
   can: ["pay"],

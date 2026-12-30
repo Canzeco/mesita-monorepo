@@ -9,9 +9,6 @@ import type { PayoutItem, PayoutsPage, PayPress, PayResult } from "./actions";
 /** Rows in one request: each is several calls to Stripe. */
 export const PER_REQUEST = 5;
 
-/** What a row pays, whatever section it stands in. */
-const rowId = (r: PayoutItem): string => r.refund_id ?? `${r.consumer_id}:${r.currency}`;
-
 export type RowOutcome = { row: PayoutItem; result: PayResult };
 
 type Send = (page: PayoutsPage, rows: PayPress[]) => Promise<{ ok: true; results: PayResult[] } | { ok: false; refused: boolean; error: string }>;
@@ -33,10 +30,9 @@ export async function pressPay(
     const part = rows.slice(i, i + PER_REQUEST);
     const presses = part.map((row): PayPress => {
       // A payout that failed is over: paying it again is a new payment.
-      const request_id = (row.can.includes("cancel") ? undefined : ids.get(rowId(row))) ?? newId();
-      ids.set(rowId(row), request_id);
-      const base = { request_id, expected_cents: row.amount_cents };
-      return row.refund_id ? { ...base, refund_id: row.refund_id } : { ...base, consumer_id: row.consumer_id!, currency: row.currency };
+      const request_id = (row.can.includes("cancel") ? undefined : ids.get(row.refund_id)) ?? newId();
+      ids.set(row.refund_id, request_id);
+      return { request_id, expected_cents: row.amount_cents, refund_id: row.refund_id };
     });
     const answer = await send(page, presses).catch(() => ({ ok: false as const, refused: false, error: "no answer" }));
     part.forEach((row, n) => {
@@ -50,7 +46,7 @@ export async function pressPay(
         failure_code: null,
         payable_at: null,
       };
-      if (!unknown(result)) ids.delete(rowId(row));
+      if (!unknown(result)) ids.delete(row.refund_id);
       out.push({ row, result });
     });
   }

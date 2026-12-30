@@ -226,7 +226,6 @@ const MOVES: Record<string, string[]> = {
   voucher: [`${F}consumer-voucher-buy/index.ts`, "sql:+alter table public.wallet_purchases"],
   bid: [`${F}_shared/wallet/bids.ts`, "sql:+alter table public.wallet_bids"],
   refund: [`${F}_shared/refunds/pay-refund.ts`, "sql:+alter table public.commerce_refunds add column x int;"],
-  referral: [`${F}_shared/partners/commission.ts`, "sql:+alter table public.partner_commissions"],
 };
 
 Deno.test("closes.yml: every lifecycle in docs/diagrams/ is mapped to its code, and that code needs its own diagram", async () => {

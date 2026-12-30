@@ -171,9 +171,9 @@ export function placeCreateCheckoutParams(args: {
   returnUrl: string;
   /** MESITA-6460: the stored Stripe Price of "Mesita Standard" (Admin ›
    *  Pricing's save made it). The place line charges that Price when the
-   *  row's place part is its amount; a discounted or older part charges its
-   *  own amount on the same Product. Absent: the line names itself (rows and
-   *  tests from before the catalog). */
+   *  row's place part is its amount; another part charges its own amount
+   *  on the same Product. Absent: the line names itself (rows and tests from
+   *  before the catalog). */
   standard?: CatalogPrice;
 }): Record<string, unknown> {
   const { row, standard } = args;
@@ -190,8 +190,6 @@ export function placeCreateCheckoutParams(args: {
   if (row.consumer_id) metadata.consumer_id = row.consumer_id;
   else delete metadata.payer_id;
   const customer = args.customer ? { customer: args.customer } : {};
-  // The code rides on the session so settle can match it (MESITA-5752).
-  if (row.partner_code) metadata.partner_code = row.partner_code;
   const placeCents = row.place_amount_cents ?? row.amount_cents;
   const lineItems: Record<string, unknown>[] = [
     standard && standard.unitAmountCents === placeCents
@@ -260,15 +258,6 @@ export function classifyPlaceCreateSession(session: Record<string, unknown>, row
     return { kind: "mismatch", why: "parts" };
   }
   if ((meta.plan_tier ?? "0") !== String(row.plan_tier ?? 0)) return { kind: "mismatch", why: "plan" };
-  // A discounted row: its total is the list less the discount, and the
-  // session names the same code (MESITA-5752). A session for the list price
-  // already failed the amount above.
-  if (row.partner_code) {
-    if (row.list_amount_cents == null || row.list_amount_cents - (row.discount_cents ?? 0) !== row.amount_cents) {
-      return { kind: "mismatch", why: "discount" };
-    }
-  }
-  if ((meta.partner_code ?? "") !== (row.partner_code ?? "")) return { kind: "mismatch", why: "partner_code" };
   if (String(session.currency ?? "").toLowerCase() !== row.currency) return { kind: "mismatch", why: "currency" };
   if (session.livemode !== row.livemode) return { kind: "mismatch", why: "livemode" };
   // A row is paid only by a one-time session (a session that names no mode

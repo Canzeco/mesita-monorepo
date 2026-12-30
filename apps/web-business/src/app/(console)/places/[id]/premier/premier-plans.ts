@@ -26,7 +26,6 @@ export const REFUSED = new Set([
   "stripe_unavailable",
   "not_available",
   "owner_only",
-  "below_minimum",
 ]);
 
 type T = ReturnType<typeof useT>;

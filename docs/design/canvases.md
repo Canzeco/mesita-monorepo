@@ -80,11 +80,11 @@ mesita.ai as Guide, Products and About, 2026-12-30, built in MESITA-8156: `Main`
 
 One board, `MoneyMap.dc.html`, 1400 wide: who holds which Stripe account and every way money moves. Pato drew it on 2026-12-22 inside the Business canvas, which is not saved here, and asked for it in the repo in another format: the version to read and to keep current is [Diagrams › Money](../diagrams/money.md), in tables and two Mermaid drawings.
 
-- **Top, Who holds what in Stripe.** Six cards: Mesita (the US platform account), each place (its own connected account, the seller), the guest and the referrer (no Stripe account), and two that do not exist, Mesita's Mexican company and a card issuer.
-- **Middle, What moves where.** Twelve rows: what, who pays whom, how it moves, the seller, what Mesita keeps and a state. Rows 1 to 7 are today; rows 8 to 12 are a proposal nothing in the code implements: Mesita buys meals in advance from a place, two open routes to turn that credit into money, and a card for the owner.
+- **Top, Who holds what in Stripe.** Six cards: Mesita (the US platform account), each place (its own connected account, the seller), the guest and a person paid in their bank (no Stripe account), and two that do not exist, Mesita's Mexican company and a card issuer.
+- **Middle, What moves where.** Eleven rows, numbered 1 to 12 with no row 7: what, who pays whom, how it moves, the seller, what Mesita keeps and a state. Rows 1 to 6 are today; rows 8 to 12 are a proposal nothing in the code implements: Mesita buys meals in advance from a place, two open routes to turn that credit into money, and a card for the owner.
 - **Bottom.** When something goes wrong, three questions for Stripe and three for a Mexican tax advisor.
 
-The saved board is the canvas's own, as corrected there against the code (MESITA-7710, MESITA-7714): the referral row reads Built, off, and its payout waits on Stripe approving global payouts; row 6 has no Pro or Max; a place can be in Mexico, the US or Canada; Mesita has no balance set up for payouts. Two things differ from the canvas: the subtitle says rows 8 to 12 are the proposal, and the issuer's company name is left out ([What is public](#what-is-public)). The diagram adds two rows the board lacks, both built and off: a guest's Refund and the debt of an ended Merchant account.
+The saved board is the canvas's own, as corrected there against the code (MESITA-7710, MESITA-7714, MESITA-8157): row 6 has no Pro or Max; a place can be in Mexico, the US or Canada; Mesita has no balance set up for payouts. Two things differ from the canvas: the subtitle says rows 8 to 12 are the proposal, and the issuer's company name is left out ([What is public](#what-is-public)). The diagram adds two rows the board lacks, both built and off: a guest's Refund and the debt of an ended Merchant account.
 
 ### `prepaid-credit`, a whiteboard
 

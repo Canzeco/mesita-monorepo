@@ -15,7 +15,6 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { openBusinessClaim } from "../business-url";
 import { placeDetailKey, placeDetailQuery } from "../queries";
-import { partnerRefusalOf, usePartnerCode, type PartnerCode } from "../partner-code";
 import {
   currentPlan,
   getBoost,
@@ -36,7 +35,6 @@ import {
   type PlaceBoost,
   type TierRank,
 } from "../premier";
-import { PartnerCodeField } from "../components/partner-code-field";
 
 // THE UPGRADE PAGE (MESITA-6289;
 // docs/premier/upgrade-page.md). A year of Premier (Max is
@@ -133,12 +131,6 @@ export function UpgradeScreen({
   const data = boost.data ?? null;
   const canUpgrade = place.data?.can_upgrade !== false;
   const plans = data?.plans === true;
-  const partner = usePartnerCode({
-    enabled: plans && !!data?.signed_in && canUpgrade,
-    placeId,
-    listCents: (data?.packs ?? []).map((p) => p.price_cents),
-    savedCode: data?.savedCode ?? null,
-  });
 
   if (place.isPending || (boost.isPending && !boost.isError)) return <PageLoading />;
 
@@ -178,7 +170,7 @@ export function UpgradeScreen({
         queryClient.setQueryData(boostKey(placeId), fresh);
         setStartError(
           next?.available
-            ? t("upgrade.priceChanged", { price: packPrice({ price_cents: partner.charge(next.price_cents), currency: next.currency }) })
+            ? t("upgrade.priceChanged", { price: packPrice(next) })
             : t(refusedKey(next?.code)),
         );
         return;
@@ -200,16 +192,13 @@ export function UpgradeScreen({
         placeId,
         tier,
         returnUrl: webReturnUrl(appPath),
-        partnerCode: plans ? (partner.applied?.code ?? null) : null,
         flowId: flow,
       });
       const end = await openCheckout(res.url, appPath);
       if (end.kind === "returned" && end.params.refill) setSession(end.params.refill);
       else void boost.refetch();
     } catch (err) {
-      const refused = partnerRefusalOf(err);
-      if (refused) partner.refuse(refused.status, refused.message);
-      else setStartError(err instanceof EdgeError && refusedKey(err.code) !== "upgrade.refused.other" ? t(refusedKey(err.code)) : t("upgrade.startFailed"));
+      setStartError(err instanceof EdgeError && refusedKey(err.code) !== "upgrade.refused.other" ? t(refusedKey(err.code)) : t("upgrade.startFailed"));
     } finally {
       setStarting(null);
     }
@@ -245,7 +234,7 @@ export function UpgradeScreen({
       ))}
       {data ? (
         plans ? (
-          <PlanRows boost={data} busy={busy} starting={starting} onStart={(tier) => void start(tier)} partner={partner} />
+          <PlanRows boost={data} busy={busy} starting={starting} onStart={(tier) => void start(tier)} />
         ) : (
           <OldRows boost={data} busy={busy} starting={starting} onStart={(tier) => void start(tier)} />
         )
@@ -298,7 +287,7 @@ function BuyButton({ label, spoken, onPress, disabled, busy }: { label: string; 
 }
 
 /** The current plan, then only what the server sells next (MESITA-5747). */
-function PlanRows({ boost, busy, starting, onStart, partner }: { boost: PlaceBoost; busy: boolean; starting: TierRank | null; onStart: (tier: TierRank) => void; partner: PartnerCode }) {
+function PlanRows({ boost, busy, starting, onStart }: { boost: PlaceBoost; busy: boolean; starting: TierRank | null; onStart: (tier: TierRank) => void }) {
   const t = useT();
   const locale = useLocale();
   const current = currentPlan(boost);
@@ -320,8 +309,7 @@ function PlanRows({ boost, busy, starting, onStart, partner }: { boost: PlaceBoo
         </View>
         {rows.map(({ tier, kind, pack, buyable }) => {
           const name = suitePlanName(tier);
-          const list = packPrice(pack);
-          const price = packPrice({ price_cents: partner.charge(pack.price_cents), currency: pack.currency });
+          const price = packPrice(pack);
           const ends = pack.ends_at ? planDate(pack.ends_at, locale) : null;
           const title = kind === "upgrade" ? t("upgrade.upgradeTo", { plan: name }) : kind === "renew" ? t("upgrade.anotherYear", { plan: name }) : name;
           const detail = kind === "upgrade" ? `${perk(t, tier)}. ${t("upgrade.differenceOnly")}` : kind === "renew" ? t("upgrade.anotherYearAfter") : `${perk(t, tier)}, ${t("upgrade.yellowTag")}`;
@@ -334,10 +322,7 @@ function PlanRows({ boost, busy, starting, onStart, partner }: { boost: PlaceBoo
                 <Text role="strong">{title}</Text>
                 <Text role="small" tone="muted">{detail}</Text>
                 {amount ? (
-                  <Text role="label">
-                    {price !== list ? <Text role="label" tone="muted" style={styles.struck}>{`${list} `}</Text> : null}
-                    {amount}
-                  </Text>
+                  <Text role="label">{amount}</Text>
                 ) : null}
                 {buyable ? null : <Text role="small">{t(refusedKey(pack.code))}</Text>}
               </View>
@@ -346,7 +331,7 @@ function PlanRows({ boost, busy, starting, onStart, partner }: { boost: PlaceBoo
                   label={action}
                   spoken={`${title}, ${amount ?? price}`}
                   onPress={() => onStart(tier)}
-                  disabled={busy || !boost.signed_in || partner.blocking}
+                  disabled={busy || !boost.signed_in}
                   busy={starting === tier}
                 />
               ) : null}
@@ -354,7 +339,6 @@ function PlanRows({ boost, busy, starting, onStart, partner }: { boost: PlaceBoo
           );
         })}
       </View>
-      {boost.signed_in && rows.some((r) => r.buyable) ? <PartnerCodeField state={partner} disabled={busy} /> : null}
       <Text role="caption" tone="muted">{`${placeNoRefund(boost.no_refund, locale)} ${t("upgrade.terms")}`}</Text>
     </>
   );
@@ -462,7 +446,6 @@ const styles = StyleSheet.create({
   now: { width: 76, height: 44, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   buy: { width: 76, height: 44, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: colors.premierGold },
   buyOff: { backgroundColor: colors.fill },
-  struck: { textDecorationLine: "line-through" },
   info: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
   premierInfo: { backgroundColor: colors.premierGold },
   error: { padding: space.md, borderRadius: radius.lg, backgroundColor: colors.dangerSoft },

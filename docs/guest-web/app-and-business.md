@@ -1,4 +1,4 @@
-# Products, About, Referrals and the legal pages
+# Products, About and the legal pages
 
 Besides the Guide, the place and Add, mesita.ai has a few fixed pages: `/products`, the five products; `/mesita`, About, what Mesita is and its investors; the thesis at `/investors/thesis`; and the pricing and legal pages. Every number on these pages comes from config twins pinned by tests, never typed into the words.
 
@@ -42,15 +42,9 @@ What the lines may say: they promise no city we have not filled, never say "ever
 - `/about` goes to `/mesita`; `/business-portal`, `/business` and `/businesses` to `/products#business`; `/investors` to `/mesita#investors`; `/investors/questions` to `/mesita#questions`. These are 307s (`next.config.ts`), since a browser keeps a 308 for good.
 - `/app/return` is a separate route, the way back from Stripe.
 
-Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`) `AppDownload` draws a photo alone (`PhotoPage`, `public/guest/consumers.webp`), with no header.
+Under a link's hand-off (`AppHandoff`) `AppDownload` draws a photo alone (`PhotoPage`, `public/guest/consumers.webp`), with no header.
 
 **The stores** (`src/lib/app-stores.ts`) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`. A value counts only if it is `https` on that store's own host (`apps.apple.com`, `play.google.com`). Unset, a store pill in the app modals is inert (`aria-disabled`, no link, no arrow), the photo page says "For iPhone and Android." and Products says Coming soon. Both values are inlined at build time.
-
-## Referrals
-
-**Closed today** (MESITA-7215, [Referrals](../referrals/README.md)): no menu item, and `/referrals` goes on to `/add`. Open, it works like this.
-
-`/referrals` (`components/guest/referrals/ReferralsPage.tsx`) is a page with its own menu item, after About (Pato, 2026-12-15, MESITA-7099). It looks like Add: one photo that fills the window (a restaurant at dusk, its owner at the door, `public/guest/referrals.webp`), and the money first (MESITA-7113): "Earn up to US$80 per place.", "Made for influencers, open to anyone who knows good restaurants.", and three glass tiles, US$8 for a place added, US$80 for a place with Premier, US$800 for ten of those. The amounts are worked out by `referralEarnCents` (`lib/platform-prices.ts`) from the price twins and the twins of the server's 20% and 50%, pinned by `platform-prices.test.ts`. Then three numbered steps that say the whole deal (share your code with a restaurant; they add their place for 20% less; you get 50% of what they pay), one pink button, **Get your code in the app**, which opens `/consumer-app`, and a line for owners, "Don't see your place? **Add it**", which opens `/add`. A referrer gets their code and link only in the phone app; the web signs no one in and makes no codes, though `/add` takes one ([Referrals](../referrals/README.md)). Add's Referrals pill links here. `/add?referrals`, where `/referrals` once redirected, goes on to this page.
 
 ## `/pricing`, `/terms`, `/privacy`
 

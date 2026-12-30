@@ -9,8 +9,7 @@ import { colors, radius } from "@/theme";
 /** A PAGE'S OWN TABS, HOME'S BAR (Pato, 2026-12-16, MESITA-7212: "make better
  *  design for this menu"): rounded boxes, the icon beside its word, the open
  *  one ink, as Places · Social (lens-bar.tsx). They fill the row; when the
- *  words need more, the row scrolls and keeps the open one in view. Tickets
- *  and Referrals.
+ *  words need more, the row scrolls and keeps the open one in view. Tickets.
  *
  *    <PageTabs tabs={[{ id: "gifts", label: "Gifts", icon: "gift" }]} on={tab} onPick={setTab} />
  */

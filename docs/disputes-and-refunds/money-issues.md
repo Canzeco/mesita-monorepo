@@ -33,7 +33,6 @@ The checks:
 | `commerce_debt_overpaid` | A payment that settled a Commerce debt with money to spare |
 | `commerce_debt_disputed` | The bank took back the payment of a Commerce debt; the account owes again |
 | `credit_on_unpaid_purchase` | Credit on the ledger for a purchase that was never paid |
-| `partner_debt_other_currency`, `partner_commission_held` | Referral money that needs a person ([Taking a commission back](../referrals/taking-a-commission-back.md)) |
 
 ## Failed cron calls
 

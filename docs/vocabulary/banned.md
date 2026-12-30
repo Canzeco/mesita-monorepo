@@ -73,5 +73,5 @@ Retired words: on the left the word never to write, on the right what to say now
 
 ## Referrals
 
-- **Partners** (the program, on a screen) → Referrals.
-- **partners.mesita.ai · Partners site** → Me › Referrals.
+- **Referrals · Referidos · referral code · Partners** (the program that paid for bringing places) → nothing: it is gone ([Gone for good](../operations/gone.md)). A **Mesita Partner** is a place that accepts prepayments ([Products](products.md)).
+- **Invite to Mesita** → Share.

@@ -18,7 +18,6 @@
     "Premier",
     "Upgrade",
     "Claim",
-    "Referrals",
     "Onboard"
   ],
   "failureLines": "A Business page's load-failure line names the page by its English product name in every language: \"Credit didn't load.\" is \"Credit no cargó.\" in es-MX, as \"Offers\" and \"Premier\" are (the loadError key of each page's catalog). The name is the page's, so it is not translated even where the same word in a sentence is (\"El crédito que tus clientes ya tienen\"); a sweep leaves these lines as they are (MESITA-5943).",
@@ -29,8 +28,7 @@
     "Pay Bill",
     "Merchant account",
     "Ticket",
-    "Premier",
-    "Referral"
+    "Premier"
   ],
   "actionNames": {
     "buy-credits": "Buy Credits",

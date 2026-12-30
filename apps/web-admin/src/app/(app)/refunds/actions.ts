@@ -6,7 +6,6 @@
 
 import { efInvoke } from "@/lib/supabase-ef";
 
-// Referral payouts left the console (MESITA-7269); the function still knows the page.
 export type PayoutsPage = "refunds";
 export type PayoutSection = "ready" | "needs_bank" | "clearing" | "on_hold" | "waiting" | "not_recovered" | "on_its_way" | "problem" | "paid";
 
@@ -18,12 +17,11 @@ export type PayoutItem = {
   code: string | null;
   amount_cents: number;
   currency: string;
-  owed_back_cents: number;
   at: string | null;
   why: string | null;
   can: Array<"pay" | "cancel">;
   payout_id: string | null;
-  refund_id: string | null;
+  refund_id: string;
   account: { id: string; number: number; place_id: string; place_name: string; ended_at: string } | null;
 };
 
@@ -40,7 +38,7 @@ export type PayoutsData = {
 };
 
 /** One press of Pay on one row, as admin-payouts-pay takes it. */
-export type PayPress = { request_id: string; expected_cents: number } & ({ refund_id: string } | { consumer_id: string; currency: string });
+export type PayPress = { request_id: string; expected_cents: number; refund_id: string };
 
 export type PayResult = {
   request_id: string;

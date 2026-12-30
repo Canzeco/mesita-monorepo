@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
 
-import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { siteUrl } from "@/lib/site";
 
 // THE SITEMAP'S STATIC PAGES (MESITA-1888, MESITA-6441). One entry per page
@@ -13,7 +12,7 @@ import { siteUrl } from "@/lib/site";
 // 24, 2026): a build never re-dates a page that did not change, so bump it
 // with the page's content.
 //
-// The guest pages (/discover, /products, /mesita, /add, /referrals and the thesis)
+// The guest pages (/discover, /products, /mesita, /add and the thesis)
 // are listed in both switch states: an entry that 404s while the switch is
 // off is harmless, and one list keeps the test honest. `/` has no page of
 // its own (proxy.ts sends it to /discover), so it is not listed.
@@ -45,7 +44,6 @@ export function staticSitemap({
     entry("/products", "monthly", 0.8),
     entry("/mesita", "monthly", 0.8),
     entry("/add", "monthly", 0.6),
-    ...(REFERRALS_OPEN ? [entry("/referrals", "monthly", 0.6)] : []),
     entry("/investors/thesis", "monthly", 0.4),
     entry("/pricing", "monthly", 0.5),
     entry("/terms", "yearly", 0.3),

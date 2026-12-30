@@ -8,21 +8,19 @@ import i18n from "@/lib/i18n/config";
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 /** Me is always under a Me page (MESITA-6519): a link straight into one
- *  (Stripe's bank form returning to /me/partners, a notification, a deep link) lands
- *  with Me beneath it, so Back and the Me tab return to Me. */
+ *  (a notification, a deep link) lands with Me beneath it, so Back and the Me
+ *  tab return to Me. */
 export const unstable_settings = { anchor: "index" };
 
 const TITLE: Record<string, string> = {
   get profile() { return i18n.t("app.label.profile"); },
   get phone() { return i18n.t("app.label.phone"); },
-  get partners() { return i18n.t("app.label.referrals"); },
   get reservations() { return i18n.t("app.label.reservations"); },
   get bookings() { return i18n.t("app.label.reservations"); },
   get notifications() { return i18n.t("app.label.notifications"); },
   // While Mesita One is off (MESITA-6959) the page draws nothing and nothing links here;
   // Premier subscriptions are gone (MESITA-7304).
   get plan() { return i18n.t("app.label.subscriptions"); },
-  get share() { return i18n.t("app.label.shareMesita"); },
   get settings() { return i18n.t("app.label.settings"); },
   get contact() { return i18n.t("app.label.contact"); },
   get feedback() { return i18n.t("app.label.feedback"); },

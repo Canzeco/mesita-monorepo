@@ -4,18 +4,12 @@
 // its return screen (consumer-place-create-anonymous-start opens the
 // Checkout).
 //   {}                       → { ok, paid, price_cents, currency: "usd",
-//                                no_refund: { en, es } } (+ options, mode,
-//                                partner_codes as consumer-place-create-get):
+//                                no_refund: { en, es } } (+ options, mode
+//                                as consumer-place-create-get):
 //                                the same read, Admin › Pricing's price; no
 //                                add flow is written. approx_pesos_per_usd
 //                                (number | null, MESITA-7534) is for the box's
 //                                "≈ MX$" only; the charge is always dollars.
-//   { partner_code, list_cents? } → a referral code checked while the
-//                              visitor types it (MESITA-6759): the answer of
-//                              consumer-partner-code-check (prices with the
-//                              code, or the refusal's sentence). One slot of
-//                              partner_code_checks_per_session by a keyed
-//                              hash of the address; no address is refused.
 //   { row_id }               → that anonymous row, advanced first: open →
 //                              paid when Stripe says paid, paid → creating
 //                              with the create run past the answer
@@ -40,7 +34,6 @@ import { isUuid } from "../_shared/places/place-id.ts";
 import { boostStripeKey } from "../_shared/integrations/stripe/stripe.ts";
 import { freeTestOpen } from "../_shared/places/free-test-add.ts";
 import { approxPesosPerUsd, placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
-import { answerAnonymousPartnerCodeCheck } from "../_shared/partners/code.ts";
 import { NOT_FOUND, pollPlaceCreateRow } from "../_shared/places/place-create-poll.ts";
 import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-store.ts";
 import { openedAnonymously } from "../_shared/places/place-create-session.ts";
@@ -51,9 +44,6 @@ serveJson("consumer-place-create-anonymous-get", async (req) => {
   const { admin } = ctx;
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
-  if (body.partner_code !== undefined && body.partner_code !== null) {
-    return await answerAnonymousPartnerCodeCheck(req, ctx, { code: body.partner_code, list_cents: body.list_cents }, "consumer-place-create-anonymous-get");
-  }
   if (body.row_id === undefined || body.row_id === null) {
     // free_test (MESITA-8121, temporary): the box shows its free test button.
     const [pricing, pesos, freeTest] = await Promise.all([placeCreatePricing(admin), approxPesosPerUsd(admin), freeTestOpen(admin)]);

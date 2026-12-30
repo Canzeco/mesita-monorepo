@@ -1,6 +1,7 @@
 import { Share } from "react-native";
 
 import { useGate } from "@/features/auth";
+import { useT } from "@/lib/i18n/useT";
 
 import { shareUrl, type CatalogPlace } from "./model";
 import { useRecordShare, useShareCode } from "./queries";
@@ -17,5 +18,13 @@ export function useSharePlace(): (place: Pick<CatalogPlace, "id" | "slug" | "nam
   return async (place) => {
     const done = await Share.share({ message: `${place.name}\n${shareUrl(place, shareCode)}` }).catch(() => null);
     if (member && done?.action === Share.sharedAction) recordShare.mutate(place.id);
+  };
+}
+
+/** Me › Settings' Share Mesita: the system sheet with one line and mesita.ai. */
+export function useShareMesita(): () => Promise<void> {
+  const t = useT();
+  return async () => {
+    await Share.share({ title: "Mesita", message: `${t("me.share.message")} https://mesita.ai/` }).catch(() => null);
   };
 }

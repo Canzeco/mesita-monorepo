@@ -8,10 +8,10 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { StripeV2Call } from "../integrations/stripe/stripe-v2.ts";
-import type { CommissionPayoutDeps } from "../partners/commission-payout.ts";
+import type { PayoutDeps } from "../payouts/payee.ts";
 import type { PayoutRow } from "../payouts/payout.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
-import { cancelFailed, MAX_ROWS, payPayouts, type PressResult, readPresses } from "./payouts-pay.ts";
+import { cancelFailed, MAX_ROWS, payPayouts, type PressResult } from "./payouts-pay.ts";
 
 type Json = Record<string, unknown>;
 
@@ -44,7 +44,7 @@ function world(opts: { refunds: number; flag?: boolean; noBank?: number[]; unset
   const table = async (op: FakeOp): Promise<FakeResult> => {
     await Promise.resolve();
     if (op.table === "app_config") return { data: { feature_flags: { global_payouts: opts.flag ?? true } } };
-    if (op.table === "payout_config") return { data: { refund_account: "fa_refunds", referral_account: null } };
+    if (op.table === "payout_config") return { data: { refund_account: "fa_refunds" } };
     if (op.table === "admin_operator_events") {
       log.push(op.payload as Json);
       return { data: null };
@@ -138,7 +138,7 @@ function world(opts: { refunds: number; flag?: boolean; noBank?: number[]; unset
     if (action === "cancel") intent.status = "canceled";
     return { ...intent };
   };
-  const deps: CommissionPayoutDeps = { admin: fakeAdmin({ table, rpc }).client, stripe, livemode: false, wait: () => Promise.resolve(), charges: null };
+  const deps: PayoutDeps = { admin: fakeAdmin({ table, rpc }).client, stripe, livemode: false, wait: () => Promise.resolve() };
   const send = async (rows: Json[], admin = ADMIN): Promise<{ status: number; code?: string; results: PressResult[] }> => {
     const res = await payPayouts(deps, admin, { page: "refunds", rows });
     return { status: res.status, ...(await res.json()) };
@@ -189,9 +189,6 @@ Deno.test("with the flag off, or a body that is not rows of the page, nothing is
   ];
   for (const rows of wrong) assertEquals((await w.send(rows)).status, 400);
   assertEquals([w.payouts.length, w.log.length], [0, 0]);
-  assertEquals(readPresses("referrals", [{ request_id: press(1), consumer_id: guest(1), currency: "usd", expected_cents: 5, refund_id: refundId(1) }]), [
-    { request_id: press(1), expected_cents: 5, consumer_id: guest(1), currency: "usd" },
-  ]);
 });
 
 Deno.test("only a payout that failed is canceled, and never one on its way or paid", async () => {

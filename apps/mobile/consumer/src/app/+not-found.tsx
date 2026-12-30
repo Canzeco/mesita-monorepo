@@ -1,7 +1,14 @@
 import { Redirect, usePathname } from "expo-router";
 
-/** An address with no page opens Home. app.mesita.ai's old /buy opens the Buy
- *  Credits list, as on the phone (features/auth/links.ts). */
+const ADD_A_PLACE = /^\/(r\/[^/]+|referrals|me\/(partners|referrals))$/;
+
+/** An address with no page opens Home. app.mesita.ai's old addresses open what
+ *  they open on the phone (features/auth/links.ts): /buy the Buy Credits list,
+ *  a retired code link Add a place, /me/share Settings, a referral ticket Tickets. */
 export default function NotFound() {
-  return <Redirect href={usePathname() === "/buy" ? "/pay/places?door=prepay" : "/"} />;
+  const path = usePathname();
+  if (path === "/buy") return <Redirect href="/pay/places?door=prepay" />;
+  if (path === "/me/share") return <Redirect href="/me/settings" />;
+  if (path === "/tickets/referral") return <Redirect href="/tickets" />;
+  return <Redirect href={ADD_A_PLACE.test(path) ? "/place/add" : "/"} />;
 }

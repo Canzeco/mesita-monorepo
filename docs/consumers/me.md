@@ -32,13 +32,7 @@ Each cell is an icon over an English label (labels stay English in every languag
 
 ## In Mesita Wallet
 
-The dark header with the wordmark, the same top card, and six cells, two rows of three (`WALLET_TILES`): **Profile · Instagram · Method**, then **Notifications · Reservations · Settings**. Method opens Payment methods and is hidden with Payments off. There is no Liked, Tickets, Business, Feedback or Referrals: a ticket opens from its notice and from its place's card. Settings has no Share Mesita and names the app Mesita Wallet.
-
-## The Referrals card
-
-**Hidden today:** Referrals is not in the MVP (`REFERRALS_OPEN`, [Referrals](../referrals/README.md)). Open, it looks like this.
-
-Under the cells, in a white box with a hairline and a wine arrow: "Referrals" small, "Earn 50%" big, a line about bringing restaurants with your code, and a round arrow. It opens `/me/partners`, the referral program (internally "partners"; [Me › Referrals](../referrals/me-referrals.md)).
+The dark header with the wordmark, the same top card, and six cells, two rows of three (`WALLET_TILES`): **Profile · Instagram · Method**, then **Notifications · Reservations · Settings**. Method opens Payment methods and is hidden with Payments off. There is no Liked, Tickets, Business or Feedback: a ticket opens from its notice and from its place's card. Settings has no Share Mesita and names the app Mesita Wallet.
 
 Payment methods (`/pay/methods`) is not on Me: it opens from the Method chip on Pay and from Buy's Change.
 
@@ -53,4 +47,4 @@ Instagram and Phone share one shape: a centred hero (the icon in a grey circle, 
 - **Notifications** (`features/notifications/screens/notices-screen.tsx`): rows edge to edge with a photo, the sentence with its age, and a View button; "Allow notifications" sits above them while the phone can still ask.
 - **Reservations** (`reservations-screen.tsx`): four tabs, Upcoming · Past · Calendar · Limits, opening on Upcoming ([The guest's side](../reservations/guest-side.md)); with no table ahead it says so.
 - **Tickets** (`tickets-screen.tsx`): a round Back and the title, then pill filters, Vouchers · Bids · Bills · Gifts · Refunds (Bids only while the `bids` flag is on; Vouchers opens first), and one white card of rows under Now and Earlier, Load more at the end.
-- **Settings** (`settings-screen.tsx`): small labels outside the cards, each card only rows. **Account**: the phone, or how the guest signs in when there is no phone (Google or Email, with the address); Language while `guest_language` is on; Subscriptions, only while the guest pays Premier for a place; Calendar, which opens Integrations (the guest's calendars). **Help**: FAQs (a tap opens the questions in place, a tap on one its answer), Contact, Share Mesita. **Legal**: Terms of use, Privacy policy. Then Sign out, which asks first, and a quiet Delete account that opens its own page ([Closing an account](closing-an-account.md)).
+- **Settings** (`settings-screen.tsx`): small labels outside the cards, each card only rows. **Account**: the phone, or how the guest signs in when there is no phone (Google or Email, with the address); Language while `guest_language` is on; Subscriptions, only while the guest pays Premier for a place; Calendar, which opens Integrations (the guest's calendars). **Help**: FAQs (a tap opens the questions in place, a tap on one its answer), Contact, Share Mesita (opens the phone's share sheet, [Share](../links/README.md#share)). **Legal**: Terms of use, Privacy policy. Then Sign out, which asks first, and a quiet Delete account that opens its own page ([Closing an account](closing-an-account.md)).

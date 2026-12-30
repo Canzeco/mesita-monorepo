@@ -8,8 +8,6 @@ import { createMinimalPlace } from "./create-place.ts";
 import { findPlaceByGooglePlaceId } from "./google-ids.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import { isPlaceBuilding } from "./place-state.ts";
-import { commissionStep } from "../partners/commission.ts";
-import { fromPlaceCreate } from "../partners/commission-rules.ts";
 import { type AddStep, flowDoor, recordStep, supabaseFunnel } from "./add-funnel.ts";
 import {
   MAX_OPEN_PER_GUEST,
@@ -20,7 +18,7 @@ import {
 } from "./place-create-row.ts";
 
 const ROW_COLUMNS =
-  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id, anonymous";
+  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, funnel_flow_id, anonymous";
 
 // ── The store ────────────────────────────────────────────────────────────
 
@@ -100,11 +98,6 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
         p_plan_tier: args.planTier,
         p_place_amount_cents: args.placeCents,
         p_plan_amount_cents: args.planCents,
-        // Sent only with a code, so a start without one calls the function
-        // exactly as before (MESITA-5752).
-        ...(args.partnerCode
-          ? { p_partner_code: args.partnerCode, p_list_amount_cents: args.listCents, p_discount_cents: args.discountCents ?? 0 }
-          : {}),
         // MESITA-6630: sent only by the anonymous door; a signed start never marks a row.
         ...(args.anonymous ? { p_anonymous: true } : {}),
       });
@@ -129,9 +122,6 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
         .limit(5000);
       if (error) throw new Error(`place_create_hour: ${error.message}`);
       return ((data ?? []) as Array<{ status: PlaceCreateStatus }>).map((r) => r.status);
-    },
-    async partnerCommission(stripe, row) {
-      await commissionStep(admin, stripe, fromPlaceCreate(row));
     },
     async setFlow(id, flowId) {
       const { error } = await admin.from(TABLE).update({ funnel_flow_id: flowId }).eq("id", id).is("funnel_flow_id", null);

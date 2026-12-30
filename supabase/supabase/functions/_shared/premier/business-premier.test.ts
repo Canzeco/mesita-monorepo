@@ -25,7 +25,7 @@ type Row = Record<string, unknown> & { id: string };
 /** The place as premier_refill_check sees it. */
 type Place = { kind: "new" | "upgrade" | "renew"; level: 0 | 1 | 2; refused?: string };
 
-function world(place: Place, opts: { flag: boolean; partners?: boolean; platform?: Record<string, unknown> }) {
+function world(place: Place, opts: { flag: boolean; platform?: Record<string, unknown> }) {
   const tables: Record<string, Row[]> = {
     place_members: [
       { id: "m1", place_id: PLACE, consumer_id: OWNER, method: "google", role: "owner", verified_at: "2026-11-01T00:00:00Z", expires_at: "infinity", revoked_at: null },
@@ -84,7 +84,7 @@ function world(place: Place, opts: { flag: boolean; partners?: boolean; platform
       const matching = () => (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
       const run = async () => {
         await Promise.resolve();
-        if (table === "app_config") return { data: { feature_flags: { genesis_premier_plans: opts.flag, genesis_partners: opts.partners === true }, money_config: null }, error: null };
+        if (table === "app_config") return { data: { feature_flags: { genesis_premier_plans: opts.flag }, money_config: null }, error: null };
         if (table === "places") return { data: { id: PLACE, name: "Bar", state: "listed", boost_tier: place.level }, error: null };
         // MESITA-6375: a charge door needs the Admin › Pricing row.
         if (table === "platform_prices") return { data: opts.platform ?? { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
@@ -257,15 +257,6 @@ Deno.test("read, flag on: the owner sees Premier, the one plan, with kind, amoun
   assert(mine.no_refund && typeof (mine.no_refund as { en: unknown }).en === "string");
   const editor = await read(w, EDITOR, "editor");
   assertEquals(editor.packs!.map((p) => [p.available, p.code]), [[false, "owner_only"]]);
-});
-
-Deno.test("money: with partner codes on, the read says so and each plan's price with a code is 20% off, rounded half up (9900 to 7920)", async () => {
-  const off = await read(world({ kind: "upgrade", level: 1 }, { flag: true }), OWNER, "owner");
-  assertEquals(off.partner_codes, false);
-  assertEquals(off.packs!.map((p) => p.with_code_cents), [undefined]);
-  const on = await read(world({ kind: "upgrade", level: 1 }, { flag: true, partners: true }), OWNER, "owner");
-  assertEquals(on.partner_codes, true);
-  assertEquals(on.packs!.map((p) => [p.price_cents, p.with_code_cents]), [[9900, 7920]]);
 });
 
 Deno.test("money: a paid owner Checkout settles through the one settle and grants once, even when two reads race", async () => {

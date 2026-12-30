@@ -1,6 +1,6 @@
 # Shared links on the web
 
-The phone app shares https links on mesita.ai: a place, a gift, a referral code, a reservation, a table's QR. Whoever opens one may not have the app, so mesita.ai answers each address with something useful: the place's own page, a read-only gift card, the referral code with a copy button, or a page that hands the same path to the app. It also publishes the two association files that let a phone open these links straight in the app. A place link is [A place on the web](place.md); this page is everything else. Every link side by side, with the app and without it, is [Links](../links/README.md).
+The phone app shares https links on mesita.ai: a place, a gift, a reservation, a table's QR. Whoever opens one may not have the app, so mesita.ai answers each address with something useful: the place's own page, a read-only gift card, or a page that hands the same path to the app. It also publishes the two association files that let a phone open these links straight in the app. A place link is [A place on the web](place.md); this page is everything else. Every link side by side, with the app and without it, is [Links](../links/README.md).
 
 ## A gift, `/g/<token>`
 
@@ -19,21 +19,6 @@ The status words stay English; the other lines are `guest.gift.*`. Nothing can b
 **The token is a secret.** The read runs on the server, nothing logs the token, no analytics event fires, `next.config.ts` sends `no-store` and `no-referrer` for `/g/*`, and the page is `noindex`.
 
 **The gift's link card,** what a chat shows for the link, is [Link previews › A gift](../links/previews.md#a-gift).
-
-## A referral link, `/r/<CODE>`
-
-**Closed today:** the link goes on to `/add` ([Referrals](../referrals/README.md)). Open, it works like this. `app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what the phone's Me › Referrals shares. It is anonymous and writes nothing; the page itself reads nothing. It shows the code (normalised by `lib/referral-code.ts` on the server's rules, 3 to 15 letters and digits; an 8-symbol code drawn before MESITA-6740 shows as XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), **Add a place with this code** (`/add?code=<CODE>`, MESITA-6759), the `mesita://r/<CODE>` hand-off, and the app's photo below (`AppDownload`). It keeps the code in the browser for 30 days, so `/add` applies it later (MESITA-6809). A string that could never be a code is a 307 to `/consumer-app`. It is `noindex` in metadata and header, and disallowed in robots.txt. How codes work is [Referrals](../referrals/README.md).
-
-**The code's link card** (MESITA-6906) is `/og/referral/<CODE>.jpg` (`app/og/referral/[file]/route.tsx`, drawn through `lib/og-draw.ts` and `sharp`, cached an hour): Mesita's wine edge to edge, the logo, the code large on a white ticket, and "20% off adding your restaurant to Mesita". It carries no referrer name or photo. `lib/referral-link-card.ts` writes the page's title ("Code PATO: 20% off adding your restaurant to Mesita") and description; like the card, they stay English, and the tab's title follows the request's language.
-
-Only the link tags and the image ask the server whether the code is live: the anonymous check `/add` makes (`consumer-place-create-anonymous-get` with `partner_code`), run on the server with a 4-second wait, its answer kept ten minutes, because the check counts ten a day for an address and the server's address is shared.
-
-| The check says | Link tags and image |
-| --- | --- |
-| The code is live | The code's card, with the server's percent |
-| Unknown, ended or expired, or codes are off | The site's own card, `/opengraph-image`, and the site's title |
-| Nothing (a failure, a late answer, the limit) | The code's card with 20%, the twin of the server's `PARTNER_DISCOUNT_PERCENT` (a test fails when they differ): a chat app keeps a link's first preview, and the page shows the code with no read anyway |
-| A string that could never be a code | The site's own card |
 
 ## A guarantor's link, `/guarantor/<key>`
 
@@ -54,7 +39,7 @@ Only the link tags and the image ask the server whether the code is live: the an
 - `APPLE_TEAM_ID` (ten capitals and digits);
 - `ANDROID_CERT_SHA256` (colon-separated SHA-256 fingerprints, comma-separated for the upload key and Play's signing key).
 
-Each file is JSON (`application/json`), served without a redirect and cached an hour, for the app `com.mesita.consumer` and the paths in `APP_LINK_PATHS` (`/place/*`, `/g/*`, `/me/tickets`, `/me/tickets/*`, `/me/partners`, `/me/referrals`), the same prefixes `apps/mobile/shared/app-config.js` declares. A referral link, `/r/<CODE>`, is left out on purpose: it opens the web. With its value unset or malformed, a route answers a plain 404, so nothing wrong is ever published. Both are static segments, so they win over the `[...path]` page, and the proxy does not match `.well-known`, in either switch state. Vercel binds env values to a deployment, so setting them takes a redeploy.
+Each file is JSON (`application/json`), served without a redirect and cached an hour, for the app `com.mesita.consumer` and the paths in `APP_LINK_PATHS` (`/place/*`, `/g/*`, `/me/tickets`, `/me/tickets/*`), the same prefixes `apps/mobile/shared/app-config.js` declares. With its value unset or malformed, a route answers a plain 404, so nothing wrong is ever published. Both are static segments, so they win over the `[...path]` page, and the proxy does not match `.well-known`, in either switch state. Vercel binds env values to a deployment, so setting them takes a redeploy.
 
 Both values are set on the project's production environment (MESITA-6907): the Apple Team ID of the developer account, and the SHA-256 of the one Android keystore EAS signs every build with. When Google Play starts signing the store build with its own key, that key's SHA-256 is added after a comma, or links stop opening the Play build. What each phone does with the files is [Routing › Incoming links](../mobile-app/routing.md#incoming-links).
 

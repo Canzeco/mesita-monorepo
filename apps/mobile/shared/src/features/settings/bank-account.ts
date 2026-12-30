@@ -3,8 +3,7 @@ import { z } from "zod";
 import { callEdge, refusalCode, anyAnswer } from "@/lib/edge";
 
 // THE BANK ACCOUNT MESITA PAYS A GUEST IN (MESITA-7132): one per guest, for
-// their commissions (Me › Referrals) and their Refunds (MESITA-7131). Stripe's
-// form holds it; the phone only opens the form and reads whether Stripe can
+// their Refunds (MESITA-7131). Stripe's form holds it; the phone only opens the form and reads whether Stripe can
 // pay it. Both calls answer 404 `not_available` while bank payouts are closed
 // (`global_payouts`). The card is components/bank-account-card.tsx.
 
@@ -41,15 +40,15 @@ type BankFormEnd =
 function bankRefusalKey(code: string | null): string {
   switch (code) {
     case "no_profile":
-      return "mePartners.noProfile";
+      return "bankAccount.noProfile";
     case "invalid":
-      return "mePartners.bankEmailBad";
+      return "bankAccount.emailBad";
     case "stripe_off":
-      return "mePartners.stripeOff";
+      return "bankAccount.stripeOff";
     case "stripe":
-      return "mePartners.stripeFailed";
+      return "bankAccount.stripeFailed";
     default:
-      return "mePartners.connectFailed";
+      return "bankAccount.failed";
   }
 }
 

@@ -69,16 +69,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-plan-get": "open",
   "consumer-premier-refill-get": "open",
   "consumer-place-create-get": "open",
-  // MESITA-5716: a partner-code check reads and writes nothing to a purchase.
-  "consumer-partner-code-check": "open",
-  // MESITA-5722: the test guest opens no Stripe account to receive money;
-  // reading its (absent) partner state is harmless.
-  "consumer-partner-get": "open",
-  // MESITA-5743: the test guest is never a partner, so it makes no code;
-  // its (empty) lists are harmless to read.
-  "consumer-partner-code-create": "credit",
-  "consumer-partner-purchases-list": "open",
-  "consumer-partner-payouts-list": "open",
   // MESITA-7129: nobody sends the test guest money; reading its (absent)
   // bank account is harmless.
   "consumer-payout-account-start": "credit",

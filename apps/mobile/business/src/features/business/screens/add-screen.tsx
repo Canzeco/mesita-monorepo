@@ -9,7 +9,6 @@ import { Sheet } from "@/components/sheet";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
-import { partnerRefusalOf, usePartnerCode } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { businessColors as colors, disabledOpacity, maxFontSizeMultiplier, radius, space } from "@/theme";
@@ -75,8 +74,6 @@ export function AddScreen() {
   // MESITA-6478: the tier step (undefined: not read for this sheet; null: the
   // free add), the picked plan, and what the paid add's status says.
   const [tiers, setTiers] = useState<AddTiers | null | undefined>(undefined);
-  // The referral code (MESITA-6759), off either option; the server's totals.
-  const partner = usePartnerCode({ enabled: !!tiers, listCents: tiers ? [tiers.totalCents] : [] });
   const [payNote, setPayNote] = useState<string | null>(null);
   const session = useRef<string | null>(null);
   const seq = useRef(0);
@@ -161,7 +158,7 @@ export function AddScreen() {
 
   /** The paid add: Checkout in the system sheet, then its status until the place exists. */
   async function payAndAdd(p: FoundPlace & { google_place_id: string }, t2: AddTiers): Promise<"done" | "free"> {
-    const started = await startPaidAdd({ googlePlaceId: p.google_place_id, name: p.name ?? null, returnUrl: webReturnUrl(BUSINESS_ADD_PATH), flowId: t2.flowId, partnerCode: partner.applied?.code ?? null });
+    const started = await startPaidAdd({ googlePlaceId: p.google_place_id, name: p.name ?? null, returnUrl: webReturnUrl(BUSINESS_ADD_PATH), flowId: t2.flowId });
     if (started.kind === "free") return "free";
     if (started.kind === "exists") {
       if (started.building && !(await waitBuilt(p.google_place_id))) return "done";
@@ -219,8 +216,6 @@ export function AddScreen() {
       if (made.building && !(await waitBuilt(p.google_place_id))) return;
       await openClaimOf(made.placeId, made.created);
     } catch (e) {
-      const refused = partnerRefusalOf(e);
-      if (refused) return partner.refuse(refused.status, refused.message);
       const code = e instanceof EdgeError ? e.code : null;
       setAddError(code && CREATE_ERROR_KEY[code] ? t(CREATE_ERROR_KEY[code]) : e instanceof Error ? e.message : String(e));
     } finally {
@@ -351,7 +346,6 @@ export function AddScreen() {
             building={building}
             error={addError}
             tiers={tiers}
-            partner={partner}
             payNote={payNote}
             onConfirm={() => void add(picked)}
             onClose={() => setPicked(null)}

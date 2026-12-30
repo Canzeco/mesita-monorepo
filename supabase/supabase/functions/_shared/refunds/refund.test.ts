@@ -46,7 +46,7 @@ function world(opts: { status?: string; flag?: boolean; amount?: number; guest?:
   const table = async (op: FakeOp): Promise<FakeResult> => {
     await Promise.resolve();
     if (op.table === "app_config") return { data: { feature_flags: { global_payouts: opts.flag ?? true } } };
-    if (op.table === "payout_config") return { data: { refund_account: "fa_refunds", referral_account: null } };
+    if (op.table === "payout_config") return { data: { refund_account: "fa_refunds" } };
     const rows = rowsOf[op.table];
     if (!rows) throw new Error(`no such table here: ${op.table}`);
     const hit = rows.filter((r) =>
