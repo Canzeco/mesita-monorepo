@@ -142,7 +142,8 @@
       },
       "listLabel": "Lugares en el mapa",
       "addToWallet": "Agregar a Wallet",
-      "partner": "Mesita Partner"
+      "partner": "Mesita Partner",
+      "partnerToo": "Partner"
     },
     "slideOver": {
       "close": "Cerrar"

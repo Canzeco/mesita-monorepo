@@ -15,7 +15,7 @@ Two separate facts make four kinds (Pato, 2026-12-30, MESITA-8156: "Normal, Prem
 | Normal | a 14px ink dot | name and `kind · area` |
 | Partner | a 22px green dot | "Mesita Partner" in green, and Add to Wallet |
 | Premier | its photo, 48px, in a pink ring | "Premier" in pink |
-| Premier + Partner | that photo with a green dot at its corner | "Premier · Mesita Partner", and Add to Wallet |
+| Premier + Partner | that photo with a green dot at its corner | "Premier · Partner", and Add to Wallet |
 
 A Partner is a place that sells at least one voucher or takes bids (`cardOfferBoxes`), and never a Google-only row.
 

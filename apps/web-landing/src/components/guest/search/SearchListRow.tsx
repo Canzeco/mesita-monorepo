@@ -19,8 +19,8 @@ import { placeKind } from "./search-pins";
 
 // ONE PLACE IN THE GUIDE'S LIST (MESITA-8156, designs/guide-products-about/):
 // a round photo, the name, `kind · area`, and, only when the place is one, a
-// third line that says so: "Premier" in pink, "Mesita Partner" in green, both
-// with a dot between. A Partner has Add to Wallet at the right, which leaves
+// third line that says so: "Premier" in pink, "Mesita Partner" in green, or
+// both, "Premier · Partner", short so it is never cut beside the button. A Partner has Add to Wallet at the right, which leaves
 // for that place's vouchers at app.mesita.ai (MESITA-8148): the web sells
 // nothing. No Reserve here (Pato, 2026-12-30: "Mesita Guide. Not
 // reservations."); the place's page keeps it.
@@ -115,7 +115,9 @@ export function SearchListRow({
             {premier && partner ? " · " : null}
             {partner ? (
               <span className="text-ds-status-green-ink">
-                {t("guest.search.partner")}
+                {t(
+                  premier ? "guest.search.partnerToo" : "guest.search.partner",
+                )}
               </span>
             ) : null}
           </span>
