@@ -1,87 +1,43 @@
 # Mobile Discovery
 
-How Mesita on the web and Mesita on the phone share the work, and where Discovery is in the app. In one line: **people discover places on the web and prepay in the app.** Discovery is still in the app, in full, behind one button in Me.
+Where a guest finds a new place, on the web and on the phone, and which app has it. In one line: **Mesita Guide and Mesita have Discovery; Mesita Wallet has none.**
 
 ## What each one is for
 
-| | mesita.ai, the web | Mesita, the phone app |
-| --- | --- | --- |
-| For | Finding a place, reading about it, adding one | Holding credits, buying more, paying the bill |
-| Who | Anyone with a browser | A person with an account |
-| Sign-in | None, ever | Always; signed out it shows only sign-in |
-| Places it shows | Every Mesita place, on a map | First the person's own places; every place inside Me › Discovery |
-| Money | Only the price of adding a place, and Premier | Credits, bills, gifts and bids |
+| | Mesita Guide (mesita.ai) | Mesita (the phone, app.mesita.ai) | Mesita Wallet (the phone) |
+| --- | --- | --- | --- |
+| For | Finding a place, reading about it, adding one | Finding a place, and prepaying there | Holding credits, buying more, paying the bill |
+| Sign-in | None, ever | Always; signed out it shows only sign-in | Always |
+| Places it shows | Every Mesita place, on a map | Every place, and the guest's own cards | Only the guest's own places |
+| Money | Only the price of adding a place, and Premier | Credits, bills, gifts and bids | Credits, bills and gifts |
 
-Both talk to the same backend, so a place, its photos and its hours are the same on both. Nobody signs in on mesita.ai; an owner signs in at business.mesita.ai, which is another site.
+All three talk to the same backend, so a place, its photos and its hours are the same everywhere, and a guest's account and credits are the same in both apps. An owner signs in at business.mesita.ai, which is another site.
 
-## The web
+## In Mesita
 
-The menu has three items at every width ([the frame](../guest-web/frame.md)):
-
-- **Mesita** (`/mesita`) says what Mesita is: the hero, Consumers, Businesses, Investors, and twenty questions with their answers ([the page](../guest-web/app-and-business.md)).
-- **Discover** (`/discover`, where `/` goes) is the map, the search and the places in one screen ([Discover](../guest-web/discover.md)). Tapping a place opens its page, `/place/<name>`.
-- **Add** (`/add`) adds a place Mesita does not have yet, paid by card with no account ([Add a place on the web](../guest-web/add-a-place.md)).
-
-Liking, reserving and buying credits need the app, so those buttons explain that and offer it.
-
-## The app
-
-A dark bar with four tabs. No tab shows a place the person has nothing to do with.
+The bar is **Home · Search · Pay · Me**, on the phone and in a browser (Pato, 2026-12-30, MESITA-8153; from 2026-12-28 to then the phone kept Discovery behind a button in Me, MESITA-8122):
 
 | Tab | What it does |
 | --- | --- |
-| **Wallet** | The person's cards, one for each of their places, with the credits in each. A tap opens a card: Buy Credits, Pay Bill, Gift Credits and that place's tickets. Scan QR adds a place |
-| **Buy** | Buy Credits at one of their places, with the bonus |
-| **Pay** | Pay Bill at one of their places: the QR the waiter scans. A bill already open is on top |
-| **Me** | The profile, **Discovery**, reservations, tickets, liked places, notifications and settings |
+| **Home** | The list of places, Places and Social, the families and the location. It answers `/` |
+| **Search** | The map, the search bar and the places on it |
+| **Pay** | Buy Credits, Pay Bill and the guest's cards ([The Pay tab](../pay-bill/mobile-pay-tab.md)) |
+| **Me** | The profile, liked places, reservations, tickets, notifications and settings |
 
-A place becomes theirs when they scan its QR, buy or receive credits there, pay a bill there, or have a reservation or a bid under way ([a guest's own places](../functions/my-places.md)). With none yet, Wallet, Buy and Pay each show one thing: **Scan QR**.
+How Home and Search work is [Home, Search and the place cards](home-search-cards.md). From a place's card or page a person reserves, likes, shares, buys credits or bids. A place's card in Pay has View place, and Reservations with none offers Find a place.
 
-A live bid shows on Buy and on Pay, above the list. How these tabs work is [The Wallet, Buy and Pay tabs](wallet-buy-pay.md); what their buttons open, [The money screens](buy-and-pay-screens.md).
+## In Mesita Wallet
 
-## Discovery, inside Me
+There is no Home, Search, place page, Social, Liked, Add a place, Referrals or list of places, and no way to one: not from a tab, a link, a notice or a button (`discovery` in `shared/src/lib/app-features.ts`, [The phone apps](two-apps.md#mesita-wallet)). A place's name leads to the guest's card there (`placePath`), and a notice about a place that is not theirs is neither sent nor listed.
 
-Me has one wide **Discovery** button, over its nine cells, with "Home · Search" under the name. It opens a page with two tabs on top:
+A place enters the Wallet when the guest scans its QR, opens its link and adds it, buys or receives credits there, pays a bill there, or has a reservation under way ([a guest's own places](../functions/my-places.md)). With none yet, Wallet, Buy and Pay each show one thing: **Scan QR**.
 
-- **Home**: the list of places, Places and Social, the families and the location.
-- **Search**: the map, the search bar and the places on it.
-
-They are the app's own Home and Search, unchanged ([how they work](home-search-cards.md)). From a card a person opens the place, reserves, likes, shares, buys credits or bids. **Back** returns to Me, and the bottom bar stays with Me lit.
-
-**It is the only door inside the app.** Wallet, Buy and Pay have no link to Discovery, and a place's card in the Wallet has no View place. Two things lead to a place's page without it: a ticket or a reservation that names the place, and a link from outside.
-
-**Why it is hidden and not removed.** Pato, 2026-12-28 (MESITA-8122): "Don't remove discovery from app. Simply hide it. The only way to enter there is inside Me", and the button "must have Home and Search". A person who opens the app is usually about to pay or to buy, so the bar holds those. Looking for a new place starts on the web, where a link opens with no install and no account.
-
-## From the web to the app
+## From the web to an app
 
 1. A person finds a place on mesita.ai/discover, or opens a link a friend sent.
-2. A button that needs the app (Reserve, Like, Buy Bonus) says so and shows the stores and a QR.
-3. That QR, and every Get the app, is **mesita.ai/consumer-app**. It never changes. On a phone it goes to that phone's store once the app's store address is set; until then, and on a computer, it opens Consumers on the Mesita page.
-4. They install and sign in. Scanning the QR at the table adds the place.
+2. A button that needs an account says so: Reserve and Like offer the app, and Add to Wallet opens that place's vouchers at app.mesita.ai ([The frame](../guest-web/frame.md#the-app-modals)).
+3. The app's QR, and every Get the app, is **mesita.ai/consumer-app**. It never changes. On a phone it goes to that phone's store once the app's store address is set; until then, and on a computer, it opens About Mesita.
 
-**A link when the app is installed.** On Android a link to a place, a gift, a ticket or Referrals opens the app; on an iPhone it opens the web for now ([Routing](routing.md#incoming-links)). In the app a link opens its real screen:
+**A link when Mesita is installed.** On Android a link to a place, a gift, a ticket or Referrals opens the app; on an iPhone it opens the web for now ([Routing](routing.md#incoming-links)). In the app a link opens its real screen, and Back goes to Home or to the page they were on. An address of an older build, `/buy` or a Buy Credits list among them, opens the page that does its job today.
 
-| The link or notice | Opens | Back goes to |
-| --- | --- | --- |
-| A place | The place's page | The Wallet, or the page they were on |
-| A reservation, a bid, a gift, a ticket | That screen | The same |
-| Search, or a list on Home | Me › Discovery, on that tab | Me |
-| An old Buy Credits or Pay Bill list | The Buy or the Pay tab | It is a tab |
-
-The web cannot tell the app which place a person was reading before they installed, so after installing they open the link again. It opens the place's page and does not add the place.
-
-## Bringing Discovery back to the bar
-
-One switch, `discoveryInBar` in `apps/mobile/shared/src/lib/app-features.ts`. Set it to `true` for Mesita and these return together:
-
-- the bar Home · Search · Pay · Me, in white;
-- Home at `/`, and the earlier Pay tab with its two tiles and the cards under them;
-- the Buy Credits, Pay Bill and Gift Credits lists of every place, with their search;
-- View place on a card, and Find a place on Reservations with none.
-
-The button in Me goes away, since the bar has both. It is a JavaScript change, so it can reach phones as an update with no store review ([Environments, builds, release](environments-builds-release.md)).
-
-## The apps around it
-
-- **There is one customer app, Mesita** ([The phone apps](two-apps.md)).
-- **An owner works at business.mesita.ai**, and Me › Business opens it. The Business web app stays, beside the Mesita Business phone app.
+The web cannot tell the app which place a person was reading before they installed, so after installing they open the link again.

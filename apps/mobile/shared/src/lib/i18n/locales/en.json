@@ -227,7 +227,6 @@
       "noPlaces": "Scan a restaurant's QR first.",
       "note": {
         "bill": "Bill to pay",
-        "reward": "Reward ready",
         "confirming": "Confirming",
         "refund": "{{amount}} refund on its way",
         "refundShort": "{{amount}} refund"
@@ -259,10 +258,6 @@
       "held": "Some credit is held by an open payment. It returns when that payment finishes or expires.",
       "confirming": "Confirming a payment…",
       "seeRefund": "See your Refund"
-    },
-    "stamps": {
-      "title": "Stamps",
-      "count": "{{filled}} of {{total}}"
     },
     "strip": {
       "bill": "Bill",

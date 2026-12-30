@@ -31,6 +31,6 @@ Pato plans several theses, and `thesis/` holds all of them, one file each. Only 
 
 `Words` in `ThesisPage.tsx` puts a name in bold where a paragraph opens on one (the three reasons and the three things built): the first sentence, up to its period. The paragraphs are `named` in `theses.ts`; the text itself is plain, so an admin override stays plain.
 
-**Where it differs from what is built.** The thesis names the Discovery Marketplace as a product with reservations, a social layer, an assistant and bids; today Discovery is inside Me in the phone app ([The phone apps](../mobile-app/two-apps.md)). An advance recorded today has a face of twice what Mesita paid unless one is typed ([Special vouchers](../vouchers/special.md), [Credit lines](../admins/credit-lines-and-people.md)). Like the Mesita page, the thesis sells.
+**Where it differs from what is built.** The thesis names the Discovery Marketplace as a product with reservations, a social layer, an assistant and bids; today Discovery is Home and Search in Mesita ([The phone apps](../mobile-app/two-apps.md)). An advance recorded today has a face of twice what Mesita paid unless one is typed ([Special vouchers](../vouchers/special.md), [Credit lines](../admins/credit-lines-and-people.md)). Like the Mesita page, the thesis sells.
 
 Versions 3.0 to 8.3 are in the file's git history: a single thesis under Why, How, What and The result, then "Prepaid beats borrowed" in two parts.

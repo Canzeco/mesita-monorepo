@@ -16,6 +16,7 @@ Added fields and new kinds never break a screen ([Data](data.md)). An answer a s
 - `serveJson` in `supabase/supabase/functions/_shared/core/http.ts` wraps every function. Its check, `refuseOldApp`, runs only for function names starting `consumer-` and skips `OPTIONS`.
 - It compares the header with the secret `MOBILE_MIN_CONTRACT`. When the app's number is lower it answers HTTP 426 with `{ ok: false, code: "update_app", error, min_contract, seen_contract }`.
 - No header (the web) means no check. A header that is not a whole number counts as 0.
+- Each guest app has its own minimum, because their builds reach guests on different days: a call with `x-mesita-app: wallet` is held to `MOBILE_MIN_CONTRACT_WALLET`, and any other to `MOBILE_MIN_CONTRACT`. A build from before that header is Mesita's.
 - An unset or malformed `MOBILE_MIN_CONTRACT` means no check, so a bad secret can never lock every guest out; a malformed one also logs `min_contract_malformed`.
 - When the header is present, `serveJson` logs `{ contract, request_id }`, so a backend log line says which client called. The request id is Supabase's own `sb-request-id`.
 - The header is for compatibility only; it never grants or refuses access.

@@ -22,10 +22,6 @@ const myPlaceSchema = z.object({
   spendable_cents: z.number(),
   pending_cents: z.number(),
   refund_cents: z.number(),
-  visits: z.number().nullish().catch(null),
-  visits_goal: z.number().nullish().catch(null),
-  reward_line: z.string().nullish().catch(null),
-  card_owed: z.boolean().catch(false),
   pay_bill: z.boolean().catch(false),
   buy: z.boolean().catch(false),
   gift: z.boolean().catch(false),
@@ -64,7 +60,7 @@ export function addRefusal(err: unknown): { key: string; retry: boolean; profile
 }
 
 /** What a card says under its amount, one line, the most pressing first: a
- *  bill to pay, a reward ready, a purchase being confirmed, a refund on its
+ *  bill to pay, a purchase being confirmed, a refund on its
  *  way, credits on the way. The refund comes before the bonus: the card says a
  *  bonus still to land in its own pill, so a refund behind it would never be
  *  said (MESITA-8079). Catalog keys; the amount is the server's. */
@@ -72,12 +68,11 @@ type CardNote = {
   key: string;
   /** Fewer words, for a row. */
   short?: string;
-  icon: "receipt" | "gift" | "clock";
+  icon: "receipt" | "clock";
   cents: number | null;
 };
-export function cardNote(place: Pick<MyPlace, "card_owed" | "pending_cents" | "refund_cents">, at: { bill: boolean; confirming: boolean }): CardNote | null {
+export function cardNote(place: Pick<MyPlace, "pending_cents" | "refund_cents">, at: { bill: boolean; confirming: boolean }): CardNote | null {
   if (at.bill) return { key: "pay.wallet.note.bill", icon: "receipt", cents: null };
-  if (place.card_owed) return { key: "pay.wallet.note.reward", icon: "gift", cents: null };
   if (at.confirming) return { key: "pay.wallet.note.confirming", icon: "clock", cents: null };
   if (place.refund_cents > 0) return { key: "pay.wallet.note.refund", short: "pay.wallet.note.refundShort", icon: "clock", cents: place.refund_cents };
   if (place.pending_cents > 0) return { key: "pay.card.pendingPlus", icon: "clock", cents: place.pending_cents };
@@ -91,7 +86,7 @@ export function rowSlot(creditsCents: number, note: CardNote | null): { cents: n
   return note && { cents: null, note };
 }
 
-/** A place with a visits card and no credits yet has no row in the wallet
+/** A place the guest added and holds no credits at yet has no row in the wallet
  *  read; its card is drawn from its own row, holding nothing. */
 export function cardOfMine(place: MyPlace, name: string): LoyaltyCard {
   return {

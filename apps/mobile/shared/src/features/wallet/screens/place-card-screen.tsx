@@ -151,7 +151,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
   const { bonuses, more } = locked ? { bonuses: [], more: null } : bonusLines(card, now);
   // What waits here, one line, the most pressing: a bill, a purchase being
   // confirmed, a refund. The bonus has its own lines and Loyalty is off.
-  const waits = own ? cardNote({ ...own, card_owed: false, pending_cents: 0 }, { bill: card.placeId === billPlaceId, confirming: wallet.data.confirming.includes(card.placeId) }) : null;
+  const waits = own ? cardNote({ ...own, pending_cents: 0 }, { bill: card.placeId === billPlaceId, confirming: wallet.data.confirming.includes(card.placeId) }) : null;
   const note = waits ? { icon: waits.icon, text: t(waits.key, waits.cents == null ? {} : { amount: moneyLabel(waits.cents, card.currency) }) } : null;
   const said = [
     t(locked ? "pay.card.lockedLabel" : "pay.card.label", { place: card.name, amount }),

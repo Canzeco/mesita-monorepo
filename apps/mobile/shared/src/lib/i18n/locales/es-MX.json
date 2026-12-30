@@ -227,7 +227,6 @@
       "noPlaces": "Primero escanea el QR de un restaurante.",
       "note": {
         "bill": "Cuenta por pagar",
-        "reward": "Recompensa lista",
         "confirming": "Confirmando",
         "refund": "Reembolso de {{amount}} en camino",
         "refundShort": "{{amount}} de reembolso"
@@ -259,10 +258,6 @@
       "held": "Parte del crédito está apartada por un pago abierto. Vuelve cuando ese pago termine o expire.",
       "confirming": "Confirmando un pago…",
       "seeRefund": "Ver tu Refund"
-    },
-    "stamps": {
-      "title": "Sellos",
-      "count": "{{filled}} de {{total}}"
     },
     "strip": {
       "bill": "Cuenta",

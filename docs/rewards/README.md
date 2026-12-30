@@ -68,4 +68,4 @@ It walks every card under every switch, the order of the staff's checks, a forge
 - [Reading the trial](trial.md)
 - [The Story stamp](story-stamp.md): a visit with a Story counts two stamps; the rule is in the database, the checking is not built
 
-The phone app has no visits card to show the staff; that is the web page's ([The guest's page](guest-page.md#on-the-phone)). What is still only a plan, one scan for the visit and the bill and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).
+The phone apps have no visits card; that is the web page's ([The guest's page](guest-page.md#on-the-phone)). What is still only a plan, one scan for the visit and the bill and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).
