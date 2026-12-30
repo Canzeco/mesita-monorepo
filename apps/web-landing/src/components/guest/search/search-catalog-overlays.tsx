@@ -5,6 +5,7 @@
 // visitor's account: the card's Like opens /app (SearchRailCard), so the
 // remove-saved dialog and the save store are gone.
 
+import Link from "next/link";
 import type { RefObject } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -209,6 +210,7 @@ export function SearchRailOverlay({
                 />
               );
             })()}
+            <AddYoursPill />
             <div className={RAIL_ROW}>
               <div
                 ref={railScrollRef}
@@ -246,6 +248,23 @@ export function SearchRailOverlay({
         )}
       </div>
     </div>
+  );
+}
+
+/** ADD A PLACE ON A PHONE (MESITA-8152): the bottom bar has no Add item, so
+ *  the wide column's last row, "Don't see your place? Add it", is a white
+ *  pill above the card's top-right corner, across from the counter. */
+function AddYoursPill() {
+  const t = useT();
+  return (
+    <Link
+      href="/add"
+      className="bg-ds-paper text-ds-ink shadow-ds-card focus-visible:ring-primary absolute right-[27px] bottom-full mb-2 flex h-7 items-center gap-1 rounded-full px-3 text-[12px]/4 whitespace-nowrap outline-none before:absolute before:-inset-y-2 before:inset-x-0 focus-visible:ring-2"
+      data-search-add-pill
+    >
+      {t("guest.addYours.ask")}
+      <span className="font-semibold">{t("guest.addYours.act")}</span>
+    </Link>
   );
 }
 

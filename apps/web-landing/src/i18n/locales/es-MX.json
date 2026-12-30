@@ -169,7 +169,7 @@
       "mesita": "Sobre Mesita"
     },
     "addYours": {
-      "ask": "¿Tu lugar no está en Mesita?",
+      "ask": "¿No ves tu lugar?",
       "act": "Agrégalo"
     },
     "referralsPage": {
@@ -410,7 +410,7 @@
       },
       "wallet": {
         "title": "Mesita Wallet",
-        "line": "Todas tus tarjetas de prepago de Mesita Partners en una sola app. Prepaga y ahorra hasta 20%.",
+        "line": "Todas tus tarjetas de prepago de Mesita Partners en una sola app. Haz Prepay y ahorra hasta 20%.",
         "phone": "Mesita Wallet en un celular: una tarjeta por cada uno de tus lugares"
       },
       "business": {

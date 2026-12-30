@@ -62,7 +62,7 @@ export function MesitaPage() {
       <PhoneMesitaHeader>
         <Link
           href={INVESTORS_HREF}
-          className="focus-visible:ring-ds-pink-200 rounded-ds-sm flex h-11 items-center px-1 text-[15px] leading-5 font-semibold outline-none focus-visible:ring-2"
+          className="text-ds-on-dark focus-visible:ring-ds-pink-200 rounded-ds-sm flex h-11 items-center px-1 text-[15px] leading-5 font-semibold outline-none focus-visible:ring-2"
           data-investors-link
         >
           {t("guest.nav.investors")}
@@ -151,7 +151,7 @@ export function MesitaPage() {
             {t(`${M}.business.signIn`)}
           </a>
         </div>
-        <div className={PICTURE}>
+        <div className={cn(PICTURE, "text-ds-ink")}>
           <Computer label={t(`${M}.business.computer`)} className={LAPTOP} />
         </div>
       </section>
