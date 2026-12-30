@@ -394,9 +394,33 @@
    "w": 1440,
    "h": 900,
    "title": "47 · With City pressed"
+  },
+  "Row51Pick.dc.html": {
+   "x": 0,
+   "y": 17360,
+   "w": 1440,
+   "h": 900,
+   "title": "51 · My pick: 43, cleaner"
+  },
+  "Row52Cities.dc.html": {
+   "x": 1520,
+   "y": 17360,
+   "w": 1440,
+   "h": 900,
+   "title": "51 · With All cities pressed"
+  },
+  "Row53Small.dc.html": {
+   "x": 3040,
+   "y": 17360,
+   "w": 1024,
+   "h": 900,
+   "title": "51 · On a small laptop"
   }
  },
  "order": [
+  "Row51Pick.dc.html",
+  "Row52Cities.dc.html",
+  "Row53Small.dc.html",
   "Row41Base.dc.html",
   "Row42Foot.dc.html",
   "Row43Bleed.dc.html",
