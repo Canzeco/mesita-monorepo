@@ -14,11 +14,11 @@ People still find it hard to choose where to eat. Maps list everything and recom
 
 ## 3. The solution
 
-Two bets, each with its own product, worth more together.
+Two independent pillars, each with its own product, and one app built on both.
 
-- **Prepay, Mesita Wallet:** one app with a prepaid card for every place.
-- **Discovery, Mesita Guide:** a super guide to restaurants and cafes.
-- **Together, Mesita:** find a place and prepay it, in one app.
+- **Mesita Guide, discovery:** a super guide to restaurants and cafes.
+- **Mesita Wallet, prepayments:** one app with a customer's prepaid cards for their favorite places.
+- **Mesita App, both:** find a place, reserve, prepay and pay the bill, in one app.
 
 ## 4. How it works
 
@@ -41,13 +41,17 @@ Two bets, each with its own product, worth more together.
 
 **To fill:** places live, customers, prepaid volume.
 
-## 7. What comes next: Mesita Capital
+## 7. Built on the app: Mesita Capital and Mesita Bids
 
-**Mesita prepays first.**
+**Mesita Capital: liquidity that comes with customers.**
 
 Mesita buys a place's credits in volume, at a lower price. The place gets its money at once and repays in food and drink, with no interest and no due date. Mesita resells the credits through the Wallet and the Guide.
 
 It works only on top of the rest: every purchase and payment runs through the Wallet, so Mesita knows how much each place sells before it buys. It is planned, not built.
+
+**Mesita Bids: customers name their price, and places compete for them.**
+
+A customer offers an amount to several places at once, and the first to accept wins. The customer gets more for what they pay, and the place fills a table it would have lost.
 
 ## 8. Business model
 
