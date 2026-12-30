@@ -42,7 +42,7 @@ The place is created only from a paid row, in the background, by `createMinimalP
 
 There is no receipt line.
 
-The created place is **building** for about two minutes while its first build runs ([Create](create.md)). The return poll answers `place: { id, slug, building: true }` until the place is live, so the add screen shows "Adding it to Mesita…" (a guest never reads that a place is building, MESITA-7433) and opens the place when `building` goes away; a start for a place another guest is still building answers `exists: true` with the same flag. A build that fails still publishes the place on its quick profile, so a paid add never ends on a hidden place and never refunds for a failed build.
+The created place is **building** for about two minutes while its first build runs ([Create](create.md)). The return poll answers `place: { id, slug, building: true }` until the place is live, so the add screen says it is being added (a guest never reads that a place is building, MESITA-7433) until `building` goes away; mesita.ai then offers its page ([Waiting for the place](../guest-web/add-a-place.md#waiting-for-the-place)), the others open it; a start for a place another guest is still building answers `exists: true` with the same flag. A build that fails still publishes the place on its quick profile, so a paid add never ends on a hidden place and never refunds for a failed build.
 
 ## Refunds
 
@@ -62,4 +62,4 @@ Under the black button, mesita.ai's Add a place box shows a grey **Test: add it 
 
 It is `consumer-place-create-anonymous-start` with `{ google_place_id, free_test: true }`, answered by `_shared/places/free-test-add.ts` before anything about Stripe. In order: the flag and the date (404 `not_available`); Creation's add switch (`create_off`); a place Mesita holds opens and counts nothing; a payment now being turned into this place (`payment_running`), so a payer is not refunded for a test; one of the address's tests per hour, counted apart from paid starts with the same number (`slow_down`); one of the day's, **20 for everyone together** (`free_test_adds_per_day`, [Limits](../admins/limits.md), 429 `test_limit`). A gate that cannot be read refuses, and so does the day's limit when it is missing or switched off. The day's slot goes back only when the create refuses before saving anything. The place is the ordinary created place: no owner, no payment row, no referral commission.
 
-The box then reads "Adding it to Mesita…" and asks every 3 seconds with `free_test_check: true`, which only looks the place up, for up to 5 minutes, and opens the page when it is ready. Closing the box does not stop the add.
+[The same window as a paid add](../guest-web/add-a-place.md#waiting-for-the-place) then waits, asking with `free_test_check: true`, which only looks the place up. Closing it does not stop the add.

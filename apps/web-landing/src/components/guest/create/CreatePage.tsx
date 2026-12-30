@@ -33,7 +33,7 @@ import { routeHref } from "../routes";
 // the place in a modal, the preview actually fetches the image"): the
 // listing's photo, name, kind and address, then the two ways to
 // create it, a referral code and Continue (CreateDialog, MESITA-6759). Back from Stripe, the shell's
-// AddPlaceDialog waits for the place and opens it.
+// add/PlaceWait waits for the place.
 const LOOKUP_REST_MS = 250;
 // A second after the last key the deep search runs on its own (MESITA-6745,
 // Pato: "call text search every second without typing … also autocomplete,

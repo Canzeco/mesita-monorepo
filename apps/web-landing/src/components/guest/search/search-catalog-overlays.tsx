@@ -54,9 +54,10 @@ function railPages<T>(items: T[]): T[][] {
   return pages;
 }
 
-/** Where the carousel floats: over the map's foot, 8px up (MESITA-2670). */
+/** Where the carousel floats: over the map's foot, 8px up (MESITA-2670), and
+ *  above the bar of a place being added (globals.css, MESITA-8142). */
 const RAIL_FLOAT_CLASS =
-  "pointer-events-none absolute inset-x-0 bottom-2 z-20 md:bottom-5";
+  "pointer-events-none absolute inset-x-0 bottom-[calc(0.5rem+var(--wait-bar,0px))] z-20 md:bottom-[calc(1.25rem+var(--wait-bar,0px))]";
 
 /** Pages ahead of the places. The Add card was page 0 (MESITA-2886) and
  *  peeked as a dark strip left of the first place; Pato hated it, so it is

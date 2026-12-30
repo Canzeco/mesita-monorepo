@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AddPlaceDialog } from "./add/AddPlaceDialog";
+import { PlaceWait } from "./add/PlaceWait";
 import { AppDialogs } from "./app/AppDialogs";
 import { BottomBar } from "./BottomBar";
 import { NoPageZoom } from "./NoPageZoom";
@@ -16,7 +16,8 @@ import { TopBar } from "./shell/TopBar";
 //   md and up   an open place is a white modal centred over a light dim
 //               (overlay/SlideOverShell); below md it is the whole screen
 //
-// It also mounts the modals any page can open: Add a place, the app modals
+// It also mounts what any page can show: the wait for a place being added
+// (add/PlaceWait: its window, or its bar over the bottom bar), the app modals
 // and Contact.
 // NARROW OR WIDE IS CSS ALONE (the menu at lg 1024px, MESITA-7103; the
 // pages' own layouts at md 768px), never a script, so the server's
@@ -43,7 +44,7 @@ export function GuestShell({
         <RightColumn>{place}</RightColumn>
       </div>
       <BottomBar />
-      <AddPlaceDialog />
+      <PlaceWait />
       <AppDialogs />
       <ContactWindow />
       <NoPageZoom />

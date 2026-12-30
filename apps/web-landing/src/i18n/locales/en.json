@@ -327,13 +327,31 @@
       "pay": "Add it to Mesita · {{price}}",
       "payNoPrice": "Continue",
       "freeTest": "Test: add it free",
-      "backTitle": "Paid. Adding {{name}}",
-      "backLine": "Its page opens here when it is ready.",
-      "building": "Adding it to Mesita… This takes about two minutes.",
       "buildingSlow": "It's almost ready. Its page will appear on Mesita shortly.",
       "backFailedTitle": "This place wasn't added",
       "backFailedLine": "Your payment was refunded or never went through.",
-      "failed": "Couldn't add this place. Try again."
+      "failed": "Couldn't add this place. Try again.",
+      "wait": {
+        "aPlace": "the place",
+        "title": "Adding {{name}} to Mesita",
+        "line": "Gathering its photos, hours, menu and reviews. It takes about 3 minutes.",
+        "progress": "Progress",
+        "keepExploring": "Close and keep exploring",
+        "goesOn": "It keeps going. We'll tell you here when it's ready.",
+        "readyTitle": "{{name}} is on Mesita",
+        "readyLine": "Its page is ready. Anyone can find it.",
+        "see": "See its page",
+        "barTitle": "Adding {{name}}",
+        "barTime": "It takes about 3 minutes",
+        "barSlow": "Almost ready",
+        "barReady": "Now on Mesita",
+        "seeShort": "See"
+      },
+      "card": {
+        "reviews": "Reviews",
+        "hours": "Hours",
+        "reserve": "Reserve"
+      }
     },
     "appBar": {
       "title": "Mesita",
@@ -366,7 +384,7 @@
       "choice": {
         "once": "once, no subscription",
         "createGets": {
-          "built": "On Mesita in about 2 minutes",
+          "built": "On Mesita in about 3 minutes",
           "facts": "A full page built by AI: photos, hours, prices and reviews",
           "map": "Everyone on Mesita can find it",
           "reserve": "Guests can reserve a table there",
