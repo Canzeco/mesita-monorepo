@@ -18,7 +18,7 @@ Two things open it, with `openContact("investor")`: the section's **Contact** an
 
 ## The thesis
 
-`/investors/thesis` prints the text of `thesis/thesis.md`, **Mesita Thesis** 11.1 (versions are listed at its end), written by Pato (2026-12-30, MESITA-8187). It is built on two independent pillars, discovery and prepayments, which together make one app and two businesses possible. Pato reviews the thesis himself; the file and this page change on his word, together.
+`/investors/thesis` prints the text of `thesis/thesis.md`, **Mesita Thesis** 11.2 (versions are listed at its end), written by Pato (2026-12-30, MESITA-8187). It is built on two independent pillars, discovery and prepayments, which together make one app and two businesses possible. Pato reviews the thesis himself; the file and this page change on his word, together.
 
 `thesis/` holds six theses, one file each, and only the first is printed. The others are saved: `go-to-market.md` ("Mesita GTM: Prepaid Cards, Discovery Marketplace, Mesita Capital, Mesita Bids."), `bids.md` ("Consumer bids can end restaurant deadweight loss."), `magnetic-customers.md` ("Smart restaurants give magnetic customers better prices."), `customers-tomorrow.md`, which holds only a line for owners, "Customers tomorrow, paying today.", and `prepayments.md` ("Independent restaurants need a prepayment platform."), the full text of Thesis 9.1, which was the printed one until 10.0.
 
@@ -33,6 +33,6 @@ The words are `guest.apps.investors.thesis.*`: `line` (what Mesita is), `lede` (
 5. `bids`: built on the app, a customer offers an amount to several places and the first to accept wins ([Bids](../bids/README.md)).
 6. `conclusion`: two pillars, one app, two businesses. Mesita starts with the Wallet, because restaurants bring their own customers, and then the Guide.
 
-**Words Pato set.** The thesis says **customers** and **people**, never guests, and **places**. Its line is "discovery and prepay platform for visiting restaurants and bars", the same sentence as About Mesita's and the pitch's; the Guide's own lists still name cafes. No figures. It never uses "Capital that comes with customers", inKind's headline; Capital's title is Pato's "Liquidity that comes with customers." In Spanish a customer is "cliente", and the product names and "bid" stay in English.
+**Words Pato set.** The thesis says **customers** and **people**, never guests, and **places**. Its line is "discovery and prepay platform for visiting restaurants and cafes", the same sentence as About Mesita's and the pitch's. No figures. It never uses "Capital that comes with customers", inKind's headline; Capital's title is Pato's "Liquidity that comes with customers." In Spanish a customer is "cliente", and the product names and "bid" stay in English.
 
 **Where it differs from what is built.** The Mesita app, the guide and the wallet in one, is in no store, and Mesita Capital is not built. Bids are live, in two fixed sizes. There is no public API or MCP for agents yet ([Future](../future/README.md)). An advance recorded today has a face of twice what Mesita paid unless one is typed ([Special vouchers](../vouchers/special.md), [Credit lines](../admins/credit-lines-and-people.md)). Like the Mesita page, the thesis sells.

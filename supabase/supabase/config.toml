@@ -36,16 +36,14 @@ enabled = true
 file_size_limit = "50MiB"
 
 # LOCAL STACK ONLY. This block configures `supabase start`, not production —
-# note the localhost site_url. The hosted project's auth settings (provider
-# credentials, SMS OTP length, rate limits, captcha) live in the Supabase
-# dashboard and are NOT represented here, so do not run `supabase config
-# push` to "sync" them: it would push this file over production, pointing
-# site_url at localhost. Hosted auth changes go through the Management API
-# (PATCH /v1/projects/<ref>/config/auth) under an issue; secrets stay human.
-# To check what production actually has, probe it (the three auth doors: Rules §2).
-# Leaked-password protection (Auth's password_hibp_enabled, a Management API
-# setting the CLI config has no key for) belongs ON in production; recorded here
-# because this file cannot carry it.
+# note the localhost site_url. Production's settings that are not secret (site
+# address, redirect addresses, sign-in methods, manual linking, sessions, rate
+# limits, leaked-password protection) are in auth-settings.json beside this
+# file; a merge that changes it writes them (.github/workflows/supabase-auth.yml,
+# docs/operations/auth-settings.md, MESITA-8207). Provider credentials, captcha
+# and the other secrets stay in the Supabase dashboard, by hand. Never run
+# `supabase config push`: it would push this file over production, pointing
+# site_url at localhost.
 [auth]
 enabled = true
 site_url = "http://127.0.0.1:3000"
@@ -55,9 +53,9 @@ enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
 enable_signup = true
 # OFF (Pato, MESITA-2137: "there are no anonymous sign-ins"). Consumer /web
-# signs in by phone like /mob. Production's switch is the dashboard toggle
-# (Authentication › Sign In / Providers › Allow anonymous sign-ins), also off;
-# this line only makes the local stack match it.
+# signs in by phone like /mob. Production's switch is
+# external_anonymous_users_enabled in auth-settings.json, also off; this line
+# only makes the local stack match it.
 enable_anonymous_sign_ins = false
 # No MFA is required anywhere. The admin console signs in with Google only;
 # every admin-* function admits a Google-only account (no email, password or
@@ -68,8 +66,9 @@ enable_anonymous_sign_ins = false
 # (supabase.auth.linkIdentity, docs/mobile-app/business-side.md), because business-* doors
 # take only an account with a Google identity. Nothing links on its own. A
 # staff Google account that links another identity stops being Google-only and
-# loses the admin console. Production's switch is the dashboard toggle
-# (Authentication › Sign In / Providers › Allow manual linking).
+# loses the admin console. Production's switch is
+# security_manual_linking_enabled in auth-settings.json, which records what
+# production had on 2026-12-30: off.
 enable_manual_linking = true
 
 # Email — a one-time code (MESITA-3777): consumers can sign in with an email
@@ -110,10 +109,10 @@ content_path = "./supabase/templates/email-code.html"
 # MESITA-6174, SMS pumping: the hook texts only the countries in
 # SIGN_IN_ALLOWED_CALLING_CODES (_shared/consumers/sign-in-code.ts), within
 # sign_in_codes_per_phone_hour and sign_in_codes_per_day (Admin › Limits), and
-# refuses a repeated webhook-id. Set in the Supabase dashboard, which this
-# file cannot carry: Auth › Rate Limits, "Rate limit for sending SMS messages"
-# kept low; Auth › Attack Protection, CAPTCHA protection on (Turnstile or
-# hCaptcha).
+# refuses a repeated webhook-id. Production's texts an hour are
+# rate_limit_sms_sent in auth-settings.json, kept low. CAPTCHA protection
+# (Turnstile or hCaptcha) needs a secret, so it is set in the Supabase
+# dashboard, Auth › Attack Protection; it was off on 2026-12-30.
 [auth.sms]
 enable_signup = true
 enable_confirmations = true
