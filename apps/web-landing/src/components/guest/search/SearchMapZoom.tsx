@@ -20,10 +20,11 @@ export function SearchMapZoom() {
     // width pushed the places off the screen.
     const at = viewportSight(box);
     const { width, height } = map.getDiv().getBoundingClientRect();
-    map.setZoom(zoom + step);
-    map.setCenter(
-      openingCenter(at, map.getZoom() ?? zoom + step, width, height),
-    );
+    const next = Math.min(21, Math.max(2, Math.round(zoom) + step));
+    map.moveCamera({
+      center: openingCenter(at, next, width, height),
+      zoom: next,
+    });
   };
   const button =
     "text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink flex size-11 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-inset";
