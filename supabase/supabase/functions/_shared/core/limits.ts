@@ -43,8 +43,6 @@ export type LimitInfo = {
 /** Every limit that exists. A name that is not here is not a limit. */
 export const LIMITS = {
   voucher_buys_per_guest_day: { counts: "Voucher purchases", per: "guest" },
-  quick_checkout_starts_per_address_hour: { counts: "Quick Checkout starts", per: "visitor address" },
-  voucher_link_claims_per_account_day: { counts: "Vouchers taken through a link", per: "guest" },
   pay_bill_checkouts_per_guest_hour: { counts: "Pay Bill checkouts", per: "guest" },
   sign_in_codes_per_phone_hour: { counts: "Sign-in code requests", per: "phone number" },
   sign_in_codes_per_day: { counts: "Sign-in code texts", per: "everyone together" },
