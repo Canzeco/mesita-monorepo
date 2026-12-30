@@ -19,7 +19,7 @@ A screen-fixed dashed ring sits centred on the cross, its diameter 0.9 of the sm
 
 On the phone one search bar floats on the map, a little see-through: a search icon, the text field, and **Locate** as a round button inside the bar's right end (`components/search-header.tsx`). Beside it a black **Memo** button, hidden today, opens the chat ([Chat agent](../chat-agent/README.md)); it goes while the bar is open. Under it, a **Menu** chip stays pinned and the family chips slide beside it; a chip picks one family, sent as `familyKeys`. While the guest types, the results box covers the chip row ([Search](../search/README.md)).
 
-mesita.ai's Discover has the city pill and one row of filter chips over the map, All, Premier, Partners and the families, and no Locate ([Discover](../guest-web/discover.md)).
+mesita.ai's Discover has one row of filter chips over the map, All, Premier, Partners and the families, and no Locate ([Discover](../guest-web/discover.md)).
 
 ## When the map reloads
 

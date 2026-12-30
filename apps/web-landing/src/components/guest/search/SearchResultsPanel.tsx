@@ -131,7 +131,7 @@ export function SearchResultsPanel({
 
   return (
     <div className="flex min-h-0 flex-col overflow-hidden">
-      <div className="scrollbar-thin-dark min-h-0 overflow-y-auto px-3 py-1">
+      <div className="scrollbar-thin-dark min-h-0 overflow-y-auto px-3 py-1 md:px-5">
         {nothing && busy ? (
           <p
             className="text-muted-foreground flex items-center justify-center gap-2 py-4 text-[15px]/5"

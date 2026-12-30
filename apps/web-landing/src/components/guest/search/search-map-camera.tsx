@@ -209,7 +209,7 @@ function clearPadding(map: MapInstance) {
 }
 
 /** THE OPENING POINT SITS UNDER THE SIGHT (MESITA-8156): the map is made
- *  centred on it, but from md the panel covers the map's left, and the first
+ *  centred on it, but the chips cover its top, and the first
  *  load reads the clear window's middle. Moved once, before the first view is
  *  reported. A map that is reused is centred afresh by its own options. */
 export function OpenUnderSight() {

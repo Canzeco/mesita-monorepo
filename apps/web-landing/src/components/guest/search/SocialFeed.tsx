@@ -95,7 +95,7 @@ export function SocialFeed({
   return (
     <div
       className={cn(
-        "scrollbar-thin-dark relative z-0 flex min-h-0 flex-1 flex-col overscroll-contain px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]",
+        "scrollbar-thin-dark relative z-0 flex min-h-0 flex-1 flex-col overscroll-contain px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:px-5",
         scrolls ? "overflow-y-auto" : "overflow-hidden",
       )}
       aria-busy={loading}
