@@ -311,6 +311,7 @@ export const FUTURE = [
   "loyalty-cards",
   "mcp-connector",
   "memo-chat",
+  "mesita-go",
   "mesita-line",
   "mesita-one",
   "mesita-stories",
