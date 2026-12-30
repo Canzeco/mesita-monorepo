@@ -12,7 +12,7 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 | 4 | Add it, if Mesita lacks it | dialog over `/places` | the owner |
 | 5 | Prove it's yours | claim dialog or `/claim/<id>` | the owner, or Mesita by hand |
 | 6 | Look over the profile | `/places/<id>/profile` | the owner |
-| 7 | Sign the Merchant agreement | Payments, step 1 | the owner |
+| 7 | Sign the Partner agreement | Payments, step 1 | the owner |
 | 8 | Connect Stripe | Payments, step 2 | Stripe |
 | 9 | Request capacity: Prepaid, and Growth if they want it; Mesita approves each | Payments, step 3 | the owner, then Mesita |
 | 10 | Turn the vouchers on | Payments › Sell | the owner |

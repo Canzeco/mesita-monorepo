@@ -30,7 +30,7 @@ const nowOf = <T,>(read: Read<T>, key: (v: T) => string): Now => (read === undef
 const LIFE: Step[] = [
   { key: "live", label: "Live", line: "Guests see it." },
   { key: "owned", label: "Owned", line: "Someone proved they run it." },
-  { key: "signed", label: "Signed", line: "The owner accepted the Merchant terms." },
+  { key: "signed", label: "Signed", line: "The owner accepted the Partner agreement." },
   { key: "stripe", label: "Stripe connected", line: "It takes cards and is paid out." },
   { key: "selling", label: "Selling", line: "Guests buy its vouchers." },
 ];

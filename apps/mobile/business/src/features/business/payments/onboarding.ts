@@ -26,7 +26,7 @@ export type OnboardingState = {
 type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected";
 
 type OnboardSteps = {
-  /** Sign the Merchant agreement. */
+  /** Sign the Partner agreement. */
   account: StepStatus;
   /** Connect Stripe. */
   stripe: StepStatus;

@@ -1,6 +1,6 @@
-# Sign the Merchant agreement
+# Sign the Partner agreement
 
-The owner signs the **Merchant agreement** to open the place's [Merchant account](commerce-accounts.md), once per account, before anything else on Payments. The step, its dialog and the signed row all carry that name (Pato, 2026-12-22, MESITA-7661; "Accept the terms" until then); "Merchant account" names the account itself. The agreement is the contract between the place and Mesita: what guests prepay is the place's debt, and refunds and card disputes are carried by the place. **It names no amount:** the [balance limit](README.md) is requested apart, whenever the owner wants (Pato, 2026-12-18, MESITA-7407). In code and tables it keeps its older name, the Loyalty Cards contract.
+The owner signs the **Partner agreement** to open the place's [Merchant account](commerce-accounts.md), once per account, before anything else on Payments. The step, its dialog and the signed row all carry that name (Pato, 2026-12-22, MESITA-7661; "Accept the terms" until then); "Merchant account" names the account itself. The agreement is the contract between the place and Mesita: what guests prepay is the place's debt, and refunds and card disputes are carried by the place. **It names no amount:** the [balance limit](README.md) is requested apart, whenever the owner wants (Pato, 2026-12-18, MESITA-7407). In code and tables it keeps its older name, the Loyalty Cards contract.
 
 ## Who signs, and when
 

@@ -58,7 +58,7 @@ Set by Pato on 2026-12-27 (MESITA-8084, MESITA-8085). Mesita Capital is one line
 - **The place repays in food only.** No money goes back to Mesita: what the place owes falls as guests spend the credit.
 - **No refunds, as on every voucher.** Credit is not refundable. On its own stock Mesita answers the bank disputes; the place answers its own.
 - **Mesita buys credit, not money.** One purchase is one bag of the place's credit, and the place invoices Mesita for it. This is route A of [Money](../diagrams/money.md#what-is-proposed), not the route built today. Who must invoice the guest waits on the tax adviser (MESITA-8050).
-- **It has its own agreement,** with the owner's personal guarantee; the base Merchant agreement has none. This waits on the lawyer (MESITA-8057).
+- **It has its own agreement,** with the owner's personal guarantee; the base Partner agreement has none. This waits on the lawyer (MESITA-8057).
 - **A bigger bonus is a setting, not a product.** Mesita may raise the bonus at one place when its stock there does not sell.
 - **Advance is gone** (2026-12-27, MESITA-8084): a weekly line, bought at 20% off, planned on 2026-12-26 and never built.
 

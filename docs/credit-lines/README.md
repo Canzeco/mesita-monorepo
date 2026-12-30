@@ -19,7 +19,7 @@ A place cannot ask for Growth capacity yet: the flag `special_vouchers` is off, 
 
 On Business › Payments, the owner:
 
-1. **Signs the Merchant agreement**, which opens the [Merchant account](commerce-accounts.md), always first. The text names no amount ([Sign the Merchant agreement](sign-the-commerce-account.md)).
+1. **Signs the Partner agreement**, which opens the [Merchant account](commerce-accounts.md), always first. The text names no amount ([Sign the Partner agreement](sign-the-commerce-account.md)).
 2. **Connects Stripe** ([Stripe Connect](../stripe-connect/README.md)).
 3. **Requests capacity**, in two rows: Prepaid capacity, required, US$1,000 or US$10,000 in one click ([Request a balance limit](request-a-credit-line.md)), then waits inside the same step while Mesita approves it on Admin › Approvals ([Approvals](staff-decision.md)). Mesita Capital is the second row, optional, only while its flag is on. Steps 2 and 3 go in either order. Until 2026-12-22 the wait was a fourth step (MESITA-7661).
 
@@ -34,7 +34,7 @@ Everything lives in the open Merchant account: the acceptance, the limit and the
 ## Topics
 
 - [Merchant accounts](commerce-accounts.md)
-- [Sign the Merchant agreement](sign-the-commerce-account.md)
+- [Sign the Partner agreement](sign-the-commerce-account.md)
 - [Request a balance limit](request-a-credit-line.md)
 - [Approvals](staff-decision.md)
 - [Capacity](capacity.md)
