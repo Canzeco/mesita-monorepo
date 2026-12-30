@@ -9,13 +9,13 @@ Pato, 2026-12-18 (MESITA-7420): the text of an app is not fixed inside it. It co
 
 What an app shows is the first with the second on top. A saved text wins over a later change of the same key in the repo, until somebody presses Reset. A saved text is left out, and the repo's shown, when its key is gone or its slots no longer match the ones the code fills, so nobody ever reads a raw `{{slot}}`.
 
-There are seven apps of texts: `phone` (Mesita App), `wallet` (the few sentences Mesita Wallet says its own way, MESITA-8178), `web` (Mesita Guide), `business` (the Business Console, and the phone's Business side), `service` (the waiter page, MESITA-7449), `place`, the place screen every app draws, which is edited once, and `checkout`, the four legal lines no app's catalog holds ([The server's language](server-language.md)). Admin itself is not in the system.
+There are eight apps of texts: `phone` (Mesita App), `wallet` (the few sentences Mesita Wallet says its own way, MESITA-8178), `web` (Mesita Guide), `business` (the Business Console, and the phone's Business side), `service` (the waiter page, MESITA-7449), `go` (Mesita Go, MESITA-8182), `place`, the place screen every app draws, which is edited once, and `checkout`, the four legal lines no app's catalog holds ([The server's language](server-language.md)). Admin itself is not in the system.
 
 ## The functions
 
 | Function | Who | What |
 |---|---|---|
-| `consumer-texts-get` | Mesita App, Mesita Wallet and Mesita Guide | that app's texts and the place screen's, in both languages; Mesita Wallet gets Mesita App's too |
+| `consumer-texts-get` | Mesita App, Mesita Wallet, Mesita Guide and Mesita Go | that app's texts and the place screen's, in both languages; Mesita Wallet gets Mesita App's too. Mesita Go gets its own alone |
 | `business-texts-get` | the Business Console | its texts and the place screen's |
 | `service-texts-get` | the waiter page | its texts |
 | `admin-texts-get` | Admin | every text of one side with its original and when it was changed |
@@ -32,13 +32,13 @@ An app always has words, because its catalogs ship inside it. The answer only ch
 
 **The Business Console** (MESITA-7424; `apps/web-business/src/i18n/server-texts.ts`) does the same as the guest web with `business-texts-get`: its own words, the place screen's in the preview, and the sentences its server writes. The sign-in page stays static and is built again at most once a minute, so a change there shows a minute later, at the second load.
 
-**The waiter page** (`apps/web-service/src/i18n/server-texts.ts`) does the same with `service-texts-get`.
+**The waiter page** (`apps/web-service/src/i18n/server-texts.ts`) does the same with `service-texts-get`, and **Mesita Go** (`apps/web-go/src/i18n/server-texts.ts`) with `consumer-texts-get`.
 
 **The phone** (the guest app, MESITA-7423; `apps/mobile/shared/src/lib/i18n/served-texts.ts`) keeps the last answer on the device. At launch it shows that copy, with or without a connection, then asks with the version it holds, and again when it comes back to the front after five minutes. A newer answer is drawn at once and kept. A call that fails changes nothing. The first build that can do this is the first one made after MESITA-7423; older installs keep the words they were built with. Mesita Wallet asks as `wallet` and shows Mesita App's texts, with its own over the few sentences it says its own way (`locales/wallet/`). A change to one of those on App never reaches it; a change on Wallet does. Its builds made before MESITA-8178 keep the sentences they shipped with. Mesita Business on the phone, the website's twin catching up (MESITA-7577), reads only its own for now.
 
 ## The page
 
-Translation has one page per app: **App** (Mesita App, the place screen every app draws, and the checkout's legal lines), **Guide** (Mesita Guide, mesita.ai, MESITA-7501), **Wallet** (Mesita Wallet's own sentences), **Business** and **Service** (the waiter page). A text two apps share is edited once: the place screen's and the ones Mesita Wallet shares are on App, and Wallet's page says so.
+Translation has one page per app: **App** (Mesita App, the place screen every app draws, and the checkout's legal lines), **Guide** (Mesita Guide, mesita.ai, MESITA-7501), **Wallet** (Mesita Wallet's own sentences), **Business**, **Service** (the waiter page) and **Go** (Mesita Go). A text two apps share is edited once: the place screen's and the ones Mesita Wallet shares are on App, and Wallet's page says so.
 
 **Every app or surface with words has its page** (Pato, 2026-12-30, MESITA-8178): the PR that makes a new one adds its catalog to `scripts/sync-shared.ts`, its app to `app_texts`, and its page here. None is added before it has texts. Each page is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:
 
