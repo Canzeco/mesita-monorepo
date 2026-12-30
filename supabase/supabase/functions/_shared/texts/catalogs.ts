@@ -3721,6 +3721,36 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "memo.label.closed": "Closed"
   }
  },
+ "wallet": {
+  "en": {
+   "me.notifications.off": "Notifications are off for Mesita Wallet. Turn them on in your phone's Settings.",
+   "me.photo.permissionTitle": "Mesita Wallet needs permission",
+   "me.profile.ageNote": "It confirms you're old enough for Mesita Wallet. On a public profile, guests see your age.",
+   "me.profile.tooYoung": "You must be at least {{age}} to use Mesita Wallet.",
+   "me.onboarding.ageTooYoung": "Mesita Wallet is for {{age}} and over.",
+   "me.methods.refusal.update_app": "Update Mesita Wallet to add a card.",
+   "me.instagram.why": "If your profile is Public, other guests see your handle and can open your Instagram. If it's Private, they don't.",
+   "me.privacy.minor": "Profiles of guests under 18 are always private. This can't be changed.",
+   "me.privacy.noBirthYear": "Save your year of birth to choose who sees you.",
+   "app.error.newerVersion": "This screen needs the newer version of Mesita Wallet.",
+   "signIn.label.updateMesita": "Update Mesita Wallet",
+   "tickets.empty.vouchersAction": "Buy Credits"
+  },
+  "es-MX": {
+   "me.notifications.off": "Las notificaciones de Mesita Wallet están apagadas. Actívalas en la Configuración de tu teléfono.",
+   "me.photo.permissionTitle": "Mesita Wallet necesita permiso",
+   "me.profile.ageNote": "Confirma que tienes edad para Mesita Wallet. En un perfil público, los demás ven tu edad.",
+   "me.profile.tooYoung": "Debes tener al menos {{age}} años para usar Mesita Wallet.",
+   "me.onboarding.ageTooYoung": "Mesita Wallet es para mayores de {{age}} años.",
+   "me.methods.refusal.update_app": "Actualiza Mesita Wallet para agregar una tarjeta.",
+   "me.instagram.why": "Si tu perfil es Público, otros usuarios ven tu usuario de Instagram y pueden abrirlo. Si es Privado, no.",
+   "me.privacy.minor": "Los perfiles de usuarios menores de 18 siempre son privados. Esto no se puede cambiar.",
+   "me.privacy.noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve.",
+   "app.error.newerVersion": "Esta pantalla necesita la versión más nueva de Mesita Wallet.",
+   "signIn.label.updateMesita": "Update Mesita Wallet",
+   "tickets.empty.vouchersAction": "Buy Credits"
+  }
+ },
  "web": {
   "en": {
    "guest.nav.label": "Menu",
