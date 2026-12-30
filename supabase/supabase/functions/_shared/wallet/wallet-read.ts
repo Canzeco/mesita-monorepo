@@ -272,7 +272,7 @@ export async function readWallet(
   // A failed read never hides money a guest is owed: the Wallet asks again.
   if ("error" in refundsRes) return json({ ok: false, error: `owed: ${refundsRes.error}` }, 500);
   const refunds = refundsRes.length === 0 ? [] : refundTickets(refundsRes, await flagOn(admin, "global_payouts"));
-  const balances = withLocked(withPins(balancesOf(entries, Date.now(), spendable, refunded, totals), pinsRes.pins, MONEY_CURRENCY), lockedByPlace(refundsRes));
+  const balances = withLocked(withPins(balancesOf(entries, Date.now(), spendable, refunded, totals), pinsRes.pins), lockedByPlace(refundsRes));
 
   // Tickets' one Gifts list, sender on the left, receiver on the right. The
   // open ones the guest sent are also the credit links (MESITA-3292), whose

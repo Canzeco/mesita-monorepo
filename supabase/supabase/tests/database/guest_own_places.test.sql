@@ -1,12 +1,13 @@
 -- MESITA-8062 — a guest's own places, the one rule Mesita Wallet shows places by.
 -- Pins who it protects: a guest never loses sight of money (every reason lists
 -- its place), never sees a place that is not theirs, and removing a card is
--- refused, writing nothing, for each reason but a pin and an unfilled card.
+-- refused, writing nothing, for each reason but a pin. A visits card is no
+-- reason (MESITA-8189).
 -- One place per reason. Rolls back.
 
 begin;
 create extension if not exists pgtap with schema public;
-select plan(29);
+select plan(26);
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -62,13 +63,12 @@ insert into public.wallet_bid_places (bid_id, place_id, answer, answered_at) val
 alter table public.commerce_refunds disable trigger user;
 insert into public.commerce_refunds (commerce_account_id, consumer_id, amount_cents, currency, livemode)
   select id, pg_temp.guest(), 5000, 'mxn', false from public.commerce_accounts where place_id = pg_temp.place(7);
--- 8: a visits card with 1 of 7. 9: a full one the guest left. 10: one they left part-filled.
+-- 8: a visits card with 1 of 7. 9: a full one. Neither is a reason.
 insert into public.place_rewards (place_id, visits_to_fill, enabled)
-  select pg_temp.place(n), 7, true from unnest(array[8, 9, 10]) n;
+  select pg_temp.place(n), 7, true from unnest(array[8, 9]) n;
 insert into public.reward_memberships (place_id, consumer_id, visits, visits_to_fill, full_at, left_at) values
   (pg_temp.place(8), pg_temp.guest(), 1, 7, null, null),
-  (pg_temp.place(9), pg_temp.guest(), 7, 7, now(), now()),
-  (pg_temp.place(10), pg_temp.guest(), 2, 7, null, now());
+  (pg_temp.place(9), pg_temp.guest(), 7, 7, now(), null);
 -- 11: added by hand, where credits are off. 12: a table for tomorrow. 13: nothing.
 insert into public.wallet_loyalty_cards (consumer_id, place_id) values (pg_temp.guest(), pg_temp.place(11));
 insert into public.reservations (consumer_id, place_id, reserved_at, party_size, status) values
@@ -83,13 +83,12 @@ select is(pg_temp.reasons(4), 'purchase_open', 'a purchase still settling');
 select is(pg_temp.reasons(5), 'bid_open', 'a live bid sent there');
 select is(pg_temp.reasons(6), 'none', 'but not at a place that passed on it');
 select is(pg_temp.reasons(7), 'refund_owed', 'locked credit the guest is owed');
-select is(pg_temp.reasons(8), 'visits_card', 'a running visits card');
-select is(pg_temp.reasons(9), 'card_owed', 'a full card, also after leaving it');
-select is(pg_temp.reasons(10), 'none', 'a part-filled card the guest left holds nothing');
+select is(pg_temp.reasons(8), 'none', 'a visits card alone is no reason');
+select is(pg_temp.reasons(9), 'none', 'nor is a full one');
 select is(pg_temp.reasons(11), 'added', 'a card added by hand, with credits off');
 select is(pg_temp.reasons(12), 'reservation_coming', 'a coming reservation');
 select is(pg_temp.reasons(13), 'none', 'a past or cancelled one is not the guest''s place');
-select is((select count(*)::integer from public.guest_own_places(pg_temp.guest(), false)), 10, 'the whole list is those ten');
+select is((select count(*)::integer from public.guest_own_places(pg_temp.guest(), false)), 8, 'the whole list is those eight');
 select is((select count(*)::integer from public.guest_own_places(pg_temp.other(), false)), 0, 'and none is another guest''s');
 select is((select count(*)::integer from public.guest_own_places(pg_temp.guest(), true) where reasons && array['credits', 'paid_bill', 'open_bill', 'purchase_open', 'bid_open', 'refund_owed']), 0,
   'test money never lists a place in live mode');
@@ -97,21 +96,17 @@ select is((select count(*)::integer from public.guest_own_places(pg_temp.guest()
 -- ── Removing ───────────────────────────────────────────────────────────────
 -- Each of these also holds a pin, which a refusal must leave alone.
 insert into public.wallet_loyalty_cards (consumer_id, place_id)
-  select pg_temp.guest(), pg_temp.place(n) from unnest(array[1, 2, 3, 4, 5, 7, 9, 12]) n;
+  select pg_temp.guest(), pg_temp.place(n) from unnest(array[1, 2, 3, 4, 5, 7, 12]) n;
 select is(pg_temp.remove(1), 'has_history', 'credits history refuses');
 select is(pg_temp.remove(2), 'has_history', 'a paid bill refuses');
 select is(pg_temp.remove(3), 'open_bill', 'an open bill refuses');
 select is(pg_temp.remove(4), 'purchase_open', 'an open purchase refuses');
 select is(pg_temp.remove(5), 'bid_open', 'a live bid refuses');
 select is(pg_temp.remove(7), 'refund_owed', 'money owed refuses');
-select is(pg_temp.remove(9), 'card_owed', 'a full card refuses');
 select is(pg_temp.remove(12), 'reservation_coming', 'a coming reservation refuses');
-select is((select count(*)::integer from public.wallet_loyalty_cards where consumer_id = pg_temp.guest()), 9, 'and no refusal took a pin off');
+select is((select count(*)::integer from public.wallet_loyalty_cards where consumer_id = pg_temp.guest()), 8, 'and no refusal took a pin off');
 
-insert into public.wallet_loyalty_cards (consumer_id, place_id) values (pg_temp.guest(), pg_temp.place(8));
-select is(pg_temp.remove(8) || ' ' || pg_temp.reasons(8), 'removed none', 'a pin and an unfilled card are both removed');
-select is((select visits::integer from public.reward_memberships where place_id = pg_temp.place(8) and consumer_id = pg_temp.guest()), 1,
-  'and the count is kept for coming back');
+select is(pg_temp.remove(11) || ' ' || pg_temp.reasons(11), 'removed none', 'a place only added is removed');
 
 -- ── A push token's app ─────────────────────────────────────────────────────
 select throws_ok(

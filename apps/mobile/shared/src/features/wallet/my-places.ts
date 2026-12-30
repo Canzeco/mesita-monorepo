@@ -49,14 +49,14 @@ export function addMyPlace(placeId: string, source: "scan" | "link"): Promise<z.
 }
 
 /** Why a place could not be added: the catalog key of its line, and whether
- *  trying again can help. `profile`: the guest's name or birth year is missing. */
-export function addRefusal(err: unknown): { key: string; retry: boolean; profile: boolean } {
+ *  trying again can help. Only a Mesita Partner is added, a place that accepts
+ *  prepayments now (MESITA-8189); the server decides it. */
+export function addRefusal(err: unknown): { key: string; retry: boolean } {
   const code = err instanceof EdgeError ? err.code : "";
-  if (err instanceof EdgeError && err.kind === "network") return { key: "app.error.noConnection", retry: true, profile: false };
-  if (code === "place_not_found" || code === "bad_request") return { key: "pay.wallet.notAPlace", retry: false, profile: false };
-  if (code === "place_has_no_card" || code === "commerce_account_terminated") return { key: "pay.wallet.noCard", retry: false, profile: false };
-  if (code === "profile_needed") return { key: "pay.wallet.profileNeeded", retry: true, profile: true };
-  return { key: "pay.wallet.addFailed", retry: true, profile: false };
+  if (err instanceof EdgeError && err.kind === "network") return { key: "app.error.noConnection", retry: true };
+  if (code === "place_not_found" || code === "bad_request") return { key: "pay.wallet.notAPlace", retry: false };
+  if (code === "place_has_no_card" || code === "commerce_account_terminated") return { key: "pay.wallet.noCard", retry: false };
+  return { key: "pay.wallet.addFailed", retry: true };
 }
 
 /** What a card says under its amount, one line, the most pressing first: a

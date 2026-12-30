@@ -3,13 +3,13 @@
     "nav": {
       "label": "Menú",
       "home": "Home",
-      "mesita": "Sobre Mesita",
-      "discover": "Mesita Guide",
+      "mesita": "Nosotros",
+      "discover": "Guide",
       "investors": "Inversionistas",
-      "products": "Productos de Mesita",
+      "products": "Productos",
       "open": "Abrir menú",
       "close": "Cerrar menú",
-      "add": "Agrega un lugar"
+      "add": "Agregar"
     },
     "getApp": {
       "close": "Cerrar",
