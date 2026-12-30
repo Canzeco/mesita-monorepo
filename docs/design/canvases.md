@@ -108,6 +108,8 @@ Left out of the snapshot: the two sections on the card's outside partners.
 
 `designs/mini-wallet/`: [the wallet canvas](mini-canvas.md). `designs/pay-page/`: [Mesita's Pay page](../pay-bill/mobile-pay-tab.md#its-canvas).
 
+`designs/gifts-list/`: one list of gifts, each row with the sender, the amount and the receiver. Drawn, not built (MESITA-8115).
+
 ## What stays out
 
 - **The design system.** Its source is `assets/design-system/`, and its canvas in Claude is built from that.
