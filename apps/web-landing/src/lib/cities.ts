@@ -5,7 +5,8 @@
 // MESITA-7137: "there are a ton of cities … fewer"; it had 56): change both
 // this list and apps/mobile/shared/src/features/discovery/cities.ts. A fixed
 // list of city centres: picking one flies the map there and the map loads
-// that area as any move does. Mexico first (Pato, MESITA-7403). No counts: nothing here asks the backend.
+// that area as any move does. An id is also the city's address on the Guide
+// (`/discover/<id>`, MESITA-8167), so renaming one breaks a public link. Mexico first (Pato, MESITA-7403). No counts: nothing here asks the backend.
 
 export type City = {
   id: string;
@@ -24,7 +25,7 @@ export type City = {
 const CITY_RADIUS_KM = 25;
 
 /** A city's circle radius, km. */
-function cityRadiusKm(city: Pick<City, "radiusKm">): number {
+export function cityRadiusKm(city: Pick<City, "radiusKm">): number {
   return city.radiusKm ?? CITY_RADIUS_KM;
 }
 
@@ -212,6 +213,11 @@ export function cityById(id: string): City | null {
   }
   return null;
 }
+
+/** Every city, in the list's order. */
+export const CITIES: readonly City[] = CONTINENTS.flatMap((continent) =>
+  continent.countries.flatMap((country) => country.cities),
+);
 
 /** A country's flag emoji from its ISO 3166-1 alpha-2 id ("mx" -> 🇲🇽). */
 export function flagEmoji(countryId: string): string {

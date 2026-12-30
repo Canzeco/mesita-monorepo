@@ -6,6 +6,7 @@ import { Check, ChevronDown, MapPin, X } from "lucide-react";
 import { type City, CONTINENTS, flagEmoji } from "@/lib/cities";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
+import { isPlainClick } from "./plain-click";
 
 // THE CITIES SHORTCUT, FROM md (MESITA-6504; the design's "Jump to a city"):
 // on the map's top left (MESITA-6571, the Round 4 board R4Search), a
@@ -51,13 +52,15 @@ function CityFlag({
 export function SearchCities({
   city,
   label,
+  hrefOf,
   onPick,
 }: {
   /** The city the map was last sent to, while it is still there. */
   city: City | null;
-  /** What the box reads: the picked city, else the active one, else
-   *  Monterrey (SearchClient's `cityLabel`). */
+  /** What the box reads: the city the map is on, else "Cities". */
   label: string;
+  /** A city's page: each city is a real link (MESITA-8167). */
+  hrefOf: (city: City) => string;
   onPick: (city: City) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -110,6 +113,7 @@ export function SearchCities({
       {open && (
         <CitiesModal
           cityId={city?.id ?? null}
+          hrefOf={hrefOf}
           onClose={() => setOpen(false)}
           onPick={(c) => {
             onPick(c);
@@ -126,10 +130,12 @@ export function SearchCities({
  *  cities, centred over a dimmed window; a click outside or Escape closes. */
 function CitiesModal({
   cityId,
+  hrefOf,
   onPick,
   onClose,
 }: {
   cityId: string | null;
+  hrefOf: (city: City) => string;
   onPick: (city: City) => void;
   onClose: () => void;
 }) {
@@ -144,6 +150,7 @@ function CitiesModal({
     >
       <CitiesPanel
         cityId={cityId}
+        hrefOf={hrefOf}
         onPick={onPick}
         wide
         onClose={onClose}
@@ -160,6 +167,7 @@ function CitiesModal({
  *  wearing its country's flag). */
 function CitiesPanel({
   cityId,
+  hrefOf,
   onPick,
   className,
   wide = false,
@@ -171,6 +179,7 @@ function CitiesPanel({
   wide?: boolean;
   /** The city now chosen, tinted in the list. */
   cityId: string | null;
+  hrefOf: (city: City) => string;
   onPick: (city: City) => void;
   /** The line under the title; Search's "the map flies there" by default. */
   className?: string;
@@ -267,10 +276,14 @@ function CitiesPanel({
               const on = cityId === c.id;
               return (
                 <li key={c.id}>
-                  <button
-                    type="button"
-                    aria-current={on || undefined}
-                    onClick={() => onPick(c)}
+                  <a
+                    href={hrefOf(c)}
+                    aria-current={on ? "page" : undefined}
+                    onClick={(e) => {
+                      if (!isPlainClick(e)) return;
+                      e.preventDefault();
+                      onPick(c);
+                    }}
                     title={t(country.labelKey)}
                     className={cn(
                       "hover:bg-muted focus-visible:ring-primary text-foreground rounded-ds-sm flex h-12 w-full items-center gap-3 px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
@@ -286,7 +299,7 @@ function CitiesPanel({
                         aria-hidden
                       />
                     ) : null}
-                  </button>
+                  </a>
                 </li>
               );
             }),

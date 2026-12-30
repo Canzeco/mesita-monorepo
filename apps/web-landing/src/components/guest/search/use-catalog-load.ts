@@ -12,13 +12,11 @@ import {
   useEffect,
   useRef,
   useState,
-  type Dispatch,
   type MutableRefObject,
-  type SetStateAction,
 } from "react";
 
 import type { Place } from "@/lib/api/places";
-import type { City } from "@/lib/cities";
+import { cityCircleBox, type City } from "@/lib/cities";
 import type { MapFilters } from "@/lib/map-filters-engine";
 import { DISTRITO_TEC_POINT } from "@/lib/saved-locations";
 import type { useActiveLocation } from "@/lib/active-location";
@@ -35,7 +33,7 @@ import {
 } from "./camera-intent";
 import { apiFetchNearbyCatalog, type MapBounds, type MapDot } from "./catalog-api";
 import type { KindFilter } from "./search-pins";
-import { sightBounds, viewportSight } from "./search-utils";
+import { boxBounds, sightBounds, viewportSight } from "./search-utils";
 import {
   mapFingerIsDown,
   type ViewportBox,
@@ -49,38 +47,57 @@ const NO_MAP_WAIT_MS = 3000;
 
 /** One array, so an empty set never redraws the map. */
 const NO_DOTS: MapDot[] = [];
+const NO_PLACES: Place[] = [];
+
+const holds = (box: ViewportBox, at: Coords) =>
+  at.lat >= box.south &&
+  at.lat <= box.north &&
+  at.lng >= box.west &&
+  at.lng <= box.east;
 
 /** A due reload under a resting finger checks again this often. */
 const FINGER_RECHECK_MS = 250;
 
+// THE OPENING CITY (MESITA-8167): the Guide opens on one, loaded once as a
+// pick is, its whole circle, whether or not the map ever draws. The page may
+// bring that city's list in its HTML (`seed`): it shows at once and the same
+// load renews it quietly, no fading, no error, because the page's copy can be
+// hours old and a place added a minute ago must be here.
+
 export function useCatalogLoad({
-  apiKey,
   supabase,
   filters,
   kind,
   chosen,
+  opening,
+  seed,
   location,
   userMovedRef,
   setCity,
 }: {
-  apiKey: string;
   supabase: ReturnType<typeof browserSupabase>;
   filters: MapFilters;
   /** The quick filter (MESITA-8161). */
   kind: KindFilter;
   chosen: ReturnType<typeof useActiveLocation>;
+  /** The city the Guide opens on; null = the visitor's own stored point. */
+  opening: City | null;
+  /** The opening city's list from the page; null = none. */
+  seed: Place[] | null;
   location: Coords | null;
   userMovedRef: MutableRefObject<boolean>;
-  setCity: Dispatch<SetStateAction<City | null>>;
+  setCity: (city: City | null) => void;
 }) {
-  const [places, setPlaces] = useState<Place[]>([]);
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  // The page's own list, until the first answer.
+  const seeded = places === null && seed !== null;
   // Places n+1…m of the last load (MESITA-3980): small dots, never in the rail.
   const [dots, setDots] = useState<MapDot[]>([]);
   // The filter `dots` were loaded for: a dot does not say what it is.
   const [dotsKind, setDotsKind] = useState<KindFilter>("all");
   // The last load failed: the alert says so in the visitor's language.
   const [fetchFailed, setFetchFailed] = useState(false);
-  const [catalogLoading, setCatalogLoading] = useState(() => Boolean(apiKey));
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [cameraCenter, setCameraCenter] = useState<Coords | null>(null);
   const viewportGen = useRef(0);
 
@@ -125,6 +142,8 @@ export function useCatalogLoad({
       /** Exact bounds to send, past the clear-window trim: a city's circle
        *  (MESITA-6912). */
       exact?: MapBounds | null,
+      /** Renews a list already on screen: a failure leaves it there. */
+      quiet = false,
     ) => {
       lastFetchedCenter.current = nextCenter;
       lastLoadAtRef.current = Date.now();
@@ -156,7 +175,7 @@ export function useCatalogLoad({
         if (gen !== viewportGen.current) return;
         // This view never loaded: the next rest retries, however small the move.
         lastReloadBoxRef.current = null;
-        setFetchFailed(true);
+        setFetchFailed(!quiet);
       } finally {
         if (gen === viewportGen.current) setCatalogLoading(false);
       }
@@ -191,19 +210,47 @@ export function useCatalogLoad({
     );
   }, [clearPendingReload, loadAt]);
 
+  // One load of the opening city, a tick after the page mounts: a visitor's
+  // stored point is known by then, and it cancels this.
+  const openRef = useRef(() => {});
+  useEffect(() => {
+    openRef.current = () => {
+      if (!opening || lastFetchedCenter.current) return;
+      const circle = cityCircleBox(opening);
+      void loadAt(
+        { lat: opening.lat, lng: opening.lng },
+        circle,
+        boxBounds(circle),
+        seeded,
+      );
+    };
+  }, [opening, loadAt, seeded]);
+  useEffect(() => {
+    if (!opening) return;
+    const soon = setTimeout(() => openRef.current(), 0);
+    return () => clearTimeout(soon);
+  }, [opening]);
+
   const onFirstViewport = useCallback(
     (box: ViewportBox) => {
       lastBoxRef.current = box;
+      // The map came to the city already asked for: nothing more to load.
+      const at = lastFetchedCenter.current;
+      if (lastExactRef.current && at) {
+        if (holds(box, at)) return;
+        // Dragged away before it first rested.
+        setCity(null);
+      }
       void loadAt(viewportSight(box), box);
     },
-    [loadAt],
+    [loadAt, setCity],
   );
 
   // No map, no first viewport: load the rail from the visitor's point instead.
   const onMapFailed = useCallback(() => {
-    if (lastFetchedCenter.current) return;
+    if (opening || lastFetchedCenter.current) return;
     void loadAt(chosen ?? locationRef.current ?? DISTRITO_TEC_POINT, null);
-  }, [chosen, loadAt]);
+  }, [chosen, loadAt, opening]);
 
   // NEVER LEFT ON THE PLACEHOLDERS (MESITA-7451): a map that neither reports
   // a view nor fails still gets its places, from the same point.
@@ -220,8 +267,11 @@ export function useCatalogLoad({
   const retryCatalog = () => {
     clearPendingReload();
     const box = lastBoxRef.current;
-    const at = box ? viewportSight(box) : lastFetchedCenter.current;
-    if (at) void loadAt(at, box);
+    // Still on the city that failed: its whole circle again.
+    const exact = moveUnservedRef.current ? null : lastExactRef.current;
+    const at =
+      box && !exact ? viewportSight(box) : lastFetchedCenter.current;
+    if (at) void loadAt(at, box, exact);
   };
 
   const onUserViewport = useCallback(
@@ -261,10 +311,11 @@ export function useCatalogLoad({
   }, [clearPendingReload, loadAt]);
 
   return {
-    places,
+    places: places ?? seed ?? NO_PLACES,
     dots: dotsKind === kind ? dots : NO_DOTS,
     fetchFailed,
-    catalogLoading,
+    // The page's list stands as an answer, but only for the filter it is.
+    catalogLoading: catalogLoading && !(seeded && kind === "all"),
     cameraCenter,
     lastBoxRef,
     lastFetchedCenter,
