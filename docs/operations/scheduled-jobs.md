@@ -31,7 +31,7 @@ Mesita's clock is `pg_cron` in the production database: 22 jobs, every one creat
 
 | Job | When | What it does |
 | --- | --- | --- |
-| `keep-console-warm` | every 30 seconds | pings the Edge Functions the console opens with, so they answer fast ([Serving](../functions/serving.md)) |
+| `keep-console-warm` | every 30 seconds | pings the Edge Functions the Business console opens with, so they answer fast ([Serving](../functions/serving.md)) |
 | `scan-cron-http-failures` | every 5 minutes | lists every failed call of the other jobs on Admin › Money issues ([Failed cron calls](../disputes-and-refunds/money-issues.md#failed-cron-calls)) |
 | `prune-logs` | 04:40 daily | `internal.prune_logs()`, the windows below |
 | `prune-cron-run-details` | 04:00 daily | pg_cron's own run history past 7 days |
