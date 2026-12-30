@@ -118,8 +118,7 @@ export function specialBuyRefusal(offer: VoucherOfferCore, voucher: SpecialVouch
 export function voucherMetadata(args: {
   purchaseId: string;
   placeId: string;
-  /** Absent on a Quick Checkout purchase, which has no owner yet (MESITA-8110). */
-  consumerId?: string;
+  consumerId: string;
   voucher: MoneyVoucherKey;
   /** A basket's other units (MESITA-3841): the amounts become the sums,
    *  `basket` the unit count, `basket_items` what is in it. */
@@ -139,7 +138,7 @@ export function voucherMetadata(args: {
     mesita_kind: "wallet_voucher",
     purchase_id: args.purchaseId,
     place_id: args.placeId,
-    ...(args.consumerId ? { consumer_id: args.consumerId } : {}),
+    consumer_id: args.consumerId,
     voucher: args.voucher,
     amount_cents: String(args.amountCents ?? units.reduce((sum, k) => sum + lines[k].price_cents, 0)),
     bonus_cents: String(args.bonusCents ?? units.reduce((sum, k) => sum + lines[k].bonus_cents, 0)),

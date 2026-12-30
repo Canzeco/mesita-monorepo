@@ -16,8 +16,6 @@ Stripe sends `charge.refunded` to the Connect webhook, `webhook-stripe-event` (`
 - An open bill is left alone: a waiter may be at the table.
 - It reads the wallet at `clock_timestamp()` once `wallet_lock` is held, as `wallet_send_credit` does, so a gift that won the lock first counts as spent and the ledger never goes below zero.
 
-**A voucher nobody took yet** ([Quick Checkout](../vouchers/quick-checkout.md)) has no guest to take credit back from. The refund cancels the credit itself, bonus included, whether or not the bonus landed; a partial one leaves the same share of the price and of the bonus. Nothing is uncovered. Once someone takes it, the rules above are theirs.
-
 ## What people see
 
 The guest's voucher or bid ticket reads **Refunded**, with what went back to the card; a part says the part ("Refunded MX$200 of MX$1,000"). The place's Activity page shows the same word. The owner's Vouchers page draws one line where a refund would be, saying voucher purchases are not refunded (`refund_note`, from `money_config.checkout_copy.staff_refund`).

@@ -449,25 +449,6 @@ verify_jwt = true
 [functions.consumer-voucher-cancel]
 verify_jwt = true
 
-# MESITA-8110 (Quick Checkout): a visitor with no account buys a voucher on
-# Stripe's page and gets a link; whoever signs in through it takes the credit.
-# Behind the quick_checkout flag. The publishable key's JWT passes; only the
-# claim reads a session.
-[functions.consumer-voucher-quick-start]
-verify_jwt = true
-
-[functions.consumer-voucher-quick-get]
-verify_jwt = true
-
-[functions.consumer-voucher-quick-email-set]
-verify_jwt = true
-
-[functions.consumer-voucher-link-get]
-verify_jwt = true
-
-[functions.consumer-voucher-link-claim]
-verify_jwt = true
-
 # MESITA-6542 (Bids 1): a guest sends, cancels and lists their bids for
 # credits. Behind the bids flag (cancel never is).
 [functions.consumer-bid-send]

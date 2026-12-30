@@ -39,38 +39,6 @@ export async function flagPurchaseDispute(admin: SupabaseClient, ids: string[], 
   return await admin.from("wallet_purchases").update({ dispute_status: status, disputed_at: disputedAt }).in("id", ids);
 }
 
-/** MESITA-8110: opening → open naming a Quick Checkout purchase's Checkout
- *  session; only while no session and no PaymentIntent are stored. The
- *  visitor gets Stripe's address only after this wrote its row. */
-export async function openPurchaseSession(admin: SupabaseClient, id: string, sessionId: string) {
-  return await admin.from("wallet_purchases")
-    .update({ status: "open", stripe_checkout_session_id: sessionId, updated_at: new Date().toISOString() })
-    .eq("id", id).eq("status", "opening")
-    .is("stripe_payment_intent_id", null).is("stripe_checkout_session_id", null)
-    .select("id");
-}
-
-/** MESITA-8110: opening → failed when Stripe refused to make the Checkout.
- *  Only while the row names no session, so a twin request that opened one
- *  keeps it. */
-export async function failOpeningPurchase(admin: SupabaseClient, id: string, stripeError: string) {
-  return await admin.from("wallet_purchases")
-    .update({ status: "failed", stripe_error: stripeError, updated_at: new Date().toISOString() })
-    .eq("id", id).eq("status", "opening")
-    .is("stripe_payment_intent_id", null).is("stripe_checkout_session_id", null);
-}
-
-/** MESITA-8110: failUnpaidReviewPurchase's twin for a Quick Checkout
- *  purchase, matched on its session: needs_review → failed once Stripe says
- *  the session expired unpaid. */
-export async function failUnpaidReviewSession(admin: SupabaseClient, id: string, sessionId: string, stripeError: string) {
-  return await admin.from("wallet_purchases")
-    .update({ status: "failed", stripe_error: stripeError, updated_at: new Date().toISOString() })
-    .eq("id", id).eq("status", "needs_review").is("paid_at", null).eq("uncovered_cents", 0)
-    .eq("stripe_checkout_session_id", sessionId)
-    .select("id");
-}
-
 /** opening → open naming the PaymentIntent, on the row and every basket
  *  follower of it in one statement; only while no PI and no session are
  *  stored. */

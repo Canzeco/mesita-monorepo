@@ -89,13 +89,10 @@ export type PurchaseCardRow = {
   /** MESITA-8078: "web" on a purchase started on rewards.mesita.ai; null
    *  or absent, the phone app. */
   channel?: string | null;
-  /** MESITA-8110: "quick_checkout" on a purchase opened with no owner; its
-   *  Checkout session settles it (quick-settle.ts). */
-  paid_by?: string | null;
 };
 
 const COLUMNS =
-  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with, application_fee_cents, fee_collected, paid_at, pay_window_minutes, channel, paid_by";
+  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with, application_fee_cents, fee_collected, paid_at, pay_window_minutes, channel";
 
 /** The purchase row's writes, behind one seam so the money tests can fake it. */
 export type PurchaseStore = {

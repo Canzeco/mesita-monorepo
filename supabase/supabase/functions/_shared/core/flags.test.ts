@@ -25,7 +25,6 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     place_signal_notice: false,
     place_web_buy: false,
     place_web_pay: false,
-    quick_checkout: false,
     realtime: false,
     special_vouchers: false,
     store_purchases: false,

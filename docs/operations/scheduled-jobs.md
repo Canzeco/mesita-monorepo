@@ -6,7 +6,7 @@ Mesita's clock is `pg_cron` in the production database: 24 jobs, every one creat
 
 | Job | When | What it does |
 | --- | --- | --- |
-| `settle-wallet` | every 5 minutes | `cron-wallet-settle`: settles open voucher purchases and card payments against Stripe, the backstop of the webhook ([The ledger](../credits/the-ledger.md)). It also settles [Quick Checkout](../vouchers/quick-checkout.md) purchases, a late payment included, and sends the emails with their link that are due |
+| `settle-wallet` | every 5 minutes | `cron-wallet-settle`: settles open voucher purchases and card payments against Stripe, the backstop of the webhook ([The ledger](../credits/the-ledger.md)) |
 | `sweep-bills` | every minute | `cron-bills-sweep`: ends every bill past its time or whose side went silent ([Pay Bill](../pay-bill/pay-is-waiter-led.md)) |
 | `expire-bids` | every minute | `wallet_bids_expire()`: ends bids past their time and settles an Accept left halfway ([Bids](../bids/overview.md)) |
 | `push-bids` | every minute | `cron-bid-pushes`: the pushes a place's team is owed for a live bid ([Team pushes](../bids/team-pushes.md)) |

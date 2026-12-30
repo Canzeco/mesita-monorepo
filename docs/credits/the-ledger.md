@@ -8,12 +8,11 @@ Underneath every balance is one append-only ledger in Postgres, written only by 
 | --- | --- |
 | `commerce_accounts` | One [Merchant account](../credit-lines/commerce-accounts.md) of a place, at most one open. Signatures, credit lines, purchases, entries, gifts and payments each name theirs in `commerce_account_id`, stamped by a trigger. |
 | `commerce_refunds` | What one guest is owed from a Merchant account that ended, one row per guest; their sum is the account's debt ([Terminate a Merchant account](../credit-lines/terminate-a-commerce-account.md)). |
-| `wallet_purchases` | One voucher unit (or a won bid) bought by a guest: price, bonus, Mesita's fee, Stripe ids, status, pay window, origin. `paid_by` says who paid, the `customer` or [`quick_checkout`](../vouchers/quick-checkout.md), whose `consumer_id` stays empty until someone takes it (`claimed_at`). A basket is several rows, one lead under the guest's `request_id` and followers pointing to it (`basket_lead_id`). A won bid is a row with `voucher = 'bid'`. |
+| `wallet_purchases` | One voucher unit (or a won bid) bought by a guest: price, bonus, Mesita's fee, Stripe ids, status, pay window, origin. A basket is several rows, one lead under the guest's `request_id` and followers pointing to it (`basket_lead_id`). A won bid is a row with `voucher = 'bid'`. |
 | `wallet_entries` | The ledger: every credit and debit, each with `available_at` (when it turns spendable). Kinds include a purchase's paid part and its bonus, spends on a bill, `gift_out`, `gift_in`, `gift_back`, refunds and reversals. |
 | `wallet_entry_lines` | Which credit line each entry drew on or repaid (oldest line first). |
 | `wallet_payments` | Credit held or spent on a bill, and the part paid outside. |
 | `wallet_gifts` | A credit link a guest sent: `open`, `claimed` or `taken_back`. |
-| `voucher_links` | The link of each voucher bought with Quick Checkout: its key, hashed and sealed, and the email it goes to. |
 | `wallet_dispute_holds` | Credit an open card dispute holds. |
 | `stripe_connect_events`, `stripe_platform_events` | Each Stripe event seen once, from the places' accounts and from Mesita's own. |
 | `place_payment_accounts` | The place's Stripe Connect account as last synced. |
@@ -28,7 +27,7 @@ The live tunables (`buying_paused`, `sending_live`, `express_wallets`, the pay w
 
 - **Locks.** A guest's money moves under `wallet_lock` (one guest, one place). A place's capacity moves under `internal.place_capacity_lock` (one place, the advisory key `wallet_purchase_cap`), so two buys on the last room give exactly one success.
 - **Idempotent.** Every money RPC is service role only and idempotent on its request id: a retried tap finds its own row and never writes twice.
-- **Append-only.** `wallet_entries` refuses UPDATE (except the SET NULL left when an account is deleted, and `wallet_voucher_claim` naming the owner of credit that had none), DELETE and TRUNCATE. A correction is a reversal entry. Only `admin_reset_database` empties it, by turning the setting `mesita.reset` on around its truncate and off after; a one-off cleanup turns `mesita.reset` on inside its own transaction.
+- **Append-only.** `wallet_entries` refuses UPDATE (except the SET NULL left when an account is deleted), DELETE and TRUNCATE. A correction is a reversal entry. Only `admin_reset_database` empties it, by turning the setting `mesita.reset` on around its truncate and off after; a one-off cleanup turns `mesita.reset` on inside its own transaction.
 - **Settling never waits on switches.** Credit lands whenever Stripe says a payment succeeded, whatever the place's switches read by then. Switches gate selling, never settling.
 
 ## The reads
@@ -45,7 +44,7 @@ Three paths settle a voucher purchase with Stripe, and all write through the sam
 2. `cron-wallet-settle`, every 5 minutes (pg_cron job `settle-wallet`): settles a bounded batch, gives up on rows Stripe will never confirm (`needs_review`), fails stale `opening` rows and writes the "ready to spend" notifications when a bonus lands. It also settles the [payments of Commerce debts](../credit-lines/pay-the-debt.md) whose money Stripe made available.
 3. The Wallet read (`consumer-wallet-get`).
 
-A voucher purchase made in the app is paid by one PaymentIntent on the place's account, never by a Stripe Checkout, so the cron and the Wallet read settle it by reading that PaymentIntent (`settlePurchase` in `_shared/wallet/wallet.ts`). A purchase that names neither is closed once it is 31 minutes old. Only a Quick Checkout purchase names a Checkout session, and only its one settle step credits it: `settleQuick`, called by the webhook, the cron, its return page and its claim ([Quick Checkout](../vouchers/quick-checkout.md#one-settle-step)). `wallet_credit_purchase` refuses it from anywhere else.
+A voucher purchase is paid by one PaymentIntent on the place's account, never by a Stripe Checkout, so the cron and the Wallet read settle it by reading that PaymentIntent (`settlePurchase` in `_shared/wallet/wallet.ts`). A purchase that names neither is closed once it is 31 minutes old. No purchase row names a Checkout session; one that did would be neither credited nor expired by these two paths: it is logged (`checkout_session_row`) and left open until the cron gives up on it (`needs_review`).
 
 `webhook-stripe-platform-event` hears Mesita's own account (place-add payments, Premier, application fees). A purchase the settle paths cannot resolve shows on Admin › Issues › Money issues, where staff can retry the settle (`admin-settle-retry`).
 
