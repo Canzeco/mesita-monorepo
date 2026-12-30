@@ -1,5 +1,4 @@
 import type { IconName } from "@/components/icon";
-import { CAPABILITY_DEFAULTS, capabilitiesAt, PAGE_CAPABILITY, type Capabilities, type CapabilityName } from "@/generated/business/page-capability";
 
 // THE MENU (docs/mobile-app/business-side.md): the web's BusinessShell `menu()`, row for row
 // (apps/web-business/src/components/shell/BusinessShell.tsx and
@@ -40,24 +39,10 @@ const PLACE_TABS = [
 ] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
-export { CAPABILITY_DEFAULTS, capabilitiesAt, type Capabilities };
-
-/** The capability each place page belongs to, or null: the web's own list
- *  (PAGE_CAPABILITY, copied by sync-shared), under this app's names. A page
- *  with no line does not compile (MESITA-7723). */
-const { money, ...SHARED } = PAGE_CAPABILITY;
-const TAB_CAPABILITY: Record<PlaceTab, CapabilityName | null> = {
-  ...SHARED,
-  "card-payments": money,
-  team: PAGE_CAPABILITY.settings,
-  general: PAGE_CAPABILITY.settings,
-};
-
-/** Whether a place page exists with these capabilities. */
-export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
-  const needs = TAB_CAPABILITY[tab];
-  return needs === null || capabilities[needs];
-}
+/** REWARDS IS OFF FOR GOOD (Pato, 2026-12-30, MESITA-8177), the web's constant:
+ *  no menu row, no perk, and its addresses open Customers. Not a switch: the
+ *  code behind it goes with MESITA-8169. */
+export const REWARDS_ON: boolean = false;
 
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
 export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: string }> = {
@@ -158,7 +143,7 @@ export function prepaidHref(placeId: string): string {
  *  numbers, settings and members; Notifications, one line to the card's
  *  holders, behind the flag `place_notices` (MESITA-8067); and QR, the sheet a place prints.
  *  `/rewards` alone opens Stamps. A page of its own, apart from Prepaid
- *  (MESITA-8091), there only while the Rewards capability is on. */
+ *  (MESITA-8091), off for good (REWARDS_ON). */
 export const REWARDS_VIEWS = ["preview", "card", "notifications", "qr"] as const;
 export type RewardsView = (typeof REWARDS_VIEWS)[number];
 
@@ -234,15 +219,11 @@ export function isPerformance(tab: PlaceTab | null): boolean {
  *  every one from day one, locked or not; Bids and Funding with their flags; Likes is
  *  Views' own list (MESITA-7474), so no choice of its own; Card
  *  payments, reached by links only, while it is open. */
-export function activityChoices(on: { bids: boolean; advances: boolean }, open: PlaceTab, capabilities: Capabilities = CAPABILITY_DEFAULTS): PlaceTab[] {
+export function activityChoices(on: { bids: boolean; advances: boolean }, open: PlaceTab): PlaceTab[] {
   // Bids after Vouchers, the web's tab row (Pato, 2026-12-21, MESITA-7644).
-  // MESITA-7700: a sub-page whose capability is off is no choice, open or not.
   return PERFORMANCE_TABS.filter((k) => {
-    if (!tabOn(k, capabilities)) return false;
-    // MESITA-8036: Bids live inside Vouchers, and the card's stamps inside
-    // Visits; the stamps keep a choice only where there are no bills.
-    if (k === "past-bids") return false;
-    if (k === "reward-events") return !tabOn("bills", capabilities);
+    // MESITA-8036: Bids live inside Vouchers, and the card's stamps inside Visits.
+    if (k === "past-bids" || k === "reward-events") return false;
     return k === open || (k !== "card-payments" && k !== "likes" && (k !== "advances" || on.advances));
   });
 }
@@ -271,12 +252,8 @@ export function menuOf(input: {
   /** The person runs at least one place: with none chosen, the switcher
    *  says Choose a place, else Add your first place (MESITA-7465). */
   hasPlaces?: boolean;
-  /** MESITA-7700: Premier and Payments have no row while their capability is
-   *  off (Bids goes with its flag, which reads off without Payments). */
-  capabilities?: Capabilities;
 }): Menu {
   const { pathname, placeId, place, isStaff } = input;
-  const capabilities = input.capabilities ?? CAPABILITY_DEFAULTS;
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: MenuRow = { key: "account", label: input.person || "Account", icon: "circle-user", href: ACCOUNT, active: pathname === ACCOUNT, ...(input.face ? { face: input.face } : {}) };
   // Your role under the place, except your own (the web's capsule).
@@ -301,16 +278,12 @@ export function menuOf(input: {
     ...tab(key),
     active: placeId !== null && also.some((k) => under(placeHref(placeId, k))),
   });
-  // Every row of a place page goes through its capability (MESITA-7723): none
-  // reads a switch itself, so a row cannot forget it.
-  const paymentsOn = tabOn("payments", capabilities);
-  const row = (key: PlaceTab, extra: Partial<MenuRow> = {}): MenuRow[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
   // MESITA-8091 (the web's rule): what the place sells ahead is Prepaid's, a
   // row of its own at Payments' `manage` address: Prepaid is lit there,
   // Business is not, and Business opens on Account.
-  const onPrepaid = paymentsOn && placeId !== null && under(prepaidHref(placeId));
-  const businessLit = lit(paymentsOn ? "payments" : "settings", ["payments", "premier", "settings", "team", "general"]);
-  const business: MenuRow = { ...businessLit, href: paymentsOn && placeId !== null ? commerceHref(placeId, "setup") : businessLit.href, active: businessLit.active && !onPrepaid };
+  const onPrepaid = placeId !== null && under(prepaidHref(placeId));
+  const businessLit = lit("payments", ["payments", "premier", "settings", "team", "general"]);
+  const business: MenuRow = { ...businessLit, href: placeId !== null ? commerceHref(placeId, "setup") : businessLit.href, active: businessLit.active && !onPrepaid };
   return {
     account,
     switcher,
@@ -322,24 +295,23 @@ export function menuOf(input: {
       // The row wears their count, never a padlock (Pato, 2026-12-21,
       // MESITA-7635).
       { ...lit(input.liveBids ? "vouchers" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, live: input.liveBids ?? 0 },
-      ...row("profile"),
+      tab("profile"),
       // THE ORDER (Pato, 2026-12-27, MESITA-8091): Activity · Profile ·
       // Prepaid · Business · Card, and Loyalty after Prepaid where Rewards is on.
-      // Prepaid: what guests can buy ahead, while Payments is on.
-      ...(paymentsOn ? [{ key: "prepaid", ...PREPAID_META, href: placeId !== null ? prepaidHref(placeId) : null, active: onPrepaid }] : []),
+      // Prepaid: what guests can buy ahead.
+      { key: "prepaid", ...PREPAID_META, href: placeId !== null ? prepaidHref(placeId) : null, active: onPrepaid },
       // Loyalty, the guests' visits card (MESITA-7708): a page of its own,
-      // while Mesita's Rewards switch is on or at a test place.
-      ...row("rewards"),
+      // off for good.
+      ...(REWARDS_ON ? [tab("rewards")] : []),
       // One Payments row, onboarded or not (MESITA-6371). A credit decision's
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.
       // Business is one row (MESITA-8037): Payments' pages, Premier and
       // Settings (its old Team and General addresses too), lit on all of them.
-      // With Payments off it opens Settings.
-      { ...business, ...(paymentsOn ? {} : { label: TAB_META.payments.label, icon: TAB_META.payments.icon }), key: "payments", ...(paymentsOn ? (input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}) : {}) },
+      { ...business, key: "payments", ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}) },
       // Card (MESITA-7758): its page says it is not available yet.
-      ...row("card"),
-      ...(isStaff ? row("admin") : []),
+      tab("card"),
+      ...(isStaff ? [tab("admin")] : []),
     ],
   };
 }

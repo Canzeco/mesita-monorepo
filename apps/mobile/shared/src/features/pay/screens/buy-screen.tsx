@@ -46,7 +46,6 @@ import {
   buyAttemptClosed,
   buyAttemptKey,
   buyAttempts,
-  buySends,
   buyStatusEnd,
   EARLIER_WENT_THROUGH,
   earlierWentThroughMessage,
@@ -380,7 +379,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     setNotice(null);
     setTruth(null);
     setPhase("paying");
-    const answered = buySends.start();
     try {
       const { purchaseId, card: step, earlier: resumed, resumed: twin, chargedCard } = await buyVoucher({
         placeId,
@@ -430,7 +428,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       if (how !== "lost" && !(still && (said === BUY_REFUSAL.failed || code === "card_failed"))) setError(said);
       setPhase("idle");
     } finally {
-      answered();
       paying.current = false;
     }
   };
@@ -438,7 +435,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   const payWallet = async () => {
     if (held || !line || !wallet || !setup.data?.available || phase !== "idle" || paying.current || blocked) return;
     paying.current = true;
-    const answered = buySends.start();
     const how = setup.data;
     // Its own attempt: a wallet purchase never shares a card's request id, nor
     // another guest's on this phone (the key carries the guest).
@@ -513,7 +509,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       setError(refusalLine(code, err));
       setPhase("idle");
     } finally {
-      answered();
       paying.current = false;
     }
   };
@@ -527,7 +522,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     setNotice(null);
     setTruth(null);
     setPhase("paying");
-    const answered = buySends.start();
     try {
       const end = await checkHeldBuy({ ...one, purchaseId: one.purchaseId }, {
         replay: (cardId) => replayVoucherBuy({ placeId, requestId: one.requestId, cardId, voucher }),
@@ -544,7 +538,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       setError(BUY_REFUSAL[end.code] || BUY_REFUSAL.failed);
       setPhase("idle");
     } finally {
-      answered();
       paying.current = false;
     }
   };
@@ -571,7 +564,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     setNotice(null);
     setTruth(null);
     setPhase("paying");
-    const answered = buySends.start();
     try {
       const { purchaseId, card: step, chargedCard } = await replayVoucherBuy({ placeId, requestId, cardId, voucher, qty });
       if (step.status === "succeeded") return paid(key, requestId, purchaseId, true, chargedCard ?? charged);
@@ -591,7 +583,6 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       await showTruth(heldId, key, requestId, true, charged, cardId);
       if (alive.current && err instanceof EdgeError && err.kind === "refusal") setError(refusalLine(code, err));
     } finally {
-      answered();
       paying.current = false;
     }
   };

@@ -12,13 +12,10 @@ import { InstagramMark } from "@/components/instagram-mark";
 import { InstagramWash } from "@/components/instagram-wash";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { useCapabilities, useMyProfile, type Profile } from "@/features/auth";
+import { useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useMeNews } from "@/features/notifications";
-import { BIDS_KEY, readBids } from "@/features/pay";
 import { isOver, reservationStatus, useNow, useReservationHalf } from "@/features/reservations";
-import { heldByCurrency, undecidedPurchases, walletQuery } from "@/features/wallet";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { features } from "@/lib/app-features";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
@@ -107,11 +104,6 @@ export function MeScreen({ nav }: {
   const t = useT();
   const now = useNow();
   const news = useMeNews(true);
-  // A PRODUCT THAT IS OFF KEEPS WHAT THE GUEST HOLDS (MESITA-7724):
-  // Reservations stays. With Payments off, Tickets is there only while a bill,
-  // a bid or a purchase of credits (MESITA-7728) is in flight, and one line,
-  // which opens nothing, says the credits.
-  const paymentsOn = useCapabilities().payments;
   // Mesita Wallet's dark header, on each of its four tabs (MESITA-8094): it pads
   // the status bar, so the page does not. No Method chip here: it is a cell below.
   const band = features.discovery ? undefined : <DarkHeader />;
@@ -119,9 +111,6 @@ export function MeScreen({ nav }: {
   // The newest page of visits; only a visit Tickets shows counts
   // (applied in listTickets, MESITA-6292).
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
-  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn && features.bids });
-  const held = useQuery({ ...walletQuery(heldByCurrency), enabled: !paymentsOn });
-  const buying = useQuery({ ...walletQuery(undecidedPurchases), enabled: !paymentsOn });
   const state = (): MeState => {
     if (profile.data) return { kind: "profile", profile: profile.data, lastUpdated: profile.isError ? profile.dataUpdatedAt : null };
     if (profile.fetchStatus === "paused") return { kind: "error", message: "", offline: true, requestId: null };
@@ -138,12 +127,10 @@ export function MeScreen({ nav }: {
     onReservations: { fresh: news.reservations, note: ahead > 0 ? t("me.signal.upcoming", { count: ahead }) : null },
     onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
-  const inFlight = open > 0 || (bids.data?.bids.some((b) => b.status === "live") ?? false) || (buying.data ?? 0) > 0;
-  const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_WALLET), ...(nav.onMethod && paymentsOn ? [] : ["onMethod" as const]), ...(paymentsOn || inFlight ? [] : ["onTickets" as const])];
-  const credits = paymentsOn ? null : (held.data ?? []).filter((c) => c.cents > 0).map((c) => moneyLabel(c.cents, c.currency)).join(" · ") || null;
+  const hidden: (keyof MeNav)[] = [...(features.discovery ? [] : NOT_IN_WALLET), ...(nav.onMethod ? [] : ["onMethod" as const])];
 
   const onBusiness = () => void openOtherApp("/business/places", businessWebUrl("/business/places"));
-  return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} hidden={hidden} credits={credits} band={band} onRetry={() => void profile.refetch()} />;
+  return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} hidden={hidden} band={band} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({
@@ -151,17 +138,14 @@ export function MeView({
   nav,
   signals = {},
   hidden = [],
-  credits = null,
   band,
   onRetry,
 }: {
   state: MeState;
   nav?: Partial<MeNav>;
   signals?: Signals;
-  /** The doors of a product Mesita switched off (MESITA-7700): not drawn. */
+  /** The cells this app does not draw. */
   hidden?: readonly (keyof MeNav)[];
-  /** The credits held while Payments is off (MESITA-7724), read only. */
-  credits?: string | null;
   band?: ReactNode;
   onRetry?: () => void;
 }) {
@@ -258,14 +242,6 @@ export function MeView({
               );
             })}
           </View>
-          {credits ? (
-            <View testID="me-credits" accessible style={styles.card}>
-              <View style={styles.cardText}>
-                <Text role="label" tone="muted">{t("tickets.look.yourCredits")}</Text>
-                <Text role="title" tone="ink">{credits}</Text>
-              </View>
-            </View>
-          ) : null}
         </>
       ) : null}
     </ScrollView>
@@ -336,9 +312,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
     paddingVertical: space.md,
   },
-  /** The credits under the grid: the top card's corners, white with a hairline. */
-  card: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 92, paddingHorizontal: space.lg, borderRadius: radius.panel, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
-  cardText: { flex: 1, gap: 2 },
   tileLabel: { color: colors.ink },
   /** Under the word, out of the way of it: every cell's word stays level. */
   note: { position: "absolute", bottom: 7, left: 4, right: 4, textAlign: "center" },

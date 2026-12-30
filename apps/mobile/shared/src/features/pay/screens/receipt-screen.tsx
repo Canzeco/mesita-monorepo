@@ -10,7 +10,6 @@ import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { Icon, PremierSeal } from "@/components/icon";
 import { Text } from "@/components/text";
-import { useCapabilities } from "@/features/auth";
 import { moment } from "@/lib/clock";
 import { copy } from "@/lib/copied";
 import { EdgeError } from "@/lib/edge";
@@ -36,8 +35,6 @@ const CONFIRM_PATIENCE_MS = 30_000;
 
 export function ReceiptScreen({ id }: { id: string }) {
   const t = useT();
-  // MESITA-7700: no Premier seal while Premier is off.
-  const premierOn = useCapabilities().premier;
   const locale = useLocale();
   const router = useRouter();
   const [startedAt] = useState(() => Date.now());
@@ -141,7 +138,7 @@ export function ReceiptScreen({ id }: { id: string }) {
         <View style={styles.place}>
           <Text role="strong" numberOfLines={1}>{proof.place}</Text>
           {/* The one mark after a place name: Premier's red seal. */}
-          {proof.premier && premierOn ? <PremierSeal size={16} /> : null}
+          {proof.premier ? <PremierSeal size={16} /> : null}
         </View>
         {phase === "paid" && proof.paidAt ? (
           <View style={[styles.status, reconnecting && !seen && styles.faded]} accessibilityLiveRegion="polite">

@@ -11,7 +11,6 @@ import { dateLocale } from "@/i18n/date-locale";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { placeTabHref } from "@/lib/routes";
 import { word } from "@/i18n/word";
-import { requireTab } from "@/lib/identity";
 import { DEFAULT_PLACE_TZ } from "@mesita/place-profile/lib/place-time";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +29,6 @@ export const metadata = { get title() { return word("common.label.views"); } };
 // loads says so in one quiet line (MESITA-5779).
 export default async function ViewsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
-  await requireTab("views");
   const sp = await searchParams;
   const customer = customerParam(sp.customer);
   // The table's list: the data calls an open a view.

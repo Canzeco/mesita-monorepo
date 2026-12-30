@@ -32,8 +32,7 @@ import { listCustomers } from "@/lib/api/monitor";
 import { listPlaceViewsLog, type PlaceViewEvent, type PlaceViewsLog, type ViewsList } from "@/lib/api/views";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { customerHref, customerListHref, when, type CustomerRow } from "@/lib/monitor";
-import { customerColumns } from "@/lib/monitor-columns";
-import { useCapabilities } from "@/lib/place-tab";
+import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
 import {
   FilterBanner,
   knownTotal,
@@ -154,8 +153,6 @@ function EventModal({ placeId, event, timezone, onClose }: { placeId: string; ev
   const when = useWhen();
   const { language } = useLanguage();
   const { customer } = event;
-  // MESITA-7700: the guest's totals without the money ones while Payments is off.
-  const columns = customerColumns(useCapabilities().payments);
   const [guest, setGuest] = useState<CustomerRow | null | "error" | "loading">(customer ? "loading" : null);
   useEffect(() => {
     if (!customer) return;
@@ -202,7 +199,7 @@ function EventModal({ placeId, event, timezone, onClose }: { placeId: string; ev
         </p>
       ) : guest ? (
         <dl className="flex flex-col">
-          {columns.map((col) => (
+          {CUSTOMER_COLUMNS.map((col) => (
             <Line key={col.label} label={col.id === "credit" ? t("monitor.label.creditYouOwe") : col.label} value={col.text(guest, timezone, language)} />
           ))}
         </dl>

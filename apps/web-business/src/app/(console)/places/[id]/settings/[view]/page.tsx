@@ -5,7 +5,7 @@ import { TeamCard } from "@/components/team/TeamCard";
 import { getServerT } from "@/i18n/server";
 import { word } from "@/i18n/word";
 import { getMyPlaces } from "@/lib/api/my-places";
-import { capabilityOn, flagOn, requireTab } from "@/lib/identity";
+import { flagOn } from "@/lib/identity";
 import { getManagePlace } from "@/lib/place-view";
 import type { OnboardingState } from "@/lib/onboarding";
 import { SETTINGS_VIEWS, settingsHref } from "@/lib/routes";
@@ -33,7 +33,6 @@ export const metadata = { get title() { return word("profile.label.settings"); }
 // Notifications and language are the person's: they are on Account.
 export default async function Page({ params }: { params: Promise<{ id: string; view: string }> }) {
   const { id, view } = await params;
-  await requireTab("settings");
   const known = SETTINGS_VIEWS.find((v) => v === view);
   if (!known) notFound();
   // The layout's request-cached read: your role here.
@@ -48,14 +47,12 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
       </div>
     );
   }
-  // MESITA-7700: with Payments off the Commerce and Terminate rows are not there.
-  const [mine, t, canEndFlag, paymentsOn] = await Promise.all([getMyPlaces(), getServerT(), flagOn("commerce_terminate"), capabilityOn("payments")]);
-  const canEnd = canEndFlag && paymentsOn;
+  const [mine, t, canEnd] = await Promise.all([getMyPlaces(), getServerT(), flagOn("commerce_terminate")]);
   const place = mine.ok ? (mine.data.places.find((p) => p.place_id === id) ?? null) : null;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       {place ? (
-        <PlaceSettings place={place} commerce={paymentsOn ? commerceState(place, manage?.onboarding ?? null) : null} canEnd={canEnd} />
+        <PlaceSettings place={place} commerce={commerceState(place, manage?.onboarding ?? null)} canEnd={canEnd} />
       ) : (
         <LoadFailed title={t("owner.loadError")} message={mine.ok ? t("owner.placeNotYours") : mine.error} retryHref={settingsHref(id, "place")} />
       )}

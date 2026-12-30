@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useKeepAwake } from "expo-keep-awake";
-import { Redirect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, AppState, findNodeHandle, Share, View } from "react-native";
 
@@ -11,7 +11,7 @@ import { Sheet } from "@/components/sheet";
 import { TaskFoot, type FootButton } from "@/components/task-foot";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
-import { useCapabilities, useSession } from "@/features/auth";
+import { useSession } from "@/features/auth";
 import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useLiveBill } from "@/lib/realtime";
@@ -68,8 +68,6 @@ export function CodeScreen({
 }) {
   const t = useT();
   const locale = useLocale();
-  // MESITA-7724: Payments off, a bill already open goes on to its end; no new QR.
-  const paymentsOn = useCapabilities().payments;
   const [read, setRead] = useState<PayCodeRead | null>(null);
   const [kept, setKept] = useState<PayCode | null>(null);
   const [misses, setMisses] = useState(0);
@@ -473,9 +471,7 @@ export function CodeScreen({
   const buttons = ((): FootButton[] => {
     if (phase === "writing") return [{ label: t("pay.bill.myQr"), kind: "line", onPress: () => { setQrAt(changeKey); void mint(); } }];
     if (phase === "over") {
-      return paymentsOn
-        ? [{ label: t("pay.bill.newQr"), onPress: () => void newQr() }, { label: t("pay.backToPay"), kind: "line", onPress: onClose }]
-        : [{ label: t("pay.bill.done"), onPress: onClose }];
+      return [{ label: t("pay.bill.newQr"), onPress: () => void newQr() }, { label: t("pay.backToPay"), kind: "line", onPress: onClose }];
     }
     if (phase === "paid" && bill) {
       return [
@@ -519,7 +515,6 @@ export function CodeScreen({
     : ranOut(bill) ? t(back ? "pay.bill.timeOutBack" : "pay.bill.timeOut", { amount: back ?? "" })
     : `${endedSentence(bill, locale)}${back ? ` ${t("pay.bill.creditsBack", { amount: back })}` : ""}`;
 
-  if (!paymentsOn && !bill && !initialBillId) return <Redirect href="/" />;
   return (
     <Screen
       tint={colors.paper}

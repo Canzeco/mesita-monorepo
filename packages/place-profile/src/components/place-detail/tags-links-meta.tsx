@@ -6,7 +6,6 @@ import { cn } from "../../lib/cn";
 import type { ComponentType } from "react";
 import type { PlaceActions } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
-import { capabilityOn } from "../../capabilities";
 
 import {
   CHANNEL_DEFS,
@@ -135,10 +134,7 @@ export function ScoreBox({ place }: { place: PlaceDetail }) {
     // header chips, and `score.distance_km` stays on the type for them.
     { key: "proximity", label: t("wordProximity"), value: scoreNumber(score.proximity) },
     { key: "popularity", label: "Google", value: scoreNumber(score.popularity) },
-    // MESITA-7700: no Premier row while Premier is off.
-    ...(capabilityOn(place, "premier")
-      ? [{ key: "premier", label: t("wordPremier"), value: `×${scoreNumber(score.premier, 0)}` }]
-      : []),
+    { key: "premier", label: t("wordPremier"), value: `×${scoreNumber(score.premier, 0)}` },
     ...(score.timing !== undefined
       ? [
           { key: "timing", label: t("wordTiming"), value: `×${scoreNumber(score.timing)}` },

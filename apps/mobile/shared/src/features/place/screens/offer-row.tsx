@@ -13,7 +13,6 @@ import { DEFAULT_CURRENCY } from "@/generated/shared/lib/money";
 import { bestVoucherPct, bonusPctWords } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
-import { capabilityOn } from "@/generated/shared/capabilities";
 
 // THE MESITA ROW (the web's MesitaActions in ProfileActions.tsx, MESITA-6357):
 // Credits as its own long row with credit here (lib/credits-row.ts words), then
@@ -37,7 +36,7 @@ export function OfferRow({
   onReserve,
   onOffers,
   onCredits,
-  onPayBill: payBillDoor,
+  onPayBill: onPayBill,
 }: {
   place: PlaceDetail;
   /** The first money read is out: Offers says "…" and does nothing. */
@@ -57,12 +56,6 @@ export function OfferRow({
   const pt = usePlaceT();
   const clock = useTenMinuteClock();
   const locale = useLocale();
-  // MESITA-7700: Payments off, the guest's credit and Pay Bill are not drawn
-  // here (Me says what is held). Reservations off, a table already booked
-  // stays (MESITA-7724). mesitaRowState reads the same switches for Reserve
-  // and the bonuses.
-  const paymentsOn = capabilityOn(place, "payments");
-  const onPayBill = paymentsOn ? payBillDoor : null;
   const row = mesitaRowState(place, loading, locale);
   const times = useMemo(() => (row.reserve.works ? reserveTimes(place, clock * TEN_MIN) : []), [place, clock, row.reserve.works]);
   const reserveLive = table !== null || row.reserve.works;
@@ -72,14 +65,14 @@ export function OfferRow({
   // Bonus in the bid's blue: a bid's percent never reads as a voucher's
   // (MESITA-7775). Neither, no button.
   const voucherPct = row.offers.works ? Math.max(bestVoucherPct(place.money), row.offers.slides[0]?.bonus ?? 0) : 0;
-  const bidPct = paymentsOn && takesBids && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
+  const bidPct = takesBids && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
   const buyPct = voucherPct > 0 ? voucherPct : bidPct;
   const fromBid = voucherPct <= 0 && bidPct > 0;
   // The table's day and time too, while the button has the row to itself
   // (Pato, 2026-12-17, MESITA-7256); beside Pay Bill, and on cards, its state alone.
   const alone = !onPayBill;
   // The bonus time on the device's clock, read again every ten minutes.
-  const credits = !paymentsOn ? null : creditsRow(place.money?.balance, place.money?.currency || place.currency || DEFAULT_CURRENCY, clock * TEN_MIN);
+  const credits = creditsRow(place.money?.balance, place.money?.currency || place.currency || DEFAULT_CURRENCY, clock * TEN_MIN);
   const creditsHere = credits ? pt(credits.here.key, credits.here.values) : "";
   const creditsBonus = credits?.bonus ? pt(credits.bonus.key, credits.bonus.values) : null;
 

@@ -14,7 +14,7 @@ Every Edge Function is named `<caller>-<thing>-<verb>`, and the caller word is t
 | `webhook` | A vendor: Stripe, Meta, ElevenLabs, Twilio, Supabase Auth. | The vendor's servers. |
 | `cron` | pg_cron. | Scheduled jobs in Postgres. |
 | `internal` | Another Edge Function, or the Render enricher. | Server to server. |
-| `public` | Nobody in particular: a token in the URL proves the right, or the answer is public. | Calendar apps (`public-calendar-feed-get`, by its token); mesita.ai (`public-capabilities-get`: five booleans, no token, no input). |
+| `public` | Nobody in particular: a token in the URL proves the right, or the answer is public. | Calendar apps (`public-calendar-feed-get`, by its token); older copies of mesita.ai (`public-capabilities-get`: five fixed booleans, no token, no input; no app in the repo calls it since MESITA-8177). |
 
 Adding a caller is a Mixed issue that edits Rules §2 first.
 

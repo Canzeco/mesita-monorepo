@@ -30,8 +30,7 @@ import {
 import { HeaderActions } from "@/components/shell/HeaderActions";
 import { HEADER_BUTTON_CLASS } from "@/components/shell/Page";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
-import { useCapabilities } from "@/lib/place-tab";
-import { customerColumns, MONITOR_COLUMNS, csvText, guestText, safeCell, withCardPart } from "@/lib/monitor-columns";
+import { CUSTOMER_COLUMNS, MONITOR_COLUMNS, csvText, guestText, safeCell, withCardPart } from "@/lib/monitor-columns";
 import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
 import { DEFAULT_PLACE_TZ } from "@mesita/place-profile/lib/place-time";
@@ -77,9 +76,9 @@ async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFi
   return out;
 }
 
-async function customerRows(placeId: string, customer: string | null, period: MonitorPeriod | null, paymentsOn: boolean): Promise<string[][]> {
+async function customerRows(placeId: string, customer: string | null, period: MonitorPeriod | null): Promise<string[][]> {
   // MESITA-7700: the file holds the columns the page shows.
-  const columns = customerColumns(paymentsOn);
+  const columns = CUSTOMER_COLUMNS;
   const out: string[][] = [[...who(), ...columns.map((c) => c.label)]];
   let before: CustomerCursor = null;
   do {
@@ -180,7 +179,6 @@ export function ExportButton({
   timezone?: string;
 }) {
   const t = useT();
-  const paymentsOn = useCapabilities().payments;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -200,7 +198,7 @@ export function ExportButton({
           try {
             const rows =
               kind === "customers"
-                ? await customerRows(placeId, filter.id ?? null, filter.period ?? null, paymentsOn)
+                ? await customerRows(placeId, filter.id ?? null, filter.period ?? null)
                 : kind === "views" || kind === "likes"
                   ? await viewRows(placeId, kind, filter.customer ?? null, timezone, filter.period ?? null)
                   : kind === "bookings"

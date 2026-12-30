@@ -30,7 +30,7 @@ serveJson("business-notices-list", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, before } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const gate = await openGate(admin, placeId);
+  const gate = openGate();
   if (gate instanceof Response) return gate;
   if (before != null && (typeof before !== "string" || Number.isNaN(Date.parse(before)))) return json({ ok: false, error: "before must be a time" }, 400);
   const access = await requirePlaceAccess(admin, user, placeId);

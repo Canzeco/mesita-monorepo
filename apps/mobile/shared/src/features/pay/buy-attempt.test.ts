@@ -201,11 +201,9 @@ test("a held attempt is found only by the guest who started it", () => {
   buyAttempts.hold(KEY, mine.id, kept);
   expect(buyAttempts.heldAt("g1", "place-1", "voucher_1000", 1)).toEqual({ key: KEY, id: mine.id, purchase: kept });
   expect(buyAttempts.ofPurchase("p1", "g1")).toEqual(kept);
-  expect(buyAttempts.anyHeld("g1")).toBe(true);
   for (const other of ["g2", null]) {
     expect(buyAttempts.heldAt(other, "place-1", "voucher_1000", 1)).toBeUndefined();
     expect(buyAttempts.ofPurchase("p1", other)).toBeUndefined();
-    expect(buyAttempts.anyHeld(other)).toBe(false);
   }
 });
 
@@ -216,7 +214,7 @@ test("signing out drops every attempt: the same key is a new request id afterwar
   buyAttempts.hold(KEY, mine.id, { guestId: "g1", purchaseId: "p1", placeId: "place-1", voucher: "voucher_1000", qty: 1, name: "Big", cardId: null });
   await signOut();
   expect(buyAttempts.has(KEY)).toBe(false);
-  expect(buyAttempts.anyHeld("g1")).toBe(false);
+  expect(buyAttempts.ofPurchase("p1", "g1")).toBeUndefined();
   expect(buyAttempts.take(KEY, newId).id).not.toBe(mine.id);
   jest.restoreAllMocks();
 });

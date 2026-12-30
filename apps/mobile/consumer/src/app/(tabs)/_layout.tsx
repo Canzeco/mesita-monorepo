@@ -1,8 +1,8 @@
 import { Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 
 import { TabBar, TabBarBoundary, type TabItem } from "@/components/tab-bar";
-import { useCapabilities, useGate, useMyProfile } from "@/features/auth";
+import { useGate, useMyProfile } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
 import { useMeNews } from "@/features/notifications";
 import { useWarmBids } from "@/features/pay";
@@ -28,8 +28,6 @@ const CHROME: Record<ConsumerTabId, TabItem> = {
 
 // One bar: the tabs are a member's (MESITA-6842, no guest mode on the phone).
 const ITEMS: readonly TabItem[] = CONSUMER_TABS.map((tab) => CHROME[tab]);
-/** With Payments off (MESITA-7700) Pay is not there; its route redirects. */
-const NO_PAYMENTS: readonly TabItem[] = ITEMS.filter((item) => item.route !== CHROME.pay.route);
 
 /** A tab's own stack, once it is mounted. */
 type Inner = { key?: string; index?: number; routes?: readonly { key?: string; name: string; params?: object }[] };
@@ -37,8 +35,6 @@ const innerOf = (route: object) => (route as { state?: Inner }).state;
 
 function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { member } = useGate();
-  const { payments } = useCapabilities();
-  const items = useMemo(() => (payments ? ITEMS : NO_PAYMENTS), [payments]);
   const avatarUrl = useMyProfile().data?.avatarUrl ?? null;
   const unseen = useMeNews(member).total;
   const t = useT();
@@ -75,7 +71,7 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
   };
   return (
     <TabBarBoundary
-      items={items}
+      items={ITEMS}
       onError={(error) => report(error, { name: "tab-bar" })}
       onPick={(name) => {
         const route = state.routes.find((r) => r.name === name);
@@ -83,7 +79,7 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
       }}
     >
       <TabBar
-        items={items}
+        items={ITEMS}
         routes={state.routes}
         focusedKey={focused.key}
         onPress={press}

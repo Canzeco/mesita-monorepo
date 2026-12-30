@@ -1,38 +1,24 @@
-// Whether Rewards is on at a place, and the refusals its doors share
-// (MESITA-7731).
-//
-// Rewards works at a place when the switch on Admin › Capabilities is on, or
-// when the place is on the list of test places beside it (rewardsOn, the one
-// reader). A door reads both in one read and strictly: a read that failed is
-// a retryable 503, never "Rewards is off", so a database fault never tells
-// staff that their card stopped working.
+// Rewards is off for good (Pato, 2026-12-30), with no switch and no test
+// places (MESITA-8177); MESITA-8169 deletes its code and tables in order.
+// Until then these are its doors' shared answers. What still works is what a
+// guest already holds: a full card's scan and Given, and leaving.
 
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { capabilityOffBody, readSwitches, rewardsOn } from "../core/capabilities.ts";
 import { json } from "../core/http.ts";
 import { cardCodeSecret } from "./card-code.ts";
 
-/** What the switches say for one place. */
+/** Whether Rewards works, and whether a Premier place's card drops "Powered by". */
 export type RewardsGate = { on: boolean; premierOn: boolean };
+export const REWARDS: RewardsGate = { on: false, premierOn: true };
 
-/** Null when the switches could not be read. */
-export async function readRewardsGate(admin: SupabaseClient, placeId: string): Promise<RewardsGate | null> {
-  const s = await readSwitches(admin);
-  return s ? { on: rewardsOn(s, placeId), premierOn: s.capabilities.premier } : null;
-}
+/** 404 not_available. `capability` is what installed builds read. */
+export const rewardsOffRefusal = (): Response =>
+  json({ ok: false, code: "not_available", capability: "rewards", error: "Rewards are not available right now." }, 404);
 
-/** 404 not_available: Rewards is off at this place. */
-export const rewardsOffRefusal = (): Response => json(capabilityOffBody("rewards"), 404);
-
-/** 503 try_again: the switches could not be read. */
+/** 503 try_again. */
 export const tryAgainRefusal = (): Response => json({ ok: false, code: "try_again", error: "Couldn't check Rewards. Try again." }, 503);
 
-/** For a door that starts something: the gate at a place where Rewards is on, else the refusal. */
-export async function openGate(admin: SupabaseClient, placeId: string): Promise<RewardsGate | Response> {
-  const gate = await readRewardsGate(admin, placeId);
-  if (!gate) return tryAgainRefusal();
-  return gate.on ? gate : rewardsOffRefusal();
-}
+/** For a door that starts something: refused while Rewards is off. */
+export const openGate = (): RewardsGate | Response => REWARDS.on ? REWARDS : rewardsOffRefusal();
 
 /** The key that signs card codes, or the 503 not_ready while Mesita has not
  *  set it. Logged by name, never by value. */

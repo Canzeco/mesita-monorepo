@@ -1,5 +1,5 @@
 // The words of a Partner account's state (MESITA-8171), written once for the
-// whole console: Objects › Partner Accounts and Approvals read them here. The
+// whole console: Objects › Partners and Approvals read them here. The
 // server works the state out (supabase _shared/admin/partner-state.ts), in the
 // order of docs/diagrams/commerce-account.md.
 

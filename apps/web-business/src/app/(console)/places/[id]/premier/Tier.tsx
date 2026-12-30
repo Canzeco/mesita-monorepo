@@ -20,8 +20,8 @@ export function CurrentMark({ dark = false }: { dark?: boolean }) {
 }
 
 /** Premier's Rewards perk (Pato, 2026-12-22, MESITA-7711): the place's Rewards
- *  card loses its "Powered by Mesita" line. Drawn only while
- *  `capabilities.rewards` is on. */
+ *  card loses its "Powered by Mesita" line. Not drawn:
+ *  Rewards is off (`REWARDS_ON`). */
 export const REWARDS_PERK = "premier.feat.pro.3";
 
 /** The perks that are one line, with no sentence under them. */

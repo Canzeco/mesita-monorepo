@@ -10,7 +10,6 @@ import { ErrorState } from "@/components/error-state";
 import { GiftCardFace } from "@/components/gift-card-face";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { useCapabilities } from "@/features/auth";
 import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -45,13 +44,10 @@ function MemberClaim({ token }: { token: string }) {
   const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
-  // MESITA-7724: Payments off, a friend's gift is still taken; its credits
-  // page does not open, so the button goes to Me, which says what is held.
-  const paymentsOn = useCapabilities().payments;
   const openCredits = (id: string) => (
     <Button
-      label={t(paymentsOn ? "pay.claim.openCard" : "app.label.done")}
-      onPress={() => (paymentsOn ? router.replace({ pathname: "/wallet/place/[id]", params: { id } }) : router.replace("/me"))}
+      label={t("pay.claim.openCard")}
+      onPress={() => router.replace({ pathname: "/wallet/place/[id]", params: { id } })}
     />
   );
   const [busy, setBusy] = useState(false);

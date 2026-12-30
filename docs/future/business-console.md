@@ -14,10 +14,6 @@ Where this plan and the backend refactor disagree, this plan wins (Pato, 2026-12
 - **Notifications.** A page of its own for what was sent to guests: each one, how many it reached.
 - **Payouts to a card.** Payouts lists money sent to the place's bank; the plan adds its card.
 
-## Loyalty
-
-Built, and hidden while the Rewards capability is off ([The owner's side](../rewards/business-page.md)). Still to build: **Design**, since the card has nothing to design yet.
-
 ## Capital
 
 Partner › Capital is where a place sees and asks for **Growth capacity**: how much Mesita may pay it ahead. Today the page says Mesita Capital isn't available yet, unless the server sends it ([Payments](../business-app/payments.md#special)).

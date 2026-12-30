@@ -15,9 +15,6 @@ import { EFError, invokeEF } from "@/lib/api/_invoke";
 //                   mode, the wrong-key cap) or its 400 for a key that is not
 //                   a gift key: the web cannot tell these apart
 //   error           anything else, a timeout included: try again
-//   hidden          the function's `not_available` (MESITA-7700: Payments
-//                   switched off on Admin console › Capabilities): the page
-//                   answers not-found
 //
 // The token is a secret: nothing here logs it.
 
@@ -37,7 +34,6 @@ export type GiftPreviewResult =
   | ({ kind: "claimed" } & GiftPreview)
   | { kind: "taken_back" }
   | { kind: "gone" }
-  | { kind: "hidden" }
   | { kind: "error" };
 
 type PreviewAnswer = {
@@ -54,7 +50,6 @@ type PreviewAnswer = {
  *  Exported for the test; an unknown status is an error, never an open gift. */
 export function readGiftAnswer(answer: PreviewAnswer | EFError | unknown): GiftPreviewResult {
   if (answer instanceof EFError) {
-    if (answer.code === "not_available") return { kind: "hidden" };
     if (answer.code === "gone" || answer.status === 404 || answer.status === 400) return { kind: "gone" };
     return { kind: "error" };
   }
