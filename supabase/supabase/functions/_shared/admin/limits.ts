@@ -38,8 +38,6 @@ const SOURCE = "admin-limit-set";
  *  effect. Lower bound is 1 for every key (app_limits_max_positive). */
 export const LIMIT_CEILINGS: Record<LimitKey, number> = {
   voucher_buys_per_guest_day: 1000,
-  quick_checkout_starts_per_address_hour: 1000,
-  voucher_link_claims_per_account_day: 1000,
   pay_bill_checkouts_per_guest_hour: 1000,
   sign_in_codes_per_phone_hour: 100,
   sign_in_codes_per_day: 100000,
