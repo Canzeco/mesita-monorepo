@@ -105,6 +105,7 @@ const PHONE_CATALOGS = "apps/mobile/shared/src/lib/i18n/locales";
 const WALLET_CATALOGS = `${PHONE_CATALOGS}/wallet`;
 const WEB_CATALOGS = "apps/web-landing/src/i18n/locales";
 const SERVICE_CATALOGS = "apps/web-service/src/i18n/locales";
+const GO_CATALOGS = "apps/web-go/src/i18n/locales";
 const TEXT_LANGUAGES = ["en", "es-MX"] as const;
 
 type FlatCatalog = Record<string, string>;
@@ -117,6 +118,7 @@ function textApp(file: string): { app: string; prefix: string } | null {
   if (file.startsWith(`${PHONE_CATALOGS}/`)) return { app: "phone", prefix: "" };
   if (file.startsWith(`${WEB_CATALOGS}/`)) return { app: "web", prefix: "" };
   if (file.startsWith(`${SERVICE_CATALOGS}/`)) return { app: "service", prefix: "" };
+  if (file.startsWith(`${GO_CATALOGS}/`)) return { app: "go", prefix: "" };
   if (file.startsWith(`${PACKAGE_DIR}/i18n/catalog.ts`)) return { app: "place", prefix: "" };
   if (file.startsWith(`${BUSINESS_CATALOGS}/`)) return { app: "business", prefix: `${file.slice(BUSINESS_CATALOGS.length + 1).split("/")[0]}.` };
   return null;
@@ -334,12 +336,13 @@ async function main(check: boolean): Promise<void> {
   // Every app's texts, for the backend (MESITA-7421).
   const jsonCatalog = async (path: string) => flatten(JSON.parse((await readOrNull(join(repoRoot, path)))!));
   const place = placeProfileSet();
-  const texts: AppTexts = { phone: {}, wallet: {}, web: {}, place: {}, business: {}, service: {} };
+  const texts: AppTexts = { phone: {}, wallet: {}, web: {}, place: {}, business: {}, service: {}, go: {} };
   for (const language of TEXT_LANGUAGES) {
     texts.phone[language] = await jsonCatalog(`${PHONE_CATALOGS}/${language}.json`);
     texts.wallet[language] = await jsonCatalog(`${WALLET_CATALOGS}/${language}.json`);
     texts.web[language] = await jsonCatalog(`${WEB_CATALOGS}/${language}.json`);
     texts.service[language] = await jsonCatalog(`${SERVICE_CATALOGS}/${language}.json`);
+    texts.go[language] = await jsonCatalog(`${GO_CATALOGS}/${language}.json`);
     texts.place[language] = [place.en, ...place.others].find((c) => c.file.endsWith(`(${language})`))!.entries;
     texts.business[language] = {};
     for (const catalog of catalogs.filter((c) => c.endsWith(`/${language}.json`))) {

@@ -16,7 +16,7 @@ One project, `Mesita` (ref `yjalywfzdelacdzccpgb`), in `us-west-2` (Oregon). It 
 
 ## Vercel
 
-Five projects in team canzeco, one per web app, all on `Canzeco/mesita-monorepo`:
+One project per web app in team canzeco, all on `Canzeco/mesita-monorepo`:
 
 | Project | Root directory | Domain |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ Five projects in team canzeco, one per web app, all on `Canzeco/mesita-monorepo`
 | `mesita-web-admin` | `apps/web-admin` | admin.mesita.ai |
 | `mesita-web-service` | `apps/web-service` | service.mesita.ai (the waiter's page) |
 | `mesita-web-rewards` | `apps/web-rewards` | rewards.mesita.ai (the visits card) |
+| `mesita-web-go` | `apps/web-go` | go.mesita.ai ([Mesita Go](../future/mesita-go.md); to be created with its first deploy) |
 | `mesita-web-consumer` | `apps/mobile` | app.mesita.ai (the guest app in a browser, static files: no region and no env values; it reads `consumer/eas.json`'s public ones, [Mesita on the web](../mobile-app/web.md)) |
 
 Each app's `vercel.json` sets:

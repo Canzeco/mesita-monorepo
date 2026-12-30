@@ -23,7 +23,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 
 const FUNCTIONS_DIR = new URL("../../", import.meta.url);
 const REPO_ROOT = new URL("../../../../../", import.meta.url);
-const APPS = ["web-admin", "web-landing", "web-business", "web-service", "web-rewards", "mobile"];
+const APPS = ["web-admin", "web-landing", "web-business", "web-service", "web-rewards", "web-go", "mobile"];
 const NAME = /["'`]((?:admin|business|consumer|service)-[a-z0-9-]+)["'`]/g;
 const SKIP_DIRS = new Set(["node_modules", ".next", "dist", ".vercel", "generated"]);
 
