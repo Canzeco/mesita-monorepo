@@ -1225,7 +1225,7 @@
     "privacy": {
       "minor": "Profiles of guests under 18 are always private and don't see Social. This can't be changed.",
       "noBirthYear": "Save your year of birth to choose who sees you and to see Social.",
-      "private": "Your likes show to other guests as \"A private user\", without your name, from the next day. What you open never shows to them, and you don't see their activity. A place's own team can see your name. If you go Public, your name shows on your likes, old ones included.",
+      "private": "Your likes show to other guests as \"A private user\", without your name, from the next day. What you open never shows to them, and you don't see their activity. A place's team sees your likes and opens without your name too. It sees your name on what you pay, reserve, buy or gift there. If you go Public, your name shows on your likes and opens, old ones included.",
       "public": "Your activity shows with your first name, age and sex, old likes included. No photo, no Instagram."
     },
     "notifications": {

@@ -11,9 +11,9 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
 - **Before payments are turned on** (Pato, 2026-12-17, MESITA-7228): every tab shows. Customers, Views, Reservations and Rewards work; the money pages carry no mark in the row and open one **Activate Payments first** panel, centred in a full-width card, with a button to Payments ([Overview](overview.md#the-console-grows-with-the-place)).
 - **The phone** is alike: one Activity row, a bar inside the header, and the period first among its buttons ([The business side](../mobile-app/business-side.md)).
 
-- **Customers**: a guest is the place's customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or liked the place, even before a visit. Quiet likes and closed accounts don't count, and signed-out visitors never do.
+- **Customers**: a guest is the place's customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or, being Public, liked it. Quiet likes, closed accounts and signed-out visitors never count.
 - **Views**: Views, Opens and Likes on one page, each with its own chart and colour, then the Opens or Likes table ([Views](views.md)).
-  - **Likes**: who liked the place, same log, same naming rule. An unlike removes them. `/activity/likes` redirects here.
+  - **Likes**: who liked the place, same log; a [private member](views.md#a-private-member) has no name. An unlike removes them. `/activity/likes` redirects here.
 - **Reservations** (Pato, 2026-12-18, MESITA-7413): the tables guests asked for here **through Mesita**, newest ask first. A line says bookings from elsewhere are not visible. Columns: the table's name · Table for (the booked time) · People · Asked · Reference · Status; the note is in the modal. No test tickets, no member id, phone or email. Read-only; the switch is on General, whose section holds the key `reservations`.
 - **Bills** (MESITA-8036, MESITA-8065; address `/activity/bills`, kind `visits`): one row a visit. Where Rewards is on, the row says what the visit did on the guest's [card](../rewards/business-page.md#what-happened-in-activity) (**Stamps**: "4 of 7 · Story · Reward given"), and a stamp with no paid bill is a row of its own, status No bill. Bills are linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which count. Columns: When · Credits used · Outside Mesita · Tip · Total · Stamps · ID · Status. Outside Mesita is cash or the place's own terminal, never known which. A line over the list says how to close [a bill credits cover whole](../pay-bill/paying-by-card.md#when-credits-cover-the-whole-bill).
 - **Vouchers** (address `/activity/vouchers`): each voucher a guest bought, linked to the credit it added. While [Special](payments.md#special) is on, each row names its kind, Standard, Special or Bid (the server's `voucher_kind`), and a Special row's ticket reads **Your share**, **Mesita's share** (`place_share_cents`, `mesita_share_cents`) and "Mesita Capital credit sold".
@@ -76,7 +76,7 @@ Export (top right of the page, `components/place-manage/ExportButton.tsx`) write
 |---|---|
 | `business-place-customers-list` | Customers (`place_customers`) |
 | `business-place-views-get` | The Views page's numbers: `impressions` is Views, `views` is Opens |
-| `business-place-views-log-list` | Opens' and Likes' logs (`place_views_log`) |
+| `business-place-views-log-list` | Opens' and Likes' logs (`place_views_page`) |
 | `business-place-reservations-list` | Reservations |
 | `business-place-monitor-list` | Bills (`visits`), Vouchers (`vouchers`), Gifts, Card payments (`kind`), each row with the ids it relates to |
 | `business-rewards-events-list` | Rewards |

@@ -275,6 +275,9 @@ const viewEvent = z.object({
   kind: z.enum(["viewed", "saved", "shared"]).catch("viewed"),
   at: z.string(),
   customer: z.string().nullish().catch(null).transform((v) => v ?? null),
+  // A member who is not Public (MESITA-8185): no name, and `day` is all the time there is.
+  private: z.literal(true).optional().catch(undefined),
+  day: z.string().optional().catch(undefined),
   person: z.object({
     name: z.string().catch("Guest"),
     avatarUrl: z.string().nullish().catch(null).transform((v) => v ?? null),
