@@ -29,7 +29,7 @@ One screen (`own-places-screen.tsx`) over the guest's own places, with no search
 
 ## Scan
 
-`/scan` (`scan-screen.tsx`) is the camera, in both guest apps: Mesita Wallet's Scan QR opens it, and so does the one on Mesita's Wallet, on the phone alone. It has a light and a close button. Only a place's printed QR counts, `mesita.ai/w/<place id>` or, on older paper, `rewards.mesita.ai/<place id>` (`lib/place-code.ts`); any other says so and the camera stays on. Scanning is the guest's yes: the place is added at once (`consumer-my-place-add`) and its card opens. A refusal says why in one line: not a restaurant's code, no card at this place yet, or a name or birth year missing, with Open my profile. A place's link opened in Mesita Wallet does not add by itself: Add this card (`/place/<id>/add`) asks for one tap.
+`/scan` (`scan-screen.tsx`) is the camera, in both guest apps: Mesita Wallet's Scan QR opens it, and so does the one on Mesita's Wallet, on the phone alone. It has a light and a close button. Only a place's printed QR counts, `mesita.ai/w/<place id>` or, on older paper, `rewards.mesita.ai/<place id>` (`lib/place-code.ts`); any other says so and the camera stays on. Scanning is the guest's yes: the place is added at once (`consumer-my-place-add`) and its card opens. A refusal says why in one line: not a restaurant's code, or a place that does not accept prepayments right now (only a [Mesita Partner](../functions/my-places.md#the-three-doors) is added). A place's link opened in Mesita Wallet does not add by itself: Add this card (`/place/<id>/add`) asks for one tap.
 
 ## A place's card
 

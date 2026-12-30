@@ -52,7 +52,7 @@ The buttons at the top right of a Mesita Business page ([The page header](../bus
 
 ### `apps-three-products`, a canvas
 
-[The Mesita page](../guest-web/app-and-business.md) as three products, 2026-12-29 (MESITA-8144): `Main.dc.html` (a computer) and `Phone.dc.html`. The menu says Apps and the first line is Thesis 9.0's description line. Each product is a name, what it does in grey capsules, its buttons and its screen: Mesita App (Prepayments), Mesita Website (Discovery, Prepayments, Reservations; its picture is an empty slot) and Mesita Business Website (Discovery, Prepayments, Capital). Investors follows; the questions are not drawn. Built in the same issue; replaced by `guide-and-about`.
+[The Mesita page](../guest-web/app-and-business.md) as three products, 2026-12-29 (MESITA-8144): `Main.dc.html` (a computer) and `Phone.dc.html`. Built in the same issue; replaced by `guide-and-about`.
 
 ### `guide-and-about`, a canvas
 
@@ -61,6 +61,10 @@ mesita.ai as Mesita Guide and About Mesita, 2026-12-30, built in MESITA-8152: `M
 ### `guide-products-about`, a canvas
 
 mesita.ai as Guide, Products and About, 2026-12-30, built in MESITA-8156: `Main` (the Guide), `Kinds` (the four kinds of place), `Products`, `AboutMesita`, and their phones. Invented place names, no photos.
+
+### `guide-side-panel`, a canvas
+
+[Discover's](../guest-web/discover.md) side panel on a computer, from the header to the floor with no margin, 2026-12-30 (MESITA-8191); not built, Pato picks. `Main` (A, a full-height list), `Photos` (B, photos two to a row), `PlaceInside` (C, a tapped place opens in the panel). In A and B the city is the panel's title. Invented place names, no photos.
 
 ### `three-pages`
 

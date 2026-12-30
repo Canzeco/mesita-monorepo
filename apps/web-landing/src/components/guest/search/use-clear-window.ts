@@ -4,7 +4,11 @@
 
 import { useLayoutEffect, useRef } from "react";
 
-import { setSightFrame } from "./sight-frame";
+import {
+  getSightFrame,
+  setSightFrame,
+  writeSightFrameVars,
+} from "./sight-frame";
 
 /** The gap the map keeps beside the panel, px. */
 const PANEL_GAP = 16;
@@ -13,7 +17,7 @@ const PANEL_GAP = 16;
  *  md, so it is found again. */
 export function useClearWindow(wide: boolean) {
   // THE CLEAR WINDOW (MESITA-3020): the part of the map nothing covers,
-  // measured live, never React state (MESITA-3035). What
+  // measured live into CSS variables, never React state (MESITA-3035). What
   // floats over the map's top (`data-guide-top`: a phone's search field and
   // chips, the city pill and chips from md) covers its top, and from md the
   // panel its left (MESITA-8176). A phone's map ends where the lowered sheet
@@ -40,8 +44,11 @@ export function useClearWindow(wide: boolean) {
         wide && panelBox
           ? (panelBox.right + PANEL_GAP - box.left) / box.width
           : 0;
-      setSightFrame({ top, bottom: 1, left, right: 1 });
+      if (setSightFrame({ top, bottom: 1, left, right: 1 })) {
+        writeSightFrameVars(frame, getSightFrame());
+      }
     };
+    writeSightFrameVars(frame, getSightFrame());
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(frame);

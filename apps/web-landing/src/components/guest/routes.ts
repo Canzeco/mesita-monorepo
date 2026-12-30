@@ -13,7 +13,7 @@
 //                            /home/* are 308s to it)
 //                discoverCity /discover/<city>, and in Spanish
 //                discoverCityEs /es/discover/<city> (MESITA-8167)
-//   Add a Place  add         /add (find a place and pay to add it)
+//   Add          add         /add (find a place and pay to add it)
 //   Products     products    /products (the five products, MESITA-8156)
 //   About        mesita      /mesita (what Mesita is, MESITA-8123)
 //

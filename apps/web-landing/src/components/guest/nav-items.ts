@@ -1,8 +1,7 @@
 import { routeHref, type GuestTab } from "./routes";
 
-// THE MENU (MESITA-8168, Pato 2026-12-30: "Guide, Add, Products, About",
-// "return to add"): Mesita Guide, Add a Place, Mesita Products and About
-// Mesita. The wide top bar and the phone's header draw this same list. The web
+// THE MENU (MESITA-8191, Pato 2026-12-30: "top menu must only be: Guide. Add.
+// Products. About."): one word each; the pages keep their full names. The wide top bar and the phone's header draw this same list. The web
 // never signs anyone in.
 
 type NavItem = {
