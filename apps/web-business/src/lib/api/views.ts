@@ -62,6 +62,10 @@ export type PlaceViewEvent = {
   at: string;
   /** The viewer's per-place customer key (MESITA-4538). */
   customer: string | null;
+  /** A member who is not Public (MESITA-8185): no name, and `day` is all the
+   *  time there is. */
+  private?: true;
+  day?: string;
   person: {
     name: string;
     avatarUrl: string | null;

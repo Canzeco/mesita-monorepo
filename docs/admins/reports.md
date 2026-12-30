@@ -44,7 +44,7 @@ A guest's `place_closed` or `credits_not_accepted` report also asks the database
 
 ## Sending from a place
 
-`business-guest-report` takes `{ place_id, customer, note }`. `customer` is the key the place sees on Customers, and the SQL function `place_customer_id` turns it into the guest, so the guest's id never leaves the server. The note is required (`note_required`). A viewer gets `viewer_only` (403); someone who does not run the place, or a key that is not one of its guests, gets `not_found` (404).
+`business-guest-report` takes `{ place_id, customer, note }`. `customer` is the key the place sees on Customers, and the SQL function `place_customer_id` turns it into the guest, so the guest's id never leaves the server. The note is required (`note_required`). A viewer gets `viewer_only` (403); someone who does not run the place, or a key that is not one of its guests, gets `not_found` (404). A guest who is not Public and only liked the place is not one of its guests ([Views](../business-app/views.md#a-private-member)).
 
 ## The page
 

@@ -10,8 +10,9 @@ select plan(17);
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000a7148', null), ('00000000-0000-4000-8000-0000000b7148', null),
   ('00000000-0000-4000-8000-0000000f7148', 'staff-7148@example.com');
-insert into public.consumers (id, first_name) values
-  ('00000000-0000-4000-8000-0000000a7148', 'Ana'), ('00000000-0000-4000-8000-0000000b7148', 'Beto');
+-- Beto is Public: only a Public member's like makes a guest (MESITA-8185).
+insert into public.consumers (id, first_name, birth_year) values
+  ('00000000-0000-4000-8000-0000000a7148', 'Ana', 1990), ('00000000-0000-4000-8000-0000000b7148', 'Beto', 1990);
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000017148', 'mesita-7148-p', 'active', 'ready', 'MXN', 'Report Probe');
 insert into public.place_activity (consumer_id, place_id, kind) values
