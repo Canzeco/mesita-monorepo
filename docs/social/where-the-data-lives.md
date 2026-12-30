@@ -40,7 +40,7 @@ All are `security definer`, callable only by the service role, and leave out del
 
 - **`social_feed_page`** — the feed, all places: views from `place_events`, non-quiet likes from `place_activity`, newest first, each day's private likes after its public events, paged strictly after a given row. It returns the first name, birth year and sex for everyone Public, and the photo, handle and follower count only at the `instagram` level. A private like comes with `private` true, every identity column null and `created_at` cut to its day, and only once that day is over. `cursor_id` and `cursor_at` are the real row, only for the sealed cursor.
 - **`social_place_page`** — the same rows in the same order for one place's Social tab.
-- **How they stay cheap:** one read a page. Each walks an index in the feed's order (`place_events_viewed_recent_idx`, `place_activity_recent_idx`; for a place, `place_events_place_idx`, `place_activity_place_idx`), looks each member up by key for the privacy level, and stops at the page size. `place_activity_feed`, the read before them, is called by nothing and waits for its drop.
+- **How they stay cheap:** one read a page. Each walks an index in the feed's order (`place_events_viewed_recent_idx`, `place_activity_recent_idx`; for a place, `place_events_place_idx`, `place_activity_place_idx`), looks each member up by key for the privacy level, and stops at the page size.
 - **`place_activity_history_by`** — the person card: the member behind one event, then their every view and like.
 
 ## What a person looks like on the wire

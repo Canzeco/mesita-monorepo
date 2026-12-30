@@ -95,13 +95,13 @@ insert into public.place_events (consumer_id, place_id, kind, created_at, anonym
   (null, '00000000-0000-4000-8000-000000006168', 'viewed', '2026-12-01 10:00:00+00', '00000000-0000-4000-8000-00000000c003');
 
 select results_eq(
-  $$ select anonymous_id from public.place_views_log('00000000-0000-4000-8000-000000006168', null, 31) order by event_id $$,
+  $$ select anonymous_id from public.place_views_page('00000000-0000-4000-8000-000000006168', 'viewed', 31) order by event_id $$,
   $$ values ('00000000-0000-4000-8000-00000000c001'::uuid), ('00000000-0000-4000-8000-00000000c002'::uuid), ('00000000-0000-4000-8000-00000000c003'::uuid) $$,
   'each signed-out open carries its own session id'
 );
 select results_eq(
-  $$ select anonymous_id from public.place_views_log(
-       '00000000-0000-4000-8000-000000006168', '2026-12-01 10:00:00+00', 31, null, 'viewed',
+  $$ select anonymous_id from public.place_views_page(
+       '00000000-0000-4000-8000-000000006168', 'viewed', 31, '2026-12-01 10:00:00+00',
        (select id from public.place_events where anonymous_id = '00000000-0000-4000-8000-00000000c002')) $$,
   $$ values ('00000000-0000-4000-8000-00000000c003'::uuid) $$,
   'the cursor of the last row on the page returns the event that shared its timestamp'
