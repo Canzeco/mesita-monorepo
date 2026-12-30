@@ -21,7 +21,7 @@ The screen calls `consumer-notifications-list` with `limit: 40` (the function cu
 | `bill_paid` | The visit's ticket; without a visit id, Tickets › Bills |
 | `ticket_ended` | Pay's QR code |
 | `bids_open` | Pay › Send a bid |
-| `place_notice` | The place's profile ([A place's notification](place-notices.md)) |
+| `place_notice` | The place's profile. Nothing writes this kind now (MESITA-8196); the phone still draws an old row |
 | `place_reported` | Business › Places, where the place's row holds **We're open** ([Signals](../closure/signals.md#telling-the-owner)) |
 
 A tapped push opens Me › Notifications, from a running app or a cold start (`useOpenTappedPush`); a bid push to a place's team opens Business › Activity › Bids on that bid instead, and a `bids_open` push opens Send a bid (`tappedPushPath`).

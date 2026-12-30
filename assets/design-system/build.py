@@ -798,35 +798,6 @@ Every Mesita Business page's header, web and phone: a dark band with the page's 
 """)
 
 # ---- Places and money
-def reward_circles(total, filled):
-    w, h = 375, 144
-    d = min(w * 0.78 / (total + (total - 1) * 0.42), h * 0.235)
-    gap, r = d * 0.42, d / 2
-    x = (w - (total * d + (total - 1) * gap)) / 2 + r
-    cy = h - h * 0.16 - r
-    return "".join(
-        f'<circle cx="{x + i * (d + gap):.2f}" cy="{cy:.2f}" r="{r:.2f}" class="{"f" if i < filled else "e"}"/>'
-        for i in range(total))
-
-comp("RewardCard", "Places", 330, """
-.rc{width:327px;max-width:100%;background:var(--paper);border:1px solid var(--separator);border-radius:var(--radius-xl);box-shadow:var(--shadow-card);padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-md)}
-.rc h3{margin:0;font-size:20px;line-height:25px;font-weight:600}
-.rc svg{display:block;width:100%;border-radius:var(--radius-md);background:var(--ink)}
-.rc .f{fill:var(--paper)}
-.rc .e{fill:var(--dim);stroke:var(--paper);stroke-width:1.9}
-.rc p{margin:0;font-size:15px;line-height:20px;color:var(--muted)}
-.rc p b{display:block;font-size:17px;line-height:22px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-""", f"""<article class="rc" aria-label="Taquería Orinoco, 3 of 7 visits"><h3>Taquería Orinoco</h3><svg viewBox="0 0 375 144" aria-hidden="true">{reward_circles(7, 3)}</svg><p><b>3 of 7 visits</b>Free dessert</p></article>""", """
-A guest's visits card at one place, as the owner sees it before turning Rewards on: the name, the picture with one circle a visit, how many are left, and the reward.
-
-- The picture is the server's own drawing (`_shared/rewards/card-picture.ts`), at 375 by 144: the place's photo, darker toward its foot, with one centred row of circles there. Visits made are white; the rest are dark with a white edge.
-- With no photo the picture is `ink`.
-- No words sit on the picture. The name goes over it; "3 of 7 visits" and the reward go under it.
-- The reward line is optional. With none, the line is not there.
-- "Powered by Mesita" is on the guest's page under the QR, never on this preview.
-- The consumer provides: the place's name and photo, the visits made, the visits that fill the card, and optionally the reward.
-""")
-
 comp("PlaceCard", "Places", 250, BTN + f"""
 .pc{{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--separator);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-card);width:520px;max-width:100%}}
 .pr{{display:flex}}
