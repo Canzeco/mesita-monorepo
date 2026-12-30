@@ -1,4 +1,4 @@
-# Mesita Thesis 10.0
+# Mesita Thesis 10.1
 
 Mesita is the global discovery and prepayments platform for visiting restaurants and cafes.
 
@@ -12,7 +12,7 @@ A restaurant pays rent, staff and equipment before it sells anything, and then w
 
 ## 2. Discovery. People need a super guide to restaurants and cafes. Enter Mesita Guide.
 
-Choosing where to eat is still hard. Maps list everything and recommend nothing, and social apps show what is popular, not what is good for you. A super guide needs three things: quantity, so every place is there; quality, so the information is true and current; and an interface that helps you choose in seconds.
+Choosing where to eat is still hard. Maps list everything and recommend nothing, and social apps show what is popular, not what is good for you. A super guide has five principles. Quantity: every place is there. Quality: the information is true and current. Interface: it helps you choose in seconds. Autonomy: AI builds each place's profile and keeps updating it, with no human intervention. Searchability: algorithms on top let anyone query every place in the guide, whether a person, an API or an AI agent.
 
 ## 3. Together. Discovery and Prepay complement each other. Enter Mesita.
 
@@ -28,6 +28,7 @@ Each version is one merged change to this file; earlier texts are in its git his
 
 | Version | Date | What changed |
 |---|---|---|
+| 10.1 | 2026-12-30 | A super guide has five principles, not three: quantity, quality, interface, and now autonomy (AI builds and updates every profile) and searchability (a person, an API or an AI agent can query every place). |
 | 10.0 | 2026-12-30 | A new text by Pato, on two bets: independent places need prepayments, and people need a super guide. Four parts, each with its product: Prepay (Mesita Wallet), Discovery (Mesita Guide), Together (Mesita), Capital (Mesita Capital). The line says "prepayments" and drops bars. The text of 9.1 is saved whole as [the sixth thesis](prepayments.md). |
 | 9.1 | 2026-12-29 | "Why a customer can trust it" names Mesita as fintech and legal tech: it moves the money and makes places keep their word. |
 | 9.0 | 2026-12-29 | Rewritten around one bet, "Independent restaurants need a prepayment platform.", under the line "the global discovery and prepayment platform for visiting restaurants, cafes, and bars". Three reasons for prepayments: cashflow, wholesale, commitment. Built on them: Prepaid Cards, Discovery Marketplace, Mesita Capital. No figures. Part two leaves the page; its three crusades are the text of [the go-to-market thesis](go-to-market.md). |

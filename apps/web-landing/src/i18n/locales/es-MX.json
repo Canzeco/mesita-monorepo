@@ -239,7 +239,7 @@
           },
           "discovery": {
             "title": "2. Discovery. La gente necesita una súper guía de restaurantes y cafés. Para eso, Mesita Guide.",
-            "p1": "Elegir dónde comer sigue siendo difícil. Los mapas muestran todo y no recomiendan nada, y las redes sociales enseñan lo que es popular, no lo que es bueno para ti. Una súper guía necesita tres cosas: cantidad, para que estén todos los lugares; calidad, para que la información sea cierta y actual; y una interfaz que te ayude a elegir en segundos."
+            "p1": "Elegir dónde comer sigue siendo difícil. Los mapas muestran todo y no recomiendan nada, y las redes sociales enseñan lo que es popular, no lo que es bueno para ti. Una súper guía tiene cinco principios. Cantidad: están todos los lugares. Calidad: la información es cierta y actual. Interfaz: te ayuda a elegir en segundos. Autonomía: la IA crea el perfil de cada lugar y lo sigue actualizando, sin intervención humana. Búsqueda: hay algoritmos encima que permiten consultar todos los lugares de la guía, ya sea una persona, una API o un agente de IA."
           },
           "together": {
             "title": "3. Juntos. Discovery y Prepay se complementan. Para eso, Mesita.",

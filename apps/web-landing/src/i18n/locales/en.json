@@ -239,7 +239,7 @@
           },
           "discovery": {
             "title": "2. Discovery. People need a super guide to restaurants and cafes. Enter Mesita Guide.",
-            "p1": "Choosing where to eat is still hard. Maps list everything and recommend nothing, and social apps show what is popular, not what is good for you. A super guide needs three things: quantity, so every place is there; quality, so the information is true and current; and an interface that helps you choose in seconds."
+            "p1": "Choosing where to eat is still hard. Maps list everything and recommend nothing, and social apps show what is popular, not what is good for you. A super guide has five principles. Quantity: every place is there. Quality: the information is true and current. Interface: it helps you choose in seconds. Autonomy: AI builds each place's profile and keeps updating it, with no human intervention. Searchability: algorithms on top let anyone query every place in the guide, whether a person, an API or an AI agent."
           },
           "together": {
             "title": "3. Together. Discovery and Prepay complement each other. Enter Mesita.",
