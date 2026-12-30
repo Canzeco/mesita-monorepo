@@ -327,13 +327,31 @@
       "pay": "Agrégalo a Mesita · {{price}}",
       "payNoPrice": "Continuar",
       "freeTest": "Prueba: agrégalo gratis",
-      "backTitle": "Pagado. Agregando {{name}}",
-      "backLine": "Su página se abre aquí cuando esté lista.",
-      "building": "Agregándolo a Mesita… Tarda unos dos minutos.",
       "buildingSlow": "Ya casi está. Su página aparecerá en Mesita en breve.",
       "backFailedTitle": "Este lugar no se agregó",
       "backFailedLine": "Tu pago se reembolsó o no se completó.",
-      "failed": "No se pudo agregar este lugar. Intenta de nuevo."
+      "failed": "No se pudo agregar este lugar. Intenta de nuevo.",
+      "wait": {
+        "aPlace": "el lugar",
+        "title": "Agregando {{name}} a Mesita",
+        "line": "Juntamos sus fotos, horario, menú y reseñas. Tarda unos 3 minutos.",
+        "progress": "Avance",
+        "keepExploring": "Cerrar y seguir explorando",
+        "goesOn": "Se sigue agregando. Te avisamos aquí cuando esté listo.",
+        "readyTitle": "{{name}} ya está en Mesita",
+        "readyLine": "Su página está lista. Cualquiera la puede encontrar.",
+        "see": "Ver su página",
+        "barTitle": "Agregando {{name}}",
+        "barTime": "Tarda unos 3 minutos",
+        "barSlow": "Ya casi está",
+        "barReady": "Ya está en Mesita",
+        "seeShort": "Ver"
+      },
+      "card": {
+        "reviews": "Reseñas",
+        "hours": "Horario",
+        "reserve": "Reservar"
+      }
     },
     "appBar": {
       "title": "Mesita",
@@ -366,7 +384,7 @@
       "choice": {
         "once": "un solo pago, sin suscripción",
         "createGets": {
-          "built": "En Mesita en unos 2 minutos",
+          "built": "En Mesita en unos 3 minutos",
           "facts": "Una página completa armada por IA: fotos, horario, precios y reseñas",
           "map": "Todos en Mesita lo pueden encontrar",
           "reserve": "Los comensales pueden reservar mesa ahí",
