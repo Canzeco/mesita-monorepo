@@ -125,6 +125,14 @@ jobs:
         working-directory: ${{ github.workspace }}/supabase
         run: deno task test
 
+      # What merging this PR changes in production's Auth settings
+      # (MESITA-8207): the file against main's, no token. supabase-auth.yml
+      # writes it after the merge.
+      - name: Auth settings this PR changes
+        if: github.event_name == 'pull_request'
+        working-directory: supabase
+        run: deno task auth-settings diff --base HEAD^1
+
       # `supabase functions deploy` builds its list from config.toml's
       # [functions.*] blocks, NOT from the folders on disk, and aborts the whole
       # run on the first block whose entrypoint is missing: every function after
