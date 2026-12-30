@@ -16,10 +16,6 @@ export async function readGuestNames(admin: SupabaseClient, ids: string[]): Prom
   return out;
 }
 
-export async function readGuestFirstName(admin: SupabaseClient, id: string): Promise<string | null> {
-  return (await readGuestNames(admin, [id])).get(id)?.first_name ?? null;
-}
-
 /** "Ana G.": a first name and one initial, as much as a card list needs. Pure. */
 export function memberName(first: unknown, last: unknown): string | null {
   const f = typeof first === "string" ? first.trim() : "";

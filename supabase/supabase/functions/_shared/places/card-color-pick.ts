@@ -68,8 +68,7 @@ async function colorOfPhoto(supabaseUrl: string, photo: string): Promise<CardCol
   if (!imageInfo(bytes)) throw new Error(`photo is ${res.headers.get("content-type") ?? "unknown"}`);
   const type = bytes[0] === 0x89 ? "image/png" : "image/jpeg";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDE}" height="${SIDE}"><image width="${SIDE}" height="${SIDE}" preserveAspectRatio="xMidYMid slice" href="data:${type};base64,${encodeBase64(bytes)}"/></svg>`;
-  // The bucket already holds the binary once a Rewards card was drawn; this step keeps none.
-  return nearestCardColor(await renderPixels(svg, () => readRenderer(supabaseUrl, () => Promise.resolve())));
+  return nearestCardColor(await renderPixels(svg, () => readRenderer(supabaseUrl)));
 }
 
 async function pick(admin: SupabaseClient, supabaseUrl: string, placeId: string): Promise<string> {

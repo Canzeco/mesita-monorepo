@@ -48,14 +48,11 @@ It is not built, and it needs a company that issues cards. The page says it isn'
 
 ## Rules that change with it
 
-- **One QR.** A guest shows one QR, the Pay Bill one. It gave a visit's stamp too (MESITA-8039) until Rewards ended (MESITA-8192).
-- **A story counts double.** After a visit the guest has a set time to post an Instagram Story that tags the place and Mesita. A visit with a story gives two stamps. There is one card and one kind of stamp. A story with no visit gives nothing. [The Story stamp](../rewards/story-stamp.md) says what is built.
+- **One QR.** A guest shows one QR, the Pay Bill one.
 - **The bonus.** A small bonus on every prepayment, to bring the guest back; the bigger voucher gives double. The numbers are in The prices, above.
 
 ## Open questions
 
-- **How many stamps fill a card.** 5 and 7 were both said; 7 came last, with the story counting double.
-- **How long the guest has to post the story,** and how Mesita reads it from a private Instagram account.
 - **Who issues the cards,** and whether a card can be funded from the place's Stripe balance the same day.
 - **How big the first Mesita Capital purchase at a place is,** now that no smaller line comes before it.
 
@@ -63,8 +60,6 @@ It is not built, and it needs a company that issues cards. The page says it isn'
 
 Each step is one change that can be undone. The names and the menu, one page for bills, the end of the Loyalty pages (MESITA-8190) and the one QR are done.
 
-1. The story that counts double: the rule is in the database (MESITA-8040), called by nothing; checking a Story on Instagram is still to build.
-2. Notifications: the server is built and off behind the flag `place_notices` (MESITA-8041, [A place's notification](../notifications/place-notices.md)). It has no page: Loyalty's went with MESITA-8190.
-3. Mesita Capital's capacity. Waits on Mesita Capital.
-4. Google and Developers.
-5. Card. Waits on an issuer.
+1. Mesita Capital's capacity. Waits on Mesita Capital.
+2. Google and Developers.
+3. Card. Waits on an issuer.

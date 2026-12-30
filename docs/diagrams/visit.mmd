@@ -8,7 +8,6 @@ stateDiagram-v2
   state "In progress" as P
   [*] --> P: the waiter scans the guest's QR
   P --> Completed: the bill is paid
-  note right of Completed: also counts the day's visit on the Rewards card (One QR)
   P --> Cancelled: it ended unpaid, with a reason
   Completed --> [*]
   Cancelled --> [*]

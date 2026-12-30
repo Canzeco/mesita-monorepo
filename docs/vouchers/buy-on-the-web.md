@@ -8,7 +8,7 @@ A guest buys a Small voucher at one place in the browser, with a card they type.
 
 ## When it is on
 
-Two things must hold, both moved by a migration and both Pato's: the flag `place_web_buy` ([Feature flags](../operations/feature-flags.md)), which is the kill switch for every place, and the place's id in `app_config.web_places`, the same list `place_web_pay` reads. `_shared/core/web-places.ts` is the one reader; a failed read is off. The list is empty.
+Two things must hold, both moved by a migration and both Pato's: the flag `place_web_buy` ([Feature flags](../operations/feature-flags.md)), which is the kill switch for every place, and the place's id in `app_config.web_places`. `_shared/core/web-places.ts` is the one reader; a failed read is off. The list is empty.
 
 ## The door
 
