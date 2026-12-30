@@ -12,6 +12,7 @@
 -- Rollback: a follow-up migration that creates them again, empty.
 
 drop table if exists public.partner_commissions;
+-- contract-drop-ok: unused no function queries it; place-create-checkout answers a key of that name, always false, for older phones
 drop table if exists public.partner_codes;
 drop table if exists public.place_partner_codes;
 -- contract-drop-ok: unused no function queries it; the word on base is an answer key (commerces-list), a parameter name (area-pipeline, map-list) and a note (delete-history-free)
