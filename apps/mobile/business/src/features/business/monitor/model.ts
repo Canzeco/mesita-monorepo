@@ -134,8 +134,6 @@ export function rowTicket(kind: MonitorKind, row: MonitorRow): RowTicket | null 
   const type = TICKET_TYPE[kind];
   if (!type) return null;
   const p = row.payload;
-  // MESITA-8065: a stamp on a day the guest paid no bill here.
-  if (isStampOnly(row)) return { label: "No bill", color: UNKNOWN_COLOR };
   const key = p.ticket_status;
   const status = typeof key === "string" ? ticketStatus(type, key) : null;
   if (!status) return { label: raw(key ?? p.status), color: UNKNOWN_COLOR };
@@ -290,38 +288,4 @@ export function serverTotal(kind: MonitorKind, analytics: Record<string, unknown
   if (!analytics || kind === "payments") return null;
   const v = analytics[kind];
   return typeof v === "number" ? v : null;
-}
-
-// ── A visit's card part (web lib/monitor-status, MESITA-8065) ───────────────
-// One row a visit: the bill, and what the visit did on the guest's Loyalty
-// Card. The server sends it as `payload.reward` where Rewards is on.
-
-/** `visits` is the count the card reached; null when the visit only gave the reward. */
-type CardPart = { visits: number | null; visits_to_fill: number | null; story: boolean; full: boolean; given: boolean };
-
-export function cardPart(row: MonitorRow): CardPart | null {
-  const r = row.payload.reward;
-  if (!r || typeof r !== "object") return null;
-  const p = r as Record<string, unknown>;
-  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-  return { visits: n(p.visits), visits_to_fill: n(p.visits_to_fill), story: p.story === true, full: p.full === true, given: p.given === true };
-}
-
-/** A row that is a stamp alone: the guest's card was scanned and no bill was paid that day. */
-export function isStampOnly(row: MonitorRow): boolean {
-  return row.payload.status === "reward";
-}
-
-/** "4 of 7 · Story · Reward given"; "—" on a visit that did nothing on a card.
- *  Without `t` (the CSV) the words are English. */
-export function cardPartText(row: MonitorRow, t?: BusinessT): string {
-  const part = cardPart(row);
-  if (!part) return "—";
-  const total = part.visits_to_fill ?? part.visits;
-  const words = [
-    part.visits !== null ? (t ? t("monitor.card.count", { n: part.visits, total }) : `${part.visits} of ${total}`) : null,
-    part.story ? (t ? t("monitor.card.story") : "Story") : null,
-    part.given ? (t ? t("monitor.card.given") : "Reward given") : part.full ? (t ? t("monitor.card.full") : "Card full") : null,
-  ].filter((w): w is string => w !== null);
-  return words.join(" · ") || "—";
 }

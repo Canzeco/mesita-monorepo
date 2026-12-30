@@ -5,11 +5,10 @@ import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { type PlacePremier, type PremierShop, startPremier } from "@/lib/api/premier";
 import { useLanguage, useT } from "@/i18n/useT";
-import { REWARDS_ON } from "@/lib/routes";
 import { CTA_BUTTON_CLASS, ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { levelName, packLabel, REFUSED } from "./premier-plans";
-import { CurrentMark, REWARDS_PERK, Tier } from "./Tier";
+import { CurrentMark, Tier } from "./Tier";
 
 /** What each plan gives, as checklist rows. The paid
  *  level (keyed pro, the catalog's name) names its perks only (MESITA-6553, Pato: "it's just publicity"). */
@@ -162,7 +161,7 @@ export function PlanTiers({
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               period={p?.period ?? ""}
               note={p?.until && level === tier ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={[...FEATURES.pro, ...(REWARDS_ON ? [REWARDS_PERK] : [])]}
+              features={FEATURES.pro}
               dark
               cta={action(tier, level === tier, true)}
             />

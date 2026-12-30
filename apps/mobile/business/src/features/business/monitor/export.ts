@@ -12,9 +12,8 @@
 
 import { currentPeriod } from "./period";
 import { getPayouts, listBookings, listCustomers, listMonitor, listViewsLog, type BookingCursor, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList } from "./api";
-import { listRewardEvents, type RewardEventRow } from "../rewards/api";
 import { bookingName, bookingStatus } from "./booking";
-import { cardPartText, cents as n, collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
+import { cents as n, collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { ACCOUNT_CSV } from "./row-account";
 import { voucherKind, voucherName } from "./voucher";
 
@@ -24,7 +23,7 @@ export const EXPORT_MAX = 5000;
 /** A guest list's first two columns, in this order. */
 const WHO = ["Guest name", "Customer no."];
 
-export type ExportKind = MonitorKind | "customers" | ViewsList | "payouts" | "bookings" | "reward-events";
+export type ExportKind = MonitorKind | "customers" | ViewsList | "payouts" | "bookings";
 
 /** One CSV column: its header and its cell. */
 type CsvColumn<R> = { label: string; group?: string; cell: (row: R, timezone: string) => string };
@@ -107,16 +106,11 @@ export function exportFileName(name: string, now: Date = new Date()): string {
 }
 
 async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
-  let cols = MONITOR_CSV[kind];
-  const out: string[][] = [];
+  const cols = MONITOR_CSV[kind];
+  const out: string[][] = [[...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
   let before: MonitorCursor = null;
   do {
     const page = await listMonitor(placeId, kind, { ...filter, period: currentPeriod() }, before, true);
-    if (!out.length) {
-      // MESITA-8065: the card part is a column only where the server sent it.
-      if (page.rewards) cols = [...cols, { label: "Stamps", cell: (r) => cardPartText(r) }];
-      out.push([...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]);
-    }
     for (const row of page.rows) {
       out.push([row.guest ?? "Deleted guest", row.customer ? customerLabel(row.customer) : "", ...cols.map((c) => c.cell(row, page.timezone))]);
     }
@@ -193,21 +187,6 @@ async function bookingRows(placeId: string): Promise<string[][]> {
   return out;
 }
 
-const EVENT: Record<RewardEventRow["event"], string> = { joined: "Joined", visit: "Visit counted", given: "Reward given" };
-
-/** Rewards (the web's REWARD_EVENT_COLUMNS, MESITA-7750). The card names a
- *  guest by first name and initial only, so Customer no. stays empty. */
-async function rewardEventRows(placeId: string): Promise<string[][]> {
-  const out: string[][] = [[...WHO, "When", "Visits", "Event"]];
-  let before: number | null = null;
-  do {
-    const page = await listRewardEvents(placeId, before, currentPeriod());
-    for (const r of page.rows) out.push([r.name ?? "Guest", "", isoLocal(r.at, page.timezone), `${r.visits} of ${r.visits_to_fill}`, EVENT[r.event]]);
-    before = page.next;
-  } while (before !== null && out.length <= EXPORT_MAX);
-  return out;
-}
-
 /** Every row of one Monitor list, as the CSV's text. `filter.id` is the
  *  Customers page's one guest; `filter.customer` the other pages'. */
 export async function exportCsv(placeId: string, kind: ExportKind, filter: MonitorFilter, timezone: string): Promise<string> {
@@ -220,8 +199,6 @@ export async function exportCsv(placeId: string, kind: ExportKind, filter: Monit
           ? await payoutRows(placeId, timezone)
           : kind === "bookings"
             ? await bookingRows(placeId)
-            : kind === "reward-events"
-              ? await rewardEventRows(placeId)
             : await monitorRows(placeId, kind, filter);
   return csvText(rows);
 }

@@ -14,7 +14,7 @@
 //            overwhelm); its sub-pages are the bar in its header (SubPageBar).
 //            It wears how many bids are live, and opens on them while any is
 //            (Bids had its own first row until MESITA-7738)
-//   Profile · Premier · Partner · (Loyalty, with Rewards on) · Google · Developers · Settings · Admin — the same list, no title over them
+//   Profile · Premier · Partner · Google · Developers · Settings · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Partner shows the onboarding steps until the place is onboarded
@@ -76,7 +76,6 @@ import {
   MONITOR_TABS,
   PARTNER_TABS,
   PLACES,
-  REWARDS_ON,
   commerceHref,
   placeIdFromPathname,
   placeTabFromPathname,
@@ -150,14 +149,10 @@ function menu(
       { ...lit(live ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, live },
       tab("profile"),
       // THE ORDER (Pato, 2026-12-30, MESITA-8162): Activity · Profile ·
-      // Premier · Partner · Google · Developers · Settings, and Loyalty after
-      // Partner where Rewards is on. The keys keep their old names (`rewards`
-      // reads Loyalty, `payments` Partner).
+      // Premier · Partner · Google · Developers · Settings. The keys keep their
+      // old names (`payments` reads Partner).
       tab("premier"),
       { ...paid, href: placeId ? commerceHref(placeId, "setup") : paid.href, active: paid.active && !onGoogle, ...mark },
-      // Loyalty, the guests' visits card (MESITA-7708): a page of its own,
-      // off for good.
-      ...(REWARDS_ON ? [tab("rewards")] : []),
       { ...tab("google"), soon: true },
       { ...tab("developers"), soon: true },
       { ...tab("settings"), ...(placeId ? { href: settingsHref(placeId, "team") } : {}) },
@@ -173,7 +168,6 @@ export function BusinessShell({
   offered = false,
   bids = false,
   advances = false,
-  notices = false,
   person = { name: null, email: null },
   children,
 }: {
@@ -187,8 +181,6 @@ export function BusinessShell({
   bids?: boolean;
   /** The `special_vouchers` flag: Activity lists Funding (MESITA-7762). */
   advances?: boolean;
-  /** The `place_notices` flag: Loyalty lists Notifications (MESITA-8067). */
-  notices?: boolean;
   children: React.ReactNode;
 }) {
   const t = useT();
@@ -199,7 +191,7 @@ export function BusinessShell({
   const named = useTrustedShellPlace(isSuperAdmin, places.map((p) => p.id));
   // The URL's place, else the last one opened this visit, else the first you run.
   const placeId = placeIdFromPathname(pathname) ?? named?.id ?? places[0]?.id ?? null;
-  const flags = useMemo(() => ({ bids, advances, notices }), [bids, advances, notices]);
+  const flags = useMemo(() => ({ bids, advances }), [bids, advances]);
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;

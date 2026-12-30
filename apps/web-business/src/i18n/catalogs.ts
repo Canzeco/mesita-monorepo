@@ -34,7 +34,6 @@ import payouts from "./locales/payouts";
 import places from "./locales/places";
 import premier from "./locales/premier";
 import profile from "./locales/profile";
-import rewards from "./locales/rewards";
 import search from "./locales/search";
 import signin from "./locales/signin";
 import tabs from "./locales/tabs";
@@ -65,7 +64,6 @@ const NAMESPACES = {
   places,
   premier,
   profile,
-  rewards,
   search,
   signin,
   tabs,

@@ -10,6 +10,8 @@ const PLACE = "0b7c2f4e-1d3a-4c5b-8e9f-a1b2c3d4e5f6";
 const wallet = { kind: "path", path: "/" };
 
 test("a restaurant's printed QR opens Add this card, and adds nothing by itself", () => {
+  expect(readLink(`https://mesita.ai/w/${PLACE}`, false)).toEqual({ kind: "path", path: `/place/${PLACE}/add` });
+  expect(readLink(`mesita-wallet://place/${PLACE}/add`, false)).toEqual({ kind: "path", path: `/place/${PLACE}/add` });
   expect(readLink(`https://rewards.mesita.ai/${PLACE}`, false)).toEqual({ kind: "path", path: `/place/${PLACE}/add` });
   expect(readLink(`https://rewards.mesita.ai/${PLACE.toUpperCase()}/?utm=qr`, false)).toEqual({ kind: "path", path: `/place/${PLACE}/add` });
 });

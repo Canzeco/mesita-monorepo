@@ -9,6 +9,8 @@
 // & = +. No second slash up front, no scheme, no backslash, no fragment, so
 // the page can never be used to send a visitor to another site.
 
+import { isMesitaPlaceId } from "@/lib/place-route";
+
 /** The store builds' link scheme, and the other builds', chosen with `app=`
  *  (apps/mobile app.config.ts): `dev` is Mesita's development build,
  *  business and business-dev are Mesita Business's (MESITA-6832), wallet and
@@ -132,12 +134,20 @@ export function guestAppLink(
   return isAppPath(to) ? `${APP_SCHEME}://${to.slice(1)}` : null;
 }
 
+/** THE QR A PLACE PRINTS (MESITA-8190), /w/<place id>: the place's card in
+ *  Mesita Wallet, or null when the address holds no place id. */
+export function walletPlaceLink(pathname: string): string | null {
+  const id = pathname.match(/^\/w\/([^/]+)\/?$/)?.[1] ?? "";
+  return isMesitaPlaceId(id) ? `${APP_SCHEME}-wallet://place/${id.toLowerCase()}/add` : null;
+}
+
 /** The page a guest link opens on the web: one button into the app. It does
  *  not leave by itself, so a phone without the app shows no error. */
 export function openInAppPage(link: string): string {
+  const name = appName(link);
   return page(
-    "Mesita",
-    `<p>This link opens in the Mesita app.</p><a href="${escapeHtml(link)}">Open Mesita</a>`,
+    name,
+    `<p>This link opens in the ${name} app.</p><a href="${escapeHtml(link)}">Open ${name}</a>`,
   );
 }
 

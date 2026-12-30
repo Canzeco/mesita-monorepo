@@ -35,6 +35,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/payments/setup` | Partner › Account | team | The onboarding steps, then the accounts they opened; `/payments` alone opens this or Prepaid Vouchers, whichever the place needs |
 | `/places/<id>/payments/manage` | Partner › Prepaid Vouchers | team | What guests can buy, and the bonus ([Payments](payments.md)) |
 | `/places/<id>/payments/capital` | Partner › Capital | team | Growth capacity and its requests; "isn't available yet" until Mesita Capital opens |
+| `/places/<id>/payments/qr` | Partner › QR | team | The sheet with the place's QR, to print ([Payments](payments.md#qr)) |
 | `/places/<id>/card` | Partner › Card | team | The place's own Mesita Business card: "isn't available yet" |
 | `/places/<id>/payments/google` | Google | team | Coming soon ([Google](google.md)) |
 | `/places/<id>/developers` | Developers | team | Coming soon: the place in Claude and its own tools, with Mesita's MCP and API |
@@ -70,10 +71,10 @@ The web's side menu reads, in this order (Pato, 2026-12-30, MESITA-8162): **Acti
 - **Activity**: Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts. Injections shows with its flag, `special_vouchers`. Bids live inside Vouchers and have no chip; the Activity row wears the count of live ones (MESITA-7738).
 - **Profile**: Basics · Photos · Location · Hours · Links · Reviews · Reservations.
 - **Premier**: one page, a one-time purchase of 365 days.
-- **Partner**: Account · Prepaid Vouchers · Capital · Card. Everything about accepting prepayments. It is the menu's name only: a place is a **Mesita Partner** once it accepts prepayments, and no page says so before. Card is the place's own Mesita Business card, a physical card for its own money. It is not part of Capital, and it is not **Loyalty**, the digital card a guest holds.
+- **Partner**: Account · Prepaid Vouchers · Capital · QR · Card. Everything about accepting prepayments. It is the menu's name only: a place is a **Mesita Partner** once it accepts prepayments, and no page says so before. Card is the place's own Mesita Business card, a physical card for its own money. It is not part of Capital.
 - **Google** and **Developers**: Coming soon at every place, each with a quiet **Soon** pill and no bar. Developers has no key and no button.
 - **Settings**: Team, and Place, which only the place's owner sees. There is no Billing.
-- **Loyalty**, the guests' visits card ([The owner's side](../rewards/business-page.md)), is off for good (MESITA-8177): no row, the web answers not found and the phone opens Customers. Its code goes with MESITA-8169.
+- **Loyalty**, the guests' visits card, is gone (MESITA-8177, MESITA-8190): `/rewards/qr` opens Partner › QR and every other `/rewards` address opens Partner.
 
 **No address moved.** Partner's pages stay at `/payments/...` and `/card`, Google at `/payments/google`, Settings at `/settings/...`, and the code keeps its names (`payments`, `CommercePage.tsx`, the `commerce` catalog). New: `/payments/capital` and `/developers`. The words **Partner account** and **Partner agreement** keep their places on the pages. Page names stay English in Spanish.
 

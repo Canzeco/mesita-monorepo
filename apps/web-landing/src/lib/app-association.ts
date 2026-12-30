@@ -6,6 +6,9 @@
 // certificate's SHA-256 fingerprint (a comma-separated list, for the upload
 // key and Play's app-signing key). Either one unset or malformed: its file is
 // null and the route answers 404, so nothing wrong is ever published.
+// Mesita Wallet (MESITA-8190) takes one address, the QR a place prints; its
+// Android fingerprints are a value of their own, and without them Android's
+// file names Mesita alone.
 //
 // The app is the store app, com.mesita.consumer (apps/mobile app.config.ts,
 // preview and production). Three kinds of address open it, the same ones
@@ -19,6 +22,10 @@ const APP_ID = "com.mesita.consumer";
  *  pathPattern prefixes (apps/mobile app.config.ts APP_LINK_PATHS). */
 const APP_LINK_PATHS = ["/place/*", "/g/*", "/me/tickets", "/me/tickets/*"] as const;
 
+/** Mesita Wallet (its id keeps the old word) and the printed QR's address. */
+const WALLET_ID = "com.mesita.mini";
+const WALLET_LINK_PATHS = ["/w/*"] as const;
+
 const TEAM_ID = /^[A-Z0-9]{10}$/;
 const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 
@@ -28,24 +35,36 @@ export function appleAppSiteAssociation(teamId: string | undefined): object | nu
   if (!TEAM_ID.test(team)) return null;
   return {
     applinks: {
-      details: [{ appIDs: [`${team}.${APP_ID}`], components: APP_LINK_PATHS.map((path) => ({ "/": path })) }],
+      details: [
+        { appIDs: [`${team}.${APP_ID}`], components: APP_LINK_PATHS.map((path) => ({ "/": path })) },
+        { appIDs: [`${team}.${WALLET_ID}`], components: WALLET_LINK_PATHS.map((path) => ({ "/": path })) },
+      ],
     },
   };
 }
 
-/** assetlinks.json for the fingerprints, or null when any is not one. */
-export function assetLinks(fingerprints: string | undefined): object[] | null {
-  const list = (fingerprints ?? "")
+/** The fingerprints of an env value, or null when there is none or any is
+ *  not one. */
+function fingerprintList(value: string | undefined): string[] | null {
+  const list = (value ?? "")
     .split(",")
     .map((f) => f.trim().toUpperCase())
     .filter(Boolean);
-  if (list.length === 0 || !list.every((f) => FINGERPRINT.test(f))) return null;
-  return [
-    {
-      relation: ["delegate_permission/common.handle_all_urls"],
-      target: { namespace: "android_app", package_name: APP_ID, sha256_cert_fingerprints: list },
-    },
-  ];
+  return list.length > 0 && list.every((f) => FINGERPRINT.test(f)) ? list : null;
+}
+
+const statement = (packageName: string, list: string[]) => ({
+  relation: ["delegate_permission/common.handle_all_urls"],
+  target: { namespace: "android_app", package_name: packageName, sha256_cert_fingerprints: list },
+});
+
+/** assetlinks.json: one statement per app whose fingerprints are set, or null
+ *  when neither's are. */
+export function assetLinks(app: string | undefined, wallet: string | undefined): object[] | null {
+  const mesita = fingerprintList(app);
+  const mesitaWallet = fingerprintList(wallet);
+  const file = [...(mesita ? [statement(APP_ID, mesita)] : []), ...(mesitaWallet ? [statement(WALLET_ID, mesitaWallet)] : [])];
+  return file.length > 0 ? file : null;
 }
 
 /** The file as JSON (no redirect, application/json, as both platforms

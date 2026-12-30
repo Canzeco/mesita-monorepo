@@ -4,7 +4,7 @@
 // has no cashback line (MESITA-8088). A cancelled visit says why, and the
 // waiter's note under the reason.
 
-import { cancelNote, cancelReason, cardPart, cardPartText, collectedCents, isSplit, isStampOnly, money, payloadNumber, type MonitorRow } from "@/lib/monitor";
+import { cancelNote, cancelReason, collectedCents, isSplit, money, payloadNumber, type MonitorRow } from "@/lib/monitor";
 import { Line } from "./RowModal";
 import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
@@ -25,9 +25,6 @@ function Note({ note }: { note: string }) {
 /** `t` is the console's (useT in the modal); a test renders it in English. */
 export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFunction }) {
   const part = (k: string) => (payloadNumber(row, k) > 0 ? money(payloadNumber(row, k), row.currency) : "—");
-  // MESITA-8065: what the visit did on the guest's card, when it did anything.
-  const cardLine = cardPart(row) ? <Line label={t("monitor.label.stamps")} value={cardPartText(row)} muted /> : null;
-  if (isStampOnly(row)) return <dl className="flex flex-col">{cardLine}</dl>;
   if (isSplit(row)) {
     return (
       <dl className="flex flex-col">
@@ -57,7 +54,6 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
       <Line label={t("monitor.label.tip")} value={part("tip_cents")} />
       <Line label={t("monitor.label.creditsUsed")} value={part("credit_cents")} />
       <Line label={t("monitor.label.outsideMesita")} value={part("outside_cents")} />
-      {cardLine}
       <Line label={t("monitor.label.total")} value={billed ? money(collectedCents(row), row.currency) : "—"} strong top />
     </dl>
   );

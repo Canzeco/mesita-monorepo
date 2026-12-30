@@ -11,7 +11,7 @@ import { businessColors as colors, space } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { ACTIVITY_META, GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, REWARDS_ON, TAB_META, initialsOf, isPerformance, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
+import { ACTIVITY_META, GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, isPerformance, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace } from "../access/side";
@@ -114,7 +114,7 @@ function Frame({ children }: { children: ReactNode }) {
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
 
-  // Android Back off a place whose Profile or Rewards holds a draft asks first; Discard
+  // Android Back off a place whose Profile holds a draft asks first; Discard
   // then takes the back it stood in for. The open menu's Modal takes Back.
   useEffect(() => {
     if (!onPlace) return;
@@ -136,10 +136,8 @@ function Frame({ children }: { children: ReactNode }) {
     );
   }
   if (onGoogle) return <View style={styles.page}>{children}</View>;
-  // Rewards is off for good: its address (a link, an old bookmark) opens the
-  // place's first page, as an off flag's does; Customers is there for every place.
-  if (onPlace && !REWARDS_ON && (openTab === "rewards" || openTab === "reward-events")) return <Redirect href={placeHref(onPlace, "customers") as Href} />;
-  // The same for a page behind a flag that is off (MESITA-7762): here, before
+  // A page behind a flag that is off (MESITA-7762) opens the place's first
+  // page, Customers, there for every place: here, before
   // the locked panel below, which would draw it without its screen.
   if (onPlace && data && ((openTab === "past-bids" && !bidsOn) || (openTab === "advances" && data.flags.special_vouchers !== true)))
     return <Redirect href={placeHref(onPlace, "customers") as Href} />;
