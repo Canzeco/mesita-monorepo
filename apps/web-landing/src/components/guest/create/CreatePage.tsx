@@ -6,6 +6,7 @@ import { ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { LocalDialog } from "../home/LocalDialog";
+import { openWait, useWaits } from "../add/build-wait";
 import { CreateDialog } from "./CreateDialog";
 import { useAddPrice } from "./useAddPrice";
 import { ReferralsCard } from "./ReferralsCard";
@@ -75,6 +76,16 @@ export function CreatePage() {
   // MESITA-6759: the code a referral link brought, /add?code=… or kept from /r/<CODE> (MESITA-6809).
   const [linkCode, setLinkCode] = useState("");
   const wanted = useRef("");
+  // The list was read before the add, so it asks the waits too (MESITA-8149,
+  // Pato: "update background too"): a place added in this tab is On Mesita,
+  // and one on its way opens its wait and is never sold twice.
+  const { waits, added } = useWaits();
+  const pageOf = (row: AddSuggestion) =>
+    row.mesita
+      ? placeHref(row.mesita.slug || row.mesita.id)
+      : (added[row.placeId] ?? null);
+  const waitFor = (row: AddSuggestion) =>
+    waits.find((w) => w.googlePlaceId === row.placeId && w.state !== "failed");
 
   // /referrals was a permanent redirect to /add?referrals for a day
   // (MESITA-6900), which a browser may still hold: go on to the page.
@@ -129,8 +140,14 @@ export function CreatePage() {
   };
 
   const pick = async (row: AddSuggestion) => {
-    if (row.mesita) {
-      router.push(placeHref(row.mesita.slug || row.mesita.id));
+    const page = pageOf(row);
+    if (page) {
+      router.push(page);
+      return;
+    }
+    const wait = waitFor(row);
+    if (wait) {
+      openWait(wait.key);
       return;
     }
     setLinkCode(codeFromLink());
@@ -294,10 +311,18 @@ export function CreatePage() {
                             </span>
                           ) : null}
                         </span>
-                        {row.mesita ? (
+                        {pageOf(row) ? (
                           <span className="bg-ds-status-green text-ds-status-green-ink inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-[13px] font-bold">
                             {t("guest.create.results.onMesita")}
                             <ChevronRight className="h-4 w-4" aria-hidden />
+                          </span>
+                        ) : waitFor(row) ? (
+                          <span className="bg-ds-fill text-ds-ink inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-[13px] font-bold">
+                            <Loader2
+                              className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                              aria-hidden
+                            />
+                            {t("guest.create.results.adding")}
                           </span>
                         ) : (
                           <span

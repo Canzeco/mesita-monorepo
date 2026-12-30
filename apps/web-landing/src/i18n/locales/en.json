@@ -359,6 +359,7 @@
       "results": {
         "searching": "Searching…",
         "none": "No place by that name. Try another spelling or type the city too.",
+        "adding": "Adding",
         "onMesita": "On Mesita",
         "add": "Add"
       },

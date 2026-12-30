@@ -36,6 +36,9 @@ type Snapshot = {
   openKey: string | null;
   /** By Google place id; null is a place with no photo. */
   photos: Record<string, string | null>;
+  /** Places added in this tab: Google place id to the place's page. It outlives
+   *  the wait, so a list read before the add says "On Mesita" (MESITA-8149). */
+  added: Record<string, string>;
 };
 
 /** A create takes about 2:25, the slowest seen 3:50 (2026-12-29). */
@@ -45,7 +48,7 @@ export const END_MS = 30 * 60_000;
 
 const STORE = "mesita.add.waits";
 const CHECKOUT = "mesita.add.checkout";
-const EMPTY: Snapshot = { waits: [], openKey: null, photos: {} };
+const EMPTY: Snapshot = { waits: [], openKey: null, photos: {}, added: {} };
 
 let now: Snapshot = EMPTY;
 let restored = false;
@@ -116,6 +119,16 @@ export const useWaits = (): Snapshot =>
     () => EMPTY,
   );
 
+const addedWith = (wait: Wait): Snapshot["added"] =>
+  wait.googlePlaceId && wait.state === "ready" && wait.href
+    ? { ...now.added, [wait.googlePlaceId]: wait.href }
+    : now.added;
+
+/** A place found to be on Mesita with no wait. */
+export function keepAdded(googlePlaceId: string, href: string): void {
+  set({ added: { ...now.added, [googlePlaceId]: href } });
+}
+
 /** Start waiting for a place, or show the wait it already has. */
 export function startWait(
   wait: Pick<Wait, "source" | "id" | "name" | "googlePlaceId"> &
@@ -137,6 +150,7 @@ export function startWait(
         ? now.waits
         : [fresh, ...now.waits.filter((w) => w.key !== key)],
     openKey: open ? key : now.openKey,
+    added: addedWith(fresh),
   });
 }
 
@@ -157,7 +171,10 @@ export function patchWait(
     next.name === held.name
   )
     return;
-  set({ waits: now.waits.map((w) => (w.key === key ? next : w)) });
+  set({
+    waits: now.waits.map((w) => (w.key === key ? next : w)),
+    added: addedWith(next),
+  });
 }
 
 export function dropWait(key: string): void {
