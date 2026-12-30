@@ -361,6 +361,7 @@
       "results": {
         "searching": "Buscando…",
         "none": "No hay un lugar con ese nombre. Prueba otra forma o escribe también la ciudad.",
+        "adding": "Agregando",
         "onMesita": "En Mesita",
         "add": "Agregar"
       },

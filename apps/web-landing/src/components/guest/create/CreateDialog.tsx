@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import {
+  keepAdded,
   keepPhoto,
   rememberCheckout,
   startWait,
@@ -114,8 +115,11 @@ export function CreateDialog({
       openApp();
     } else if (answer.kind === "exists" && answer.building)
       setError(t("guest.addPlace.buildingSlow"));
-    else if (answer.kind === "exists")
-      onOpenPlace(placeHref(answer.slug || answer.id));
+    else if (answer.kind === "exists") {
+      const href = placeHref(answer.slug || answer.id);
+      keepAdded(place.placeId, href);
+      onOpenPlace(href);
+    }
     else if (answer.kind === "code") code.reject(answer.message);
     else setError(answer.error ?? t("guest.addPlace.failed"));
   };
@@ -140,6 +144,7 @@ export function CreateDialog({
     const made = answer.kind === "place";
     const href = made ? placeHref(answer.slug || answer.id) : null;
     if (made && !answer.building && here.current) {
+      keepAdded(place.placeId, href!);
       onClose();
       onOpenPlace(href!);
       return;
