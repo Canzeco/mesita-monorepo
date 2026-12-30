@@ -7,12 +7,12 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 `components/guest/shell/TopBar.tsx` is the design system's WebNav (MESITA-7625): an `ink` `#1a0708` 64px band across the window's top (the system's is 60px; every wide page's height is the window less 4rem), sticky, with 15px semibold white words, the lit one in a pill (Pato, 2026-12-18, MESITA-7442: "try kind dark", "I like D", replacing MESITA-7441's white; earlier: Pato, 2026-12-18, MESITA-7434: "move sidebar menu to the top … sidebar looks no professional", replacing MESITA-7100's side bar; white, MESITA-7441: "that gray and menu look like a 2010s page", replacing MESITA-7435's wine). There is no side menu. It is the same black bar, with the same items (Pato, 2026-12-29, MESITA-8135: "use same header always"), on every guest route, the Mesita page and its theses included (Pato, 2026-12-29, MESITA-8126: "keep the bar always black"; they wore it in white for a day). Mesita at the left, the menu (`nav-items.ts`) centred in the band, plain words with no icons and no sub-rows, and at the right the other language (the visitor's choice, kept a year in the `mesita_lang` cookie; it wins over the device's language) and **Contact**. **Contact**, there and on Products and About, opens the contact window: `openContact()` (`shell/contact.ts`) from any button, one window in the shell (`shell/ContactWindow.tsx`), the investors' form when an investor's button asks for it ([For Investors](investors.md#getting-in-touch)) and `shell/ContactDialog.tsx` (MESITA-7445) for every other: name (optional), email and message, sent through `consumer-contact-send` to Admin › Reports ([Reports](../admins/reports.md)), then "Message sent" with the address the answer goes to (`decision:` an email until a contact page exists):
 
 - the wordmark, "mesita." alone, white with a pink dot as in the phone app (`brand/Wordmark.tsx`, MESITA-8127): a link to `/discover`;
-- **Mesita Guide**, a link to `/discover`;
-- **Add a Place**, a link to `/add` ([the page](add-a-place.md));
-- **Mesita Products**, a link to `/products` ([the page](app-and-business.md#products));
-- **About Mesita**, a link to `/mesita` ([the page](app-and-business.md#mesita)).
+- **Guide**, a link to `/discover`;
+- **Add**, a link to `/add` ([the page](add-a-place.md));
+- **Products**, a link to `/products` ([the page](app-and-business.md#products));
+- **About**, a link to `/mesita` ([the page](app-and-business.md#mesita)).
 
-The menu is **Mesita Guide · Add a Place · Mesita Products · About Mesita** (Pato, 2026-12-30, MESITA-8168: "Guide, Add, Products, About", "return to add"; MESITA-8164: "aunque sean dos palabras por cada uno"); in Spanish Mesita Guide · Agrega un lugar · Productos de Mesita · Sobre Mesita. From `lg` to `xl` the four names sit in the bar's flow, between the wordmark and the buttons, so nothing touches at 1024px in either language; from `xl` they are centred in the band.
+The menu is **Guide · Add · Products · About**, one word each (Pato, 2026-12-30, MESITA-8191: "top menu must only be: Guide. Add. Products. About."); in Spanish Guide · Agregar · Productos · Nosotros. The pages keep their full names, Mesita Products and About Mesita. From `lg` to `xl` the four names sit in the bar's flow, between the wordmark and the buttons, so nothing touches at 1024px in either language; from `xl` they are centred in the band.
 
 The language shows by its own name, and a tap changes to it. Contact (Contacto) is the header's one pink pill (Pato, 2026-12-30, MESITA-8164: "añádele color", "palabras más estándares"; Get in Touch before).
 
@@ -57,4 +57,4 @@ A place opened from a card, or a pasted `/place/<slug>`, is from `md` a plain wh
 
 ## Add a place
 
-Every Add opens the `/add` page (Pato, 2026-12-16, MESITA-7174): the menu's **Add a Place**, the last row of the Guide's list and its empty-area card (`search/SearchListPanel.tsx`). `components/guest/add/PlaceWait.tsx`, mounted once in the shell, waits for the place on any guest page, in a window or, once closed, a bar at the foot. The flow is [Add a place on the web](add-a-place.md).
+Every Add opens the `/add` page (Pato, 2026-12-16, MESITA-7174): the menu's **Add**, the last row of the Guide's list and its empty-area card (`search/SearchListPanel.tsx`). `components/guest/add/PlaceWait.tsx`, mounted once in the shell, waits for the place on any guest page, in a window or, once closed, a bar at the foot. The flow is [Add a place on the web](add-a-place.md).

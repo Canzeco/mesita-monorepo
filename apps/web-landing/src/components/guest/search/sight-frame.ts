@@ -3,11 +3,12 @@
 // THE CLEAR WINDOW (Pato, MESITA-3020: "the search radious of the map must
 // always be fucking centered"): the part of the map no overlay covers, from
 // the chip row's foot to the card rail's top, as shares of the map's height.
-// The sight (fetch point, camera target) is its middle. SearchClient measures
-// it live; the pure helpers in search-utils read it, never React state
-// (MESITA-3035): a measure re-renders nothing, so it cannot loop the screen
-// into React #185 the way MESITA-3020's subscribed store did (MESITA-3032).
-// No ring is drawn on the web (MESITA-8176); the phone draws its own. The overlays are fixed pixels,
+// The sight (ring centre, fetch point, camera target) is its middle and the
+// ring is RING_INSET of its smaller side. SearchClient measures it live; the
+// pure helpers in search-utils read it, and the ring reads it as CSS variables
+// on the map's frame, never React state (MESITA-3035): a measure re-renders
+// nothing, so it cannot loop the screen into React #185 the way MESITA-3020's
+// subscribed store did (MESITA-3032). The overlays are fixed pixels,
 // so a fixed share (0.38, MESITA-2672) drifted on every phone
 // height but one.
 
@@ -64,4 +65,13 @@ export function setSightFrame(
   }
   frame = { top, bottom, left, right };
   return true;
+}
+
+/** The window as the CSS variables the ring reads (sight-css.tsx): shares of
+ *  the map's sides, unitless. */
+export function writeSightFrameVars(el: HTMLElement, f: SightFrame): void {
+  el.style.setProperty("--sight-top", String(f.top));
+  el.style.setProperty("--sight-bottom", String(f.bottom));
+  el.style.setProperty("--sight-left", String(f.left));
+  el.style.setProperty("--sight-right", String(f.right));
 }

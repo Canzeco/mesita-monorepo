@@ -1,0 +1,50 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T21:30:00Z"
+ },
+ "title": "Mesita Guide side panel options",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "A · Full-height list"
+  },
+  "Photos.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "B · Photos first"
+  },
+  "PlaceInside.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "C · The place opens in the panel"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Photos.dc.html",
+  "PlaceInside.dc.html"
+ ],
+ "notes": {},
+ "designSystems": [
+  {
+   "title": "Mesita Design System",
+   "namespace": "mesita",
+   "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+   "version": null,
+   "copiedAt": "2026-12-30T21:30:00Z"
+  }
+ ]
+}

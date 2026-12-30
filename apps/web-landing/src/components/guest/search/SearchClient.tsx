@@ -658,6 +658,7 @@ export function SearchClient({
             userLocation={userLocation}
             chosenLocation={opening ?? chosen}
             selectedId={selectedId}
+            searching={catalogLoading}
             cameraIntent={cameraIntent ?? openingIntent}
             card={
               selectedPlace ? (
