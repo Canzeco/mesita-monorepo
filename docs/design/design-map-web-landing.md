@@ -36,7 +36,7 @@ Since MESITA-7629 every guest page and the landing kit write their own classes w
 - **Below `lg`, the phone's frame** (tablets too):
   - A 56px `ink` header (`PhoneMesitaHeader` in `BrandHeader.tsx`): the wordmark at the left, linking the Guide, and the menu's words at the right. No bottom bar.
   - A place is a full screen of its own (`place/PlaceLayer.tsx`).
-- **An open place from `md`** is a white modal centred over a light dim, black at 30% (`overlay/SlideOverShell.tsx`); Discover's map never moves under it. The dim or Escape closes it, which runs Back.
+- **An open place from `md`** is a white modal centred over a light dim, black at 30% (`overlay/SlideOverShell.tsx`); Discover's map never moves under it. From `lg` it is up to 1080px wide, the place in two columns: who it is and its buttons on white at the left, the tabs over their boxes on grey at the right (MESITA-8176). The dim or Escape closes it, which runs Back.
 - **The QR** to mesita.ai/consumer-app is ink on a white tile inside a hairline (`AppQr.tsx`).
 
 ## The app pages

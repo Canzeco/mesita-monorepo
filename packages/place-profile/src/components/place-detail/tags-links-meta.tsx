@@ -210,9 +210,11 @@ function showsExternalAction(key: string, url: string): boolean {
 export function LinksBox({
   place,
   onOpenLink,
+  className,
 }: {
   place: PlaceDetail;
   onOpenLink?: PlaceActions["onOpenLink"];
+  className?: string;
 }) {
   const t = usePlaceProfileT();
   // Flatten every link source into a single chip set — no subgroups.
@@ -270,7 +272,7 @@ export function LinksBox({
   // grid with 2 columns"): every link is a full-width cell of one height,
   // never a wrapping pill cluster that leaves a ragged last row.
   return (
-    <Box title={t("wordLinks")}>
+    <Box title={t("wordLinks")} className={className}>
       <ChannelChips chips={chips} onOpenLink={onOpenLink} />
     </Box>
   );

@@ -29,12 +29,13 @@ export const PROFILE_STAT_MARK_CLASS = "mb-ds-xs flex shrink-0";
 export const PROFILE_STAT_LINE_CLASS =
   "flex h-6 items-center justify-center leading-none";
 
-export function ProfilePhoto({ place }: { place: PlaceDetail }) {
+export function ProfilePhoto({ place, className }: { place: PlaceDetail; className?: string }) {
   return (
     <div
       className={cn(
         PROFILE_PHOTO_FRAME_CLASS,
         "border-border overflow-hidden border",
+        className,
       )}
     >
       {/* The profile picture (MESITA-3528): the owner's pick, else the cover. */}

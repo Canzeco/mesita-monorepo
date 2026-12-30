@@ -1,13 +1,12 @@
 "use client";
 
 // The Search page's map (imported from the old guest web's SearchMap.tsx,
-// f89818baa^; MESITA-6438): base layer only — the light-styled canvas, place
-// pins, the user dot, and pan/zoom behaviour. It carries no page chrome of
-// its own, because the page's floating search bar and catalog rail sit on
-// top of it. Pin taps report up (onTapPlacePin / onSelectPin) so the page
-// can count them: select, fly there, open (MESITA-2488).
+// f89818baa^; MESITA-6438): the light-styled canvas, place pins, the user dot,
+// the zoom buttons and the selected place's card. The page's panel, search
+// field and chips sit on top of it. Taps report up (onTapPlacePin, onTapMap):
+// a pin's first selects it and shows its card, its second opens the place.
 
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import type { Place } from "@/lib/api/places";
@@ -17,11 +16,10 @@ import type { MapDot } from "./catalog-api";
 import type { CameraIntent } from "./camera-intent";
 import type { ViewportBox, ViewportMeta } from "./search-map-camera";
 import { SearchMapCanvas } from "./SearchMapCanvas";
-import { SearchMapReticle } from "./SearchMapReticle";
 import { MapFailureReporter, MapLoadingVeil } from "./search-map-status";
 
 // The map's parts live beside it (MESITA-7057): the canvas, the pin icons,
-// the viewport and camera, the ring, the loading veil. The page still reads
+// the viewport and camera, the loading veil. The page still reads
 // the viewport types and the finger flag from here.
 export {
   mapFingerIsDown,
@@ -36,9 +34,10 @@ export function SearchMap({
   userLocation,
   chosenLocation,
   selectedId,
-  searching = false,
   cameraIntent,
+  card,
   onTapPlacePin,
+  onTapMap,
   onFirstViewport,
   onMapFailed,
   onUserViewport,
@@ -52,8 +51,6 @@ export function SearchMap({
   dots?: MapDot[];
   userLocation: Coords | null;
   selectedId: string | null;
-  /** A catalog load is in flight: the search ring pulses (MESITA-2508). */
-  searching?: boolean;
   /**
    * The ONLY way the page moves the camera (MESITA-2440): an explicit ask
    * — first load, the location disc, a tap, a bar pick. `selectedId` only
@@ -61,9 +58,12 @@ export function SearchMap({
    * cannot drag the map around.
    */
   cameraIntent?: CameraIntent | null;
-  /** A catalog pin was tapped; the page counts the taps (select · fly ·
-   *  open, MESITA-2488). */
+  /** The selected place's card, or null: drawn by its pin. */
+  card: ReactNode;
+  /** A catalog pin was tapped; the page counts the taps. */
   onTapPlacePin: (place: Place) => void;
+  /** The map itself was tapped. */
+  onTapMap: () => void;
   onFirstViewport?: (box: ViewportBox) => void;
   /** The Maps script failed: no viewport will ever report. */
   onMapFailed?: () => void;
@@ -77,6 +77,9 @@ export function SearchMap({
   // (or the SDK load fails, so the veil can't sit there forever).
   const [mapReady, setMapReady] = useState(false);
   const handleMapReady = useCallback(() => setMapReady(true), []);
+  // Beside Google's own element, never inside it, so a press on the card or a
+  // zoom button is not a press on the map.
+  const [over, setOver] = useState<HTMLDivElement | null>(null);
 
   // No key, no map, so no viewport will ever report: tell the page, which
   // loads the rail from the visitor's point (or Distrito Tec). The same report
@@ -105,12 +108,10 @@ export function SearchMap({
   }
 
   return (
-    // A size container, so the search ring can read the map's height
-    // (cqh) as well as its width (MESITA-2511).
     // data-map-zoom: a pinch here zooms the map; anywhere else on a phone it
     // is cancelled (NoPageZoom, MESITA-6849).
     <div
-      className="[container-type:size] absolute inset-0 overflow-hidden"
+      className="absolute inset-0 overflow-hidden"
       data-map-zoom
     >
       {/* NO PLACES LIBRARY (MESITA-6438): nothing on the web calls
@@ -123,7 +124,10 @@ export function SearchMap({
           chosenLocation={chosenLocation}
           selectedId={selectedId}
           cameraIntent={cameraIntent}
+          over={over}
+          card={card}
           onTapPlacePin={onTapPlacePin}
+          onTapMap={onTapMap}
           onReady={handleMapReady}
           onFirstViewport={onFirstViewport}
           onUserViewport={onUserViewport}
@@ -132,7 +136,7 @@ export function SearchMap({
         {!mapReady && <MapLoadingVeil onGiveUp={handleMapReady} />}
         <MapFailureReporter onFailed={onMapFailed} />
       </APIProvider>
-      {mapReady && <SearchMapReticle searching={searching} />}
+      <div ref={setOver} className="pointer-events-none absolute inset-0 z-20" />
     </div>
   );
 }

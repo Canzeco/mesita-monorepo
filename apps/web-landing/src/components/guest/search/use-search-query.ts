@@ -10,7 +10,12 @@ import type { Place } from "@/lib/api/places";
 
 import { filterByName, MIN_QUERY } from "./name-filter";
 
-export function useSearchQuery(initialQuery: string, catalog: Place[]) {
+export function useSearchQuery(
+  initialQuery: string,
+  catalog: Place[],
+  /** The field is another one on each side of md, and only one is in sight. */
+  wide: boolean,
+) {
   // THE BAR: a local filter over the loaded places (name-filter.ts).
   const [query, setQuery] = useState(initialQuery);
   // `q` in the address follows the field (MESITA-6628): replaced, never
@@ -35,13 +40,18 @@ export function useSearchQuery(initialQuery: string, catalog: Place[]) {
     setQuery(initialQuery);
   }
   const barInputRef = useRef<HTMLInputElement | null>(null);
+  // Once per `?q=`, on the field in sight, while it still holds those words.
+  const handedRef = useRef("");
   useEffect(() => {
     const input = barInputRef.current;
-    if (!initialQuery || !input) return;
+    if (!initialQuery || handedRef.current === initialQuery) return;
+    if (!input || input.offsetParent === null) return;
+    handedRef.current = initialQuery;
+    if (input.value !== initialQuery) return;
     input.focus({ preventScroll: true });
     const end = input.value.length;
     input.setSelectionRange(end, end);
-  }, [initialQuery]);
+  }, [initialQuery, wide]);
   const querying = query.trim().length >= MIN_QUERY;
   const matches = useMemo(
     () => (querying ? filterByName(catalog, query) : []),

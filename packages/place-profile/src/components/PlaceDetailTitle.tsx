@@ -16,9 +16,12 @@ import { PLACE_BONE_CLASS } from "../lib/ui";
 export function PlaceDetailTitle({
   placeName,
   className,
+  nameClassName,
 }: {
   placeName: string | null;
   className?: string;
+  /** The name's own line: one, cut, unless the host says more. */
+  nameClassName?: string;
 }) {
   return (
     <h1
@@ -34,7 +37,7 @@ export function PlaceDetailTitle({
           {/* NO RED SEAL AFTER THE NAME (Pato, 2026-11-28, MESITA-5101: "the
               premier tag is enough"): the yellow Premier tag before the
               category says it. */}
-          <span className="truncate">{placeName}</span>
+          <span className={cn("truncate", nameClassName)}>{placeName}</span>
         </>
       )}
     </h1>

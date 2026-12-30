@@ -16,7 +16,9 @@ import { usePlaceTracking } from "./track";
 // THE PLACE SCREEN ON THE WEB (MESITA-6437): the shared place screen
 // (@mesita/place-profile's PlaceProfile: the top bar, then the scrolling
 // body), read-only, with the web's buttons. PlacePage and PlaceColumn both
-// draw it; they differ only in where it sits. Its Social tab is J8's
+// draw it; they differ only in where it sits. It is the one host that asks
+// for the `wide` layout: from lg the place fills the wide window in two
+// columns, the Get the app bar at the left one's foot (MESITA-8176). Its Social tab is J8's
 // SocialPlaceList (MESITA-6440).
 export function PlaceView({
   place,
@@ -43,10 +45,11 @@ export function PlaceView({
     <>
       <PlaceProfile
         place={place}
+        wide
+        foot={<GetAppBar />}
         onBack={onBack}
         actions={{ ...actions, onMore: more.onMore, moreHidden: !more.onMore, renderSocial }}
       />
-      <GetAppBar />
       <SlideOverTitle>{place.name}</SlideOverTitle>
       {sheets}
       {more.menu}

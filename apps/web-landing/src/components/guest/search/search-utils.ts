@@ -13,10 +13,11 @@ import { getSightFrame } from "./sight-frame";
 /** Where the map's sight sits, a share of the map's height from its top: the
  *  middle of the measured clear window (sight-frame.ts), 0.38 before the
  *  first measure. The crosshair draws here, every viewport load is centred
- *  here, and a camera centre puts its target here. */
-function sightY(): number {
+ *  here, and a camera centre puts its target here. `foot` is what a phone's
+ *  card takes at the window's foot. */
+function sightY(foot = 0): number {
   const f = getSightFrame();
-  return (f.top + f.bottom) / 2;
+  return (f.top + f.bottom - foot) / 2;
 }
 
 /** The sight's share of the map's width from its left: the middle of what
@@ -32,12 +33,15 @@ const latOfMercatorY = (y: number) =>
   ((2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180) / Math.PI;
 
 /** The point under the sight: sightY() down the view, Mercator-exact. */
-export function viewportSight(box: {
-  south: number;
-  west: number;
-  north: number;
-  east: number;
-}): { lat: number; lng: number } {
+export function viewportSight(
+  box: {
+    south: number;
+    west: number;
+    north: number;
+    east: number;
+  },
+  foot = 0,
+): { lat: number; lng: number } {
   // Longitude is linear across the screen; a dateline box keeps its centre.
   const lng =
     box.west <= box.east
@@ -45,7 +49,7 @@ export function viewportSight(box: {
       : viewportCenter(box).lng;
   const north = mercatorY(box.north);
   const south = mercatorY(box.south);
-  return { lat: latOfMercatorY(north - (north - south) * sightY()), lng };
+  return { lat: latOfMercatorY(north - (north - south) * sightY(foot)), lng };
 }
 
 /** The camera centre that puts `target` under the sight, for a view `scale`
@@ -54,6 +58,7 @@ export function centerForSight(
   box: { south: number; north: number; west?: number; east?: number },
   target: { lat: number; lng: number },
   scale = 1,
+  foot = 0,
 ): { lat: number; lng: number } {
   const span = (mercatorY(box.north) - mercatorY(box.south)) * scale;
   const lngSpan =
@@ -61,7 +66,7 @@ export function centerForSight(
       ? (box.east - box.west) * scale
       : 0;
   return {
-    lat: latOfMercatorY(mercatorY(target.lat) - span * (0.5 - sightY())),
+    lat: latOfMercatorY(mercatorY(target.lat) - span * (0.5 - sightY(foot))),
     lng: target.lng + lngSpan * (0.5 - sightX()),
   };
 }
@@ -85,7 +90,7 @@ export function openingCenter(
 type Box = { south: number; west: number; north: number; east: number };
 
 /** The clear window's box (MESITA-3020): `box` less the strips the panel
- *  and the city chips cover, Mercator-exact. */
+ *  and the chips cover, Mercator-exact. */
 export function clearBox(box: Box): Box {
   const f = getSightFrame();
   const north = mercatorY(box.north);

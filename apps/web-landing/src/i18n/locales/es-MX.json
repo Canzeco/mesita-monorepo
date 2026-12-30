@@ -117,7 +117,7 @@
         "id": "Indonesia",
         "ae": "Emiratos Árabes Unidos",
         "close": "Cerrar",
-        "menu": "Menú",
+        "pill": "{{city}}. Cambiar de ciudad",
         "find": "Encuentra una ciudad",
         "none": "Ninguna ciudad con ese nombre",
         "any": "Ciudades"
@@ -137,9 +137,28 @@
         "location": "Ubicación"
       },
       "listLabel": "Lugares en el mapa",
-      "addToWallet": "Agregar a Wallet",
-      "partner": "Mesita Partner",
-      "partnerToo": "Partner",
+      "partner": "Partner",
+      "prepay": "Prepay",
+      "closeCard": "Cerrar",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "tabs": {
+        "label": "Qué ver",
+        "places": "Places",
+        "social": "Social"
+      },
+      "sheet": {
+        "list": "Ver la lista",
+        "map": "Ver el mapa"
+      },
+      "social": {
+        "none": "Aún no hay nada aquí.",
+        "failed": "No pudimos cargar la actividad cerca de aquí.",
+        "row": {
+          "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
+          "viewed": "<who>{{who}}</who> abrió <place>{{place}}</place>"
+        }
+      },
       "kinds": {
         "label": "Mostrar",
         "all": "Todos",
@@ -147,9 +166,37 @@
         "partner": "Partners",
         "none": {
           "premier": "Aún no hay lugares Premier aquí.",
-          "partner": "Aún no hay Partners aquí."
+          "partner": "Aún no hay Partners aquí.",
+          "filters": "Aún no hay lugares así aquí."
         },
         "showAll": "Ver todos"
+      },
+      "families": {
+        "restaurants": "Restaurants",
+        "coffee": "Coffee",
+        "drinks": "Bar",
+        "breakfast": "Breakfast",
+        "brunch": "Brunch",
+        "dinner": "Dinner",
+        "quick_bite": "Quick",
+        "tacos": "Tacos",
+        "seafood": "Seafood",
+        "asian": "Asian",
+        "european": "European",
+        "fancy": "Fancy",
+        "steak": "Steak",
+        "japanese": "Japanese",
+        "american": "American",
+        "healthy": "Healthy",
+        "italian": "Italian",
+        "sushi": "Sushi",
+        "pizza": "Pizza",
+        "burgers": "Burgers",
+        "arabic": "Arabic",
+        "sweet": "Dessert",
+        "night_out": "Club",
+        "fun": "Fun",
+        "casino": "Casino"
       }
     },
     "slideOver": {
@@ -506,9 +553,7 @@
     "card": {
       "reserveInApp": "Reserva en {{place}} en la app de Mesita",
       "creditsInApp": "{{words}} en {{place}} en la app de Mesita",
-      "premierTag": "Premier",
-      "buyBonus": "Buy Bonus",
-      "bidBonus": "Bid Bonus"
+      "premierTag": "Premier"
     }
   },
   "social": {

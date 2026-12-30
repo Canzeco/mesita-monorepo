@@ -142,6 +142,9 @@ export type PlaceDetail = {
   capabilities?: Capabilities;
   /** Reserve: the Reservations switch on AND a number to call (MESITA-3622). */
   reservations_enabled?: boolean;
+  /** Would the server take a booking here (consumer-place-get)? Absent on a
+   *  read that does not say; the switch alone then answers. */
+  reservable?: boolean | null;
   /** May this viewer buy an Upgrade here (MESITA-5694)? The server's
    *  answer, true for every viewer (MESITA-6931). It never hides the
    *  Upgrade page (MESITA-7221). */

@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 // The tab names the place opened from a card too.
 export const generateMetadata = placeMetadata;
 
-// A card tapped: the place opens in the right column (a full screen below
-// lg), the address changes and the feed stays (MESITA-6437).
+// A card tapped: the place opens as the window over the page (a full
+// screen below md), the address changes and the feed stays (MESITA-6437).
 export default async function PlaceSlotPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const place = await loadPlaceOrLeave(id);

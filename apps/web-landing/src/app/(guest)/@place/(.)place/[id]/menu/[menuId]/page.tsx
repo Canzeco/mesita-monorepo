@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // The tab names the place (MESITA-6456).
 export const generateMetadata = placeTitleMetadata;
 
-// A menu file, opened from the place in the right column: it stays there.
+// A menu file, opened from the place in its window: it stays there.
 export default async function PlaceSlotMenu({ params }: { params: Promise<{ id: string; menuId: string }> }) {
   const { id, menuId } = await params;
   const place = await loadPlaceOrLeave(id);

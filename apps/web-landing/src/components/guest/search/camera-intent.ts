@@ -8,12 +8,10 @@
 //   • first load — the first GPS fix centres the map once, unless the guest
 //     already moved it or picked something;
 //   • the location disc — centre on the guest;
-//   • a pin or rail-card TAP — pan only when the place is off-screen;
-//   • a pin's SECOND tap — fly there: an animated pan to the sight, zoom
-//     untouched (MESITA-2488);
+//   • a pin's or a row's tap — pan only when the place is out of sight;
 //   • a search-bar pick — centre on the place, or fit a Location's viewport.
-// It never moves on a later GPS fix, a rail SCROLL (that only rings the pin)
-// or a catalog reload, and it never changes the zoom the guest chose; the
+// It never moves on a later GPS fix, a list scroll or
+// a catalog reload, and it never changes the zoom the guest chose; the
 // one exception is the first-load fix, which zooms IN to street level when
 // the map still shows the default city.
 //
@@ -32,7 +30,15 @@ type LatLng = { lat: number; lng: number };
 /** What the page asks of the camera. `gen` makes every ask fire, even a
  *  repeat of the same coordinates (re-centre after wandering off). */
 export type CameraIntent =
-  | { gen: number; kind: "reveal"; lat: number; lng: number }
+  | {
+      gen: number;
+      kind: "reveal";
+      lat: number;
+      lng: number;
+      /** Share of the map's height the place's card takes at the foot of the
+       *  clear window (a phone's card), kept free of its pin. */
+      foot?: number;
+    }
   | {
       gen: number;
       kind: "center";
@@ -43,6 +49,8 @@ export type CameraIntent =
       /** Go to exactly this level, in or out (the cities shortcut,
        *  MESITA-6518). Wins over minZoom. */
       zoom?: number;
+      /** As in a reveal. */
+      foot?: number;
     }
   | {
       gen: number;
@@ -57,13 +65,6 @@ type CameraStep =
       kind: "fit";
       bounds: { south: number; west: number; north: number; east: number };
     };
-
-/** What a selection came from. Only a scroll leaves the camera alone. */
-export type SelectionSource = "pin" | "card" | "scroll";
-
-export function selectionMovesCamera(source: SelectionSource): boolean {
-  return source !== "scroll";
-}
 
 /**
  * Does a GPS fix move the camera? Only the one the guest asked for (the
@@ -141,38 +142,15 @@ function isTargetVisible(
   );
 }
 
-/** How close to the sight, as a share of the view, counts as "already
- *  there" for a pin's second tap (MESITA-2488). */
-const UNDER_SIGHT_SHARE = 0.04;
-
-/** Is the target already under the sight? Then a fly would not move. */
-export function isUnderSight(
-  view: ViewportBox | null,
-  target: LatLng,
-): boolean {
-  if (!view) return false;
-  const height = view.north - view.south;
-  const east = view.west <= view.east ? view.east : view.east + 360;
-  const width = east - view.west;
-  if (!(height > 0) || !(width > 0)) return false;
-  const sight = viewportSight(view);
-  let dLng = Math.abs(target.lng - sight.lng);
-  if (dLng > 180) dLng = 360 - dLng;
-  return (
-    Math.abs(target.lat - sight.lat) <= height * UNDER_SIGHT_SHARE &&
-    dLng <= width * UNDER_SIGHT_SHARE
-  );
-}
-
 /** The part of the map the floating header and rail cover, from the
  *  measured clear window (getSightFrame): a place under either counts as
  *  off-screen. Never less than VIEW_INSETS. */
-function revealInsets(): Insets {
+function revealInsets(foot: number): Insets {
   const frame = getSightFrame();
   return {
     ...VIEW_INSETS,
     top: Math.max(VIEW_INSETS.top, frame.top),
-    bottom: Math.max(VIEW_INSETS.bottom, 1 - frame.bottom),
+    bottom: Math.max(VIEW_INSETS.bottom, 1 - frame.bottom + foot),
     left: Math.max(VIEW_INSETS.left, frame.left),
     right: Math.max(VIEW_INSETS.right, 1 - frame.right),
   };
@@ -223,12 +201,21 @@ export function cameraStep(
   // The target lands under the sight (sightY, MESITA-2448), not the
   // canvas centre, so it sits above the rail. With no view yet there is no
   // span to offset by: the centre itself.
+  const foot = intent.foot ?? 0;
   const under = (scale: number) =>
-    view ? centerForSight(view, target, scale) : target;
+    view ? centerForSight(view, target, scale, foot) : target;
+  // A pan that goes nowhere fires no idle, and the programmatic flag it set
+  // would swallow the guest's next move.
+  const there = () => {
+    if (!view) return false;
+    const { lat, lng } = viewportSight(view, foot);
+    return haversineKm(lat, lng, target.lat, target.lng) < SAME_SPOT_KM;
+  };
   if (intent.kind === "reveal") {
-    if (view && isTargetVisible(view, target, revealInsets())) {
+    if (view && isTargetVisible(view, target, revealInsets(foot))) {
       return { kind: "none" };
     }
+    if (there()) return { kind: "none" };
     return { kind: "pan", ...under(1), zoom: null };
   }
   const nextZoom =
@@ -237,12 +224,7 @@ export function cameraStep(
       : intent.minZoom != null && (zoom == null || zoom < intent.minZoom)
         ? intent.minZoom
         : null;
-  if (view && nextZoom == null) {
-    const { lat, lng } = viewportSight(view);
-    if (haversineKm(lat, lng, target.lat, target.lng) < SAME_SPOT_KM) {
-      return { kind: "none" };
-    }
-  }
+  if (nextZoom == null && there()) return { kind: "none" };
   const scale = nextZoom != null && zoom != null ? 2 ** (zoom - nextZoom) : 1;
   return { kind: "pan", ...under(scale), zoom: nextZoom };
 }

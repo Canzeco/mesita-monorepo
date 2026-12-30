@@ -56,9 +56,11 @@ function placeTabs(): readonly PlaceTabDef[] {
 export function PlaceTabBar({
   tab,
   onChange,
+  className,
 }: {
   tab: PlaceTab;
   onChange: (t: PlaceTab) => void;
+  className?: string;
 }) {
   const word = usePlaceProfileT();
   const tabs = placeTabs();
@@ -68,7 +70,7 @@ export function PlaceTabBar({
     // the user is deep in a tab's content; the block is solid bg-card so
     // scrolled content can't bleed through. The page wash stays below.
     <nav
-      className="bg-card border-border grid grid-cols-4 border-b px-1"
+      className={cn("bg-card border-border grid grid-cols-4 border-b px-1", className)}
       aria-label={word("wordPlaceSections")}
     >
       {tabs.map((t) => {

@@ -29,7 +29,7 @@ export type ViewportMeta = { programmatic: boolean; resized: boolean };
 
 type MapInstance = NonNullable<ReturnType<typeof useMap>>;
 
-function readViewportBox(map: MapInstance): ViewportBox | null {
+export function readViewportBox(map: MapInstance): ViewportBox | null {
   const bounds = map.getBounds();
   if (!bounds) return null;
   const sw = bounds.getSouthWest();

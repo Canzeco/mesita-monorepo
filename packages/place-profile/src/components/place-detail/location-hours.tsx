@@ -16,6 +16,7 @@ import { PLACE_BUTTON_CLASS } from "../../lib/ui";
 
 import { GoogleMapsMark } from "../BrandLogos";
 import { Box } from "./box";
+import { WIDE } from "./wide";
 import { CHANNEL_UBER_BADGE } from "../../lib/channel-icons";
 
 const noSubscribe = () => () => {};
@@ -50,9 +51,12 @@ function MapEmbed({ src, title }: { src: string; title: string }) {
 export function LocationBox({
   place,
   onOpenLink,
+  wide = false,
 }: {
   place: PlaceDetail;
   onOpenLink?: PlaceActions["onOpenLink"];
+  /** Beside Hours: the map takes the height left, the two buttons stack. */
+  wide?: boolean;
 }) {
   const t = usePlaceProfileT();
   const hasGeo =
@@ -91,7 +95,7 @@ export function LocationBox({
           removed the drawn purple grid, which was never a map. No
           coordinates, no map. */}
       {embedUrl ? (
-        <div className={cn("border-border relative h-36 overflow-hidden rounded-ds-lg border", PLACE_MAP_WAIT_CLASS)}>
+        <div className={cn("border-border relative h-36 overflow-hidden rounded-ds-lg border", PLACE_MAP_WAIT_CLASS, wide && WIDE.map)}>
           <MapEmbed key={embedUrl} src={embedUrl} title={t("wordMapOf", { name: place.name })} />
           <OutboundLink
             url={mapsUrl}
@@ -103,7 +107,7 @@ export function LocationBox({
         </div>
       ) : null}
       {place.address ? <p className={PLACE_BODY_CLASS}>{place.address}</p> : null}
-      <div className="grid grid-cols-2 gap-2">
+      <div className={cn("grid grid-cols-2 gap-2", wide && WIDE.stacked)}>
         <OutboundLink
           url={mapsUrl}
           onOpenLink={onOpenLink}

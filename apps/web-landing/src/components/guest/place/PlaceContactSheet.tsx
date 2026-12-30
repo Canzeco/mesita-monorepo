@@ -24,7 +24,8 @@ import { PlaceSubpage } from "./PlaceSubpage";
 // MESITA-6437). The rows are the phone's (apps/mobile place-contact.tsx):
 // WhatsApp, Call, Instagram, Website, then Facebook, OpenTable, Uber Eats and
 // Google Maps, only those the place has, and only over a safe link. Rows on
-// hairlines with rounded tiles, Call's pink (the Design canvas, MESITA-6948).
+// hairlines with rounded tiles (the Design canvas, MESITA-6948). In the wide
+// window they are boxes, two across, never one row a screen wide (MESITA-8176).
 
 /** OpenTable's country sites. */
 const OPENTABLE = [
@@ -206,13 +207,16 @@ export function PlaceContactPage({
       placeName={place.name}
       placeRef={placeRef}
     >
-      <div className="flex flex-col gap-3 px-4 py-2">
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-3 px-4 py-2 lg:py-6">
         {rows.length > 0 ? (
-          <ul className="divide-ds-separator rounded-ds-lg border-ds-separator bg-ds-paper divide-y overflow-hidden border">
+          <ul className="divide-ds-separator rounded-ds-lg border-ds-separator bg-ds-paper divide-y overflow-hidden border lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:rounded-none lg:border-0 lg:bg-transparent">
             {rows.map((row) => {
               const external = !row.url.startsWith("tel:");
               return (
-                <li key={row.key}>
+                <li
+                  key={row.key}
+                  className="lg:rounded-ds-lg lg:border-ds-separator lg:bg-ds-paper lg:overflow-hidden lg:border"
+                >
                   <a
                     href={row.url}
                     {...(external

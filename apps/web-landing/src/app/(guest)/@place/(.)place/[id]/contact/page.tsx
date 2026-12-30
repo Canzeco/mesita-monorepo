@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // The tab names the place (MESITA-6456).
 export const generateMetadata = placeTitleMetadata;
 
-// Contact, opened from the place in the right column: it stays in the column.
+// Contact, opened from the place in its window: it stays there.
 export default async function PlaceSlotContact({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const place = await loadPlaceOrLeave(id);

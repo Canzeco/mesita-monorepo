@@ -8,7 +8,7 @@
 import { capabilityOn } from "../capabilities";
 import type { PlaceDetail } from "../place-detail";
 import type { PlaceProfileCatalogKey } from "../i18n/catalog";
-import { rowOfferSlides, type OfferSlide } from "./offers";
+import { bestVoucherPct, rowOfferSlides, type OfferSlide } from "./offers";
 import { isReserveActionEnabled } from "./place-profile-actions";
 
 /** `note`: what the Off sheet says instead of its standard line (MESITA-3604),
@@ -26,10 +26,22 @@ export type MesitaRowState = {
  *  catalog's `prepayPaused`; the row hands both). */
 export const PREPAY_PAUSED = "Prepay is paused for a moment. Try again soon.";
 
-export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "money" | "capabilities">, loading = false, locale?: string | null): MesitaRowState {
+/** Prepay's percent on the place screen: the highest bonus among the vouchers
+ *  on sale here, 0 when there is none. A list row carries `voucher_pct`
+ *  (bestVoucherPct, the cards' number); the place read does not, and its
+ *  catalog's own amounts give the same whole percent (rowOfferSlides). Above 0
+ *  the place is a Mesita Partner (MESITA-8176). */
+export function prepayPct(place: Pick<PlaceDetail, "money" | "capabilities">): number {
+  if (!capabilityOn(place, "payments")) return 0;
+  const lead = rowOfferSlides(place.money)[0];
+  return lead ? Math.max(bestVoucherPct(place.money), lead.bonus ?? 0) : 0;
+}
+
+export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "reservable" | "money" | "capabilities">, loading = false, locale?: string | null): MesitaRowState {
   // MESITA-7700: a product Mesita switched off draws nothing, whatever the
-  // place's own fields say.
-  const reserve: MesitaTileState = { works: capabilityOn(place, "reservations") && isReserveActionEnabled(place) };
+  // place's own fields say. The server's no wins over the switch: a place with
+  // no number to call would refuse the booking (MESITA-8176).
+  const reserve: MesitaTileState = { works: capabilityOn(place, "reservations") && place.reservable !== false && isReserveActionEnabled(place) };
   if (!capabilityOn(place, "payments")) return { reserve, offers: { works: false, loading: false, slides: [] } };
   const money = place.money;
   // No read yet: a quiet "…" while it is out; none coming (admin's preview,
