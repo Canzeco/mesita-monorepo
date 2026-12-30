@@ -8745,11 +8745,6 @@ export const GLOSSARY_EXCEPTIONS: readonly { app: string; key: string; term: str
   "term": "Search"
  },
  {
-  "app": "phone",
-  "key": "pay.cards.search",
-  "term": "Search"
- },
- {
   "app": "place",
   "key": "inPersonText",
   "term": "Credits"
