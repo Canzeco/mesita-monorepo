@@ -1,4 +1,4 @@
-// WHO HEARS THAT A COMMERCE ACCOUNT ENDED (MESITA-7124). SQL writes the Me ›
+// WHO HEARS THAT A PARTNER ACCOUNT ENDED (MESITA-7124). SQL writes the Me ›
 // Notifications rows in the end's own transaction (commerce_account_terminate),
 // one per person, and answers them; each is one push, switch commerce_ended
 // (../notifications/policy.ts):
@@ -6,9 +6,9 @@
 //   credit_locked   a guest with credit there: "{Place} · Your credit is
 //                   locked. Mesita pays you when the restaurant pays Mesita."
 //   commerce_ended  the place's owner and editors, not whoever ended it:
-//                   "{Place} · Your Merchant account ended. Credit sales are off."
+//                   "{Place} · Your Partner account ended. Credit sales are off."
 //   guarantor_debt  who signed to answer for it, when it owes (MESITA-7130):
-//                   "{Place} · Its Merchant account ended and it owes Mesita.
+//                   "{Place} · Its Partner account ended and it owes Mesita.
 //                   You signed as its guarantor."
 //
 // No amount and no date: the app shows the amount, and nobody knows the date.

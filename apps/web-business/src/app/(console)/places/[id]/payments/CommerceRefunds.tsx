@@ -1,4 +1,4 @@
-// Each guest's refund at a place whose Merchant account ended (MESITA-8053):
+// Each guest's refund at a place whose Partner account ended (MESITA-8053):
 // the amount and where it stands. There is no button: the place pays Mesita
 // once, in the card above, and Mesita pays each guest.
 

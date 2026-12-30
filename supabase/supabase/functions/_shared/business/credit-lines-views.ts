@@ -104,7 +104,7 @@ export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string,
   });
 }
 
-/** The lines of the place's open Merchant account (MESITA-7123), oldest first.
+/** The lines of the place's open Partner account (MESITA-7123), oldest first.
  *  MESITA-7712: of one kind, standard unless asked, so a page that shows the
  *  balance limit never lists a Mesita Capital row among its lines. */
 export async function readPlaceLines(admin: SupabaseClient, placeId: string, livemode: boolean, kind: CapacityKind = "standard"): Promise<CreditLineRow[]> {

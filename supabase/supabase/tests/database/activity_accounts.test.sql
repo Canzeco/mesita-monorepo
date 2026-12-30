@@ -1,4 +1,4 @@
--- MESITA-7160 — every row of a place's Activity names the Merchant account and
+-- MESITA-7160 — every row of a place's Activity names the Partner account and
 -- the Stripe account it happened on. The place ends account 1, opens account 2
 -- and changes its Stripe account, and every earlier row keeps answering
 -- account 1 and its Stripe account. Payouts: the owner keeps reading their

@@ -70,7 +70,7 @@ An Accept is one request. If the server dies between opening the purchase and St
 
 ## Refusals of Accept
 
-All are English sentences from the server that Business on the web and the phone show as answered: 404 `not_found` · 409 `needs_stripe`, `taken`, `expired`, `cancelled`, `failed`, `passed` ("You passed on this bid."), `needs_agreement` (a signature on the Merchant account is missing), `place_off`, `place_cap` ("Your balance limit has no room for this bid right now."), `guest_cap` ("This guest can't hold more credit at your place right now."; the bid stays live), `card_declined` ("The guest's card was declined. Nothing was charged, and this bid is closed for your place."), `try_again`, `in_progress`, `paused` · 403 `viewer_only` ("Viewers can't accept a bid.") · 503 when payments are not configured.
+All are English sentences from the server that Business on the web and the phone show as answered: 404 `not_found` · 409 `needs_stripe`, `taken`, `expired`, `cancelled`, `failed`, `passed` ("You passed on this bid."), `needs_agreement` (a signature on the Partner account is missing), `place_off`, `place_cap` ("Your balance limit has no room for this bid right now."), `guest_cap` ("This guest can't hold more credit at your place right now."; the bid stays live), `card_declined` ("The guest's card was declined. Nothing was charged, and this bid is closed for your place."), `try_again`, `in_progress`, `paused` · 403 `viewer_only` ("Viewers can't accept a bid.") · 503 when payments are not configured.
 
 ## Code
 

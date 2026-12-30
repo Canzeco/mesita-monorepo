@@ -40,9 +40,9 @@ The two accounts are independent: either can go off alone, and neither takes the
 | Credits guests already hold | Still spend: they are the place's debt | Still spend, for the same reason |
 | Payouts to the bank | Stripe decides | Keep going |
 | Activity | Stays open | Stays open |
-| What Partner shows | "Connect Stripe" dot on the row, the fix on Account | "No Prepaid capacity" above the switches, the Merchant account on Account |
+| What Partner shows | "Connect Stripe" dot on the row, the fix on Account | "No Prepaid capacity" above the switches, the Partner account on Account |
 
-A new version of the Merchant account terms is neither: offers already on stay on, and the Merchant account row offers the new one to sign ([Sign the Merchant account](../credit-lines/sign-the-commerce-account.md)).
+A new version of the Partner account terms is neither: offers already on stay on, and the Partner account row offers the new one to sign ([Sign the Partner agreement](../credit-lines/sign-the-commerce-account.md)).
 
 The menu is the design system's ink, its two boxes one step lighter, with white words and monochrome Phosphor icons. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 280 px wide. On a short window the rows scroll; the two boxes stay pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 

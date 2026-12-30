@@ -67,7 +67,7 @@ export type PlaceBid = {
   places_count: number;
   timeline: BidTimelineStep[];
   guest: BidGuest;
-  /** The Merchant account and the Stripe account it was sent on (MESITA-7160). */
+  /** The Partner account and the Stripe account it was sent on (MESITA-7160). */
   account?: RowAccount | null;
 };
 
@@ -93,7 +93,7 @@ export type PlaceBids = PlaceBidsLive & {
   history: PlaceBid[];
   next: BidCursor;
   stats: PlaceBidStats;
-  /** How many Merchant accounts the place has had (MESITA-7160). */
+  /** How many Partner accounts the place has had (MESITA-7160). */
   accounts?: number;
   /** MESITA-6771: the server's answer for this caller (owner or staff); null
    *  from a server that does not say yet. */

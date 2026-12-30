@@ -13,7 +13,7 @@ A place is theirs for any of these reasons:
 | `credits` | They hold credits there, or ever did: bought, received as a gift, or spent. |
 | `paid_bill` | They paid a bill there with Mesita. |
 | `open_bill` · `purchase_open` · `bid_open` · `reservation_coming` | Something there is still moving. |
-| `refund_owed` | The place's Merchant account ended and their money is on its way. |
+| `refund_owed` | The place's Partner account ended and their money is on its way. |
 | `card_owed` | Their Rewards card is full, also after they left it. |
 
 Only a place held by `added` or an unfilled `visits_card` can be removed. Any other reason keeps it, and the answer says which.

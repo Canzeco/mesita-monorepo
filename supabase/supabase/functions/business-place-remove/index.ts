@@ -3,10 +3,10 @@
 // MESITA-7447, MESITA-7554. The owner (or Mesita staff for them) takes a place
 // out of Mesita Business. Every seat and open invite there ends and the place
 // can be claimed again. Commerce first (MESITA-7658): it leaves only with no
-// Merchant account, a settled one, or an open one never signed that owes
+// Partner account, a settled one, or an open one never signed that owes
 // nothing. Otherwise it is Closing: it sells no new credit and takes no bids,
 // guests spend what they hold, and the same "close" finishes it once its
-// Merchant account ended and is settled.
+// Partner account ended and is settled.
 //
 // Body: { place_id: uuid, action: "close" | "cancel" }
 // Response: { ok: true, outcome: "removed" | "closing" | "open", owed_cents,

@@ -10,7 +10,7 @@ import { TerminateView } from "./TerminateView";
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("profile.label.settings"); } };
 
-/** Ending the Merchant account, the page Settings › Place's Terminate row
+/** Ending the Partner account, the page Settings › Place's Terminate row
  *  opens (Pato, 2026-12-23, MESITA-7751: "terminate account to settings, not
  *  in payments"). The owner's alone. Once the
  *  account ended, its one page is Payments, where the place pays what it owes. */

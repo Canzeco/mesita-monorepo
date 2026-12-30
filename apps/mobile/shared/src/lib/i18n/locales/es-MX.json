@@ -646,10 +646,10 @@
     "billPaid": "{{amount}} pagados.",
     "billPaidNoAmount": "Tu cuenta está pagada.",
     "creditLocked": "Tu crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
-    "commerceEnded": "Tu cuenta Merchant terminó. Ya no vende nada.",
+    "commerceEnded": "Tu cuenta Partner terminó. Ya no vende nada.",
     "reportedClosed": "Algunos comensales reportaron que tu lugar cerró.",
     "reportedCredits": "Algunos comensales reportaron que tu lugar no acepta créditos.",
-    "guarantorDebt": "Su cuenta Merchant terminó y le debe a Mesita. Firmaste como su obligado solidario.",
+    "guarantorDebt": "Su cuenta Partner terminó y le debe a Mesita. Firmaste como su obligado solidario.",
     "bidAccepted": "Aceptó tu oferta. {{amount}} en créditos ahora, bono de {{bonus}} {{wait}}.",
     "bidFailed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
     "bidExpired": "Ningún lugar aceptó tu oferta. No se cobró nada.",
@@ -982,7 +982,7 @@
       "kept": "Guarda este enlace: abre tu copia.",
       "debt": {
         "owes": "{{place}} debe {{amount}}",
-        "why": "Su cuenta Merchant terminó el {{ended}}. Firmaste como su obligado solidario el {{signed}}, así que respondes por esta deuda junto con la empresa.",
+        "why": "Su cuenta Partner terminó el {{ended}}. Firmaste como su obligado solidario el {{signed}}, así que respondes por esta deuda junto con la empresa.",
         "collection": "Esta deuda está en cobranza. Todavía puedes pagarla aquí.",
         "fee": "Comisión por pago con tarjeta",
         "late": "Cargo por pago tardío",
@@ -1233,7 +1233,7 @@
     "privacy": {
       "minor": "Los perfiles de usuarios menores de 18 siempre son privados y no ven Social. Esto no se puede cambiar.",
       "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve y para ver Social.",
-      "private": "Otros usuarios ven tus me gusta como \"Un usuario privado\", sin tu nombre, desde el día siguiente. Lo que abres nunca les aparece, y tú no ves su actividad. El equipo de cada lugar sí puede ver tu nombre. Si cambias a Public, tu nombre aparece en tus me gusta, también en los anteriores.",
+      "private": "Otros usuarios ven tus me gusta como \"Un usuario privado\", sin tu nombre, desde el día siguiente. Lo que abres nunca les aparece, y tú no ves su actividad. El equipo de cada lugar también ve tus me gusta y lo que abres sin tu nombre. Sí ve tu nombre en lo que pagas, reservas, compras o regalas ahí. Si cambias a Public, tu nombre aparece en tus me gusta y en lo que abres, también en lo anterior.",
       "public": "Tu actividad aparece con tu nombre, edad y sexo, también en tus me gusta anteriores. Sin foto ni Instagram."
     },
     "notifications": {

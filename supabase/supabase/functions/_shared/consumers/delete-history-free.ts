@@ -60,7 +60,7 @@ export const HISTORY = [
   // MESITA-7129: the person Mesita pays. Money may still be owed or on its way
   // to their bank, so their record at Stripe stays too.
   ["payees", "consumer_id"],
-  // MESITA-7124: what a restaurant whose Merchant account ended owes them.
+  // MESITA-7124: what a restaurant whose Partner account ended owes them.
   ["commerce_refunds", "consumer_id"],
   // MESITA-7583: an Apple or Google in-app purchase (Add a place, Premier).
   ["store_transactions", "consumer_id"],

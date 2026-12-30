@@ -169,10 +169,12 @@ select is(
 -- not (it was promised to stay in the browser), nor a closed account.
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000c4538'), ('00000000-0000-4000-8000-0000000d4538'), ('00000000-0000-4000-8000-0000000e4538');
-insert into public.consumers (id, first_name, deleted_at) values
-  ('00000000-0000-4000-8000-0000000c4538', 'Saver', null),
-  ('00000000-0000-4000-8000-0000000d4538', 'Quiet', null),
-  ('00000000-0000-4000-8000-0000000e4538', 'Closed', now());
+-- Public members, each with a birth year: a Private one's like makes no
+-- customer (MESITA-8185, place_views_private.test.sql).
+insert into public.consumers (id, first_name, deleted_at, birth_year) values
+  ('00000000-0000-4000-8000-0000000c4538', 'Saver', null, 1990),
+  ('00000000-0000-4000-8000-0000000d4538', 'Quiet', null, 1990),
+  ('00000000-0000-4000-8000-0000000e4538', 'Closed', now(), 1990);
 insert into public.place_activity (consumer_id, place_id, kind, quiet) values
   ('00000000-0000-4000-8000-0000000c4538', '00000000-0000-4000-8000-000000014538', 'saved', false),
   ('00000000-0000-4000-8000-0000000d4538', '00000000-0000-4000-8000-000000014538', 'saved', true),

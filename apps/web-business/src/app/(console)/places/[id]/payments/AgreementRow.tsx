@@ -7,7 +7,7 @@
 // to sign". The owner and Mesita staff sign; the server refuses anyone else,
 // and signing comes before Stripe (MESITA-7260).
 // "COMMERCE AGREEMENT" (MESITA-7661, Pato 2026-12-22): the step, this dialog
-// and the signed row say agreement and Sign; "Merchant account" still names
+// and the signed row say agreement and Sign; "Partner account" still names
 // the account itself.
 // SIGNED TWICE (MESITA-7260, Pato 2026-12-17: "just a modal with scroll where
 // you display TOS and i click accept twice"): Accept opens once the text was

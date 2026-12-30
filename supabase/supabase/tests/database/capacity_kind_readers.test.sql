@@ -28,7 +28,7 @@ create temp table reads_both (fn text primary key, reason text not null);
 insert into reads_both (fn, reason) values
   ('public.place_credit_limit_info', 'reads place_credit_lines_live(place, mode), the two-argument form: standard lines only'),
   ('public.place_credit_line_chain', 'reads place_credit_lines_live(place, mode), the two-argument form: standard lines only'),
-  ('public.commerce_account_terminate', 'ending a Merchant account withdraws every waiting request and ends every line, of both kinds'),
+  ('public.commerce_account_terminate', 'ending a Partner account withdraws every waiting request and ends every line, of both kinds'),
   ('public.commerce_case_file', 'reads the company facts a request carried, whichever request it was'),
   ('public.place_currency_open', 'an approved line of either kind locks the place''s currency'),
   ('public.catalog_rank_lanes', 'Commerce is active with an accepted line of either kind; guests spend both by paying the bill'),

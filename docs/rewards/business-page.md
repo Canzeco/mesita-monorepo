@@ -32,4 +32,4 @@ A place that never saved reads as off, 5 visits, no line, notice on.
 - **`event`** is `joined`, `visit` (counted) or `given`. A card that fills is the row of its last visit, 7 of 7, and a guest who leaves is not listed.
 - **`visits` of `visits_to_fill`** is the card as it was after the event. `visits_to_fill` is not kept on the event: for the card's cycle of today it is the card's own; for an older one, the count it was given at.
 - **Who:** the guest's first name and one initial, as in Members, with no photo, no number and no link to Customers or Bills. A scan does not record which waiter made it, so no row says one.
-- **Period, `next` and `total`** work as on the other Activity lists. Rewards needs no Merchant account, so the page is not behind the Payments lock. Rewards being off, it answers 404 `not_available`.
+- **Period, `next` and `total`** work as on the other Activity lists. Rewards needs no Partner account, so the page is not behind the Payments lock. Rewards being off, it answers 404 `not_available`.

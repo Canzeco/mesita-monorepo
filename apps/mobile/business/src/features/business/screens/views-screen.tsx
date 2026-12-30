@@ -18,7 +18,7 @@ import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { getPlaceViews, listCustomers, listViewsLog, type PlaceViews, type ViewEvent, type ViewsList } from "../monitor/api";
-import { count, customerHref, customerListHref, customerParam, knownTotal, monitorHref, money, when } from "../monitor/model";
+import { count, customerHref, customerListHref, customerParam, eventWhen, knownTotal, monitorHref, money, when } from "../monitor/model";
 import { ExportButton } from "../monitor/export-button";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, type PhoneRow } from "../monitor/phone-rows";
@@ -80,6 +80,8 @@ export function ViewsScreen({ placeId, list: listRaw, customer: customerRaw }: {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ? events.find((e) => eventId(e) === openId) : undefined;
   const s = summary.data ?? null;
+  // What the number says, to know that an empty list is not "none" (MESITA-8185).
+  const counted = s ? (logList === "likes" ? s.likes : (s.analytics?.views ?? s.views ?? 0)) : 0;
   const label = (k: ViewsList) => (k === "likes" ? t("monitor.label.likes") : t("common.label.clicks"));
 
   return (
@@ -145,9 +147,9 @@ export function ViewsScreen({ placeId, list: listRaw, customer: customerRaw }: {
             />
           ) : null}
           {events.length === 0 ? (
-            <MonitorEmpty text={customer ? t("views.emptyFiltered") : t(logList === "likes" ? "views.emptyLikes" : "views.empty")} />
+            <MonitorEmpty text={customer ? t("views.emptyFiltered") : counted > 0 ? t("views.emptyPrivate") : t(logList === "likes" ? "views.emptyLikes" : "views.empty")} />
           ) : (
-            <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng)} onOpen={({ e }) => setOpenId(eventId(e))} />
+            <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng, t)} onOpen={({ e }) => setOpenId(eventId(e))} />
           )}
           <TableFoot
             t={t}
@@ -244,15 +246,15 @@ function EngagementRows({ data, t }: { data: PlaceViews; t: BusinessT }) {
 
 /** One event as the web's phone row (MESITA-6550/6551): "#code · when"
  *  under the name, Instagram as a line under it. */
-function eventRow(e: ViewEvent, i: number, timezone: string, lng: string): PhoneRow {
+function eventRow(e: ViewEvent, i: number, timezone: string, lng: string, t: BusinessT): PhoneRow {
   const ig = [e.person.handle ? `@${e.person.handle}` : null, e.person.followers > 0 ? followersShort(e.person.followers) : null].filter(Boolean).join(" · ");
   return {
     key: `${i}|${e.kind}|${e.at}`,
     face: <GuestAvatar photo={e.person.avatarUrl} instagram={e.person.instagram} size={32} />,
     faceWidth: 32,
-    name: e.person.name,
+    name: e.private ? t("views.privateUser") : e.person.name,
     quiet: !e.customer,
-    sub: guestLine(e.customer, when(e.at, timezone, lng)),
+    sub: guestLine(e.customer, eventWhen(e, timezone, lng)),
     lines: [{ label: "Instagram", value: ig || "—" }],
   };
 }
@@ -289,8 +291,8 @@ function EventSheet({
       open
       onClose={onClose}
       face={<GuestAvatar photo={event.person.avatarUrl} instagram={event.person.instagram} size={40} />}
-      title={t(`views.title.${event.kind}`, { name: event.person.name })}
-      sub={[handle, when(event.at, timezone, lng)].filter(Boolean).join(" · ")}
+      title={t(`views.title.${event.kind}`, { name: event.private ? t("views.privateUser") : event.person.name })}
+      sub={[handle, eventWhen(event, timezone, lng)].filter(Boolean).join(" · ")}
       lines={
         g
           ? [
@@ -315,7 +317,7 @@ function EventSheet({
     >
       {!customer ? (
         <Text role="small" tone="muted">
-          {t("views.signedOut")}
+          {t(event.private ? "views.privateNote" : "views.signedOut")}
         </Text>
       ) : guest.isPending ? (
         <View style={styles.bones} accessibilityLabel={t("views.totalsLoading")}>

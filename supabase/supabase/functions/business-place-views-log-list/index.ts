@@ -2,9 +2,12 @@
 //
 // MESITA-3213: Business › Views, the log of who viewed this place, and Likes,
 // who liked it, newest first, a page at a time. Who is named is the SQL's call
-// (place_views_log, Social's rule). The handle is never masked here: masking is a
-// rule between guests (MESITA-2594), and the owner is not one. The member id
-// stops at this function.
+// (place_views_page): Public members only. The member id stops at this function.
+//
+// MESITA-8185 (Pato, 2026-12-30): anyone else, by consumer_social_level, is a
+// row that says "A private user" and the UTC day, from the next day on, after
+// that day's other rows: no name, photo, handle, customer key or time, and
+// nothing that ties two rows. With `customer`, none comes.
 //
 // MESITA-4538: each event carries the viewer's per-place customer key (never
 // the member id), and `customer` filters the log to one guest.
@@ -14,14 +17,15 @@
 // signed-out open is a row with no consumer. It reads "Anonymous user", with
 // no face, handle or marks, and `customer: null`, so it is never a customer.
 // Branch on the missing consumer, never on `anonymous`: that flag also marks
-// a signed-in guest who hides their profile.
+// a signed-in guest with no Instagram.
 //
 // Body: { place_id: uuid, before?: the `next` of the page before, customer?: key,
-//         list?: "views" (opens) | "likes" (MESITA-7262; default all three kinds),
+//         list?: "views" (opens) | "likes" (MESITA-7262; default views),
 //         period?: 7d|30d|90d|all (MESITA-6861: week|month from older builds; MESITA-6754; default all) }
 // Response: { ok: true,
-//             events: [{ kind: "viewed" | "saved" | "shared", at,
-//                        customer, person: { name, avatarUrl, handle, followers, instagram } }],
+//             events: [{ kind: "viewed" | "saved", at,
+//                        customer, person: { name, avatarUrl, handle, followers, instagram },
+//                        private?: true, day?: "YYYY-MM-DD" (a private row; its `at` is that day's noon) }],
 //             next: opaque page cursor | null }
 
 import { isMonitorPeriod, placePeriodSince } from "../_shared/business/monitor-period.ts";

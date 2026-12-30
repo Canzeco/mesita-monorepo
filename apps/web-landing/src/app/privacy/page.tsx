@@ -87,24 +87,35 @@ export default function PrivacyPage() {
         <p>
           If your profile is Public, other guests can see in Social that you
           viewed, liked or shared a place, with your first name, age and sex. If
-          it is Private, they see none of it and you see none of theirs. You
-          choose in the app, in your profile.
+          it is Private, they see your likes as &ldquo;A private user&rdquo;,
+          with the day and no name, from the next day. They see nothing else you
+          do, and you see none of theirs. You choose in the app, in your
+          profile. The choice also covers what you did before: going Public puts
+          your name on it, and going Private takes it off.
         </p>
         <p>
           Anyone who is not surely 18 by their year of birth, or gave none, is
-          always Private and cannot change it.
+          always Private and cannot change it. Other guests do not see their
+          likes at all.
         </p>
       </LegalSection>
 
       <LegalSection heading="What a place sees">
         <p>
-          The people who run a place see the guests who viewed, liked, shared,
-          visited, paid or hold credit there: your first name, your photo, what you
-          did and what you spent there. When your
-          Instagram is verified and shown, they also see your handle, as a link
-          to it, and your follower count, and they can export the handle in the
-          Opens CSV. Their Verifications list shows it too. The Public and
-          Private choice is about other guests, not about the place.
+          If your profile is Public, the people who run a place see when you
+          opened or liked its page, with your first name and photo. When your
+          Instagram is saved and shown, they also see your handle, as a link to
+          it, and your follower count, and they can export the handle in the
+          Opens CSV.
+        </p>
+        <p>
+          If your profile is not Public, they see &ldquo;A private user&rdquo;
+          and the day, from the next day, and nothing that says it was you.
+        </p>
+        <p>
+          Public or Private, a place sees your name on what you pay, reserve,
+          buy or gift there, what you spent and the credit you hold, because it
+          needs that to serve you.
         </p>
         <p>
           When you pay at the table, the waiter&apos;s screen shows your first

@@ -13,6 +13,9 @@
   "filtered": "Mostrando los Opens de {{name}}",
   "thisGuest": "este cliente",
   "signedOut": "Un cliente que no había iniciado sesión. No se sabe nada más.",
+  "privateUser": "Un usuario privado",
+  "privateNote": "El perfil de este cliente es privado: solo se ve el día, nunca quién fue.",
+  "emptyPrivate": "Lo que abren y los me gusta de usuarios privados aparecen desde el día siguiente, así que puede que algunos no estén en esta lista.",
   "totalsLoading": "Cargando sus totales",
   "totalsError": "Sus totales no cargaron.",
   "summaryError": "El resumen no cargó. La lista de abajo sí."

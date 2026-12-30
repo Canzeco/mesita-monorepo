@@ -91,7 +91,7 @@ async function viewRows(placeId: string, list: ViewsList, customer: string | nul
     const r = await listPlaceViewsLog(placeId, list, before ?? undefined, customer, period);
     if (!r.ok) throw new Error(r.error);
     for (const e of r.data.events) {
-      out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.person.handle ? `@${e.person.handle}` : ""]);
+      out.push([e.private ? word("views.privateUser") : e.person.name, e.customer ? customerLabel(e.customer) : "", e.day ?? isoLocal(e.at, timezone), e.person.handle ? `@${e.person.handle}` : ""]);
     }
     before = r.data.next;
   } while (before && out.length <= MAX);

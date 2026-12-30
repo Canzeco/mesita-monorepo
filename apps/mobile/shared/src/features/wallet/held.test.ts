@@ -28,7 +28,7 @@ test("no balances holds nothing", () => {
   expect(heldByCurrency({ balances: [] })).toEqual([]);
 });
 
-// MESITA-7124: credit locked when the place's Merchant account ended is in no
+// MESITA-7124: credit locked when the place's Partner account ended is in no
 // balance, so a card that holds only that must still show.
 test("a card with only locked credit shows its amount", () => {
   const locked = { ...balance("mxn", 0, 0), pinned: true, locked: { amount_cents: 19000, since: "2026-12-16T00:00:00Z", refund_ids: ["r1"], not_recovered: false } };

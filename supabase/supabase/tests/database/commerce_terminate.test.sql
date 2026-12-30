@@ -1,4 +1,4 @@
--- MESITA-7124 — ending a place's Merchant account. Money only:
+-- MESITA-7124 — ending a place's Partner account. Money only:
 --   · what each guest is owed is their balance, a pending bonus and their gift
 --     links included; the refunds sum to the debt and to the confirmed amount;
 --   · nothing sells, spends, signs, bids or opens a bill on it afterwards;

@@ -110,7 +110,7 @@ export const TICKET_CATALOG = {
     { key: "taken", label: "Taken by another place", color: "grey", final: true, to: [] },
   ],
   // MESITA-7131: what Mesita pays a guest for credit locked at a place whose
-  // Merchant account ended. Nothing is final: a bank can send a payout back.
+  // Partner account ended. Nothing is final: a bank can send a payout back.
   refund: [
     // The place has not paid Mesita, staff collecting it or not.
     { key: "waiting", label: "Pending", color: "amber", final: false, to: ["clearing", "needs_bank", "ready", "not_recovered"] },
