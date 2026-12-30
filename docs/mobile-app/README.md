@@ -19,7 +19,7 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 | Windows | Categories, Add card |
 | Gate screens | Sign-in, Onboarding, Update required |
 | **Mesita Wallet**, its own app | Wallet · Buy · Pay · Me on a dark bar: the guest's own cards, Buy Credits and Pay Bill at one of those places, six tiles in Me; Scan, Add this card, a place's card, gifts, tickets and reservations. No bids |
-| **Mesita Business**, its own app (`/business`) | Sign in with Google or an email code; Places, Add, Claim, Join, Account; per place: Activity (Customers, Views, Likes, Reservations, Rewards, Bills, Vouchers, Bids, Funding, Gifts, Payouts, Card payments), Profile, Rewards, Payments, Card, Premier, Settings, Admin |
+| **Mesita Business**, its own app (`/business`) | Sign in with Google or an email code; Places, Add, Claim, Join, Account; per place: Activity (Customers, Views, Likes, Reservations, Bills, Vouchers, Bids, Funding, Gifts, Payouts, Card payments), Profile, Payments, Card, Premier, Settings, Admin |
 
 ## Topics
 

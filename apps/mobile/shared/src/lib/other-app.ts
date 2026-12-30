@@ -36,14 +36,14 @@ const ACTIVITY = ["customers", "views", "likes", "bookings", "reward-events", "v
 
 /** A Mesita Business page's address (`/business/place/<id>/bids?open=…`) on
  *  business.mesita.ai, the web console's own names: Activity's sub-pages
- *  under /activity, Card payments as /money, its Rewards as /rewards. */
+ *  under /activity, Card payments as /money. An older notice's `reward-events` is Bills. */
 export function businessWebUrl(path: string): string {
   const [bare, query] = path.split("?");
   const rest = bare.replace(/^\/business\/?/, "");
   const web = rest.replace(/^place\/([^/]+)(?:\/([a-z-]+))?/, (_, id: string, tab?: string) => {
     if (!tab) return `places/${id}`;
     if (!ACTIVITY.includes(tab)) return `places/${id}/${tab}`;
-    return `places/${id}/activity/${tab === "card-payments" ? "money" : tab === "reward-events" ? "rewards" : tab}`;
+    return `places/${id}/activity/${tab === "card-payments" ? "money" : tab === "reward-events" ? "bills" : tab}`;
   });
   return `https://business.mesita.ai/${web === "" ? "places" : web}${query ? `?${query}` : ""}`;
 }

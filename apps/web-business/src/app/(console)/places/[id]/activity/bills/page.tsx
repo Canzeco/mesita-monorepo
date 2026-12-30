@@ -1,7 +1,7 @@
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { listMonitor } from "@/lib/api/monitor";
-import { REWARDS_ON, placeTabHref } from "@/lib/routes";
+import { placeTabHref } from "@/lib/routes";
 import { customerParam, money, monitorPageHref, uuidParam } from "@/lib/monitor";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { MonitorAnalytics } from "@/components/place-manage/MonitorAnalytics";
@@ -14,11 +14,8 @@ import { word } from "@/i18n/word";
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("tabs.label.visits"); } };
 
-// Visits (MESITA-8036, MESITA-8065; Bills since MESITA-7750, Visits before):
-// one list, one row a visit: the bill, linked to the payments that paid it,
-// and what the visit did on the guest's card. A stamp with no bill is a row
-// of its own. Rewards had a page of its own; its address redirects here; the
-// second export holds every card event, a guest joining included. Rows, not a table (MESITA-4732); a bill's row opens
+// Bills (since MESITA-7750, Visits before): one list, one row a visit: the
+// bill, linked to the payments that paid it. Rows, not a table (MESITA-4732); a bill's row opens
 // its modal (MESITA-5379). The address stays /activity/bills.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
@@ -37,7 +34,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <LiveRefresh />
       <MonitorToolbar>
         <ExportButton placeId={id} kind="visits" filter={filter} name="bills" />
-        {REWARDS_ON ? <ExportButton placeId={id} kind="reward-events" filter={{ period }} name="rewards" /> : null}
       </MonitorToolbar>
       {/* MESITA-6728: the period over the numbers and the lists. */}
       <PeriodPicker value={period} />

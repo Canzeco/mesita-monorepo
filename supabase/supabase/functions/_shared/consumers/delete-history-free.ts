@@ -104,11 +104,6 @@ export const PERSONAL = [
   // MESITA-7554: a place they were taking out or offering; they own none by now.
   ["place_handovers", "owner_id"],
   ["place_transfer_counts", "owner_id"],
-  // MESITA-7702: their Rewards cards and the visits scanned on them. No money
-  // is in them, so they go with the person; the place's counts fall by theirs.
-  ["reward_memberships", "consumer_id"],
-  ["reward_events", "consumer_id"],
-  ["place_visits", "consumer_id"],
   ["consumer_stripe_customers", "consumer_id"],
 ] as const;
 
@@ -127,6 +122,11 @@ export const NULLED = [
 /** Foreign keys that stay as they are, and why. */
 export const KEPT: Record<string, string> = {
   "partners.consumer_id": "Referrals ended (MESITA-8157); the key goes null if the row is ever hard-deleted",
+  // MESITA-8192: these three are deleted by the database when deleted_at is set
+  // (consumers_close_drops_reward_rows), until MESITA-8169 drops the tables.
+  "reward_memberships.consumer_id": "Rewards ended; a trigger deletes it on close",
+  "reward_events.consumer_id": "Rewards ended; goes with its card",
+  "place_visits.consumer_id": "Rewards ended; a trigger deletes it on close",
   "consumers.id": "the row itself: tombstoned (deleted_at, the person cleared), never deleted",
   "reports.reported_id": "a report about the guest is evidence, not their data",
   "reports.member_id": "the place's report, not the person's; the key goes null if the row is ever hard-deleted",

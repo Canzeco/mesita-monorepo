@@ -127,9 +127,6 @@ const monitorPage = z.object({
   rows: z.array(monitorRow).catch([]),
   next: monitorCursor,
   accounts: accountCount,
-  /** Visits (MESITA-8065): true when every row's payload carries `reward`,
-   *  its card part or null, and a stamp with no bill is a row of its own. */
-  rewards: z.boolean().optional().catch(undefined),
   analytics: z.record(z.string(), z.unknown()).nullish().catch(null),
   refund_note: lineNote,
   invoice_note: lineNote,
@@ -171,9 +168,6 @@ export async function listMonitor(placeId: string, kind: MonitorKind, filter: Mo
         // MESITA-7726: this app knows Special vouchers; the server names each
         // voucher row's kind only while the Special gate is on.
         special: true,
-        // MESITA-8065: this app draws one row a visit; where Rewards is on the
-        // server joins each visit's card part to its bill.
-        ...(kind === "visits" ? { rewards: true } : {}),
       },
       monitorPage,
     );

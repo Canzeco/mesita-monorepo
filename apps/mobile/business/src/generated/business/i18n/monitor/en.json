@@ -199,15 +199,7 @@
     "voucherSpecial": "Special",
     "voucherSpecialSmall": "Special · Small",
     "voucherSpecialBig": "Special · Big",
-    "voucherBid": "Bid",
-    "stamps": "Stamps",
-    "visit": "Visit"
-  },
-  "card": {
-    "count": "{{n}} of {{total}}",
-    "story": "Story",
-    "given": "Reward given",
-    "full": "Card full"
+    "voucherBid": "Bid"
   },
   "creditsCoverBill": "When credits cover the whole bill, enter them as a discount on your terminal, less {{one}}: a sale can't close at zero."
 }

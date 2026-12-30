@@ -18,8 +18,6 @@ const BUSINESS_TABS: Record<string, string> = {
   views: "views",
   likes: "likes",
   bookings: "bookings",
-  // Activity's Rewards, as flatActivityLink names it (MESITA-7750).
-  "reward-events": "reward-events",
   bills: "bills",
   visits: "bills",
   vouchers: "vouchers",
@@ -29,7 +27,8 @@ const BUSINESS_TABS: Record<string, string> = {
   advances: "advances",
   profile: "profile",
   reviews: "profile",
-  rewards: "rewards",
+  // Loyalty is gone (MESITA-8190): its pages open Payments, as the web's do.
+  rewards: "payments",
   premier: "premier",
   // No Onboard page since MESITA-6353: its address opens Payments.
   onboard: "payments",
@@ -53,9 +52,11 @@ function businessLink(bare: string): string {
   // A team invite (MESITA-6944).
   const join = bare.match(/^\/join\/([^/]+)$/);
   if (join) return `/business/join/${segment(join[1])}`;
-  // Commerce's, Admin's, Settings' and Rewards' sub-pages (MESITA-7230, MESITA-7260, MESITA-7660, MESITA-7708), as the app names them.
-  const sub = bare.match(/^\/places\/([^/]+)\/(payments|admin|settings|rewards)\/([a-z]+)$/);
+  // Commerce's, Admin's and Settings' sub-pages (MESITA-7230, MESITA-7260, MESITA-7660), as the app names them.
+  const sub = bare.match(/^\/places\/([^/]+)\/(payments|admin|settings)\/([a-z]+)$/);
   if (sub) return `/business/place/${segment(sub[1])}/${sub[2]}/${sub[3]}`;
+  const loyalty = bare.match(/^\/places\/([^/]+)\/rewards\/[^/]+$/);
+  if (loyalty) return `/business/place/${segment(loyalty[1])}/payments`;
   const page = bare.match(/^\/places\/([^/]+)(?:\/([^/]+))?$/);
   // No page named, or the old Inbox: where the place opens.
   if (page && (!page[2] || page[2] === "inbox")) return `/business/place/${segment(page[1])}`;
@@ -409,6 +410,9 @@ function readBusinessLink(address: string, allowForcedGate: boolean): Link {
   // The Business kit's sample page (MESITA-6350): dev and simulator builds only.
   if (bare === "/kit") return { kind: "path", path: allowForcedGate ? "/kit" : "/business" };
   if (bare === "/" || bare === "/business") return { kind: "path", path: "/business" };
+  // Loyalty's own pages, gone (MESITA-8190): Bills held its list, Payments took the rest.
+  const loyalty = bare.match(/^\/business\/place\/([^/]+)\/(reward-events|rewards)(?:\/[^/]+)?$/);
+  if (loyalty) return { kind: "path", path: `/business/place/${segment(loyalty[1])}/${loyalty[2] === "rewards" ? "payments" : "bills"}` };
   // The app's own address, as a push or the other app sends it.
   if (bare.startsWith("/business/")) return { kind: "path", path: isAppPath(bare) ? bare + url.search : "/business" };
   // The web console's address for the same page.
@@ -416,7 +420,8 @@ function readBusinessLink(address: string, allowForcedGate: boolean): Link {
 }
 
 /** Where a link opened by Mesita Wallet goes (MESITA-8063): a place's card
- *  address (rewards.mesita.ai/<place id>) opens Add this card, a gift its
+ *  address (mesita.ai/w/<place id>, or rewards.mesita.ai/<place id> on older
+ *  paper) opens Add this card, a gift its
  *  claim, and an address of its own itself. Anything else opens the Wallet:
  *  never a browser, a store or the full app. */
 function readWalletLink(address: string, allowForcedGate: boolean): Link {

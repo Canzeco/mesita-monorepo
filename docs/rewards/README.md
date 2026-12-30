@@ -4,7 +4,7 @@ Rewards is a free visits card a place gives its guests. Every card takes **7 sta
 
 It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places. The same page can also show the guest's credits there and pay a bill, built and switched off ([Credits and Pay Bill on the web](pay-page.md)).
 
-**State: built, and off for good** (Pato, 2026-12-30, MESITA-8177: "rewards is gone"; it was on in production from 2026-12-23 to 2026-12-27). There is no switch and no test place: `_shared/rewards/gate.ts` holds it off, and `REWARDS_ON` hides it in the Business apps, until MESITA-8169 deletes the code. No one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. Built: the model, the doors, the card's pictures, the staff's scan, the guest's page, Business › Loyalty ([The owner's side](business-page.md)) and Activity › Rewards. The [wallet passes](wallet-passes.md) are built and never opened on a device: they wait on Apple's and Google's accounts (MESITA-7734, MESITA-7735).
+**State: built, and off for good** (Pato, 2026-12-30, MESITA-8177: "rewards is gone"; it was on in production from 2026-12-23 to 2026-12-27). There is no switch and no test place: `_shared/rewards/gate.ts` holds it off until MESITA-8169 deletes the rest. Its pages in Mesita Business are gone (MESITA-8190); the server, the tables, the staff's scan and the guest's page are what is left. No one can get a card and no visit counts, but what a guest holds stays: a full card is still owed. The [wallet passes](wallet-passes.md) are built and never opened on a device: they wait on Apple's and Google's accounts (MESITA-7734, MESITA-7735).
 
 ## The rules
 
@@ -16,7 +16,7 @@ Nobody confirms a visit: the scan itself counts it. Leaving a card keeps its cou
 
 ## What the owner sets
 
-Two things, on Business › Rewards:
+Two things, and no page sets them since MESITA-8190:
 
 - **The reward, in one line.** Optional, at most 60 characters, empty by default. Empty, the card names no reward.
 - **Nearby notice,** on by default: the card shows on the guest's lock screen when they are near the place. It acts once the card is in a [wallet](wallet-passes.md): the pass carries the place's position only while this is on.
@@ -27,17 +27,17 @@ There is no "how often" to notify. A wallet tells the guest only when the card r
 
 A **visit** is one fact: this guest came to this place on this day and was scanned. It has up to two parts. The **reward** part is what the scan did to the card: a visit counted, or a full card given. The **bill** part is money paid through Mesita that day ([Pay bill](../pay-bill/README.md)). Nothing is ever called a payment event.
 
-Business › Activity › Bills is one list, one row a visit (MESITA-8065): the bill and [what the visit did on the card](business-page.md#what-happened-in-activity), with a row of its own for a stamp on a day with no paid bill. The visit ticket of Pay Bill and its status words do not change.
+Business › Activity › Bills lists the bills alone; the stamps left it with MESITA-8190, and the server reads none for it (MESITA-8192). The visit ticket of Pay Bill and its status words do not change.
 
 ## What the owner reads
 
-Four numbers on Business › Rewards, all time: **Members** (guests holding the card now), **Visits** (scans that counted), **Cards filled**, **Rewards given** (full cards marked Given).
+Four numbers from `business-rewards-get`, all time: **Members** (guests holding the card now), **Visits** (scans that counted), **Cards filled**, **Rewards given** (full cards marked Given).
 
 ## The card
 
 The place's photo, N of M circles filled, the place's name, one QR and "Powered by Mesita" under it. Premier removes that line. The card's code names one guest at one place and never expires by itself, because a wallet pass cannot change its code.
 
-**One QR** (Pato, 2026-12-26, MESITA-8039; it was two codes and two scans since 2026-12-22). A paid bill is also today's visit on the card: the guest shows the Pay Bill QR ([Pay bill](../pay-bill/README.md)) and the card follows by itself, whether the bill was paid with credits or outside Mesita. It runs after the payment's answer, from every path that turns a bill paid (`_shared/rewards/bill-visit.ts`), and never fails or changes a payment. The card's rules do not move: one visit a day, so a bill and a card scan on the same day are one visit, and nothing on a full card. A guest with no card gets it by paying, when the profile holds what [joining](doors.md) needs; a guest who left stays left; the test guest holds no card; where Rewards is off nothing is written. The card's own QR still works, for a visit with no bill and for Given. A card scan never starts a payment.
+**A paid bill adds no stamp** (MESITA-8192). From 2026-12-26 it did (One QR, MESITA-8039); the call left the payment code with Rewards. The card's own QR still works for Given, and a card scan never starts a payment.
 
 ## Words
 
@@ -64,7 +64,7 @@ It walks every card under every switch, the order of the staff's checks, a forge
 - [Credits and Pay Bill on the web](pay-page.md), built and switched off
 - [The staff's scan](staff-scan.md)
 - [The card in a wallet](wallet-passes.md), built and waiting on Apple's and Google's accounts
-- [The owner's side](business-page.md)
+- [The owner's side](business-page.md): the functions left, with no page
 - [Reading the trial](trial.md)
 - [The Story stamp](story-stamp.md): a visit with a Story counts two stamps; the rule is in the database, the checking is not built
 

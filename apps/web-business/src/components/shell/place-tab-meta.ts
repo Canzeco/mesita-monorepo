@@ -13,7 +13,6 @@ import {
   EyeIcon,
   HeartIcon,
   ReceiptIcon,
-  SealCheckIcon,
   FireIcon,
   GearSixIcon,
   GiftIcon,
@@ -34,7 +33,7 @@ import { word } from "@/i18n/word";
 export const ACTIVITY_META: { label: string; icon: Icon } = { get label() { return word("tabs.label.activity"); }, icon: ChartBarIcon };
 
 // Discounts left with the discount product (MESITA-3299). Activity's pills
-// are Customers · Views · Likes · Reservations · Rewards · Vouchers · Bills · Gifts · Payouts, plain
+// are Customers · Views · Likes · Reservations · Vouchers · Bills · Gifts · Payouts, plain
 // linked lists with no charts (MESITA-4538, MESITA-4732).
 export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   views: { get label() { return word("common.label.views"); }, icon: EyeIcon },
@@ -42,8 +41,6 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   likes: { get label() { return word("tabs.label.likes"); }, icon: HeartIcon },
   // The tables booked through Mesita (Pato, MESITA-7413).
   bookings: { get label() { return word("tabs.label.reservations"); }, icon: CalendarCheckIcon },
-  // What happened on the guests' visits cards (MESITA-7750); `rewards` is the menu's page.
-  "reward-events": { get label() { return word("tabs.label.rewards"); }, icon: SealCheckIcon },
   // A receipt, not footprints (Pato, MESITA-4682: "it should express it's
   // financial"): each bill and how it was paid.
   bills: { get label() { return word("tabs.label.visits"); }, icon: ReceiptIcon },
@@ -63,9 +60,6 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   payouts: { get label() { return word("tabs.label.payouts"); }, icon: BankIcon },
   customers: { get label() { return word("common.label.customers"); }, icon: UsersThreeIcon },
   profile: { get label() { return word("tabs.label.profile"); }, icon: StorefrontIcon },
-  // The guests' visits card (MESITA-7708). Reads Loyalty again (MESITA-8091;
-  // Offers for a day, MESITA-8087).
-  rewards: { get label() { return word("tabs.label.loyalty"); }, icon: SealCheckIcon },
   premier: { get label() { return word("tabs.label.premier"); }, icon: MegaphoneIcon },
   // Partner (Pato, 2026-12-30, MESITA-8162): everything about accepting
   // prepayments. It read Business, Payments, Commerce and Offers before; the

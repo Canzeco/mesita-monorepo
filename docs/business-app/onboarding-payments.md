@@ -4,7 +4,7 @@ Stops 7 to 10 of the owner's path, all on the place's Payments page: sign the Pa
 
 ## The steps view
 
-Until the place is onboarded (it has held live Prepaid capacity), Payments opens on **Account**, which shows only `payments/OnboardingView.tsx`; Partner's Prepaid Vouchers chip wears a padlock ([Payments](payments.md#account-sell-and-capital)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held live Prepaid capacity), Payments opens on **Account**, which shows only `payments/OnboardingView.tsx`; Partner's Prepaid Vouchers chip wears a padlock ([Payments](payments.md#account-sell-capital-and-qr)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
 
 One card of three rows, each its circle, its name and one line (Pato, 2026-12-22, MESITA-7661; four rows until then):
 

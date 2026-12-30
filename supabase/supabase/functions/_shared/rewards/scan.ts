@@ -24,7 +24,7 @@ import { json } from "../core/http.ts";
 import { bearerToken, type EFEnv, isAnonymousBearer, verifyBearer } from "../core/auth.ts";
 import { callerLimitRefusal, limitSubjectId } from "../core/limits.ts";
 import { isUuid } from "../places/place-id.ts";
-import { readGuestFirstName } from "./guests.ts";
+import { readGuestFirstName } from "../consumers/guest-names.ts";
 import { checkCardCode } from "./card-code.ts";
 import { REWARDS, requireCardSecret, tryAgainRefusal } from "./gate.ts";
 import { passChanged } from "./pass-notify.ts";

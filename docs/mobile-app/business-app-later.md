@@ -34,7 +34,8 @@ The phone side is `apps/mobile/business/src` (its routes and features) and `apps
 | Page | Website | App |
 | --- | --- | --- |
 | Sign in · Places · Add · Claim · Join · Account | Yes | The same |
-| Activity · Profile · Prepaid · Business · Card · Admin (Loyalty with Rewards on) | Yes | The same |
+| Activity · Profile · Prepaid · Business · Card · Admin | Yes | The same |
+| Partner › QR, the sheet to print | Yes | Not yet: part of the catch-up |
 | Bids | Yes | The same, and a push when one arrives |
 | Premier | Shows and sells it | Shows it, sells nothing ([store rules](store-rules.md)) |
 

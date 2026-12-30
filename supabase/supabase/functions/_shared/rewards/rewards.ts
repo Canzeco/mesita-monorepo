@@ -9,7 +9,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readPlaces } from "../places/place-read.ts";
-import { readGuestNames } from "./guests.ts";
+import { memberName, readGuestNames } from "../consumers/guest-names.ts";
 import { cardCodeUrl, mintCardCode, placeCardUrl } from "./card-code.ts";
 
 /** Every card takes 7 stamps, at every place (MESITA-8068). */
@@ -139,14 +139,6 @@ export type MembershipRow = {
 
 const MEMBERSHIP_COLUMNS = "id, place_id, consumer_id, visits, visits_to_fill, cycle, last_visit_day, full_at, code_epoch, joined_at, left_at, updated_at";
 const MEMBERS_PAGE = 100;
-
-/** "Ana G.": a first name and one initial, as much as a card list needs. Pure. */
-export function memberName(first: unknown, last: unknown): string | null {
-  const f = typeof first === "string" ? first.trim() : "";
-  const l = typeof last === "string" ? last.trim() : "";
-  if (!f) return null;
-  return l ? `${f} ${[...l][0].toUpperCase()}.` : f;
-}
 
 /** The place's members, newest card activity first, a page at a time. */
 export async function listMembers(admin: SupabaseClient, placeId: string, offset: number) {

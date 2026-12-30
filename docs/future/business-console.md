@@ -48,7 +48,7 @@ It is not built, and it needs a company that issues cards. The page says it isn'
 
 ## Rules that change with it
 
-- **One QR.** A guest shows one QR, never two. A paid bill gives the visit's stamp by itself, whether it was paid with credits or outside the app with the waiter's I received. Built (MESITA-8039): [Rewards](../rewards/README.md) says how.
+- **One QR.** A guest shows one QR, the Pay Bill one. It gave a visit's stamp too (MESITA-8039) until Rewards ended (MESITA-8192).
 - **A story counts double.** After a visit the guest has a set time to post an Instagram Story that tags the place and Mesita. A visit with a story gives two stamps. There is one card and one kind of stamp. A story with no visit gives nothing. [The Story stamp](../rewards/story-stamp.md) says what is built.
 - **The bonus.** A small bonus on every prepayment, to bring the guest back; the bigger voucher gives double. The numbers are in The prices, above.
 
@@ -61,10 +61,10 @@ It is not built, and it needs a company that issues cards. The page says it isn'
 
 ## What is left, in order
 
-Each step is one change that can be undone. The names and the menu, one page for bills, the hidden Loyalty pages and the one QR are done.
+Each step is one change that can be undone. The names and the menu, one page for bills, the end of the Loyalty pages (MESITA-8190) and the one QR are done.
 
 1. The story that counts double: the rule is in the database (MESITA-8040), called by nothing; checking a Story on Instagram is still to build.
-2. Notifications: built and off behind the flag `place_notices` (MESITA-8041, MESITA-8067, [A place's notification](../notifications/place-notices.md)): Loyalty › Notifications writes, sends and lists. Activity has no page of its own for them yet.
+2. Notifications: the server is built and off behind the flag `place_notices` (MESITA-8041, [A place's notification](../notifications/place-notices.md)). It has no page: Loyalty's went with MESITA-8190.
 3. Mesita Capital's capacity. Waits on Mesita Capital.
 4. Google and Developers.
 5. Card. Waits on an issuer.

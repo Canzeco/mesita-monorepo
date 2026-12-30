@@ -93,7 +93,7 @@ The QR on a card is `https://service.mesita.ai/card/<code>`. The code is `r1.<me
 
 The Pay QR is `…/pay/<token>` on the same site, so one scanner reads both and the two can become one code later.
 
-The place's printed QR is another address: `https://rewards.mesita.ai/<place id>`, the place's card page. It uses the place's id, which never changes, so a printed QR outlives a rename.
+The QR a place printed before MESITA-8190 is another address: `https://rewards.mesita.ai/<place id>`, the place's card page; paper printed since says `https://mesita.ai/w/<place id>` ([links](../guest-web/links.md#a-places-printed-qr-wplace-id)). It uses the place's id, which never changes, so a printed QR outlives a rename.
 
 ## Who can scan, and what a photo of a code can do
 

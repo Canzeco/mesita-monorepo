@@ -6,12 +6,6 @@ import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { usePlaceContext } from "./PlaceContext";
 import { useT } from "@/i18n/useT";
 
-/** The profile's save bar: the profile's own draft, through PlaceContext. */
-export function PlaceSaveBar() {
-  const { isDirty, dirtyLabels, savePending, saveError, saveOk, saveAll, requestDiscard } = usePlaceContext();
-  return <SaveBar isDirty={isDirty} dirtyLabels={dirtyLabels} savePending={savePending} saveError={saveError} saveOk={saveOk} onSave={saveAll} onDiscard={requestDiscard} />;
-}
-
 /**
  * The page's ONE save.
  *
@@ -26,27 +20,9 @@ export function PlaceSaveBar() {
  * keeps it reachable from wherever you are in the form, and it only exists
  * while there is something to save — a permanent bar on a clean page is chrome
  * that never earns its pixels.
- *
- * Profile wears it through PlaceSaveBar; Rewards, with its own draft, passes
- * its own state (MESITA-7708).
  */
-export function SaveBar({
-  isDirty,
-  dirtyLabels,
-  savePending,
-  saveError,
-  saveOk,
-  onSave,
-  onDiscard,
-}: {
-  isDirty: boolean;
-  dirtyLabels: string[];
-  savePending: boolean;
-  saveError: string | null;
-  saveOk: boolean;
-  onSave: () => void;
-  onDiscard: () => void;
-}) {
+export function PlaceSaveBar() {
+  const { isDirty, dirtyLabels, savePending, saveError, saveOk, saveAll: onSave, requestDiscard: onDiscard } = usePlaceContext();
   const t = useT();
 
   // Nothing to say: no unsaved work, no save in flight, and no failure still
