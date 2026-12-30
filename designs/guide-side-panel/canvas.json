@@ -415,9 +415,17 @@
    "w": 1024,
    "h": 900,
    "title": "51 · On a small laptop"
+  },
+  "Row54Half.dc.html": {
+   "x": 0,
+   "y": 18640,
+   "w": 1440,
+   "h": 900,
+   "title": "54 · One side panel, half the screen"
   }
  },
  "order": [
+  "Row54Half.dc.html",
   "Row51Pick.dc.html",
   "Row52Cities.dc.html",
   "Row53Small.dc.html",
