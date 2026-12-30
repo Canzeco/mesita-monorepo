@@ -1,0 +1,70 @@
+name: supabase auth
+
+# Production's Auth settings that are not secret live in
+# supabase/supabase/auth-settings.json (MESITA-8207). A push to main that changes
+# the file writes the keys it changed, and only while production still holds
+# their old value; the first push, with no file before it, only compares. The
+# daily run reports drift: somebody changed the dashboard by hand. A red run
+# wrote nothing unless it says so. supabase/scripts/auth-settings.ts has the
+# rules. A pull request runs none of this: supabase.yml compares the file with
+# main's, without the token.
+#
+# REQUIRES repo secret SUPABASE_ACCESS_TOKEN.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/supabase/auth-settings.json"
+      - "supabase/scripts/auth-settings.ts"
+      - "supabase/supabase/functions/_shared/guards/auth-settings.ts"
+      - ".github/workflows/supabase-auth.yml"
+  schedule:
+    - cron: "47 8 * * *"
+  workflow_dispatch:
+    inputs:
+      restore:
+        description: Write the file over every setting changed by hand (off = only compare)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One at a time: a push reads production after the one before it wrote.
+concurrency:
+  group: supabase-auth
+  cancel-in-progress: false
+
+jobs:
+  auth:
+    name: auth settings
+    # The job holds the access token, so it never runs a branch's script.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # The file as it was at github.event.before, several commits back at times.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Install Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.1
+
+      - name: Compare, and write what this push changed
+        working-directory: supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          RESTORE: ${{ inputs.restore && 'yes' || '' }}
+        run: |
+          set -o pipefail
+          if [ "$EVENT" = push ]; then set -- apply --before "$BEFORE"
+          elif [ -n "$RESTORE" ]; then set -- restore
+          else set -- check; fi
+          deno task auth-settings "$@" | tee -a "$GITHUB_STEP_SUMMARY"

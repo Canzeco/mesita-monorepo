@@ -4,7 +4,7 @@ Every function's `index.ts` serves through one call, `serveJson("<name>", handle
 
 ## 1. The keep-warm ping
 
-Supabase drops an idle isolate a few minutes after it boots, and the next call waits for a new one. So the consoles stay fast: pg_cron's `keep-console-warm` job posts to the consoles' first-load functions (`business-*` and `admin-*` ones) every 30 seconds with the header `x-mesita-warm: 1`. The list of functions lives in the cron job itself (`cron.job`), not here.
+Supabase drops an idle isolate a few minutes after it boots, and the next call waits for a new one. So the Business console stays fast: pg_cron's `keep-console-warm` job posts to its first-load functions (`business-*`) every 30 seconds with the header `x-mesita-warm: 1`. Admin, which only staff open, is not kept warm: its first page after a few idle minutes takes about a second more. The list of functions lives in the cron job itself (`cron.job`), not here.
 
 `servedHandler` answers that header before anything else, with an empty 204: no door, no auth, no data, nothing written. It also opens one cheap request to the project's own gateway so the handler's first database call finds a warm connection. This is the one place a caller reaches a door that is not its own, and it is allowed because the ping never reaches the handler.
 

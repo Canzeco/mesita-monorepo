@@ -183,6 +183,8 @@ const LIVE_ELSEWHERE: Record<string, readonly string[]> = {
   instagram_synced_at: ["consumer_instagram"],
   use_instagram_photo: ["consumer_instagram"],
   instagram_photo_asked_at: ["consumer_instagram"],
+  // MESITA-5752: a partner code's discount on what a place pays Mesita.
+  discount_cents: ["place_creation_payments", "premier_refill_purchases"],
   // MESITA-7148: when staff answered a report.
   resolved_at: ["reports"],
 };
@@ -318,14 +320,6 @@ const WELCOME_DROPPED_COLUMNS = {
   wallet_purchases: ["welcome_phone_hash"],
 } as const satisfies Record<string, readonly string[]>;
 
-/** MESITA-8202 — Referrals is gone: the code and its discount on what a place
- *  pays Mesita, and the two settings of its payouts. */
-const REFERRALS_DROPPED_COLUMNS = {
-  place_creation_payments: ["partner_code", "list_amount_cents", "discount_cents"],
-  premier_refill_purchases: ["partner_code", "list_amount_cents", "discount_cents"],
-  payout_config: ["referral_min_usd_cents", "referral_wait_days"],
-} as const satisfies Record<string, readonly string[]>;
-
 /** What consumerSelect embeds as consumer_instagram(…). */
 const INSTAGRAM_EMBEDDED = new Set<string>(CONSUMER_INSTAGRAM_DROPPED_COLUMNS.consumers);
 
@@ -349,7 +343,6 @@ for (
     BILLS_MERGE_DROPPED_COLUMNS,
     CONSUMER_INSTAGRAM_DROPPED_COLUMNS,
     WELCOME_DROPPED_COLUMNS,
-    REFERRALS_DROPPED_COLUMNS,
   ]
 ) {
   for (const [table, cols] of Object.entries(list)) {

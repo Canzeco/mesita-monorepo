@@ -19,6 +19,7 @@ export function SearchMapZoom() {
     // Around the clear window's middle: around the map's own, the panel's
     // width pushed the places off the screen.
     const at = viewportSight(box);
+    if (!map.getDiv()) return;
     const { width, height } = map.getDiv().getBoundingClientRect();
     const next = Math.min(21, Math.max(2, Math.round(zoom) + step));
     map.moveCamera({
