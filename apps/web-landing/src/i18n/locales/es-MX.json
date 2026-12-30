@@ -3,10 +3,10 @@
     "nav": {
       "label": "Menú",
       "home": "Home",
-      "mesita": "Apps",
-      "discover": "Descubre",
+      "mesita": "Sobre Mesita",
+      "discover": "Mesita Guide",
       "referrals": "Referrals",
-      "create": "Agregar"
+      "investors": "Inversionistas"
     },
     "getApp": {
       "close": "Cerrar",
@@ -147,7 +147,8 @@
         "address": "Dirección",
         "location": "Ubicación"
       },
-      "listLabel": "Lugares en el mapa"
+      "listLabel": "Lugares en el mapa",
+      "addToWallet": "Agregar a Wallet"
     },
     "slideOver": {
       "close": "Cerrar"
@@ -156,7 +157,7 @@
       "site": "Mesita — la app para salir",
       "description": "Mesita es la app para salir. Encuentra un lugar, reserva una mesa y ahorra pagando por adelantado. Restaurantes: aparezcan y cobren antes de la comida. Llegando a Monterrey.",
       "search": "Search",
-      "discover": "Descubre",
+      "discover": "Mesita Guide",
       "getApp": "Apps de Mesita",
       "guarantor": "Obligado solidario",
       "gift": "Regalo",
@@ -165,7 +166,7 @@
       "referrals": "Referrals",
       "bids": "Bid Credits",
       "investorsThesis": "La tesis de Mesita",
-      "mesita": "Mesita"
+      "mesita": "Sobre Mesita"
     },
     "addYours": {
       "ask": "¿Tu lugar no está en Mesita?",
@@ -391,30 +392,65 @@
       }
     },
     "mesita": {
-      "title": "Mesita es la plataforma global de descubrimiento y prepago para visitar restaurantes, cafés y bares.",
+      "title": "La plataforma global de descubrimiento y prepagos para visitar restaurantes y cafés.",
       "photo": "Un restaurante lleno de noche, con todas las mesas ocupadas y clientes comiendo y platicando bajo luces cálidas",
       "soon": "Próximamente",
-      "app": {
-        "title": "Mesita App",
-        "phone": "La app de Mesita: una tarjeta por cada uno de tus lugares"
+      "jump": {
+        "label": "En esta página",
+        "guide": "Guide",
+        "wallet": "Wallet",
+        "business": "Business"
       },
-      "website": {
-        "title": "Mesita Website",
-        "open": "Abrir el sitio web",
-        "computer": "El sitio web de Mesita en una computadora: un mapa de lugares junto a sus tarjetas",
-        "phone": "El sitio web de Mesita en un celular: la página de un lugar"
+      "guide": {
+        "title": "Mesita Guide",
+        "line": "Descubre los mejores restaurantes y cafés. Agrega Mesita Partners a tu Mesita Wallet.",
+        "open": "Abrir Mesita Guide",
+        "computer": "Mesita Guide en una computadora: un mapa de lugares junto a sus tarjetas",
+        "phone": "Mesita Guide en un celular: la página de un lugar"
+      },
+      "wallet": {
+        "title": "Mesita Wallet",
+        "line": "Todas tus tarjetas de prepago de Mesita Partners en una sola app. Prepaga y ahorra hasta 20%.",
+        "phone": "Mesita Wallet en un celular: una tarjeta por cada uno de tus lugares"
       },
       "business": {
-        "title": "Mesita Business Website",
-        "open": "Abrir el portal",
-        "computer": "Mesita Business en una computadora: los prepagos de un lugar",
-        "phone": "Mesita Business en un celular: los prepagos de un lugar"
+        "title": "Mesita Business",
+        "line": "Administra tu lugar en Mesita Guide y Mesita Wallet.",
+        "signIn": "Iniciar sesión",
+        "computer": "Mesita Business en una computadora: los prepagos de un lugar"
       },
-      "features": {
-        "discovery": "Descubrimiento",
-        "prepayments": "Prepagos",
-        "reservations": "Reservaciones",
-        "capital": "Capital"
+      "capital": {
+        "soon": "Aún no disponible",
+        "title": "Mesita Capital",
+        "line": "Liquidez que llega con clientes.",
+        "pays": {
+          "title": "Mesita te paga hoy.",
+          "line": "Por comida y bebidas, a la mitad del precio de tu menú."
+        },
+        "serve": {
+          "title": "Tú las sirves después.",
+          "line": "Conforme llegan los clientes. Nunca devuelves dinero."
+        },
+        "brings": {
+          "title": "Mesita trae a los clientes.",
+          "line": "Vendemos esa comida y esas bebidas a los clientes de Mesita Wallet."
+        },
+        "example": "Un ejemplo",
+        "exampleGet": {
+          "title": "Mesita te paga",
+          "when": "hoy"
+        },
+        "exampleServe": {
+          "title": "Tú sirves",
+          "when": "en comida y bebidas, después"
+        },
+        "close": "Mesita te compra a ti. Nunca devuelves dinero, solo comida y bebidas. Opcional, para Mesita Partners."
+      },
+      "footer": {
+        "investors": "Inversionistas",
+        "pricing": "Precios",
+        "terms": "Términos",
+        "privacy": "Privacidad"
       },
       "investors": {
         "title": "Inversionistas",

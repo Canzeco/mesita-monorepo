@@ -3,10 +3,10 @@
     "nav": {
       "label": "Menu",
       "home": "Home",
-      "mesita": "Apps",
-      "discover": "Discover",
+      "mesita": "About Mesita",
+      "discover": "Mesita Guide",
       "referrals": "Referrals",
-      "create": "Add"
+      "investors": "Investors"
     },
     "getApp": {
       "close": "Close",
@@ -147,7 +147,8 @@
         "address": "Address",
         "location": "Location"
       },
-      "listLabel": "Places on the map"
+      "listLabel": "Places on the map",
+      "addToWallet": "Add to Wallet"
     },
     "slideOver": {
       "close": "Close"
@@ -156,7 +157,7 @@
       "site": "Mesita — enjoy more and pay less",
       "description": "Mesita: enjoy more and pay less. Find a place, book a table, and get extra to spend by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.",
       "search": "Search",
-      "discover": "Discover",
+      "discover": "Mesita Guide",
       "getApp": "Mesita apps",
       "guarantor": "Guarantor",
       "gift": "Gift",
@@ -165,7 +166,7 @@
       "referrals": "Referrals",
       "bids": "Bid Credits",
       "investorsThesis": "The Mesita thesis",
-      "mesita": "Mesita"
+      "mesita": "About Mesita"
     },
     "addYours": {
       "ask": "Your place isn't on Mesita?",
@@ -391,30 +392,65 @@
       }
     },
     "mesita": {
-      "title": "Mesita is the global discovery and prepayment platform for visiting restaurants, cafes, and bars.",
+      "title": "The global discovery and prepayments platform for visiting restaurants and cafes.",
       "photo": "A full restaurant at night, every table taken, customers eating and talking under warm lights",
       "soon": "Coming soon",
-      "app": {
-        "title": "Mesita App",
-        "phone": "The Mesita app: a card for each of your places"
+      "jump": {
+        "label": "On this page",
+        "guide": "Guide",
+        "wallet": "Wallet",
+        "business": "Business"
       },
-      "website": {
-        "title": "Mesita Website",
-        "open": "Open the website",
-        "computer": "The Mesita website on a computer: a map of places beside their cards",
-        "phone": "The Mesita website on a phone: a place's page"
+      "guide": {
+        "title": "Mesita Guide",
+        "line": "Discover the best restaurants and cafes. Add Mesita Partners to your Mesita Wallet.",
+        "open": "Open the Guide",
+        "computer": "Mesita Guide on a computer: a map of places beside their cards",
+        "phone": "Mesita Guide on a phone: a place's page"
+      },
+      "wallet": {
+        "title": "Mesita Wallet",
+        "line": "All your prepaid cards for Mesita Partners in one app. Prepay and save up to 20%.",
+        "phone": "Mesita Wallet on a phone: a card for each of your places"
       },
       "business": {
-        "title": "Mesita Business Website",
-        "open": "Open the portal",
-        "computer": "Mesita Business on a computer: a place's prepayments",
-        "phone": "Mesita Business on a phone: a place's prepayments"
+        "title": "Mesita Business",
+        "line": "Manage your place for Mesita Guide and Mesita Wallet.",
+        "signIn": "Sign in",
+        "computer": "Mesita Business on a computer: a place's prepayments"
       },
-      "features": {
-        "discovery": "Discovery",
-        "prepayments": "Prepayments",
-        "reservations": "Reservations",
-        "capital": "Capital"
+      "capital": {
+        "soon": "Not available yet",
+        "title": "Mesita Capital",
+        "line": "Liquidity that comes with customers.",
+        "pays": {
+          "title": "Mesita pays you today.",
+          "line": "For food and drinks, at half your menu price."
+        },
+        "serve": {
+          "title": "You serve them later.",
+          "line": "As customers come in. You never pay money back."
+        },
+        "brings": {
+          "title": "Mesita brings the customers.",
+          "line": "We sell that food and drinks to Mesita Wallet customers."
+        },
+        "example": "An example",
+        "exampleGet": {
+          "title": "Mesita pays you",
+          "when": "today"
+        },
+        "exampleServe": {
+          "title": "You serve",
+          "when": "in food and drinks, later"
+        },
+        "close": "Mesita buys from you. You never pay money back, only food and drinks. Optional, for Mesita Partners."
+      },
+      "footer": {
+        "investors": "Investors",
+        "pricing": "Pricing",
+        "terms": "Terms",
+        "privacy": "Privacy"
       },
       "investors": {
         "title": "Investors",

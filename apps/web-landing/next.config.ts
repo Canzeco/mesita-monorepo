@@ -83,7 +83,8 @@ const nextConfig: NextConfig = {
       { source: "/consumers", destination: "/consumer-app", permanent: true },
       // The three pages became sections of /mesita (MESITA-8123). A 307: a
       // browser keeps a 308 for good, and these may have pages again.
-      ...["/about", "/business", "/businesses", "/business-portal"].map((source) => ({
+      { source: "/about", destination: "/mesita", permanent: false },
+      ...["/business", "/businesses", "/business-portal"].map((source) => ({
         source,
         destination: "/mesita#business",
         permanent: false,
