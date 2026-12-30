@@ -8,6 +8,7 @@ import {
   Store,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { Wordmark } from "@/components/brand/Wordmark";
 import { cn } from "@/lib/utils";
 
 // THE PORTAL ON A COMPUTER (MESITA-8136; Pato, 2026-12-29: "leave a computer
@@ -123,6 +124,21 @@ export function WebComputer(props: Props) {
       <div className="flex h-full flex-col">
         <Bar host="mesita.ai" />
         <div className="relative min-h-0 flex-1">
+          {/* The picture's own menu is an older one: today's is drawn on it,
+              at the picture's scale (a 64px bar, 1280 shrunk to 960). */}
+          <div className="bg-ds-ink text-ds-on-dark-muted absolute inset-x-0 top-0 z-10 flex h-12 items-center justify-between px-5 text-[11px] font-semibold">
+            <Wordmark className="relative z-10 h-[18px] w-auto" />
+            <span className="absolute inset-x-0 flex items-center justify-center gap-1">
+              <span className="bg-ds-pink-950 text-ds-pink-200 rounded-full px-3 py-1.5">
+                Mesita Guide
+              </span>
+              <span className="px-3">About Mesita</span>
+            </span>
+            <span className="relative z-10 flex gap-4">
+              <span className="text-ds-on-dark">Investors</span>
+              <span>EN / ES</span>
+            </span>
+          </div>
           <Image
             src="/guest/screens/mesita-web-wide.webp"
             alt=""

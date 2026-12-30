@@ -19,8 +19,8 @@
 | `/place/<slug>`, `/place/<slug>/contact`, `/place/<slug>/menu/<n>` | A place and its sub-pages ([A place on the web](place.md)) |
 | `/add` | Add a place: find a place and pay to add it ([Add a place](add-a-place.md)); `/create` answers 308 here with its query (MESITA-6890) |
 | `/referrals` | Goes on to `/add` while Referrals is closed. Open: what a referral code earns and where to get one ([Referrals](app-and-business.md#referrals)) |
-| `/mesita` | The Mesita page: what Mesita is, For Consumers, For Businesses, For Investors, the questions ([the page](app-and-business.md)) |
-| `/consumer-app` | Getting the app, the address the QR points at: the phone's store once its address is set, else `/mesita#app`; `/app` and `/consumers` are 308s to it |
+| `/mesita` | About Mesita: Guide, Wallet, Business, Capital, Investors, the questions ([the page](app-and-business.md)) |
+| `/consumer-app` | Getting the app, the address the QR points at: the phone's store once its address is set, else `/mesita#wallet`; `/app` and `/consumers` are 308s to it |
 | `/investors/thesis` | The thesis, in two parts ([For Investors](investors.md)) |
 | `/business-portal`, `/investors`, `/investors/questions` | Old pages, 307s to their sections of `/mesita` ([Old addresses](app-and-business.md#old-addresses)) |
 | `/g/<token>`, `/r/<CODE>`, `/guarantor/<key>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
@@ -52,4 +52,4 @@ The web speaks the device's language unless the visitor picks **EN / ES** in the
 - `<html lang>`, the default title and description, and each guest page's `<title>` follow the request (`lib/request-language.ts`, the `guest.title.*` keys); the tab on Discover reads "Discover · Mesita". The root layout reads the request only with the switch on.
 - The share card (`openGraph`) stays English, for crawlers. `/terms` and `/privacy` say `lang="en"` on their own wrapper: they have no translation.
 - The words the phone keeps English stay English here: Reserve, the card's Open and Closed, the place tabs Overview · Reviews · Social · Menu, "per person", the Call and Website rows, gift status words. The place screen's open state and loading line come from `@mesita/place-profile`'s own catalog.
-- `/mesita` translates its sentences but keeps product, plan and module names English ([The Mesita page, Referrals and the legal pages](app-and-business.md)).
+- `/mesita` translates its sentences but keeps product, plan and module names English ([About Mesita, Referrals and the legal pages](app-and-business.md)).

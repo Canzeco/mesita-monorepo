@@ -7,14 +7,14 @@ import { APP_LANGUAGES } from "@/i18n/language";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "../nav-items";
-import { routeHref, type GuestTab } from "../routes";
+import { INVESTORS_HREF, routeHref, type GuestTab } from "../routes";
 import { useLitTab } from "../use-lit-tab";
 
 // THE TOP BAR (MESITA-7434, Pato 2026-12-18: "move sidebar menu to the top …
 // when wide, put [it] on the top"). One `ink` band on every page, the Mesita
 // page and its theses included (MESITA-8126, Pato 2026-12-29: "keep the bar
 // always black"): the design system's WebNav (MESITA-7625), the items of
-// nav-items.ts and the languages (EN / ES, a choice kept in a cookie), with
+// nav-items.ts, Investors (MESITA-8152) and the languages (EN / ES, a choice kept in a cookie), with
 // no Contact on any page (Pato, 2026-12-29, MESITA-8135: "use same header
 // always"). 64px tall, not the spec's 60: every wide page's
 // height is the window less 4rem (WIDE_PAGE_H).
@@ -27,6 +27,7 @@ const FOCUS =
 
 export function TopBar() {
   const lit = useLitTab();
+  const t = useT();
   return (
     <header
       className="guest-web bg-ds-ink text-ds-on-dark-muted sticky top-0 z-40 hidden h-16 w-full shrink-0 items-center justify-between px-6 lg:flex xl:px-8"
@@ -47,7 +48,19 @@ export function TopBar() {
         lit={lit}
         className="pointer-events-none absolute inset-x-0 flex justify-center [&>a]:pointer-events-auto"
       />
-      <Languages />
+      <div className="relative z-10 flex items-center gap-5">
+        <Link
+          href={INVESTORS_HREF}
+          className={cn(
+            "rounded-ds-sm text-ds-on-dark flex h-10 items-center px-1 text-[15px] leading-5 font-semibold transition hover:opacity-80",
+            FOCUS,
+          )}
+          data-investors-link
+        >
+          {t("guest.nav.investors")}
+        </Link>
+        <Languages />
+      </div>
     </header>
   );
 }

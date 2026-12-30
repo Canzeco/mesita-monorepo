@@ -52,7 +52,11 @@ The buttons at the top right of a Mesita Business page ([The page header](../bus
 
 ### `apps-three-products`, a canvas
 
-[The Mesita page](../guest-web/app-and-business.md) as three products, 2026-12-29 (MESITA-8144): `Main.dc.html` (a computer) and `Phone.dc.html`. The menu says Apps and the first line is Thesis 9.0's description line. Each product is a name, what it does in grey capsules, its buttons and its screen: Mesita App (Prepayments), Mesita Website (Discovery, Prepayments, Reservations; its picture is an empty slot) and Mesita Business Website (Discovery, Prepayments, Capital). Investors follows; the questions are not drawn. Built in the same issue, with one change Pato asked for: each website stands on a computer with a phone in front, not in a floating window.
+[The Mesita page](../guest-web/app-and-business.md) as three products, 2026-12-29 (MESITA-8144): `Main.dc.html` (a computer) and `Phone.dc.html`. The menu says Apps and the first line is Thesis 9.0's description line. Each product is a name, what it does in grey capsules, its buttons and its screen: Mesita App (Prepayments), Mesita Website (Discovery, Prepayments, Reservations; its picture is an empty slot) and Mesita Business Website (Discovery, Prepayments, Capital). Investors follows; the questions are not drawn. Built in the same issue; replaced by `guide-and-about`.
+
+### `guide-and-about`, a canvas
+
+mesita.ai as Mesita Guide and About Mesita, 2026-12-30, built in MESITA-8152: `Main` (the Guide), `About`, `PhoneGuide`, `PhoneAbout`. The saved copies carry invented place names and no photos.
 
 ### `three-pages`
 

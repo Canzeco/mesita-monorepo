@@ -11,8 +11,8 @@ import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
 import { barShowsOn } from "./routes";
 
-// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Mesita ·
-// Discover · Add (nav-items.ts), all the same width.
+// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Mesita
+// Guide · About Mesita (nav-items.ts), all the same width.
 // The web is browse-only and counts no tap. Below lg (MESITA-7103, Pato 2026-12-15: "if the
 // screen is narrow, bottom menu"); from lg it is the top bar (shell/TopBar).
 export function BottomBar() {
