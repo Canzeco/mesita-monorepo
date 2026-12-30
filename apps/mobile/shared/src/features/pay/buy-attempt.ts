@@ -75,31 +75,10 @@ export const buyAttempts = {
     for (const a of open.values()) if (a.held && a.purchase?.purchaseId === purchaseId && a.purchase.guestId === guestId) return a.purchase;
     return undefined;
   },
-  /** Whether this guest has an attempt still undecided. One held with no
-   *  purchase named is nobody's to show: it never counts. */
-  anyHeld(guestId: string | null): boolean {
-    for (const a of open.values()) if (a.held && a.purchase?.guestId === guestId) return true;
-    return false;
-  },
   /** The guest left (sign-out): every attempt goes. */
   clear() {
     open.clear();
   },
-};
-
-/** MESITA-7728: buys that left the phone and have not been answered yet. */
-let sending = 0;
-export const buySends = {
-  /** A buy leaves the phone; call the answer when it is answered or lost. */
-  start(): () => void {
-    sending += 1;
-    let over = false;
-    return () => {
-      if (!over) sending -= 1;
-      over = true;
-    };
-  },
-  any: () => sending > 0,
 };
 
 /** What the buy screen does with a purchase's status: only `paid` is bought;

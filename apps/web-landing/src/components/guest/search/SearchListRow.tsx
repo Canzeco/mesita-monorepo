@@ -9,7 +9,6 @@ import { appBuyHref } from "@/lib/app-site";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { notePremierAd } from "@/lib/premier-ads";
-import { useCapabilities } from "@/lib/use-capabilities";
 import { cn } from "@/lib/utils";
 
 import { cardFacts } from "../home/place-card";
@@ -44,7 +43,7 @@ export function SearchListRow({
   onSelect: (place: Place) => void;
 }) {
   const t = useT();
-  const { premier, partner } = placeKind(place, useCapabilities());
+  const { premier, partner } = placeKind(place);
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
   const what = [cardFacts(place).kind, place.zone].filter(Boolean).join(" · ");

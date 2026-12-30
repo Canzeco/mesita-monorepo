@@ -7,14 +7,13 @@ import { setSession } from "@/features/auth";
 import { buyVoucher, buyVoucherExpress, checkPayment, payCard, readPrepayStatus, replayVoucherBuy } from "../voucher-api";
 import { walletReady } from "../wallet-sheet";
 import { buyAttempts } from "../buy-attempt";
-import { heldBuyOf, midBuy } from "../mid-buy";
+import { heldBuyOf } from "../mid-buy";
 import { BuyScreen } from "./buy-screen";
 
 // MESITA-7728: money. A Standard purchase left undecided, then opened again.
 // "Finish payment" must send the purchase's OWN request id with the card it
 // was started with: a key rebuilt from the card on screen is another request
-// id, which the server refuses while Payments is off and, while it is on,
-// could open a second purchase. A wallet purchase cannot be finished from
+// id, which could open a second purchase. A wallet purchase cannot be finished from
 // here, and another guest on the same phone never reads this one's purchase.
 
 const mockReplace = jest.fn();
@@ -100,7 +99,7 @@ test("Finish payment sends the held request id and the card it started with, not
   await leaveCardPurchaseUndecided();
   expect(buy).toHaveBeenCalledTimes(1);
   const sent = buy.mock.calls[0][0];
-  expect(midBuy("g1")).toBe(true);
+  expect(heldBuyOf("p1", "g1")).not.toBeNull();
 
   // The guest changed the saved card meanwhile.
   card.mockResolvedValue({ id: "pm_2", brand: "mastercard", last4: "4444" });
@@ -116,7 +115,7 @@ test("Finish payment sends the held request id and the card it started with, not
   // No new buy went out: nothing carries a price or another request id.
   expect(buy).toHaveBeenCalledTimes(1);
   expect(mockReplace).toHaveBeenCalledTimes(1);
-  expect(midBuy("g1")).toBe(false);
+  expect(heldBuyOf("p1", "g1")).toBeNull();
 });
 
 test("Finish payment that the server refuses without closing keeps the request id and asks what is true", async () => {
@@ -128,7 +127,7 @@ test("Finish payment that the server refuses without closing keeps the request i
   expect(check).toHaveBeenCalledTimes(2);
   expect(again.getByText("Finish payment")).toBeTruthy();
   expect(buy).toHaveBeenCalledTimes(1);
-  expect(midBuy("g1")).toBe(true);
+  expect(heldBuyOf("p1", "g1")).not.toBeNull();
   await again.unmount();
 });
 
@@ -143,7 +142,7 @@ test("a purchase started with Apple Pay or Google Pay draws Check again, never F
     await view.unmount();
     answerStatus("processing");
     await settle();
-    expect(midBuy("g1")).toBe(true);
+    expect(heldBuyOf("w1", "g1")).not.toBeNull();
 
     const again = await open();
     expect(again.getByText("You were not charged")).toBeTruthy();
@@ -166,7 +165,7 @@ test("a purchase started with Apple Pay or Google Pay draws Check again, never F
 test("a twin purchase the server resumed draws Check again, never Finish payment: this tap's request id has no row", async () => {
   buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: true, resumed: true, chargedCard: null });
   await leaveCardPurchaseUndecided();
-  expect(midBuy("g1")).toBe(true);
+  expect(heldBuyOf("twin", "g1")).not.toBeNull();
 
   const again = await open();
   expect(check).toHaveBeenCalledWith("twin");
@@ -186,7 +185,7 @@ test("a twin purchase the server resumed draws Check again, never Finish payment
 test("a twin resumed before it had its PaymentIntent (`resumed`, no `earlier`) draws Check again and the not-charged words, never Finish payment", async () => {
   buy.mockResolvedValue({ purchaseId: "twin", card: { status: "requires_action", client_secret: "s", stripe_account: "a", publishable_key: "k" }, earlier: false, resumed: true, chargedCard: null });
   await leaveCardPurchaseUndecided();
-  expect(midBuy("g1")).toBe(true);
+  expect(heldBuyOf("twin", "g1")).not.toBeNull();
   // The ticket reads the same: held with no card.
   expect(heldBuyOf("twin", "g1")).toMatchObject({ placeId: "pl", cardId: null });
 
@@ -205,7 +204,7 @@ test("a twin resumed before it had its PaymentIntent (`resumed`, no `earlier`) d
 test("another guest on the same phone sees a plain Pay button, and takes another request id", async () => {
   await leaveCardPurchaseUndecided();
   setSession({ guestId: "g2" });
-  expect(midBuy("g2")).toBe(false);
+  expect(heldBuyOf("p1", "g2")).toBeNull();
   const view = await open();
   expect(check).not.toHaveBeenCalled();
   expect(view.queryByText("Mesita is checking")).toBeNull();
@@ -216,5 +215,5 @@ test("another guest on the same phone sees a plain Pay button, and takes another
   expect(buy.mock.calls[1][0].requestId).not.toBe(buy.mock.calls[0][0].requestId);
   await view.unmount();
   // The first guest's purchase is still theirs.
-  expect(midBuy("g1")).toBe(true);
+  expect(heldBuyOf("p1", "g1")).not.toBeNull();
 });

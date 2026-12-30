@@ -8,7 +8,6 @@ import { ErrorState } from "@/components/error-state";
 import { DarkHeader } from "@/components/dark-header";
 import { PageLoading } from "@/components/page-loading";
 import { TaskHeader } from "@/components/task-header";
-import { useCapabilities } from "@/features/auth";
 import { LastUpdated, myPlacesQuery, notRefreshed, type MyPlace } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
@@ -48,22 +47,19 @@ export function OwnPlacesScreen({ door, onBack, onPick, onAdd, onBuy, onMethod }
   const t = useT();
   const insets = useSafeAreaInsets();
   const read = useQuery(myPlacesQuery);
-  const { payments } = useCapabilities();
-  const billPlace = useOpenBillPlace(door === "pay" && payments);
+  const billPlace = useOpenBillPlace(door === "pay");
   const name = t(door === "pay" ? "pay.payBill" : door === "prepay" ? "app.label.buyCredits" : "pay.label.giftCredits");
   const isOn = (place: MyPlace) => (door === "pay" ? place.pay_bill : door === "prepay" ? place.buy : place.gift);
   const rows = read.data;
   return (
     <View style={styles.page}>
-      {onBack ? <TaskHeader title={name} back={onBack} /> : <DarkHeader onMethod={payments ? onMethod : undefined} />}
+      {onBack ? <TaskHeader title={name} back={onBack} /> : <DarkHeader onMethod={onMethod} />}
       {door === "pay" && onBuy ? <BuyTip line={t("pay.pick.tip")} onPress={onBuy} /> : null}
-      {payments ? (
-        <View style={styles.now}>
-          <View />
-          {/* The bill that waits for the guest, at its place. */}
-          {billPlace ? <Button kind="dark" icon="qr" label={t("pay.tile.seeBill")} onPress={() => onPick(billPlace)} /> : null}
-        </View>
-      ) : null}
+      <View style={styles.now}>
+        <View />
+        {/* The bill that waits for the guest, at its place. */}
+        {billPlace ? <Button kind="dark" icon="qr" label={t("pay.tile.seeBill")} onPress={() => onPick(billPlace)} /> : null}
+      </View>
       {!rows ? (
         // Offline a read waits and never fails: that is said too, not spun on (MESITA-8079).
         notRefreshed(read) ? (

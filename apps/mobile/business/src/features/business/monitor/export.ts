@@ -85,8 +85,6 @@ const CUSTOMER_CSV: CsvColumn<CustomerRow>[] = [
   { label: "Vouchers", cell: (c) => String(c.vouchers) },
   { label: "Last seen", cell: (c, tz) => isoLocal(c.last_seen, tz) },
 ];
-/** The money ones, gone from the file while Payments is off (MESITA-7700). */
-const CUSTOMER_MONEY = ["Bills", "Spent", "Credit", "Vouchers"];
 
 /** A CSV cell a spreadsheet will not run as a formula: only a complete
  *  number keeps a leading minus unquoted. */
@@ -127,13 +125,12 @@ async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFi
   return out;
 }
 
-async function customerRows(placeId: string, customer: string | null, paymentsOn: boolean): Promise<string[][]> {
-  const columns = paymentsOn ? CUSTOMER_CSV : CUSTOMER_CSV.filter((c) => !CUSTOMER_MONEY.includes(c.label));
-  const out: string[][] = [[...WHO, ...columns.map((c) => c.label)]];
+async function customerRows(placeId: string, customer: string | null): Promise<string[][]> {
+  const out: string[][] = [[...WHO, ...CUSTOMER_CSV.map((c) => c.label)]];
   let before: CustomerCursor = null;
   do {
     const page = await listCustomers(placeId, customer, before, true, currentPeriod());
-    for (const c of page.rows) out.push([c.guest, customerLabel(c.customer), ...columns.map((col) => col.cell(c, page.timezone))]);
+    for (const c of page.rows) out.push([c.guest, customerLabel(c.customer), ...CUSTOMER_CSV.map((col) => col.cell(c, page.timezone))]);
     before = page.next;
   } while (before && out.length <= EXPORT_MAX);
   return out;
@@ -213,10 +210,10 @@ async function rewardEventRows(placeId: string): Promise<string[][]> {
 
 /** Every row of one Monitor list, as the CSV's text. `filter.id` is the
  *  Customers page's one guest; `filter.customer` the other pages'. */
-export async function exportCsv(placeId: string, kind: ExportKind, filter: MonitorFilter, timezone: string, paymentsOn = true): Promise<string> {
+export async function exportCsv(placeId: string, kind: ExportKind, filter: MonitorFilter, timezone: string): Promise<string> {
   const rows =
     kind === "customers"
-      ? await customerRows(placeId, filter.id, paymentsOn)
+      ? await customerRows(placeId, filter.id)
       : kind === "views" || kind === "likes"
         ? await viewRows(placeId, kind, filter.customer, timezone)
         : kind === "payouts"

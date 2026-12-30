@@ -2,7 +2,7 @@ import { MonitorPage, type SearchParams } from "@/components/place-manage/Monito
 import { MonitorError } from "@/components/place-manage/MonitorFrame";
 import { word } from "@/i18n/word";
 import { getBids } from "@/lib/api/bids";
-import { flagOn, getIdentityCached, requireTab } from "@/lib/identity";
+import { flagOn, getIdentityCached } from "@/lib/identity";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { placeTabHref } from "@/lib/routes";
 import { PastBidsPanel } from "../past-bids/PastBidsPanel";
@@ -17,8 +17,6 @@ export const metadata = { get title() { return word("common.label.vouchers"); } 
 // ?open=. Behind the `bids` flag: off, this is the vouchers alone.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
-  // MESITA-7700: with the capability off this address is a 404, like any unknown one.
-  await requireTab("vouchers");
   const bids = (await flagOn("bids")) ? <Bids placeId={id} searchParams={searchParams} /> : null;
   return <MonitorPage placeId={id} kind="vouchers" page="vouchers" searchParams={searchParams} afterPeriod={bids} />;
 }

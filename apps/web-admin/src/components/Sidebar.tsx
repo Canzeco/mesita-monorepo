@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Icon } from "@phosphor-icons/react";
 import { ShieldCheckIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
-import { CAPABILITIES_PARENT } from "@/app/(app)/capabilities/nav";
 import { BILLING_TEST_PARENT } from "@/app/(app)/billing-test/nav";
 import { COST_PARENT } from "@/app/(app)/cost/nav";
 import { DB_PARENT } from "@/app/(app)/manage-database/nav";
@@ -53,10 +52,7 @@ type NavItem = {
 // Each label lives in its route's nav.ts; the Sidebar is their only consumer.
 const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCircleIcon };
 
-// Capabilities sits directly under Account, above the groups (Pato,
-// 2026-12-22, MESITA-7700): the four switches that hide a whole product
-// everywhere. Fixed with Account, so it never scrolls away.
-export const TOP_NAV: NavItem[] = [ACCOUNT_NAV, CAPABILITIES_PARENT];
+export const TOP_NAV: NavItem[] = [ACCOUNT_NAV];
 
 // The rail (MESITA-7364 and MESITA-7367, Pato, 2026-12-18), with Account fixed at the
 // top, under the wordmark (Pato, 2026-12-20, MESITA-7501): Objects is what staff look up, Settings every page where

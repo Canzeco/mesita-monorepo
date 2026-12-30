@@ -12,11 +12,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { invokeEF } from "@/lib/api/_invoke";
 import { stripInsecurePhotos, type Place } from "@/lib/api/places";
-import {
-  capabilitiesFrom,
-  withoutHiddenProducts,
-  type Capabilities,
-} from "@/lib/capabilities";
 import type { KindFilter } from "./search-pins";
 
 /** A Map dot (MESITA-3980): a ranked place past the pins, where it is and
@@ -38,9 +33,6 @@ type ViewportPlaces = {
   reloadIdleSec?: number;
   /** Min share of the last-reload screen a move must cover (MESITA-2732). */
   reloadMinViewportPct?: number;
-  /** What is on (MESITA-7700): the answer's `capabilities`, the defaults
-   *  when it sent none. */
-  capabilities: Capabilities;
 };
 
 /** The EF's `dots`, kept only where id, lat and lng are real: a bad row
@@ -64,7 +56,6 @@ const finite = (n: unknown): number | undefined =>
 type NearbyAnswer = {
   places?: Place[];
   dots?: unknown;
-  capabilities?: unknown;
   reloadIdleSec?: number;
   reloadMinViewportPct?: number;
 };
@@ -91,11 +82,8 @@ export function askNearbyCatalog(
 /** The answer's rows as a page may show them. */
 export function cleanNearbyPlaces(
   places: readonly Place[] | undefined,
-  capabilities: Capabilities,
 ): Place[] {
-  return (places ?? []).map((p) =>
-    withoutHiddenProducts(stripInsecurePhotos(p), capabilities),
-  );
+  return (places ?? []).map(stripInsecurePhotos);
 }
 
 /**
@@ -115,14 +103,9 @@ export async function apiFetchNearbyCatalog(
   kind: KindFilter = "all",
 ): Promise<ViewportPlaces> {
   const data = await askNearbyCatalog(client, center, bounds, familyKeys, kind);
-  const capabilities = capabilitiesFrom(data.capabilities);
   return {
-    places: cleanNearbyPlaces(data.places, capabilities),
-    // Premier hidden (MESITA-7700): no dot is a Premier dot.
-    dots: readMapDots(data.dots).map((d) =>
-      capabilities.premier ? d : { ...d, premier: false },
-    ),
-    capabilities,
+    places: cleanNearbyPlaces(data.places),
+    dots: readMapDots(data.dots),
     reloadIdleSec: finite(data.reloadIdleSec),
     reloadMinViewportPct: finite(data.reloadMinViewportPct),
   };

@@ -7,12 +7,12 @@ import { useSession } from "@/features/auth";
 import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
 
 import { placeHref, rewardsHref } from "../access/menu";
-import { useBusinessIdentity, useCapabilities } from "../access/queries";
+import { useBusinessIdentity } from "../access/queries";
 import { useBusinessLng, useBusinessT, type BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { ExportButton } from "../monitor/export-button";
 import { knownTotal, when } from "../monitor/model";
-import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
+import { MonitorCard, MonitorEmpty, TableFoot, TableHead } from "../monitor/monitor-page";
 import { usePeriod } from "../monitor/period";
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 import { listRewardEvents, type RewardEventRow } from "../rewards/api";
@@ -74,30 +74,9 @@ function useRewardEvents(placeId: string, guestId: string | null | undefined, pe
   });
 }
 
-/** ACTIVITY › VISITS at a place with the card and no payments: the stamps
- *  alone. Where bills are on, they are on the bills' page, and this address
- *  goes there (MESITA-8036). */
+/** The stamps are on the bills' page, and this address goes there (MESITA-8036). */
 export function RewardEventsScreen({ placeId }: { placeId: string }) {
-  const { guestId } = useSession();
-  const languageOn = useBusinessIdentity().data?.flags.business_language === true;
-  const t = useBusinessT(languageOn);
-  const period = usePeriod();
-  const billsOn = useCapabilities(placeId).payments;
-  const list = useRewardEvents(placeId, guestId, period);
-  if (billsOn) return <Redirect href={placeHref(placeId, "bills") as Href} />;
-  return (
-    <MonitorPage
-      tab="reward-events"
-      t={t}
-      pending={list.isPending}
-      // A failed re-read keeps the rows already here.
-      error={list.data ? null : list.error}
-      refreshing={list.isRefetching && !list.isFetchingNextPage}
-      onRefresh={() => void list.refetch()}
-    >
-      <RewardEventsCard placeId={placeId} />
-    </MonitorPage>
-  );
+  return <Redirect href={placeHref(placeId, "bills") as Href} />;
 }
 
 /** One event as the web's phone row: the guest, when under the name; the

@@ -18,7 +18,6 @@ import { checkoutOk } from "../bills/pay-places.ts";
 import { payBillOffBy } from "../bills/pay-bill-refusals.ts";
 import { commerceActivePlaces } from "../business/commerce-accounts.ts";
 import { withVouchersUpTo } from "../business/payments-list-row.ts";
-import { type CapabilityStates, readCapabilitiesStrict } from "../core/capabilities.ts";
 import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
@@ -82,7 +81,6 @@ export type ListFacts = {
   /** Places that sell a voucher now. */
   selling: Set<string>;
   sending: boolean;
-  capabilities: Pick<CapabilityStates, "payments" | "reservations">;
 };
 
 /** Which places one answer holds: every one, or the first `max` with the ones
@@ -115,7 +113,6 @@ export function myPlaces(f: ListFacts): MyPlace[] {
     const card = cards.get(id);
     const shown = card && (card.left_at === null || card.full_at !== null) ? card : null;
     const spendable = Number(b?.spendable_cents ?? 0);
-    const pays = f.capabilities.payments;
     return {
       place_id: id,
       name: place.name,
@@ -131,10 +128,10 @@ export function myPlaces(f: ListFacts): MyPlace[] {
       reward_line: shown ? f.rewardLines.get(id) ?? null : null,
       card_owed: own.reasons.includes("card_owed"),
       can_remove: own.kept === null,
-      pay_bill: pays && checkoutOk(place.state === GUEST_VISIBLE_STATE, payBillOffBy(f.settings.get(id)), f.commerce.has(id)),
-      buy: pays && place.state === GUEST_VISIBLE_STATE && f.selling.has(id),
-      gift: pays && f.sending && spendable > 0,
-      reserve: f.capabilities.reservations && isListed(place) && isReservable(place),
+      pay_bill: checkoutOk(place.state === GUEST_VISIBLE_STATE, payBillOffBy(f.settings.get(id)), f.commerce.has(id)),
+      buy: place.state === GUEST_VISIBLE_STATE && f.selling.has(id),
+      gift: f.sending && spendable > 0,
+      reserve: isListed(place) && isReservable(place),
       last_used_at: own.last_used_at,
     };
   });
@@ -181,14 +178,12 @@ export async function readMyPlaces(admin: SupabaseClient, userId: string): Promi
   const livemode = paymentsLivemode();
   await settleOpen(admin, userId, livemode);
 
-  const [all, balances, refunds, capabilities, config] = await Promise.all([
+  const [all, balances, refunds, config] = await Promise.all([
     readOwnPlaces(admin, userId, livemode),
     rowsOf<BalanceFacts>("balances", admin.rpc("wallet_balances", { p_consumer_id: userId, p_livemode: livemode })),
     half("refunds", readLockedCredit(admin, userId, livemode)),
-    readCapabilitiesStrict(admin),
     half<MoneyConfig>("money_config", readMoneyConfig(admin)),
   ]);
-  if (!capabilities) throw new Error("capabilities: not read");
   if (all.length === 0) return [];
   const holding = new Set([
     ...balances.filter((b) => Number(b.available_cents) + Number(b.pending_cents) > 0).map((b) => b.place_id),
@@ -218,6 +213,5 @@ export async function readMyPlaces(admin: SupabaseClient, userId: string): Promi
     commerce,
     selling: new Set(rows.filter((r) => r.vouchers_on_sale && guestSell(r.offers.sell).length > 0).map((r) => r.id)),
     sending: sendingOn(config, livemode),
-    capabilities,
   });
 }

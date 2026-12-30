@@ -4,8 +4,7 @@ import { headerOptions } from "@/components/header";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** A table already booked opens whatever the Reservations switch says
- *  (MESITA-7724); only Reserve goes with it. */
+/** The guest's tables and each one's page. */
 export default function Layout() {
   return (
     <Stack screenOptions={headerOptions}>

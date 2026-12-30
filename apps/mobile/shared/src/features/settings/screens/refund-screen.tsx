@@ -6,7 +6,6 @@ import { Happened } from "@/components/happened";
 import { Text } from "@/components/text";
 import { TicketCard } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
-import { useCapabilities } from "@/features/auth";
 import { WALLET_KEY, walletQuery } from "@/features/wallet";
 import { useT } from "@/lib/i18n/useT";
 import { ticketProgress } from "@/lib/ticket-progress";
@@ -46,8 +45,6 @@ function RefundView({ refund, account, onCard, onWrite, onReturn, onBack }: {
 /** One refund, from the one wallet read. */
 export function RefundScreen({ id }: { id: string }) {
   const t = useT();
-  // MESITA-7724: Payments off, the credits page does not open.
-  const paymentsOn = useCapabilities().payments;
   const router = useRouter();
   const client = useQueryClient();
   const onBack = () => backToTickets(router, "refunds");
@@ -64,7 +61,7 @@ export function RefundScreen({ id }: { id: string }) {
     <RefundView
       refund={refund}
       account={bank.data}
-      onCard={paymentsOn && query.data?.hasCard ? () => router.push({ pathname: "/wallet/place/[id]", params: { id: refund.placeId } }) : null}
+      onCard={query.data?.hasCard ? () => router.push({ pathname: "/wallet/place/[id]", params: { id: refund.placeId } }) : null}
       onWrite={() => router.push("/me/contact")}
       onReturn={() => {
         void client.invalidateQueries({ queryKey: BANK_ACCOUNT_KEY });

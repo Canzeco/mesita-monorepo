@@ -25,7 +25,7 @@ import { readEFEnv } from "../core/auth.ts";
 import { checkTestGuest } from "../core/test-guest.ts";
 import { isUuid } from "../places/place-id.ts";
 import { cardCodeSecret } from "./card-code.ts";
-import { readRewardsGate } from "./gate.ts";
+import { REWARDS } from "./gate.ts";
 import { readJoinProfile } from "./guests.ts";
 import { passChanged } from "./pass-notify.ts";
 import { callRewardRpc, type MembershipRow, profileMissing, readMembership } from "./rewards.ts";
@@ -91,7 +91,7 @@ function billVisitDeps(admin: SupabaseClient): BillVisitDeps {
       if (error) throw new Error(`bill_visit_bill_read: ${error.message}`);
       return data as PaidBill | null;
     },
-    rewardsOn: async (placeId) => (await readRewardsGate(admin, placeId))?.on ?? null,
+    rewardsOn: () => Promise.resolve(REWARDS.on),
     readMembership: (placeId, consumerId) => readMembership(admin, { placeId, consumerId }),
     // The join door's own two reads: the profile, and whether this is the test guest.
     readGuest: async (consumerId) => {

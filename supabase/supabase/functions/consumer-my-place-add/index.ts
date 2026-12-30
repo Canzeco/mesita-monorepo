@@ -24,7 +24,7 @@ import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { addMyPlace } from "../_shared/my-places/add.ts";
 import { readOwnPlaces } from "../_shared/my-places/own.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { readRewardsGate } from "../_shared/rewards/gate.ts";
+import { REWARDS } from "../_shared/rewards/gate.ts";
 import { checkJoin, writeJoin } from "../_shared/rewards/join.ts";
 import { readMembership, readRewardPlace, readRewardSettings } from "../_shared/rewards/rewards.ts";
 import { pinLoyaltyCard } from "../_shared/wallet/loyalty-cards.ts";
@@ -48,11 +48,7 @@ serveJson("consumer-my-place-add", async (req) => {
     const { res, log } = await addMyPlace({
       readPlace: () => Promise.resolve(rewardPlace && { place_id: rewardPlace.id, name: rewardPlace.name, photo_url: rewardPlace.photo }),
       creditsOn: async () => (await readSettings(admin, placeId)).loyalty_cards,
-      visitsOn: async () => {
-        const gate = await readRewardsGate(admin, placeId);
-        if (!gate) return null;
-        return gate.on && rewardPlace?.open === true && (await readRewardSettings(admin, placeId)).enabled;
-      },
+      visitsOn: async () => REWARDS.on && rewardPlace?.open === true && (await readRewardSettings(admin, placeId)).enabled,
       isMember: async () => {
         const m = await readMembership(admin, { placeId, consumerId: user.id });
         return m !== null && m.left_at === null;

@@ -83,7 +83,9 @@ const nextConfig: NextConfig = {
       "/filters-config/chat",
     ];
     return [
-      // Commerces and Stripes are one page, Partner Accounts (MESITA-8171).
+      // The Capabilities switches are gone (MESITA-8177).
+      { source: "/capabilities", destination: "/manage-multiple", permanent: false },
+      // Commerces and Stripes are one page, Partners (MESITA-8171).
       // Neither had a tab or a filter in its address.
       { source: "/commerces", destination: "/partner-accounts", permanent: false },
       { source: "/stripes", destination: "/partner-accounts", permanent: false },

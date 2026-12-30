@@ -26,8 +26,8 @@ import { cardNote, myPlacesQuery, rowSlot, type MyPlace } from "../my-places";
 // empty wallet: that would look like lost money.
 
 export function MyWalletScreen({ billPlaceId, onMethod, onAdd, onOtherSignIn, go }: {
-  /** The header's Method chip opens Payment methods; left out with Payments off. */
-  onMethod?: () => void;
+  /** The header's Method chip opens Payment methods. */
+  onMethod: () => void;
   /** The place of an open bill (features/pay reads it), or null. */
   billPlaceId: string | null;
   onAdd: () => void;

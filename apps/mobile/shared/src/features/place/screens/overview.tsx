@@ -10,7 +10,6 @@ import { FacebookLogo, GoogleG, InstagramLogo, OpenTableMark, UberBadge, UberEat
 import { familyPicture } from "@/components/family-pictures";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { capabilityOn } from "@/generated/shared/capabilities";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
@@ -323,8 +322,7 @@ function Score({ place }: { place: PlaceDetail }) {
   const rows: { key: string; label: string; value: string; strong?: boolean }[] = [
     { key: "proximity", label: pt("wordProximity"), value: scoreNumber(score.proximity) },
     { key: "popularity", label: "Google", value: scoreNumber(score.popularity) },
-    // MESITA-7700: no Premier row while Premier is off.
-    ...(capabilityOn(place, "premier") ? [{ key: "premier", label: pt("wordPremier"), value: `×${scoreNumber(score.premier, 0)}` }] : []),
+    { key: "premier", label: pt("wordPremier"), value: `×${scoreNumber(score.premier, 0)}` },
     ...(score.timing !== undefined
       ? [
           { key: "timing", label: pt("wordTiming"), value: `×${scoreNumber(score.timing)}` },

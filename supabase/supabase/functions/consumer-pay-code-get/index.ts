@@ -42,7 +42,6 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, readJson, serveJson } from "../_shared/core/http.ts";
-import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { guestAway, readGuestPayCode } from "../_shared/bills/guest-bill.ts";
 
@@ -53,12 +52,6 @@ serveJson("consumer-pay-code-get", async (req) => {
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const { mint, bill_id: billId, place_id: placeId, away, at_table: atTable } = bodyRes.body;
-  // MESITA-7700: with Payments off no new bill starts. A bill already open
-  // (bill_id) is money in flight and keeps answering.
-  if (!billId) {
-    const off = await capabilityRefusal(admin, "payments");
-    if (off) return off;
-  }
 
   try {
     if (away === true) return await guestAway(admin, user, billId, atTable === true);

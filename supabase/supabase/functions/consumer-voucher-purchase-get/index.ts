@@ -35,12 +35,11 @@
 // with no PaymentIntent yet); can_finish (the purchase waits on the guest's
 // bank or wallet: the same request_id sent to consumer-voucher-buy finishes
 // it; only ever with not_charged); can_buy_again (a new purchase may start:
-// Payments is on and this one ended unpaid). A SAVED CARD whose PaymentIntent
+// this one ended unpaid). A SAVED CARD whose PaymentIntent
 // reads requires_payment_method was declined: not_charged, can_finish false,
 // status failed (the row itself is released by the buy's replay or the cron);
 // on an express purchase that status is the wallet sheet not confirmed yet:
-// can_finish true. It answers the same with Payments on or off. Without
-// `check` nothing changed. The handler is _shared/wallet/purchase-get.ts.
+// can_finish true. Without `check` nothing changed. The handler is _shared/wallet/purchase-get.ts.
 //   Example request:  { "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "check": true }
 //   Example response: { "ok": true, "purchase_id": "0f2f4f1e-…", "status": "processing",
 //     "ticket_status": "processing", "voucher": "voucher_200", "origin": null,
