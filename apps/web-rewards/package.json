@@ -18,12 +18,12 @@
     "@mesita/place-profile": "file:../../packages/place-profile",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
-    "i18next": "^27.2.11",
+    "i18next": "^27.2.17",
     "next": "16.5.3",
     "qrcode.react": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "^18.0.3"
+    "react-i18next": "^18.0.5"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
@@ -32,7 +32,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "typescript": "^6",
-    "vite": "^8.4.1",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "dependenciesMeta": {
