@@ -6,7 +6,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { handleConnectEvent } from "./connect-events.ts";
 import { CONNECT_EVENT_TYPES, type ConnectEvent } from "./connect-event-shape.ts";
-import { parseSignatureHeader, signPayload, verifyStripeSignature } from "./connect-event-signature.ts";
+import { signPayload, verifyStripeSignature } from "./connect-event-signature.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { FEE_AT_CHARGE } from "./fee.ts";
@@ -28,7 +28,6 @@ function event(type: string, object: Record<string, unknown>, extra: Partial<Con
 Deno.test("signature: Stripe's own scheme verifies, a wrong secret or a mangled header does not", async () => {
   const raw = JSON.stringify({ id: "evt_1", type: "account.updated" });
   const header = await signPayload(SECRET, raw, 1_000);
-  assertEquals(parseSignatureHeader(header)?.t, 1_000);
   assertEquals(await verifyStripeSignature(raw, header, SECRET, 1_100), { ok: true });
   assertEquals(await verifyStripeSignature(raw, header, "whsec_other", 1_100), { ok: false, code: "bad_signature" });
   assertEquals(await verifyStripeSignature(raw + " ", header, SECRET, 1_100), { ok: false, code: "bad_signature" });

@@ -12,7 +12,6 @@
 import { json } from "../core/http.ts";
 import { COMMERCE_ENDED_GUEST } from "../business/commerce-accounts.ts";
 
-export type AddSource = "scan" | "link";
 /** What happened to the card. */
 export type CardResult = "added" | "already" | "off";
 export type AddPlace = { place_id: string; name: string | null; photo_url: string | null };

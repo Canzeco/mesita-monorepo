@@ -12,8 +12,6 @@ import {
   isServingChannel,
   PLACE_PATCH_KEYS,
   PLACE_PROFILE_PATCH_KEYS,
-  type PlacePatch,
-  type PlaceProfilePatch,
   type ProfilePatch,
 } from "./place-row-shape.ts";
 
@@ -189,29 +187,6 @@ function checkPlaceNameSourceInvariant(patch: Record<string, unknown>): string |
   return null;
 }
 
-type PlaceProfilePatchValidation =
-  | { ok: true; patch: PlaceProfilePatch }
-  | { ok: false; error: string };
-
-export function validatePlaceProfilePatch(input: unknown): PlaceProfilePatchValidation {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    return { ok: false, error: "place patch must be an object" };
-  }
-  const raw = input as Record<string, unknown>;
-  const patch: Record<string, unknown> = {};
-  for (const key of Object.keys(raw)) {
-    if (!(PLACE_PROFILE_PATCH_KEYS as readonly string[]).includes(key)) {
-      return { ok: false, error: `unknown place field: ${key}` };
-    }
-    const err = checkPlaceProfileField(key, raw[key]);
-    if (err) return { ok: false, error: err };
-    patch[key] = key === "google_types" || key === "google_source_types" ? cleanGoogleTypes(raw[key]) : raw[key];
-  }
-  const nameErr = checkPlaceNameSourceInvariant(patch);
-  if (nameErr) return { ok: false, error: nameErr };
-  return { ok: true, patch: patch as PlaceProfilePatch };
-}
-
 // ── places_* field groups (mirrors the live CHECK constraints named) ───────
 
 const PLACE_NOTNULL_STRING_KEYS = new Set<string>(["slug", "currency"]);
@@ -237,27 +212,6 @@ function checkPlaceField(key: string, v: unknown): string | null {
     default:
       return `unknown place-row field: ${key}`;
   }
-}
-
-type PlacePatchValidation =
-  | { ok: true; patch: PlacePatch }
-  | { ok: false; error: string };
-
-export function validatePlacePatch(input: unknown): PlacePatchValidation {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    return { ok: false, error: "place-row patch must be an object" };
-  }
-  const raw = input as Record<string, unknown>;
-  const patch: Record<string, unknown> = {};
-  for (const key of Object.keys(raw)) {
-    if (!(PLACE_PATCH_KEYS as readonly string[]).includes(key)) {
-      return { ok: false, error: `unknown place-row field: ${key}` };
-    }
-    const err = checkPlaceField(key, raw[key]);
-    if (err) return { ok: false, error: err };
-    patch[key] = raw[key];
-  }
-  return { ok: true, patch: patch as PlacePatch };
 }
 
 type ProfilePatchValidation =
