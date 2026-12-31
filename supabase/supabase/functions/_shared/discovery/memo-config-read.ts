@@ -48,8 +48,7 @@ export async function readMemoConfig(
     );
     const greeting = memo.greeting.trim();
     const chatPrompt = discovery.chat.prompt.trim();
-    // A blank box is the in-code default, never the leftover
-    // memo_config.instructions persona, which predates the pipelines.
+    // A blank box is the in-code default.
     const instructions = chatPrompt;
     return json({
       ok: true,

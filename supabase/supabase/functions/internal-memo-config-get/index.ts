@@ -8,9 +8,7 @@
 //   • greeting     — memo_config.greeting, Memo's opener. Null
 //                    when blank so clients keep their in-code fallback.
 //   • instructions — discovery_config.chat.prompt (Admin › Settings › Memo). Null when blank, so the caller falls back to the
-//                    in-code SYSTEM_PROMPT. The leftover
-//                    memo_config.instructions persona is no longer served
-//                    (MESITA-2338): a blank box means Mesita's default.
+//                    in-code SYSTEM_PROMPT.
 //   • model        — models_config.memo.model (admin Models page; never blank,
 //                    loadModelsConfig defaults it).
 //
