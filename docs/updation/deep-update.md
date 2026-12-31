@@ -24,7 +24,6 @@ This Sync is the same one Rebuild runs at its steps 4 and 5 (`internal-enricher-
 - **Opens:** a new guest open landing on the level's schedule runs it in the background (`consumer-activity-track`, [open levels](view-levels.md)).
 - **At create**, when its First after N opens is 0.
 - **After a link change.** A save through `business-place-update` that changes the Instagram or Facebook link runs it in the background after the save answers, at most once per place in ten minutes. The save itself verifies nothing; the found flags and counts change only here or in the next Enrich.
-- **A batch run by an agent:** `internal-places-deep-update` (internal, service-role) walks places by id, 4 at a time by default and 8 at most (`after`, `limit`, answer `next`). `rushOnly: true` rebuilds only the Rush table; `measure: "google" | "model"` times one Rush method and writes nothing.
 
 ## One source at a time
 

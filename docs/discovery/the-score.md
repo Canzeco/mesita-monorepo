@@ -56,7 +56,7 @@ Growth puts recent momentum inside the Google mix (`_shared/discovery/review-gro
 
 ## Foursquare data
 
-The Foursquare boost reads `foursquare_popularity`, Foursquare's own 0–1 score for the venue linked to the place. Create and Deep Update link a place to its Foursquare venue through Foursquare's Places search (`syncFoursquare`); `internal-foursquare-sync` (internal, service role) runs the same match over places in keyset batches, or refreshes linked ones. A place with no safe match keeps a 1× boost. The secret is `FOURSQUARE_KEY`. The match rules live with [Enrichment](../enrichment/README.md).
+The Foursquare boost reads `foursquare_popularity`, Foursquare's own 0–1 score for the venue linked to the place. Create and Deep Update link a place to its Foursquare venue through Foursquare's Places search (`syncFoursquare`). A place with no safe match keeps a 1× boost. The secret is `FOURSQUARE_KEY`. The match rules live with [Enrichment](../enrichment/README.md).
 
 ## Reading a score
 

@@ -202,16 +202,6 @@ verify_jwt = true
 # the recall / search / consumer-context endpoints: no caller was left once
 # ask-memo became a stateless OpenAI turn.
 
-# MESITA-4544: links places to Foursquare (or refreshes linked venues'
-# popularity) in batches; internal-only, service-role bearer.
-[functions.internal-foursquare-sync]
-verify_jwt = true
-
-# MESITA-5369: Deep Update on a batch of places (runReviewsUpdate), for an
-# agent run over every place; internal-only, service-role bearer.
-[functions.internal-places-deep-update]
-verify_jwt = true
-
 # Memo's own config: greeting, persona instructions and model. Read side only —
 # Chat persona writes stay on admin-config-update's `discovery` section.
 [functions.internal-memo-config-get]
@@ -642,9 +632,6 @@ verify_jwt = true
 [functions.admin-place-google-ids-list]
 verify_jwt = true
 
-[functions.internal-smoke-enrich-start]
-verify_jwt = true
-
 [functions.internal-agent-enrich-start]
 verify_jwt = true
 
@@ -743,10 +730,6 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.admin-place-google-update]
-verify_jwt = true
-
-# Run by hand (no console button).
-[functions.admin-visiting-hours-build]
 verify_jwt = true
 
 [functions.admin-place-reviews-update]
