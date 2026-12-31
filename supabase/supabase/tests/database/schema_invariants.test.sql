@@ -603,7 +603,7 @@ select has_column(
 
 select has_column(
   'public', 'app_config', 'memo_config',
-  'app_config.memo_config holds Memo greeting/instructions'
+  'app_config.memo_config holds Memo greeting'
 );
 
 -- ━━━ app_config — the Second Stage blobs are gone ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1573,7 +1573,9 @@ select ok(
       and reservations_config #> '{testCall,consumerNumber}' is null
       and not (models_config ?| array['supabase', 'ojo'])
       and models_config #> '{memo,perplexity}' is null
-      and not (memo_config ?| array['provider', 'openaiModel', 'webGrounding', 'perplexityModel'])
+      and not (memo_config ?| array['provider', 'openaiModel', 'webGrounding', 'perplexityModel', 'instructions'])
+      and not (reservations_config ? 'reminder')
+      and reservations_config #> '{limits,reschedulesPerTicketPerDay}' is null
       -- MESITA-2923: the rails engine's whole `catalog` section.
       -- `social` is live (Admin › Discovery's Social card, MESITA-5588/5601;
       -- MESITA-6453), so it is not on this list.
