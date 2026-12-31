@@ -33,33 +33,28 @@ import { stripComments } from "./vocabulary-ratchet.ts";
 
 type Difference = { id: string; line: string };
 
-/** Why a Buy Credits key stays web-only (MESITA-6387). */
-const BUY_CREDITS = "the web's Buy Credits confirm, receipt and error steps; the phone buys credits on its own screens with its own words";
+/** Why a Buy Credits key is the phone's alone (MESITA-8201). */
+const BUY_CREDITS = "the web sells no credits; the phone's Offers and How it works screens read these words";
 
 /** A known, intended difference, by its id (as printed), and why it stays (MESITA-6387). */
 const ALLOWED: Record<string, string> = {
-  "word:web-only:addCard": BUY_CREDITS,
-  "word:web-only:priceChanged": BUY_CREDITS,
-  "word:web-only:bankDeclined": BUY_CREDITS,
-  "word:web-only:cardsLoadFailed": BUY_CREDITS,
-  "word:web-only:confirmTitle": BUY_CREDITS,
-  "word:web-only:confirmPayNow": BUY_CREDITS,
-  "word:web-only:confirmCreditNow": BUY_CREDITS,
-  "word:web-only:placeFullTitle": BUY_CREDITS,
-  "word:web-only:placeFullLine": BUY_CREDITS,
-  "word:web-only:receiptConfirmingTitle": BUY_CREDITS,
-  "word:web-only:receiptConfirmingLine": BUY_CREDITS,
-  "word:web-only:receiptYouPaid": BUY_CREDITS,
-  "word:web-only:receiptCard": BUY_CREDITS,
-  "word:web-only:receiptDate": BUY_CREDITS,
-  "word:web-only:receiptReadyNow": BUY_CREDITS,
-  "word:web-only:receiptYouGet": BUY_CREDITS,
-  "word:web-only:receiptBonusAt": BUY_CREDITS,
-  "word:web-only:receiptBonusLater": BUY_CREDITS,
-  "word:web-only:receiptReady": BUY_CREDITS,
-  "word:web-only:confirmBonusLands": BUY_CREDITS,
-  "word:web-only:confirmBonusNow": BUY_CREDITS,
-  "word:web-only:confirmBonusAt": BUY_CREDITS,
+  "word:phone-only:selectOffer": BUY_CREDITS,
+  "word:phone-only:pay": BUY_CREDITS,
+  "word:phone-only:paying": BUY_CREDITS,
+  "word:phone-only:creditsHowTitle": BUY_CREDITS,
+  "word:phone-only:creditsHowLead": BUY_CREDITS,
+  "word:phone-only:prepayHowTitle": BUY_CREDITS,
+  "word:phone-only:prepayHowLead": BUY_CREDITS,
+  "word:phone-only:prepayStepPay": BUY_CREDITS,
+  "word:phone-only:prepayStepGet": BUY_CREDITS,
+  "word:phone-only:prepayStepWait": BUY_CREDITS,
+  "word:phone-only:prepayStepBonus": BUY_CREDITS,
+  "word:phone-only:prepaySceneWait": BUY_CREDITS,
+  "word:phone-only:prepayHowNote": BUY_CREDITS,
+  "word:phone-only:soldOutAll": BUY_CREDITS,
+  "word:phone-only:offersLoadFailed": BUY_CREDITS,
+  "word:phone-only:retry": BUY_CREDITS,
+  "word:phone-only:cardBonus": BUY_CREDITS,
 };
 
 const root = join(import.meta.dirname!, "..");

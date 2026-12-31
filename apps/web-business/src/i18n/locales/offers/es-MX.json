@@ -1,8 +1,6 @@
 {
   "stripeExpired": "El enlace de configuración de Stripe caducó. Ábrelo de nuevo.",
   "readOnly": "Solo el dueño puede cambiar las ofertas.",
-  "creditLeft": "Quedan {{amount}}",
-  "creditOver": "Excedido por {{amount}}",
   "creditWaiting": "Solicitud esperando a Mesita",
   "needStripe": "Primero conecta Stripe",
   "needAgreement": "Primero firma el acuerdo Partner",
@@ -40,8 +38,6 @@
   "newOwnerSign": "Este lugar tiene un nuevo dueño. Los vouchers y los bids están en pausa hasta que el dueño firme el acuerdo Partner.",
   "switchesTitle": "Lo que los comensales pueden comprar",
   "accountsTitle": "Cuentas",
-  "activityTitle": "Actividad y depósitos",
-  "activityLine": "Ve lo que pagaron tus clientes y lo que llegó a tu banco.",
   "colPayment": "Producto",
   "colExplanation": "El comensal",
   "colFee": "Comisión de Mesita",

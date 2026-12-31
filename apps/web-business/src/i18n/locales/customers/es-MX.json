@@ -1,6 +1,4 @@
 {
-  "count_one": "{{n}} cliente",
-  "count_other": "{{n}} clientes",
   "empty": "Aún no hay clientes. Un cliente aparece aquí cuando guarda tu lugar, lo visita o compra aquí.",
   "guestEmpty": "Este cliente aún no ha guardado, visitado ni comprado nada aquí.",
   "showing": "Mostrando a {{guest}}",

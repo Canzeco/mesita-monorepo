@@ -10,10 +10,6 @@
 // the host passing the guest's one through PlaceProfileI18nProvider.
 export type PlaceProfileLocale = "en" | "es-MX";
 
-// THE PAY BUTTON (MESITA-5650): the one button on Buy Credits that takes
-// money reads here in each of its states. `payGet` is a sentence with two
-// amounts, written `{pay}` and `{get}`; the hook fills them. "Prepay", the
-// first key (MESITA-5148), lost its caller with MESITA-5584 and went.
 // TODAY'S LIMIT (MESITA-5760): the line a buy refused with `daily_limit`
 // leaves under the basket. It names no number: the number is Pato's to edit.
 // MESITA-5896: it says when buying opens again, from the refusal's
@@ -26,10 +22,8 @@ export type PlaceProfileLocale = "en" | "es-MX";
 // the Credits label are glossary words and stay English.
 export type PlaceProfileCatalogKey =
   | "selectOffer"
-  | "payGet"
   | "pay"
   | "paying"
-  | "addCard"
   | "dailyLimit"
   | "dailyLimitToday"
   | "dailyLimitTomorrow"
@@ -45,10 +39,7 @@ export type PlaceProfileCatalogKey =
   | "noReviewsTitle"
   | "noReviewsLine"
   | "reviewsNamesHidden"
-  | "offReserve"
-  | "offOffers"
   | "prepayPaused"
-  | "createFailedTitle"
   | "smartMenu"
   | "creditsHowTitle"
   | "creditsHowLead"
@@ -64,26 +55,9 @@ export type PlaceProfileCatalogKey =
   | "waitSpanMinute"
   | "waitSpanMinutes"
   | "prepayHowNote"
-  | "priceChanged"
-  | "bankDeclined"
   | "soldOutAll"
   | "offersLoadFailed"
   | "retry"
-  | "cardsLoadFailed"
-  | "confirmTitle"
-  | "confirmPayNow"
-  | "confirmCreditNow"
-  | "placeFullTitle"
-  | "placeFullLine"
-  | "receiptConfirmingTitle"
-  | "receiptConfirmingLine"
-  | "receiptYouPaid"
-  | "receiptCard"
-  | "receiptDate"
-  | "receiptReadyNow"
-  | "receiptYouGet"
-  | "receiptBonusAt"
-  | "receiptBonusLater"
   // THE SHARED WORD MODULES (MESITA-5923): the sentences lib/credits-help.ts
   // and lib/offers.ts write, read here by locale (placeProfileWord) so one
   // catalog serves the place screen, Settings › FAQs, the tickets and the
@@ -154,10 +128,6 @@ export type PlaceProfileCatalogKey =
   | "bonusLandsAt"
   | "bonusLanded"
   | "bonusMorePending"
-  | "receiptReady"
-  | "confirmBonusLands"
-  | "confirmBonusNow"
-  | "confirmBonusAt"
   | "partAvailableNow"
   | "partAvailableAt"
   | "partAvailableSoon"
@@ -192,7 +162,6 @@ export type PlaceProfileCatalogKey =
   | "wordBooking"
   | "wordOpensCredits"
   | "wordPaid"
-  | "wordDone"
   | "wordLocation"
   | "wordMapOf"
   | "wordAskUber"
@@ -200,20 +169,15 @@ export type PlaceProfileCatalogKey =
   | "wordNow"
   | "wordPhotos"
   | "wordCancel"
-  | "wordGotIt"
   | "wordHowItWorks"
   | "wordClose"
-  | "wordCredits"
   | "wordGet"
   | "wordGetMore"
-  | "wordOffer"
   | "wordPopularTimes"
   | "wordDay"
   | "wordBusiest"
   | "wordOffers"
   | "wordSoldOut"
-  | "wordPayingWithEndingChangeCard"
-  | "wordPayingWithEnding"
   | "wordAboutThisPlace"
   | "wordStarsOnGoogle"
   | "wordNewest"
@@ -254,10 +218,6 @@ export type PlaceProfileCatalogKey =
   | "wordSmartMenu"
   | "wordFromGoogle"
   | "wordDirections"
-  | "wordBuyCredits"
-  | "wordBidCredits"
-  | "wordBuyLoading"
-  | "wordBidSpoken"
   | "wordPartner"
   | "wordKindOfPlace"
   | "wordBid"
@@ -281,10 +241,8 @@ export type PlaceProfileCatalogKey =
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
   en: {
     selectOffer: "Select an offer",
-    payGet: "Pay {pay} · Get {get}",
     pay: "Pay",
     paying: "Paying…",
-    addCard: "Add a card",
     dailyLimit: "You've reached the purchase limit for now. Try again later.",
     dailyLimitToday: "You've reached the purchase limit for now. You can buy again at {time}.",
     dailyLimitTomorrow: "You've reached the purchase limit for now. You can buy again tomorrow at {time}.",
@@ -294,10 +252,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     noReviewsTitle: "No reviews yet",
     noReviewsLine: "Reviews of this place will show up here.",
     reviewsNamesHidden: "Names hidden for privacy",
-    offReserve: "This place doesn't offer reservations.",
-    offOffers: "This place has no offers right now.",
     prepayPaused: "Prepay is paused for a moment. Try again soon.",
-    createFailedTitle: "Couldn't create this profile",
     smartMenu: "Table orders and takeaway orders. Coming soon.",
     creditsHowTitle: "How credits work",
     creditsHowLead: "Prepay at this place and get a bonus to spend on your visits here.",
@@ -314,26 +269,9 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutes",
     prepayHowNote:
       "You can buy any voucher again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
-    priceChanged: "Prices here changed. Check the new amounts.",
-    bankDeclined: "Your bank didn't approve the payment.",
     soldOutAll: "This place has sold all its credit for now.",
     offersLoadFailed: "Couldn't load the offers.",
     retry: "Retry",
-    cardsLoadFailed: "Couldn't load your cards",
-    confirmTitle: "Confirm your purchase",
-    confirmPayNow: "You pay now",
-    confirmCreditNow: "Credit, ready now",
-    placeFullTitle: "Full for now",
-    placeFullLine: "{name} can't give out this much credit right now. You weren't charged. Try a smaller one, or come back later.",
-    receiptConfirmingTitle: "Confirming your payment",
-    receiptConfirmingLine: "Your bank is confirming it. Your credits show once it does.",
-    receiptYouPaid: "You paid",
-    receiptCard: "Card",
-    receiptDate: "Date",
-    receiptReadyNow: "Ready now",
-    receiptYouGet: "You get",
-    receiptBonusAt: "Bonus lands at {time}",
-    receiptBonusLater: "Bonus {wait}",
     inPersonTitle: "In person, with the Mesita app",
     inPersonText:
       "Credits are for visits at the place, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
@@ -397,10 +335,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     bonusLandsAt: "{amount} lands at {time}",
     bonusLanded: "{amount} landed",
     bonusMorePending: "more pending",
-    receiptReady: "{amount} ready now.",
-    confirmBonusLands: "Bonus, lands {wait}",
-    confirmBonusNow: "Bonus, now",
-    confirmBonusAt: "at {time}",
     partAvailableNow: "Available now",
     partAvailableAt: "Available at {time}",
     partAvailableSoon: "Available soon",
@@ -430,7 +364,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBooking: "Booking",
     wordOpensCredits: "{here}. Opens Credits.",
     wordPaid: "Paid",
-    wordDone: "Done",
     wordLocation: "Location",
     wordMapOf: "Map of {name}",
     wordAskUber: "Ask Uber",
@@ -438,20 +371,15 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordNow: "Now",
     wordPhotos: "Photos",
     wordCancel: "Cancel",
-    wordGotIt: "Got it",
     wordHowItWorks: "How it works",
     wordClose: "Close",
-    wordCredits: "Credits",
     wordGet: "Get {pay}",
     wordGetMore: "Get {bonus} more",
-    wordOffer: "Offer",
     wordPopularTimes: "Popular times",
     wordDay: "Day",
     wordBusiest: "Busiest",
     wordOffers: "Offers",
     wordSoldOut: "Sold out",
-    wordPayingWithEndingChangeCard: "Paying with {label} ending {last4}. Change card",
-    wordPayingWithEnding: "Paying with {label} ending {last4}",
     wordAboutThisPlace: "About this place",
     wordStarsOnGoogle: "stars on Google",
     wordNewest: "Newest",
@@ -492,10 +420,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordSmartMenu: "Smart Menu",
     wordFromGoogle: "From Google",
     wordDirections: "Directions in Google Maps",
-    wordBuyCredits: "Buy Credits",
-    wordBidCredits: "Bid Credits",
-    wordBuyLoading: "Buy Credits, loading",
-    wordBidSpoken: "Bid Credits: name an amount and let places compete with a bonus",
     wordPartner: "Partner",
     wordKindOfPlace: "Kind of place",
     wordBid: "Bid",
@@ -519,10 +443,8 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
   },
   "es-MX": {
     selectOffer: "Elige una oferta",
-    payGet: "Pay {pay} · Recibe {get}",
     pay: "Pay",
     paying: "Pagando…",
-    addCard: "Agrega una tarjeta",
     dailyLimit: "Llegaste al límite de compras por ahora. Inténtalo más tarde.",
     dailyLimitToday: "Llegaste al límite de compras por ahora. Puedes volver a comprar hoy desde las {time}.",
     dailyLimitTomorrow: "Llegaste al límite de compras por ahora. Puedes volver a comprar mañana desde las {time}.",
@@ -532,10 +454,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     noReviewsTitle: "Aún no hay reseñas",
     noReviewsLine: "Las reseñas de este lugar aparecerán aquí.",
     reviewsNamesHidden: "Nombres ocultos por privacidad",
-    offReserve: "Este lugar no acepta reservaciones.",
-    offOffers: "Este lugar no tiene ofertas por ahora.",
     prepayPaused: "Prepay está en pausa por un momento. Inténtalo de nuevo pronto.",
-    createFailedTitle: "No se pudo crear este perfil",
     smartMenu: "Pedidos en la mesa y para llevar. Muy pronto.",
     creditsHowTitle: "Cómo funcionan los créditos",
     creditsHowLead: "Haz Prepay en este lugar y recibe un bono para gastar en tus visitas aquí.",
@@ -552,26 +471,9 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutos",
     prepayHowNote:
       "Puedes volver a comprar cualquier voucher mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
-    priceChanged: "Los precios aquí cambiaron. Revisa los nuevos montos.",
-    bankDeclined: "Tu banco no aprobó el pago.",
     soldOutAll: "Este lugar vendió todo su crédito por ahora.",
     offersLoadFailed: "No se pudieron cargar las ofertas.",
     retry: "Reintentar",
-    cardsLoadFailed: "No se pudieron cargar tus tarjetas",
-    confirmTitle: "Confirma tu compra",
-    confirmPayNow: "Pagas ahora",
-    confirmCreditNow: "Crédito, listo ya",
-    placeFullTitle: "Lleno por ahora",
-    placeFullLine: "{name} no puede dar tanto crédito en este momento. No se te cobró. Prueba con uno más pequeño o vuelve más tarde.",
-    receiptConfirmingTitle: "Confirmando tu pago",
-    receiptConfirmingLine: "Tu banco lo está confirmando. Tus créditos aparecen en cuanto lo haga.",
-    receiptYouPaid: "Pagaste",
-    receiptCard: "Tarjeta",
-    receiptDate: "Fecha",
-    receiptReadyNow: "Listo ya",
-    receiptYouGet: "Recibes",
-    receiptBonusAt: "El bono llega a las {time}",
-    receiptBonusLater: "Bono {wait}",
     inPersonTitle: "En persona, con la app de Mesita",
     inPersonText:
       "Los créditos son para visitas en el lugar, y solo pagas con ellos en la app de Mesita: abre Pay Bill y muestra tu QR a tu mesero. No funcionan en Uber Eats, DoorDash, Rappi ni en ninguna otra app de entregas.",
@@ -635,10 +537,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     bonusLandsAt: "{amount} llega a las {time}",
     bonusLanded: "{amount} ya llegó",
     bonusMorePending: "más pendientes",
-    receiptReady: "{amount} listo ya.",
-    confirmBonusLands: "Bono, llega {wait}",
-    confirmBonusNow: "Bono, ahora",
-    confirmBonusAt: "a las {time}",
     partAvailableNow: "Disponible ya",
     partAvailableAt: "Disponible a las {time}",
     partAvailableSoon: "Disponible pronto",
@@ -668,7 +566,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBooking: "Booking",
     wordOpensCredits: "{here}. Opens Credits.",
     wordPaid: "Paid",
-    wordDone: "Done",
     wordLocation: "Location",
     wordMapOf: "Map of {name}",
     wordAskUber: "Ask Uber",
@@ -676,20 +573,15 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordNow: "Now",
     wordPhotos: "Photos",
     wordCancel: "Cancelar",
-    wordGotIt: "Got it",
     wordHowItWorks: "How it works",
     wordClose: "Close",
-    wordCredits: "Credits",
     wordGet: "Get {pay}",
     wordGetMore: "Get {bonus} more",
-    wordOffer: "Offer",
     wordPopularTimes: "Popular times",
     wordDay: "Day",
     wordBusiest: "Busiest",
     wordOffers: "Offers",
     wordSoldOut: "Sold out",
-    wordPayingWithEndingChangeCard: "Paying with {label} ending {last4}. Change card",
-    wordPayingWithEnding: "Paying with {label} ending {last4}",
     wordAboutThisPlace: "About this place",
     wordStarsOnGoogle: "stars on Google",
     wordNewest: "Newest",
@@ -730,10 +622,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordSmartMenu: "Smart Menu",
     wordFromGoogle: "De Google",
     wordDirections: "Cómo llegar en Google Maps",
-    wordBuyCredits: "Buy Credits",
-    wordBidCredits: "Bid Credits",
-    wordBuyLoading: "Buy Credits, loading",
-    wordBidSpoken: "Bid Credits: name an amount and let places compete with a bonus",
     wordPartner: "Partner",
     wordKindOfPlace: "Tipo de lugar",
     wordBid: "Bid",

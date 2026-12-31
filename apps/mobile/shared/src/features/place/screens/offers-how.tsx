@@ -11,8 +11,7 @@ import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, radius, shadow, space } from "@/theme";
 
-// HOW PREPAY WORKS (the web's PrepayHowItWorks in vouchers.tsx, MESITA-5254,
-// MESITA-6373): the quiet (i) button under the rows opens a window: the
+// HOW PREPAY WORKS (MESITA-5254, MESITA-6373): the quiet (i) button under the rows opens a window: the
 // title and a close, a selector of this place's offers (the middle one
 // first), the lead, the in-person box (MESITA-5302), then the steps with
 // the picked offer's own numbers: pay, get what you paid, wait, get the

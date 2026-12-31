@@ -1,8 +1,6 @@
 {
   "stripeExpired": "The Stripe setup link expired. Open it again.",
   "readOnly": "Only the owner can change offers.",
-  "creditLeft": "{{amount}} left",
-  "creditOver": "Over by {{amount}}",
   "creditWaiting": "Request waiting for Mesita",
   "needStripe": "Connect Stripe first",
   "needAgreement": "Sign the Partner agreement first",
@@ -40,8 +38,6 @@
   "newOwnerSign": "This place has a new owner. Vouchers and bids are paused until the owner signs the Partner agreement.",
   "switchesTitle": "What guests can buy",
   "accountsTitle": "Accounts",
-  "activityTitle": "Activity and payouts",
-  "activityLine": "See what guests paid and what reached your bank.",
   "colPayment": "Product",
   "colExplanation": "The guest",
   "colFee": "Mesita fee",

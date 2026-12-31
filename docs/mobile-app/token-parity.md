@@ -22,7 +22,7 @@ Only web → phone is listed for tokens: the phone's theme serves every guest sc
 
 ## What stays apart, and why
 
-- The web's Buy Credits confirm, receipt and error steps read catalog keys the phone's own buying screens never use.
+- The web sells no credits (its shop left in MESITA-8201), so the words of the phone's Offers and How it works screens are read by the phone alone.
 - The phone's Add flow reports a failed create on its own done screen.
 
-Everything else matches. The six place screen colours MESITA-7506 held back (the blue active tab, the #3a3a3a tiles, the sky website mark, the red address pin, the pale green How it works scene, the half-green sold-out voucher) moved onto the system in MESITA-7618: the lit tab and the website mark `tint-text`, the tiles `ink`, the address pin `tint`, the distance arrow `muted`, the scene and the sold-out voucher `buy-credits-wash`, as the phone draws them. The phone's radius scale is the web hosts' on every guest screen, the empty Overview and Activity states are the web's, and the place screen's fact colours and How it works art match the web.
+Everything else matches. The six place screen colours MESITA-7506 held back (the blue active tab, the #3a3a3a tiles, the sky website mark, the red address pin, the pale green How it works scene, the half-green sold-out voucher) moved onto the system in MESITA-7618: the lit tab and the website mark `tint-text`, the tiles `ink`, the address pin `tint`, the distance arrow `muted`, the phone's scene and sold-out voucher `buy-credits-wash`. The phone's radius scale is the web hosts' on every guest screen, the empty Overview and Activity states are the web's, and the place screen's fact colours match the web.

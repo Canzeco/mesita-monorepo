@@ -76,11 +76,9 @@
     "state": "State",
     "person": "Person",
     "role": "Role",
-    "nameHead": "Name",
     "invite": "Invite",
     "youAre": "You are"
   },
-  "teamNews": "Someone asks to join",
   "acceptBody": "They get access to {{place}} only.",
   "transferPlace": "Transfer this place",
   "transferAbout": "Give it to another owner. They accept, then it leaves your list.",

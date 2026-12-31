@@ -28,34 +28,32 @@ import c24 from "./guarantor/en.json";
 import c25 from "./guarantor/es-MX.json";
 import c26 from "./language/en.json";
 import c27 from "./language/es-MX.json";
-import c28 from "./ledger/en.json";
-import c29 from "./ledger/es-MX.json";
-import c30 from "./monitor/en.json";
-import c31 from "./monitor/es-MX.json";
-import c32 from "./offers/en.json";
-import c33 from "./offers/es-MX.json";
-import c34 from "./onboard/en.json";
-import c35 from "./onboard/es-MX.json";
-import c36 from "./onboarding/en.json";
-import c37 from "./onboarding/es-MX.json";
-import c38 from "./owner/en.json";
-import c39 from "./owner/es-MX.json";
-import c40 from "./payouts/en.json";
-import c41 from "./payouts/es-MX.json";
-import c42 from "./places/en.json";
-import c43 from "./places/es-MX.json";
-import c44 from "./premier/en.json";
-import c45 from "./premier/es-MX.json";
-import c46 from "./profile/en.json";
-import c47 from "./profile/es-MX.json";
-import c48 from "./search/en.json";
-import c49 from "./search/es-MX.json";
-import c50 from "./signin/en.json";
-import c51 from "./signin/es-MX.json";
-import c52 from "./tabs/en.json";
-import c53 from "./tabs/es-MX.json";
-import c54 from "./views/en.json";
-import c55 from "./views/es-MX.json";
+import c28 from "./monitor/en.json";
+import c29 from "./monitor/es-MX.json";
+import c30 from "./offers/en.json";
+import c31 from "./offers/es-MX.json";
+import c32 from "./onboard/en.json";
+import c33 from "./onboard/es-MX.json";
+import c34 from "./onboarding/en.json";
+import c35 from "./onboarding/es-MX.json";
+import c36 from "./owner/en.json";
+import c37 from "./owner/es-MX.json";
+import c38 from "./payouts/en.json";
+import c39 from "./payouts/es-MX.json";
+import c40 from "./places/en.json";
+import c41 from "./places/es-MX.json";
+import c42 from "./premier/en.json";
+import c43 from "./premier/es-MX.json";
+import c44 from "./profile/en.json";
+import c45 from "./profile/es-MX.json";
+import c46 from "./search/en.json";
+import c47 from "./search/es-MX.json";
+import c48 from "./signin/en.json";
+import c49 from "./signin/es-MX.json";
+import c50 from "./tabs/en.json";
+import c51 from "./tabs/es-MX.json";
+import c52 from "./views/en.json";
+import c53 from "./views/es-MX.json";
 
 export const BUSINESS_CATALOGS = {
   "en": {
@@ -73,20 +71,19 @@ export const BUSINESS_CATALOGS = {
     "general": c22,
     "guarantor": c24,
     "language": c26,
-    "ledger": c28,
-    "monitor": c30,
-    "offers": c32,
-    "onboard": c34,
-    "onboarding": c36,
-    "owner": c38,
-    "payouts": c40,
-    "places": c42,
-    "premier": c44,
-    "profile": c46,
-    "search": c48,
-    "signin": c50,
-    "tabs": c52,
-    "views": c54,
+    "monitor": c28,
+    "offers": c30,
+    "onboard": c32,
+    "onboarding": c34,
+    "owner": c36,
+    "payouts": c38,
+    "places": c40,
+    "premier": c42,
+    "profile": c44,
+    "search": c46,
+    "signin": c48,
+    "tabs": c50,
+    "views": c52,
   },
   "es-MX": {
     "account": c1,
@@ -103,19 +100,18 @@ export const BUSINESS_CATALOGS = {
     "general": c23,
     "guarantor": c25,
     "language": c27,
-    "ledger": c29,
-    "monitor": c31,
-    "offers": c33,
-    "onboard": c35,
-    "onboarding": c37,
-    "owner": c39,
-    "payouts": c41,
-    "places": c43,
-    "premier": c45,
-    "profile": c47,
-    "search": c49,
-    "signin": c51,
-    "tabs": c53,
-    "views": c55,
+    "monitor": c29,
+    "offers": c31,
+    "onboard": c33,
+    "onboarding": c35,
+    "owner": c37,
+    "payouts": c39,
+    "places": c41,
+    "premier": c43,
+    "profile": c45,
+    "search": c47,
+    "signin": c49,
+    "tabs": c51,
+    "views": c53,
   },
 } as const;

@@ -15,18 +15,11 @@
   "join_expired": "{{name}} didn't answer your request to join.",
   "joinOwner": "The owner",
   "label": {
-    "explorePlaces": "Explore places",
     "inUse": "In use",
     "switch": "Switch",
     "waiting": "Waiting",
     "ended": "Ended"
   },
-  "yourPlacesSub": "The menu shows the one in use. Switch to work on another.",
-  "waitingTitle": "Waiting for an answer",
-  "waitingSub": "They join your places once they are approved.",
-  "addFirst": "Add your first place",
-  "addAnother": "Add another place",
-  "addSub": "Type its name as Google Maps writes it, then prove it is yours.",
   "findTitle": "Find a place",
   "findSub": "Claim a place you own, ask to join one your team runs, or add one that isn't on Mesita yet for US$20.",
   "yours": "Your places",

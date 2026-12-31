@@ -40,9 +40,6 @@
     "pro": {
       "1": "Más visibilidad",
       "2": "La etiqueta Premier"
-    },
-    "max": {
-      "1": "Máxima visibilidad"
     }
   },
   "featSay": {
@@ -52,9 +49,6 @@
     "pro": {
       "1": "Tu lugar aparece más arriba en Home y Search.",
       "2": "Los comensales la ven en tu lugar en toda la app."
-    },
-    "max": {
-      "1": "Tu lugar aparece primero en Home y Search."
     }
   },
   "label": {

@@ -8,8 +8,8 @@ import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useLocale } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
-/** HOW IT WORKS AT THE BOTTOM (MESITA-5302, the web's CreditsHowItWorks):
- *  in person only first, then the rules, one source (credits-help) in the
+/** HOW IT WORKS AT THE BOTTOM (MESITA-5302): in person only
+ *  first, then the rules, one source (credits-help) in the
  *  guest's language. Closed until tapped. */
 export function HowItWorks({ grey = false }: { /** On a white page: the grey panel. */ grey?: boolean }) {
   const pt = usePlaceT();

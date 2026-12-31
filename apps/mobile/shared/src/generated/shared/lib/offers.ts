@@ -204,9 +204,8 @@ const GREEN = "bg-[#00D66F] text-neutral-950";
  *  Tailwind generates it. */
 export const GREEN_FADED = "bg-ds-buy-credits-wash text-neutral-950";
 
-/** THE ONE COLOUR MAP (autoplan F5, MESITA-4207): the slides, the Home chips
- *  and the Offers page rows (vouchers.tsx FACES) all read it, so the next
- *  colour call is one edit here. */
+/** THE ONE COLOUR MAP (autoplan F5, MESITA-4207): the slides and the Home
+ *  chips both read it, so the next colour call is one edit here. */
 // VOUCHERS BLUE, CASHBACK GREEN (Pato, 2026-11-22, MESITA-4701: "all
 // cashbacks same color, all prepayments same color. Cashback must be green.
 // Vouchers must be blue."): one colour per kind of offer, whatever the size
