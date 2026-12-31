@@ -3,7 +3,7 @@
 // Run: deno test supabase/functions/_shared/places/place-doc.test.ts
 //
 // Three groups:
-//   1. validatePlaceProfilePatch / validatePlacePatch / validateProfilePatch
+//   1. validateProfilePatch
 //      accept/reject — belt 2, exercised against the invariants documented
 //      in place-doc.ts (each traced to a live CHECK constraint or enum).
 //   2. writePlace — proves the write door actually GATES: an invalid patch
@@ -23,9 +23,7 @@ import {
   type PlacePatch,
 } from "./place-row-shape.ts";
 import {
-  validatePlaceProfilePatch,
   validateProfilePatch,
-  validatePlacePatch,
 } from "./place-patch-validate.ts";
 import { PLACE_COLUMN_TABLE } from "./place-column-table.ts";
 import {
@@ -41,19 +39,19 @@ Deno.test("PLACE_PROFILE_PATCH_KEYS and PLACE_PATCH_KEYS never collide", () => {
   assertEquals(overlap, [], "a key claimed by both tables would be ambiguous for validateProfilePatch");
 });
 
-Deno.test("validatePlaceProfilePatch: accepts `name` — Create seeds it (MESITA-6669)", () => {
-  assert(validatePlaceProfilePatch({ name: "Café Central" }).ok);
-  assert(!validatePlaceProfilePatch({ name: 12 }).ok);
+Deno.test("validateProfilePatch: accepts `name` — Create seeds it (MESITA-6669)", () => {
+  assert(validateProfilePatch({ name: "Café Central" }).ok);
+  assert(!validateProfilePatch({ name: 12 }).ok);
 });
 
 Deno.test("validateProfilePatch: accepts `name` too", () => {
   assert(validateProfilePatch({ name: "Café Central" }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: mesita_name is gone (MESITA-2828)", () => {
-  const res = validatePlaceProfilePatch({ mesita_name: "Café Central" });
+Deno.test("validateProfilePatch: mesita_name is gone (MESITA-2828)", () => {
+  const res = validateProfilePatch({ mesita_name: "Café Central" });
   assert(!res.ok);
-  assertEquals(res.error, "unknown place field: mesita_name");
+  assertEquals(res.error, "unknown profile field: mesita_name");
 });
 
 // #1395 added reservations_enabled to PLACE_PROFILE_PATCH_KEYS without a
@@ -61,35 +59,35 @@ Deno.test("validatePlaceProfilePatch: mesita_name is gone (MESITA-2828)", () => 
 // ("unknown place field"), which would have aborted the contents publish and
 // the create door-write after the 2026-08-29 redeploy sweep. This pins the
 // repair.
-Deno.test("validatePlaceProfilePatch: accepts reservations_enabled as a boolean (the #1395 regression)", () => {
-  assert(validatePlaceProfilePatch({ reservations_enabled: false }).ok);
-  const bad = validatePlaceProfilePatch({ reservations_enabled: 1 });
+Deno.test("validateProfilePatch: accepts reservations_enabled as a boolean (the #1395 regression)", () => {
+  assert(validateProfilePatch({ reservations_enabled: false }).ok);
+  const bad = validateProfilePatch({ reservations_enabled: 1 });
   assert(!bad.ok);
   assertEquals(bad.error, "reservations_enabled must be a boolean");
 });
 
 // MESITA-2739 / #2729 added gate_rev 2 keys to PLACE_PROFILE_PATCH_KEYS without
 // checkPlaceProfileField branches — create-place's profile_insert rejected them
-// ("unknown place field: google_primary_type"). Same class as #1395 above.
-Deno.test("validatePlaceProfilePatch: accepts gate_rev 2 taxonomy and payment flags (MESITA-2741)", () => {
-  assert(validatePlaceProfilePatch({
+// ("unknown profile field: google_primary_type"). Same class as #1395 above.
+Deno.test("validateProfilePatch: accepts gate_rev 2 taxonomy and payment flags (MESITA-2741)", () => {
+  assert(validateProfilePatch({
     google_types: ["restaurant", "food"],
     google_source_types: ["restaurant", "food"],
     family_keys: ["dinner"],
     prepay_enabled: false,
     payments_enabled: true,
   }).ok);
-  assert(validatePlaceProfilePatch({ google_types: null, google_source_types: null }).ok);
-  const badPrepay = validatePlaceProfilePatch({ prepay_enabled: "no" });
+  assert(validateProfilePatch({ google_types: null, google_source_types: null }).ok);
+  const badPrepay = validateProfilePatch({ prepay_enabled: "no" });
   assert(!badPrepay.ok);
   assertEquals(badPrepay.error, "prepay_enabled must be a boolean");
-  assert(!validatePlaceProfilePatch({ google_types: "restaurant" }).ok);
+  assert(!validateProfilePatch({ google_types: "restaurant" }).ok);
 });
 
 // MESITA-2144: these columns stop being written ahead of their DROP. The door
 // refuses them by name, so a writer that still sends one fails loudly here
 // instead of 42703-ing once the column is gone.
-Deno.test("validatePlaceProfilePatch: rejects every column MESITA-2144 retires", () => {
+Deno.test("validateProfilePatch: rejects every column MESITA-2144 retires", () => {
   for (
     const key of [
       "vibe",
@@ -105,34 +103,34 @@ Deno.test("validatePlaceProfilePatch: rejects every column MESITA-2144 retires",
       "enrich_next_at",
     ]
   ) {
-    const res = validatePlaceProfilePatch({ [key]: null });
+    const res = validateProfilePatch({ [key]: null });
     assert(!res.ok, key);
-    assertEquals(res.error, `unknown place field: ${key}`);
+    assertEquals(res.error, `unknown profile field: ${key}`);
   }
 });
 
-// ── validatePlaceProfilePatch: accept ──────────────────────────────────────────────
+// ── validateProfilePatch: accept ──────────────────────────────────────────────
 
-Deno.test("validatePlaceProfilePatch: accepts business_state + business_state_at together", () => {
-  const res = validatePlaceProfilePatch({
+Deno.test("validateProfilePatch: accepts business_state + business_state_at together", () => {
+  const res = validateProfilePatch({
     business_state: "CLOSED_TEMPORARILY",
     business_state_at: "2026-08-23T00:00:00Z",
   });
   assert(res.ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts business_state = null (Google was silent)", () => {
-  assert(validatePlaceProfilePatch({ business_state: null }).ok);
+Deno.test("validateProfilePatch: accepts business_state = null (Google was silent)", () => {
+  assert(validateProfilePatch({ business_state: null }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts star ratings at the boundaries (0 and 5) and null", () => {
-  assert(validatePlaceProfilePatch({ google_stars_overall: 0 }).ok);
-  assert(validatePlaceProfilePatch({ google_stars_overall: 5 }).ok);
-  assert(validatePlaceProfilePatch({ google_stars_overall: null }).ok);
+Deno.test("validateProfilePatch: accepts star ratings at the boundaries (0 and 5) and null", () => {
+  assert(validateProfilePatch({ google_stars_overall: 0 }).ok);
+  assert(validateProfilePatch({ google_stars_overall: 5 }).ok);
+  assert(validateProfilePatch({ google_stars_overall: null }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts non-negative counts", () => {
-  const res = validatePlaceProfilePatch({
+Deno.test("validateProfilePatch: accepts non-negative counts", () => {
+  const res = validateProfilePatch({
     google_review_count: 0,
     instagram_followers_count: 12_500,
     facebook_followers: null,
@@ -140,43 +138,43 @@ Deno.test("validatePlaceProfilePatch: accepts non-negative counts", () => {
   assert(res.ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts price_level 1..4", () => {
-  assert(validatePlaceProfilePatch({ price_level: 1 }).ok);
-  assert(validatePlaceProfilePatch({ price_level: 4 }).ok);
-  assert(validatePlaceProfilePatch({ price_level: null }).ok);
+Deno.test("validateProfilePatch: accepts price_level 1..4", () => {
+  assert(validateProfilePatch({ price_level: 1 }).ok);
+  assert(validateProfilePatch({ price_level: 4 }).ok);
+  assert(validateProfilePatch({ price_level: null }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts every serving channel or null", () => {
-  assert(validatePlaceProfilePatch({ reservation_channel: "phone", reservation_target: "+525512345678" }).ok);
-  assert(validatePlaceProfilePatch({ reservation_channel: "whatsapp" }).ok);
-  assert(validatePlaceProfilePatch({ reservation_channel: "instagram" }).ok);
-  assert(validatePlaceProfilePatch({ reservation_channel: "web" }).ok);
-  assert(validatePlaceProfilePatch({ reservation_channel: "none" }).ok);
-  assert(validatePlaceProfilePatch({ reservation_channel: null, reservation_target: null }).ok);
+Deno.test("validateProfilePatch: accepts every serving channel or null", () => {
+  assert(validateProfilePatch({ reservation_channel: "phone", reservation_target: "+525512345678" }).ok);
+  assert(validateProfilePatch({ reservation_channel: "whatsapp" }).ok);
+  assert(validateProfilePatch({ reservation_channel: "instagram" }).ok);
+  assert(validateProfilePatch({ reservation_channel: "web" }).ok);
+  assert(validateProfilePatch({ reservation_channel: "none" }).ok);
+  assert(validateProfilePatch({ reservation_channel: null, reservation_target: null }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts string-array fields", () => {
-  const res = validatePlaceProfilePatch({
+Deno.test("validateProfilePatch: accepts string-array fields", () => {
+  const res = validateProfilePatch({
     photos: ["https://cdn.example.com/a.jpg"],
     tags: ["brunch", "rooftop"],
   });
   assert(res.ok);
 });
 
-Deno.test("validatePlaceProfilePatch: family_keys is nullable until enrichment", () => {
-  assert(validatePlaceProfilePatch({ family_keys: null }).ok);
-  assert(validatePlaceProfilePatch({ family_keys: ["dinner", "coffee"] }).ok);
-  assert(!validatePlaceProfilePatch({ family_keys: "restaurants" }).ok);
+Deno.test("validateProfilePatch: family_keys is nullable until enrichment", () => {
+  assert(validateProfilePatch({ family_keys: null }).ok);
+  assert(validateProfilePatch({ family_keys: ["dinner", "coffee"] }).ok);
+  assert(!validateProfilePatch({ family_keys: "restaurants" }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts jsonb fields as object, array, or null", () => {
-  assert(validatePlaceProfilePatch({ hours: { mon: [{ open: "09:00", close: "18:00" }] } }).ok);
+Deno.test("validateProfilePatch: accepts jsonb fields as object, array, or null", () => {
+  assert(validateProfilePatch({ hours: { mon: [{ open: "09:00", close: "18:00" }] } }).ok);
   assert(
-    validatePlaceProfilePatch({
+    validateProfilePatch({
       google_reviews: [{ author: "Ana", rating: 5, quote: "great", date: "2026-01-01" }],
     }).ok,
   );
-  assert(validatePlaceProfilePatch({ products: null }).ok);
+  assert(validateProfilePatch({ products: null }).ok);
 });
 
 // MESITA-1247 reconciliation: google_reviews/popular_times are no
@@ -184,19 +182,19 @@ Deno.test("validatePlaceProfilePatch: accepts jsonb fields as object, array, or 
 // into this door so EVERY caller of writePlace gets the same content
 // validation the enrich-synthesis-profile.ts/enrich-google-basics.ts call
 // sites already had inline, not just those two.
-Deno.test("validatePlaceProfilePatch: google_reviews/popular_times accept null (clearing the column)", () => {
-  assert(validatePlaceProfilePatch({ google_reviews: null }).ok);
-  assert(validatePlaceProfilePatch({ popular_times: null }).ok);
+Deno.test("validateProfilePatch: google_reviews/popular_times accept null (clearing the column)", () => {
+  assert(validateProfilePatch({ google_reviews: null }).ok);
+  assert(validateProfilePatch({ popular_times: null }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: google_reviews/popular_times accept a real partial shape", () => {
-  assert(validatePlaceProfilePatch({ popular_times: [{ day: "Mon", range: "12-3pm" }] }).ok);
+Deno.test("validateProfilePatch: google_reviews/popular_times accept a real partial shape", () => {
+  assert(validateProfilePatch({ popular_times: [{ day: "Mon", range: "12-3pm" }] }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects a hallucinated key or wrong-typed field inside the jsonb blobs", () => {
-  const badReview = validatePlaceProfilePatch({ google_reviews: [{ text: "great" }] });
+Deno.test("validateProfilePatch: rejects a hallucinated key or wrong-typed field inside the jsonb blobs", () => {
+  const badReview = validateProfilePatch({ google_reviews: [{ text: "great" }] });
   assert(!badReview.ok, "a review missing author/rating/quote/date must be rejected, not passed through opaque");
-  const badPopular = validatePlaceProfilePatch({ popular_times: [{ day: "Mon" }] });
+  const badPopular = validateProfilePatch({ popular_times: [{ day: "Mon" }] });
   assert(!badPopular.ok, "a popular_times entry missing range must be rejected");
 });
 
@@ -205,8 +203,8 @@ Deno.test("validatePlaceProfilePatch: rejects a hallucinated key or wrong-typed 
 // column carries a NOT NULL default. Full accept/reject coverage lives in
 // schema-catalog.test.ts next to EnrichmentMapSchema itself; these two just
 // prove the door actually wires that schema in for the "enrichment" key.
-Deno.test("validatePlaceProfilePatch: accepts a real place_profiles.enrichment patch", () => {
-  const res = validatePlaceProfilePatch({
+Deno.test("validateProfilePatch: accepts a real place_profiles.enrichment patch", () => {
+  const res = validateProfilePatch({
     enrichment: {
       functions: { details: { state: "completed", at: "2026-08-23T00:00:00Z", detail: "ok" } },
       highWater: 1,
@@ -216,74 +214,74 @@ Deno.test("validatePlaceProfilePatch: accepts a real place_profiles.enrichment p
   assert(res.ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects place_profiles.enrichment = null (the column is NOT NULL, unlike the other jsonb fields)", () => {
-  assert(!validatePlaceProfilePatch({ enrichment: null }).ok);
+Deno.test("validateProfilePatch: rejects place_profiles.enrichment = null (the column is NOT NULL, unlike the other jsonb fields)", () => {
+  assert(!validateProfilePatch({ enrichment: null }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects an enrichment patch smuggling the deliberately-not-folded schedule keys", () => {
-  const res = validatePlaceProfilePatch({
+Deno.test("validateProfilePatch: rejects an enrichment patch smuggling the deliberately-not-folded schedule keys", () => {
+  const res = validateProfilePatch({
     enrichment: { functions: {}, highWater: 0, blockedAt: null, everyDays: 30 },
   });
   assert(!res.ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts `name` alone (google_name untouched)", () => {
-  assert(validatePlaceProfilePatch({ name: "El Nuevo Nombre" }).ok);
+Deno.test("validateProfilePatch: accepts `name` alone (google_name untouched)", () => {
+  assert(validateProfilePatch({ name: "El Nuevo Nombre" }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts name and google_name together when one is non-empty", () => {
-  assert(validatePlaceProfilePatch({ name: null, google_name: "Google's Label" }).ok);
-  assert(validatePlaceProfilePatch({ name: "Override", google_name: "" }).ok);
+Deno.test("validateProfilePatch: accepts name and google_name together when one is non-empty", () => {
+  assert(validateProfilePatch({ name: null, google_name: "Google's Label" }).ok);
+  assert(validateProfilePatch({ name: "Override", google_name: "" }).ok);
 });
 
-// ── validatePlaceProfilePatch: reject ──────────────────────────────────────────────
+// ── validateProfilePatch: reject ──────────────────────────────────────────────
 
-Deno.test("validatePlaceProfilePatch: rejects a non-object input", () => {
-  assert(!validatePlaceProfilePatch(null).ok);
-  assert(!validatePlaceProfilePatch("nope").ok);
-  assert(!validatePlaceProfilePatch([1, 2, 3]).ok);
+Deno.test("validateProfilePatch: rejects a non-object input", () => {
+  assert(!validateProfilePatch(null).ok);
+  assert(!validateProfilePatch("nope").ok);
+  assert(!validateProfilePatch([1, 2, 3]).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects an unknown field (closed key set)", () => {
-  const res = validatePlaceProfilePatch({ is_admin: true });
+Deno.test("validateProfilePatch: rejects an unknown field (closed key set)", () => {
+  const res = validateProfilePatch({ is_admin: true });
   assert(!res.ok);
-  assertEquals(res.error, "unknown place field: is_admin");
+  assertEquals(res.error, "unknown profile field: is_admin");
 });
 
-Deno.test("validatePlaceProfilePatch: rejects a business_state outside the closed set", () => {
-  assert(!validatePlaceProfilePatch({ business_state: "TEMPORARILY_CLOSED" }).ok);
+Deno.test("validateProfilePatch: rejects a business_state outside the closed set", () => {
+  assert(!validateProfilePatch({ business_state: "TEMPORARILY_CLOSED" }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects a star rating outside 0..5", () => {
-  assert(!validatePlaceProfilePatch({ google_stars_overall: -0.1 }).ok);
-  assert(!validatePlaceProfilePatch({ google_stars_overall: 5.1 }).ok);
+Deno.test("validateProfilePatch: rejects a star rating outside 0..5", () => {
+  assert(!validateProfilePatch({ google_stars_overall: -0.1 }).ok);
+  assert(!validateProfilePatch({ google_stars_overall: 5.1 }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects a negative count", () => {
-  assert(!validatePlaceProfilePatch({ google_review_count: -1 }).ok);
+Deno.test("validateProfilePatch: rejects a negative count", () => {
+  assert(!validateProfilePatch({ google_review_count: -1 }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects price_level outside 1..4", () => {
-  assert(!validatePlaceProfilePatch({ price_level: 0 }).ok);
-  assert(!validatePlaceProfilePatch({ price_level: 5 }).ok);
+Deno.test("validateProfilePatch: rejects price_level outside 1..4", () => {
+  assert(!validateProfilePatch({ price_level: 0 }).ok);
+  assert(!validateProfilePatch({ price_level: 5 }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects an unknown routing channel", () => {
-  const res = validatePlaceProfilePatch({ reservation_channel: "email" });
+Deno.test("validateProfilePatch: rejects an unknown routing channel", () => {
+  const res = validateProfilePatch({ reservation_channel: "email" });
   assert(!res.ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects a string where an array is required", () => {
-  assert(!validatePlaceProfilePatch({ tags: "brunch" }).ok);
-  assert(!validatePlaceProfilePatch({ photos: null }).ok, "photos is NOT NULL — no null patch value");
+Deno.test("validateProfilePatch: rejects a string where an array is required", () => {
+  assert(!validateProfilePatch({ tags: "brunch" }).ok);
+  assert(!validateProfilePatch({ photos: null }).ok, "photos is NOT NULL — no null patch value");
 });
 
-Deno.test("validatePlaceProfilePatch: rejects a scalar where jsonb is required", () => {
-  assert(!validatePlaceProfilePatch({ hours: "always open" }).ok);
+Deno.test("validateProfilePatch: rejects a scalar where jsonb is required", () => {
+  assert(!validateProfilePatch({ hours: "always open" }).ok);
 });
 
-Deno.test("validatePlaceProfilePatch: rejects name and google_name both empty in the same patch (places_name_present)", () => {
-  const res = validatePlaceProfilePatch({ name: null, google_name: "" });
+Deno.test("validateProfilePatch: rejects name and google_name both empty in the same patch (places_name_present)", () => {
+  const res = validateProfilePatch({ name: null, google_name: "" });
   assert(!res.ok);
   assertEquals(
     res.error,
@@ -292,58 +290,58 @@ Deno.test("validatePlaceProfilePatch: rejects name and google_name both empty in
   );
 });
 
-Deno.test("validatePlaceProfilePatch: rejects google_place_id of the wrong type", () => {
-  assert(!validatePlaceProfilePatch({ google_place_id: 12345 }).ok);
+Deno.test("validateProfilePatch: rejects google_place_id of the wrong type", () => {
+  assert(!validateProfilePatch({ google_place_id: 12345 }).ok);
 });
 
-// ── validatePlacePatch: accept ────────────────────────────────────────────
+// ── validateProfilePatch: accept ────────────────────────────────────────────
 
-Deno.test("validatePlacePatch: accepts a state transition within the closed enum", () => {
-  assert(validatePlacePatch({ state: "active" }).ok);
-  assert(validatePlacePatch({ state: "paused" }).ok);
-  assert(validatePlacePatch({ state: "archived" }).ok);
+Deno.test("validateProfilePatch: accepts a state transition within the closed enum", () => {
+  assert(validateProfilePatch({ state: "active" }).ok);
+  assert(validateProfilePatch({ state: "paused" }).ok);
+  assert(validateProfilePatch({ state: "archived" }).ok);
 });
 
-Deno.test("validatePlacePatch: accepts slug + currency together", () => {
-  assert(validatePlacePatch({ slug: "cafe-central", currency: "MXN" }).ok);
+Deno.test("validateProfilePatch: accepts slug + currency together", () => {
+  assert(validateProfilePatch({ slug: "cafe-central", currency: "MXN" }).ok);
 });
 
-Deno.test("validatePlacePatch: accepts the content_state ladder", () => {
+Deno.test("validateProfilePatch: accepts the content_state ladder", () => {
   for (const s of ["generating", "ready", "failed"]) {
-    assert(validatePlacePatch({ content_state: s }).ok, s);
+    assert(validateProfilePatch({ content_state: s }).ok, s);
   }
 });
 
 // MESITA-2144: the enums still carry these labels until the profiles-view
 // migration drops them, but no writer sends one — so the door refuses them,
 // and a straggler fails here rather than 22P02-ing after the drop.
-Deno.test("validatePlacePatch: rejects the dead place_state and content_state labels", () => {
+Deno.test("validateProfilePatch: rejects the dead place_state and content_state labels", () => {
   for (const s of ["lead", "pending_review", "pending_verification"]) {
-    assert(!validatePlacePatch({ state: s }).ok, s);
+    assert(!validateProfilePatch({ state: s }).ok, s);
   }
-  assert(!validatePlacePatch({ content_state: "queued" }).ok);
+  assert(!validateProfilePatch({ content_state: "queued" }).ok);
 });
 
-// ── validatePlacePatch: reject ────────────────────────────────────────────
+// ── validateProfilePatch: reject ────────────────────────────────────────────
 
-Deno.test("validatePlacePatch: rejects an unknown field (closed key set)", () => {
-  const res = validatePlacePatch({ owner_id: "some-uuid" });
+Deno.test("validateProfilePatch: rejects an owner column (closed key set)", () => {
+  const res = validateProfilePatch({ owner_id: "some-uuid" });
   assert(!res.ok);
-  assertEquals(res.error, "unknown place-row field: owner_id");
+  assertEquals(res.error, "unknown profile field: owner_id");
 });
 
-Deno.test("validatePlacePatch: rejects a state outside the closed enum", () => {
-  assert(!validatePlacePatch({ state: "deleted" }).ok);
+Deno.test("validateProfilePatch: rejects a state outside the closed enum", () => {
+  assert(!validateProfilePatch({ state: "deleted" }).ok);
 });
 
-Deno.test("validatePlacePatch: rejects a content_state outside the ladder", () => {
-  assert(!validatePlacePatch({ content_state: "done" }).ok);
+Deno.test("validateProfilePatch: rejects a content_state outside the ladder", () => {
+  assert(!validateProfilePatch({ content_state: "done" }).ok);
 });
 
-Deno.test("validatePlacePatch: rejects null or empty on a NOT NULL string/enum", () => {
-  assert(!validatePlacePatch({ slug: "" }).ok);
-  assert(!validatePlacePatch({ currency: null }).ok);
-  assert(!validatePlacePatch({ state: null }).ok);
+Deno.test("validateProfilePatch: rejects null or empty on a NOT NULL string/enum", () => {
+  assert(!validateProfilePatch({ slug: "" }).ok);
+  assert(!validateProfilePatch({ currency: null }).ok);
+  assert(!validateProfilePatch({ state: null }).ok);
 });
 
 // ── validateProfilePatch ────────────────────────────────────────────────────
@@ -624,7 +622,7 @@ Deno.test("writePlaceEnrichmentPins merges the pins in one SQL call", async () =
 
 // MESITA-2785: Google's Table B markers never reach google_types.
 Deno.test("the door drops Google's Table B types from google_types", () => {
-  const r = validatePlaceProfilePatch({
+  const r = validateProfilePatch({
     google_types: ["night_club", "bar", "point_of_interest", "establishment"],
   });
   assertEquals(r.ok && r.patch.google_types, ["night_club", "bar"]);

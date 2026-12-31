@@ -6,7 +6,6 @@
 // (receiveStripeEvent, MESITA-7877).
 
 import {
-  parseTimestampedSignature,
   type SignatureVerdict,
   signTimestampedPayload,
   verifyTimestampedSignature,
@@ -21,12 +20,6 @@ const SIGNATURE_TOLERANCE_SEC = 300;
 export const MAX_BODY_BYTES = 64 * 1024;
 
 // ── The signature ──────────────────────────────────────────────────────────
-
-/** `t=...,v1=...,v1=...` → the timestamp and every v1 signature. */
-export function parseSignatureHeader(header: string | null): { t: number; v1: string[] } | null {
-  const parsed = parseTimestampedSignature(header, SIGNATURE_SCHEME);
-  return parsed ? { t: parsed.t, v1: parsed.signatures } : null;
-}
 
 /** Signs a raw body the way Stripe does; the tests build fixtures with it. */
 export function signPayload(secret: string, raw: string, tSec: number): Promise<string> {

@@ -17,8 +17,7 @@
 //   Belt 1 — TypeScript. PlaceWriteArgs.patch is typed PlaceProfilePatch /
 //     PlacePatch / ProfilePatch (closed key sets), not
 //     Record<string, unknown>.
-//   Belt 2 — runtime. validatePlaceProfilePatch / validatePlacePatch /
-//     validateProfilePatch re-check the same closed key sets (HTTP JSON has
+//   Belt 2 — runtime. validateProfilePatch re-checks the same closed key sets (HTTP JSON has
 //     no compiler) plus the shape and range invariants below. A malformed
 //     patch never reaches Postgres.
 //
