@@ -49,7 +49,7 @@ type PurgeOptions = {
 };
 
 // Buckets a reset keeps. Empty on purpose: every live bucket (place-images,
-// consumer-avatars, business-avatars, reward-cards) holds media whose owning
+// consumer-avatars, business-avatars) holds media whose owning
 // rows the reset wipes, so keeping any of it would just re-create the orphan
 // problem.
 // Add a bucket here only if its contents outlive the
