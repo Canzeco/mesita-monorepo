@@ -22,7 +22,6 @@
 // (MESITA-5455): an unknown key, refused the same way.
 //
 // The other switches keep their own keys (how a guest pays the bill):
-//   - pay_cards is retired (MESITA-8096): 400 unknown_switch. No card pays a bill.
 //   - Pay Bill (cash_payments, MESITA-5605: the Visit Checkout switch): On is
 //     refused while Mesita holds Pay Bill off there (409 pay_off_by_mesita);
 //     Off is refused since MESITA-7557 (409 pay_bill_always_on): guests
@@ -51,7 +50,7 @@
 //
 // Body: { place_id: uuid, key: voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|bids, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
-//   400 { code: unknown_switch (also the retired pay_cards, loyalty_cards and
+//   400 { code: unknown_switch (also the retired loyalty_cards and
 //         prepayments) | invalid }
 //   403 { code: owner_only } (an editor or viewer) · 404 not_found
 //   409 { code: needs_contract | needs_stripe | offers_on | cashback_off | pay_off_by_mesita | pay_bill_always_on }

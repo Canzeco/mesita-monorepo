@@ -33,10 +33,9 @@ export function plainSwitchRefusal(current: PaymentSettings, key: string, on: bo
 /** A key this door refuses (400 unknown_switch, "This page
  *  changed"): `prepayments` is derived from the vouchers and
  *  `loyalty_cards` (Cashback) is off in the Prepay-only MVP
- *  (MESITA-5145); no card pays a bill, so `pay_cards` went (MESITA-8096). On
- *  or Off alike. Pure. */
+ *  (MESITA-5145). On or Off alike. Pure. */
 export function retiredKey(key: unknown): boolean {
-  return key === "prepayments" || key === "loyalty_cards" || key === "pay_cards";
+  return key === "prepayments" || key === "loyalty_cards";
 }
 
 /** A voucher that is off sale (OFF_SALE_VOUCHERS, money-state.ts) cannot be

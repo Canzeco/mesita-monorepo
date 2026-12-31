@@ -21,7 +21,6 @@ const T2 = "2026-12-05T11:00:00.000Z";
 /** The owner's row: every voucher and Cash Payments on. */
 const OWNER_ROW = {
   stripe_payments: true,
-  pay_cards: true,
   prepayments: true,
   loyalty_cards: true,
   cash_payments: true,

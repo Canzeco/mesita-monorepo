@@ -51,7 +51,7 @@ const ADMIN = "00000000-0000-4000-8000-0000000f7718";
 const PAYEE = "acct_1TestPayee7767";
 
 const ALL_ON: PaymentSettings = {
-  stripe_payments: true, pay_cards: true, prepayments: true, loyalty_cards: true, cash_payments: true,
+  stripe_payments: true, prepayments: true, loyalty_cards: true, cash_payments: true,
   voucher_200: true, voucher_1000: true, voucher_5000: true, bids: true,
 };
 const ACCOUNT: AccountRow = {
@@ -327,7 +327,7 @@ Deno.test("the offer without the Special input is today's offer, byte for byte; 
 });
 
 Deno.test("moneyState without the gate is today's state; the Special part follows Prepayments, the account and Mesita's switch", () => {
-  const settings = { stripe_payments: true, pay_cards: true, prepayments: true, loyalty_cards: true, voucher_200: true, voucher_1000: true, voucher_5000: true };
+  const settings = { stripe_payments: true, prepayments: true, loyalty_cards: true, voucher_200: true, voucher_1000: true, voucher_5000: true };
   const today = moneyState(settings, { charges_enabled: true }, null);
   assertEquals("special" in today, false);
   assertEquals(JSON.stringify(moneyState(settings, { charges_enabled: true }, null, {})), JSON.stringify(today));
