@@ -16,9 +16,8 @@ Apps and sites Mesita deleted on purpose. None of them is to be rebuilt. Each ke
 
 ## What is left of Rewards
 
-The database holds nothing of Rewards since `20270212010900_drop_rewards_tables.sql` (MESITA-8202, 2026-12-30): seven empty tables, their functions, the trigger on `consumers`, three limits and two flags. It counts first and stops whole if it finds a row. What is left is outside the database:
+The database holds nothing of Rewards since `20270212010900_drop_rewards_tables.sql` (MESITA-8202, 2026-12-30): seven empty tables, their functions, the trigger on `consumers`, three limits and two flags. It counts first and stops whole if it finds a row. Its storage bucket, empty, went with MESITA-8217. What is left is outside the database:
 
-- **Storage bucket `reward-cards`:** it held 0 files on 2026-12-30 and no code names it. If it holds any when it goes, empty it through the Storage API, never in SQL.
 - **Secrets:** `REWARD_CARD_SECRET`, and if ever set `APPLE_PASS_CERT_PEM`, `APPLE_PASS_KEY_PEM`, `APPLE_WWDR_CERT_PEM`, `GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_SERVICE_ACCOUNT_JSON`, `REWARD_PASS_SERVICE_URL`, `REWARDS_WEB_URL`. `VISIT_WEB_URL` stays: Pay Bill reads it.
 
 **Never drop** `wallet_loyalty_cards`, `loyalty_cards_contracts` or anything else for the word "loyalty": those are the Wallet's places and the signed Partner agreements. The `place_notice` kind of `consumer_notifications` stays too, for the rows a guest may hold, and so do the old links and rewards.mesita.ai.
