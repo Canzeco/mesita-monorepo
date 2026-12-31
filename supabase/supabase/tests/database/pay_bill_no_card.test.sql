@@ -1,6 +1,6 @@
 -- MESITA-8096 (money): no card pays a bill, and credits are never spent twice.
 --   · nothing in the database can charge a card for a bill: the doors that did
---     are gone, and pay_cards is off everywhere;
+--     are gone, and the switch pay_cards is dropped;
 --   · the guest's Pay leaves what credits do not cover to be paid outside,
 --     even at a place whose Stripe account charges;
 --   · one bill spends its credits once, however many times Pay, Received or
