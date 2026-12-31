@@ -21,5 +21,5 @@ Deno.test("a photo's main colour names the card's; one with none is grey", () =>
 
 Deno.test("renderer: bytes with another hash never run", async () => {
   const wrong = () => Promise.resolve(new Response("not the renderer"));
-  await assertRejects(() => readRenderer("https://x.supabase.co", wrong), Error, "could not be loaded");
+  await assertRejects(() => readRenderer(wrong), Error, "could not be loaded");
 });

@@ -110,7 +110,7 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
   // Twelve with Bids (MESITA-6542): Off with no row, On on a row unless the
   // row says false, like its column's default. Eleven since Welcome was
   // deleted (MESITA-7490).
-  assertEquals(Object.keys(off).length, 11);
+  assertEquals(Object.keys(off).length, 10);
   assertEquals(off.bids, false);
   assertEquals(settingsFromRow({}).bids, true);
   assertEquals(settingsFromRow({ bids: false }).bids, false);
@@ -125,11 +125,8 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
   assertEquals(settingsFromRow({ prepayments: "yes" }).prepayments, false);
   assertEquals(isPaymentKey("prepayments"), true);
   assertEquals(Object.entries(off).filter(([k]) => k !== "stripe_payments").every(([, v]) => v === false), true);
-  // Mesita Payments (MESITA-3599) is Off with no row and On only on an outright
-  // true: it needs a Stripe account that takes cards, which no row can say.
-  assertEquals(off.pay_cards, false);
-  assertEquals(settingsFromRow({ pay_cards: true }).pay_cards, true);
-  assertEquals(settingsFromRow({ pay_cards: "yes" }).pay_cards, false);
+  // A stale tab can still send the old bill-by-card switch; set-payment answers unknown_switch.
+  assertEquals(isPaymentKey("pay_cards"), false);
   assertEquals(settingsFromRow({ loyalty_cards: true, voucher_vip: true } as Record<string, unknown>).loyalty_cards, true);
   // MESITA-5455: a row still carrying voucher_vip reads past it.
   assertEquals("voucher_vip" in settingsFromRow({ voucher_vip: true } as Record<string, unknown>), false);
@@ -153,14 +150,14 @@ Deno.test("list rows (MESITA-3408): the mark lights where a guest can pay by car
   // No charging account: nothing.
   assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, voucher_200: true }, false), { sell: [], mesita_pay: false, vouchers_on_sale: false });
   // Pay by phone off, MX$200 on with Loyalty Cards, charging: sells and shows the mark.
-  assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, prepayments: true, pay_cards: false, voucher_200: true }, true), { sell: ["voucher_200"], mesita_pay: true, vouchers_on_sale: true });
+  assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, prepayments: true, voucher_200: true }, true), { sell: ["voucher_200"], mesita_pay: true, vouchers_on_sale: true });
   // Mesita Prepayments Off (MESITA-3597): the voucher's own switch alone sells nothing.
-  assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, pay_cards: false, voucher_200: true }, true).sell, []);
+  assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true, voucher_200: true }, true).sell, []);
   // Pay by phone off, nothing on: no mark.
-  assertEquals(listRowMoney({ ...settingsFromRow(null), pay_cards: false, loyalty_cards: true }, true), { sell: [], mesita_pay: false, vouchers_on_sale: false });
+  assertEquals(listRowMoney({ ...settingsFromRow(null), loyalty_cards: true }, true), { sell: [], mesita_pay: false, vouchers_on_sale: false });
   // Accept Stripe Payments Off (MESITA-3946): no card pay, no voucher, no mark.
   assertEquals(
-    listRowMoney({ ...settingsFromRow(null), stripe_payments: false, loyalty_cards: true, prepayments: true, pay_cards: true, voucher_200: true }, true),
+    listRowMoney({ ...settingsFromRow(null), stripe_payments: false, loyalty_cards: true, prepayments: true, voucher_200: true }, true),
     { sell: [], mesita_pay: false, vouchers_on_sale: false },
   );
 });

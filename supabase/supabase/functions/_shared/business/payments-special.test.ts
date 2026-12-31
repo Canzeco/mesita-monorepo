@@ -105,7 +105,7 @@ Deno.test("special use: an open advance paid to another owner leaves no figure i
 
 Deno.test("special stopped: a selling advance never hides why guests are refused", () => {
   const ON: PaymentSettings = {
-    stripe_payments: true, pay_cards: true, prepayments: true, loyalty_cards: true, cash_payments: true,
+    stripe_payments: true, prepayments: true, loyalty_cards: true, cash_payments: true,
     voucher_200: true, voucher_1000: false, voucher_5000: true, bids: true,
   };
   const base = { stop: null, settings: ON, charging: true, paused: false, currency: "mxn", config: SPECIAL_CONFIG_DEFAULT };

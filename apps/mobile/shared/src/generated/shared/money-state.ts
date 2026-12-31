@@ -103,8 +103,6 @@ export function previewVoucher(sell: readonly MoneyVoucherKey[]): StandardVouche
 }
 
 /** The owner's switches, the Place states of docs/places/place-states.md (MESITA-3589).
- *  `pay_cards` was the bill by card (MESITA-3396): retired, it decides
- *  nothing (MESITA-8096) and stays for the readers that still send it.
  *  `loyalty_cards` is Loyalty Cards (On only while a signed
  *  Loyalty Cards Agreement exists, enforced in SQL). `cash_payments` is Cash
  *  Payments (the waiter confirms a bill paid outside). A click signs (MESITA-4485), so Cash Payments does not wait on it.
@@ -115,7 +113,6 @@ export function previewVoucher(sell: readonly MoneyVoucherKey[]): StandardVouche
 export type MoneySettings = {
   /** MESITA-3946: Accept Stripe Payments; Off stops cards and vouchers. Absent reads ON. */
   stripe_payments?: boolean;
-  pay_cards?: boolean;
   prepayments?: boolean;
   loyalty_cards?: boolean;
   cash_payments?: boolean;

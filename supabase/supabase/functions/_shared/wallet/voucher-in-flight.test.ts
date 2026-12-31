@@ -30,7 +30,6 @@ const NOW = Date.parse("2026-12-04T20:00:00Z");
 
 const OWNER_ON: PaymentSettings = {
   stripe_payments: true,
-  pay_cards: true,
   prepayments: true,
   loyalty_cards: false,
   cash_payments: true,

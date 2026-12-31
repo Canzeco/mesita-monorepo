@@ -18,7 +18,6 @@ type PaymentKey =
   | "stripe_payments"
   | "loyalty_cards"
   | "cash_payments"
-  | "pay_cards"
   | "prepayments"
   | "voucher_200"
   | "voucher_1000"

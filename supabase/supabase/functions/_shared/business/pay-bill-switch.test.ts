@@ -21,7 +21,6 @@ const PATO = "00000000-0000-4000-8000-0000000d5605";
 /** A live row as production holds it: Pay Bill on, two vouchers on. */
 const ROW = {
   stripe_payments: true,
-  pay_cards: false,
   prepayments: true,
   loyalty_cards: false,
   cash_payments: true,
@@ -121,7 +120,7 @@ Deno.test("Mesita's switch is above the owner's: On is refused while it is set, 
   assertEquals(plainSwitchRefusal(s, PAY_BILL_KEY, false), null);
   assertEquals(plainSwitchRefusal(settingsFromRow(ROW), PAY_BILL_KEY, true), null);
   // The other plain switches are not Mesita's to hold here.
-  assertEquals(plainSwitchRefusal(s, "pay_cards", true), null);
+  assertEquals(plainSwitchRefusal(s, "bids", true), null);
   // Accept Stripe Payments Off is still refused while an offer is on.
   assertEquals(plainSwitchRefusal(settingsFromRow(ROW), "stripe_payments", false)?.code, "offers_on");
 

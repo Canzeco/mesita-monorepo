@@ -22,7 +22,6 @@ const settings = (o: Partial<PaymentSettings> = {}): PaymentSettings => ({
   stripe_payments: true,
   loyalty_cards: true,
   cash_payments: true,
-  pay_cards: true,
   prepayments: true,
   voucher_200: true,
   voucher_1000: false,

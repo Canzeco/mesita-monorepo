@@ -53,17 +53,13 @@ Deno.test("a switch off is off, whatever the account", () => {
   assertEquals(s.unavailable.voucher_200, "off");
 });
 
-Deno.test("no card pays a bill (MESITA-8096): the retired pay_cards switch decides nothing", () => {
-  const noCards = { ...allOn, pay_cards: false };
-  assertEquals(moneyState(noCards, can, { spendable_cents: 100 }).pay, "credit");
-  assertEquals(moneyState(noCards, can, null).pay, "none");
-  assertEquals(moneyState(noCards, can, null).sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
-  // On, or absent: the same answer.
-  for (const s of [{ ...allOn, pay_cards: true }, allOn]) assertEquals(moneyState(s, can, null), moneyState(noCards, can, null));
+Deno.test("no card pays a bill (MESITA-8096)", () => {
+  assertEquals(moneyState(allOn, can, { spendable_cents: 100 }).pay, "credit");
+  assertEquals(moneyState(allOn, can, null).pay, "none");
 });
 
 Deno.test("credit is the place's debt (MESITA-3408): every switch off, no account, credit still spends", () => {
-  const everythingOff = { ...off, pay_cards: false };
+  const everythingOff = off;
   assertEquals(moneyState(everythingOff, null, { spendable_cents: 100 }).pay, "credit");
   assertEquals(moneyState(everythingOff, can, { spendable_cents: 100 }).pay, "credit");
 });
@@ -83,7 +79,7 @@ Deno.test("each voucher is its own switch: Cashback (loyalty_cards) never gates 
 });
 
 Deno.test("Loyalty Cards Off never stops a guest spending what they hold", () => {
-  const nothing = { ...off, pay_cards: false };
+  const nothing = off;
   assertEquals(moneyState(nothing, null, { spendable_cents: 500 }).pay, "credit");
   assertEquals(moneyState(nothing, null, { spendable_cents: 500 }).loyalty_cards, false);
 });
@@ -92,11 +88,11 @@ Deno.test("the green mark (MESITA-3408): on when a guest can buy a voucher; card
   // Pay by phone on with a charging account no longer lights it: no card for a bill.
   assertEquals(moneyState(off, can, null).mesita_pay, false);
   // A sellable voucher lights it, even with Pay by phone off.
-  assertEquals(moneyState({ ...off, loyalty_cards: true, voucher_200: true, pay_cards: false }, can, null).mesita_pay, true);
+  assertEquals(moneyState({ ...off, loyalty_cards: true, voucher_200: true }, can, null).mesita_pay, true);
   // Pay by phone off and nothing selling: off.
-  assertEquals(moneyState({ ...off, loyalty_cards: true, pay_cards: false }, can, null).mesita_pay, false);
+  assertEquals(moneyState({ ...off, loyalty_cards: true }, can, null).mesita_pay, false);
   // Medium (voucher_5000) sells again (MESITA-4056): its switch alone lights it.
-  assertEquals(moneyState({ ...off, loyalty_cards: true, pay_cards: false, voucher_5000: true }, can, null).mesita_pay, true);
+  assertEquals(moneyState({ ...off, loyalty_cards: true, voucher_5000: true }, can, null).mesita_pay, true);
   // No account: no mark.
   assertEquals(moneyState(allOn, null, null).mesita_pay, false);
   assertEquals(moneyState(allOn, cannot, null).mesita_pay, false);

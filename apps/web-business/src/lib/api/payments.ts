@@ -15,12 +15,10 @@ import { readSpecialPayments, type SpecialPayments } from "@/lib/special";
 
 // ── Payments (MESITA-3296) ──────────────────────────────────────────────
 
-/** The owner's switches. `pay_cards` is the Mesita Payments switch (MESITA-3396; the key is
- *  never renamed, renaming resets live config). Cash and Credits left with
- *  MESITA-3408. Mirrors PAYMENT_KEYS in
+/** The owner's switches. Mirrors PAYMENT_KEYS in
  *  supabase/supabase/functions/_shared/business/payments-settings.ts. */
 /** The owner's on/off switches (docs/places/place-states.md, MESITA-3589): Loyalty Cards, Pay
- *  Bill (`cash_payments`, MESITA-5605), Mesita Payments (`pay_cards`), Mesita Prepayments
+ *  Bill (`cash_payments`, MESITA-5605), Mesita Prepayments
  *  (`prepayments`, MESITA-3597) and its three vouchers; `stripe_payments` and
  *  `bids` are below. */
 export type PaymentKey =
@@ -28,7 +26,6 @@ export type PaymentKey =
   | "stripe_payments"
   | "loyalty_cards"
   | "cash_payments"
-  | "pay_cards"
   | "prepayments"
   | "voucher_200"
   | "voucher_1000"

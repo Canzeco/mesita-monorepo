@@ -25,7 +25,6 @@ const ROW = "00000000-0000-4000-8000-0000000d3303";
 
 const ALL_ON: PaymentSettings = {
   stripe_payments: true,
-  pay_cards: true,
   prepayments: true,
   loyalty_cards: true,
   cash_payments: true,
@@ -348,7 +347,7 @@ Deno.test("Credits Limit at MX$50,000: twenty-two unspent Bigs leave room for no
 });
 
 Deno.test("the mark (MESITA-3408) is taken before the pause, so it matches the list rows", () => {
-  const onlySmall: PaymentSettings = { ...ALL_ON, pay_cards: false, voucher_1000: false, voucher_5000: false };
+  const onlySmall: PaymentSettings = { ...ALL_ON, voucher_1000: false, voucher_5000: false };
   assertEquals(offerFrom({ ...base, settings: onlySmall }).mesita_pay, true);
   assertEquals(offerFrom({ ...base, settings: onlySmall, paused: true }).mesita_pay, true);
   const nothing: PaymentSettings = { ...onlySmall, voucher_200: false };

@@ -6,8 +6,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 // ── Settings ───────────────────────────────────────────────────────────────
 
 /** The owner's on/off switches, in docs/places/place-states.md's order (MESITA-3589).
- *  `pay_cards` was the bill by card (MESITA-3396): retired, off everywhere,
- *  it decides nothing (MESITA-8096) and stays for older apps that read it.
  *  `loyalty_cards` is Loyalty Cards (On only
  *  while a signed Loyalty Cards Agreement exists: SQL refuses otherwise).
  *  `cash_payments` is the owner's Pay Bill switch (MESITA-5605; Business ›
@@ -23,7 +21,6 @@ export const PAYMENT_KEYS = [
   "stripe_payments",
   "loyalty_cards",
   "cash_payments",
-  "pay_cards",
   "prepayments",
   "voucher_200",
   "voucher_1000",
@@ -43,7 +40,6 @@ export type PaymentKey = (typeof PAYMENT_KEYS)[number];
 const NEEDS_STRIPE_KEYS = [
   // MESITA-5134: Cashback (loyalty_cards) needs Stripe charging too.
   "loyalty_cards",
-  "pay_cards",
   "prepayments",
   "voucher_200",
   "voucher_1000",
