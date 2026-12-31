@@ -1,9 +1,9 @@
-// Building one place's Visiting hours (MESITA-5287). Deep Update
-// (reviews-update.ts) and the admin backfill (admin-visiting-hours-build)
+// Building one place's Visiting hours (MESITA-5287). Create
+// (create-place.ts) and Deep Update (reviews-update.ts)
 // call buildVisitingHours; the pure conversions live in visiting-hours.ts.
 //
 //   google      the Popular Times Deep Update's own review scrape returned
-//               (or, in the backfill, one Apify run with no reviews and no
+//               (or, in Create, one Apify run with no reviews and no
 //               images), when Google has them
 //   model       one Enricher-model call on the place's own data per run,
 //               when Google has none, the stored table is not Google's, and
@@ -44,7 +44,7 @@ Use what the place is (food, drinks, breakfast, nightlife) and its opening hours
 /** One model estimate from the place's own profile (no reviews: Pato,
  *  2026-11-30, "reading the reviews is just too much"), or null on any failure (no key, HTTP error, bad JSON,
  *  wrong shape, all zero). */
-export async function modelShares(admin: SupabaseClient, place: Record<string, unknown>): Promise<VisitingShare | null> {
+async function modelShares(admin: SupabaseClient, place: Record<string, unknown>): Promise<VisitingShare | null> {
   const key = Deno.env.get("OPENAI_KEY")?.trim();
   if (!key) return null;
   const { enricherModel } = await loadModelsConfig(admin);
@@ -74,7 +74,7 @@ export async function modelShares(admin: SupabaseClient, place: Record<string, u
 /**
  * Build and store one place's table. `popularTimes` is Google's histogram when
  * the caller already has it (Deep Update); `fetchGoogle` runs one cheap Apify
- * call (the backfill). The best source that answers wins; a lower source never
+ * call (Create). The best source that answers wins; a lower source never
  * replaces a higher one; the model estimate is refreshed on each run.
  */
 export async function buildVisitingHours(

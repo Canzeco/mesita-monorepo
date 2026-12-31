@@ -245,7 +245,7 @@ type TriggerRow = {
    * for the pair under an advisory lock. The other rows have no emitter, so
    * their numbers round-trip and reach no enforcement site; every
    * startEnrichment caller (enrich-start.ts: an Enrich press, Create, a view
-   * or vote, the agent and smoke starts) starts a Render run and opens no run
+   * or vote, the agent start) starts a Render run and opens no run
    * row (a press is explicit intent, and each other start has its own gate).
    *
    * The console draws no cooldown control; the whole-blob save is what keeps

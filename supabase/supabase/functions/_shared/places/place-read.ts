@@ -33,8 +33,6 @@ const PLACE_READ_TABLE: Record<string, PlaceTable> = {
   closed_by: "places",
   closed_note: "places",
   visiting_weights: "place_enrichment",
-  // Stamped by the Visiting hours backfill on a place it could not build (MESITA-6180).
-  visiting_hours_attempted_at: "place_enrichment",
 };
 
 /** places_select_public_visible's rule, applied by hand to a guest read

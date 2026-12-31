@@ -23,14 +23,11 @@
 //   cron-wallet-settle
 //   cron-place-creates-sync
 //   cron-premier-sync
-//   internal-places-deep-update
 //   internal-places-discover
 //   internal-memo-config-get
 //   internal-reservation-call-place
 //   internal-agent-enrich-start
 //   internal-agent-place-create
-//   internal-smoke-enrich-start
-//   internal-foursquare-sync
 //   internal-reservationist-sync
 // internal-enricher-place-write and internal-enricher-sources-sync are not on
 // it: Render calls them with ENRICH_WRITE_KEY on verify_jwt = false, so this

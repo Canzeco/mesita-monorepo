@@ -7,18 +7,29 @@
 // the floor too; Links spends about 15 a place, and an empty plan still spends Apify
 // and OpenAI for nothing, MESITA-3242); each id must
 // be in the catalog (never created here); a place changed in the last hour
-// is skipped (the smoke cooldown, so a caller in a loop starts each place at
+// is skipped (the cooldown, so a caller in a loop starts each place at
 // most once an hour); then startEnrichment claims each place, so one already
 // enriching is skipped and Render is not called twice.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { firecrawlCredits, firecrawlRefusal, startEnrichment } from "./enrich-start.ts";
-import { smokeCooldownRefusal } from "./smoke-enrich.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { readByGoogleIds } from "../places/google-ids.ts";
 
 /** The most places one agent start may carry. */
 export const AGENT_ENRICH_MAX = 10;
+
+/** A place must be untouched this long before an agent starts it again. */
+export const AGENT_COOLDOWN_MS = 60 * 60_000;
+
+/** Null when the place may start now, else why not. */
+export function cooldownRefusal(updatedAt: string | null | undefined, now: number): string | null {
+  const last = updatedAt ? Date.parse(updatedAt) : NaN;
+  if (Number.isNaN(last)) return null;
+  const wait = last + AGENT_COOLDOWN_MS - now;
+  if (wait <= 0) return null;
+  return `The place changed less than ${AGENT_COOLDOWN_MS / 60_000} minutes ago; try again in ${Math.ceil(wait / 60_000)} min.`;
+}
 
 type Env = { get(name: string): string | undefined };
 
@@ -88,7 +99,7 @@ export async function startAgentEnrich(
   const googleByPlace = new Map<string, string>();
   for (const gid of found) {
     const placeId = placeByGoogle.get(gid)!;
-    const cooling = smokeCooldownRefusal(updatedAt.get(placeId), now);
+    const cooling = cooldownRefusal(updatedAt.get(placeId), now);
     if (cooling) {
       skipped.push({ googlePlaceId: gid, reason: cooling });
       continue;

@@ -3,8 +3,7 @@
 // many run at once. The callers: Enrich pressed in admin or Business
 // (enrich-place-handler.ts, admin-place-enrich and business-place-enrich),
 // Create (create-place.ts, on_create), a guest's view or vote at its
-// threshold (place-requests.ts, on_visit), the agent Enrich (agent-enrich.ts)
-// and the smoke Enrich (smoke-enrich.ts).
+// threshold (place-requests.ts, on_visit) and the agent Enrich (agent-enrich.ts).
 //
 // Before Render is called each place is claimed: marked enriching (content_state
 // = generating) only when it is not already, the only write before the profile

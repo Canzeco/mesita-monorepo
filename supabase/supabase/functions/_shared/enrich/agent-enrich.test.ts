@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { AGENT_ENRICH_MAX, agentEnrichIds, startAgentEnrich } from "./agent-enrich.ts";
+import { AGENT_COOLDOWN_MS, AGENT_ENRICH_MAX, agentEnrichIds, cooldownRefusal, startAgentEnrich } from "./agent-enrich.ts";
 import { FIRECRAWL_FLOOR } from "./enrich-start.ts";
 
 // Money: an agent start must never reach Render (or the catalog) when
@@ -34,6 +34,14 @@ Deno.test("agent enrich refuses under the Firecrawl floor and calls nothing else
     assertEquals(res.ok ? 0 : res.status, 402);
     assertEquals(render.length, 0);
   }
+});
+
+// Money: a caller in a loop starts one place at most once an hour.
+Deno.test("a place changed within the hour is not started again", () => {
+  const now = Date.parse("2026-10-28T12:00:00Z");
+  assertEquals(cooldownRefusal(new Date(now - 2 * AGENT_COOLDOWN_MS).toISOString(), now), null);
+  assertEquals(cooldownRefusal(null, now), null);
+  assertEquals(typeof cooldownRefusal(new Date(now - 60_000).toISOString(), now), "string");
 });
 
 Deno.test("agent enrich carries at most the cap, unique and trimmed", () => {

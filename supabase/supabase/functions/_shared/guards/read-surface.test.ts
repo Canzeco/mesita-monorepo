@@ -175,8 +175,7 @@ Deno.test("PROFILES READ: no new raw reader of profiles outside the allowlist", 
 });
 
 const PLACES_READ_ALLOWLIST = [
-  "_shared/enrich/smoke-enrich.ts", // the smoke fixture's updated_at, its one-hour cooldown (MESITA-2803)
-  "_shared/enrich/agent-enrich.ts", // each place's updated_at, the same one-hour cooldown (MESITA-3242)
+  "_shared/enrich/agent-enrich.ts", // each place's updated_at, its one-hour cooldown (MESITA-3242)
   "_shared/enrich/google-refetch.ts", // content_state only: no refetch while an Enrich is in flight (MESITA-2420)
   "_shared/places/admin-google-place-update.ts", // content_state gate before Google refresh (MESITA-2737)
   "_shared/reservations/reservation-places.ts",

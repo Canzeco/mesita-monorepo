@@ -2,8 +2,7 @@
 //
 // Creation (create-place.ts), every Update Reviews (places/reviews-update.ts:
 // the Deep Update, the Reviews Sync, admin's Update Reviews, the every-N-views
-// trigger and a profile save that changes a social link) and the backfill
-// (foursquare-sync-run.ts) search a place with no link by name and
+// trigger and a profile save that changes a social link) search a place with no link by name and
 // location (several queries, MESITA-4552), then keep a match when the name,
 // the coordinates and the street number agree; when that rule keeps none, a
 // model may pick one plausible candidate or none. Step 2 reads the matched
@@ -76,15 +75,6 @@ export function pickFoursquareMatch(
 }
 
 type HttpGet = (url: string, init: RequestInit) => Promise<Response>;
-
-/** Why each candidate was kept or not (MESITA-4552's debug answer). */
-export type FoursquareTrace = {
-  queries: string[];
-  candidates: Array<{ id: string; name: string; address: string | null; km: number | null; verdict: string }>;
-  picked: { id: string; by: "rule" | "model" } | null;
-  model?: { asked: number; answer: string | null; error?: string };
-  detailsRead?: { ok: boolean; error?: string };
-};
 
 /** The search queries (MESITA-4552): the name; the name without its
  *  parenthesised branch ("Taquería Orinoco (TEC)" → "Taquería Orinoco");
@@ -229,17 +219,11 @@ export async function planFoursquare(
   key: string,
   /** The model's pick when the rule keeps none (MESITA-4552); absent = rule only. */
   pick?: FoursquareModelPick,
-  /** Filled with what each step saw, for the debug answer. */
-  trace?: FoursquareTrace,
 ): Promise<FoursquarePlan> {
   const storedId = row.foursquare_place_id?.trim() || foursquareIdFromUrl(row.foursquare_url);
   if (storedId) {
     // A linked place skips step 1: step 2 refreshes popularity and details.
     const details = await fsqGet(http, key, `/places/${encodeURIComponent(storedId)}?fields=${DETAIL_FIELDS}`);
-    if (trace) {
-      trace.picked = { id: storedId, by: "rule" };
-      trace.detailsRead = details.ok ? { ok: true } : { ok: false, error: details.error };
-    }
     if (!details.ok) return { action: "preserve", error: details.error };
     const popularity = popularityOf(details.body);
     if (popularity === null) return { action: "preserve", error: "popularity absent" };
@@ -250,7 +234,6 @@ export async function planFoursquare(
   const place = { name, lat: row.lat, lng: row.lng, address: row.address };
   // Step 1, find: every query's candidates, one list by id.
   const queries = foursquareQueries(name);
-  if (trace) trace.queries = queries;
   const byId = new Map<string, FoursquareCandidate>();
   let searchError: string | null = null;
   for (const query of queries) {
@@ -276,17 +259,7 @@ export async function planFoursquare(
   if (byId.size === 0 && searchError) return { action: "preserve", error: searchError };
   const candidates = [...byId.values()];
   const judged = candidates.map((c) => ({ c, ...samePlace(place, c) }));
-  if (trace) {
-    trace.candidates = judged.map(({ c, km, verdict }) => ({
-      id: c.id,
-      name: c.name,
-      address: c.address,
-      km: km === null ? null : Math.round(km * 1000) / 1000,
-      verdict,
-    }));
-  }
   let match = pickFoursquareMatch(place, candidates);
-  let by: "rule" | "model" = "rule";
   if (!match && pick) {
     // The rule kept none: let the model choose among the plausible ones.
     const core = new Set(nameTokens(foursquareQueries(name).at(-1) ?? name));
@@ -295,19 +268,13 @@ export async function planFoursquare(
       .map(({ c, km }) => ({ id: c.id, name: c.name, address: c.address, km: km as number }));
     if (shortlist.length > 0) {
       const answer = await pick({ name, address: row.address }, shortlist);
-      if (trace) trace.model = { asked: shortlist.length, answer: answer.id, ...(answer.error ? { error: answer.error } : {}) };
       const chosen = answer.id ? byId.get(answer.id) ?? null : null;
-      if (chosen) {
-        match = chosen;
-        by = "model";
-      }
+      if (chosen) match = chosen;
     }
   }
   if (!match) return { action: "unmatched" };
-  if (trace) trace.picked = { id: match.id, by };
   // Step 2, fetch.
   const details = await fsqGet(http, key, `/places/${encodeURIComponent(match.id)}?fields=${DETAIL_FIELDS}`);
-  if (trace) trace.detailsRead = details.ok ? { ok: true } : { ok: false, error: details.error };
   if (!details.ok) return { action: "write", patch: identityPatch(match.id, null) };
   return { action: "write", patch: identityPatch(match.id, popularityOf(details.body), details.body) };
 }
@@ -316,14 +283,12 @@ type FoursquareSync =
   | { status: "skipped" }
   | { status: "unmatched" }
   | { status: "preserved"; error: string }
-  | { status: "would_save" }
   | { status: "saved" };
 
 /** One lookup. Does nothing when the secret is unset. Never throws. */
 export async function syncFoursquare(
   admin: SupabaseClient,
   placeId: string,
-  opts: { trace?: FoursquareTrace; dryRun?: boolean } = {},
 ): Promise<FoursquareSync> {
   const key = foursquareServiceKey();
   if (!key) return { status: "skipped" };
@@ -336,13 +301,12 @@ export async function syncFoursquare(
     const pick = openaiKey
       ? openaiFoursquarePick(openaiKey, (await loadModelsConfig(admin)).enricherModel)
       : undefined;
-    const plan = await planFoursquare(data as FoursquareRow, fetch, key, pick, opts.trace);
+    const plan = await planFoursquare(data as FoursquareRow, fetch, key, pick);
     if (plan.action === "unmatched") return { status: "unmatched" };
     if (plan.action === "preserve") {
       console.error(`[foursquare] ${placeId}: ${plan.error}`);
       return { status: "preserved", error: plan.error };
     }
-    if (opts.dryRun) return { status: "would_save" };
     const written = await writePlace(admin, { mode: "update", id: placeId, patch: plan.patch });
     if (!written.ok) {
       console.error(`[foursquare] ${placeId}: ${written.error}`);

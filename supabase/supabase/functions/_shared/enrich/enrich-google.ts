@@ -1,5 +1,5 @@
 // Enrich source — Apify Google Maps: ALL reviews (Places caps at ~5) + place
-// PHOTOS in one run, for the Deep Update (deep-update-batch.ts), Visiting
+// PHOTOS in one run, for the Deep Update (reviews-update.ts), Visiting
 // hours (visiting-hours-build.ts) and the Sync (place-sync-run.ts). Reviews capped at
 // ENRICH_FIELD_LIMITS.googleReviews.max for the EF wall-clock (a safety bound,
 // not a product cap); images capped at the Google gather cap.
