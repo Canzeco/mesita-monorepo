@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(12);
+select plan(11);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3589'), ('00000000-0000-4000-8000-0000000b3589');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3589');
@@ -61,13 +61,6 @@ select throws_ok(
      where place_id = '00000000-0000-4000-8000-000000013589'$$,
   '23514', 'cashback_off: Cashback is off in the MVP',
   'signed and charging: Cashback is still refused, off in the MVP (MESITA-5145)');
-
--- ━━━ Mesita Payments ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select lives_ok(
-  $$update public.place_settings set pay_cards = false
-     where place_id = '00000000-0000-4000-8000-000000013589'$$,
-  'Mesita Payments turns Off');
 
 -- ━━━ Ending the contract ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

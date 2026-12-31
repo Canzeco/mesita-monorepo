@@ -38,7 +38,7 @@ select public.loyalty_cards_contract_resign('00000000-0000-4000-8000-00000000710
   '00000000-0000-4000-8000-0000000a7108', 'ana@example.com', 'owner',
   (select version from public.credit_account_terms order by seq desc limit 1),
     (select sha256 from public.credit_account_terms order by seq desc limit 1), null, null);
-update public.place_settings set voucher_200 = true, pay_cards = true where place_id = '00000000-0000-4000-8000-000000007108';
+update public.place_settings set voucher_200 = true, voucher_5000 = true where place_id = '00000000-0000-4000-8000-000000007108';
 -- MX$220 of credit a guest holds through every handover below.
 insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
                                      voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
@@ -79,7 +79,7 @@ select is(pg_temp.room(), 0::bigint, 'no credit to sell');
 select is(pg_temp.buy(), 'place_cap', 'the purchase lock refuses a voucher');
 update public.place_payment_accounts set charges_enabled = true, payouts_enabled = true where stripe_account_id = 'acct_test_7108a';
 select is(pg_temp.account(), 'acct_test_7108a|f|t|f', 'Stripe reporting again resumes nothing');
-select is((select concat_ws('|', voucher_200, pay_cards) from public.place_settings where place_id = '00000000-0000-4000-8000-000000007108'),
+select is((select concat_ws('|', voucher_200, voucher_5000) from public.place_settings where place_id = '00000000-0000-4000-8000-000000007108'),
   't|t', 'the switches stay as they were');
 select is((select available_cents + pending_cents from public.wallet_balance('00000000-0000-4000-8000-0000000c7108', '00000000-0000-4000-8000-000000007108', 'mxn', false))::bigint,
   22000::bigint, 'the guest keeps the credit');
@@ -108,7 +108,7 @@ select is(pg_temp.room(), 1000000::bigint, 'and the line sells again');
 select is((select string_agg((ended_at is null)::text || '|' || coalesce(split_part(end_reason, ':', 1), '-') || '|' || signed_by, ',' order by ended_at nulls last)
              from public.loyalty_cards_contracts where place_id = '00000000-0000-4000-8000-000000007108'),
   'false|new_owner|00000000-0000-4000-8000-0000000a7108,true|-|00000000-0000-4000-8000-0000000b7108', 'the old signature is kept, ended');
-select is((select concat_ws('|', voucher_200, pay_cards) from public.place_settings where place_id = '00000000-0000-4000-8000-000000007108'),
+select is((select concat_ws('|', voucher_200, voucher_5000) from public.place_settings where place_id = '00000000-0000-4000-8000-000000007108'),
   't|t', 'signing again turned no switch off');
 
 -- ── Another account ────────────────────────────────────────────────────────
