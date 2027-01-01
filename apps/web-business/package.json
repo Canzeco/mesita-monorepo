@@ -18,16 +18,16 @@
     "@mesita/place-profile": "file:../../packages/place-profile",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.1",
+    "@supabase/supabase-js": "^2.121.0",
     "clsx": "^2.1.1",
-    "i18next": "^27.2.15",
-    "lucide-react": "^1.94.0",
+    "i18next": "^27.2.17",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "pdf-lib": "1.17.1",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "^18.0.4",
+    "react-i18next": "^18.0.5",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
@@ -40,7 +40,7 @@
     "eslint-config-next": "16.5.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^6",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "dependenciesMeta": {
