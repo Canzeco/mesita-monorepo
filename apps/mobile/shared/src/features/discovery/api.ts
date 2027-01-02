@@ -61,7 +61,7 @@ const areaSchema = z
         : null,
   );
 
-export const placeSchema = z
+const placeSchema = z
   .object({
     id: z.string(),
     slug: text,

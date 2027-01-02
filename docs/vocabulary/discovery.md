@@ -22,7 +22,7 @@ The words for how a guest finds a place. Discovery is built from five parts, eac
 
 ## Home and Search
 
-- **Home** — the Catalog view. Three **lenses**: **Nearby** (the default: ranked by distance and popularity) · **Popular** (ranked by popularity alone) · **Social** (members' activity, [Social](../social/README.md)). A row of families under the lenses filters the lens's pool and never re-ranks it.
+- **Home** — the Catalog view. Two **lenses**: **Nearby** (the default: ranked by distance and popularity) · **Popular** (ranked by popularity alone); Home shows one list today, with no bar ([One Home list](../discovery/one-home-list.md)). A row of families under the lenses filters the lens's pool and never re-ranks it.
 - **row card** — a place in a list: a **Mesita card**, or a **Google card** (no photo; it draws its family emoji). Never "carousel".
 - **Memo** — the guest's name for Chat, the agent ([Agents](agents.md)). The black button beside the search bar that opens it, on the phone and on mesita.ai, is hidden today ([Chat agent](../chat-agent/README.md)).
 - **location** — the point Map and Catalog search from: **Current location** (the device), a city from the fixed list, or the map's cross. It is kept on the device; no client saves pins. In the search bar a Location is also the second kind of result: a city or region from Google Autocomplete, with a location icon, never a place. Distinct from **city / zone**, the Google fields stored on a place (locality, neighborhood).

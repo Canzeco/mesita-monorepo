@@ -71,13 +71,12 @@ consumer/src/app/
     _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its guard applies
     [placeId].tsx                             one screen
   reservations/ index.tsx (→ /me/reservations), [id]/ index reschedule
-  social/ person report
   wallet/
     send.tsx                                  pick a place, then send
     place/[id]/ index (Credits) buy send
 ```
 
-Mesita Wallet's tree is its own root of shared screens ([The phone apps](two-apps.md#mesita-wallet)). It has no `/place/[id]` page, no Search, no Social and no list of places:
+Mesita Wallet's tree is its own root of shared screens ([The phone apps](two-apps.md#mesita-wallet)). It has no `/place/[id]` page, no Search and no list of places:
 
 ```txt
 wallet/src/app/

@@ -27,7 +27,7 @@ Both have RLS on and no client policy. `_shared/consumers/consumer-doc.ts` is th
 - `first_name` and `last_name`; `full_name` is derived from them by a trigger, so writers set only the two.
 - `sex`: `female`, `male` or `other`.
 - `birth_year`: a smallint, 1900–2100. Only the year is ever asked. `birthday` (a full date) is a legacy column no app sends; an old client that sends it gets its year written too.
-- The year sets the **age floor of 14** (current year − `birth_year` ≥ 14, checked by the form and by `consumer-profile-update`) and whether Social treats the guest as an adult ([Privacy levels](../social/privacy-levels.md)). A minor's year cannot be changed by the guest (403 `birth_year_locked`).
+- The year sets the **age floor of 14** (current year − `birth_year` ≥ 14, checked by the form and by `consumer-profile-update`) and whether the guest may be Public ([Privacy levels](../social/privacy-levels.md)). A minor's year cannot be changed by the guest (403 `birth_year_locked`).
 
 Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)); Me › Profile edits all four ([Me › Profile](profile.md)).
 

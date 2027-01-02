@@ -43,7 +43,7 @@ export type CardTable = { label: string; when: string };
 
 /** Reserve and Prepay, on a list and on the map; Like and Share's circle. */
 export const CARD_BUTTON = { list: 40, map: 36 } as const;
-export const CARD_ROUND = 36;
+const CARD_ROUND = 36;
 /** The photo's width and least height. */
 export const CARD_PHOTO = { list: { width: 104, height: 96 }, map: { width: 84, height: 76 } } as const;
 const NOTCH = 18;

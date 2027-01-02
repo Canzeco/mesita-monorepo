@@ -23,7 +23,7 @@ From top to bottom, after the header: Live bids, the four numbers, Past bids, Ho
 
 A bid tells the place who is asking, so a local owner can value a guest for their history here and not only for the money. Under the guest's name on every live bid, in quiet type, for those who can accept: Instagram, then one line with two figures ("Visits here: 4 · Spent here: MX$3,200"), the same on the web (`BidWho`) and the phone (`Who` in `live-bid-block.tsx`).
 
-- **Instagram**: the guest's @username, a link that opens Instagram. Only when Social itself would show that handle: a Public adult with a saved, shared handle ([Privacy levels](../social/privacy-levels.md)). Never a follower count: Mesita reads none from Instagram.
+- **Instagram**: the guest's @username, a link that opens Instagram. Only for a Public adult with a saved, shared handle ([Privacy levels](../social/privacy-levels.md)). Never a follower count: Mesita reads none from Instagram.
 - **Visits here** and **Spent here**: the bills this guest paid at this place, and never at another, and their total, net of refunds. They are counted as Activity › Customers counts them, from the same rows (`place_visit_rows` of the place): a visit is a paid bill, the spend is bill + tip − refunded.
 
 The row is always there, and each of the three always says something: its value, or one of three words.
@@ -31,7 +31,7 @@ The row is always there, and each of the three always says something: its value,
 | Word | When |
 |---|---|
 | **Private** | The guest bid with Show my profile off ("Private guest"), or their privacy is Private. All three read Private. |
-| **None** | No Instagram that Social would show; no bill paid here. |
+| **None** | No Instagram to show; no bill paid here. |
 | **Not available** | The read failed, or the bid is past the 20 looked up. |
 
 The rules:

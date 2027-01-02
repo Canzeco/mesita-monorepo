@@ -55,7 +55,7 @@ app  →  features  →  components · theme · lib · generated
 
 - Imports only go down. A route imports a screen from `features/<name>/screens/` (or the feature's `index.ts`). A route file holds no logic and may not import `components`, `lib` or `generated`; layouts and Expo Router's `+` files may, for chrome and providers.
 - A feature imports `components`, `theme`, `lib`, `generated`, and another feature only through that feature's `index.ts`, which exports hooks, types and rules, never screens.
-- Features are ordered. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`): `auth`, `identity`, `place`, `discovery`, `notifications`, `reservations`, `ask`, `offers`, `wallet`, `pay`, `tickets`, `social`, `settings`, `business`. So no cycle is possible. `offers` and `tickets` are names in the list with no folder yet. `business` is last, so no guest feature may import the Business side, and only Mesita Business's routes (`business/src/app`) import it ([Two apps](two-apps.md)). `shared/` imports no app's routes. Where the guest apps differ, a shared screen asks a switch of `lib/app-features.ts`, never which app it is in ([The phone apps](two-apps.md#mesita-wallet)).
+- Features are ordered. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`): `auth`, `identity`, `place`, `discovery`, `notifications`, `reservations`, `ask`, `offers`, `wallet`, `pay`, `tickets`, `settings`, `business`. So no cycle is possible. `offers` and `tickets` are names in the list with no folder yet. `business` is last, so no guest feature may import the Business side, and only Mesita Business's routes (`business/src/app`) import it ([Two apps](two-apps.md)). `shared/` imports no app's routes. Where the guest apps differ, a shared screen asks a switch of `lib/app-features.ts`, never which app it is in ([The phone apps](two-apps.md#mesita-wallet)).
 - `components` imports only `theme` and the catalog's `lib/i18n/useT.ts`, for the words a part says itself (Back, Close, Try again); never a feature, `lib/supabase` or a query.
 - `theme.ts` imports only `generated/design-system.ts` and `generated/brand.ts`.
 - `lib` and `generated` import nothing from `app`, `features` or `components`. `lib` reaches upward only by being listened to: `lib/edge.ts` exposes `onRefusal(listener)`, and `auth` subscribes to move the gate.
@@ -74,7 +74,7 @@ shared/src/features/reservations/
   index.ts        what other features may use: hooks, types, rules. Never screens
 ```
 
-A file exists only when it has content; a small feature has `api.ts` and `screens/`, and an `index.ts` only once another feature or a route needs something of it (`ask` and `social` have none). Screens take props and never read router params, so they render in a test without a navigator. A view with no data hook is a component and lives in `components/` (`MoreSheet` in `place/components/more-sheet.tsx`); only a screen's own body, drawn from its state, stays in `screens/` (`HomeView` in `discovery/screens/home-view.tsx`).
+A file exists only when it has content; a small feature has `api.ts` and `screens/`, and an `index.ts` only once another feature or a route needs something of it (`ask` has none). Screens take props and never read router params, so they render in a test without a navigator. A view with no data hook is a component and lives in `components/` (`MoreSheet` in `place/components/more-sheet.tsx`); only a screen's own body, drawn from its state, stays in `screens/` (`HomeView` in `discovery/screens/home-view.tsx`).
 
 ## The twelve features
 
@@ -88,7 +88,6 @@ A file exists only when it has content; a small feature has `api.ts` and `screen
 | `ask` | Memo, the chat at `ask`, closed today (`MEMO_OPEN`) ([Chat agent](../chat-agent/README.md)) |
 | `wallet` | The Wallet, one page for both guest apps (`my-wallet-screen.tsx`), Mesita Wallet's Add this card, Scan, a place's card (`place-card-screen.tsx`), Send Gift and the read behind its picker (the picker's screen is `pay`'s) |
 | `pay` | Mesita's Pay tab and the Buy Credits list, Mesita Wallet's Buy and Pay tabs, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
-| `social` | The feed, a person, a report |
 | `notifications` | The list, push registration |
 | `settings` | Me and its pages: settings, plan, tickets, cards, gifts, contact, integrations, feedback, delete |
 | `business` | Mesita Business, in `business/src/features/business`: its routes `business/src/app` (`/business/*`, Sign in, `/kit`) |

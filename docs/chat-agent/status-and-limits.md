@@ -16,7 +16,7 @@ What Memo can do, where a guest finds it when it is open, and what it cannot ans
 
 - **Names Mesita places only.** A place not on Mesita is never recommended, even when the guest names it.
 - **No free tables.** Mesita does not know a place's availability. It checks the hours; the place answers the call.
-- **No payments, credits, vouchers or Social.** It points the guest to the app's own pages.
+- **No payments, credits or vouchers.** It points the guest to the app's own pages.
 - **No events, no open web.**
 - **No seating choice and no time window** on a table booked from a card; the Reserve page has both.
 - **No follow-up chips.** `related` is always empty.

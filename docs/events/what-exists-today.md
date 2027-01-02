@@ -4,15 +4,14 @@ Nothing guest-facing exists for events. There is no events table, no Edge Functi
 
 ## Things that sound related but are not
 
-- **Home's Social chip** is live, but it is the members' feed of likes and views, not happenings at a place ([Social](../social/README.md)).
-- **Discovery's "Mesita Social Search"** source is declared in `_shared/discovery/discovery-surface.ts` (key `mesita_social`) as "Events that places host", marked `live: false`: no engine retrieves events. Admin Discovery's Social box sets the members' feed's length and its distance and recency ranking, not events.
+- **Discovery's "Mesita Social Search"** source is declared in `_shared/discovery/discovery-surface.ts` (key `mesita_social`) as "Events that places host", marked `live: false`: no engine retrieves events.
 - **Discovery's signals score the place**, not what it is doing tonight. If events are ever read, they arrive through that Mesita Social Search source, not as a new signal ([Discovery](../discovery/README.md)).
 
 ## The word "event" is already used in engineering
 
 These uses stay, and none of them is a guest happening. Guest copy never calls any of them an event.
 
-- **`place_events`** — the log of every click (a profile open, kind `viewed`), like and share of a place, read by Social and by Mesita Business's Views page ([Where the data lives](../social/where-the-data-lives.md)).
+- **`place_events`** — the log of every click (a profile open, kind `viewed`), like and share of a place, read by Mesita Business's Views page ([Where the data lives](../social/where-the-data-lives.md)).
 - **`place_enrichment_events`** — the Enricher's step log, one row per step across every place; in the place document model it is the top-level `events` feed ([Places](../places/README.md)).
 - **`consumer_analytics_events`** — screen instrumentation written by `consumer-event-track`.
 - **`funnel_events`** — one raw row per step of a funnel (adding a place), written by the Edge Function that runs the step.

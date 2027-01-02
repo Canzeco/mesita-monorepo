@@ -19,7 +19,7 @@ The bar is **Guide · Search · Pay · Wallet · Me**, on the phone and in a bro
 
 | Tab | What it does |
 | --- | --- |
-| **Guide** | The list of places, Places and Social, the families and the location. It answers `/`, and its icon is Mesita's mark. The code and other Docs call it Home |
+| **Guide** | The list of places, the families and the location. It answers `/`, and its icon is Mesita's mark. The code and other Docs call it Home |
 | **Search** | The map, the search bar and the places on it |
 | **Pay** | Pay Bill's list of every place, and an open bill or a live bid over it ([The Pay tab](../pay-bill/mobile-pay-tab.md)) |
 | **Wallet** | Buy Credits, Pay Bill, the guest's cards and Add card: the same page as Mesita Wallet's ([The Wallet](wallet-buy-pay.md#the-wallet)) |
@@ -29,7 +29,7 @@ How Home and Search work is [Home, Search and the place cards](home-search-cards
 
 ## In Mesita Wallet
 
-There is no Home, Search, place page, Social, Liked, Add a place or list of places, and no way to one: not from a tab, a link, a notice or a button (`discovery` in `shared/src/lib/app-features.ts`, [The phone apps](two-apps.md#mesita-wallet)). A place's name leads to the guest's card there (`placePath`), and no push names a place that is not theirs. Its Notifications page hides bids and team notices, but does not check whose place a notice is about. A reservation that is over at a place that is no longer theirs shows no link and no Book again.
+There is no Home, Search, place page, Liked, Add a place or list of places, and no way to one: not from a tab, a link, a notice or a button (`discovery` in `shared/src/lib/app-features.ts`, [The phone apps](two-apps.md#mesita-wallet)). A place's name leads to the guest's card there (`placePath`), and no push names a place that is not theirs. Its Notifications page hides bids and team notices, but does not check whose place a notice is about. A reservation that is over at a place that is no longer theirs shows no link and no Book again.
 
 A place enters the Wallet when the guest scans its QR, opens its link and adds it, buys or receives credits there, pays a bill there, or has a reservation under way ([a guest's own places](../functions/my-places.md)). With none yet, Wallet, Buy and Pay each show one thing: **Scan QR**.
 

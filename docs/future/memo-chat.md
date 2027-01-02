@@ -29,7 +29,7 @@ Nothing changes. It gets an ordinary call for a table.
 
 - It does not know which tables are free. It knows the hours; the restaurant answers the call.
 - It never recommends a place that is not on Mesita.
-- It cannot help with credits, vouchers, payments or Social. It points to the right page.
+- It cannot help with credits, vouchers or payments. It points to the right page.
 - It knows no events, and it does not search the web.
 - It forgets the conversation when the guest leaves.
 

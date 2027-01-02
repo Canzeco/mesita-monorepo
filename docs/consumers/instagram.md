@@ -1,6 +1,6 @@
 # Instagram on the account
 
-A guest's Instagram is just a handle they typed. It is saved Not verified and never looked up: Mesita reads no profile, no photo and no follower count to save it. It exists for Social, where a Public adult's handle shows to other guests ([Privacy levels](../social/privacy-levels.md)). Proving a handle by Instagram message is built but switched off, and copying the Instagram profile photo is a separate yes the guest gives on Me › Instagram.
+A guest's Instagram is just a handle they typed. It is saved Not verified and never looked up: Mesita reads no profile, no photo and no follower count to save it. It was built for Social, which is gone: no guest sees another's handle, and a Public adult's shows only to the people who run a place ([Privacy levels](../social/privacy-levels.md)). Proving a handle by Instagram message is built but switched off, and copying the Instagram profile photo is a separate yes the guest gives on Me › Instagram.
 
 ## The handle
 
@@ -10,15 +10,15 @@ A guest's Instagram is just a handle they typed. It is saved Not verified and ne
 - **Shown by default:** `consumer_instagram_set_handle` saves `instagram_handle_shown` true. Whether other guests see it is still the privacy level's call: a Private guest, a minor or a guest with no year of birth never shows it. A handle another account has proved is saved hidden.
 - **Two guests may save the same handle.** Only a proof takes it off the other account: the `consumer_instagram_reset` trigger makes a new handle lose its proof, its photo yes and any pending code, and keeps a handle someone else proved from ever showing.
 - **`instagram_verified_at`** is when the handle was saved (a CHECK requires it for every handle). The proof is `instagram_proved_at`.
-- **Followers are never read from Instagram.** `instagram_followers_count` exists only together with `instagram_synced_at` (CHECK `consumer_instagram_follower_stamp_check`), so a handle saved now has none; the only counts are old ones. The Social feed ranks by them when there are any ([The feed](../social/the-feed.md)); the likes preview does not.
+- **Followers are never read from Instagram.** `instagram_followers_count` exists only together with `instagram_synced_at` (CHECK `consumer_instagram_follower_stamp_check`), so a handle saved now has none; the only counts are old ones. Nothing ranks by them.
 - **`disconnect`** (Remove) takes the handle, its pending code and its proof off the account.
 
 ## The mark: Verified or Not verified
 
 Two states, nothing between. `InstagramMark` (`apps/mobile/shared/src/components/instagram-mark.tsx`) is a small circle beside the handle: a black ✓ for Verified, a dark grey ? for Not verified, the same on Me › Instagram's white tag. Tapping it explains it: "Mesita has confirmed that this Instagram account belongs to this Mesita profile." or "Mesita hasn't confirmed that this Instagram account belongs to this Mesita profile." It speaks of the owner, never of Instagram's own blue check (Pato, MESITA-7400).
 
-- It sits where the handle is the subject: Me's top card, Me › Instagram and Social's person card. Social's feed rows show no mark.
-- Verified means `instagram_proved_at` is set. Social's functions (`consumer-activity-list`, `consumer-person-get`) read it through `withInstagramProof` (`_shared/social/place-activity-read.ts`) as `person.instagramVerified`; a failed read shows Not verified.
+- It sits where the handle is the subject: Me's top card and Me › Instagram.
+- Verified means `instagram_proved_at` is set.
 
 ## Verifying is switched off
 
@@ -44,4 +44,4 @@ The message proof runs only when the four secrets `META_IG_APP_SECRET`, `META_IG
 - **At a message proof** the picture can also be copied from Meta's CDN, only while the secret `INSTAGRAM_PHOTO_COPY` is exactly `on`. Turning that on needs a `decision:` citing Meta's terms on storing profile pictures. Results log `ig_photo_copied` or `ig_photo_copy_failed` with a `reason`.
 - A no never takes the current photo down.
 
-How Instagram shows in Social is [Instagram for Social](../social/instagram-for-social.md).
+Where the handle shows is [Instagram, for Social](../social/instagram-for-social.md).

@@ -33,7 +33,7 @@ The lifecycle of a place, a reservation, a visit, a voucher and a bid, one pictu
 - [Map](map/README.md): the Map, saved addresses and naming a point.
 - [Chat agent](chat-agent/README.md): Memo, the chat that finds a place and proposes a table, its tools and the Deep pipeline.
 - [Premier](premier/README.md): the one paid mark: purchases, subscriptions, renewals.
-- [Social](social/README.md): likes and views, the feed, privacy levels.
+- [Likes and views](social/README.md): the heart, the totals a place shows, privacy levels.
 - [Events](events/README.md): designed, not built.
 
 ## Reservations

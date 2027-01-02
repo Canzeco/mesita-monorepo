@@ -1,6 +1,6 @@
 # Discover
 
-Discover is the guest web's one browsing screen, Mesita Guide, at `/discover` and at one address per city ([A page per city](seo.md#a-page-per-city)): a Google map of Mesita's places first, the list beside it. The map reads `consumer-places-list` and the search field `consumer-places-suggest`. It has no Social (Pato, MESITA-8197); a place's own page keeps its tab ([The place page](place.md)).
+Discover is the guest web's one browsing screen, Mesita Guide, at `/discover` and at one address per city ([A page per city](seo.md#a-page-per-city)): a Google map of Mesita's places first, the list beside it. The map reads `consumer-places-list` and the search field `consumer-places-suggest`.
 
 ## Where it lives
 

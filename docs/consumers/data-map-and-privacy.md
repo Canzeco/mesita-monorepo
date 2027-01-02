@@ -1,6 +1,6 @@
 # Data map and privacy
 
-What Mesita holds about a guest, where, and who can see it. In short: the person lives on two rows (`consumers` and `consumer_instagram`), copies of a few facts sit on the records they belong to (a reservation, a bill), another guest sees someone only through Social and only when that person is a Public adult, and the phone number is never shown to another guest. Nothing is deleted on a schedule; a guest's data goes when they close their account.
+What Mesita holds about a guest, where, and who can see it. In short: the person lives on two rows (`consumers` and `consumer_instagram`), copies of a few facts sit on the records they belong to (a reservation, a bill), no guest sees what another likes or opens, and the phone number is never shown to another guest. Nothing is deleted on a schedule; a guest's data goes when they close their account.
 
 ## What is held
 
@@ -16,11 +16,11 @@ What Mesita holds about a guest, where, and who can see it. In short: the person
 
 ## Who sees what
 
-One surface shows one guest to another: **Social**. A member is Private or Public, set on Me › Profile; a guest under 18, with no year of birth, or the test guest is always Private. The full rule is [Privacy levels](../social/privacy-levels.md).
+No screen shows one guest what another liked or opened (MESITA-8234). Someone who takes a gift sees the giver's first name and photo. A member is Private or Public, which decides what a place's team sees, set on Me › Profile; a guest under 18, with no year of birth, or the test guest is always Private. The full rule is [Privacy levels](../social/privacy-levels.md).
 
 | Who is looking | What they see | What the guest controls |
 | --- | --- | --- |
-| Another guest, in Social | A Public member: first name and a circle with age and sex. A Public adult with a saved Instagram: also the photo, the full @handle and its mark (unless another guest proved that handle). A Private member's like is "A private user" and its day; nothing else of them appears. A signed-out visitor sees "Guest", never a name. | Privacy on Me › Profile |
+| Another guest or a visitor | Nothing of what the person liked or opened. The place's totals name nobody. | none needed |
 | A place, in Business › Opens and Likes | A Public member who opened or liked it: the first name, the photo and the exact time, and the handle when the member shares it, whole. A member who is not Public: "A private user" and the day, from the next day ([Views](../business-app/views.md#a-private-member)). A signed-out open reads "Anonymous user". | Privacy on Me › Profile |
 | A place, in Business › Customers, Bills, Vouchers, Gifts and Reservations | The name of a guest who paid, bought, gifted or reserved there, Private ones included: the place needs it to serve them. Their photo only when Public. | The Privacy window says so |
 | A place, in Business › Views | Nobody: `place_impressions` holds only how many times its card was on a screen, per hour, with no member or visitor id. | None needed |

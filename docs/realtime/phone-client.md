@@ -29,10 +29,6 @@ Going to the background closes the channel, and removing the last channel closes
 
 The root layout runs `useReservationsLive` and `useWalletLive` once each. The notification badge folds a burst of `notification` events into one read per query client, however many screens show the count. The place screen's money read and Buy credits listen too. What each does with its events is in [Events and who hears them](topics.md).
 
-## The feed's channel
-
-Home › Social and a place's Social tab hold a second channel on `feed:all`, on the same socket, only while a feed is on screen (`useLiveFeed` with `useIsFocused`). Home stays mounted under the other tabs and under pushed screens, so leaving it releases the feed channel and coming back rejoins it and reads the list once. The provider counts holders and closes the feed channel when the last one lets go. The feed channel has no safety read, because a re-read would move the list under the guest.
-
 ## The place's channel on the Business side
 
 The phone's Business side joins `place:<place id>` through `useLivePlace` (`lib/realtime/use-live-place.ts`), on the same socket, while a Monitor list or Customers is on screen, the app is in front and the business identity's `flags.realtime` is on. See [Events and who hears them](topics.md#the-places-topic-placeplace-id).
