@@ -96,7 +96,8 @@ export function SavedScreen({ nav, tables }: { nav: Nav; tables?: ReadonlyMap<st
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.paper },
+  // Grey, as Home's list: the white cards have no edge of their own.
+  page: { flex: 1, backgroundColor: colors.page },
   bones: { padding: space.lg, gap: space.md },
   bone: { height: 120, borderRadius: radius.xl },
 });

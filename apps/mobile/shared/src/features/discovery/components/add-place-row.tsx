@@ -5,6 +5,7 @@ import { Text } from "@/components/text";
 import { colors, radius, space, text, weight } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
+import { CARD_HEIGHT } from "./place-card";
 import { AddCard } from "./search-card";
 
 /** The slim row in Search's results panel (MESITA-5257): the map's
@@ -36,32 +37,14 @@ export function AddPlaceRow({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** HALF a place card's height without its contents (MESITA-6959, was the
- *  whole card's, MESITA-6532): the card's photo square sits beside an info
- *  box that spends 8 + 8 of padding and 1 of border (place-card.tsx), so a
- *  box half that square's height is half the card to the point. */
-function HalfPlaceCardHeight() {
-  return (
-    <View style={styles.sizer} pointerEvents="none">
-      <View style={styles.sizerHalf}>
-        <View style={styles.sizerHalfSquare} />
-      </View>
-      <View style={[styles.sizerHalf, styles.sizerInfo]} />
-    </View>
-  );
-}
-
 /** The one banner that closes each Home batch (MESITA-6533): Search's Add
  *  card (Pato, 2026-12-14, MESITA-6956: "just like this, but use word add")
  *  at HALF a place card's height (MESITA-6959), compact: "Not on Mesita yet?"
  *  beside Add a place (MESITA-6964). Search keeps the full-size card. */
 export function HomeBanner({ onPlace }: { onPlace: () => void }) {
   return (
-    <View testID="home-banner">
-      <HalfPlaceCardHeight />
-      <View style={StyleSheet.absoluteFill}>
-        <AddCard compact empty={false} filterLabel={null} onAdd={onPlace} />
-      </View>
+    <View testID="home-banner" style={styles.banner}>
+      <AddCard compact empty={false} filterLabel={null} onAdd={onPlace} />
     </View>
   );
 }
@@ -96,8 +79,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   pressed: { transform: [{ scale: 0.97 }] },
-  sizer: { flexDirection: "row", opacity: 0 },
-  sizerHalf: { flex: 1 },
-  sizerHalfSquare: { width: "100%", aspectRatio: 2 },
-  sizerInfo: { paddingHorizontal: 8, borderRightWidth: 1 },
+  banner: { height: CARD_HEIGHT.list / 2 },
 });

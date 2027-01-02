@@ -36,8 +36,8 @@ consumer/src/app/
   +native-intent.tsx          every incoming link
   +not-found.tsx
   (tabs)/
-    _layout.tsx               the bar: Guide · Search · Pay · Wallet · Me
-    (home)/index.tsx          Guide (answers "/")
+    _layout.tsx               the bar: Home · Search · Pay · Wallet · Me
+    (home)/index.tsx          Home (answers "/")
     search/index.tsx          Search
     pay/index.tsx             Pay: Pay Bill's list of every place
     wallet/index.tsx          Wallet: the guest's cards, Mesita Wallet's own page

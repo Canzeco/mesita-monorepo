@@ -14,12 +14,12 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 // THE DRAWN BAR (Pato, 2026-11-28, MESITA-5102): JavaScript tabs with
 // Mesita's own bar, not the system's glass one. CONSUMER_TABS
-// (lib/route-map.ts, MESITA-5109) is the bar's tab list, in order: GUIDE ·
-// SEARCH · PAY · WALLET · ME (Pato, 2026-12-30, MESITA-8174). The
+// (lib/route-map.ts, MESITA-5109) is the bar's tab list, in order: HOME ·
+// SEARCH · PAY · WALLET · ME (Pato, 2027-01-02, MESITA-8274). The
 // chrome below (the expo-router segment name, the label, the icon) is set
 // here; the Record does not compile without chrome for each tab.
 const CHROME: Record<ConsumerTabId, TabItem> = {
-  home: { route: "(home)", get label() { return i18n.t("app.label.guide"); }, icon: "mark" },
+  home: { route: "(home)", get label() { return i18n.t("app.label.home"); }, icon: "mark" },
   search: { route: "search", get label() { return i18n.t("app.label.search"); }, icon: "search" },
   pay: { route: "pay", get label() { return i18n.t("app.label.pay"); }, icon: "qr" },
   wallet: { route: "wallet", get label() { return i18n.t("pay.wallet.title"); }, icon: "wallet" },

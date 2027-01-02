@@ -10,7 +10,7 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 
 | Where | What the guest sees |
 | --- | --- |
-| **Guide** tab (`/`) | The location box, the families row, one column of place cards |
+| **Home** tab (`/`) | The location box, the families row, one column of place cards |
 | **Search** tab | A Google map with a search bar, family chips and a card rail |
 | **Pay** tab | Pay Bill at every place and an open bill |
 | **Wallet** tab | Buy Credits and Pay Bill, then the guest's cards in one stack, then Add card |

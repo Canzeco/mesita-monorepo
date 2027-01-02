@@ -17,19 +17,19 @@
    "h": 680,
    "title": "The place box"
   },
-  "Guide.dc.html": {
+  "Home.dc.html": {
    "x": 470,
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "Guide"
+   "title": "Home"
   },
-  "GuideScrolled.dc.html": {
+  "HomeScrolled.dc.html": {
    "x": 940,
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "Guide, scrolled"
+   "title": "Home, scrolled"
   },
   "Search.dc.html": {
    "x": 1410,
@@ -37,13 +37,21 @@
    "w": 390,
    "h": 844,
    "title": "Search"
+  },
+  "SearchTyping.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Search, typing"
   }
  },
  "order": [
   "Main.dc.html",
-  "Guide.dc.html",
-  "GuideScrolled.dc.html",
-  "Search.dc.html"
+  "Home.dc.html",
+  "HomeScrolled.dc.html",
+  "Search.dc.html",
+  "SearchTyping.dc.html"
  ],
  "notes": [],
  "designSystems": []
