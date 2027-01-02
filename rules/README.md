@@ -29,7 +29,7 @@ Rules is the law. Two lifecycles, both in [lifecycle.md](lifecycle.md): SADLC (C
 - I-9 Finish clean at landing; verify by observed state.
 - I-10 Landed = a merged PR for the tip; only landed, clean, inactive workspaces are swept.
 
-**ALWAYS:** reply in English · clients call Edge Functions, never the DB · the EF name is the ACL · no local web dev servers (Vercel after merge) · admin-console configs bind · generated files are never hand-edited (the root `CLAUDE.md` ← this section, via `deno task sync-rules`; brand outputs ← `assets/brand/brand.json` via `deno task sync-brand`) · markdown in the repo is allowlisted (`rules/markdowns.md`).
+**ALWAYS:** reply in English · clients call Edge Functions, never the DB · the EF name is the ACL · no local web dev servers (Vercel after merge) · no Expo build, update or submit unless Pato asks for that one; builds run on his Mac only, and wait if it is off · admin-console configs bind · generated files are never hand-edited (the root `CLAUDE.md` ← this section, via `deno task sync-rules`; brand outputs ← `assets/brand/brand.json` via `deno task sync-brand`) · markdown in the repo is allowlisted (`rules/markdowns.md`).
 
 **NEVER ask.** Reversible → decide, log `decision:`, ship (I-7).
 

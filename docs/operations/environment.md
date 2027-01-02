@@ -58,7 +58,7 @@ One Render Workflow, `mesita-monorepo`, root `render/`, in Oregon: the Enricher,
 
 ## Expo (EAS)
 
-The phone app, `apps/mobile`, is built and shipped through EAS: build profiles in `eas.json`, Expo workflows in `apps/mobile/consumer/.eas/workflows/`, iOS through TestFlight. A build is started on purpose, never by a merge; the `mobile` CI workflow checks everything that can be proven without a device. Variants, channels and releases are in [Mobile app](../mobile-app/environments-builds-release.md).
+The phone app, `apps/mobile`, has its build profiles in `eas.json` and reaches iPhones through TestFlight. It is built on Pato's Mac (`eas build --local`), never in Expo's cloud, and nothing is built, updated or submitted unless he asks; the `mobile` CI workflow checks everything that can be proven without a device. Variants, channels and releases are in [Mobile app](../mobile-app/environments-builds-release.md).
 
 ## The ElevenLabs agents
 

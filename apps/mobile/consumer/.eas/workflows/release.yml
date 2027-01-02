@@ -1,6 +1,6 @@
 # A breaking backend change after store release 1 (docs/mobile-app/surviving-backend-changes.md).
-# One at a time with deliver, so two publishes never race. Before store
-# release 1 the script holds and the minimum stays unset.
+# Run by hand only, and it builds and publishes nothing (MESITA-8221). Before
+# store release 1 the script holds and the minimum stays unset.
 name: release
 
 on:

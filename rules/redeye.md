@@ -27,4 +27,4 @@ The unit of work is the QUEUE, not the issue. A merge does not finish you. You a
 
 ## What the bypass does not buy
 
-The prompts are gone; the law is not. `preflight.sh` still refuses every write outside a claimed workspace, and the pre-commit hook still refuses the commit — the prompt was never the lock, the claim is (I-3, I-6). Never `--no-verify`. Never push to `main`. Never write in the shared checkout (I-4). Every repo, Notion or cloud write still has an issue (I-1). Each builder holds its own claim; the conductor writes nothing in the lobby.
+The prompts are gone; the law is not. `preflight.sh` still refuses every write outside a claimed workspace, and the pre-commit hook still refuses the commit — the prompt was never the lock, the claim is (I-3, I-6). Never `--no-verify`. Never push to `main`. Never write in the shared checkout (I-4). Every repo, Notion or cloud write still has an issue (I-1). An Expo build, update or submit needs Pato's ask for that one; arming Redeye or "finish every issue" is not it. Each builder holds its own claim; the conductor writes nothing in the lobby.

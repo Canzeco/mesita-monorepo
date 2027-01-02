@@ -35,10 +35,10 @@ The app uses the tools Expo ships or documents, on Expo SDK 58 with React Native
 | Haptics | `expo-haptics` | |
 | Files, share sheet | `expo-file-system`, `expo-sharing` (Monitor's Export) | A build without them draws no Export button |
 | Updates | `expo-updates` with Expo Update, runtime version by fingerprint | Same-day fixes without a store review |
-| Builds | Expo Build and Expo Submit through the `eas` CLI; development builds (`expo-dev-client`), never Expo Go | Apple Pay, maps, push and links need a real build |
+| Builds | `eas build --local` on Pato's Mac and Expo Submit, only when he asks; development builds (`expo-dev-client`), never Expo Go | Apple Pay, maps, push and links need a real build |
 | Crash reports | `@sentry/react-native` with its Expo plugin | |
 | Lint | ESLint 9 flat config with `eslint-config-expo`, plus the app's own checks in `lint/` | Template default; no formatter is enforced |
-| Tests | `jest-expo` for logic; Maestro flows run by Expo Workflows | Expo's documented pair |
+| Tests | `jest-expo` for logic; Maestro flows, run by hand on a simulator | Expo's documented pair |
 | Package manager | pnpm, its own install root in `apps/mobile` | The app imports nothing from outside its folder, so Metro needs no monorepo setup |
 | Minimum OS | iOS 16.4, Android 7 | SDK 58's floor |
 

@@ -72,4 +72,4 @@ A revert PR; there is no stopgap, and an edit in the ElevenLabs console is overw
 
 ## The phone app
 
-Not one of the six: the phone app is built and shipped through EAS, not on every merge. How releases and updates work is in [Mobile app](../mobile-app/environments-builds-release.md).
+Not one of the six: the phone app is built on Pato's Mac and published only when he asks, never by a merge. How releases and updates work is in [Mobile app](../mobile-app/environments-builds-release.md).

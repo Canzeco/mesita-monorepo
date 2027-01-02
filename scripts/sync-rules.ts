@@ -180,7 +180,8 @@ export function missingBootMessage(): string {
 // constants above.
 export const RULES_BUDGETS: Record<string, number> = {
   // Raised from 1982 (MESITA-7685): the Lego principle is a new §2 constraint Pato asked for.
-  "rules/README.md": 2053,
+  // Raised from 2053 (MESITA-8221): §0 says nothing goes to Expo unless Pato asks, and builds are local.
+  "rules/README.md": 2066,
   "rules/lifecycle.md": 2371,
   // Raised from 886 (MESITA-7227): the Future family, docs/future/, is a new row and a new law line.
   "rules/markdowns.md": 1027,
