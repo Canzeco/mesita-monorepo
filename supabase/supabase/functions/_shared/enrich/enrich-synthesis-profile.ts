@@ -1,5 +1,24 @@
 import { capPresentation } from "../discovery/presentation-cap.ts";
 
+// How every Presentation reads (MESITA-8272). One text for both writers, Create's
+// door (create-door-profile.ts) and the Enricher (enrich-synthesis.ts): the
+// web place page shows the whole Presentation, so a line about the material
+// behind it reaches every guest.
+export const PRESENTATION_VOICE_RULE =
+  "PRESENTATION VOICE (HARD RULE): a guest deciding where to go reads this " +
+  "text on the place's page. Talk about the place, never about the material " +
+  "you were given. Never mention sources, Google, attributes, categories, " +
+  "tags, listings, amenity lists, reviews, feedback, web pages or coverage, and " +
+  "never write that something is listed, noted, marked, mentioned, reported, " +
+  "identified or described as: state the fact itself. \"Google attributes " +
+  "indicate that it serves brunch\" becomes \"It serves brunch\"; \"Reviews " +
+  "mention the salted caramel latte\" becomes \"The menu includes a salted " +
+  "caramel latte\". A complaint or an accusation is one person's account, not a " +
+  "fact about the place: leave it out, never state it as true. When a fact is unknown, leave it out in silence: never say that " +
+  "anything is missing, unspecified, unavailable or not confirmed, and never " +
+  "tell the guest to check it. End on something true about the place; when " +
+  "there is nothing more to say, stop, even if the text is short.";
+
 export type ProfileResult = {
   /** Mesita Zone (MESITA-2937): filtered by the caller through pickZone. */
   zone?: string | null;
