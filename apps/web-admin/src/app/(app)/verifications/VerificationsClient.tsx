@@ -39,7 +39,7 @@ const COLUMNS: readonly ObjectColumn<Row>[] = [
   { label: "Date", cell: (r) => formatShortDate(r.status === "waiting" ? r.created_at : r.decided_at) },
 ];
 
-const words = (r: Row) => [r.place_name, r.name, r.status, ...(r.status === "waiting" ? [r.contact, r.phone, r.instagram_handle, r.member_number] : [r.reviewer_email])];
+const words = (r: Row) => [r.place_name, r.name, r.status, ...(r.status === "waiting" ? [r.contact, r.phone, r.member_number] : [r.reviewer_email])];
 
 export function VerificationsClient({ pending, decided, more, loadError }: { pending: PendingVerification[]; decided: DecidedVerification[]; more: boolean; loadError: string | null }) {
   const rows: Row[] = [...pending.map((r) => ({ status: "waiting" as const, ...r })), ...decided];

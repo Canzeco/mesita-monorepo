@@ -23,14 +23,8 @@
 //   - code, if set, is "0000-0000" — the exact DB CHECK
 //     (consumers_code_format_check, 20260602130000).
 //   - sex, if set, is 'male' | 'female' | 'other' — the DB CHECK matches.
-//   - instagram_handle, if set, matches ^[a-z0-9._]{1,30}$ — the exact DB
-//     CHECK (20260705090000).
-//   - instagram_followers_count, if set, is a non-negative integer — the
-//     exact DB CHECK (0034_consumer_membership, "consumer_instagram_
-//     followers_count >= 0").
-//   - instagram_followers_count and instagram_synced_at (when the count was
-//     read) are written together, both set or both null — the DB CHECK
-//     consumer_instagram_follower_stamp_check (MESITA-5589). Null = unknown.
+//   - the five instagram_* fields take null only: nothing saves a guest's
+//     Instagram (MESITA-8233), and closing an account erases it.
 //   - deleted_at, if set, is a timestamp string or null — MESITA-1250:
 //     deletion is a state. Only `_shared/consumers/delete-history-free.ts` writes it.
 //
@@ -43,9 +37,7 @@
 import type { SocialFacts } from "../social/social-level.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type ConsumerPatch, type GuestLocale, guestLocaleOf, validateConsumerPatch } from "./consumer-doc-patch.ts";
-import { AVATAR_BUCKET, avatarObjectPath, isInstagramCopy, PHOTO_ASK_GAP_MS } from "../social/instagram-photo.ts";
-import { PHOTO_WIDTHS, sizePath } from "../places/photo-sizes.ts";
-import { consumerSelect, foldInstagram, followerRead, splitPatch } from "./consumer-instagram.ts";
+import { splitPatch } from "./consumer-instagram.ts";
 
 // ── writeConsumer — THE write door ─────────────────────────────────────────
 
@@ -84,22 +76,7 @@ export async function writeConsumer(
   // MESITA-5507: the Instagram fields are written to consumer_instagram.
   // MESITA-6169: both halves go to one SQL function, one transaction.
   const { consumer, instagram } = splitPatch(validated.patch);
-  let match: Record<string, unknown> = {};
-  if (args.mode === "update" && args.match) {
-    const { consumer: matchConsumer, instagram: matchInstagram } = splitPatch(args.match);
-    match = matchConsumer;
-    // The Instagram half of a match is read first: a row that does not
-    // hold those values any more is not written (count 0).
-    if (Object.keys(matchInstagram).length > 0) {
-      const { data, error } = await admin.from("consumer_instagram")
-        .select(Object.keys(matchInstagram).join(", "))
-        .eq("consumer_id", args.id)
-        .maybeSingle();
-      if (error) return { ok: false, error: error.message, code: error.code };
-      const now = foldInstagram({ consumer_instagram: data } as Record<string, unknown>, Object.keys(matchInstagram).join(","));
-      if (Object.entries(matchInstagram).some(([k, v]) => now[k] !== v)) return { ok: true, row: null, count: 0 };
-    }
-  }
+  const match: Record<string, unknown> = args.mode === "update" ? args.match ?? {} : {};
 
   const nothingToWrite = Object.keys(consumer).length === 0 && Object.keys(instagram).length === 0 &&
     Object.keys(match).length === 0;
@@ -120,11 +97,11 @@ export async function writeConsumer(
   if (!args.select) return { ok: true, row: null };
   const { data, error } = await admin
     .from("consumers")
-    .select(consumerSelect(args.select))
+    .select(args.select)
     .eq("id", args.id)
     .single();
   if (error) return { ok: false, error: error.message, code: error.code };
-  return { ok: true, row: foldInstagram(data as unknown as Record<string, unknown>, args.select) };
+  return { ok: true, row: data as unknown as Record<string, unknown> };
 }
 
 // ── insertFirstConsumerRow — a guest's first row (MESITA-7889) ─────────────
@@ -163,49 +140,6 @@ export async function insertFirstConsumerRow(
   return { ok: false, conflict: true };
 }
 
-// ── The Instagram photo cooldown stamp (MESITA-6597) ───────────────────────
-// "Once an hour at most" (MESITA-5342) is one conditional UPDATE, not a read
-// then a write: Postgres re-checks the WHERE after a parallel request's
-// update commits, so of N requests in the same second exactly one matches and
-// starts the paid Apify read. writeConsumer's `match` cannot do this for an
-// Instagram column (it reads that half first, outside the write).
-
-/** Stamp instagram_photo_asked_at = `at` only if the last stamp is null or an
- *  hour old. `claimed` false = another request holds the hour (or no
- *  Instagram row). */
-export async function claimInstagramPhotoAsk(
-  admin: SupabaseClient,
-  consumerId: string,
-  at: Date = new Date(),
-  gapMs: number = PHOTO_ASK_GAP_MS,
-): Promise<{ ok: true; claimed: boolean } | { ok: false; error: string }> {
-  const cutoff = new Date(at.getTime() - gapMs).toISOString();
-  const { data, error } = await admin
-    .from("consumer_instagram")
-    .update({ instagram_photo_asked_at: at.toISOString() })
-    .eq("consumer_id", consumerId)
-    .or(`instagram_photo_asked_at.is.null,instagram_photo_asked_at.lte.${cutoff}`)
-    .select("consumer_id");
-  if (error) return { ok: false, error: error.message };
-  return { ok: true, claimed: (data ?? []).length > 0 };
-}
-
-/** Give a claimed hour back when the save it belonged to failed: the stamp
- *  goes back to `previous`, only while it is still this request's `at`. */
-export async function releaseInstagramPhotoAsk(
-  admin: SupabaseClient,
-  consumerId: string,
-  at: Date,
-  previous: string | null,
-): Promise<void> {
-  const { error } = await admin
-    .from("consumer_instagram")
-    .update({ instagram_photo_asked_at: previous })
-    .eq("consumer_id", consumerId)
-    .eq("instagram_photo_asked_at", at.toISOString());
-  if (error) console.error("ig_photo_release_failed", JSON.stringify({ consumer_id: consumerId }));
-}
-
 // ── The two writes outside the patch door (MESITA-5454) ────────────────────
 // Plan and pay method are not ConsumerDoc fields: Stripe decides the plan and
 // the Pay tab the method. Each is one plain UPDATE of the guest's own row
@@ -226,57 +160,6 @@ export async function writeConsumerPayMethod(
     .select("id");
   if (error) return { ok: false, error: error.message };
   return { ok: true, found: (data ?? []).length > 0 };
-}
-
-// ── readInstagramStatus — what Me › Instagram polls (MESITA-2575) ──────────
-
-/** The guest's handle and when a DM proved it. */
-export async function readInstagramStatus(
-  admin: SupabaseClient,
-  consumerId: string,
-): Promise<
-  | { ok: true; handle: string | null; provedAt: string | null }
-  | { ok: false; error: string }
-> {
-  const { data, error } = await admin
-    .from("consumer_instagram")
-    .select("instagram_handle, instagram_proved_at")
-    .eq("consumer_id", consumerId)
-    .maybeSingle();
-  if (error) return { ok: false, error: error.message };
-  return {
-    ok: true,
-    handle: (data?.instagram_handle as string | null) ?? null,
-    provedAt: (data?.instagram_proved_at as string | null) ?? null,
-  };
-}
-
-// ── readInstagramPhotoFacts — the DM check's photo inputs (MESITA-5233) ────
-
-/** The photo yes, the current picture and the birth year the webhook needs
- *  to decide a copy. A failed read is reported, never read as "no". */
-export async function readInstagramPhotoFacts(
-  admin: SupabaseClient,
-  consumerId: string,
-): Promise<
-  | { ok: true; usePhoto: boolean; avatarUrl: string | null; avatarKey: string | null; birthYear: number | null }
-  | { ok: false; error: string }
-> {
-  const cols = "use_instagram_photo, avatar_url, avatar_key, birth_year";
-  const { data: raw, error } = await admin
-    .from("consumers")
-    .select(consumerSelect(cols))
-    .eq("id", consumerId)
-    .maybeSingle();
-  if (error) return { ok: false, error: error.message };
-  const data = foldInstagram(raw as Record<string, unknown> | null, cols);
-  return {
-    ok: true,
-    usePhoto: data?.use_instagram_photo === true,
-    avatarUrl: (data?.avatar_url as string | null) ?? null,
-    avatarKey: (data?.avatar_key as string | null) ?? null,
-    birthYear: (data?.birth_year as number | null) ?? null,
-  };
 }
 
 // ── readGuestLocale — the language a push is written in (MESITA-5826) ──────
@@ -318,50 +201,6 @@ export async function readGuestLocales(
   return { ok: true, locales };
 }
 
-// ── disconnectInstagram — Me › Instagram's Disconnect (MESITA-3052) ────────
-
-/** Takes the Instagram off the account: handle, follower count, verified
- *  time, the photo yes (MESITA-5233: a yes belongs to one account), and the
- *  picture when it is an Instagram copy (`{id}/instagram-…`; an upload stays).
- *  The copy's stored files are deleted too, best-effort.
- *  The proof and a pending code go with the handle (DB trigger). */
-export async function disconnectInstagram(
-  admin: SupabaseClient,
-  consumerId: string,
-  supabaseUrl: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { data, error } = await admin
-    .from("consumers")
-    .select("avatar_url, avatar_key")
-    .eq("id", consumerId)
-    .maybeSingle();
-  if (error) return { ok: false, error: error.message };
-  const avatar = (data?.avatar_url as string | null) ?? null;
-  const fromInstagram = isInstagramCopy(avatar, consumerId, supabaseUrl, (data?.avatar_key as string | null) ?? null);
-  const written = await writeConsumer(admin, {
-    mode: "update",
-    id: consumerId,
-    patch: {
-      instagram_handle: null,
-      ...followerRead(null),
-      instagram_verified_at: null,
-      // MESITA-4659: a choice was about that handle; the next one starts hidden.
-      instagram_handle_shown: null,
-      use_instagram_photo: false,
-      ...(fromInstagram ? { avatar_url: null } : {}),
-    },
-  });
-  if (!written.ok) return { ok: false, error: written.error };
-  const path = fromInstagram && avatar ? avatarObjectPath(avatar, supabaseUrl) : null;
-  if (path) {
-    const { error: rmErr } = await admin.storage
-      .from(AVATAR_BUCKET)
-      .remove([path, ...PHOTO_WIDTHS.map((w) => sizePath(path, w))]);
-    if (rmErr) console.error("ig_photo_remove_failed", JSON.stringify({ consumer_id: consumerId, orphan_path: path }));
-  }
-  return { ok: true };
-}
-
 /** The member's random folder in consumer-avatars (MESITA-6174), or null when
  *  there is no row or it cannot be read: the caller then uses the auth user id
  *  folder, which is always accepted. */
@@ -375,10 +214,9 @@ export async function readAvatarKey(admin: SupabaseClient, consumerId: string): 
   }
 }
 
-// ── readSocialStanding — what Social masks by (MESITA-2594) ───────────────
+// ── readSocialStanding — may this guest see Social (MESITA-4850) ──────────
 
-/** What decides the viewer's own privacy level (MESITA-4850): you see others'
- *  handles only at the instagram level, showing yours. */
+/** What decides the viewer's own privacy level. */
 export async function readSocialStanding(
   admin: SupabaseClient,
   consumerId: string,
@@ -389,24 +227,21 @@ export async function readSocialStanding(
   }
   | { ok: false; error: string }
 > {
-  const cols = "birth_year, social_private, instagram_verified_at, instagram_handle_shown";
+  const cols = "birth_year, social_private";
   const { data: raw, error } = await admin
     .from("consumers")
-    .select(consumerSelect(cols))
+    .select(cols)
     .eq("id", consumerId)
     .is("deleted_at", null)
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
-  const data = foldInstagram(raw as Record<string, unknown> | null, cols);
+  const data = raw as unknown as Record<string, unknown> | null;
   return {
     ok: true,
     row: data
       ? {
         birth_year: (data.birth_year as number | null) ?? null,
         social_private: (data.social_private as boolean | null) ?? null,
-        instagram_verified_at: (data.instagram_verified_at as string | null) ??
-          null,
-        instagram_handle_shown: (data.instagram_handle_shown as boolean | null) ?? null,
       }
       : null,
   };

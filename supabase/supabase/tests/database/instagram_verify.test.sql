@@ -1,12 +1,13 @@
 -- MESITA-4858 — a handle is saved unverified; only a live, single-use code from
 -- the matching account verifies it. MESITA-5455: VIP is deleted; the proof
--- never stores a follower count.
+-- never stores a follower count. Since MESITA-8233 no function calls any of this
+-- and a saved handle is shown to nobody; the rows stay until Pato decides.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(22);
+select plan(24);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4858'),
@@ -29,7 +30,9 @@ create function pg_temp.code(p_code text, p_age interval default '0') returns vo
 select is(public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000a4858', 'ana.4858'), true, 'a new handle starts shared (MESITA-6264: Public shows it)');
 select ok((pg_temp.ig()).instagram_proved_at is null, 'and unverified');
 select is(public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000a4858', 'ana.4858', true), true, 'it can be shared unverified');
-select is(public.consumer_social_level(pg_temp.ana()), 'instagram', 'a shared unverified handle shows (MESITA-5222)');
+select is(public.consumer_social_level(pg_temp.ana()), 'public', 'a saved, shared handle is still only Public (MESITA-8233)');
+select is(public.place_shown_handle(pg_temp.ana()), null, 'and is shown to nobody (MESITA-8233)');
+select is((select count(*)::int from cron.job where command like '%instagram%'), 0, 'no scheduled job touches Instagram (MESITA-8233)');
 
 select is((public.consumer_instagram_prove('MESITA-NOCODE', 'ana.4858') ->> 'code'), 'unknown', 'an unknown code proves nothing');
 select pg_temp.code('MESITA-AAAAA2', '16 minutes');

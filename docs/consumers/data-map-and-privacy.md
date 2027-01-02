@@ -6,7 +6,7 @@ What Mesita holds about a guest, where, and who can see it. In short: the person
 
 **On `consumers`:** phone, chosen language (`locale`), first and last name (`full_name` derived), `birth_year` (and the legacy `birthday` no app sends), sex, the privacy level (`social_private`), photo URL and its random folder `avatar_key`, member `code`, `plan` and its Stripe subscription columns, `reservation_cap_override`, `pay_method`, `is_test_guest`, `deleted_at`. Column by column: [The account](the-account.md).
 
-**On `consumer_instagram`:** the handle, when it was saved (`instagram_verified_at`), a message proof (`instagram_proved_at`), an optional old follower count with the time it was read, `instagram_handle_shown`, and the photo yes with its last ask. See [Instagram on the account](instagram.md).
+**On `consumer_instagram`, kept and never used:** Mesita asks no guest for an Instagram since 2027-01-02 (Pato, MESITA-8233). What a guest gave before stays stored until Pato decides: the handle, when it was saved (`instagram_verified_at`), a message proof (`instagram_proved_at`), an optional old follower count with the time it was read, `instagram_handle_shown`, and the photo yes with its last ask. No answer to anyone carries it, and closing the account erases it ([Closing an account](closing-an-account.md)). A profile photo once copied from Instagram is an ordinary photo.
 
 **Not held:** live location. Search's camera and bias are per request. A signed-in guest's saved addresses (Home, Work, Hotel, Other: a line and a point) are held until they delete one or close the account ([Map › Saved addresses](../map/saved-locations.md)).
 
@@ -20,13 +20,13 @@ One surface shows one guest to another: **Social**. A member is Private or Publi
 
 | Who is looking | What they see | What the guest controls |
 | --- | --- | --- |
-| Another guest, in Social | A Public member: first name and a circle with age and sex. A Public adult with a saved Instagram: also the photo, the full @handle and its mark (unless another guest proved that handle). A Private member's like is "A private user" and its day; nothing else of them appears. A signed-out visitor sees "Guest", never a name. | Privacy on Me › Profile |
-| A place, in Business › Opens and Likes | A Public member who opened or liked it: the first name, the photo and the exact time, and the handle when the member shares it, whole. A member who is not Public: "A private user" and the day, from the next day ([Views](../business-app/views.md#a-private-member)). A signed-out open reads "Anonymous user". | Privacy on Me › Profile |
+| Another guest, in Social | A Public member: first name and a circle with age and sex. A Private member's like is "A private user" and its day; nothing else of them appears. A signed-out visitor sees "Guest", never a name. | Privacy on Me › Profile |
+| A place, in Business › Opens and Likes | A Public member who opened or liked it: the first name, the photo and the exact time. A member who is not Public: "A private user" and the day, from the next day ([Views](../business-app/views.md#a-private-member)). A signed-out open reads "Anonymous user". | Privacy on Me › Profile |
 | A place, in Business › Customers, Bills, Vouchers, Gifts and Reservations | The name of a guest who paid, bought, gifted or reserved there, Private ones included: the place needs it to serve them. Their photo only when Public. | The Privacy window says so |
 | A place, in Business › Views | Nobody: `place_impressions` holds only how many times its card was on a screen, per hour, with no member or visitor id. | None needed |
-| Anyone with a gift link | The sender's first name and photo, never a handle | Nothing |
+| Anyone with a gift link | The sender's first name and photo | Nothing |
 
-Never shown to another guest: the phone, a follower count, a hidden handle, the member number or the account id.
+Never shown to another guest: the phone, anything from Instagram, the member number or the account id.
 
 ## Hiding one guest
 

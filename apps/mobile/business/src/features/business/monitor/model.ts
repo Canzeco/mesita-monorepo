@@ -11,7 +11,7 @@ import type { RowAccount } from "./row-account";
 
 export type { StatusColor };
 type CurrencyTotal = { currency: string; cents: number };
-export type Face = { avatar_url: string | null; instagram: boolean } | null;
+export type Face = { avatar_url: string | null } | null;
 
 export type MonitorKind = "visits" | "vouchers" | "gifts" | "payments";
 type LinkKind = "visit" | "payment" | "voucher" | "credit";

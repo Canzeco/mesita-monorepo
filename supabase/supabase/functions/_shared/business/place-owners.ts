@@ -4,7 +4,6 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { businessNames } from "./business-profile.ts";
-import { consumerSelect, foldInstagram } from "../consumers/consumer-instagram.ts";
 import type { PendingRequestView } from "./pending-verification.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "./place-access.ts";
 
@@ -13,7 +12,6 @@ export type OwnerView = {
   consumer_id: string;
   name: string | null;
   phone: string | null;
-  instagram_handle: string | null;
   member_number: string | null;
   method: ManagerRow["method"];
   role: ManagerRow["role"];
@@ -29,26 +27,21 @@ export type { PendingRequestView };
 type ConsumerFacts = {
   id: string;
   phone: string | null;
-  instagram_handle: string | null;
   code: string | null;
 };
 
 async function consumerFacts(admin: SupabaseClient, ids: string[]): Promise<Map<string, ConsumerFacts>> {
   const out = new Map<string, ConsumerFacts>();
   if (ids.length === 0) return out;
-  const cols = "id, phone, instagram_handle, code";
   const { data, error } = await admin
     .from("consumers")
-    .select(consumerSelect(cols))
+    .select("id, phone, code")
     .in("id", [...new Set(ids)]);
   if (error) {
     console.error("[place-access] consumers:", error.message);
     return out;
   }
-  for (const raw of (data ?? []) as unknown as Record<string, unknown>[]) {
-    const row = foldInstagram(raw, cols) as unknown as ConsumerFacts;
-    out.set(row.id, row);
-  }
+  for (const row of (data ?? []) as ConsumerFacts[]) out.set(row.id, row);
   return out;
 }
 
@@ -84,18 +77,18 @@ export async function listPlaceOwners(
   return await shapeOwners(
     admin,
     (rows.data ?? []) as ManagerRow[],
-    (reqs.data ?? []) as Omit<PendingRequestView, "phone" | "instagram_handle" | "member_number">[],
+    (reqs.data ?? []) as Omit<PendingRequestView, "phone" | "member_number">[],
   );
 }
 
 export async function shapeOwners(
   admin: SupabaseClient,
   rows: ManagerRow[],
-  reqs: Omit<PendingRequestView, "phone" | "instagram_handle" | "member_number">[],
+  reqs: Omit<PendingRequestView, "phone" | "member_number">[],
 ): Promise<{ owners: OwnerView[]; pending: PendingRequestView[] }> {
   // A member's name is their Business face (MESITA-7576: only sign-in is
   // shared with the guest app), else null and the team shows the email. The
-  // claim facts below (phone, Instagram, member number) are the guest app's:
+  // claim facts below (phone, member number) are the guest app's:
   // a claim is made there.
   const [facts, names] = await Promise.all([
     consumerFacts(admin, [...rows.map((r) => r.consumer_id), ...reqs.map((r) => r.consumer_id)]),
@@ -110,7 +103,6 @@ export async function shapeOwners(
         consumer_id: r.consumer_id,
         name: names.get(r.consumer_id) ?? null,
         phone: c?.phone ?? null,
-        instagram_handle: c?.instagram_handle ?? null,
         member_number: c?.code ?? null,
         method: r.method,
         role: r.role,
@@ -124,7 +116,6 @@ export async function shapeOwners(
       return {
         ...r,
         phone: c?.phone ?? null,
-        instagram_handle: c?.instagram_handle ?? null,
         member_number: c?.code ?? null,
       };
     }),

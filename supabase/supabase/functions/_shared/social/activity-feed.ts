@@ -25,7 +25,7 @@ import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { haversineKm } from "../core/geo.ts";
 import { type ActivityRow, anonymousFeedEvents, type FeedEvent, feedEvents, privateEvent } from "./place-activity.ts";
-import { type Card, readCards, readViewer, withInstagramProof } from "./place-activity-read.ts";
+import { type Card, readCards, readViewer } from "./place-activity-read.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import type { SocialConfig } from "../discovery/discovery-social-config.ts";
 import { proximityFromDistance } from "../discovery/pipeline-signals.ts";
@@ -200,8 +200,7 @@ export async function listActivityFeed(
   for (let scan = 0; scan < MAX_SCANS; scan++) {
     const feedRes = await readFeedPage(admin, { limit: SCAN_ROWS, placeId, cursor });
     if (!feedRes.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", feedRes.error);
-    // MESITA-5296: Verified or Not verified beside each shown handle.
-    const rawRows = await withInstagramProof(admin, feedRes.rows);
+    const rawRows = feedRes.rows;
     const rows = user ? rawRows.filter((row) => !isHidden(row, hidden)) : rawRows;
     // One event per row, in the SQL's order.
     const events = rows.flatMap((row) => {
@@ -306,11 +305,9 @@ async function rankedFeed(
       if (city != null && (distanceKm == null || distanceKm > city)) continue;
       // A private like is as old as its day says, never its real hour.
       const ageHours = (asOfMs - Date.parse(row.created_at)) / 3_600_000;
-      // The count only ranks; no one else's is ever sent. A signed-out visitor sees
-      // nobody's name, so for them it does not rank either.
-      const followers = user ? row.instagram_followers_count : null;
+      // No one's Instagram followers rank them (MESITA-8233).
       const score = socialScore(
-        { ageHours: Number.isFinite(ageHours) ? ageHours : 0, distanceKm, followers },
+        { ageHours: Number.isFinite(ageHours) ? ageHours : 0, distanceKm, followers: null },
         social,
         hasPoint && city == null,
       );
@@ -340,10 +337,8 @@ async function rankedFeed(
     ...whole.filter(({ row }) => row.private).sort((a, b) => byDayAndPlace(a.event, b.event)),
   ].sort((a, b) => b.score - a.score);
   const slice = ordered.slice(delivered, delivered + social.batch);
-  // MESITA-5296: Verified or Not verified beside each shown handle.
-  const proved = await withInstagramProof(admin, slice.map(({ row }) => row));
-  const page = slice.map(({ event, distanceKm, place }, i): Ranked => ({
-    ...(rowToEvent(proved[i], user) ?? event),
+  const page = slice.map(({ event, distanceKm, place }): Ranked => ({
+    ...event,
     distanceKm,
     place,
   }));

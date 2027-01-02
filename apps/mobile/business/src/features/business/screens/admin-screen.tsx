@@ -182,7 +182,7 @@ function Verification({ placeId, lng }: { placeId: string; lng: string }) {
                 Asked {inviteDay(r.created_at, lng)}
               </Text>
               <Text role="small" tone="muted">
-                {[r.phone, r.instagram_handle ? `@${r.instagram_handle}` : null, r.member_number ? `Member ${r.member_number}` : null].filter(Boolean).join(" · ") || "Unknown guest"}
+                {[r.phone, r.member_number ? `Member ${r.member_number}` : null].filter(Boolean).join(" · ") || "Unknown guest"}
               </Text>
               {r.contact && r.whatsapp_url ? (
                 <Pressable accessibilityRole="link" onPress={() => void openExternal(r.whatsapp_url ?? "")} style={({ pressed }) => [styles.whatsapp, pressed && pressedStyle]}>

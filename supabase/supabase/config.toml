@@ -213,16 +213,6 @@ verify_jwt = true
 [functions.internal-enricher-place-write]
 verify_jwt = false
 
-# --- Meta (MESITA-2575) ---
-
-# Instagram messaging webhook: a guest proves their Instagram by sending
-# Mesita's account their code. Meta holds no Supabase JWT, so the gateway
-# does not check one: the function checks Meta's X-Hub-Signature-256 against
-# META_IG_APP_SECRET (and the GET handshake against META_IG_VERIFY_TOKEN),
-# and answers 503 until every META_IG_* secret is set.
-[functions.webhook-instagram-message]
-verify_jwt = false
-
 # --- Consumer ---
 
 # Public catalog reads. RLS enforces which place states are visible.
@@ -603,10 +593,6 @@ verify_jwt = true
 # create, stuck creates, refunds owed).
 # Kill switch: select cron.unschedule('sync-place-creates');
 [functions.cron-place-creates-sync]
-verify_jwt = true
-
-# MESITA-3037: weekly pg_cron refresh of the Instagram DM bot's 60-day token.
-[functions.cron-instagram-token-refresh]
 verify_jwt = true
 
 # MESITA-6478: the weekly adds alarm (places added in 14 days vs the 4 weeks

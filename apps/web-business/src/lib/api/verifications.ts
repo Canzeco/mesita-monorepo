@@ -15,7 +15,6 @@ type OwnerView = {
   consumer_id: string;
   name: string | null;
   phone: string | null;
-  instagram_handle: string | null;
   member_number: string | null;
   /** How the manager was verified; the server's `ManagerRow["method"]`. */
   method: "phone_match" | "phone_code" | "review" | "invite";
@@ -39,7 +38,6 @@ export type PendingRequest = {
   note: string | null;
   created_at: string;
   phone: string | null;
-  instagram_handle: string | null;
   member_number: string | null;
 };
 

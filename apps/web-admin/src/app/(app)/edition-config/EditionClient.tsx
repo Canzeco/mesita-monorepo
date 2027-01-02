@@ -102,7 +102,6 @@ export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionE
           {number("max_tags", "Tags")}
           {number("max_families", "Families")}
           {number("max_guest_name_chars", "Guest name · characters")}
-          {number("instagram_photo_gap_minutes", "Instagram photo wait · minutes")}
         </div>
       </SectionCard>
     </>

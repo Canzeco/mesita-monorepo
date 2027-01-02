@@ -8,7 +8,7 @@ The feed is Home's **Social** chip: every shown member's likes and views, one ev
 - **The pool:** the newest 500 events the guest may see (`POOL_MAX`). Then the feed ends. A place's own Social tab has no such end, no ranking and no circle; it stays newest first ([On the place profile](on-the-place-profile.md)).
 - **The order: Score = Relevance × Distance × Time** (`socialScore`; Pato, 2026-12-18, MESITA-7448: "consider time and distance and the relevance of user"), highest first. Equal scores keep the newest first. The numbers are Admin › Discovery › Social's (`discovery_config.social`).
   - Each of the three has a half and an exponent; exponent 0 turns it off (Pato, 2026-12-18, MESITA-7452).
-  - **Relevance** = 1 + 1 ÷ (1 + (Half User Relevance ÷ Instagram followers)^User Relevance Exponent) (`feedHalfFollowers` 1,000, `feedRelevanceExp` 1). No count is 1, the half 1½, never past 2. Mesita reads no follower counts from Instagram yet ([Instagram](../consumers/instagram.md)), so today it is 1 for everyone. The count only ranks: a hidden one is never read, and for a signed-out visitor it is always 1.
+  - **Relevance** = 1 + 1 ÷ (1 + (Half User Relevance ÷ Instagram followers)^User Relevance Exponent) (`feedHalfFollowers` 1,000, `feedRelevanceExp` 1). No count is 1, the half 1½, never past 2. Since guests have no Instagram (MESITA-8233) there is no count, so it is 1 for everyone and the two settings change nothing.
   - **Distance** = 1 ÷ (1 + (km ÷ Half Distance)^Distance Exponent) (`feedHalfKm` 10, `feedDistanceExp` 3), the lanes' own curve, only **at a point** (Current location, a saved address), with no radius: a far event sinks and is never cut. A place with no coordinates scores 0 there.
   - **Time** = 1 ÷ (1 + (age in hours ÷ Half Time)^Time Exponent) (`feedHalfLifeHours` 24, `feedTimeExp` 2), the same curve as Distance.
 - **In a picked city** the phone sends the city's centre and its circle's `radiusKm`, the same circle Home's Places reads. Only events at places inside it count, ranked without distance, and the rows carry none.
@@ -21,9 +21,9 @@ The feed is Home's **Social** chip: every shown member's likes and views, one ev
 
 Three parts: the face on the left, the sentence in the middle, the place's photo on the right, with a hairline under each row.
 
-- **The face** is the member's photo (only a Public adult with Instagram has one here), else a circle in the sex's colour with the age in it, else a plain grey circle. No badge on the face: no Instagram mark, no verb icon, no Plan.
+- **The face** is a circle in the sex's colour with the age in it, else a plain grey circle. No badge on the face: no Instagram mark, no verb icon, no Plan.
 - **The sentence** is one catalog line, `home.social.row.saved` or `home.social.row.viewed` — "Ana liked Cosmo", "Ana opened Cosmo" — in the guest's language and word order, led by the first name. The name and the place are underlined because they are the two things the row opens.
-- **The muted line** under it: the member's @handle when the server sends one, then a clock and how long ago, then the distance, "· 1.2 km".
+- **The muted line** under it: a clock and how long ago, then the distance, "· 1.2 km".
 - **The distance is the guest's distance to the place**, measured by the server and sent as `distanceKm`. Where the event happened is never stored or sent. With no point for the guest or the place, the row shows no distance.
 - **The place's photo** is a small rounded square; a Google-only place, or one with no photo, shows the first letter of its name.
 - **A private like** has its own line, `home.social.row.savedPrivate` ("A private user liked Cosmo"), a grey circle and the day as its time. Only its photo opens something. The server marks it `person.private`; a phone build from before it reads the name "A private user" and, if tapped, a card that says the profile isn't available.
@@ -46,4 +46,4 @@ New likes are counted live and loaded only when the guest asks. A thin grey stri
 
 ## Signed out
 
-The feed is open to visitors. Every person is "Guest" with the age-and-sex face, never a name, photo or handle, and every time is rounded to the start of its day (UTC). A private like is "A private user" here too. Tapping a row's person asks the visitor to sign in first, because the person card is for members. The guest web has no feed; it reads a place's Social tab the same signed-out way ([Social on the guest web](guest-web.md)).
+The feed is open to visitors. Every person is "Guest" with the age-and-sex face, never a name or photo, and every time is rounded to the start of its day (UTC). A private like is "A private user" here too. Tapping a row's person asks the visitor to sign in first, because the person card is for members. The guest web has no feed; it reads a place's Social tab the same signed-out way ([Social on the guest web](guest-web.md)).

@@ -33,7 +33,7 @@ A credential lives in exactly one of these places:
 | Expo (EAS) · Sentry · Apple Developer · Google Play | ship (only when Pato asks; builds are local) and watch the phone app; Expo also delivers push notifications | the bundle's public `EXPO_PUBLIC_*` config; the App Store Connect key is stored in Expo | Pato · agents: Expo MCP | plans and yearly fees |
 | Linear (workspace canzeco) | the ledger of issues | Actions secret `LINEAR_API_KEY`; EF secrets `LINEAR_API_KEY`, `LINEAR_TEAM_ID`, `LINEAR_ASSIGNEE_ID` (`cron-adds-alarm` files an issue; without the key it files nothing) | Pato · agents: Linear MCP | yes |
 | Notion | Core: business and vision. Rules and Docs live in the repo. | no token anywhere | Pato · agents: Notion MCP | yes |
-| Instagram · Facebook | links only: a guest types a handle, enrichment scrapes | none; no Instagram API credential exists | — | no |
+| Instagram · Facebook | links only: a place's profile links, which enrichment scrapes | none; no Instagram API credential exists | — | no |
 | DNS and registrar for mesita.ai | unrecorded | none in the repo | Pato | yearly |
 | Agent platforms | Anthropic Claude (Claude Code is the only coding agent), OpenAI ChatGPT | each its own account, outside the product | Pato | yes, outside product cost |
 

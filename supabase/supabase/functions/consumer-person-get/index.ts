@@ -3,8 +3,7 @@
 // Social's person card (MESITA-2609, Pato: "a list of notifications of exactly
 // that user … just all the historic feed scrollable"; its own name since
 // MESITA-3042, it was consumer-activity-list's "history" scope). The
-// member behind one feed event, named by a like's rule
-// (place_activity_visible), and every one of their events, saved and viewed,
+// member behind one feed event and every one of their events, saved and viewed,
 // newest first, with the place cards (place_activity_history_by).
 //
 // Body: { place_id, kind, at, first? }   (the feed event that names the member)
@@ -26,8 +25,7 @@
 // The event names the member because no member id reaches the client
 // (MESITA-2460). A deleted or private member returns person null and no
 // items; a Public one is their first name, age and sex
-// (MESITA-4854); a private viewer gets null too. A shared handle leaves whole
-// (MESITA-4858): the viewer needs no Instagram of their own.
+// (MESITA-4854), no photo and no Instagram; a private viewer gets null too.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

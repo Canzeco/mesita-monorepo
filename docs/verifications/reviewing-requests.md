@@ -7,7 +7,7 @@ Mesita staff work the hand checks in two places. **Admin › Revisions › Verif
 The page is `apps/web-admin/src/app/(app)/verifications/` (Revisions in the sidebar). It reads `admin-verifications-list`, super-admin only (403 otherwise), which runs `listPendingVerifications` in `_shared/business/place-verification.ts`:
 
 - The oldest 200 pending requests (`PENDING_CAP`), oldest first. One extra row is read to know whether more wait; the answer's `more` is true only then, and a notice says so.
-- Each request carries the person's phone, Instagram handle and member number from their guest account, the place's name, `whatsapp_url` (the `wa.me` link built from the stored E.164 number, null when there is none) and `place_has_owner` (the place already has a live owner).
+- Each request carries the person's phone and member number from their guest account, the place's name, `whatsapp_url` (the `wa.me` link built from the stored E.164 number, null when there is none) and `place_has_owner` (the place already has a live owner).
 
 The answer's shape is one type, `PendingVerification`, in `_shared/business/pending-verification.ts`. That file imports nothing, so the admin console imports it by path and never copies its fields.
 

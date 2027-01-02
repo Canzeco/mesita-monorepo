@@ -5,7 +5,6 @@ import {
   anonymousPerson,
   coarseAt,
   feedEvents,
-  cleanHandle,
   isActivityKind,
   isMesitaPlaceId,
   toPerson,
@@ -21,9 +20,6 @@ function row(over: Partial<ActivityRow>): ActivityRow {
     kind: "saved",
     created_at: "2026-10-19T10:00:00Z",
     first_name: "Perdón",
-    avatar_url: null,
-    instagram_handle: "perdon",
-    instagram_followers_count: 1200,
     ...over,
   };
 }
@@ -39,28 +35,25 @@ Deno.test("only the two kinds, only Mesita place ids (MESITA-2567: no went)", ()
   assertEquals(isMesitaPlaceId("g:ChIJ123"), false);
 });
 
-Deno.test("a named person carries the full handle; the name is never it; the viewer is You", () => {
-  // MESITA-2590: the full username (MESITA-2522 had cut it to three letters).
-  // MESITA-2612: never "A member"; a member without a first name reads as
-  // the Me header's fallback.
-  assertEquals(toPerson(row({ first_name: null }), "z").name, "Mesita member");
-  assertEquals(toPerson(row({}), "z").handle, "perdon");
-  assertEquals(toPerson(row({ instagram_handle: null }), "z").handle, null);
-  assertEquals(toPerson(row({}), "a").isYou, true);
-  // No handle is masked (MESITA-4858); the flag stays for the phone's schema.
-  assertEquals(toPerson(row({}), "z").handleLocked, false);
-  // Never someone else's count (MESITA-4246, q2a); your own shows.
-  assertEquals(toPerson(row({}), "z").followers, 0);
-  assertEquals(toPerson(row({}), "a").followers, 1200);
-  // An anonymous member never carries one, even if the row leaked it.
-  assertEquals(toPerson(row({ anonymous: true }), "z").handle, null);
-});
+// MESITA-8233 (Pato, 2027-01-02: "REMOVE INSTAGRAM FOR GUESTS."). The readers'
+// SQL still has the columns, so the row here leaks every one of them.
+const LEAK = {
+  avatar_url: "https://x/y.jpg", instagram_handle: "perdon", instagram_followers_count: 9000,
+  anonymous: false, instagram: true, instagram_verified: true, birth_year: 1990, sex: "female",
+};
 
-Deno.test("cleanHandle: lowercase, no @, null when blank", () => {
-  assertEquals(cleanHandle("@Perdon "), "perdon");
-  assertEquals(cleanHandle("ana_mx"), "ana_mx");
-  assertEquals(cleanHandle("  "), null);
-  assertEquals(cleanHandle(null), null);
+Deno.test("a person is a first name, age, sex and plan: no Instagram and no photo, whatever the row holds", () => {
+  const person = toPerson(row({ ...LEAK, plan: "premium" } as Partial<ActivityRow>), "z");
+  assertEquals(person, {
+    name: "Perdón",
+    sex: "female",
+    age: new Date().getUTCFullYear() - 1990,
+    avatarUrl: null,
+    isYou: false,
+    plan: "premium",
+  });
+  assertEquals(toPerson(row({ first_name: null }), "z").name, "Mesita member");
+  assertEquals(toPerson(row({}), "a").isYou, true);
 });
 
 // MESITA-2532: one person, one place, one verb per row — never collapsed.
@@ -107,21 +100,12 @@ Deno.test("toPerson carries no account id", () => {
       kind: "saved",
       created_at: "2026-10-19T09:00:00Z",
       first_name: "Ana",
-      avatar_url: null,
-      instagram_handle: "ana",
-      instagram_followers_count: 10,
     },
     "11111111-1111-1111-1111-111111111111",
   );
   assertEquals(Object.keys(person).sort(), [
     "age",
-    "anonymous",
     "avatarUrl",
-    "followers",
-    "handle",
-    "handleLocked",
-    "instagram",
-    "instagramVerified",
     "isYou",
     "name",
     "plan",
@@ -139,64 +123,18 @@ Deno.test("a person carries Plan, plain unless set", () => {
   assertEquals(toPerson(row({ plan: "pro" }), "z").plan, "free");
 });
 
-// MESITA-2580: a member without Instagram is in the feed.
-// MESITA-2608: the face (photo, Plan, the Instagram flag) shows.
-// MESITA-2612: so does the first name ("A member" is gone). The handle and
-// followers never do on a row without a handle, even if SQL leaked them.
-Deno.test("a row without a handle is named by first name, with a face but no handle, even if a field leaked", () => {
-  const anon = toPerson(
-    row({ anonymous: true, first_name: "Sofia", avatar_url: "https://x/y.jpg", instagram_handle: "leak", instagram_followers_count: 9000, plan: "premium", instagram: true }),
-    "z",
-  );
-  assertEquals(anon, {
-    name: "Sofia",
-    sex: null,
-    age: null,
-    avatarUrl: "https://x/y.jpg",
-    handle: null,
-    handleLocked: false,
-    followers: 0,
-    isYou: false,
-    plan: "premium",
-    instagram: true,
-    instagramVerified: false,
-    anonymous: true,
-  });
-  // A row without a photo (none uploaded) stays without one; nothing here invents one.
-  // A missing first name falls back, never to "A member".
-  assertEquals(toPerson(row({ anonymous: true, first_name: null }), "z").name, "Mesita member");
-  const chosen = toPerson(row({ anonymous: true, avatar_url: null, plan: null, instagram: null }), "z");
-  assertEquals(chosen.avatarUrl, null);
-  assertEquals(chosen.instagram, false);
-  // A named row without the flag reads it off the handle.
-  assertEquals(toPerson(row({}), "z").instagram, true);
-  assertEquals(toPerson(row({ instagram_handle: null }), "z").instagram, false);
-  // The guest's own anonymous row still reads as them.
-  assertEquals(toPerson(row({ anonymous: true, consumer_id: "z" }), "z").isYou, true);
-  assertEquals(toPerson(row({}), "z").anonymous, false);
-  // MESITA-5296: Verified rides only where a handle shows; else Not verified.
-  assertEquals(toPerson(row({ anonymous: true, instagram_verified: true }), "z").instagramVerified, false);
-  assertEquals(toPerson(row({ instagram_verified: true }), "z").instagramVerified, true);
-});
-
 // MESITA-4246: an anonymous visitor sees the day.
 Deno.test("an anonymous visitor sees age and sex, never a name (MESITA-4850)", () => {
   const p = anonymousPerson(
-    row({ avatar_url: "https://x/y.jpg", plan: "premium", instagram: true }),
+    row({ ...LEAK, birth_year: undefined, sex: undefined, plan: "premium" } as Partial<ActivityRow>),
   );
   assertEquals(p, {
     name: "Guest",
     sex: null,
     age: null,
     avatarUrl: null,
-    handle: null,
-    handleLocked: false,
-    followers: 0,
     isYou: false,
     plan: "free",
-    instagram: false,
-    instagramVerified: false,
-    anonymous: true,
   });
 });
 
@@ -208,18 +146,15 @@ Deno.test("an anonymous feed carries the day, never the minute", () => {
   ]);
   assertEquals(events.length, 1);
   assertEquals(events[0].at, "2026-10-19T00:00:00.000Z");
-  assertEquals(events[0].person.handle, null);
 });
 
-Deno.test("a Public member is their first name, age and sex; a named one carries age only without a photo (MESITA-4854, MESITA-5426)", () => {
+Deno.test("a Public member is their first name, age and sex (MESITA-4854)", () => {
   const year = new Date().getUTCFullYear() - 25;
-  const open = toPerson(row({ anonymous: true, first_name: null, birth_year: year, sex: "other" }), "z");
+  const open = toPerson(row({ first_name: null, birth_year: year, sex: "other" }), "z");
   assertEquals([open.name, open.sex, open.age], ["Guest", "other", 25]);
-  assertEquals(toPerson(row({ first_name: "Sofia", birth_year: year, sex: "female", avatar_url: "https://x/a.jpg" }), "z").age, null);
-  assertEquals(toPerson(row({ first_name: "Sofia", birth_year: year, sex: "female", avatar_url: null }), "z").age, 25);
-  const named = toPerson(row({ anonymous: true, first_name: "Sofia", birth_year: year, sex: "female" }), "z");
-  assertEquals([named.name, named.age, named.handle], ["Sofia", 25, null]);
-  assertEquals(anonymousPerson(row({ anonymous: true, first_name: "Sofia", birth_year: year, sex: "female" })).name, "Guest");
-  const minor = toPerson(row({ anonymous: true, first_name: null, birth_year: year + 10, sex: "male" }), "z");
+  const named = toPerson(row({ first_name: "Sofia", birth_year: year, sex: "female" }), "z");
+  assertEquals([named.name, named.age], ["Sofia", 25]);
+  assertEquals(anonymousPerson(row({ first_name: "Sofia", birth_year: year, sex: "female" })).name, "Guest");
+  const minor = toPerson(row({ first_name: null, birth_year: year + 10, sex: "male" }), "z");
   assertEquals([minor.name, minor.sex, minor.age], ["Guest", null, null]);
 });

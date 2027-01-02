@@ -9,7 +9,7 @@ import { accountCount, rowAccount } from "./row-account";
 // Monitor's reads (web-business lib/api/monitor.ts). A list that does not
 // name its currency is refused, as on the web: no screen guesses one.
 
-const face = z.object({ avatar_url: z.string().nullish().catch(null).transform((v) => v ?? null), instagram: z.boolean().catch(false) }).nullish().catch(null);
+const face = z.object({ avatar_url: z.string().nullish().catch(null).transform((v) => v ?? null) }).nullish().catch(null);
 const named = z.string().min(1);
 
 const customerRow = z.object({
@@ -275,9 +275,6 @@ const viewEvent = z.object({
   person: z.object({
     name: z.string().catch("Guest"),
     avatarUrl: z.string().nullish().catch(null).transform((v) => v ?? null),
-    handle: z.string().nullish().catch(null).transform((v) => v ?? null),
-    followers: z.number().catch(0),
-    instagram: z.boolean().catch(false),
   }),
 });
 export type ViewEvent = z.infer<typeof viewEvent>;

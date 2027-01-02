@@ -15,11 +15,10 @@ These are every hand edit that writes a photo or free text today. `edition-calle
 | `consumer-profile-update` (avatar) | a guest, the phone app | the new profile photo | the app uploads straight to `consumer-avatars`, where nothing shows it until this save points `avatar_url` at it. The save downloads the object, checks it, stores the checked bytes under a name only the server can write and points `avatar_url` there (MESITA-8024). On a refusal it deletes the upload and writes nothing |
 | `consumer-profile-update` (name) | a guest | first and last name | checked before the row is written |
 | `business-me-update` (photo, name) | a person in Mesita Business | their Business photo and first and last name | the console uploads straight to `business-avatars`; the save checks the object, deletes a refused one and writes nothing, as the guest save does (MESITA-7576) |
-| "Use my Instagram photo" | a guest's own tap | the copied picture | checked before it is stored (`instagram-photo-store.ts`, `edition` deps) |
 
 Guests have no bio. Tags and families are picked from Mesita's lists and links are not text, so neither is checked.
 
-**Never checked:** Create, Enrich, Fast Update, Deep Update and the image mirror (`store-place-images.ts`) never import the check, and the Instagram picture copied when a guest proves their account by message (`instagram-dm-proof.ts`) passes no Edition deps. A test pins both.
+**Never checked:** Create, Enrich, Fast Update, Deep Update and the image mirror (`store-place-images.ts`) never import the check. A test pins it.
 
 ## Refusals
 

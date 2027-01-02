@@ -18,7 +18,7 @@ export const SCRAPERS = [
     key: "instagramProfile",
     actor: "apify~instagram-profile-scraper",
     label: "Instagram profile",
-    use: "Followers, bio and the first grid of posts; Instagram claim on the consumer app",
+    use: "Followers, bio and the first grid of posts",
   },
   {
     key: "instagramPosts",

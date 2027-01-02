@@ -1,6 +1,6 @@
 // consumer-profile-update's work past the door and the body read
 // (MESITA-5448): the guest's own onboarding details, the consumer row created
-// on first call, and the Instagram photo copy.
+// on first call.
 //
 // A guest's hand edits obey Admin › Settings › Places › Edition (MESITA-6908):
 // a typed name passes OpenAI's moderation before anything is written, and a
@@ -14,17 +14,14 @@
 // deleted.
 
 import { phoneVerified } from "./sign-in-code.ts";
-import { photoAskWaitMinutes, photoYesAllowed } from "../social/instagram-photo.ts";
+import type { SocialFacts } from "../social/social-level.ts";
 import { failWithRequestId, json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { optString } from "../core/input.ts";
-import { claimInstagramPhotoAsk, insertFirstConsumerRow, readAvatarKey, releaseInstagramPhotoAsk, writeConsumer } from "./consumer-doc.ts";
-import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
+import { insertFirstConsumerRow, readAvatarKey, writeConsumer } from "./consumer-doc.ts";
 import { runInBackground } from "../core/background.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
-import { AVATAR_BUCKET, avatarObjectPath } from "../social/instagram-photo.ts";
-import { instagramPictureUrl, storeInstagramPhoto } from "../social/instagram-photo-store.ts";
-import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { AVATAR_BUCKET, avatarObjectPath } from "./avatar.ts";
 import { type CheckDeps, checkPhoto, checkText, type CheckVerdict, refusalResponse } from "../edition/check.ts";
 import { type EditionConfig, GUEST_NAME_CHARS, loadEditionConfig } from "../edition/edition-config.ts";
 import { sniffImageType } from "../places/photo-upload.ts";
@@ -34,7 +31,6 @@ import {
   parseAvatarUrl,
   parseBirthday,
   parseBirthYear,
-  parseFollowersEmulated,
   parseLocale,
   parseName,
   parseProfilePhone,
@@ -43,7 +39,6 @@ import {
   type UpdateProfileBody,
   notWritableKey,
   privacyRefusal,
-  type SocialStanding,
   socialFields,
   removedFieldResponse,
 } from "./update-profile-fields.ts";
@@ -51,20 +46,10 @@ import {
 const PROFILE_FAILED = "Couldn't save your profile. Try again.";
 
 const EXISTING_SELECT =
-  "id, code, deleted_at, first_name, last_name, avatar_url, birth_year, social_private, instagram_handle, instagram_verified_at, instagram_handle_shown, instagram_photo_asked_at";
+  "id, code, deleted_at, first_name, last_name, avatar_url, birth_year, social_private";
 
 const CONSUMER_PROFILE_SELECT =
-  "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, avatar_key, use_instagram_photo, instagram_handle_shown, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, social_private, instagram_followers_emulated, locale, plan";
-
-/** A second "Use my Instagram photo" within the hour (MESITA-5342). */
-function photoTooSoon(wait: number): Response {
-  return json({
-    ok: false,
-    code: "photo_too_soon",
-    retry_after_minutes: wait,
-    error: `You can use your Instagram photo again in ${wait} min.`,
-  }, 429);
-}
+  "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, avatar_key, social_private, locale, plan";
 
 type UploadedAvatar = { bytes: Uint8Array; mime: string; ext: string };
 
@@ -218,30 +203,6 @@ async function checkEdited(
   return { ok: true, newAvatar };
 }
 
-/** Once an hour at most (Pato, 2026-12-01, MESITA-5342): each tap asks for a
- *  fresh copy, so a second tap within the wait is refused. The wait is
- *  Edition's setting (MESITA-6925), 60 minutes by default. */
-async function claimPhotoHour(
-  admin: UserRequest["admin"],
-  userId: string,
-  previousAsk: string | null,
-  gapMs: number,
-  copyCanStart: boolean,
-): Promise<{ ok: true; claim: Date | null } | Refused> {
-  const wait = photoAskWaitMinutes(previousAsk, new Date(), gapMs);
-  if (wait > 0) return refuse(photoTooSoon(wait));
-  // Stamped only when the copy can start: no key, no copy, no cooldown.
-  // MESITA-6597: the stamp is one conditional update, so of a burst of
-  // parallel taps exactly one wins the hour and starts the paid read; the
-  // rest get the answer a second tap gets.
-  if (!copyCanStart) return { ok: true, claim: null };
-  const at = new Date();
-  const claim = await claimInstagramPhotoAsk(admin, userId, at, gapMs);
-  if (!claim.ok) return refuse(failWithRequestId("consumer-profile-update", PROFILE_FAILED, claim.error));
-  if (!claim.claimed) return refuse(photoTooSoon(photoAskWaitMinutes(at.toISOString(), at, gapMs)));
-  return { ok: true, claim: at };
-}
-
 /** The whole update for the signed-in guest; `body` is the parsed JSON. */
 export async function updateProfile(
   ctx: UserRequest,
@@ -266,24 +227,19 @@ export async function updateProfile(
   if (!avatarRes.ok) return avatarRes.response;
   const { avatarUrl } = avatarRes;
 
-  // MESITA-4662: the follower emulator writes only in Stripe test mode (the
-  // gate the Stories emulator used, MESITA-4426); Reset to real always works.
-  const emulatedRes = parseFollowersEmulated(body.instagram_followers_emulated, !paymentsLivemode());
-  if (!emulatedRes.ok) return emulatedRes.response;
-
   // Ensure a consumer row exists. If not, create it with a generated code so
   // the validator can scan the QR immediately after onboarding.
   const read = await admin
     .from("consumers")
-    .select(consumerSelect(EXISTING_SELECT))
+    .select(EXISTING_SELECT)
     .eq("id", userId)
     .maybeSingle();
-  const existing = { error: read.error, data: foldInstagram(read.data as Record<string, unknown> | null, EXISTING_SELECT) };
+  const existing = { error: read.error, data: read.data as unknown as Record<string, unknown> | null };
   if (existing.error) {
     return failWithRequestId("consumer-profile-update", PROFILE_FAILED, existing.error.message);
   }
   if (isDeletedConsumer(existing.data)) return accountDeletedResponse();
-  const refused = privacyRefusal(body, existing.data as SocialStanding | null, fields.birthYear);
+  const refused = privacyRefusal(body, existing.data as SocialFacts | null, fields.birthYear);
   if (refused) return refused;
 
   // MESITA-6908: the typed name, then the new photo, before any write. The
@@ -307,7 +263,6 @@ export async function updateProfile(
   const built = buildProfilePatch(body, {
     ...fields,
     avatarUrl,
-    followersEmulated: emulatedRes.followersEmulated,
   });
   if (!built.ok) return built.response;
   const patch = built.patch;
@@ -315,62 +270,20 @@ export async function updateProfile(
   // parallel save may have cleared and deleted it since the read.
   if (avatarUnchanged) delete patch.avatar_url;
 
-  // A no never takes the current picture down (Pato, 2026-11-18, MESITA-4349):
-  // use_instagram_photo is the guest's yes to a copy at the next DM check
-  // (MESITA-5233), and turning it off only stops future copies. A guest who
-  // is not surely an adult never says yes: the write is forced to false.
-  if (patch.use_instagram_photo === true) {
-    const year = fields.birthYear !== undefined ? fields.birthYear : (existing.data?.birth_year as number | null) ?? null;
-    if (!photoYesAllowed(year)) patch.use_instagram_photo = false;
-  }
-  const photoHandle = (existing.data?.instagram_handle as string | null) ?? null;
-  const previousAsk = (existing.data?.instagram_photo_asked_at as string | null) ?? null;
-  const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
-  let photoClaim: Date | null = null;
-  if (patch.use_instagram_photo === true) {
-    if (!photoHandle) return json({ ok: false, code: "no_handle", error: "Add your Instagram first." }, 400);
-    const gapMs = (await editionConfig()).instagram_photo_gap_minutes * 60_000;
-    const asked = await claimPhotoHour(admin, userId, previousAsk, gapMs, apifyKey !== "");
-    if (!asked.ok) return asked.response;
-    photoClaim = asked.claim;
-  }
-  /** A save that failed or threw starts no copy, so it gives its hour back. */
-  const releaseHour = async () => {
-    if (photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
-  };
-
-  let update: Awaited<ReturnType<typeof writeConsumer>>;
   let savedPath: string | null = null;
-  try {
-    if (newAvatarPath && newAvatar) {
-      savedPath = await storeSavedAvatar(admin, newAvatarPath, newAvatar);
-      if (!savedPath) {
-        await releaseHour();
-        return failWithRequestId("consumer-profile-update", PROFILE_FAILED, "avatar store failed");
-      }
-      patch.avatar_url = admin.storage.from(AVATAR_BUCKET).getPublicUrl(savedPath).data.publicUrl;
-    }
-    update = await writeConsumer(admin, {
-      mode: "update",
-      id: userId,
-      patch,
-      select: CONSUMER_PROFILE_SELECT,
-    });
-  } catch (e) {
-    await releaseHour();
-    throw e;
+  if (newAvatarPath && newAvatar) {
+    savedPath = await storeSavedAvatar(admin, newAvatarPath, newAvatar);
+    if (!savedPath) return failWithRequestId("consumer-profile-update", PROFILE_FAILED, "avatar store failed");
+    patch.avatar_url = admin.storage.from(AVATAR_BUCKET).getPublicUrl(savedPath).data.publicUrl;
   }
-  if (!update.ok) await releaseHour();
+  const update = await writeConsumer(admin, {
+    mode: "update",
+    id: userId,
+    patch,
+    select: CONSUMER_PROFILE_SELECT,
+  });
   // The stored copy stays on a failure: the write may have landed and only its
   // re-read failed, and then the row already points at it.
-  // MESITA-4858: another account verified this handle; a typed one never shows.
-  if (!update.ok && update.error.includes("handle_proved_elsewhere")) {
-    return json({
-      ok: false,
-      code: "handle_taken",
-      error: "Another Mesita account verified this Instagram. Verify it to show it.",
-    }, 409);
-  }
   if (!update.ok) {
     return failWithRequestId("consumer-profile-update", PROFILE_FAILED, update.error);
   }
@@ -393,21 +306,5 @@ export async function updateProfile(
     runInBackground(removeAvatarObjects(admin, userId, [oldPath, ...PHOTO_WIDTHS.map((w) => sizePath(oldPath, w))]));
   }
 
-  // "Use my Instagram photo" copies the picture now, verified or not (Pato,
-  // 2026-12-01, MESITA-5342: "verifications are not currently supported but
-  // still enable use my instagram photo"; the guest ticked "this is my own
-  // account" first). Apify reads the public picture in the background; the
-  // state line says Using your Instagram photo once it lands.
-  if (patch.use_instagram_photo === true && photoHandle && apifyKey && photoClaim) {
-    const before = (update.row as { avatar_url?: string | null }).avatar_url ?? null;
-    runInBackground((async () => {
-      const pic = await instagramPictureUrl(photoHandle, apifyKey);
-      // The guest's own tap is a hand edit: the copy is checked (MESITA-6908).
-      if (pic) await storeInstagramPhoto({ admin, supabaseUrl: env.url, edition: deps.edition ?? {} }, userId, pic, before);
-    })());
-  }
-
-  // The saved row replaces the app's cached profile, so it carries the
-  // emulator's availability too (MESITA-4662), as get-profile does.
-  return json({ ok: true, consumer: { ...update.row, ...socialFields(update.row as unknown as SocialStanding), emulator_available: !paymentsLivemode(), phone_verified: phoneVerified((update.row as { phone?: unknown }).phone, user.phone) } });
+  return json({ ok: true, consumer: { ...update.row, ...socialFields(update.row as unknown as SocialFacts), phone_verified: phoneVerified((update.row as { phone?: unknown }).phone, user.phone) } });
 }
