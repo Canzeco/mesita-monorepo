@@ -71,8 +71,6 @@ export const PLACE_COLUMN_TABLE: Record<PlaceColumn, PlaceTable> = {
   enrichment_sources: "place_enrichment",
   source_sync: "place_enrichment",
   enriched_at: "place_enrichment",
-  embedding: "place_enrichment",
-  embedding_source_text: "place_enrichment",
   visiting_hours: "place_enrichment",
   instagram_followers_count: "place_enrichment",
   facebook_followers: "place_enrichment",

@@ -2,10 +2,10 @@
 // (docs/enrichment/ladder.md, MESITA-2027). One sequence, not two:
 //
 //   0 seed → 1 details → 2 serp → 3 links → 4 social
-//     → 5 reviews → 6 images → 7 description → 8 embedding
+//     → 5 reviews → 6 images → 7 description
 //
-//   CREATE runs 0, 1, 7, 8 — awaited inline, the front door.
-//   ENRICH runs 1–8 — sequential ticks, none awaits a nested run.
+//   CREATE runs 0, 1, 7 — awaited inline, the front door.
+//   ENRICH runs 1–7 — sequential ticks, none awaits a nested run.
 //
 // ONE LADDER IS THE POINT. The numbers are the ladder's, not the caller's, so
 // "which function is this" has one answer, and a caller simply runs a subset.
@@ -38,13 +38,15 @@
 // the ladder costs no wall clock and makes 1–6 read as one phase: the
 // sources, in the order they can be asked.
 //
-// THE ORDER IS LOAD-BEARING, and four of the links are real data flows:
+// THE SEARCH VECTOR IS NOT A RUNG (MESITA-8248). It was the last one, 8, and
+// its one reader was the AI chat, removed in MESITA-8237.
+//
+// THE ORDER IS LOAD-BEARING, and three of the links are real data flows:
 //   2 → 3  serp feeds the Resolver. It cannot pick between five Instagram
 //          candidates on a name and a city; the editorial read is what says
 //          which one is really this place.
 //   3 → 4  you cannot scrape the Instagram until you know which Instagram.
 //   4 → 6  the IG/FB gathers ARE the pools the vision funnel ranks.
-//   7 → 8  embedding vectorises the text description just wrote.
 // Reordering those does not cost latency, it costs CORRECTNESS: the Resolver
 // picks the wrong account and every function after it enriches a different
 // business. 5 is the only rung with slack, and it is spent.
@@ -55,25 +57,25 @@
 // `completed` means THE EFFECT LANDED, which holds because the function
 // which WRITES is the function which REPORTS.
 // `content_state` still flips exactly ONCE, right after function 7 persists
-// the profile (8 then embeds a ready place), so a place never goes public
-// wearing this run's images over last run's description.
+// the profile, so a place never goes public wearing this run's images over
+// last run's description.
 //
-// THE THREE TEXTS, each with exactly one reader, never collapsed:
+// THE TWO TEXTS, each with exactly one reader, never collapsed:
 //   SERP Summary        function 2 — soft context the PIPELINE reads
 //   Presentation        function 7 — places.description, what a GUEST reads
-//   Semantic Summary    function 8 — embedding_source_text, what the INDEX reads
 //
 // RENUMBERING IS SURVIVABLE BECAUSE NOTHING MATCHES ON THE NUMBER. The reader
 // keys on `step_name` (the function KEY); the `S<n>` written beside it is
 // decorative. Rows from every previous ladder still count correctly, and
-// retired keys fall out of the walk: `pulse` and `menu` join `semantics`,
-// `name` and `seed` as keys that were rungs once and are ignored now. No
+// retired keys fall out of the walk: `pulse`, `menu`,
+// `semantics`, `name`, `seed` and the search vector's are keys that were
+// rungs once and are ignored now. No
 // migration — shrinking the ladder cannot narrow a CHECK that already
 // accepted S0–S99.
 //
 // The high-water is NOT a count of functions that worked. It is HOW FAR THE QUEUE
-// GOT: the index of the last good function, 0-8, where 0 is the SEEDED floor
-// and 8 is a complete profile including the summary vector. The queue is strictly
+// GOT: the index of the last good function, 0-7, where 0 is the SEEDED floor
+// and 7 is a complete profile. The queue is strictly
 // linear, so ">= N" is a MEANINGFUL question to ask of it. It is not, today, a
 // question anything can ask in SQL: this value is a read-time fold over the
 // run-event log, not a column, so it cannot appear in a WHERE clause. The
@@ -84,8 +86,8 @@
 // THE METER IS NOT THE ENRICHED FACT (MESITA-2154). Enriched is yes/no:
 // `places.enriched_at` set, i.e. an Enrich run completed. The high-water is
 // completeness. A CREATE THAT SKIPS ENRICH READS 1, stopped at serp: it
-// stamps 1, 7 and 8, but the walk stops at the first gap, so 7 and 8 never
-// count until an Enrich run fills 2–6. A function a run did not buy writes
+// stamps 1 and 7, but the walk stops at the first gap, so 7 never counts
+// until an Enrich run fills 2–6. A function a run did not buy writes
 // NOTHING (MESITA-1172 blocker 2) — that rule is what lets two callers share
 // one ladder.
 //
@@ -94,7 +96,7 @@
 // questions; the name overlap is a coincidence of subject.
 //
 // AND ABSENCE IS A RESULT, NOT A FAILURE. A place with no Instagram must still
-// reach 8. The function ran, resolved "there is nothing here", and is
+// reach 7. The function ran, resolved "there is nothing here", and is
 // `completed`.
 
 export const CRENUP_LADDER = [
@@ -105,24 +107,7 @@ export const CRENUP_LADDER = [
   "reviews",
   "images",
   "description",
-  "embedding",
 ] as const;
-
-/** Pre-merge event / map keys. Folded into `embedding` on read (display). */
-export const CRENUP_EXTRA_ALIASES = ["summary", "name"] as const;
-
-/**
- * RENAMED function keys: the same function under its old name. Unlike the
- * display-only extras above, a rename COUNTS everywhere — the ladder walk,
- * the stored map merge, the State fold — because the function did not change,
- * only its name did (§8.4 v3: Semantic → Embedding, 2026-08-29).
- * NOTE the vocabulary firewall: `embedding` is also a trigger-matrix
- * subprocess key — a coincidence of subject, not a shared enum; neither
- * list may import the other.
- */
-export const CRENUP_RENAMES: Readonly<Record<string, CrenupStep>> = {
-  semantic: "embedding",
-};
 
 export type CrenupStep = (typeof CRENUP_LADDER)[number];
 
@@ -142,7 +127,6 @@ const CRENUP_LABELS: Record<CrenupStep, string> = {
   reviews: "Reviews",
   images: "Images",
   description: "Description",
-  embedding: "Vectors",
 };
 
 /**
@@ -154,7 +138,7 @@ const CRENUP_LABELS: Record<CrenupStep, string> = {
  * that skips or repeats a number — and the S-number written to
  * `place_enrichment_events` would drift from the function's real position.
  *
- * The index is `i + 1`: the ladder counts 1-8 and 0 is SEED, the floor,
+ * The index is `i + 1`: the ladder counts 1-7 and 0 is SEED, the floor,
  * which is never stamped and so is not a member of the array.
  */
 export const CRENUP_STEP_META: Record<
@@ -173,8 +157,8 @@ export const CRENUP_STEP_META: Record<
  * beside every number if a reorder had missed it.
  *
  * INDEXED BY FUNCTION NUMBER: `labels[0]` is Seed (the floor, never
- * stamped) and `labels[8]` is Vectors (`embedding`), so a reader renders
- * `labels[level]` with no off-by-one.
+ * stamped) and `labels[7]` is Description, so a reader renders `labels[level]`
+ * with no off-by-one.
  */
 export const CRENUP_LABELS_IN_ORDER: readonly string[] = [
   CRENUP_FLOOR_LABEL,
@@ -182,7 +166,7 @@ export const CRENUP_LABELS_IN_ORDER: readonly string[] = [
 ];
 
 /**
- * The complete-profile number, so nothing hardcodes 8. Eight stamped
+ * The complete-profile number, so nothing hardcodes 7. Seven stamped
  * functions, so it IS the array length; Seed (0) sits below the array.
  */
 export const CRENUP_TOTAL = CRENUP_LADDER.length;
@@ -204,17 +188,12 @@ function latestByStep(
 ): Map<string, { state: string; at: string }> {
   const latest = new Map<string, { state: string; at: string }>();
   for (const e of events) {
-    const raw = (e.step_name ?? "").trim();
-    // Renamed keys COUNT (the function is the same; only the name moved):
-    // a stored `semantic` event is function 8 under its old name.
-    const key = CRENUP_RENAMES[raw] ?? raw;
+    const key = (e.step_name ?? "").trim();
     // Unknown keys are ignored on purpose: legacy stage beacons (`gather`,
-    // `publish`), retired rungs (`pulse`, `menu`, `semantics`, `seed` — not
-    // renames, so they must not fold into a survivor: an old `pulse` completed
-    // proves the listing was alive, not that the Google spine persisted), and
-    // pre-merge `name`/`summary` extras (those fold
-    // into `embedding` on the State map, not this walk — an old `name` rung
-    // must not count as function 8).
+    // `publish`) and retired rungs (`pulse`, `menu`, `name`,
+    // `seed`, the search vector's). They must not fold into a survivor: an old `pulse`
+    // completed proves the listing was alive, not that the Google spine
+    // persisted.
     if (!INDEX.has(key)) continue;
     const at = e.created_at ?? "";
     const prev = latest.get(key);
@@ -226,7 +205,7 @@ function latestByStep(
 }
 
 /**
- * How far the queue got, 0-8.
+ * How far the queue got, 0-7.
  *
  * The index of the last function such that IT AND EVERY FUNCTION BEFORE IT
  * completed. A gap stops the count: if `links` (3) failed but `social` (4)
@@ -237,8 +216,7 @@ function latestByStep(
  * 0 is the base case, and it is the FLOOR rather than a failure: the place is
  * seeded and nothing after it has landed. `seed` is function 0 and is never
  * stamped, so the walk starts at function 1 — see the header for why stamping
- * it would pin the whole catalog at 0. Embedding is 8: a place that finished
- * description without vectors reads 7.
+ * it would pin the whole catalog at 0.
  *
  * Events are an APPEND-ONLY log, so only the LATEST event per function counts.
  * A re-enrich that fixes function 4 raises the number; one that breaks it

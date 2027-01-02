@@ -150,7 +150,7 @@ export type CostEstimate = {
 // IG-post volumes, Links drives how many channels are searched, and Analysis
 // drives the vision calls (which zero out only when both analyze counts are 0).
 //
-// LABELS NAME THE SPEND, NOT A STEP: the step ladder is 0–8 (crenup-steps.ts)
+// LABELS NAME THE SPEND, NOT A STEP: the step ladder is 0–7 (crenup-steps.ts)
 // and the labels never carry a second numbering. Several steps own more than
 // one line (6 · Images describes AND ranks; 7 · Description writes,
 // categorises and persists), and one line serves two steps — the Place

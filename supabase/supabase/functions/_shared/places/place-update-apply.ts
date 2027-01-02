@@ -1,7 +1,7 @@
 // One profile save (MESITA-3103): business-place-update (whoever runs the
 // place, or a super-admin) runs it; the "admin" actor is a super-admin through
 // that same EF. One validation, one write to the place's tables, pins,
-// operator-field marks, embedding refresh and ledger row. The profile is read
+// operator-field marks and ledger row. The profile is read
 // back through readPlaces, which joins the five place tables.
 //
 // A hand save obeys Admin › Settings › Places › Edition (MESITA-6908): the
@@ -27,8 +27,6 @@ import type { ProfilePatch } from "./place-row-shape.ts";
 import { fetchPlaceFamilies } from "./categories.ts";
 import { resolveStoredFamily } from "./profile-family.ts";
 import { reviewsOwnedBodyKey as reviewsTileKeyInBody } from "../enrich/review-sources.ts";
-import { queuePlaceEmbeddingsOnUpdate, updateTouchesEmbeddingInputs } from "./place-embeddings.ts";
-import { loadEnrichmentTriggers, subprocessesFor } from "../enrich/enrich-triggers.ts";
 import { persistBusinessFieldPins } from "./field-correction-writer.ts";
 import { markOperatorFields, operatorFieldsInPatch } from "./operator-fields.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
@@ -159,8 +157,8 @@ export async function applyPlaceUpdate(
   const { update: builtUpdate, familyKeys, resetFields } = built;
   // profile_photo and family_keys are `places` columns like the rest of the
   // profile: one writePlace update carries all three, so a refused save
-  // changes nothing (MESITA-6186). `update` stays the patch the pins, marks,
-  // embedding refresh and ledger read.
+  // changes nothing (MESITA-6186). `update` stays the patch the pins, marks
+  // and ledger read.
   const { profile_photo: profilePhoto, ...update } = builtUpdate as Record<string, unknown>;
   const patch: Record<string, unknown> = { ...update };
   if ("profile_photo" in builtUpdate) patch.profile_photo = (profilePhoto as string | null) ?? null;
@@ -236,19 +234,6 @@ export async function applyPlaceUpdate(
     .maybeSingle();
   if (pickErr) return json({ ok: false, error: `profile_photo: ${pickErr.message}` }, 500);
   place.profile_photo_pick = (pickRow as { profile_photo?: string | null } | null)?.profile_photo ?? null;
-
-  // The on_update row's `embedding` cell re-synthesises when the blurb inputs
-  // change. A disabled row buys nothing.
-  const onUpdateBuys = subprocessesFor(await loadEnrichmentTriggers(admin), "on_update");
-  if (onUpdateBuys.includes("embedding") && updateTouchesEmbeddingInputs(update)) {
-    queuePlaceEmbeddingsOnUpdate({
-      admin,
-      placeId,
-      apiKey: Deno.env.get("OPENAI_KEY")?.trim(),
-      logPrefix: `${source}/on-update`,
-      via: "update",
-    });
-  }
 
   const familyStored = families.length > 0
     ? resolveStoredFamily((place as { family_keys?: unknown }).family_keys, families)

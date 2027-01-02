@@ -3,7 +3,7 @@
 // MESITA-3103. The place as the Business app's profile editor paints it: the
 // same one read as admin's Single Place (`_shared/places/place-overview.ts`). Whoever
 // runs the place (owner, editor or viewer) gets the profile; a super-admin also gets the internal
-// fields (embedding, Enrich ladder, Profile Stats, owners and requests).
+// fields (Enrich ladder, Profile Stats, owners and requests).
 // Anyone else: 404.
 //
 // Body: { place_id: uuid }

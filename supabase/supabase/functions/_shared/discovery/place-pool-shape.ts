@@ -1,13 +1,9 @@
-// The Feed's place shape and the helper that makes a row safe to return
-// (consumer-catalog-list). Was `recommender-pool-shape.ts` until
+// The Feed's place shape (consumer-catalog-list). Was `recommender-pool-shape.ts` until
 // MESITA-1048.
 
 import type { WeeklyHours } from "../core/local-time.ts";
-import { withFamilyKeys } from "../places/place-family-keys.ts";
 
-// Shape of a candidate place row: the public place projection. `embedding`
-// is the one internal column a pool could carry; stripInternal drops it
-// before the row crosses back over the wire to a client.
+// Shape of a candidate place row: the public place projection.
 export type PlaceProfileRow = {
   id: string;
   slug: string;
@@ -32,25 +28,4 @@ export type PlaceProfileRow = {
   city: string | null;
   photos: string[] | null;
   [key: string]: unknown;
-  // Paid OpenAI vector. No pool selects it since its last reader, the Swipe
-  // deck, retired (MESITA-2328); never returned to a client.
-  embedding?: unknown | null;
 };
-
-// TWO jobs, both load-bearing — do not "simplify" this away:
-//   1. Drops the internal `embedding` column so the row is safe to return to a
-//      client. The leading-underscore rest-omit destructuring discards it.
-//   2. Attaches `family_keys` via place-taxonomy (stored / Categories / Google).
-//      consumer "What" discovery filter reads that field straight off the
-//      wire; drop it and the filter silently matches nothing.
-// `name` is Google's name, copied from google_name by trigger (MESITA-6669),
-// so there is no work here.
-export function stripInternal(
-  v: PlaceProfileRow,
-): Omit<PlaceProfileRow, "embedding"> & { family_keys: string[] } {
-  const {
-    embedding: _e,
-    ...rest
-  } = v;
-  return withFamilyKeys(rest);
-}

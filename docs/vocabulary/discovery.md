@@ -26,7 +26,6 @@ The words for how a guest finds a place. Discovery is built from five parts, eac
 - **row card** — a place in a list: a **Mesita card**, or a **Google card** (no photo; it draws its family emoji). Never "carousel".
 - **location** — the point Map and Catalog search from: **Current location** (the device), a city from the fixed list, or the map's cross. It is kept on the device; no client saves pins. In the search bar a Location is also the second kind of result: a city or region from Google Autocomplete, with a location icon, never a place. Distinct from **city / zone**, the Google fields stored on a place (locality, neighborhood).
 - **like** — the guest's heart on a place. The button reads **Like** / **Liked**; the collection reads **Liked**. Routes and code keep `saved` / `favorites`. Never "Save" for the heart.
-- **summary** — the short machine-facing text the summary embedding reads (`place_enrichment.embedding_source_text` → `embedding`, which nothing reads today). Not the Presentation.
 
 ## The taxonomy
 

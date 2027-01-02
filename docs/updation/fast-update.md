@@ -40,6 +40,6 @@ From the Details response (`googleBasicsToUpdatePatch`): `google_name`, `price_l
 
 ## What it never writes
 
-`GOOGLE_UPDATE_FORBIDDEN_COLUMNS`, enforced by `assertGoogleUpdatePatchSafe`: `photos` (it asks Google for no photo; the gallery is Enrich's on an unowned place and the owner's on an owned one), `name`, `description`, `enriched_at`, `embedding`, `embedding_source_text`, `google_types`, `category`, `category_label`, `family_keys` and `zone`. It never writes the review list (`google_reviews`, which is Enrich's and Deep Update's: Google's Details carry only 5 reviews), never writes Action States, and never starts an Enrich.
+`GOOGLE_UPDATE_FORBIDDEN_COLUMNS`, enforced by `assertGoogleUpdatePatchSafe`: `photos` (it asks Google for no photo; the gallery is Enrich's on an unowned place and the owner's on an owned one), `name`, `description`, `enriched_at`, `google_types`, `category`, `category_label`, `family_keys` and `zone`. It never writes the review list (`google_reviews`, which is Enrich's and Deep Update's: Google's Details carry only 5 reviews), never writes Action States, and never starts an Enrich.
 
 Enrich and Fast Update are two backends on purpose: they share no code, so a change to one's Google mapping does not reach the other.

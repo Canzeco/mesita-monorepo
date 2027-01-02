@@ -5,8 +5,8 @@
 // One round trip: the place row, its enrichment map, Profile Stats (guests
 // already see those counts, MESITA-3205), and the vocabulary Family resolves
 // against. The Google category paints from its own slug
-// (MESITA-6529). `internal` adds what only Mesita staff see: the
-// embedding, Google's id, the Enrich ladder and function states, and who runs
+// (MESITA-6529). `internal` adds what only Mesita staff see:
+// Google's id, the Enrich ladder and function states, and who runs
 // the place (owners, pending requests). An owner's read never carries them.
 
 import { editorFieldLimits, loadEditionConfig } from "../edition/edition-config.ts";
@@ -16,8 +16,7 @@ import { readOperatorFields } from "./operator-fields.ts";
 import { isPlaceEnriched, isPlaceListed, isPlaceRequested, isPlaceSeeded } from "./place-state.ts";
 import { loadRequestThreshold } from "./place-requests.ts";
 import { CRENUP_LABELS_IN_ORDER, CRENUP_TOTAL } from "../enrich/crenup-ladder.ts";
-import type { EnrichmentMap, FunctionState } from "./schema-catalog.ts";
-import { operatorFunctionStates } from "./schema-catalog.ts";
+import { operatorFunctionStates, storedEnrichment } from "./schema-catalog.ts";
 import { fetchPlaceFamilies } from "./categories.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import { resolveStoredFamily } from "./profile-family.ts";
@@ -31,10 +30,9 @@ import { listPlaceOwners } from "../business/place-owners.ts";
 import { readPlaceGoogleId } from "./google-id-staff.ts";
 import { readPlaces } from "./place-read.ts";
 
-// The Embeddings card (MESITA-720) reads these. Never part of the public
-// column set: a heavy field only staff screens need.
-// Visiting hours (MESITA-5287): staff only, the Admin tab's box.
-const PLACE_ADMIN_EMBEDDING_COLUMNS = ", embedding, embedding_source_text, visiting_hours, visiting_weights";
+// Visiting hours (MESITA-5287): staff only, the Admin tab's box. Never part
+// of the public column set.
+const PLACE_ADMIN_VISITING_COLUMNS = ", visiting_hours, visiting_weights";
 
 // State (MESITA-1186). The State box answers `seeded` off the identity spine,
 // so the read needs Google's id. It must never widen PLACE_PUBLIC_COLUMNS.
@@ -59,7 +57,7 @@ export async function buildPlaceOverview(
   // a second readPlaces with `{ raw: true }`, beside the profile read.
   const [placeRow, enrichmentRow, families, tags, requestThreshold, assetsRow, profileStats] =
     await Promise.all([
-      readPlaces(admin, PLACE_PROFILE_COLUMNS + (internal ? PLACE_ADMIN_EMBEDDING_COLUMNS : "") + PLACE_ADMIN_STATE_COLUMNS,)
+      readPlaces(admin, PLACE_PROFILE_COLUMNS + (internal ? PLACE_ADMIN_VISITING_COLUMNS : "") + PLACE_ADMIN_STATE_COLUMNS,)
         .eq("id", placeId)
         .maybeSingle(),
       readPlaces(admin, "enrichment, google_found, instagram_found, facebook_found, enrichment_sources, profile_photo, foursquare_details, foursquare_details_at", { raw: true })
@@ -93,8 +91,7 @@ export async function buildPlaceOverview(
   if (assetsRow.error) {
     console.error("[place-overview] place_media_assets:", assetsRow.error.message);
   }
-  const enrichmentMap = (enrichmentRow.data?.enrichment as EnrichmentMap | null) ??
-    { functions: {}, highWater: 0, blockedAt: null };
+  const enrichmentMap = storedEnrichment(enrichmentRow.data?.enrichment);
 
   // The pipeline facts of State ride along computed, never stored — the same
   // helpers admin-places-search uses, so the box and the table can never
@@ -141,9 +138,7 @@ export async function buildPlaceOverview(
     // WHY it stopped, beside where: function 1 can FAIL a place Google
     // reports permanently closed, so 0 carries two different facts.
     place.enrich_crenup_blocked = enrichmentMap.blockedAt;
-    place.enrich_functions = operatorFunctionStates(
-      enrichmentMap.functions as Partial<Record<string, FunctionState>>,
-    );
+    place.enrich_functions = operatorFunctionStates(enrichmentMap.functions);
     // Who runs this place (MESITA-3103): staff see it beside State.
     const owners = await listPlaceOwners(admin, placeId);
     if ("error" in owners) return { ok: false, status: 500, error: owners.error };

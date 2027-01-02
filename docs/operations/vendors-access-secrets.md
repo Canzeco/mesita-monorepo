@@ -23,7 +23,7 @@ A credential lives in exactly one of these places:
 | Twilio | SMS sign-in codes; the voice numbers the agents use | EF secrets `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGE_SERVICE_SID` (the Messaging Service that texts codes), `TWILIO_VERIFY_SERVICE_SID` (optional: set, codes go through Twilio Verify instead), `SEND_SMS_HOOK_SECRET` (the Auth Send SMS hook, [Sign-in](../sign-in/text-message.md)); the same SID and token again inside hosted Auth | Pato: console · agents: Twilio MCP | per message and minute |
 | ElevenLabs | the voice agents that phone places and answer them ([Voice agent](../voice-agent/README.md)) | EF secrets `ELEVENLABS_KEY` (`ELEVEN_KEY` also read), `ELEVENLABS_WEBHOOK_SECRET`; optional `ELEVENLABS_AGENT_ID` and `ELEVENLABS_FROM_NUMBER` (defaults apply when unset); `ELEVENLABS_CONSUMER_FROM_NUMBER`, a legacy inbound line nothing dials from | Pato: dashboard · agents: ElevenLabs MCP | yes |
 | Google Maps Platform | Places, Nearby, Autocomplete, Maps | EF secret `GMP_KEY`; browser key `NEXT_PUBLIC_GMP_KEY` (Vercel); the phone's Maps keys, restricted to the app's ids | Pato: Google Cloud console | per request |
-| OpenAI | the AI jobs: chat, embeddings, enrichment | EF secret `OPENAI_KEY` | Pato | per token |
+| OpenAI | the AI jobs: enrichment, text and photo safety | EF secret `OPENAI_KEY` | Pato | per token |
 | Perplexity | research during enrichment | EF secret `PERPLEXITY_KEY` | Pato | per request |
 | Apify | scraping during enrichment, and Google review lists | EF secret `APIFY_KEY` | Pato | per run |
 | Firecrawl | link candidates during enrichment | EF secret `FIRECRAWL_KEY` | Pato | per page |

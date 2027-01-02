@@ -10,9 +10,8 @@
 //   5 reviews      the Sync's Google reviews status
 //   6 images       the gallery that landed
 //   7 description  a persisted Presentation
-//   8 embedding    the summary vector written
 //
-// A commit with no serp or links report stamps 1 and 4–8 and leaves 2 and 3
+// A commit with no serp or links report stamps 1 and 4–7 and leaves 2 and 3
 // as they were (rule 3: a step a run did not buy writes nothing). Absence is
 // a result: no Instagram, no photos, nothing the Resolver kept all complete.
 
@@ -75,8 +74,6 @@ export function enrichStepOutcomes(input: {
   steps: TaskSteps;
   /** Photo links the run sent, and how many durable ones landed. */
   gallery: { sent: number; stored: number };
-  /** The write function embedded the stored Presentation after the profile landed. */
-  embedded?: boolean;
 }): Partial<Record<StampableCrenupStep, StepOutcome>> {
   const written = input.written;
   const business = typeof written.business_state === "string" ? ` Google says ${written.business_state}.` : "";
@@ -122,10 +119,6 @@ export function enrichStepOutcomes(input: {
       META,
     )
     : stepFailed("No Presentation was written.", META);
-
-  out.embedding = input.embedded || filled(written.embedding)
-    ? stepDone("Summary vector written.", META)
-    : stepFailed("The summary vector did not write. Re-enrich to retry.", META);
 
   return out;
 }

@@ -34,7 +34,3 @@ The Google numbers come from `place_google` (`google_stars_overall`, `google_rev
 - It never saves a place from a gate, and Name does not read it. Nothing reorders after the score.
 - On the wire the readout is called `selectedFactor` (`area.selectedFactor` on Home, `score.selectedFactor` on the Map), and it holds the Premier factor.
 - Every Premier place reads **Premier** wherever it shows. What owners buy, renewals and the mark itself are [Premier](../premier/README.md).
-
-## The stored embedding
-
-Each ready place also has one embedding of its Semantic Summary (`place_enrichment.embedding`), written by [Enrichment](../enrichment/ladder-enrich.md). **Nothing reads it today.** Its one reader was the Deep pipeline, which matched a guest's own words for the removed chat, Memo ([Gone for good](../operations/gone.md)). Enrichment keeps writing it (Pato, 2027-01-02, MESITA-8237), and the SQL function `deep_knn` stays with no caller.

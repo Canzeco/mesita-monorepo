@@ -17,11 +17,11 @@ They are sorted by the question staff asks (Pato, 2026-12-22, MESITA-7689; the o
 | **States** | `/admin/status` · `/admin/lifecycle` | States, one list, then Metadata; and its Lifecycle (reads only) |
 | **Actions** | `/admin/actions` | Special actions (the staff writes) |
 | **Team** | `/admin/team` | Verification, Team. The pill carries the count of waiting requests |
-| **Ranking** | `/admin/scores` | Scores, Vectors |
+| **Ranking** | `/admin/scores` | Scores |
 | **Rush** | `/admin/rush` | Rush table |
 | **Sources** | `/admin/sources` | Google ID, Foursquare |
 
-There is no Data sub-page: its Metadata is on States and its Vectors on Ranking, and `/admin/data` opens States.
+There is no Data sub-page: its Metadata is on States, and `/admin/data` opens States.
 
 Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/AdminPage.tsx`). On the phone they are the same bar inside the header, and States' List and Lifecycle two pills under it. The page loads the place and the verification queue together. A state row's chip reads a word, an amount or a date (Live, On, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
 
@@ -91,10 +91,6 @@ The place's waiting claim requests and reports from the claim window, with a cou
 ## Team
 
 The place's Team card (`components/team/TeamCard.tsx`): the owner, the members with their roles and the open invites, plus staff's **Make owner** (hands the place over) and **Revoke** of the owner (`business-verification-decide` with `revoke`; a named member, else the oldest live editor, else the oldest viewer, is promoted). For staff its subtitle reads "Mesita staff. Editors change the profile, viewers only look; the owner runs the team." See [Managers](../managers/README.md).
-
-## Vectors
-
-The place's one vector, the **Semantic Summary** (`EmbeddingCard` in `AdminSection.tsx`): a short text purpose-built for semantic search (`places.embedding_source_text`; name, category, area, address, price level and the description), shown with its word count against its 60-word ceiling. It is not the presentation guests read. Under it, the first 24 numbers of the vector (`places.embedding`) and the model, `text-embedding-3-small`, 1,536 dimensions, fixed. The summary and vector are written at creation and whenever the profile changes. Discovery's semantic search reads them ([Discovery](../discovery/README.md)).
 
 ## Metadata
 

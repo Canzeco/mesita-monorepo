@@ -8,7 +8,7 @@
 // endpoint returns only the dataset, so Apify is results × the Free-plan
 // rate. cost_usd EXCLUDES Google Places (Details, photo media and Time Zone
 // calls: a monthly free tier, no per-call meter here) and the write's own
-// OpenAI synthesis and embedding (they run in the Edge Function, not here). Read it as the
+// OpenAI synthesis (it runs in the Edge Function, not here). Read it as the
 // vendor spend Render can see, not the whole bill.
 // Recording only: nothing here caps a run.
 
@@ -26,7 +26,6 @@ const OPENAI_PER_MTOK: Record<string, { input: number; output: number }> = {
   "gpt-6-luna": { input: 0.1, output: 0.5 },
   "gpt-5.6-luna": { input: 0.2, output: 1.2 },
   "gpt-5.4-nano": { input: 0.2, output: 1.25 },
-  "text-embedding-3-small": { input: 0.02, output: 0 },
 };
 /** A model missing from the table is charged at gpt-4o's rate: an
  *  over-estimate beats a silent zero. */

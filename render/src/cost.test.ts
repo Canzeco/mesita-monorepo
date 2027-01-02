@@ -16,7 +16,6 @@ import {
 test("OpenAI is tokens × the per-million rate, and an unknown model is not free", () => {
   // gpt-4o-mini: $0.15 in, $0.60 out per 1M.
   assert.equal(roundUsd(openaiUsd("gpt-4o-mini", { prompt_tokens: 1_000_000, completion_tokens: 500_000 })), 0.45);
-  assert.equal(openaiUsd("text-embedding-3-small", { prompt_tokens: 500 }), 0.00001);
   assert.equal(openaiUsd("gpt-4o-mini", undefined), 0);
   assert.ok(openaiUsd("some-new-model", { prompt_tokens: 1000 }) > openaiUsd("gpt-4o-mini", { prompt_tokens: 1000 }));
 });

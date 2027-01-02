@@ -149,8 +149,7 @@ function presentationPrompt(): CrenupPrompt {
     writes:
       "The Presentation (place_profiles.description), the Mesita tags (picked " +
       "from the live tag vocabulary), Mesita Families (picked carefully from the " +
-      "live family list; none when the main Google category is not enabled), " +
-      "and the machine summary that the Embedding step vectorises.",
+      "live family list; none when the main Google category is not enabled).",
     instructions: PRESENTATION_INSTRUCTIONS,
     input: buildPresentationInput({
       ...PLACE,

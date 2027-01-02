@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(192);
+select plan(191);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -586,24 +586,18 @@ select ok(
   'place_enrichment_embedding_hnsw exists'
 );
 
--- MESITA-1248: leftover atlas_* / memo_* scalars folded into jsonb.
+-- MESITA-1248: no atlas_* / memo_* scalar, and no memo_config (MESITA-8248).
 select is(
   (select count(*)::bigint from information_schema.columns
     where table_schema = 'public' and table_name = 'app_config'
-      and column_name ~ '^(atlas_|memo_)'
-      and column_name <> 'memo_config'),
+      and column_name ~ '^(atlas_|memo_)'),
   0::bigint,
-  'app_config has no leftover atlas_* / memo_* scalars (folded into enrichment_config / memo_config)'
+  'app_config has no atlas_* or memo_* column'
 );
 
 select has_column(
   'public', 'app_config', 'enrichment_config',
   'app_config.enrichment_config holds the Crenup knobs'
-);
-
-select has_column(
-  'public', 'app_config', 'memo_config',
-  'app_config.memo_config holds Memo greeting'
 );
 
 -- ━━━ app_config — the Second Stage blobs are gone ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1571,9 +1565,9 @@ select is(
 select ok(
   (select not (reservations_config ?| array['disabled', 'priority', 'attempts'])
       and reservations_config #> '{testCall,consumerNumber}' is null
-      and not (models_config ?| array['supabase', 'ojo'])
-      and models_config #> '{memo,perplexity}' is null
-      and not (memo_config ?| array['provider', 'openaiModel', 'webGrounding', 'perplexityModel', 'instructions'])
+      and not (models_config ?| array['supabase', 'ojo', 'memo', 'embeddings'])
+      -- MESITA-8248: Memo's search numbers and voice.
+      and not (discovery_config ?| array['chat', 'deep'])
       and not (reservations_config ? 'reminder')
       and reservations_config #> '{limits,reschedulesPerTicketPerDay}' is null
       -- MESITA-2923: the rails engine's whole `catalog` section.

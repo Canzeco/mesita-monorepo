@@ -8,7 +8,7 @@
 //   enriched    an Enrich run completed — `place_enrichment.enriched_at` is
 //               set (MESITA-2154). Create never stamps it, so a Created place
 //               (content_state ready, enriched_at null) is NOT enriched.
-//               HOW FAR the CRENUP queue got is a separate meter — the 0-8
+//               HOW FAR the CRENUP queue got is a separate meter — the 0-7
 //               high-water off place_enrichment_events, owned by
 //               `crenupHighWater` in crenup-ladder.ts. The meter is
 //               completeness, never the yes/no.
