@@ -20,7 +20,7 @@ import { PlaceTags, PriceAndKind } from "../home/place-tags";
 import { placeKind } from "./search-pins";
 
 // THE SELECTED PLACE, ON THE MAP (MESITA-8176): its photo and name open the
-// place; under them the two things to do. Reserve asks for the app, and only
+// place; under them the two things to do. Reserve opens Mesita Go or asks for the app, and only
 // where the place takes bookings; Prepay leaves for that place's vouchers at
 // app.mesita.ai, and only where it is a Partner, with its own bonus beside
 // the word. The web sells nothing. SearchMapCard.tsx puts it by the pin.
@@ -103,8 +103,8 @@ export function MapPlaceCard({
           {reserves ? (
             <button
               type="button"
-              onClick={() => openAppDialog("reserve", place.name)}
-              aria-label={t("home.card.reserveInApp", { place: place.name })}
+              onClick={() => openAppDialog("reserve", place.name, place.id)}
+              aria-label={t("home.card.reserveAt", { place: place.name })}
               className={buttonLook("dark", SIZE)}
             >
               <CalendarCheck

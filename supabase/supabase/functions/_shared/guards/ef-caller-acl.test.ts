@@ -265,6 +265,8 @@ const WEB_ANONYMOUS_ADD: ReadonlySet<string> = new Set([
   "consumer-texts-get",
   // MESITA-7445: the Contact form, sent with no sign-in.
   "consumer-contact-send",
+  // MESITA-8275: five booleans; whether Reserve opens Mesita Go.
+  "consumer-go-doors-get",
 ]);
 
 function gateSet(source: string, name: string): Set<string> {

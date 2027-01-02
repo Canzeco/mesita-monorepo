@@ -63,10 +63,229 @@
       }
     }
   },
+  "reservations": {
+    "continue": "Continue",
+    "as": "As {{name}}",
+    "notYou": "Not you?",
+    "another": "Ask for another time",
+    "addToCalendar": "Add to calendar",
+    "seeRequest": "See your request",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "reference": "Reference {{code}}",
+    "keepPage": "Keep this page: the answer shows here, and in the Mesita app with this phone number. We don't text it.",
+    "move": "To move it, open the Mesita app with this phone number.",
+    "choose": {
+      "title": "Choose a place first",
+      "line": "Pick one on Mesita Guide and press Reserve."
+    },
+    "off": {
+      "title": "This place does not take requests here",
+      "line": "Mesita can't ask it for a table right now. Nobody was called."
+    },
+    "missing": {
+      "title": "We can't find this request",
+      "line": "It isn't on this account. It may have been made with another phone number."
+    },
+    "when": {
+      "title": "When do you want a table?",
+      "free": "It is always free. Mesita calls the restaurant for you.",
+      "day": "Day",
+      "time": "Time",
+      "people": "People",
+      "closedDay": "{{day}}, no times",
+      "none": "This place has no times in the next month.",
+      "needDay": "Pick another day: this one has no times left.",
+      "needTime": "Pick a time.",
+      "needPeople": "Pick 1 to 10 people."
+    },
+    "name": {
+      "title": "Who is the table for?",
+      "first": "First name",
+      "last": "Last name",
+      "needFirst": "Add the first name.",
+      "needLast": "Add the last name."
+    },
+    "phone": {
+      "title": "What is your phone number?",
+      "line": "We text you a code. Your request stays on this number.",
+      "titleBack": "See your request",
+      "lineBack": "We text a code to the phone number you asked with.",
+      "send": "Text me the code",
+      "sending": "Sending…",
+      "termsLink": "Terms",
+      "privacyLink": "Privacy Policy",
+      "terms": "By continuing you accept Mesita's Terms and Privacy Policy. SMS rates may apply."
+    },
+    "code": {
+      "title": "Enter the code",
+      "line": "We texted {{digits}} digits to {{phone}}.",
+      "label": "Code",
+      "check": "Continue",
+      "checking": "Checking…",
+      "again": "Text it again",
+      "change": "Change number"
+    },
+    "send": {
+      "title": "Is this right?",
+      "line": "{{when}}, {{people}}",
+      "under": "Under {{name}}",
+      "change": "Change",
+      "calls": "When you press the button, Mesita's AI phone agent calls {{place}} and asks for this table.",
+      "window": "We ask for {{time}} first. If it is taken, we may book up to 30 minutes before or after without asking you.",
+      "answer": "It is not a table until the restaurant says yes. You will see the answer on the next page.",
+      "test": "This is a test. Mesita calls a test phone, not {{place}}, and no table is booked.",
+      "ask": "Ask for this table",
+      "asking": "Sending…",
+      "spent_one": "You have used your {{count}} request this month.",
+      "spent_other": "You have used your {{count}} requests this month."
+    },
+    "state": {
+      "sent": {
+        "title": "Request sent. Not confirmed yet.",
+        "line": "We are on it."
+      },
+      "calling": {
+        "title": "Calling the restaurant. Not confirmed yet.",
+        "line": "Mesita's AI phone agent is on the phone with them now."
+      },
+      "offer": {
+        "title": "Not free then. They offered other times.",
+        "line": "You have no table until you pick one."
+      },
+      "held": {
+        "title": "Table held",
+        "line": "Give your name when you arrive."
+      },
+      "change": {
+        "title": "Table held. They ask to change it.",
+        "line": "Until you accept, it stays as it was."
+      },
+      "refused": {
+        "title": "The restaurant said no",
+        "line": "You have no table."
+      },
+      "placeCancelled": {
+        "title": "The restaurant cancelled this table",
+        "line": "You have no table."
+      },
+      "youCancelled": {
+        "title": "You cancelled",
+        "line": "You have no table."
+      },
+      "failed": {
+        "title": "No table was booked",
+        "line": "You have no table."
+      },
+      "expired": {
+        "title": "The time came before they answered",
+        "line": "You have no table."
+      },
+      "done": {
+        "title": "We hope you had a good time",
+        "line": "This table is over."
+      }
+    },
+    "note": {
+      "callNow": "Mesita is about to call the restaurant.",
+      "callAt": "We call the restaurant on {{when}}.",
+      "callAgainAt": "They didn't pick up. We call again on {{when}}.",
+      "callAgain": "They didn't pick up. We call again soon.",
+      "giveName": "Give your name when you arrive.",
+      "terms": "Give your name when you arrive. Their terms: {{terms}}.",
+      "noAnswer": "We called, but nobody answered. You have no table.",
+      "noTable": "You have no table.",
+      "end": {
+        "no_number": "This place has no phone number, so we couldn't call. You have no table.",
+        "test_no_phone": "Reservations are in test mode and there was no phone to call, so we called nobody. You have no table.",
+        "closed": "This place isn't taking reservations on Mesita now. You have no table.",
+        "our_side": "Something failed on our side, not at the restaurant. You have no table.",
+        "out_of_time": "Time ran out before they said yes. You have no table.",
+        "no_answer": "We called, but nobody answered. You have no table.",
+        "nobody_books": "We called, but couldn't reach anyone who takes reservations. You have no table.",
+        "wrong_number": "The phone number we have isn't this restaurant's. You have no table.",
+        "unread": "We called, but couldn't get a clear answer. Don't count on this table.",
+        "offer_unanswered": "They offered other times and none was picked in time. You have no table.",
+        "offer_gone": "The time you picked was already taken. You have no table."
+      }
+    },
+    "offer": {
+      "pick": "Their times",
+      "take": "Take this time",
+      "until": "They hold them until {{when}}.",
+      "need": "Pick one of their times."
+    },
+    "change": {
+      "line": "They ask for: {{change}}",
+      "accept": "Accept the change",
+      "keep": "Keep my table"
+    },
+    "cancel": {
+      "request": "Cancel request",
+      "table": "Cancel table",
+      "sureRequest": "Cancel this request? We stop asking for the table.",
+      "sureTable": "Cancel this table? You lose it, and we tell the restaurant.",
+      "yes": "Yes, cancel",
+      "no": "Go back"
+    },
+    "refused": {
+      "failed": "That didn't work. Nothing was sent. Try again.",
+      "lost": "We no longer have your choices. Start again with the day.",
+      "changed": "Your choices changed in another tab. Reload this page and read them again.",
+      "robot": "We couldn't check that you are a person, so nothing was sent. Use the Mesita app instead.",
+      "closed": "Reservations are closed here right now. Nothing was sent. Use the Mesita app instead.",
+      "codes": "Too many codes were asked for from your connection. Try again in an hour.",
+      "accountClosed": "This Mesita account is closed.",
+      "busy": "There are too many requests right now. Nothing was sent. Try again later, or use the Mesita app.",
+      "month": "You have used all your requests this month. Nothing was sent.",
+      "off": "This place stopped taking requests. Nothing was sent.",
+      "time": "That time is no longer available. Nothing was sent. Pick another.",
+      "already": "You already have a request or a table at this place. Nothing new was sent.",
+      "unsure": "We didn't get an answer. Press again: it never asks for a second table.",
+      "gone": "That is no longer open. Reload this page to see where it stands."
+    }
+  },
+  "signIn": {
+    "country": "Country",
+    "phoneLabel": "Phone number",
+    "sent": "We just texted you a {{digits}}-digit code.",
+    "otp": {
+      "generic": "Something went wrong. Try again.",
+      "sendFailed": "We couldn't send the code. Check the number and try again.",
+      "holdOnSeconds": "Hold on — you can ask for a new code in {{seconds}}s.",
+      "holdOn": "Hold on — you can ask for a new code in a moment.",
+      "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+      "expired": "That code isn't right or has expired. Check the {{digits}} digits or ask for a new one.",
+      "disabled": "Phone sign-in is temporarily unavailable. Try again shortly.",
+      "wrongCode": "That code isn't right. Check the {{digits}} digits and try again."
+    },
+    "phone": {
+      "empty": "Enter your phone number.",
+      "tooShortDigits": "That number is too short — {{country}} numbers have {{digits}} digits.",
+      "tooShort": "That number is too short for {{country}}.",
+      "tooLongDigits": "That number is too long — {{country}} numbers have {{digits}} digits.",
+      "tooLong": "That number is too long for {{country}}."
+    },
+    "tooManyCodes_one": "Too many codes for this number. Try again in {{count}} minute.",
+    "tooManyCodes_other": "Too many codes for this number. Try again in {{count}} minutes.",
+    "tooManyCodesLater": "Too many codes for this number. Try again in an hour.",
+    "twilio": {
+      "21211": "That number doesn't look valid. Check it and try again.",
+      "21408": "We can't text that country yet. Try another number or reach out to us.",
+      "21610": "That number opted out of our messages. Reply START to re-enable.",
+      "21612": "We can't deliver a code to that number. Try another one.",
+      "21614": "That number can't receive SMS. Try a mobile number.",
+      "30003": "That phone is unreachable — check it's on and has signal.",
+      "30005": "That number doesn't exist. Check it and try again.",
+      "30006": "That's a landline. Use a mobile number."
+    }
+  },
   "error": {
     "title": "Something went wrong",
     "line": "This page did not load.",
     "reload": "Reload"
   },
-  "language": { "label": "Language" }
+  "language": {
+    "label": "Language"
+  }
 }
