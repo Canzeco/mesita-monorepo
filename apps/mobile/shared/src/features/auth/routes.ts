@@ -13,7 +13,7 @@ export const ROUTE_GROUPS = {
   update: ["update"],
   signedOut: ["sign-in"],
   onboarding: ["onboarding"],
-  member: ["(tabs)", "add-card", "ask", "categories", "location", "pay", "place", "reserve", "reservations", "scan", "tickets", "wallet"],
+  member: ["(tabs)", "add-card", "ask", "location", "pay", "place", "reserve", "reservations", "scan", "tickets", "wallet"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number];

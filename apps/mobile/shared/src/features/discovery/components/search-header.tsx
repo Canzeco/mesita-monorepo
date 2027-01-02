@@ -1,13 +1,12 @@
-import { Image } from "expo-image";
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useState, type ComponentRef, type ReactNode, type RefObject } from "react";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Pulse } from "@/components/skeleton";
-import { Text } from "@/components/text";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedOpacity, radius, shadow, space, text, weight } from "@/theme";
 
-import { isSpecial, type Chip, type ChipKey } from "../families";
+import { type Kind } from "../filters";
+import { KindBar } from "./kind-bar";
 import { useT } from "@/lib/i18n/useT";
 
 export type Locate = "idle" | "locating" | "located" | "blocked";
@@ -19,10 +18,8 @@ type Props = {
   onFocus: (focused: boolean) => void;
   locate: Locate;
   onLocate: () => void;
-  chips: readonly Chip[];
-  chosen: ChipKey;
-  onChip: (key: ChipKey) => void;
-  onMenu: () => void;
+  kind: Kind;
+  onKind: (kind: Kind) => void;
   /** Hidden once a query runs. */
   chipsHidden: boolean;
   /** Over the chips: the results list or a sign-in box. */
@@ -31,21 +28,11 @@ type Props = {
 
 /** The floating bar: one pill, Search icon · the field · Locate as a round
  *  button inside it on the right (MESITA-6960: Pato's design 2; bar and chips
- *  a little see-through, `colors.mapGlass`), then Menu pinned and the chips
- *  sliding beside it. */
+ *  a little see-through, `colors.mapGlass`), then All · Premier · Partners
+ *  under it (MESITA-8271). */
 export function SearchHeader({ field, ...props }: Props) {
   const t = useT();
   const [focused, setFocused] = useState(false);
-  const filtered = !isSpecial(props.chosen);
-  // The web's: the picked chip slides to the middle of the strip (MESITA-5321).
-  const chipStrip = useRef<ComponentRef<typeof ScrollView>>(null);
-  const stripWidth = useRef(0);
-  const chipBoxes = useRef(new Map<string, { x: number; width: number }>());
-  useEffect(() => {
-    const box = chipBoxes.current.get(props.chosen);
-    if (!box || !stripWidth.current) return;
-    chipStrip.current?.scrollTo({ x: Math.max(0, box.x + box.width / 2 - stripWidth.current / 2), animated: true });
-  }, [props.chosen]);
   return (
     <View pointerEvents="box-none">
       <View style={styles.barRow}>
@@ -103,55 +90,7 @@ export function SearchHeader({ field, ...props }: Props) {
         </View>
       </View>
       <View>
-        {props.chipsHidden ? null : (
-          <View style={styles.chipRow} pointerEvents="box-none">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={filtered ? t("home.label.menuAFamilyIsChosen") : t("app.label.menu")}
-              onPress={props.onMenu}
-              testID="menu"
-              style={({ pressed }) => [styles.chip, filtered ? styles.chipFiltered : styles.chipOff, pressed && styles.chipPressed]}
-            >
-              <Icon strokeWidth={2} name="layout-grid" size={16} color={filtered ? colors.danger : colors.ink} />
-              <Text role="label" tone={filtered ? "danger" : "ink"}>
-                {t("app.label.menu")}
-              </Text>
-            </Pressable>
-            <ScrollView
-              ref={chipStrip}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.chipScroll}
-              contentContainerStyle={styles.chips}
-              onLayout={(e) => {
-                stripWidth.current = e.nativeEvent.layout.width;
-              }}
-            >
-              {props.chips.map((row) => {
-                const on = row.key === props.chosen;
-                return (
-                  <Pressable
-                    key={row.key}
-                    onLayout={(e) => {
-                      const { x, width } = e.nativeEvent.layout;
-                      chipBoxes.current.set(row.key, { x, width });
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={row.label}
-                    onPress={() => props.onChip(row.key)}
-                    style={({ pressed }) => [styles.chip, on ? styles.chipOn : styles.chipOff, pressed && styles.chipPressed]}
-                  >
-                    <Image source={row.picture} style={styles.chipMark} contentFit="contain" accessible={false} />
-                    <Text role="label" tone={on ? "onInk" : "ink"}>
-                      {row.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-        )}
+        {props.chipsHidden ? null : <KindBar floating chosen={props.kind} onSelect={props.onKind} />}
         {props.children ? <View style={styles.over}>{props.children}</View> : null}
       </View>
     </View>
@@ -187,27 +126,5 @@ const styles = StyleSheet.create({
   // unless this field sets its own, spreading "Search places" across the bar (MESITA-6335).
   field: { flex: 1, minWidth: 0, height: 50, paddingHorizontal: space.sm, color: colors.ink, ...text.sm, lineHeight: undefined, fontWeight: weight.semibold, letterSpacing: 0 },
   clear: { width: 32, height: 32, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
-  // pt-1 pl-3, every gap 8; the chips' own row py-2 pr-3 so the shadows show.
-  chipRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 4, paddingLeft: 12 },
-  chipScroll: { flex: 1, minWidth: 0 },
-  chips: { alignItems: "center", gap: 8, paddingVertical: 8, paddingRight: 12 },
-  chip: {
-    height: 32,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: "transparent",
-    borderRadius: radius.full,
-  },
-  chipOff: { backgroundColor: colors.mapGlass, boxShadow: shadow.segment },
-  // Picked is ink, as on Home (MESITA-6970).
-  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink, boxShadow: shadow.segment },
-  // A family is picked: white with a red edge, icon and word (Pato picked D4,
-  // MESITA-6975: the all-red chip was too loud).
-  chipFiltered: { backgroundColor: colors.paper, borderColor: colors.danger, borderWidth: 1.5, boxShadow: shadow.segment },
-  chipPressed: { transform: [{ scale: 0.97 }] },
-  chipMark: { width: 16, height: 16 },
   over: { position: "absolute", left: 12, right: 12, top: 0, paddingTop: 12, gap: 8 },
 });

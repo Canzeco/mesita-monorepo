@@ -13,12 +13,12 @@ import { plain } from "@/lib/storage";
 
 import type { Point } from "./model";
 
-/** `questionKey` of the question: lens and family (MESITA-5176). */
+/** `questionKey` of the question: lens and filter (MESITA-5176). */
 type ChipKey = string;
 
 // A NEW FEED ON EVERY RELOAD (MESITA-5170).
 //
-// Each question (lens × family) holds one entry per reload: a seed, the seen
+// Each question (lens × filter) holds one entry per reload: a seed, the seen
 // list read when the seed was made, the point it was made at. Every rank of it sends the
 // same entry, so a remount, a reconnect or a quick switch away returns the
 // same order. A reload makes new entries: a cold start (this module is

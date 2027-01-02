@@ -24,7 +24,7 @@ export function PanelAddPlace() {
   return (
     <Link
       href="/add"
-      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 text-ds-callout font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:[@media(min-height:500px)]:flex"
+      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink text-ds-callout hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:[@media(min-height:500px)]:flex"
       data-panel-add
     >
       <Plus
@@ -70,7 +70,6 @@ export function SearchListPanel({
   scrolls,
   onSelect,
   kind,
-  family,
   onShowAll,
   cityName,
   heading,
@@ -85,9 +84,8 @@ export function SearchListPanel({
   /** A phone's lowered sheet does not scroll. */
   scrolls: boolean;
   onSelect: (place: Place) => void;
-  /** The filters on: an empty list under one offers all. */
+  /** The filter on: an empty list under one offers all. */
   kind: KindFilter;
-  family: boolean;
   onShowAll: () => void;
   /** The city the map was sent to, until the visitor moves it. */
   cityName: string | null;
@@ -101,7 +99,7 @@ export function SearchListPanel({
   const firstLoad = loading && places.length === 0;
   // The big row from md: the selected place, else the first one.
   const openId = places.some((p) => p.id === selectedId) ? selectedId : null;
-  const none = family ? "filters" : kind === "all" ? null : kind;
+  const none = kind === "all" ? null : kind;
   return (
     <div
       className={cn(
@@ -114,7 +112,7 @@ export function SearchListPanel({
       {heading === undefined ? null : heading === "guide" ? (
         <h1 className="sr-only">{t("guest.title.discover")}</h1>
       ) : (
-        <h1 className="text-ds-ink shrink-0 pt-3 pb-1 text-ds-body font-bold text-balance md:sr-only">
+        <h1 className="text-ds-ink text-ds-body shrink-0 pt-3 pb-1 font-bold text-balance md:sr-only">
           {t("guest.title.city", heading)}
         </h1>
       )}

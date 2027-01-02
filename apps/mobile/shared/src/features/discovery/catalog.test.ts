@@ -1,5 +1,5 @@
 import { rankSchema, savedSchema } from "./api";
-import { questionKey, questionOf } from "./families";
+import { questionKey, questionOf } from "./filters";
 import { PAGE, pageIds, readActiveLocation, uniquePlaces, type CatalogPlace } from "./model";
 import { savedToggleOf, withSaved } from "./queries";
 
@@ -24,11 +24,11 @@ test("a place keeps only what it can read", () => {
   expect(rankSchema.safeParse({ order: ["a"], places: [{ name: "no id" }] }).success).toBe(false);
 });
 
-test("Home asks the lens times the family, never rankMode family (MESITA-5176)", () => {
-  expect(questionOf("nearby", "all")).toEqual({ rankMode: "nearby", familyKeys: [] });
-  expect(questionOf("popular", "drinks")).toEqual({ rankMode: "popular", familyKeys: ["drinks"] });
-  expect(questionKey(questionOf("nearby", "tacos"))).not.toBe(questionKey(questionOf("popular", "tacos")));
-  expect(questionKey(questionOf("nearby", "tacos"))).not.toBe(questionKey(questionOf("nearby", "all")));
+test("Home asks the lens times the filter (MESITA-5176)", () => {
+  expect(questionOf("nearby", "all")).toEqual({ rankMode: "nearby", kind: "all" });
+  expect(questionOf("popular", "partner")).toEqual({ rankMode: "popular", kind: "partner" });
+  expect(questionKey(questionOf("nearby", "premier"))).not.toBe(questionKey(questionOf("popular", "premier")));
+  expect(questionKey(questionOf("nearby", "premier"))).not.toBe(questionKey(questionOf("nearby", "all")));
 });
 
 test("saving shows at once and unsaving takes it back", () => {

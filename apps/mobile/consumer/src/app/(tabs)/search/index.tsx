@@ -11,7 +11,6 @@ export default function Route() {
   const live = useLiveTables();
   return (
     <SearchScreen
-      onMenu={() => router.push({ pathname: "/categories", params: { from: "search" } })}
       onOpen={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
       onReserve={(id) => router.push(reserveHref(live, id))}
       onOffers={(id) => router.push({ pathname: "/place/[id]/offers", params: { id } })}

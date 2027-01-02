@@ -43,7 +43,6 @@ const OWN_TOP_BAND = {
   // A new account's steps, pink to the top (MESITA-8098).
   "onboarding.tsx": "features/identity/screens/onboarding-screen.tsx",
   // The floating windows.
-  "categories.tsx": "components/window.tsx",
   "add-card.tsx": "components/window.tsx",
   // A place; the Reserve steps.
   "place/[id]/index.tsx": "features/place/screens/place-screen.tsx",

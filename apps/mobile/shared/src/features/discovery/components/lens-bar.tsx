@@ -5,7 +5,7 @@ import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Text } from "@/components/text";
 import { colors, radius } from "@/theme";
 
-import { type BarKey, type Segment } from "../families";
+import { type BarKey, type Segment } from "../filters";
 
 type Props = {
   /** The segments drawn, two or more: Nearby · Popular with a point while
@@ -16,7 +16,7 @@ type Props = {
   onSelect: (key: BarKey) => void;
 };
 
-/** Home's top bar over the family row (Pato, MESITA-5176): equal segments,
+/** Home's top bar over the filter bar (Pato, MESITA-5176): equal segments,
  *  the chosen one ink, the others the quiet grey. */
 export function LensBar({ segments, chosen, onSelect }: Props) {
   return (
@@ -46,7 +46,7 @@ export function LensBar({ segments, chosen, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   // 1 : 1 : 1.5 (Pato, 2026-11-29, MESITA-5216, the web's): the header's 56,
-  // the boxes the location box's 40, a hairline under; the families 84.
+  // the boxes the location box's 40, a hairline under.
   bar: {
     height: HEADER_HEIGHT,
     flexDirection: "row",

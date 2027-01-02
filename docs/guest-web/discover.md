@@ -47,12 +47,12 @@ While the visitor types, the results cover the screen under the field. A row ope
 
 ## The filters
 
-`FilterChips.tsx`: **All · Premier · Partners** (Pato, MESITA-8168), then every family with its emoji and name (`lib/place-families.ts`, in English in both languages), in one row that scrolls sideways: chips over a phone's map, circles over their words in the panel, black when on, away while the visitor types.
+`FilterChips.tsx`: **All · Premier · Partners** and nothing else (Pato, MESITA-8271), a third of the row each, with no scrolling: chips over a phone's map, circles over their words in the panel, black when on, away while the visitor types.
 
 - One of Premier and Partners, and one family, at a time: a Partner that serves coffee.
 - The lit one again lets it go. **All** clears everything, and is lit when nothing is on.
-- They filter the list and the map together. The server filters (`kind` and `familyKeys` on `consumer-places-list`) over every place in view, before the cut to the best ones.
-- Premier and Partners last until the page is left. A family rides `sessionStorage` (`mesita_map_filters_v6`, `lib/use-map-filters.ts`), so it survives a reload in the same tab.
+- They filter the list and the map together. The server filters (`kind` on `consumer-places-list`) over every place in view, before the cut to the best ones.
+- The filter lasts until the page is left. A place's families filter nothing here; they show in its Tags box ([Families](../families/README.md)).
 - An empty answer says so, with **Show all**.
 
 ## The list
@@ -95,7 +95,7 @@ On the city in the address. On plain `/discover`, at the city stored on the devi
 
 ## The one read
 
-`consumer-places-list` (`components/guest/search/catalog-api.ts`) with `{ google: true, familyKeys, lat, lng, bounds, kind? }`: the centre of the clear part of the map and its visible bounds. The answer is the best places in view, capped by the operator, plus small **dots** for the next ranked ones, never a card. Google-only rows (`g:` ids) are dropped. Insecure photo addresses are stripped. A failed load says so, with Try again. How the server ranks the map is [Map](../map/README.md).
+`consumer-places-list` (`components/guest/search/catalog-api.ts`) with `{ google: true, lat, lng, bounds, kind? }`: the centre of the clear part of the map and its visible bounds. The answer is the best places in view, capped by the operator, plus small **dots** for the next ranked ones, never a card. Google-only rows (`g:` ids) are dropped. Insecure photo addresses are stripped. A failed load says so, with Try again. How the server ranks the map is [Map](../map/README.md).
 
 - **The first load never waits on the map** (MESITA-7451): an opening city loads at once, renewing the list the page brought without a flicker or an error; else the map's first rest, 1.2s after its bounds, or 3s.
 - **The map reloads when it comes to rest**, at most once per idle interval and only after a big enough move (both server tunables). Only the visitor's own moves reload.
