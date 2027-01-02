@@ -165,7 +165,7 @@ export function BusinessShell({
   offered?: boolean;
   /** Who is signed in, for the Account row's initials (MESITA-7466). */
   person?: ShellPerson;
-  /** The `special_vouchers` flag: Activity lists Funding (MESITA-7762). */
+  /** The `mesita_capital` flag: Activity lists Funding (MESITA-7762). */
   advances?: boolean;
   children: React.ReactNode;
 }) {

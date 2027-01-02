@@ -219,12 +219,6 @@ const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {
   card_failed: "pay.buyRefusal.card_failed",
   stripe_unreachable: "pay.buyRefusal.stripe_unreachable",
   closed: "pay.buyRefusal.closed",
-  // MESITA-7727: a Special voucher's own refusals. Each lists the place's
-  // Special vouchers again (special-buy.ts); none falls to `failed`.
-  special_sold_out: "pay.buyRefusal.special_sold_out",
-  special_unavailable: "pay.buyRefusal.special_unavailable",
-  special_off: "pay.buyRefusal.special_off",
-  special_alone: "pay.buyRefusal.special_alone",
   // MESITA-5842: the wallet path's own refusals.
   disabled: "pay.buyRefusal.walletOff",
   payments_unavailable: "pay.buyRefusal.payments_unavailable",
@@ -233,13 +227,11 @@ const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {
 };
 export const BUY_REFUSAL: Record<string, string> = catalogMap(BUY_REFUSAL_KEYS as Record<string, string>);
 
-/** Where a Prepay stands (consumer-voucher-purchase-get, read-only).
- *  `special: true` (MESITA-7727): without it the server answers 404 for a
- *  Special voucher's purchase; with it, any other purchase reads as before. */
+/** Where a Prepay stands (consumer-voucher-purchase-get, read-only). */
 export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Promise<PrepayStatus> {
   return callEdge(
     "consumer-voucher-purchase-get",
-    { purchase_id: purchaseId, special: true },
+    { purchase_id: purchaseId },
     z.object({ status: z.enum(["processing", "requires_action", "paid", "failed", "expired"]).catch("unknown" as never) }),
     { signal },
   ).then((answer) => answer.status as PrepayStatus);
@@ -249,7 +241,7 @@ export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Prom
  *  the server's answer. `check: true` makes the read write nothing. Works
  *  with Payments on or off. A failed read throws; the caller draws unknown. */
 export function checkPayment(purchaseId: string, signal?: AbortSignal): Promise<PayCheck> {
-  return callEdge("consumer-voucher-purchase-get", { purchase_id: purchaseId, special: true, check: true }, anyAnswer, { signal }).then(payCheckFrom);
+  return callEdge("consumer-voucher-purchase-get", { purchase_id: purchaseId, check: true }, anyAnswer, { signal }).then(payCheckFrom);
 }
 
 /** Cancels a Prepay still processing; "credited" when it had just gone through. */

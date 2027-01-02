@@ -132,7 +132,7 @@ function Frame({ children }: { children: ReactNode }) {
   // A page behind a flag that is off (MESITA-7762) opens the place's first
   // page, Customers, there for every place: here, before
   // the locked panel below, which would draw it without its screen.
-  if (onPlace && data && openTab === "advances" && data.flags.special_vouchers !== true)
+  if (onPlace && data && openTab === "advances" && data.flags.mesita_capital !== true)
     return <Redirect href={placeHref(onPlace, "customers") as Href} />;
 
   return (

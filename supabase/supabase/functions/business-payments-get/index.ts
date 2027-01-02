@@ -6,35 +6,7 @@
 // money switches the owner has on. Any manager may read; the owner and Mesita
 // staff may change (can_edit).
 //
-// Body: { place_id: uuid, special?: true }
-//   MESITA-7718, `special`: a client that knows Special vouchers sends
-//   `special: true`. Only then, and only while the flag `special_vouchers`
-//   AND money_config.collect_special_share are on, the ledger counts the
-//   place's Special sales: their rows carry voucher: special_small |
-//   special_big and voucher_kind: "special" (kind stays "voucher";
-//   mesita_fee_cents is Mesita's share of the sale), and they are in the
-//   sums. For every other client they are in neither the rows nor the sums.
-//   A place with no Special sale gets the same answer either way.
-//   MESITA-7726: under the same two conditions the answer also carries
-//   `special` (_shared/business/payments-special.ts), one block beside the
-//   page's own keys: { capacity: { limit_cents, used_cents, currency } | null,
-//   capacity_partial: { limit_cents, used_cents, currency } | null (MESITA-7792:
-//   set instead of capacity, and every left_count is null, while an open
-//   advance was paid to another owner),
-//   lines (the special lines, as credit_lines), catalog (the request box for
-//   Mesita Capital, its own terms) | null, decision (the newest unread
-//   decision on a Mesita Capital request) | null, advance: selling |
-//   sold_out | paused | none, stopped: owner | closing |
-//   no_capacity | stripe | mesita | vouchers_off | other | null (why nothing
-//   Special sells whatever the advances and left_count say; a client reads a
-//   value it does not know as other), offers: [{ voucher: special_small |
-//   special_big, price_cents, bonus_cents, credit_cents, your_share_cents,
-//   mesita_share_cents, left_count }] }. Without them the key is absent.
-//   Example request:  { "place_id": "5b0b7d0e-7a52-4a55-9a53-0c1f6d1c2a11", "special": true }
-//   Example response: { "ok": true, "can_edit": true, "test_mode": true, "ledger": { "currency": "mxn", "rows": [
-//     { "id": "0f2f4f1e-…", "kind": "voucher", "at": "2027-02-11T18:04:11Z", "voucher": "special_small",
-//       "paid_cents": 20000, "stripe_fee_cents": 812, "mesita_fee_cents": 18000, "net_cents": 1188,
-//       "refunded": false, "voucher_kind": "special" }], "rows_total": 1, "capped": false } }
+// Body: { place_id: uuid }
 // Response: { ok: true, can_edit, test_mode,
 //             account: { state: none|onboarding|ready|restricted, ... },
 //             settings: { loyalty_cards, cash_payments, voucher_200,
@@ -132,6 +104,5 @@ serveJson("business-payments-get", async (req) => {
   return await readPaymentsPage({ admin, user, timer }, {
     placeId,
     canEdit: canManage(access.role),
-    special: bodyRes.body.special === true,
   });
 });

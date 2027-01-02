@@ -11,7 +11,6 @@ import { readPlaces } from "../places/place-read.ts";
 import { readPlaceRefunds } from "../refunds/place-refunds.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
-import { specialShown } from "../wallet/special.ts";
 import { readPlaceOutstanding } from "../wallet/voucher-limit.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readCameBack } from "./came-back.ts";
@@ -56,11 +55,10 @@ async function readCommerce(admin: SupabaseClient, placeId: string, userId: stri
   return { ...state, terminated_note: null, can_terminate: on && owner && state.can_end, debt, can_pay: on && owner && debt?.quote != null, refunds };
 }
 
-/** Every read of the page. `special`: the client sent `special: true`
- *  (MESITA-7718). */
+/** Every read of the page. */
 export async function loadPaymentsPage(
   ctx: { admin: SupabaseClient; userId: string; timer: Timer },
-  input: { placeId: string; special: boolean },
+  input: { placeId: string },
 ) {
   const { admin, userId, timer } = ctx;
   const { placeId } = input;
@@ -148,8 +146,6 @@ export async function loadPaymentsPage(
       zone: placeZone(profile.data as { timezone?: unknown; lng?: unknown } | null),
       livemode,
       stripe: key ? stripeClient(key) : null,
-      // MESITA-7718: Special sales only for a client that asks, gate on.
-      special: () => specialShown(admin, input.special),
     });
     timer.mark("ledger");
     return view;

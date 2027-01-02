@@ -3,7 +3,6 @@
 // Stripe's in-flight answers, 3-D Secure, the charged card. Split from
 // voucher-card.ts (MESITA-7043).
 
-import { SPECIAL_PRICE_OF, SPECIAL_VOUCHER_KEYS } from "./money-state.ts";
 import { isPaymentMethodId } from "../bills/tab-card.ts";
 import { StripeError } from "../integrations/stripe/stripe.ts";
 import { storedStatus } from "./voucher-purchase.ts";
@@ -83,13 +82,6 @@ export function replayStatus(rows: ReadonlyArray<{ status: string; paid_at?: str
   return read.every((s) => s === "paid") ? "paid" : null;
 }
 
-/** The keys that sell at Big's price: Big itself and, MESITA-7718, the
- *  Special voucher of that size. */
-const BIG_PRICED: ReadonlySet<string> = new Set<string>([
-  "voucher_5000",
-  ...SPECIAL_VOUCHER_KEYS.filter((k) => SPECIAL_PRICE_OF[k] === "voucher_5000"),
-]);
-
 /** MESITA-5134: a basket with a Big (voucher_5000, MX$2,000) asks the card's bank for
  *  3-D Secure, so a fraud chargeback on an authenticated payment moves to
  *  the bank; the web finishes the challenge through the requires_action
@@ -103,7 +95,7 @@ export function threeDSecureFor(
   units: readonly (string | null)[],
   charge?: { totalCents: number; bigPriceCents: number | null | undefined } | null,
 ): { payment_method_options?: { card: { request_three_d_secure: "any" } } } {
-  if (units.some((u) => u !== null && BIG_PRICED.has(u))) return THREE_D_SECURE_ANY;
+  if (units.includes("voucher_5000")) return THREE_D_SECURE_ANY;
   const big = charge?.bigPriceCents;
   if (charge && typeof big === "number" && big > 0 && charge.totalCents >= big) return THREE_D_SECURE_ANY;
   return {};

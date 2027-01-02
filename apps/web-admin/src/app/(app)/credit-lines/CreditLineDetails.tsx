@@ -105,8 +105,8 @@ const earlier = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
   );
 };
 
-// `sold` (MESITA-7725): the Special list's extra fact, what the place sold
-// lately. A Special request carries no fee range, so that fact is left out.
+// `sold` (MESITA-7725): the Growth capacity list's extra fact, what the place sold
+// lately. A Growth capacity request carries no fee range, so that fact is left out.
 export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[], sold?: { label: string; value: string }) => {
   const special = kindOf(l) === "special";
   const signals: [string, string][] = [

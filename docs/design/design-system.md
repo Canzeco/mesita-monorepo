@@ -1,6 +1,6 @@
 # The design system
 
-**Mesita has one design system, and every app follows it: big plain type, hairlines and capsules, in pink, white and dark, with green for Standard vouchers, gold for Special vouchers and purple for Gift Credits.** It is law (Rules §2; Pato, 2026-12-19, MESITA-7488): new or changed UI in any app uses its tokens and its components, and nothing outside them.
+**Mesita has one design system, and every app follows it: big plain type, hairlines and capsules, in pink, white and dark, with green for vouchers and purple for Gift Credits.** It is law (Rules §2; Pato, 2026-12-19, MESITA-7488): new or changed UI in any app uses its tokens and its components, and nothing outside them.
 
 ## Where it lives
 
@@ -31,12 +31,11 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Colours | Pink, white, dark, and three greys | A new colour for a feature |
 | A place's card | One of eight light grounds (`place-card-pink`, `-peach`, `-yellow`, `-green`, `-teal`, `-blue`, `-lilac`, `-grey`), the place's own (MESITA-8097); its words are ink, muted or `buy-credits-ink`, never `positive` | One of them off the card and its picker; a saturated or dark card |
 | Vouchers | Green, always: the card, Buy Bonus, Prepay, Buy Credits | Green on anything that is not a voucher |
-| Special vouchers | Gold (`special-credits`, dark words): the Special voucher's card, with "N left" | Gold on a Standard voucher, a button, a tile or a list card |
 | Gift Credits | Purple, always: the tile and the badge | Purple on anything that is not a gift |
 | Main action | One pink capsule a screen, dark words on it | Two pink buttons; white words on pink; a red button |
 | Paying | The dark capsule | Pink for the money step |
 | Font | The system font (Inter where there is none), weights 400, 600, 700 | A second font; 500 or 800 |
-| Text sizes | The eleven in the scale, body 17 | A size in between |
+| Text sizes | The twelve in the scale, body 17; `display` (72) is only the one big title of a mesita.ai light page on a wide window | A size in between |
 | Corners | 6 (a segment, a tiny mark), 8, 12, 16, 22, or a capsule | Any other radius |
 | Spacing | 4, 8, 12, 16, 20, 24, 32 | Any other gap |
 | Lines | One 1px hairline | A thicker border, except the ring on a picked voucher |
@@ -46,11 +45,12 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Rows | 44 or taller, in a grouped list | Free-standing bordered rows |
 | Status | Five soft tones, on tickets only | A status colour on a button or a tile |
 | The map | The `map-*` colours: land, water, park, roads, labels; ink pins, the pink pin for a place that is Premier or sells credits, an ink you-are-here dot | A map colour off the map |
+| A drawn device | The `device-*` colours, only in the phone or laptop drawn around a screenshot on mesita.ai | A device colour as a fill, a word or a button |
 | Other companies' marks | The `mark-*` colours (Apple, Google, Outlook, Visa, Mastercard, Amex, Stripe, Instagram, Facebook, WhatsApp, Messages, Uber Eats, OpenTable), each only inside that company's own mark | A mark colour as a fill, a word or a button |
 
-Outfit writes the word "mesita." and nothing else. Two kinds of voucher exist: Standard (Small, Medium and Big), green; and Special (Special Small and Special Big, [Special vouchers](../vouchers/special.md)), gold. The system draws no Welcome voucher (Pato, 2026-12-19). Premier is a pink pill with dark words beside a place's name; `premier-gold` is for Premier's own pages.
+Outfit writes the word "mesita." and nothing else. The vouchers are Small, Medium and Big, green. The system draws no Welcome voucher (Pato, 2026-12-19). Premier is a pink pill with dark words beside a place's name; `premier-gold` is for Premier's own pages.
 
-**The gold token** (MESITA-7727). A Special voucher wears its own four tokens, never `premier-gold`: `special-credits` (`#e9c46a`, the card), `on-special-credits` (`#0a0a0a`, its words, 11.8:1), `special-credits-wash` (`#f6e7bf`, a Special card that cannot be bought now) and `special-credits-ink` (`#5c4407`, words on the wash, 7.5:1). On the web they are `--ds-special-credits` and the utility `bg-ds-special-credits`; on the phone `DS.color.specialCredits`, named `colors.special` in `theme.ts`. Gold is on the voucher's card only: a list card, the Buy Bonus button and the Buy Credits tile stay green. Every amount carries its currency.
+Every amount carries its currency.
 
 ## The components
 

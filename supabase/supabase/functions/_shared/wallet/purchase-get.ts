@@ -13,8 +13,6 @@ import { requoteLiveBill } from "../bills/pay-bill.ts";
 import { purchaseStore } from "./purchase-pi.ts";
 import { purchaseStatus, purchaseTicketStatus, type StoredPurchase } from "./voucher-purchase.ts";
 import { checkFields, checkPurchase, type PurchaseCheck } from "./purchase-check.ts";
-import { isSpecialVoucher } from "./money-state.ts";
-import { specialShown } from "./special.ts";
 
 /** `stripe` is null when payments are not configured (503, after the
  *  purchase was found to be the guest's). With `body.check === true` NOTHING
@@ -26,9 +24,6 @@ export async function readPurchase(admin: SupabaseClient, userId: string, body: 
   const store = purchaseStore(admin);
   const row = await store.read(purchaseId);
   if (!row || row.consumer_id !== userId) return json({ ok: false, code: "not_found", error: "No such purchase" }, 404);
-  // MESITA-7718: a Special purchase only for a client that asks, gate on.
-  const special = isSpecialVoucher(row.voucher);
-  if (special && !(await specialShown(admin, body.special))) return json({ ok: false, code: "not_found", error: "No such purchase" }, 404);
 
   if (!stripe) return json({ ok: false, error: "Payments are not available right now" }, 503);
   // MESITA-7728: the check reads and never settles.
@@ -67,7 +62,6 @@ export async function readPurchase(admin: SupabaseClient, userId: string, body: 
     voucher: row.voucher,
     origin: stored?.origin ?? null,
     bonus_available_at: bonusAt,
-    ...(special ? { voucher_kind: "special" } : {}),
     ...(check ? checkFields(check) : {}),
   });
 }

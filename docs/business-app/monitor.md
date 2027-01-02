@@ -4,7 +4,7 @@ Activity is one page of read-only sub-pages that show a place's records: who its
 
 ## The pages
 
-The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are the one bar inside the header ([The page header](page-header.md)): **Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts** (MESITA-8162; addresses and keys keep their old names), Injections only while `special_vouchers` is on. The Activity row opens on Customers. No sub-page wears a padlock (MESITA-7634). The phone's bar keeps the old order and says Prepayments.
+The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are the one bar inside the header ([The page header](page-header.md)): **Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts** (MESITA-8162; addresses and keys keep their old names), Injections only while `mesita_capital` is on. The Activity row opens on Customers. No sub-page wears a padlock (MESITA-7634). The phone's bar keeps the old order and says Prepayments.
 
 - **Addresses.** Each sub-page is its own address, `/places/<id>/activity/<sub-page>` (`customers`, `views`, `likes`, `bookings` for Reservations, `bills`, `vouchers`, `advances`, `gifts`, `payouts`, and `money` for Card payments). `/places/<id>/activity` typed by hand opens Customers. The old addresses, one level up, redirect to them, and `activity/visits` and `activity/rewards` to Bills, `activity/past-bids` to Vouchers, with the query kept (`next.config.ts`). Links are built by `placeTabHref` (`lib/routes.ts`); the bar's list is `components/shell/place-sub-pages.ts`, drawn by `SubPageBar.tsx`.
 - **Card payments** has no tab; links from Customers and Bills reach it, and the row names it last while open.
@@ -16,9 +16,9 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
   - **Likes**: who liked the place, same log; a [private member](views.md#a-private-member) has no name. An unlike removes them. `/activity/likes` redirects here.
 - **Reservations** (Pato, 2026-12-18, MESITA-7413): the tables guests asked for here **through Mesita**, newest ask first. A line says bookings from elsewhere are not visible. Columns: the table's name · Table for (the booked time) · People · Asked · Reference · Status; the note is in the modal. No test tickets, no member id, phone or email. Read-only; the switch is on General, whose section holds the key `reservations`.
 - **Bills** (MESITA-8036, MESITA-8065; address `/activity/bills`, kind `visits`): one row a bill; the server answers no stamps (MESITA-8192). Bills are linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which count. Columns: When · Credits used · Outside Mesita · Tip · Total · ID · Status. Outside Mesita is cash or the place's own terminal, never known which. A line over the list says how to close [a bill credits cover whole](../pay-bill/paying-by-card.md#when-credits-cover-the-whole-bill).
-- **Vouchers** (address `/activity/vouchers`): each voucher a guest bought, linked to the credit it added. While [Special](payments.md#special) is on, each row names its kind, Standard or Special (the server's `voucher_kind`), and a Special row's ticket reads **Your share**, **Mesita's share** (`place_share_cents`, `mesita_share_cents`) and "Mesita Capital credit sold".
+- **Vouchers** (address `/activity/vouchers`): each voucher a guest bought, linked to the credit it added.
 - **Gifts**: every gift link at the place: From, To ("Not taken yet" while open), the amount and its status (Received, Waiting, Taken back).
-- **Injections** (key and address `advances`; owner and staff): what Mesita [paid the place ahead](../vouchers/special.md#what-the-place-sees). No Export or period.
+- **Injections** (key and address `advances`; owner and staff): what Mesita [paid the place ahead](../credit-lines/mesita-capital.md#what-the-place-sees). No Export or period.
 - **Payouts**: payouts to the bank, read live from Stripe on the place's account and the owner's earlier ones; when one does not answer, a line says so. Columns: Bank ••last4 · Started (the place's time) · Arrives (Stripe's date, UTC) · Amount · Status, with the failure message in the row's modal. **Open Stripe** joins the header when an account is connected.
 - **Card payments**: Stripe card charges only (When · Amount · Status · Bill); cash and credit live on Bills. A payment's amount is the card part plus the tip.
 
@@ -35,7 +35,7 @@ One row (`AnalyticsCard`), four unless the table says fewer: label over number o
 | Customers | Customers · Bills (the paid ones) · Spent · You owe (the credit guests hold here, for food, products or services) |
 | Views | Views · Opens · Likes: three, across the whole row (Pato, 2026-12-19, MESITA-7496); shares are not shown |
 | Bills | Bills · Billed · Paid in credit · Tips |
-| Vouchers | Vouchers sold · Guests paid ("You got …" under it: the price less Mesita's recorded share) · Bonus given · Refunded |
+| Vouchers | Vouchers sold · Guests paid ("You got …" under it: the price less Mesita's recorded fee) · Bonus given · Refunded |
 | Gifts | Gifts sent · Received · Waiting · Taken back |
 | Payouts | Available · Pending · On the way · Paid out, live from Stripe in each currency the account holds; a Stripe failure drops the numbers, never the list |
 

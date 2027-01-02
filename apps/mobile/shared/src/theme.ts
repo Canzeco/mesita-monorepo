@@ -42,11 +42,6 @@ export const colors = {
   prepay: C.buyCredits,
   onPrepay: C.onBuyCredits,
   prepayFaded: C.buyCreditsWash,
-  /** A Special voucher's card (MESITA-7727): gold, dark words, and its wash
-   *  when this guest cannot buy it. Nothing else wears it. */
-  special: C.specialCredits,
-  onSpecial: C.onSpecialCredits,
-  specialFaded: C.specialCreditsWash,
   voucherSquare: C.ink,
   voucherSquareFaded: C.muted,
   inkFifth: C.fillStrong,
@@ -299,12 +294,10 @@ export const bandColors: Palette = {
 export const tileHeight = DS.space.sizeButton;
 
 /** The generated VOUCHER_TONE's web classes as fills: a voucher's colour is
- *  read from there, never re-typed (green for a Standard voucher, gold for a
- *  Special one, MESITA-7727). `faded` is the same card when it cannot be
+ *  read from there, never re-typed. `faded` is the same card when it cannot be
  *  bought. An unknown class falls back to Prepay's green. */
 const TONE_FILL: Record<string, { bg: string; ink: string; faded: string }> = {
   "bg-[#00D66F] text-neutral-950": { bg: colors.prepay, ink: colors.onPrepay, faded: colors.prepayFaded },
-  "bg-ds-special-credits text-ds-on-special-credits": { bg: colors.special, ink: colors.onSpecial, faded: colors.specialFaded },
 };
 export function toneFill(tone: string): { bg: string; ink: string; faded: string } {
   return TONE_FILL[tone] ?? { bg: colors.prepay, ink: colors.onPrepay, faded: colors.prepayFaded };

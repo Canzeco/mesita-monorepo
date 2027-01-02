@@ -1,33 +1,28 @@
 "use client";
 
 // Approvals › All places › Manage › Advances (MESITA-7725): what Mesita paid a
-// place up front and the Special credit the place sells for it. Read when it
-// opens. Record an advance, pause, resume or close one, and settle a share
-// Mesita owes back. Nothing here moves money: each action stores what was
-// already paid by bank. Drawn only while the Special door is on.
+// place up front and the credit it bought. Read when it opens. Record an
+// advance, pause, resume or close one. Nothing here moves money: recording
+// stores what was already paid by bank. Drawn only while the
+// `mesita_capital` flag is on.
 
 import { useEffect, useState } from "react";
 import { Button, Chip, ConfirmDialog, EmptyState, Notice, Spinner, TBody, THead, Table, Td, TextAreaField, TextField, Th, Tr } from "@/components/admin-ui";
 import { formatShortDate, money } from "@/lib/format";
 import { toCents } from "../payments/pricing-rules";
-import { readAdvances, recordAdvance, setAdvanceStatus, settleShareReturn } from "./advances-actions";
+import { readAdvances, recordAdvance, setAdvanceStatus } from "./advances-actions";
 import {
   defaultFaceCents,
   limitRefusalText,
-  owedPurchases,
   payeeOf,
   REASON_MAX,
   recordRequest,
   REFERENCE_MAX,
-  sellingNow,
-  settleRequest,
   STATUS_CHIP,
   statusRequest,
-  voucherName,
   type Advance,
   type AdvancePlace,
   type AdvancesData,
-  type OwedRow,
   type StatusBody,
 } from "./advances-model";
 
@@ -48,7 +43,7 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
       .then((r) => {
         if (!live) return;
         if (r.ok) setData(r.data);
-        setFailed(r.ok ? null : { error: r.error, off: r.code === "special_off" });
+        setFailed(r.ok ? null : { error: r.error, off: r.code === "capital_off" });
       });
     return () => { live = false; };
   }, [placeId, turn]);
@@ -67,15 +62,12 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
   const cur = currency.toUpperCase();
   const place = d.places.find((p) => p.place_id === placeId) ?? null;
   const advances = d.advances.filter((a) => a.place_id === placeId);
-  const now = sellingNow(d, placeId);
-  const owed = owedPurchases(advances);
 
   return (
     <div className="flex flex-col gap-ds-md text-ds-subhead">
       {notice}
       <div className="flex flex-wrap items-start justify-between gap-ds-md">
         <div>
-          <div className="font-semibold">{now.selling ? "Selling: yes" : `Selling: no. ${now.reason}.`}</div>
           {place ? (
             <div className="text-ds-muted tabular-nums">
               {`Growth capacity limit ${money(place.limit_cents, cur)} · Open face ${money(place.open_face_cents, cur)} · Room for a new advance ${money(place.max_face_cents, cur)}`}
@@ -115,7 +107,6 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
                 <Td numeric className="whitespace-nowrap">{money(a.remaining_face_cents, cur)}</Td>
                 <Td>
                   <Chip tone={STATUS_CHIP[a.status]?.tone ?? "neutral"}>{STATUS_CHIP[a.status]?.word ?? a.status}</Chip>
-                  {a.over_face_cents > 0 ? <div className="text-ds-muted">{`Sold ${money(a.over_face_cents, cur)} past its face`}</div> : null}
                   {a.closed_reason ? <div className="text-ds-muted [overflow-wrap:anywhere]">{a.closed_reason}</div> : null}
                 </Td>
                 <Td numeric>
@@ -126,7 +117,6 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
           </TBody>
         </Table>
       )}
-      {owed.length > 0 ? <OwedTable rows={owed} placeName={placeName} onChanged={changed} reread={reread} /> : null}
     </div>
   );
 }
@@ -171,7 +161,7 @@ function RecordAdvance({ placeId, placeName, currency, place, onChanged, reread 
       setPaid("");
       setFace("");
       setReference("");
-      await onChanged(`Recorded. ${placeName} has ${money(built.body.face_cents, currency)} of Special credit to sell for the ${money(built.body.paid_cents, currency)} Mesita paid.`);
+      await onChanged(`Recorded. ${placeName} has ${money(built.body.face_cents, currency)} of credit recorded for the ${money(built.body.paid_cents, currency)} Mesita paid.`);
     } finally {
       setBusy(false);
     }
@@ -187,7 +177,7 @@ function RecordAdvance({ placeId, placeName, currency, place, onChanged, reread 
         title={`Record an advance to ${placeName}?`}
         body={
           <div className="flex flex-col gap-ds-md text-ds-subhead">
-            <p>{`Only when Mesita already paid ${placeName} by bank. This stores the payment and opens the face for the place to sell. No money moves here, and the amounts and the reference can't be changed later.`}</p>
+            <p>{`Only when Mesita already paid ${placeName} by bank. This stores the payment and opens the face. No money moves here, and the amounts and the reference can't be changed later.`}</p>
             {payee.ok ? (
               <p className="[overflow-wrap:anywhere]">{`Paid to: ${placeName}'s own Stripe account, ${payee.account}. An advance has this one payee, and it can't be changed later.`}</p>
             ) : (
@@ -215,8 +205,8 @@ function RecordAdvance({ placeId, placeName, currency, place, onChanged, reread 
 }
 
 const ACTION_COPY: Record<StatusBody["action"], { button: string; title: string; label: string; done: string }> = {
-  pause: { button: "Pause", title: "Pause this advance?", label: "Reason (optional)", done: "is paused. It sells nothing until you resume it" },
-  resume: { button: "Resume", title: "Resume this advance?", label: "Reason (optional)", done: "sells again" },
+  pause: { button: "Pause", title: "Pause this advance?", label: "Reason (optional)", done: "is paused until you resume it" },
+  resume: { button: "Resume", title: "Resume this advance?", label: "Reason (optional)", done: "is open again" },
   close: { button: "Close", title: "Close this advance for good?", label: "Reason (why Mesita closes it)", done: "is closed" },
 };
 
@@ -254,8 +244,8 @@ function AdvanceActions({ a, placeName, currency, onChanged }: { a: Advance; pla
     asking === "close"
       ? `Mesita gives up ${left} of face value: credit it paid for that will never be sold. The place owes nothing for it. Credit already sold stays the guests'. This can't be undone.`
       : asking === "pause"
-      ? `It sells nothing until you resume it. Credit already sold stays good, and ${left} of face stays to sell later.`
-      : `It sells again, with ${left} of face left.`;
+      ? `Nothing is resold from it until you resume it. Credit already sold stays good, and ${left} of face stays.`
+      : `It is open again, with ${left} of face left.`;
 
   return (
     <div className="flex flex-wrap justify-end gap-ds-sm">
@@ -278,87 +268,6 @@ function AdvanceActions({ a, placeName, currency, onChanged }: { a: Advance; pla
           </div>
         }
         confirmLabel={asking ? ACTION_COPY[asking].button : ""}
-        onConfirm={confirm}
-        onCancel={() => setAsking(null)}
-      />
-    </div>
-  );
-}
-
-/** Purchases where a share is owed either way. Settle stores that Mesita
- *  returned what it owed the place; what a place owes Mesita is read only. */
-function OwedTable({ rows, placeName, onChanged, reread }: { rows: OwedRow[]; placeName: string; onChanged: Changed; reread: () => void }) {
-  const [asking, setAsking] = useState<OwedRow | null>(null);
-  const [reference, setReference] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const confirm = async () => {
-    if (!asking) return;
-    const built = settleRequest(asking.id, reference, asking.share_return_owed);
-    if (!built.ok) return setError(built.error);
-    setError(null);
-    setBusy(true);
-    try {
-      const r = await settleShareReturn(built.body);
-      if (!r.ok) {
-        if (r.code === "amount_changed") reread();
-        return setError(r.error);
-      }
-      const cur = asking.currency.toUpperCase();
-      setAsking(null);
-      await onChanged(`Settled. Mesita returned ${money(r.settled_cents ?? asking.share_return_owed, cur)} of its share to ${placeName}.`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div>
-      <div className="text-ds-caption-2 text-ds-muted mb-ds-xs">Mesita&apos;s share owed</div>
-      <Table className="min-w-[640px]">
-        <THead>
-          <Tr>
-            <Th>Purchase</Th>
-            <Th numeric>Price</Th>
-            <Th numeric>The place owes Mesita</Th>
-            <Th numeric>Mesita owes the place</Th>
-            <Th numeric>
-              <span className="sr-only">Action</span>
-            </Th>
-          </Tr>
-        </THead>
-        <TBody>
-          {rows.map((p) => {
-            const cur = p.currency.toUpperCase();
-            return (
-              <Tr key={p.id}>
-                <Td className="whitespace-nowrap">{`${voucherName(p.voucher)}, ${formatShortDate(p.paid_at ?? p.created_at)}`}</Td>
-                <Td numeric className="whitespace-nowrap">{money(p.amount_cents, cur)}</Td>
-                <Td numeric className="whitespace-nowrap">{p.share_owed > 0 ? money(p.share_owed, cur) : "—"}</Td>
-                <Td numeric className="whitespace-nowrap">{p.share_return_owed > 0 ? money(p.share_return_owed, cur) : "—"}</Td>
-                <Td numeric>
-                  {p.share_return_owed > 0 ? (
-                    <Button tone="secondary" size="sm" onClick={() => { setReference(""); setError(null); setAsking(p); }}>Settle</Button>
-                  ) : null}
-                </Td>
-              </Tr>
-            );
-          })}
-        </TBody>
-      </Table>
-      <ConfirmDialog
-        open={asking !== null}
-        busy={busy}
-        error={error}
-        title="Settle this share?"
-        body={
-          <div className="flex flex-col gap-ds-md text-ds-subhead">
-            <p>{asking ? `Only when Mesita already returned ${money(asking.share_return_owed, asking.currency.toUpperCase())} to ${placeName} by bank. This stores it; no money moves here. This can't be undone.` : ""}</p>
-            <TextField label="Bank reference" autoComplete="off" maxLength={REFERENCE_MAX} value={reference} onChange={setReference} />
-          </div>
-        }
-        confirmLabel="Settle"
         onConfirm={confirm}
         onCancel={() => setAsking(null)}
       />

@@ -6,7 +6,7 @@
 // guests'.
 //
 // Auth: verify_jwt = true + requireAdminRequest (super_admins only).
-// While the flag `special_vouchers` is off it answers 409 special_off and
+// While the flag `mesita_capital` is off it answers 409 capital_off and
 // calls nothing. The body is read and checked in
 // _shared/admin/special-advances.ts, which makes the one SQL call.
 //
@@ -16,7 +16,7 @@
 //   { ok: true, already, advance_id, status, ... }   (already: it was in
 //   that state; nothing was written)
 // Errors: bad_request 400 (field) · reason_required 400 · not_found 404 ·
-//   special_off 409 · advance_closed 409 · not_paused 409 (status)
+//   capital_off 409 · advance_closed 409 · not_paused 409 (status)
 //
 // Example request:
 //   { "advance_id": "7a1c2e9e-5d0f-4a39-9d0e-3f1f6a2b4c55", "action": "pause", "reason": "The place asked to stop for a week" }

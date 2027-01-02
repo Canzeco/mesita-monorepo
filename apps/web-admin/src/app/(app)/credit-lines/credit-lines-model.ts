@@ -115,7 +115,7 @@ export function earlierLines<T extends Pick<AdminCreditLine, "id" | "place_id" |
     .sort((a, b) => a.signed_at.localeCompare(b.signed_at) || a.id.localeCompare(b.id));
 }
 
-/** A place's credit sold, as the Special list prints it: a floor when the
+/** A place's credit sold, as the Growth capacity list prints it: a floor when the
  *  sales read was cut short, and "Not read" when it failed. */
 export function soldText(sold: { sold: Record<string, CreditSold> | null; sold_capped: boolean }, placeId: string): string {
   if (!sold.sold) return "Not read";

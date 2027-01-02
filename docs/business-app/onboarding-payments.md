@@ -12,7 +12,7 @@ One card of three rows, each its circle, its name and one line (Pato, 2026-12-22
 2. **Connect Stripe**.
 3. **Request capacity**. Steps 2 and 3 open together, in either order. It opens to two rows (Pato, 2026-12-23, MESITA-7752), the same row Account draws after setup (`payments/CreditLineRow.tsx`), each with its own request:
    - **Prepaid capacity**, "How much credit your guests can hold at once.": required.
-   - **Growth capacity**, "How much Mesita can pay you ahead.": marked Optional, and there only while the [Special gate](../vouchers/special.md) is on.
+   - **Growth capacity**, "How much Mesita can pay you ahead.": marked Optional, and there only while the flag [`mesita_capital`](../credit-lines/mesita-capital.md) is on.
 
    A row not asked for has **Request**; asked for, "US$1,000 requested …, waiting for Mesita" with **Withdraw**; approved, its amount (it says so while it waits for Stripe), with **Request more** once live. Not approved, it shows Mesita's reason and Request again. The step is Done once Prepaid capacity is live. Mesita Capital never blocks it and never makes it Done. Mesita's approval is part of this step, not a row of its own.
 

@@ -151,8 +151,8 @@ export type PlacePayments = {
   /** MESITA-7124: the place's Partner account, when there is something to
    *  show: it ended, or its owner may end it; else null. */
   commerce: PlaceCommerce | null;
-  /** MESITA-7726: Mesita Capital and the Special vouchers. Null while the
-   *  Special gate is off (the server then sends none): nothing Special draws. */
+  /** MESITA-7726: Mesita Capital. Null while the `mesita_capital` flag is off
+   *  (the server then sends none): nothing of it is drawn. */
   special: SpecialPayments | null;
 };
 
@@ -240,8 +240,8 @@ function readCreditLimit(v: unknown): CreditLimit | null {
 
 /** The Stripe account as Stripe last said it stands, and every switch. */
 export async function getPlacePayments(placeId: string): Promise<Result<PlacePayments>> {
-  // MESITA-7726: `special: true` says this console knows Special vouchers;
-  // the server answers them only while the gate is on.
+  // MESITA-7726: `special: true` says this console knows Mesita Capital; the
+  // server answers it only while the `mesita_capital` flag is on.
   const r = await efInvoke<PlacePayments>("business-payments-get", { place_id: placeId, special: true });
   if (!r.ok) return fail(r);
   return {

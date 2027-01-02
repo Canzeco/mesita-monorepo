@@ -23,7 +23,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/activity/rewards` | redirects to Bills | team | MESITA-8036 |
 | `/places/<id>/activity/bills` | Activity › Bills | team | Bills and how they were paid; the old `/activity/visits` redirects here |
 | `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff  | The vouchers guests bought |
-| `/places/<id>/activity/advances` | Activity › Injections | owner, staff | What Mesita paid the place ahead (flag `special_vouchers`) |
+| `/places/<id>/activity/advances` | Activity › Injections | owner, staff | What Mesita paid the place ahead (flag `mesita_capital`) |
 | `/places/<id>/activity/gifts` | Activity › Gifts | owner, editors, staff | Credit guests sent to friends here |
 | `/places/<id>/activity/payouts` | Activity › Payouts | owner, staff | Stripe payouts to the bank |
 | `/places/<id>/activity/money` | Activity › Card payments | owner, staff | Stripe card charges (no pill; links reach it) |
@@ -67,7 +67,7 @@ Activity is one menu row and one page; its sub-pages are the bar inside its head
 
 The web's side menu reads, in this order (Pato, 2027-01-02, MESITA-8255): **Activity · Profile · Premier · Partner · Settings**, then **Admin** for Mesita staff. A row with sub-pages opens one page whose bar moves between them.
 
-- **Activity**: Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts. Injections shows with its flag, `special_vouchers`.
+- **Activity**: Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts. Injections shows with its flag, `mesita_capital`.
 - **Profile**: Basics · Photos · Location · Hours · Links · Reviews · Reservations.
 - **Premier**: one page, a one-time purchase of 365 days.
 - **Partner**: Account · Prepaid Vouchers · Capital · QR · Card · Google. Everything about accepting prepayments. It is the menu's name only: a place is a **Mesita Partner** once it accepts prepayments, and no page says so before. Card is the place's own Mesita Business card, a physical card for its own money. It is not part of Capital. Google is Coming soon at every place.

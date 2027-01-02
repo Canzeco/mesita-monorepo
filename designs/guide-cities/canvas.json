@@ -72,6 +72,141 @@
    "title": "G · Cities across the page",
    "expand": "fill",
    "is_interactive": true
+  },
+  "BoxCut.dc.html": {
+   "x": 0,
+   "y": 2520,
+   "w": 1440,
+   "h": 900,
+   "title": "G1 · Photo at the left, cut corner",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "BoxCoupon.dc.html": {
+   "x": 1520,
+   "y": 2520,
+   "w": 1440,
+   "h": 900,
+   "title": "G2 · Coupon",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "BoxPoster.dc.html": {
+   "x": 3040,
+   "y": 2520,
+   "w": 1440,
+   "h": 900,
+   "title": "G3 · Poster",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "BoxTicket.dc.html": {
+   "x": 4560,
+   "y": 2520,
+   "w": 1440,
+   "h": 900,
+   "title": "G4 · Ticket",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "BoxTint.dc.html": {
+   "x": 6080,
+   "y": 2520,
+   "w": 1440,
+   "h": 900,
+   "title": "G5 · The photo's colour",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowQuiet.dc.html": {
+   "x": 0,
+   "y": 3780,
+   "w": 1440,
+   "h": 900,
+   "title": "H1 · Quiet",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowClean.dc.html": {
+   "x": 1520,
+   "y": 3780,
+   "w": 1440,
+   "h": 900,
+   "title": "H2 · Clean box",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowRight.dc.html": {
+   "x": 3040,
+   "y": 3780,
+   "w": 1440,
+   "h": 900,
+   "title": "H3 · Photo at the edge",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowHalf.dc.html": {
+   "x": 4560,
+   "y": 3780,
+   "w": 1440,
+   "h": 900,
+   "title": "H4 · Half and half",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowCompact.dc.html": {
+   "x": 6080,
+   "y": 3780,
+   "w": 1440,
+   "h": 900,
+   "title": "H5 · Compact",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowNight.dc.html": {
+   "x": 0,
+   "y": 4780,
+   "w": 1440,
+   "h": 900,
+   "title": "H6 · Night",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowOpen.dc.html": {
+   "x": 1520,
+   "y": 4780,
+   "w": 1440,
+   "h": 900,
+   "title": "H7 · One open",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowCinema.dc.html": {
+   "x": 3040,
+   "y": 4780,
+   "w": 1440,
+   "h": 900,
+   "title": "H8 · Cinema",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowMagazine.dc.html": {
+   "x": 4560,
+   "y": 4780,
+   "w": 1440,
+   "h": 900,
+   "title": "H9 · Magazine",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RowColour.dc.html": {
+   "x": 6080,
+   "y": 4780,
+   "w": 1440,
+   "h": 900,
+   "title": "H10 · Colour",
+   "expand": "fill",
+   "is_interactive": true
   }
  },
  "order": [
@@ -81,13 +216,42 @@
   "CityCircles.dc.html",
   "ByCountry.dc.html",
   "CitySide.dc.html",
-  "CityBand.dc.html"
+  "CityBand.dc.html",
+  "BoxCut.dc.html",
+  "BoxCoupon.dc.html",
+  "BoxPoster.dc.html",
+  "BoxTicket.dc.html",
+  "BoxTint.dc.html",
+  "RowQuiet.dc.html",
+  "RowClean.dc.html",
+  "RowRight.dc.html",
+  "RowHalf.dc.html",
+  "RowCompact.dc.html",
+  "RowNight.dc.html",
+  "RowOpen.dc.html",
+  "RowCinema.dc.html",
+  "RowMagazine.dc.html",
+  "RowColour.dc.html"
  ],
  "notes": {
   "cities": {
    "x": 0,
    "y": 1000,
    "text": "Where the cities go",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "boxes": {
+   "x": 0,
+   "y": 2260,
+   "text": "G, with boxes for the places, one per row",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "rows": {
+   "x": 0,
+   "y": 3520,
+   "text": "Ten new rows, one place per row",
    "kind": "title1",
    "maxW": 1440
   }
