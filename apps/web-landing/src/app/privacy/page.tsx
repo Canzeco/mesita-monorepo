@@ -59,12 +59,8 @@ export default function PrivacyPage() {
           A profile photo is optional.
         </p>
         <p>
-          Mesita no longer asks for your Instagram. If you gave it to us
-          before, we still store what we had: your username, whether we
-          confirmed the account was yours and, if Instagram shared it, your
-          follower count. We do not use it or show it to other guests or to
-          places. It stays stored until we delete it or you delete your
-          account.
+          Mesita no longer asks for your Instagram. We deleted the usernames
+          guests gave us before, with everything stored beside them.
         </p>
         <p>
           If your profile photo was copied from your Instagram, it stays your
@@ -178,9 +174,9 @@ export default function PrivacyPage() {
         </p>
         <p>
           If you never booked, paid or held credit, the account is erased. If
-          you did, it is closed: your name, phone number, email, photo, year of birth,
-          sex and any Instagram we still stored are removed and nobody can sign in
-          to it, but the records of those bookings and payments stay.
+          you did, it is closed: your name, phone number, email, photo, year of birth
+          and sex are removed and nobody can sign in to it, but the records of
+          those bookings and payments stay.
         </p>
       </LegalSection>
 
