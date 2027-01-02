@@ -21,7 +21,7 @@ Four states, and Mesita Go, which is being built. **Built, switched off:** the c
 | [Mesita Line](mesita-line.md), the universal booker | Built, then removed | A faster call, and booking at any restaurant |
 | [Calls to guests](guest-calls.md) | Built, then removed | Guests who miss news in the app, or booking by phone |
 | [Mesita One](mesita-one.md), a paid plan for guests | Built, then removed | A limit of its own, and guests who reach the free one |
-| [Mesita Go](mesita-go.md): one website to finish one task from a link, with a page per door: [Premier](go-premier.md), [vouchers](go-vouchers.md), [gifts](go-gifts.md), [Add a Place](go-add.md), [reservations](go-reservations.md) | Approved, being built | Each door in its turn; vouchers, gifts and reservations also wait for a sender of email |
+| [Mesita Go](mesita-go.md): one website to finish one task from a link, with a page per door: [Premier](go-premier.md), [vouchers](go-vouchers.md), [gifts](go-gifts.md), [Add a Place](go-add.md), [reservations](go-reservations.md) | Approved, being built | Each door in its turn; vouchers and gifts also wait for a sender of email |
 | [Social](social.md): who liked and opened a place, shown to other guests | Built, then removed | Enough guests in one city, and a new yes from each |
 | [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |
 | [MCP connector](mcp-connector.md) | Idea | Demand, and a design |

@@ -8,14 +8,14 @@ Discover is the guest web's one browsing screen, Mesita Guide, at `/discover` an
 
 ## The four kinds of place
 
-Two separate facts make four kinds (MESITA-8156). **Premier** is a place that paid to be shown higher. **Partner** is a place that accepts prepayments. `placeKind` in `search-pins.ts` is the one rule the list, the map and the card read. A Partner is a place with a voucher on sale that carries a bonus (`cardOfferBoxes`), and never a Google-only row. Its number is its best voucher's bonus, so every place-level Prepay says "Up to 20%" ("Hasta 20%"), never a flat "+20%": a smaller voucher gives less (Pato, MESITA-8276).
+Two separate facts make four kinds (MESITA-8156). **Premier** is a place that paid to be shown higher. **Partner** is a place that accepts prepayments. `placeKind` in `search-pins.ts` is the one rule the list, the map and the card read. A Partner is a place with a voucher on sale that carries a bonus (`cardOfferBoxes`), and never a Google-only row. Its number is its best voucher's bonus; smaller ones give less, so it reads "Up to 20%", never "+20%" (Pato, MESITA-8276).
 
 | Kind | On the map | In the list and on the card |
 | --- | --- | --- |
 | Normal | its round photo in a white ring | no tag |
-| Partner | that photo with "+N%" in green under it | the green **Partner** tag |
+| Partner | that photo over "Up to N%" in green | the green **Partner** tag |
 | Premier | its photo in a pink ring | the pink **Premier** tag |
-| Premier + Partner | the pink ring and the "+N%" | both tags |
+| Premier + Partner | both marks | both tags |
 
 **The room rule** (`pickPhotoPins`): a place is its photo wherever the photo has room at this zoom, the better ranked place first. A place without room, or with no photo, is a dot (ink, or green for a Partner) until the visitor zooms in. Premier always keeps its disc, with its emoji when it has no photo.
 
@@ -30,9 +30,9 @@ Two separate facts make four kinds (MESITA-8156). **Premier** is a place that pa
 - **The list**, scrolling.
 - **Add a place**, at its foot, to `/add`.
 
-While the visitor types, results replace the filters and the list.
+Typing replaces the filters and the list with results.
 
-The map is the other half and stays clean: only its places, its ring, the card, Google's mark and, at the foot's right, the zoom buttons, which reload the map.
+The map, the other half, stays clean: its places, ring, card, Google's mark and, at the foot's right, the zoom buttons, which reload it.
 
 ## Below `md`: the sheet
 
@@ -43,7 +43,7 @@ The map fills the screen under the phone's header. Over its top are the search f
 - A tap on the handle or a drag goes between the two; lowered, a drag from anywhere on it. The Tab key raises it when it lands on a row.
 - Selecting a place, or going to a city or a Location, lowers it.
 
-While the visitor types, the results cover the screen under the field. A row opens its place at once.
+Typing covers the screen under the field with results. A row opens its place at once.
 
 ## The filters
 
@@ -71,8 +71,8 @@ From `md` a click selects the place and shows its card; a second click, or Enter
 
 `MapPlaceCard.tsx`: photo, name, price and kind, open now, tags, a close button, and up to two buttons.
 
-- **Reserve**, black, where the place takes bookings (`isReservable`). It opens the "get the app" pop-up; the web books nothing.
-- **Prepay**, green, where the place is a Partner, over a small "Up to 20%" (`PrepayWords.tsx`, the open row's button too). It opens that place's vouchers at app.mesita.ai.
+- **Reserve**, black, where the place takes bookings (`isReservable`). It opens Mesita Go or the [app modal](frame.md#the-app-modals).
+- **Prepay**, green, where the place is a Partner, over a small "Up to 20%" (`PrepayWords.tsx`). It opens that place's vouchers at app.mesita.ai.
 - The photo and the name open the place.
 
 From `md` it sits under its pin, over or beside it when there is no room, always whole inside the clear window (`map-card-spot.ts`), and follows the pin; off the map, it is out of sight. On a phone it sits over the sheet. Close, Escape or a tap on the map closes it, and so does a filter or a reload that takes its place away. **A pin takes two taps**: the first selects it and shows its card, the second opens the place. Nothing is selected until the visitor asks.

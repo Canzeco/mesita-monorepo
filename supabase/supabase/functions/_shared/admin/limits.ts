@@ -51,6 +51,9 @@ export const LIMIT_CEILINGS: Record<LimitKey, number> = {
   share_opens_per_caller_hour: 5000,
   contact_messages_per_caller_hour: 100,
   inbound_calls_per_caller_day: 100,
+  go_codes_per_address_hour: 200,
+  go_reservations_per_day: 2000,
+  go_reservations_per_place_day: 100,
   reservations_per_guest_month: 100,
 };
 

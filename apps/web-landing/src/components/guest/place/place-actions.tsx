@@ -13,8 +13,8 @@ import { useSharePlace } from "./use-share-place";
 
 // THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
-// Share, Maps, Contact, More and a menu work on the web; Like and Reserve
-// open the app modal; Buy Credits and Credits leave for that place's
+// Share, Maps, Contact, More and a menu work on the web; Like opens the
+// app modal, and Reserve does too until Mesita Go takes it (MESITA-8275); Buy Credits and Credits leave for that place's
 // vouchers at app.mesita.ai (MESITA-8148). Claim is the fifth
 // tile, always drawn (MESITA-7221); PlaceView points it at the dots menu. No voucher or reservation read, no Social, no Pay, no
 // distance or score.
@@ -64,7 +64,7 @@ export function useGuestPlaceActions(
     saved: false,
     onContact: () => router.push(contactPath),
     onShare,
-    onReserve: () => openAppDialog("reserve", place.name ?? undefined),
+    onReserve: () => openAppDialog("reserve", place.name ?? undefined, place.id),
     onOpenMenu: (item) => {
       const index = place.products.menu.findIndex((m) => m.name === item.name && m.url === item.url);
       if (index < 0) return;

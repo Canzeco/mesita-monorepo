@@ -27,9 +27,12 @@ import { TopBar } from "./shell/TopBar";
 export function GuestShell({
   children,
   place,
+  goReserve,
 }: {
   children: ReactNode;
   place?: ReactNode;
+  /** Reserve opens Mesita Go (lib/go-site.ts). */
+  goReserve: boolean;
 }) {
   return (
     <div className="flex min-h-dvh w-full flex-col" data-guest-shell>
@@ -43,7 +46,7 @@ export function GuestShell({
         <RightColumn>{place}</RightColumn>
       </div>
       <PlaceWait />
-      <AppDialogs />
+      <AppDialogs goReserve={goReserve} />
       <ContactWindow />
       <NoPageZoom />
     </div>
