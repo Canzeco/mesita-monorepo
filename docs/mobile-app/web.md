@@ -4,7 +4,7 @@
 
 ## Its place among the products
 
-app.mesita.ai is **Mesita**, the guide and the wallet, in a browser; the phone has the same app, with the same bar, Guide · Search · Pay · Wallet · Me ([The phone apps](two-apps.md)). The two differ only in what a browser cannot do ([below](#what-differs-in-a-browser)). **Mesita Wallet** has no web build.
+app.mesita.ai is **Mesita**, the guide and the wallet, in a browser; the phone has the same app, with the same bar, Home · Search · Pay · Wallet · Me ([The phone apps](two-apps.md)). The two differ only in what a browser cannot do ([below](#what-differs-in-a-browser)). **Mesita Wallet** has no web build.
 
 mesita.ai (`apps/web-landing`) is **Mesita Guide**, the public site with no sign-in ([Guest web](../guest-web/README.md)).
 

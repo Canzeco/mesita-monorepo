@@ -104,7 +104,7 @@ colors = [
     c("danger", "#e31418", "An error's words and a destructive action's words on paper (4.6:1)."),
     c("positive", "#00813a", "Open, a gain, credits given back, in words (5.2:1 on paper)."),
     c("star", "#fabc00", "A rating's star. An icon only."),
-    c("premier-gold", "#e9c46a", "Premier's own pages. The one colour outside pink, white and dark that is a product's own. The Premier pill on a card is pink."),
+    c("premier-gold", "#e9c46a", "Premier: its seal, its pill on a card and its own pages. The one colour outside pink, white and dark that is a product's own."),
     c("premier-ink", "#141414", "Words on premier-gold."),
     c("bar", "rgba(255, 255, 255, 0.92)", "A translucent bar over content: the tab bar, a nav bar while scrolled."),
     c("dim", "rgba(0, 0, 0, 0.4)", "Behind a window."),
@@ -794,47 +794,36 @@ Every Mesita Business page's header, web and phone: a dark band with the page's 
 """)
 
 # ---- Places and money
-comp("PlaceCard", "Places", 270, BTN + f"""
-.pc{{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--separator);border-radius:var(--radius-xl);overflow:hidden;width:374px;max-width:100%}}
-.pt{{display:flex;flex-direction:column;gap:10px;padding:var(--space-md)}}
-.hd{{display:flex;align-items:center;gap:var(--space-sm)}}
-.fc{{display:flex;flex:none}}
-.fc span{{box-sizing:border-box;width:40px;height:40px;margin-left:-12px;border:2px solid var(--paper);border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--ink)}}
-.fc span:first-child{{margin-left:0}}
-.wh{{flex:1;min-width:0;white-space:nowrap}}
-.wh b{{display:block;font-size:20px;line-height:25px;font-weight:700;color:var(--ink)}}
-.wh span{{font-size:13px;line-height:18px;color:var(--muted)}}
-.rd{{flex:none;box-sizing:border-box;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center}}
-.pr{{display:flex;gap:var(--space-md)}}
-.ph{{flex:none;width:104px;min-height:96px;border-radius:var(--radius-md);background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700}}
-.info{{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:var(--space-xs)}}
-.info h3{{margin:0;font-size:20px;line-height:25px;font-weight:600}}
-.info p{{margin:0;font-size:15px;line-height:20px;color:var(--muted)}}
+comp("PlaceCard", "Places", 290, BTN + f"""
+.pc{{display:flex;flex-direction:column;background:var(--paper);border-radius:var(--radius-xl);overflow:hidden;width:374px;max-width:100%}}
+.pt{{display:flex;min-height:185px}}
+.ph{{flex:1 1 0;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700}}
+.info{{flex:1 1 0;min-width:0;box-sizing:border-box;padding:var(--space-md);display:flex;flex-direction:column;justify-content:center;gap:7px}}
+.info h3{{margin:0;font-size:20px;line-height:25px;font-weight:700}}
+.info p{{margin:0;font-size:13px;line-height:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .info p b{{color:var(--positive);font-weight:600}}
 .tgs{{display:flex;gap:var(--space-xs)}}
-.tg{{height:20px;padding:0 8px;border-radius:var(--radius-full);font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap}}
-.tg.prem{{background:var(--tint);color:var(--on-tint)}}
+.tg{{height:18px;padding:0 7px;border-radius:var(--radius-full);font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap}}
+.tg.prem{{background:var(--premier-gold);color:var(--premier-ink)}}
 .tg.part{{background:var(--buy-credits);color:var(--on-buy-credits)}}
-.ps{{color:var(--ink);font-weight:600}}
-.ps i{{font-style:normal;opacity:.3}}
-.stub{{position:relative;border-top:2px dashed var(--separator);padding:var(--space-md);display:flex;gap:var(--space-sm)}}
-.stub:before,.stub:after{{content:"";position:absolute;top:-10px;width:18px;height:18px;border-radius:var(--radius-full);background:var(--page)}}
-.stub:before{{left:-10px}}
-.stub:after{{right:-10px}}
-.stub .btn{{flex:1;min-width:0;min-height:40px;border-radius:var(--radius-full);padding:0 var(--space-xs);font-size:15px;font-weight:700;gap:6px;white-space:nowrap}}
-""", f"""<article class="pc"><div class="pt"><div class="hd"><div class="fc" aria-hidden="true"><span style="background:var(--place-card-pink)">AG</span><span style="background:var(--place-card-green)">LM</span><span style="background:var(--place-card-blue)">MP</span></div><div class="wh"><b>Ana</b><span>and 12 others like this</span></div><button class="btn grey rd" aria-label="Like">{icon('heart', 16, 2)}</button><button class="btn grey rd" aria-label="Share">{icon('share-2', 16, 2)}</button></div><div class="pr"><div class="ph" role="img" aria-label="Photo of Taquería El Faro">T</div><div class="info"><div class="tgs"><span class="tg prem">★ Premier</span><span class="tg part">Partner</span></div><h3>Taquería El Faro</h3><p><span class="ps">$<i>$$$</i></span> · Taco restaurant</p><p><b>Open</b> until 23:00</p></div></div></div><div class="stub"><button class="btn dark">{icon('calendar-check', 14, 2)}Reserve</button><button class="btn buy">Prepay +20%</button></div></article>""", """
-One place as a ticket: who likes it, the place, a dashed line, then its two actions, in a white card with a hairline and a 22px corner. It lies on grey.
+.cts{{display:flex;gap:var(--space-sm);font-size:12px;line-height:16px;font-weight:600}}
+.ac{{border-top:1px solid var(--separator);padding:10px;display:flex;gap:var(--space-sm)}}
+.ac .btn{{flex:1 1 auto;min-width:0;min-height:44px;border-radius:var(--radius-full);padding:0 var(--space-xs);font-size:15px;font-weight:700;gap:6px;white-space:nowrap}}
+.ac .st{{flex-direction:column;gap:0;line-height:18px}}
+.ac .st small{{font-size:11px;line-height:13px;font-weight:600}}
+.ac .rd{{flex:none;box-sizing:border-box;width:44px;height:44px;padding:0;border:0;display:flex;align-items:center;justify-content:center}}
+""", f"""<article class="pc"><div class="pt"><div class="ph" role="img" aria-label="Photo of Taquería El Faro">T</div><div class="info"><h3>Taquería El Faro</h3><div class="tgs"><span class="tg prem"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34Z"/></svg> Premier</span><span class="tg part"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34Z"/></svg> Partner</span></div><div><p>$$$ · Mexican</p><p><b>Open</b> until 23:00</p><p>2.6 km · Centro</p></div><div class="cts"><span>12K</span><span>9.3K</span><span>118K</span></div></div></div><div class="ac"><button class="btn grey rd" aria-label="Like">{icon('heart', 18, 2)}</button><button class="btn grey rd" aria-label="Share">{icon('share-2', 18, 2)}</button><button class="btn dark">{icon('calendar-check', 16, 2)}Reserve</button><button class="btn buy st">Prepay<small>Up to 20%</small></button></div></article>""", """
+One place: half photo, half facts, its buttons under a thin line, in a white card with a 22px corner and no edge. It lies on grey.
 
-- Who likes it comes first: up to three 40px faces, the newest liker's first name in `title-3` bold and "and 12 others like this" under it in `footnote`, muted. A face with no photo is its initials on a soft ground. With no likes there is no head, and Like and Share stand beside the name.
-- Like and Share are grey 36px circles at the right of the head. A liked place's Like is `ink`.
-- The photo is on the left, 104px wide, with a 12px corner. With no photo, the place's initial on `ink`. Nothing sits on it.
-- The tags stand over the name: Premier, a pink pill with a star and dark words; Partner, a green pill with a card icon, for a place that sells a voucher with a bonus.
-- The name is `title-3`, one or two lines. Facts are `subhead`: the price tier and the kind, then **Open** in `positive` with its hour. The tier is four dollar signs, the place's own in `ink` and the rest faint; never a money range, never a follower count, never Google's stars.
-- The ticket line is dashed, with a notch at each side in the colour the card lies on.
-- Under it, two 40px capsules on one line: Reserve, `dark`, always left; "Prepay +20%", `buy-credits` green, always right, with the highest voucher bonus on sale. One alone takes the row. Neither, no ticket line. A card never mentions Pay Bill.
-- On a map the card is the same, smaller: 34px faces, an 84px photo, the name on one line with its tags beside it, 36px buttons, a shadow and no hairline.
+- The photo fills the left half, flush to the card's edges, at least 185px tall. With no photo, the place's initial on `ink`. Nothing sits on it.
+- The name is first, `title-3` bold, one or two lines.
+- The tags stand under the name, 18px tall: Premier, `premier-gold`; Partner, `buy-credits` green, for a place that sells a voucher with a bonus. Each has the seal and dark words.
+- Facts are `footnote`, one to a line: the price tier and the kind, **Open** in `positive` with its hour, then the distance and the neighborhood. Never a money range.
+- Then the counts, `caption-1` semibold: Google reviews, Instagram and Facebook followers, each after that company's own mark. One not known is left out. Never Google's stars.
+- Under the line, 44px buttons on one row: Like and Share, grey circles, a liked heart `tint`; Reserve, `dark`; Prepay over "Up to 20%" in `caption-2`, `buy-credits` green, the highest voucher bonus on sale, never a flat "+20%". Reserve or Prepay alone takes the room. With neither, Like and Share share the row and say their words. A card never mentions Pay Bill, nor who likes the place.
+- On a map the card is the same, 241px tall, with a `headline` name and a shadow.
 - The whole card opens the place; each button catches its own tap.
-- The consumer provides: the place (name, photo, facts, what it offers, who likes it), `saved`, and the handlers.
+- The consumer provides: the place (name, photo, facts, counts, what it offers), `saved`, and the handlers.
 """, "features/discovery/components/place-card.tsx")
 
 def vc(size, pay, now, later, pct, cls="", extra=""):
@@ -1133,7 +1122,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 - **Dark is the money step.** The button that pays is `ink`, so paying never looks like browsing.
 - **Status is the exception.** Five soft tones (green, amber, blue, grey, red) with dark words, for ticket states only. See StatusBox.
 - **Words that carry meaning:** `positive` for Open and money received, `danger` for an error and money owed.
-- **Premier** is a pink pill with dark words beside a place's name. `premier-gold` is for Premier's own pages only.
+- **Premier** is a gold pill (`premier-gold`) with dark words and a dark seal under a place's name; **Partner** is the same in `buy-credits` green.
 
 ## Type
 

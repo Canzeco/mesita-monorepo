@@ -74,6 +74,10 @@ const placeSchema = z
     closes_at: text,
     timezone: text,
     distance_km: number,
+    zone: text,
+    google_review_count: number,
+    instagram_followers_count: number,
+    facebook_followers: number,
     boost_tier: number,
     ad: z.boolean().optional().catch(false),
     reservations_enabled: z.boolean().nullish().catch(null),
@@ -106,6 +110,12 @@ const placeSchema = z
       closesAt: orNull(p.closes_at),
       timezone: orNull(p.timezone),
       distanceKm: orNull(p.distance_km),
+      zone: orNull(p.zone),
+      counts: {
+        google: orNull(p.google_review_count),
+        instagram: orNull(p.instagram_followers_count),
+        facebook: orNull(p.facebook_followers),
+      },
       // The web's isPremierPlace: tier 1 or 2 only.
       isPremier: isPremierPlace({ boost_tier: p.boost_tier }),
       isAd: p.ad === true,

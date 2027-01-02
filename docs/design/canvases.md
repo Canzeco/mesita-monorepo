@@ -114,7 +114,7 @@ Left out of the snapshot: the two sections on the card's outside partners.
 
 `designs/mini-wallet/`: [the Mesita Wallet canvas](mini-canvas.md). `designs/pay-page/`: Mesita's Pay page of 2026-12-28, with the cards inside it; [replaced](../pay-bill/mobile-pay-tab.md) (MESITA-8174). `designs/wallet-list/`: six Wallet pages; `WalletF` built (MESITA-8203).
 
-`designs/place-box/`: the place box as a ticket, alone and in Guide and Search; built ([The place card](../mobile-app/home-search-cards.md#the-place-card)).
+`designs/place-box/`: the place box, 2027-01-02, half photo and half facts, alone (`Main`), in Home and in Search; built in MESITA-8274. Invented place names, no photos. It replaced the ticket of MESITA-8205 ([The place card](../mobile-app/home-search-cards.md#the-place-card)).
 
 `designs/gifts-list/`: one list of gifts, each row with the sender, the amount and the receiver. Drawn, not built (MESITA-8115).
 

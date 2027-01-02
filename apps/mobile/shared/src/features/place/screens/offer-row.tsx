@@ -10,7 +10,7 @@ import { colors, pressedSoft, radius, space, text, tileHeight, weight } from "@/
 import { mesitaRowState } from "@/generated/shared/lib/mesita-row";
 import { creditsRow } from "@/generated/shared/lib/credits-row";
 import { DEFAULT_CURRENCY } from "@/generated/shared/lib/money";
-import { bestVoucherPct, bonusPctWords } from "@/generated/shared/lib/offers";
+import { bestVoucherPct } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 
@@ -113,8 +113,8 @@ export function OfferRow({
       </View>
       ) : null}
       {/* THE BONUS BUTTON, UNDER RESERVE (MESITA-7673, the web's
-          MesitaActions): its height, corner and gap, a big percent and a
-          smaller label on one baseline, the full width. */}
+          MesitaActions): its height, corner and gap, the words and a
+          smaller "Up to 20%" on one baseline, the full width (MESITA-8274). */}
       {buyPct > 0 ? (
         <View style={styles.split} testID="bonus-row">
           <Pressable
@@ -124,8 +124,8 @@ export function OfferRow({
             style={({ pressed }) => [styles.button, styles.bonus, styles.buyButton, pressed && pressedSoft]}
             testID="bonus-buy"
           >
-            <Text numberOfLines={1} style={styles.bonusPct}>{bonusPctWords(buyPct)}</Text>
             <Text numberOfLines={1} style={styles.bonusWord}>{pt("wordBuyBonus")}</Text>
+            <Text numberOfLines={1} style={styles.bonusPct}>{t("home.label.upToPct", { pct: buyPct })}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -145,8 +145,8 @@ const styles = StyleSheet.create({
   // A bonus button: the words on one baseline, each with the box's height
   // as its line.
   bonus: { alignItems: "baseline", gap: 6 },
-  bonusPct: { ...text.xl, lineHeight: tileHeight, fontWeight: weight.bold, color: colors.onPrepay, fontVariant: ["tabular-nums"] },
-  bonusWord: { ...text.sm, lineHeight: tileHeight, fontWeight: weight.bold, color: colors.onPrepay, flexShrink: 1 },
+  bonusWord: { ...text.xl, lineHeight: tileHeight, fontWeight: weight.bold, color: colors.onPrepay },
+  bonusPct: { ...text.sm, lineHeight: tileHeight, fontWeight: weight.bold, color: colors.onPrepay, flexShrink: 1, fontVariant: ["tabular-nums"] },
   buyButton: { backgroundColor: colors.prepay },
   payButton: { backgroundColor: colors.payBill },
   // The Credits row: pink edge to edge, the glyph then the words (MESITA-6380).
