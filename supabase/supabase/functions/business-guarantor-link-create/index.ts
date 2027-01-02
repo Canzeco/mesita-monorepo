@@ -15,21 +15,16 @@
 //           the guarantor in their own name.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { failWithRequestId, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { createGuarantorLink } from "../_shared/business/guarantor.ts";
 import { signerName } from "../_shared/business/payments-page.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 
 serveJson("business-guarantor-link-create", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const placeId = bodyRes.body.place_id;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, placeId } = ctx;
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
   try {

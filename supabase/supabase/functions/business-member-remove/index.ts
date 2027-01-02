@@ -12,8 +12,8 @@
 //   a request_id
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { failWithRequestId, json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { recordTeamChange } from "../_shared/business/team-audit.ts";
@@ -21,14 +21,10 @@ import { readLiveSeat, revokeMember } from "../_shared/business/place-managers.t
 import { revokeInvite } from "../_shared/business/place-invites.ts";
 
 serveJson("business-member-remove", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId, manager_id: managerId, invite_id: inviteId } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body, placeId } = ctx;
+  const { manager_id: managerId, invite_id: inviteId } = body;
   if (!isUuid(managerId) && !isUuid(inviteId)) return json({ ok: false, error: "manager_id or invite_id is required" }, 400);
   if (managerId != null && inviteId != null) return json({ ok: false, error: "Send manager_id or invite_id, not both" }, 400);
 

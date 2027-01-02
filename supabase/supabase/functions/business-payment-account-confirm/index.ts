@@ -10,22 +10,16 @@
 // Errors: 409 { ok: false, code: "no_account", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { confirmPaymentAccount } from "../_shared/business/connect-onboarding.ts";
 
 serveJson("business-payment-account-confirm", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const placeId = bodyRes.body.place_id;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, placeId } = ctx;
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;

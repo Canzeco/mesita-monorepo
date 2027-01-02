@@ -32,22 +32,16 @@
 // retired (MESITA-6696, MESITA-6818), so packs quote tier 1 only.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
+import { serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { readPlacePremier } from "../_shared/premier/place-premier-read.ts";
 
 serveJson("business-premier-get", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const placeId = bodyRes.body.place_id;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const sessionId = typeof bodyRes.body.session_id === "string" ? bodyRes.body.session_id : null;
+  const { admin, user, body, placeId } = ctx;
+  const sessionId = typeof body.session_id === "string" ? body.session_id : null;
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;

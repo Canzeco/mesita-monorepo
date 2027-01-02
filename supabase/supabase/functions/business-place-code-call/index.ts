@@ -19,26 +19,20 @@
 //         | { ok: false, code: "no_phone" | "claimed" | "join_declined" | "too_many_calls" | "call_failed" | "invalid" | "not_found", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { ensureConsumer } from "../_shared/consumers/ensure-consumer.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { callPlaceCode } from "../_shared/business/place-code-call-start.ts";
 import { afterClaimStart, upgradeFunnel } from "../_shared/premier/upgrade-funnel.ts";
 
 serveJson("business-place-code-call", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req, "invalid");
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body, placeId } = ctx;
 
   const consumer = await ensureConsumer(admin, user);
   if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
 
-  const res = await callPlaceCode(admin, user, placeId, bodyRes.body.join === true);
-  return await afterClaimStart(upgradeFunnel(admin), res, { sentFlowId: bodyRes.body.flow_id, userId: user.id, placeId, started: ["calling"] });
+  const res = await callPlaceCode(admin, user, placeId, body.join === true);
+  return await afterClaimStart(upgradeFunnel(admin), res, { sentFlowId: body.flow_id, userId: user.id, placeId, started: ["calling"] });
 });

@@ -11,24 +11,18 @@
 //   face_cents, sold_cents (all three null: paid to another owner than the
 //   place's owner now, MESITA-7767), currency, status }] }
 
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { flagOn } from "../_shared/core/flags.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readBoostPlace } from "../_shared/premier/boost.ts";
 import { listPlaceAdvances } from "../_shared/business/advances-list.ts";
 
 serveJson("business-place-advances-list", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, placeId } = ctx;
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;

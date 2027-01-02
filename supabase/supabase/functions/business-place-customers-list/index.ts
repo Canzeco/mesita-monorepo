@@ -21,23 +21,17 @@
 // Response: { ok, test_mode, timezone, count, owed_cents, rows, next, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { isCustomerKey } from "../_shared/business/monitor.ts";
 import { listCustomers } from "../_shared/business/customer-list.ts";
 import { isMonitorPeriod } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-place-customers-list", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const b = bodyRes.body;
-  if (!isUuid(b.place_id)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body: b, placeId } = ctx;
   if (b.period != null && !isMonitorPeriod(b.period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
   if (b.customer != null && !isCustomerKey(b.customer)) return json({ ok: false, error: "customer must be a customer key" }, 400);
   const before = (b.before ?? null) as { owed?: unknown; last_seen?: unknown; key?: unknown } | null;
@@ -48,9 +42,9 @@ serveJson("business-place-customers-list", async (req) => {
     return json({ ok: false, error: "before must be { owed, last_seen, key }" }, 400);
   }
 
-  const access = await requirePlaceAccess(admin, user, b.place_id);
+  const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
   if (!canEdit(access.role)) return viewerRefused("Viewers don't see customers");
 
-  return await listCustomers(admin, { place_id: b.place_id, customer: b.customer, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all" }, before);
+  return await listCustomers(admin, { place_id: placeId, customer: b.customer, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all" }, before);
 });

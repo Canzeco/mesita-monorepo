@@ -18,26 +18,20 @@
 //         | { ok: false, code: "too_many_requests" | "invalid" | "invalid_contact", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { ensureConsumer } from "../_shared/consumers/ensure-consumer.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { requestVerification } from "../_shared/business/place-verification.ts";
 import { afterClaimStart, upgradeFunnel } from "../_shared/premier/upgrade-funnel.ts";
 
 serveJson("business-verification-request", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req, "invalid");
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body, placeId } = ctx;
 
   const consumer = await ensureConsumer(admin, user);
   if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
 
-  const res = await requestVerification(admin, user.id, placeId, bodyRes.body);
-  return await afterClaimStart(upgradeFunnel(admin), res, { sentFlowId: bodyRes.body.flow_id, userId: user.id, placeId, started: ["pending"] });
+  const res = await requestVerification(admin, user.id, placeId, body);
+  return await afterClaimStart(upgradeFunnel(admin), res, { sentFlowId: body.flow_id, userId: user.id, placeId, started: ["pending"] });
 });

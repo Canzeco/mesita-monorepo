@@ -18,7 +18,7 @@ Every door runs `openRequest` first, in this order: answer a CORS preflight, ref
 | --- | --- | --- |
 | `consumer-*` | `requireConsumerRequest` | A signed-in guest. An anonymous session is refused. Its `signIn` option turns the 401 into `{ code: "sign_in", error: <the screen's words> }`, which the app turns into its sign-in sheet. |
 | `consumer-*` (reads a visitor may make) | `consumerOrAnonymousRequest` | A guest, or nobody: `user` is null with no session or with the project key. A broken session is a 401 `session_invalid`, never served as anonymous. |
-| `business-*` | `requireBusinessRequest` | A real Google sign-in, read fresh from the Auth server: a Google identity under the account's own email and no password identity. Otherwise 403 `google_only`. Which place the member may touch is checked per place after the door. |
+| `business-*` | `requireBusinessRequest` | A real Google sign-in, read fresh from the Auth server: a Google identity under the account's own email and no password identity. Otherwise 403 `google_only`. Which place the member may touch is checked per place after the door. A function whose body names one place opens through `requireBusinessPlace` (`_shared/business/place-door.ts`): this door, then the JSON body, then a valid `place_id`; `requirePlaceAccess` still comes after it, in the function. |
 | `business-*` (ops only) | `requireBusinessSuperAdmin` | The same, and a super-admin; else 403. |
 | `admin-*` | `requireAdminRequest` | A super-admin (`super_admins`): 401 with no identity, 403 otherwise. |
 | `agent-*` | `requireAgentRequest` | An `x-agent-secret` header equal to the agents' tool secret in Vault. A missing or wrong secret is 401; a Vault read that fails is 503. |

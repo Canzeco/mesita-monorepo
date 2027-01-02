@@ -11,20 +11,14 @@
 //   not_found (the caller holds no live seat) · 500 the leave failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
+import { failWithRequestId, json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { recordTeamChange } from "../_shared/business/team-audit.ts";
 
 serveJson("business-place-leave", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const placeId = bodyRes.body.place_id;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, placeId } = ctx;
 
   // The role is only the audit row's label; the leave itself is the one
   // transaction below.

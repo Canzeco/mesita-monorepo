@@ -16,21 +16,17 @@
 //   cancelled | failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { declineBid, VIEWER_REFUSED_LINE } from "../_shared/wallet/bid-accept.ts";
 
 serveJson("business-bid-decline", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req, "invalid");
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId, bid_id: bidId } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body, placeId } = ctx;
+  const { bid_id: bidId } = body;
   if (!isUuid(bidId)) return json({ ok: false, code: "invalid", error: "bid_id must be a uuid" }, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);

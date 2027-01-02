@@ -44,27 +44,21 @@
 // Refusals: 400 invalid · 401 · 403 google_only · 404 not_found | not_available
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { canEdit, requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { listPlaceBids, parseBidListBody } from "../_shared/wallet/bids.ts";
 import { placePeriodSince } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-bid-list", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req, "invalid");
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body, placeId } = ctx;
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
 
-  const opts = parseBidListBody(bodyRes.body);
+  const opts = parseBidListBody(body);
   if (!opts.ok) return json({ ok: false, code: "invalid", field: opts.field, error: opts.error }, 400);
 
   // MESITA-6754: the period starts on the place's own calendar.

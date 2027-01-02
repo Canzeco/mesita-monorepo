@@ -62,8 +62,8 @@
 
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { canEdit, canManage, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isCustomerKey, MONITOR_KINDS } from "../_shared/business/monitor.ts";
@@ -71,14 +71,9 @@ import { listMonitor } from "../_shared/business/monitor-list.ts";
 import { isMonitorPeriod } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-place-monitor-list", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const b = bodyRes.body;
-  if (!isUuid(b.place_id)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body: b, placeId } = ctx;
   if (typeof b.kind !== "string" || !(MONITOR_KINDS as readonly string[]).includes(b.kind)) {
     return json({ ok: false, error: "kind must be visits, vouchers, gifts, payments or credits" }, 400);
   }
@@ -93,7 +88,7 @@ serveJson("business-place-monitor-list", async (req) => {
     return json({ ok: false, error: "before must be { rank, at, id }" }, 400);
   }
 
-  const access = await requirePlaceAccess(admin, user, b.place_id);
+  const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
   // MESITA-6944: visits are every member's; vouchers and gifts an editor's
   // too; payments and credits stay the owner's.
@@ -103,5 +98,5 @@ serveJson("business-place-monitor-list", async (req) => {
     return viewerRefused("Viewers don't see these");
   }
 
-  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all", special: b.special === true }, before);
+  return await listMonitor(admin, { place_id: placeId, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all", special: b.special === true }, before);
 });
