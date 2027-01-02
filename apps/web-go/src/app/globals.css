@@ -663,3 +663,164 @@ h1:focus {
   font-size: var(--ds-text-footnote);
   line-height: var(--ds-text-footnote--line-height);
 }
+
+/* A door's fields: a label over each, its error under it. */
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend,
+.field label {
+  padding: 0;
+  margin-bottom: var(--ds-space-sm);
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: var(--ds-size-button);
+  padding: 0 var(--ds-space-lg);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-paper);
+  color: inherit;
+  font: inherit;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--ds-danger);
+}
+
+.wrong {
+  margin-top: var(--ds-space-sm);
+  color: var(--ds-danger);
+  font-size: var(--ds-text-subhead);
+}
+
+/* One of several: a radio drawn as its own button. */
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--ds-space-sm);
+}
+
+.picks.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.picks.one {
+  grid-template-columns: 1fr;
+}
+
+.picks.strip {
+  display: flex;
+  overflow-x: auto;
+  padding: var(--ds-space-xs);
+  margin: calc(-1 * var(--ds-space-xs));
+}
+
+.pick {
+  position: relative;
+  flex: 0 0 76px;
+}
+
+.pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pick span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ds-size-row);
+  height: 100%;
+  padding: var(--ds-space-sm);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-fill);
+  text-align: center;
+}
+
+.pick small {
+  color: var(--ds-muted);
+  font-size: var(--ds-text-footnote);
+}
+
+.pick input:checked + span {
+  background: var(--ds-ink);
+  color: var(--ds-on-dark);
+}
+
+.pick input:checked + span small {
+  color: var(--ds-on-dark-muted);
+}
+
+.pick input:focus-visible + span {
+  outline: 2px solid var(--ds-tint-text);
+  outline-offset: 2px;
+}
+
+.pick input:disabled {
+  cursor: default;
+}
+
+.pick input:disabled + span {
+  opacity: var(--ds-opacity-disabled);
+  text-decoration: line-through;
+}
+
+.line {
+  display: block;
+}
+
+.line::first-letter {
+  text-transform: uppercase;
+}
+
+.as {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Where a request stands. Green only for a table the place agreed to. */
+.state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-sm);
+  padding: var(--ds-space-xl);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-fill);
+}
+
+.state.held {
+  background: var(--ds-status-green);
+  color: var(--ds-status-green-ink);
+}
+
+.act.grey {
+  background: var(--ds-fill-strong);
+  color: var(--ds-ink);
+}
+
+.note a,
+.wrong a,
+.small a {
+  color: var(--ds-tint-text);
+}

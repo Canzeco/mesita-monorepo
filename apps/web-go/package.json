@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@mesita/place-profile": "file:../../packages/place-profile",
+    "botid": "1.5.17",
     "i18next": "^27.2.11",
     "next": "16.5.3",
     "react": "19.3.1",

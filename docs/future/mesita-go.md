@@ -12,9 +12,9 @@ One website, `go.mesita.ai`, where someone who opens a link finishes one task in
 | [Vouchers](go-vouchers.md) | `/vouchers` | Someone who wants to prepay a place | Yes |
 | [Gifts](go-gifts.md) | `/g/<key>` | Someone who was sent credit | Yes |
 | [Add a Place](go-add.md) | `/add` | Someone who wants a place on Mesita Guide | No |
-| [Reservations](go-reservations.md) | `/reservations` | Someone who wants a table | Yes |
+| [Reservations](go-reservations.md) | `/reservations` | Someone who wants a table | No, a code by text |
 
-They are built in that order. The site itself comes first (MESITA-8182). A shared place never passes through Go: it opens the app.
+Premier and Reservations are built, both closed; Vouchers, Gifts and Add follow in that order. Pato moved Reservations forward on 2027-01-02 (MESITA-8275). A shared place never passes through Go: it opens the app.
 
 **There is no cart.** Every purchase is its own. All doors share one frame and one payment step.
 
@@ -47,9 +47,9 @@ Stripe is given a return address on Go's exact host and exact path. The general 
 
 ## Who the person is
 
-**An email code or a phone code.** An 8-digit code from Supabase Auth signs the person in or makes the account; there is no password and nobody reads "create an account". Email is first, "Use my phone number" is a text button beside it, and someone with Google or Apple taps "Open Mesita". A person who types a new email may end with a second account; accounts are not merged.
+**An email code or a phone code.** A code from Supabase Auth (six digits by text, eight by email) signs the person in or makes the account; there is no password and nobody reads "create an account". The phone code is built, for Reservations; email waits for a sender. Email is first, "Use my phone number" is a text button beside it, and someone with Google or Apple taps "Open Mesita". A person who types a new email may end with a second account; accounts are not merged.
 
-- **Leaving to read the code loses nothing.** The server keeps the choices for 24 hours behind Go's cookie.
+- **Leaving to read the code loses nothing.** Go's cookie keeps the choices for 24 hours.
 - **How long Go remembers someone:** at most 24 hours, in a cookie the page's scripts cannot read.
 - **Nobody pays or claims into another person's account unseen.** Beside the main button every signed-in step says "As" and the name, with "Not you?".
 - **Codes have limits** an email, an address and a day. Owners' codes have a count of their own, decided by what the server knows (that email already has a seat at a place), so guests can never lock owners out.
@@ -66,7 +66,7 @@ Stripe is given a return address on Go's exact host and exact path. The general 
 
 ## Email
 
-Vouchers, gifts and reservations wait for a sender: its account, key and domain are Pato's to set. The check is that a code and a link reach Gmail, Outlook and iCloud in under a minute. With no sender the server refuses to sell a voucher.
+Vouchers and gifts wait for a sender, and reservations will tell their answer by email once there is one: its account, key and domain are Pato's to set. The check is that a code and a link reach Gmail, Outlook and iCloud in under a minute. With no sender the server refuses to sell a voucher.
 
 ## Opening a door, and closing the old one
 

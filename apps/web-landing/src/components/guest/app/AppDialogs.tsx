@@ -7,7 +7,8 @@ import {
   Heart,
   type LucideIcon,
 } from "lucide-react";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
+import { goReserveHref } from "@/lib/app-site";
 import { LocalDialog } from "../home/LocalDialog";
 import { CloseButton, QrRow, StorePills } from "../modal/parts";
 import {
@@ -22,6 +23,8 @@ import {
 //   for that place: a wine top with the place's name and an icon, the title,
 //   the line, the app's feature that does it (its listing words), the store
 //   pills, the QR row.
+// Reserve opens Mesita Go instead, with the place chosen, while its door is
+// open (MESITA-8275): a new tab, or this one where a browser opens none.
 // Getting the app itself is the /consumer-app page, never a modal (Pato:
 // "modals are redundant", MESITA-7300).
 
@@ -37,17 +40,21 @@ const ASK: Record<
   like: { Icon: Heart, feature: "find", FeatureIcon: Compass },
 };
 
-export function AppDialogs() {
+export function AppDialogs({ goReserve }: { goReserve: boolean }) {
   const t = useT();
+  const language = useLocale();
   const [open, setOpen] = useState<AppDialogDetail | null>(null);
   const kind = open?.kind ?? null;
   const place = open?.place ?? "";
   useEffect(() => {
-    const on = (e: Event) =>
-      setOpen((e as CustomEvent<AppDialogDetail>).detail);
+    const on = (e: Event) => {
+      const { detail } = e as CustomEvent<AppDialogDetail>;
+      if (goReserve && detail.kind === "reserve" && detail.placeId) openGo(goReserveHref(detail.placeId, language));
+      else setOpen(detail);
+    };
     window.addEventListener(APP_DIALOG_EVENT, on);
     return () => window.removeEventListener(APP_DIALOG_EVENT, on);
-  }, []);
+  }, [goReserve, language]);
   const close = () => setOpen(null);
   const title = kind ? t(`guest.appAsk.${kind}Title`, { place }) : "";
   return (
@@ -62,6 +69,12 @@ export function AppDialogs() {
       </div>
     </LocalDialog>
   );
+}
+
+function openGo(href: string) {
+  const tab = window.open(href, "_blank");
+  if (tab) tab.opener = null;
+  else window.location.assign(href);
 }
 
 function AskInApp({

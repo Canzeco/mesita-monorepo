@@ -529,7 +529,7 @@
   },
   "home": {
     "card": {
-      "reserveInApp": "Reserve at {{place}} in the Mesita app",
+      "reserveAt": "Reserve at {{place}}",
       "creditsInApp": "{{words}} at {{place}} in the Mesita app",
       "premierTag": "Premier"
     }

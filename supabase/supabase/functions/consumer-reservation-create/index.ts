@@ -20,6 +20,8 @@
 //   409 { code: "already_reserved", reservation_id } — a live ticket at this
 //       place, at any time (one per place per guest, MESITA-3640)
 //   409 { code: "reservation_limit_reached", limit } — the monthly cap
+//   From Mesita Go's server only (x-go-secret, MESITA-8275): 403 go_refused,
+//   409 closed, 429 go_limit with retry_at (_shared/reservations/go-door.ts)
 //
 // A RESERVATION ALWAYS MOVES (MESITA-3619, _shared/reservations/reservation-create.ts):
 // the same request_id returns the ticket it already made; a second live
@@ -32,6 +34,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { refuseOutsideTestPlace } from "../_shared/core/test-guest.ts";
+import { throughGoDoor } from "../_shared/reservations/go-door.ts";
 import { createReservation } from "../_shared/reservations/reservation-book.ts";
 import { type CreateBody, readCreateInput } from "../_shared/reservations/reservation-book-input.ts";
 
@@ -54,5 +57,5 @@ serveJson("consumer-reservation-create", async (req) => {
   const input = readCreateInput(body);
   if (input instanceof Response) return input;
 
-  return await createReservation(ctx, input);
+  return await throughGoDoor(req, ctx.admin, input, () => createReservation(ctx, input));
 });
