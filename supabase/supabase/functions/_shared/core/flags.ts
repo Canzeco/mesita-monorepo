@@ -151,7 +151,7 @@ export const FLAGS = {
   wallet_push: {
     about: "Mesita Wallet: notifications about the guest's own places reach that phone app too. Off, it shows them in Me › Notifications only.",
     reader:
-      "walletMayHear (_shared/notifications/wallet-push.ts), for every guest push: on, a guest's Mesita Wallet installs get the notices about their own places, never one about a bid, a team or a guarantor; off, they get none. A token is stored either way (MESITA-8062)",
+      "walletMayHear (_shared/notifications/wallet-push.ts), for every guest push: on, a guest's Mesita Wallet installs get the notices about their own places, never one about a bid or a team; off, they get none. A token is stored either way (MESITA-8062)",
   },
   // MESITA-8182: the doors of Mesita Go (go.mesita.ai), one flag each, all off.
   // Turning one on is Pato's, after the checks in docs/future/mesita-go.md.

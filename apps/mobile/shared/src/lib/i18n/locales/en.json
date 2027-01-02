@@ -420,7 +420,6 @@
     "label": {
       "turnOff": "Turn off",
       "makeNewLinks": "Make new links",
-      "pay": "Pay {{amount}}",
       "addCard": "Add card",
       "retry": "Retry",
       "remove": "Remove {{title}}",
@@ -429,8 +428,6 @@
       "keepMyAccount": "Keep my account",
       "seeMyRefund": "See my Refund",
       "feedback": "Feedback",
-      "verifyPhone": "Verify phone",
-      "agreeAndSign": "Agree and sign",
       "save": "Save",
       "verify": "Verify",
       "profile": "Profile",
@@ -634,7 +631,6 @@
     "commerceEnded": "Your Partner account ended. Nothing sells on it anymore.",
     "reportedClosed": "Guests reported your place as closed.",
     "reportedCredits": "Guests reported your place as not accepting credits.",
-    "guarantorDebt": "Its Partner account ended and it owes Mesita. You signed as its guarantor.",
     "bidAccepted": "Accepted your bid. {{amount}} in credits now, {{bonus}} bonus {{wait}}.",
     "bidFailed": "Your card was declined, so your bid is closed. Nothing was charged.",
     "bidExpired": "No place accepted your bid. Nothing was charged.",
@@ -933,40 +929,6 @@
     }
   },
   "me": {
-    "guarantor": {
-      "asksBy": "{{name}} asks you to sign for {{place}}",
-      "asks": "{{place}} asks you to sign",
-      "means": "This is the agreement between Mesita and {{place}}'s company. If you sign, you answer with the company for what it owes Mesita under it. Read it all first.",
-      "name": "Your full legal name",
-      "nameHint": "As on your ID",
-      "email": "Email (optional)",
-      "badEmail": "That email doesn't look right.",
-      "record": "You sign with the phone on your Mesita account. Nobody can change or delete your signature.",
-      "needsPhone": "Verify a phone on your Mesita account, then come back to sign.",
-      "gone": "This link no longer works. Ask the owner for a new one.",
-      "openFailed": "Couldn't open this link",
-      "failed": "Couldn't sign. Try again.",
-      "signed": "Signed on {{date}}",
-      "kept": "Keep this link: it opens your copy.",
-      "debt": {
-        "owes": "{{place}} owes {{amount}}",
-        "why": "Its Partner account ended on {{ended}}. You signed as its guarantor on {{signed}}, so you answer for this debt with the company.",
-        "collection": "This debt is in collection. You can still pay it here.",
-        "fee": "Card payment fee",
-        "late": "Late charge",
-        "total": "Total",
-        "payFailed": "Couldn't open the payment. Try again.",
-        "review": "Mesita got a payment and is checking it. Don't pay again.",
-        "ask": "This can't be paid by card yet. Ask Mesita how to pay it.",
-        "returned": "The last payment was sent back, so this is owed again.",
-        "clearing": "A payment of {{amount}} is on its way to Mesita",
-        "arrives": "It arrives on {{date}}. Nothing more to pay.",
-        "clearingNote": "Nothing more to pay.",
-        "settled": "{{place}} owes nothing",
-        "settledNote": "The debt you signed for is paid.",
-        "nothing": "There is nothing to pay here."
-      }
-    },
     "signal": {
       "upcoming_one": "{{count}} upcoming",
       "upcoming_other": "{{count}} upcoming"
@@ -1270,8 +1232,7 @@
       "settings": "Settings",
       "feedback": "Feedback",
       "integrations": "Integrations",
-      "calendar": "Calendar",
-      "guarantor": "Guarantor"
+      "calendar": "Calendar"
     }
   },
   "search": {

@@ -39,11 +39,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-bid-cancel": "open",
   "consumer-bids-list": "open",
   "consumer-gift-claim": "credit",
-  // MESITA-7125: the test guest is nobody's guarantor; reading a link is harmless.
-  "consumer-guarantor-link-get": "open",
-  "consumer-guarantor-sign": "sign",
-  "consumer-guarantor-debt-get": "open",
-  "consumer-guarantor-debt-start": "buy",
   "consumer-instagram-claim": "open",
   "consumer-reservation-confirm": "reserve",
   // MESITA-5180: a paid place add (platform Checkout); the test guest pays

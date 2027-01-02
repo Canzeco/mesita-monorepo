@@ -95,7 +95,6 @@ export type CreditLineErrorCode =
   | "note_required"
   | "bad_amount"
   | "commerce_account_terminated"
-  | "needs_guarantor"
   | "kind_mismatch"
   | "bad_request"
   | "not_found";
@@ -103,8 +102,6 @@ export type CreditLineErrorCode =
 /** The error table (docs/credit-lines/request-a-credit-line.md): code → HTTP status and whether a retry may help. */
 /** The sentence of commerce_account_terminated, for the owner and for staff. */
 export const COMMERCE_ACCOUNT_TERMINATED = "This Partner account is terminated";
-/** The sentence of needs_guarantor, for the owner and for staff (MESITA-7125). */
-export const NEEDS_GUARANTOR = "The guarantor has not signed the Partner agreement yet";
 
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
   stripe_not_charging: { status: 409, retryable: false },
@@ -139,9 +136,6 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   bad_amount: { status: 400, retryable: false },
   // MESITA-7123: the line's (or the place's) Partner account is terminated.
   commerce_account_terminated: { status: 409, retryable: false },
-  // MESITA-7125: the Partner account's terms ask for a guarantor and none has
-  // signed it beside the owner. No stored text asks for one today.
-  needs_guarantor: { status: 409, retryable: false },
   // MESITA-7712: the caller named one kind (none means standard) and the row
   // is of the other; answers { kind: the row's }. Nothing was written.
   kind_mismatch: { status: 409, retryable: false },

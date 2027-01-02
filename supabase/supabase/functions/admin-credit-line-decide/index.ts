@@ -22,7 +22,7 @@
 // Response: { ok: true, live }   (live: the limit is live now)
 // Errors: bad_request 400 · not_found 404 · not_pending 409 (status) ·
 //   currency_mismatch 409 · commerce_account_terminated 409 ·
-//   needs_guarantor 409 (approve) · note_required 400 ·
+//   note_required 400 ·
 //   kind_mismatch 409 (kind: the line's own)
 //
 // Example request:

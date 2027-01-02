@@ -22,7 +22,7 @@ flowchart TD
   T -->|"the debt is paid: settled"| R["Settled: the place stays on Mesita, live and owned"]
   K -->|"its Partner account is ended and settled, and the owner removes it"| L
   O -->|"it never had a Partner account, and the owner removes it"| L
-  O -->|"accepts the terms, and a guarantor signs once the text asks for one"| C
+  O -->|"accepts the terms"| C
   L -.->|"Google says it closed, or a person hides it"| D["Hidden"]
   D -->|"a person shows it"| L
   L -.->|"Mesita closes it"| X["Closed: hidden, sells nothing"]

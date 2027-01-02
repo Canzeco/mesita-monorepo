@@ -274,8 +274,6 @@ export function PaymentsPanel({
         <span>
           {t("offers.pausedLimit", { amount: moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) })} {initial.credit_line_catalog?.can_request ? step(t("offers.pausedLimitLink"), "credit-lines") : null}
         </span>
-      ) : sale.why === "guarantor" ? (
-        step(t("guarantor.paused"), "guarantor")
       ) : sale.why === "paused" ? (
         t("offers.pausedMesita")
       ) : (

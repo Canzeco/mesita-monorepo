@@ -68,7 +68,7 @@ export async function readPaymentsPage(
 
   let page = await load();
   if (await openApprovedLimit(admin, placeId, page)) page = await load();
-  const { settings, contract, onboarding, placeRes, limitRes, profileRes, cashback, config, lineRows, prices, guarantor, cardColor } = page;
+  const { settings, contract, onboarding, placeRes, limitRes, profileRes, cashback, config, lineRows, prices, cardColor } = page;
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   if (page.summaryRes.error) console.error(`[business-payments-get] place_credits_balance: ${page.summaryRes.error.message}`);
   if (limitRes.error) console.error(`[business-payments-get] place_credit_limit_info: ${limitRes.error.message}`);
@@ -99,7 +99,7 @@ export async function readPaymentsPage(
   const charging = onboarding.stripe_ready === true;
   const state = moneyState(settings, { charges_enabled: charging }, null);
   const sale = vouchersOnSale(state, config.buying_paused, creditRoom(credit_limit), catalog);
-  const pause = salesPause(contract.new_owner, guarantor?.blocks_sales === true);
+  const pause = salesPause(contract.new_owner);
 
   // The balance limit's lines and whether the place may ask for one now; the
   // Special block asks the same over its own lines.
@@ -196,7 +196,6 @@ export async function readPaymentsPage(
     // A failed read still answers a zone: the longitude guess's last resort.
     timezone: placeZone(profile),
     contract: { ...contract, text: page.terms.text },
-    guarantor,
     credits_balance: page.summaryRes.error ? null : creditsBalanceView(page.summaryRes.data),
     came_back: page.cameBack,
     ledger: page.ledger,

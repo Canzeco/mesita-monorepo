@@ -14,8 +14,8 @@
 // keeps the rate it got. The acceptance on record is the request's: who sent
 // it, from where (request_ip, request_user_agent), never whoever is reading.
 // The write is place_credit_line_accept, under the row lock, which checks the
-// state, the currency, Stripe and the guarantor again and answers a second
-// call with the one on record.
+// state, the currency and Stripe again and answers a second call with the one
+// on record.
 //
 // PAY BILL IS ALWAYS ON (MESITA-7661, Pato 2026-12-22): a place with a live
 // limit owes food, and guests spend their credits by paying the bill. So the

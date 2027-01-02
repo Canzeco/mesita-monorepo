@@ -71,7 +71,7 @@ const COMMERCE: Step[] = [
   { key: "selling", label: "Selling", line: "Guests can buy its credit." },
 ];
 const COMMERCE_SIDE: Step[] = [
-  { key: "paused", label: "Blocked", line: "It is set up and something stops the sale: a new owner, the guarantor, Mesita or a full Prepaid capacity." },
+  { key: "paused", label: "Blocked", line: "It is set up and something stops the sale: a new owner, Mesita or a full Prepaid capacity." },
   { key: "terminated", label: "Terminated", line: "Ended for good; built and off until the contract text is published." },
 ];
 
@@ -103,7 +103,7 @@ export function LifecycleCards({ place }: { place: AdminPlace }) {
   const signed = p?.contract?.signed === true;
   const selling = p?.vouchers_on_sale === true;
   // Paused: signed and taking cards once, and something now stops the sale.
-  const paused = signed && !selling && ["new_owner", "guarantor", "paused", "limit"].includes(p?.vouchers_paused ?? "");
+  const paused = signed && !selling && ["new_owner", "paused", "limit"].includes(p?.vouchers_paused ?? "");
   const commerceNow = nowOf(p, () => (paused ? "paused" : selling ? "selling" : signed ? "signed" : "unsigned"));
   const commerceWhy = p && signed && !selling ? (VOUCHERS_PAUSED[p.vouchers_paused ?? ""] ?? "Signed, and not selling yet.") : null;
 

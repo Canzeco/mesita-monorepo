@@ -17,7 +17,6 @@ The screen calls `consumer-notifications-list` with `limit: 40` (the function cu
 | `credit_locked`, `refund_funded`, `refund_not_recovered`, `refund_paid`, `refund_returned` | The [Refund ticket](../tickets/refund.md); a `credit_locked` row with no refund id, the place's balance |
 | `bank_changed` | Me › Contact us |
 | `commerce_ended` | Business › the place's Payments page, in the Mesita Business app or on its web |
-| `guarantor_debt` | Me › Guarantor, with the debt of that Partner account |
 | `bill_paid` | The visit's ticket; without a visit id, Tickets › Bills |
 | `ticket_ended` | Pay's QR code |
 | `bids_open` | Pay › Send a bid |

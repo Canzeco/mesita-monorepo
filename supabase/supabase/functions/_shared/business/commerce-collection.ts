@@ -25,7 +25,6 @@ const REFUSALS: Record<string, [number, string]> = {
   not_in_collection: [409, "This account is not in collection. Reload the page"],
   already_not_recovered: [409, "Staff already said this debt could not be recovered. Reload the page"],
   payment_in_review: [409, "A payment of this debt is under review. Decide about it first"],
-  no_guarantor: [409, "Nobody signed as this account's guarantor"],
 };
 
 function refuse(code: string): Response {

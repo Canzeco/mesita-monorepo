@@ -1,10 +1,8 @@
-import { useLocalSearchParams } from "expo-router";
-
-import { GuarantorScreen } from "@/features/settings/screens/guarantor-screen";
+import { Redirect } from "expo-router";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
+/** The guarantor is gone (MESITA-8238); old links land on Me. */
 export default function Route() {
-  const { key, account } = useLocalSearchParams<{ key: string; account: string }>();
-  return <GuarantorScreen linkKey={typeof key === "string" ? key : ""} accountId={typeof account === "string" ? account : undefined} />;
+  return <Redirect href="/me" />;
 }

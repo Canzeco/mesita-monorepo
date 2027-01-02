@@ -58,12 +58,11 @@ import type { PaymentSettings } from "./payments-settings.ts";
 export type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
 
 /** Why nothing Special sells at the place, whatever its Mesita Capital say:
- *  `owner` (the new owner has not signed), `guarantor` (theirs has not),
- *  `closing` (the place is leaving), `no_capacity` (no live Special
+ *  `owner` (the new owner has not signed), `closing` (the place is leaving), `no_capacity` (no live Special
  *  capacity), `stripe` (its account takes no charges), `mesita` (Mesita
  *  paused voucher sales), `vouchers_off` (Small, Medium and Big are all off, which
  *  turns Prepayments off) or `other`. */
-export type SpecialStopped = "owner" | "guarantor" | "closing" | "no_capacity" | "stripe" | "mesita" | "vouchers_off" | "other";
+export type SpecialStopped = "owner" | "closing" | "no_capacity" | "stripe" | "mesita" | "vouchers_off" | "other";
 
 /** One Special voucher as the place reads it. `your_share_cents` and
  *  `mesita_share_cents` add up to `price_cents` (fee.ts specialSplit, the
@@ -109,7 +108,6 @@ export function advanceState(statuses: readonly SpecialAdvanceStatus[]): Special
 /** internal.special_place_stop's codes as the place reads them. */
 const PLACE_STOP: Record<string, SpecialStopped> = {
   owner_not_current: "owner",
-  guarantor_missing: "guarantor",
   place_closing: "closing",
   no_special_capacity: "no_capacity",
 };

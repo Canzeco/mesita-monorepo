@@ -176,7 +176,6 @@ export const VOUCHERS_STOPPED: Record<string, string> = {
   no_line: "Switched on, but the place has no Prepaid capacity yet.",
   limit: "Switched on, but its Prepaid capacity is full.",
   new_owner: "Switched on, but the new owner has not accepted the Partner agreement.",
-  guarantor: "Switched on, but Mesita is waiting for the guarantor.",
 };
 
 // ── The pieces ─────────────────────────────────────────────────────────────
@@ -238,9 +237,9 @@ export function commerceValue(p: PlaceBoxesPayments): "none" | "setup" | "sellin
   const signed = p.contract?.signed === true;
   if (!signed) return "none";
   if (p.vouchers_on_sale === true) return "selling";
-  // Blocked: set up once, and a new owner, the guarantor, Mesita or a full
+  // Blocked: set up once, and a new owner, Mesita or a full
   // capacity now stops the sale. Anything else is still being set up.
-  return ["new_owner", "guarantor", "paused", "limit"].includes(p.vouchers_paused ?? "") ? "blocked" : "setup";
+  return ["new_owner", "paused", "limit"].includes(p.vouchers_paused ?? "") ? "blocked" : "setup";
 }
 
 // ── The boxes ──────────────────────────────────────────────────────────────
