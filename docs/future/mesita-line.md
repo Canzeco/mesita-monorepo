@@ -2,7 +2,7 @@
 
 **State: built, then removed** (Pato, 2026-12-17: "the universal is gone. It was deprecated" … "remove it. its zombie now"; MESITA-7292). The guest lane, the accounts it made and the number rows in the app and on mesita.ai are deleted, and git still has all of it. The number itself stays: restaurants call it every day, and a3, now Inbound from Place, answers them as before.
 
-It has had other names: Memo Universal Line, Mesita Universal Booker. The code and the Docs call it **Mesita Line**.
+It has had another name: Mesita Universal Booker. The code and the Docs call it **Mesita Line**.
 
 ## What it is
 

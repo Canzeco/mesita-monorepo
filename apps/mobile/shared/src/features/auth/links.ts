@@ -148,10 +148,10 @@ const LEGACY: Record<string, string> = {
   // Home's and Search's retired addresses: Nearby, or Search.
   "/get-the-app": "/?lens=nearby",
   "/places": "/?lens=nearby",
-  "/search/chat": "/ask",
+  "/search/chat": "/search",
   "/discover/search": "/search",
   "/discover/map": "/search",
-  "/discover/chat": "/ask",
+  "/discover/chat": "/search",
   "/discover/social": "/?lens=social",
 };
 

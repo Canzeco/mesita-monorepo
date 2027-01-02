@@ -423,6 +423,20 @@ Deno.test("discovery: an old-shape save keeps params.feeds, the old rows and ret
   assertEquals((((saved.params as Row).feeds as Row).proximity as Row).halfKm, 0.3);
 });
 
+Deno.test("discovery: a save keeps Memo's parked chat and deep as stored, and ignores sent ones (MESITA-8237)", async () => {
+  const row = seedRow();
+  const parked = { chat: { prompt: "A saved voice" }, deep: { limit: 9, minSimilarity: 0.3 } };
+  row.discovery_config = { ...parked, map: { placesShown: 40 } };
+  const res = await writeConfigSection(
+    { admin: fakeAdmin(row), userId: USER, body: { config: { map: { placesShown: 30 }, chat: { prompt: "" } }, expectedUpdatedAt: STAMP } },
+    "discovery",
+  );
+  assertEquals(res.status, 200);
+  const stored = row.discovery_config as Row;
+  assertEquals({ chat: stored.chat, deep: stored.deep }, parked);
+  assertEquals((stored.map as Row).placesShown, 30);
+});
+
 Deno.test("discovery: saving one card never drops another's keys, in either order", async () => {
   const row = seedRow();
   const admin = fakeAdmin(row);

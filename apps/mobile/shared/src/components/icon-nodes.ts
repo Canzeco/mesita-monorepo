@@ -9,7 +9,6 @@ export const ICONS = {
   "arrow-left": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]]},
   "arrow-right": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M5 12h14"}],["path",{"d":"m12 5 7 7-7 7"}]]},
   "arrow-up-right": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M7 7h10v10"}],["path",{"d":"M7 17 17 7"}]]},
-  "arrow-up": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]]},
   "badge-check": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["path",{"d":"m16 9-5.5 5.5L8 12"}]]},
   "banknote": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["rect",{"width":"20","height":"12","x":"2","y":"6","rx":"2"}],["circle",{"cx":"12","cy":"12","r":"2"}],["path",{"d":"M6 12h.01M18 12h.01"}]]},
   "bed-double": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"}],["path",{"d":"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"}],["path",{"d":"M12 4v6"}],["path",{"d":"M2 18h20"}]]},

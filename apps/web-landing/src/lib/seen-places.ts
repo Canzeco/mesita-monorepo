@@ -9,7 +9,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 // fails is dropped, never the visitor's problem. The phone's twin is
 // apps/mobile/shared/src/lib/seen-places.ts.
 
-type SeenSource = "search" | "memo";
+type SeenSource = "search";
 
 /** The same place in this browser again inside this is the same view. */
 const SAME_VIEW_MS = 30 * 60_000;

@@ -23,7 +23,7 @@ Two separate facts make four kinds (MESITA-8156). **Premier** is a place that pa
 
 **The panel** is the page's left half, from the header to the floor, white, with no margin (Pato, MESITA-8197). From its top:
 
-- **The search field**, with **All cities** at its right (**Memo** is hidden, MESITA-7217).
+- **The search field**, with **All cities** at its right.
 - **The cities**, one line that slides, a flag and a name each (`CityLine.tsx`).
 - **The filters**, circles in one line that slides.
 - **The list**, scrolling.

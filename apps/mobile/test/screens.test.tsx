@@ -94,7 +94,7 @@ test("sign-in and the shared states", async () => {
     <ErrorState key="5" message="No." />,
     <QueryClientProvider key="7" client={queryClient}>
       <LocationProvider>
-        <SearchScreen onAsk={() => undefined} onMenu={nothing} onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
+        <SearchScreen onMenu={nothing} onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
       </LocationProvider>
     </QueryClientProvider>,
   ]) {

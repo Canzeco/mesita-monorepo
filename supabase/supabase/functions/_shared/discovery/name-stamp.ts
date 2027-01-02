@@ -39,8 +39,6 @@ export type ListedRow = {
   google_review_count: number | null;
   google_stars_overall?: number | null;
   family_keys?: string[] | null;
-  /** The About, read only for the few hits `nameGooglePlaces` returns. */
-  description?: string | null;
 };
 
 /** A stored `boost_tier` as Premier's tier, 0..2; anything else reads 0. */

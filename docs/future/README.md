@@ -20,7 +20,6 @@ Four states, and Mesita Go, which is being built. **Built, switched off:** the c
 | --- | --- | --- |
 | [Mesita Line](mesita-line.md), the universal booker | Built, then removed | A faster call, and booking at any restaurant |
 | [Calls to guests](guest-calls.md) | Built, then removed | Guests who miss news in the app, or booking by phone |
-| [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
 | [Mesita Go](mesita-go.md): one website to finish one task from a link, with a page per door: [Premier](go-premier.md), [vouchers](go-vouchers.md), [gifts](go-gifts.md), [Add a Place](go-add.md), [reservations](go-reservations.md) | Approved, being built | Each door in its turn; vouchers, gifts and reservations also wait for a sender of email |
 | [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |

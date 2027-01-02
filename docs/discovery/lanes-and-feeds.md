@@ -6,7 +6,7 @@ A **feed** is one list a guest sees, and one row of eleven numbers (Pato, 2026-1
 
 | Feed (stored key) | Where | Ranked by |
 |---|---|---|
-| Proximity (`proximity`) | Home, from the guest's location; the Chat Agent's area read and a place's Scores card read its numbers, with no slots and no shuffle | `catalog_rank_lanes` |
+| Proximity (`proximity`) | Home, from the guest's location; a place's Scores card reads its numbers, with no slots and no shuffle | `catalog_rank_lanes` |
 | Map (`map`) | the Search map: the places inside the screen's circle | `map_rank_lanes` |
 | City (`city`) | Home with a city picked: the places inside the city's circle | `map_rank_lanes` |
 | Credits (`credits`) | Buy Credits and Gift Credits | TypeScript |

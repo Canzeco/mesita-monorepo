@@ -117,7 +117,7 @@ export function uniquePlaces(pages: readonly (readonly CatalogPlace[])[]): Catal
   return [...new Map(pages.flat().map((p) => [p.id, p])).values()];
 }
 
-export type Facts = {
+type Facts = {
   kind: string | null;
   price: string | null;
   open: { now: boolean; when: string | null } | null;
@@ -138,7 +138,7 @@ function hoursTail(openNow: boolean, when: string | null | undefined): string | 
 const FAR_KM = 50;
 
 /** Open or Closed and its hour; null when the hours are unknown. */
-export function openFactOf(
+function openFactOf(
   p: { hours: unknown; timezone: string | null } & Partial<Pick<CatalogPlace, "openNow" | "opensAt" | "closesAt">>,
 ): Facts["open"] {
   const state = computeOpenState(p.hours, p.timezone ?? undefined);

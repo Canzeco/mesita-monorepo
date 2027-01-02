@@ -48,6 +48,10 @@ Deno.test("the key list is the seed: every key has a row, every seeded row has a
     // A limit removed later (MESITA-6304) leaves by its own delete.
     for (const gone of sql.matchAll(/delete from public\.app_limits where key = '([a-z0-9_]+)'/g)) seeded.delete(gone[1]);
   }
+  // Memo left and its rows stayed, read by nothing (MESITA-8237).
+  for (const parked of ["ask_turns_per_member_day", "ask_turns_per_visitor_day", "ask_turns_visitors_day"]) {
+    assert(seeded.delete(parked), parked);
+  }
   assertEquals([...seeded].sort(), [...LIMIT_KEYS].sort());
   assert(isLimitKey("voucher_buys_per_guest_day"));
   assert(!isLimitKey("toString"));

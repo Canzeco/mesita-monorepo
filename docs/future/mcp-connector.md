@@ -28,23 +28,24 @@ Nothing changes. A table asked for by an assistant is an ordinary reservation, a
 
 ## What exists today
 
-No connector, no public address and no way for an outside program to sign in as a guest. But most of what it would call is already built, because Memo, Mesita's own chat, needed the same things ([Memo chat](memo-chat.md)):
+No connector, no public address and no way for an outside program to sign in as a guest. Some of what it would call exists. The tools that found and read places for a model were Memo's, Mesita's own chat, and went with it ([Gone for good](../operations/gone.md)); git still has them, last in commit `da4b178`:
 
-| The assistant wants to | Already in the code |
+| The assistant wants to | Where it is |
 | --- | --- |
-| Find a place by name, by kind or near somewhere | Memo's tools `find_place`, `search_places`, `find_area` |
-| Read a place, and check a day and time | `read_place`, `check_time` |
-| Read the guest's reservations | `my_reservations` |
+| Find a place by name, by kind or near somewhere | In git only: `find_place`, `search_places`, `find_area` |
+| Read a place, and check a day and time | In git only: `read_place`, `check_time` |
+| Read the guest's reservations | The app's reservation reads; the tool `my_reservations` is in git only |
 | Book, change or cancel a table | The doors the app uses: `consumer-reservation-create`, `-update`, `-cancel` |
-| Read the guest's credits | The app's wallet reads; Memo has no tool for it |
+| Read the guest's credits | The app's wallet reads |
 
-Memo's tools are in `supabase/supabase/functions/_shared/discovery/chat-tools.ts`. They already limit what a model may see: never the number Mesita calls to book, never owners, never another guest ([The tools, and what the model may see](../chat-agent/tools.md)). A connector should keep the same limits.
+Those tools, in `_shared/discovery/chat-tools.ts` of that commit, limited what a model may see: never the number Mesita calls to book, never owners, never another guest. A connector should keep the same limits.
 
 ## What is missing
 
 - The server that speaks MCP, at an address of its own.
 - **Sign-in for an outside program.** The guest allows it, sees what it may do, and can take it back.
-- A rule for actions. In Memo the model only proposes, and the guest's tap on a card books. An outside assistant has no Mesita card, so something else must be the guest's yes.
+- The tools, written again or brought back from git.
+- A rule for actions. A model may only propose, and the guest's yes books. An outside assistant has no Mesita card to tap, so something else must be the guest's yes.
 - Limits of its own for each guest, so a looping assistant cannot search all day or ring restaurants.
 - A page on mesita.ai with how to add it, and a page in the app that lists what is connected.
 - Listing it in the assistants' own directories, where each one asks for a review.
@@ -67,7 +68,7 @@ When Mesita One opens, or when guests ask for it. **Suggestion:** start with the
 
 1. Decide the tools of the first version and what counts as the guest's yes.
 2. Design the sign-in and the permission page. Review it for security before any code ships.
-3. Build the server on Memo's tool code, so there is one set of rules.
+3. Build the tools and the server, with one set of rules for what a model may see.
 4. Add limits and a record of every call made.
 5. Try it with two or three assistants.
 6. Write its pages in `docs/`, open it, and submit it to the directories.
@@ -81,4 +82,4 @@ When Mesita One opens, or when guests ask for it. **Suggestion:** start with the
 
 ## Where the detail lives
 
-[Chat agent](../chat-agent/README.md) · [The tools](../chat-agent/tools.md) · [Reservations](../reservations/README.md) · [Plan](../consumers/plan.md).
+[Reservations](../reservations/README.md) · [Plan](../consumers/plan.md).

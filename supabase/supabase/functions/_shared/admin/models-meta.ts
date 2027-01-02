@@ -1,6 +1,6 @@
 // The models Mesita runs, for Admin › Settings › Places › Creation › Models
 // (MESITA-7327). Read-only: each row is the value the serving code reads, so
-// the page never keeps a copy. The three stored ones (models_config) change
+// the page never keeps a copy. The two stored ones (models_config) change
 // by SQL or a migration since the Models page left (MESITA-7319); the rest
 // are constants.
 
@@ -14,7 +14,6 @@ export async function modelsMeta(admin: SupabaseClient): Promise<ModelRow[]> {
   const stored = await loadModelsConfig(admin);
   return [
     { job: "Enricher", model: stored.enricherModel, set: "stored" },
-    { job: "Memo", model: stored.memoModel, set: "stored" },
     { job: "Place embeddings", model: stored.embeddingModel, set: "stored" },
     { job: "Photo and text safety", model: MODERATION_MODEL, set: "code" },
     { job: "Reservation calls: the agent", model: LLM.llm, set: "code" },

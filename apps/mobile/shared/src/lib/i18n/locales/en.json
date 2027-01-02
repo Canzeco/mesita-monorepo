@@ -1392,8 +1392,7 @@
       "feedback": "Feedback",
       "integrations": "Integrations",
       "calendar": "Calendar",
-      "guarantor": "Guarantor",
-      "memo": "Memo"
+      "guarantor": "Guarantor"
     }
   },
   "search": {
@@ -1420,44 +1419,6 @@
     "locateFailedTitle": "Couldn't find you",
     "locateFailedLine": "Turn on Location Services, then tap again.",
     "areaFailed": "Couldn't load places in this area.",
-    "ask": {
-      "open": "Memo",
-      "openSpoken": "Ask Memo",
-      "title": "What do you feel like?",
-      "line": "Tell me: I find the place and ask for the table.",
-      "placeholder": "Write to Memo…",
-      "again": "Start over",
-      "around": "Open around here",
-      "seePlace": "See the place",
-      "send": "Send",
-      "thinking": "Thinking",
-      "try": {
-        "near": "What's near me?",
-        "open": "What's open now?",
-        "book": "Book a table",
-        "mine": "My reservations"
-      },
-      "people_one": "{{count}} person",
-      "people_other": "{{count}} people",
-      "under": "Under the name {{name}}",
-      "see": "See reservation",
-      "book": {
-        "title": "New reservation",
-        "button": "Reserve",
-        "sent": "Request sent. Mesita calls the place, and the answer comes in Reservations."
-      },
-      "change": {
-        "counts": "Counts as one of this month's reservations.",
-        "title": "Change your reservation",
-        "button": "Change reservation",
-        "sent": "Change sent. Mesita calls the place, and the answer comes in Reservations."
-      },
-      "cancel": {
-        "title": "Cancel your reservation",
-        "button": "Cancel reservation",
-        "sent": "Reservation cancelled."
-      }
-    },
     "failed": "Search failed — try again.",
     "results": {
       "basicProfile": "Basic Mesita profile",
@@ -2186,11 +2147,6 @@
     "sold": {
       "title": "Add",
       "line": "An AI builds its profile and every guest can find it"
-    }
-  },
-  "memo": {
-    "label": {
-      "closed": "Closed"
     }
   }
 }
