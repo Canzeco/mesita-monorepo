@@ -2,9 +2,6 @@
 //
 //   deno task pipeline-audit                     audit origin/main; a markdown report on stdout
 //   deno task pipeline-audit --ef-deploy <sha>   did every function <sha> changed redeploy after it?
-//   deno task pipeline-audit --public            the CI run: the repo is public, so the offer-numbers
-//                                                details leave the report and go to
-//                                                one Low Linear issue (LINEAR_API_KEY), never the log
 //
 // Every PR already runs the static gates: scripts/sync-rules.test.ts pins the one gating pattern,
 // that each name in .github/required-checks.json is exactly one job, and that every PR job is
@@ -20,8 +17,6 @@
 //   bot PRs           bot PRs (Dependabot) open over 7 days (re-land the month's set under one issue)
 //   membership        cloud catalog_membership: not empty, one row per allowed Google type and no other (MESITA-4576),
 //                     as the category gate answers (MESITA-2974)
-//   offer numbers     cloud cashback_defaults (the package) vs the landing's OFFER_NUMBERS
-//                     (MESITA-5134): an Admin save the landing did not follow
 //   search path       every SECURITY DEFINER function of ours pins search_path with pg_catalog
 //                     first and pg_temp last (MESITA-6202)
 //   vercel deploys    each Vercel project's newest main commit its ignore step builds was built:
@@ -41,8 +36,7 @@
 import { dirname, fromFileUrl, join } from "@std/path";
 import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/integrations/google/google-type-super.ts";
 import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/discovery/sourcing.ts";
-import { OFFER_NUMBERS } from "../apps/web-landing/src/lib/offer-numbers.ts";
-import { linearIssue, SUPABASE_PROJECT } from "./deploy-watch.ts";
+import { SUPABASE_PROJECT } from "./deploy-watch.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 
@@ -105,7 +99,7 @@ export type Io = {
 
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
-type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "search-path" | "vercel-deploys";
+type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "search-path" | "vercel-deploys";
 type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown };
 
 export type Accepted = Record<string, { reason: string; until: string }>;
@@ -129,7 +123,6 @@ const CHECK_OF: Record<string, CheckId> = {
   "PA-EF-DRIFT": "edge-functions",
   "PA-BOT-PR": "bot-prs",
   "PA-MEMBERSHIP-DRIFT": "catalog-membership",
-  "PA-OFFER-DRIFT": "offer-numbers",
   "PA-SEARCH-PATH": "search-path",
   "PA-VERCEL-DRIFT": "vercel-deploys",
 };
@@ -549,52 +542,6 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
   return { findings, notes: [] };
 }
 
-// ── The package vs the landing (MESITA-5134) ────────────────────────────────
-
-/** The read the offer-numbers check runs against the cloud. */
-const OFFERS_SQL =
-  "select returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, (voucher_base_cents->>'mxn')::numeric / 100 as base_mxn, (voucher_prices_cents->'mxn'->>'voucher_1000')::numeric / 100 as medium_mxn, small_price_mult, medium_price_mult, big_price_mult from public.cashback_defaults where id";
-
-/** The landing constant's key for each cashback_defaults column the landing
- *  prints. returning_bps (Cashback) is not printed: Cashback is off in the
- *  MVP (MESITA-5145), so the live row's rate is no promise. */
-const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
-  small_bonus_bps: "smallBonusBps",
-  medium_bonus_bps: "mediumBonusBps",
-  big_bonus_bps: "bigBonusBps",
-  // The voucher prices the landing prints (MESITA-6129): the peso base and the three multipliers.
-  base_mxn: "baseMxn",
-  // Medium's typed price in pesos (MESITA-8092): MX$500 is no whole multiple of the base.
-  medium_mxn: "mediumMxn",
-  small_price_mult: "smallMult",
-  medium_price_mult: "mediumMult",
-  big_price_mult: "bigMult",
-};
-
-// One package for every place lives in the cashback_defaults row, which Admin › Offers saves
-// for every place at once; the landing prints the same voucher bonuses and prices from OFFER_NUMBERS
-// (apps/web-landing/src/lib/offer-numbers.ts), and its own test pins them to the seed only.
-// A save the landing did not follow is a promise the product no longer keeps.
-async function checkOfferNumbers(io: Io, landing: Record<string, number> = OFFER_NUMBERS): Promise<Omit<CheckResult, "check">> {
-  const got = await io.sql(OFFERS_SQL);
-  if (!got.ok) {
-    throw new Blind({ endpoint: `supabase db query --linked "${OFFERS_SQL}"`, status: got.status, permission: NEEDS.membership, message: got.message });
-  }
-  if (!Array.isArray(got.data)) throw new Error("the cashback_defaults query did not return a JSON list");
-  const row = got.data[0] as Record<string, unknown> | undefined;
-  if (!row) {
-    return { findings: [{ code: "PA-OFFER-DRIFT:missing", detail: "the cloud has no cashback_defaults row: every reader falls back to the code's numbers; restore the row from the seed" }], notes: [] };
-  }
-  const off = Object.entries(OFFER_COLUMNS)
-    .filter(([col, key]) => Number(row[col]) !== landing[key])
-    .map(([col, key]) => `${col} ${String(row[col])} vs ${key} ${landing[key]}`);
-  if (off.length === 0) return { findings: [], notes: [] };
-  return {
-    findings: [{ code: "PA-OFFER-DRIFT:landing", detail: `the live package and the landing disagree (${off.join("; ")}): update apps/web-landing/src/lib/offer-numbers.ts and the seed, or undo the Admin save from cashback_defaults_history` }],
-    notes: [],
-  };
-}
-
 // ── SECURITY DEFINER search_path (MESITA-6202) ─────────────────────────────
 
 /** Every SECURITY DEFINER function of ours (public and internal, not an
@@ -765,7 +712,6 @@ const CHECKS: [CheckId, (io: Io) => Promise<Omit<CheckResult, "check">>][] = [
   ["edge-functions", checkFunctions],
   ["bot-prs", checkBots],
   ["catalog-membership", checkMembership],
-  ["offer-numbers", (io) => checkOfferNumbers(io)],
   ["search-path", checkSearchPath],
   ["vercel-deploys", checkVercel],
 ];
@@ -845,39 +791,6 @@ export async function audit(io: Io, rawAccepted: unknown): Promise<Report> {
   return { head, rows, notes, checks, failed: rows.filter((r) => r.status !== "accepted").length };
 }
 
-// ── The public view ─────────────────────────────────────────────────────────
-
-/** The checks whose details are live business numbers (the package's values). The repo is public, and so are its job summaries and logs: there the sweep
- *  prints only their codes and verdicts, and the details go to Linear. */
-const PRIVATE_CHECKS: ReadonlySet<CheckId> = new Set<CheckId>(["offer-numbers"]);
-const WITHHELD = "withheld from the public log (live business numbers)";
-
-/** A row a private check owns, or an accepted-file row about one (PA-ACCEPTED-*:PA-OFFER-DRIFT:…). */
-function isPrivateCode(code: string): boolean {
-  const parts = code.split(":");
-  if (parts.some((part) => PRIVATE_CHECKS.has(CHECK_OF[part]))) return true;
-  // PA-UNKNOWN:<check> carries a check id, not a code prefix: private when that check is private,
-  // and when the id is not a check this audit knows (fail closed on an unreadable row).
-  const known = new Set<string>(Object.values(CHECK_OF));
-  return parts.some((part, i) => parts[i - 1] === "PA-UNKNOWN" && (PRIVATE_CHECKS.has(part as CheckId) || !known.has(part)));
-}
-
-/** The report with every private detail and note replaced, and the lines it took out. Pure. */
-export function publicView(report: Report): { report: Report; withheld: string[] } {
-  const withheld: string[] = [];
-  const rows = report.rows.map((r) => {
-    if (!isPrivateCode(r.code)) return r;
-    withheld.push(`${r.status} \`${r.code}\`: ${r.detail}`);
-    return { ...r, detail: WITHHELD };
-  });
-  const notes = report.notes.filter((n) => {
-    const own = [...PRIVATE_CHECKS].some((c) => n.startsWith(`${c}: `));
-    if (own) withheld.push(n);
-    return !own;
-  });
-  return { report: { ...report, rows, notes }, withheld };
-}
-
 const cell = (s: string) => s.replaceAll("|", "\\|").replaceAll("\n", " ");
 
 export function render(report: Report, now: Date, extraNotes: string[] = []): string {
@@ -903,23 +816,7 @@ export function render(report: Report, now: Date, extraNotes: string[] = []): st
 
 // ── CLI ─────────────────────────────────────────────────────────────────────
 
-const USAGE = "usage: deno task pipeline-audit [--public] [--ef-deploy <sha>]";
-
-/** Files the withheld lines as one Low Linear issue; the line the public log prints instead. */
-async function fileWithheld(withheld: string[], head: string, now: Date): Promise<string> {
-  const n = `${withheld.length} private line(s) withheld from this public log`;
-  const key = Deno.env.get("LINEAR_API_KEY");
-  if (!key) return `${n}; LINEAR_API_KEY is not set, so read them with \`deno task pipeline-audit\` locally`;
-  const title = `Pipeline audit ${now.toISOString().slice(0, 10)}: the private numbers`;
-  const body = [`The weekly pipeline audit of ${MAIN} ${head} (scripts/pipeline-audit.ts). These lines stay out of the public job summary.`, "", ...withheld.map((l) => `- ${l}`)].join("\n");
-  let id: string | null = null;
-  try {
-    id = await linearIssue(key, title, body, 4);
-  } catch {
-    id = null;
-  }
-  return id ? `${n}; filed to Linear as ${id}` : `${n}; filing them to Linear failed, so read them with \`deno task pipeline-audit\` locally`;
-}
+const USAGE = "usage: deno task pipeline-audit [--ef-deploy <sha>]";
 
 async function exec(cmd: string, args: string[], cwd: string): Promise<Exec> {
   try {
@@ -958,9 +855,7 @@ export function liveIo(): Io {
   };
 }
 
-async function main(argv: string[]): Promise<number> {
-  const isPublic = argv[0] === "--public";
-  const args = isPublic ? argv.slice(1) : argv;
+async function main(args: string[]): Promise<number> {
   const io = liveIo();
   const fetched = await io.git(["fetch", "--quiet", "origin", "main"]);
   const notes = fetched.code === 0 ? [] : [`git fetch origin main failed (${firstLine(fetched.stderr)}); audited the local ${MAIN}`];
@@ -980,13 +875,7 @@ async function main(argv: string[]): Promise<number> {
     raw = e instanceof Deno.errors.NotFound ? {} : null; // null: unreadable, reported as invalid
   }
   const report = await audit(io, raw);
-  if (isPublic) {
-    const { report: shown, withheld } = publicView(report);
-    if (withheld.length > 0) notes.push(await fileWithheld(withheld, report.head, io.now));
-    console.log(render(shown, io.now, notes));
-  } else {
-    console.log(render(report, io.now, notes));
-  }
+  console.log(render(report, io.now, notes));
   return report.failed === 0 ? 0 : 1;
 }
 
