@@ -22,7 +22,7 @@
 | `/products` | Products: Mesita App, Guide, Wallet, Business, Capital, and their questions ([the page](app-and-business.md#products)) |
 | `/mesita` | About: what Mesita is, Investors, the company's questions ([the page](app-and-business.md#mesita)) |
 | `/consumer-app` | Getting the app, the address the QR points at: the phone's store once its address is set, else `/products#wallet`; `/app` and `/consumers` are 308s to it |
-| `/investors/thesis` | The Mesita Thesis, two pillars, five products and a conclusion ([For Investors](investors.md)) |
+| `/investors/thesis` | The Mesita Thesis, one bet: the problem, three reasons, three systems, two consumer apps and a conclusion ([For Investors](investors.md)) |
 | `/business-portal`, `/investors`, `/investors/questions` | Old pages, 307s to their sections of `/mesita` ([Old addresses](app-and-business.md#old-addresses)) |
 | `/g/<token>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
 | `/pricing` | [Plans and prices](../pricing/plans-and-prices-page.md) |
