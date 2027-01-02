@@ -20,7 +20,6 @@ Four states, and Mesita Go, which is being built. **Built, switched off:** the c
 | --- | --- | --- |
 | [Mesita Line](mesita-line.md), the universal booker | Built, then removed | A faster call, and booking at any restaurant |
 | [Calls to guests](guest-calls.md) | Built, then removed | Guests who miss news in the app, or booking by phone |
-| [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
 | [Mesita One](mesita-one.md), a paid plan for guests | Built, then removed | A limit of its own, and guests who reach the free one |
 | [Mesita Go](mesita-go.md): one website to finish one task from a link, with a page per door: [Premier](go-premier.md), [vouchers](go-vouchers.md), [gifts](go-gifts.md), [Add a Place](go-add.md), [reservations](go-reservations.md) | Approved, being built | Each door in its turn; vouchers, gifts and reservations also wait for a sender of email |
 | [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |
@@ -53,7 +52,7 @@ Four states, and Mesita Go, which is being built. **Built, switched off:** the c
 ## What is not here, on purpose
 
 - **VIP** is gone for good (Pato, 2026-12-17). No file plans it, and no plan here may depend on it.
-- **Premier, Gift Credits, Social and the Instagram handle** are part of the product. They are in [Docs](../README.md).
+- **Premier, Gift Credits and Social** are part of the product. They are in [Docs](../README.md).
 - **Small gaps inside a live system** stay in that system's Docs, for example [what reservations do not do yet](../reservations/not-built.md) and [what the money side does not have](../credits/not-built-and-gone.md), which also holds the MX$10,000 voucher that may return.
 
 ## How a system leaves this folder

@@ -81,7 +81,6 @@ export const MONEY_CODES = [
   // Why a voucher is not sellable yet
   "not_yet",
   "needs_card_payments",
-  "needs_instagram",
   // Sending credit to a friend (MESITA-3292): live sending waits on the
   // lawyer (money_config.sending_live), ten open links per place, a link is
   // never the sender's own, and a link taken or taken back gives nothing

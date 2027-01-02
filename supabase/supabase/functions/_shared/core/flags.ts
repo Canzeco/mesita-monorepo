@@ -77,13 +77,6 @@ export const FLAGS = {
     reader:
       "consumer-pay-code-get and service-bill-get (_shared/bills/pay-bill.ts liveBillTopic): the bill's topic only when on; internal.pay_bills_announce in the database (internal.bill_realtime_on()): publishes only when on (MESITA-5740)",
   },
-  // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
-  // DM proof stays built behind this switch for the day it comes back.
-  instagram_verification: {
-    about: "Guest app: verify an Instagram handle by sending Mesita one DM. Off, the handle stays unverified.",
-    reader:
-      "consumer-instagram-claim (channel, start_dm, dm_status) and webhook-instagram-message (receiveDms): off, no verify step and no DM proves anything (MESITA-5750)",
-  },
   // MESITA-6542 (Bids 1): a guest bids for credits; places accept by hand.
   // Turning it on with real money is Pato's (needs-human).
   bids: {

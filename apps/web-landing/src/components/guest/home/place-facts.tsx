@@ -1,6 +1,6 @@
 "use client";
 
-// Whether a place is open, and until when, for Memo's cards and the results.
+// Whether a place is open, and until when, for the results.
 
 import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ type PlaceOpenFact = { open: boolean; tail: OpenTail | null };
 /** Line three of a card: Open (`text-fact-open`) or Closed
  *  (`text-fact-closed`) and the hour from `hoursTail`; null when the hours
  *  are unknown. No Google stars on a card (MESITA-6801). */
-export function placeOpenFact(place: Place): PlaceOpenFact | null {
+function placeOpenFact(place: Place): PlaceOpenFact | null {
   const facts = cardFacts(place);
   if (facts.open === null) return null;
   const overview = enrichPlaceOverview(place);

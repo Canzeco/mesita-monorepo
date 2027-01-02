@@ -27,7 +27,6 @@ export const NEEDS_SESSION: ReadonlySet<string> = new Set([
   "consumer-phone-signin",
   "consumer-profile-get",
   "consumer-profile-update",
-  "consumer-instagram-claim",
 ]);
 
 const OPEN: ReadonlySet<string> = new Set([
@@ -41,16 +40,12 @@ const OPEN: ReadonlySet<string> = new Set([
   "consumer-gift-preview-get",
   "consumer-pay-place-name-get",
   "consumer-activity-list",
-  // A visitor talks to Memo on mesita.ai (MESITA-7170), under limits of its
-  // own: it finds places and never books.
-  "consumer-memo-ask",
   // MESITA-5060: a friend opening a share link usually has no account.
   "consumer-share-open-track",
   // Sign and onboarding run while the visitor is still anonymous.
   "consumer-phone-signin",
   "consumer-profile-get",
   "consumer-profile-update",
-  "consumer-instagram-claim",
 ]);
 
 const QUIET: ReadonlySet<string> = new Set([

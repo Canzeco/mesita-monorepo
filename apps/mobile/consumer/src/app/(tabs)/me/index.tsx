@@ -6,14 +6,13 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const router = useRouter();
-  const go = (path: "/me/profile" | "/me/instagram" | "/me/notifications" | "/me/reservations" | "/tickets" | "/me/saved" | "/me/settings" | "/me/feedback") =>
+  const go = (path: "/me/profile" | "/me/notifications" | "/me/reservations" | "/tickets" | "/me/saved" | "/me/settings" | "/me/feedback") =>
     router.push(path);
   return (
     <MeScreen
       nav={{
         onReservations: () => go("/me/reservations"),
         onProfile: () => go("/me/profile"),
-        onInstagram: () => go("/me/instagram"),
         onNotifications: () => go("/me/notifications"),
         onTickets: () => go("/tickets"),
         onSaved: () => go("/me/saved"),

@@ -15,8 +15,8 @@
 // Gates are binary eligibility (0 or 1) and stay separate from the score, so
 // diagnostics can say WHY a place is out (a gate) apart from why it is low.
 // A place a gate closes is dropped, not ranked at 0. Gates: Family (every
-// location) and Radius (a point with a radius: the Map, and Chat's read).
-// Ties break on distance then id (Catalog, Chat) or on id alone (the Map).
+// location) and Radius (a point with a radius: the Map).
+// Ties break on distance then id (Catalog) or on id alone (the Map).
 
 import { foursquareBoost, googlePopularity, type Recipe, recipeScore } from "./pipeline-signals-score.ts";
 import type { GrowthTerm } from "./review-growth.ts";
@@ -34,8 +34,8 @@ export type LatLng = { lat: number; lng: number };
 export type AreaBounds = { low: LatLng; high: LatLng };
 
 /** Where the guest asked from: a point, or nowhere (Popularity alone). A
- *  point's `radiusKm` is the Radius gate (the Map's screen radius, Chat's
- *  read); null is no gate (the Catalog, MESITA-2909). Saved areas died with
+ *  point's `radiusKm` is the Radius gate (the Map's screen radius);
+ *  null is no gate (the Catalog, MESITA-2909). Saved areas died with
  *  Territory (MESITA-2500). */
 export type AreaLocation =
   | { kind: "point"; anchor: LatLng; radiusKm: number | null }
@@ -48,8 +48,8 @@ export type AreaContext = {
   families: readonly string[];
   /** The feed's numbers (`feedRecipe`). A null `halfKm` is no Proximity. */
   recipe: Recipe;
-  /** Tie-break after the score: distance then id (the default: Catalog,
-   *  Chat), or id alone (the Map, MESITA-4454). */
+  /** Tie-break after the score: distance then id (the default: the
+   *  Catalog), or id alone (the Map, MESITA-4454). */
   ties?: "distance" | "id";
   /** Review-growth terms from `discovery_growth_bases`, keyed by place id.
    *  Absent: every place scores on its established base. */
@@ -197,7 +197,7 @@ export type AreaDiagnostics = {
   timingX: number | null;
   /** Proximity (1 when n/a) × Popularity × premierBoost × timing. Commerce
    *  is left out: SQL reads the points and orders Home, City and the Map;
-   *  this score orders Chat's read and is a card's diagnostic elsewhere. */
+   *  this score is a card's diagnostic. */
   final: number;
   formula: "point" | "none";
 };

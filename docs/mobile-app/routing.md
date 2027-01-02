@@ -44,7 +44,7 @@ consumer/src/app/
     me/
       _layout.tsx             Me's stack
       index.tsx               Me
-      profile plan instagram phone notifications reservations saved settings
+      profile plan phone notifications reservations saved settings
       contact integrations delete feedback
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
       calendar.tsx            redirects to /me/integrations, where the calendars are
@@ -53,7 +53,7 @@ consumer/src/app/
   onboarding.tsx  update.tsx
   categories.tsx  add-card.tsx                windows (Add card: Stripe's card sheet over the page that asked)
   location/                                   index (Location), save (Save an address)
-  ask.tsx                                     Memo (closed today: goes to Search)
+  ask.tsx                                     only a redirect to Search, for old links
   scan.tsx                                    the camera, for a place's QR
   pay/                                        everything Pay opens, over the bar
     places.tsx                                every place, for Buy Credits (?door=prepay); any other door opens Pay
@@ -86,7 +86,7 @@ wallet/src/app/
   (tabs)/                                     Wallet · Buy · Pay · Me
     (wallet)/index.tsx                        the Wallet (answers "/")
     buy/index.tsx  pay/index.tsx
-    me/ index profile phone instagram notifications reservations settings contact integrations feedback delete
+    me/ index profile phone notifications reservations settings contact integrations feedback delete
   place/[id]/ add offers                      Add this card; Buy Credits
   pay/ places code methods saved-card gift/[token]
   tickets/ index visit credit gift refund receipt report

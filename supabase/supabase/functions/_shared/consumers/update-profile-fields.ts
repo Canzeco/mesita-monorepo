@@ -1,13 +1,11 @@
-import { AVATAR_BUCKET, isReservedAvatarName } from "../social/instagram-photo.ts";
+import { AVATAR_BUCKET, isReservedAvatarName } from "./avatar.ts";
 import { json } from "../core/http.ts";
 import { signInPhone } from "./sign-in-code.ts";
 import { isSocialLevel, levelPatch, type SocialFacts, socialLevel, socialLock } from "../social/social-level.ts";
 import {
-  EMULATED_FOLLOWERS_MAX,
   GUEST_LOCALES,
   type GuestLocale,
   guestLocaleOf,
-  isEmulatedFollowers,
   REMOVED_FIELD_APPEAR_ANONYMOUS,
   SEX_VALUES,
 } from "./consumer-doc-patch.ts";
@@ -40,6 +38,9 @@ export function removedFieldResponse(body: unknown): Response | null {
   return json({ ok: false, ...REMOVED_FIELD_APPEAR_ANONYMOUS }, 400);
 }
 
+// A phone build from before MESITA-8233 may still send use_instagram_photo,
+// instagram_handle_shown or instagram_followers_emulated. They are ignored, like
+// any key not named here: nothing is saved and no photo is copied.
 export type UpdateProfileBody = {
   // full_name is not a request field: the database derives it from
   // first_name + last_name (trigger consumers_full_name_sync, MESITA-6169).
@@ -53,20 +54,11 @@ export type UpdateProfileBody = {
   // Public URL of a photo the caller already uploaded to consumer-avatars
   // (MESITA-953). null/"" clears. Foreign hosts are rejected.
   avatar_url?: string | null;
-  // MESITA-5233: "Use my Instagram profile picture on Mesita" on Me ›
-  // Instagram, the guest's yes. A minor's yes is saved false (index.ts).
-  use_instagram_photo?: boolean;
   // MESITA-4690: "Public profile" was removed; sending appear_anonymous with
   // any value is refused (REMOVED_FIELD_APPEAR_ANONYMOUS).
   appear_anonymous?: unknown;
-  // MESITA-4659: "Show my handle on Mesita" on Me › Instagram. true shows the
-  // handle to others, false hides it; null (no choice) is not writable here.
-  instagram_handle_shown?: boolean;
-  // MESITA-4850: the privacy level, private | public | instagram.
+  // MESITA-4850: the privacy level, private | public.
   social_level?: unknown;
-  // MESITA-4662: the follower emulator on Me › Instagram. A number (test mode
-  // only) stands in for the real count in the Class; null is Reset to real.
-  instagram_followers_emulated?: number | null;
   // MESITA-5295: the profile's phone, optional. A number is saved as typed,
   // Not verified; null or "" removes it. Verified is never written: it is
   // read from Auth (the guest typed an SMS code for this number).
@@ -126,7 +118,7 @@ export function parseAvatarUrl(
     };
   }
   const rest = trimmed.slice(prefix.length);
-  // MESITA-5233: `instagram-…` names are the server's Instagram copies.
+  // MESITA-5233: `instagram-…` names were the server's Instagram copies.
   if (isReservedAvatarName(rest)) {
     return {
       ok: false,
@@ -307,46 +299,11 @@ export function parseBirthYear(
   return { ok: true, birthYear: year };
 }
 
-type ParseFollowersEmulatedResult =
-  | { ok: true; followersEmulated: number | null | undefined }
-  | { ok: false; response: Response };
-
-/** The follower emulator's write (MESITA-4662). Absent = nothing to write;
- *  null (Reset to real) is always allowed; a number must be an integer
- *  0..100,000,000 and is refused (403 emulator_live) unless payments run in
- *  Stripe test mode (`testMode` = !paymentsLivemode()). */
-export function parseFollowersEmulated(raw: unknown, testMode: boolean): ParseFollowersEmulatedResult {
-  if (raw === undefined) return { ok: true, followersEmulated: undefined };
-  if (raw === null) return { ok: true, followersEmulated: null };
-  if (!isEmulatedFollowers(raw)) {
-    return {
-      ok: false,
-      response: json({
-        ok: false,
-        error: `instagram_followers_emulated must be a whole number from 0 to ${EMULATED_FOLLOWERS_MAX.toLocaleString("en-US")}, or null`,
-      }, 400),
-    };
-  }
-  if (!testMode) {
-    return {
-      ok: false,
-      response: json({
-        ok: false,
-        code: "emulator_live",
-        error: "The follower emulator works in test mode only",
-      }, 403),
-    };
-  }
-  return { ok: true, followersEmulated: raw };
-}
-
-export type SocialStanding = SocialFacts & { instagram_handle: string | null };
-
 /** MESITA-4850: a minor (by the stored year) cannot leave Private, nor change
  *  the year that keeps them there; `birthYear` undefined = not in this write. */
 export function privacyRefusal(
   body: UpdateProfileBody,
-  stored: SocialStanding | null,
+  stored: SocialFacts | null,
   birthYear: number | null | undefined,
   now: Date = new Date(),
 ): Response | null {
@@ -360,10 +317,9 @@ export function privacyRefusal(
   }
   const level = body.social_level;
   if (level !== undefined && !isSocialLevel(level)) {
-    return json({ ok: false, error: "social_level must be private, public or instagram" }, 400);
+    return json({ ok: false, error: "social_level must be private or public" }, 400);
   }
-  const opens = (level !== undefined && level !== "private") || body.instagram_handle_shown === true;
-  if (!opens) return null;
+  if (level === undefined || level === "private") return null;
   // The year this write leaves behind decides, so a first year can open the profile.
   const lock = minor ? "minor" : socialLock(birthYear !== undefined ? birthYear : stored?.birth_year, now);
   if (lock === "minor") {
@@ -371,12 +327,6 @@ export function privacyRefusal(
   }
   if (lock === "no_birth_year") {
     return json({ ok: false, code: "birth_year_needed", error: "Add your year of birth first." }, 409);
-  }
-  // "instagram" is Public (MESITA-6264); only the raw flag needs a handle.
-  if (body.instagram_handle_shown === true) {
-    if (!stored?.instagram_handle || !stored.instagram_verified_at) {
-      return json({ ok: false, code: "instagram_needed", error: "Add your Instagram first." }, 409);
-    }
   }
   return null;
 }
@@ -395,8 +345,6 @@ type ProfileFieldValues = {
   birthYear?: number | null;
   // undefined = not in this patch; null = clear; string = set.
   avatarUrl?: string | null;
-  // undefined = not in this patch; null = Reset to real (MESITA-4662).
-  followersEmulated?: number | null;
   // undefined = not in this patch; null = removed; "+52…" = set (MESITA-5295).
   phone?: string | null;
   // undefined = not in this patch; null = follow the device (MESITA-5707).
@@ -422,30 +370,9 @@ export function buildProfilePatch(
   if (body.birthday !== undefined) patch.birthday = fields.birthday;
   if (fields.birthYear !== undefined) patch.birth_year = fields.birthYear;
   if (body.avatar_url !== undefined) patch.avatar_url = fields.avatarUrl ?? null;
-  if (body.use_instagram_photo !== undefined) {
-    if (typeof body.use_instagram_photo !== "boolean") {
-      return {
-        ok: false,
-        response: json({ ok: false, error: "use_instagram_photo must be a boolean" }, 400),
-      };
-    }
-    patch.use_instagram_photo = body.use_instagram_photo;
-  }
-  if (body.instagram_handle_shown !== undefined) {
-    if (typeof body.instagram_handle_shown !== "boolean") {
-      return {
-        ok: false,
-        response: json({ ok: false, error: "instagram_handle_shown must be true or false" }, 400),
-      };
-    }
-    patch.instagram_handle_shown = body.instagram_handle_shown;
-  }
-  // Checked by privacyRefusal; the level writes social_private only (MESITA-6264).
+  // Checked by privacyRefusal; the level writes social_private.
   if (isSocialLevel(body.social_level)) {
     Object.assign(patch, levelPatch(body.social_level));
-  }
-  if (fields.followersEmulated !== undefined) {
-    patch.instagram_followers_emulated = fields.followersEmulated;
   }
   if (fields.phone !== undefined) patch.phone = fields.phone;
   if (fields.locale !== undefined) patch.locale = fields.locale;

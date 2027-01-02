@@ -20,7 +20,6 @@ Under 2 characters the answer is an empty list, not an error.
 - **deep** mode answers the 502 only when every query it ran failed (Autocomplete's error first); if one query fails, the other's list comes back.
 - A failed lookup of Mesita's own catalog during the stamp is 502 `mesita_lookup_failed`.
 - **The guest bar** shows "Search is unavailable right now. Try again." with a Try again button on a 502, never "No matches found".
-- **The Chat Agent** alone reads a Google failure as "not found", so Chat answers from Mesita.
 
 ## The pick
 

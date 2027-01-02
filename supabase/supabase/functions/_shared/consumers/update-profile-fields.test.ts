@@ -4,11 +4,11 @@ import {
   parseAvatarUrl,
   parseBirthYear,
   privacyRefusal,
-  parseFollowersEmulated,
   parseLocale,
   parseName,
   removedFieldResponse,
   replacedAvatarPath,
+  type UpdateProfileBody,
 } from "./update-profile-fields.ts";
 import { updateProfile } from "./profile-update.ts";
 import type { UserRequest } from "../core/request.ts";
@@ -145,21 +145,11 @@ const NO_FIELDS = {
   birthday: null,
 };
 
-Deno.test("buildProfilePatch: the Instagram photo switch is written alone (MESITA-2585)", () => {
-  const off = buildProfilePatch({ use_instagram_photo: false }, NO_FIELDS);
-  assertEquals(off.ok, true);
-  if (off.ok) assertEquals(off.patch, { use_instagram_photo: false });
-  const on = buildProfilePatch({ use_instagram_photo: true }, NO_FIELDS);
-  assertEquals(on.ok, true);
-  if (on.ok) assertEquals(on.patch, { use_instagram_photo: true });
-});
-
-Deno.test("buildProfilePatch: a non-boolean Instagram photo switch is a 400", () => {
-  const res = buildProfilePatch(
-    { use_instagram_photo: "no" as unknown as boolean },
-    NO_FIELDS,
-  );
-  assertEquals(res.ok, false);
+Deno.test("buildProfilePatch: an older build's Instagram keys write nothing (MESITA-8233)", () => {
+  const body = { use_instagram_photo: true, instagram_handle_shown: true, instagram_followers_emulated: 5001 } as UpdateProfileBody;
+  assertEquals(buildProfilePatch(body, NO_FIELDS).ok, false);
+  const named = buildProfilePatch({ ...body, first_name: "Ana" }, { ...NO_FIELDS, firstName: "Ana" });
+  assertEquals(named.ok && named.patch, { first_name: "Ana" });
 });
 
 // MESITA-4302: year of birth is the age source; the floor is by year alone.
@@ -189,41 +179,6 @@ Deno.test("buildProfilePatch writes birth_year only when given", () => {
   assertEquals(withYear.ok && withYear.patch.birth_year, 1990);
 });
 
-// MESITA-4662: the follower emulator changes the Class, so it writes only in
-// Stripe test mode; Reset to real (null) always works.
-Deno.test("parseFollowersEmulated: live mode refuses a number, 403 emulator_live", async () => {
-  const res = parseFollowersEmulated(10_000, false);
-  assertEquals(res.ok, false);
-  if (res.ok) return;
-  assertEquals(res.response.status, 403);
-  assertEquals((await res.response.json()).code, "emulator_live");
-});
-
-Deno.test("parseFollowersEmulated: null (Reset to real) passes in either mode; absent writes nothing", () => {
-  assertEquals(parseFollowersEmulated(null, false), { ok: true, followersEmulated: null });
-  assertEquals(parseFollowersEmulated(null, true), { ok: true, followersEmulated: null });
-  assertEquals(parseFollowersEmulated(undefined, false), { ok: true, followersEmulated: undefined });
-});
-
-Deno.test("parseFollowersEmulated: test mode takes a whole number 0..100,000,000", () => {
-  assertEquals(parseFollowersEmulated(0, true), { ok: true, followersEmulated: 0 });
-  assertEquals(parseFollowersEmulated(5001, true), { ok: true, followersEmulated: 5001 });
-  assertEquals(parseFollowersEmulated(100_000_000, true), { ok: true, followersEmulated: 100_000_000 });
-  for (const bad of [-1, 100_000_001, 1.5, "5001", true, Number.NaN]) {
-    const res = parseFollowersEmulated(bad, true);
-    assertEquals(res.ok, false, String(bad));
-    if (!res.ok) assertEquals(res.response.status, 400);
-  }
-});
-
-Deno.test("buildProfilePatch: the emulated count is written alone, null included", () => {
-  const fields = { firstName: null, lastName: null, sex: null, birthday: null };
-  const set = buildProfilePatch({ instagram_followers_emulated: 5001 }, { ...fields, followersEmulated: 5001 });
-  assertEquals(set.ok && set.patch, { instagram_followers_emulated: 5001 });
-  const reset = buildProfilePatch({ instagram_followers_emulated: null }, { ...fields, followersEmulated: null });
-  assertEquals(reset.ok && reset.patch, { instagram_followers_emulated: null });
-});
-
 // MESITA-4690: Public profile was removed. Any value of appear_anonymous gets
 // one 400 before any other check or write; a body without it passes through.
 Deno.test("removedFieldResponse: appear_anonymous is a 400 field_removed, whatever its value", async () => {
@@ -241,23 +196,21 @@ Deno.test("removedFieldResponse: appear_anonymous is a 400 field_removed, whatev
 // MESITA-4850: a minor's lock cannot be written around.
 Deno.test("privacyRefusal: a minor cannot open the profile or change the year", async () => {
   const now = new Date("2026-11-24T12:00:00Z");
-  const minor = { birth_year: 2010, social_private: false, instagram_handle: "x", instagram_verified_at: "2026-01-01", instagram_handle_shown: null };
+  const minor = { birth_year: 2010, social_private: false };
   const adult = { ...minor, birth_year: 1990 };
   const code = async (r: Response | null) => r ? (await r.json()).code ?? r.status : null;
   assertEquals(await code(privacyRefusal({ social_level: "public" }, minor, undefined, now)), "minor_private");
-  assertEquals(await code(privacyRefusal({ instagram_handle_shown: true }, minor, undefined, now)), "minor_private");
   assertEquals(await code(privacyRefusal({ birth_year: 1990 }, minor, 1990, now)), "birth_year_locked");
   assertEquals(await code(privacyRefusal({ birth_year: null }, minor, null, now)), "birth_year_locked");
   assertEquals(await code(privacyRefusal({ social_level: "public", birth_year: 2010 }, minor, 2010, now)), "minor_private");
   assertEquals(privacyRefusal({ social_level: "private", birth_year: 2010 }, minor, 2010, now), null);
-  assertEquals(privacyRefusal({ social_level: "instagram" }, adult, undefined, now), null);
-  // MESITA-6264: "instagram" is Public, so no Instagram is needed for it.
-  assertEquals(privacyRefusal({ social_level: "instagram" }, { ...adult, instagram_verified_at: null }, undefined, now), null);
+  assertEquals(privacyRefusal({ social_level: "public" }, adult, undefined, now), null);
+  assertEquals(await code(privacyRefusal({ social_level: "instagram" }, adult, undefined, now)), 400);
   assertEquals(await code(privacyRefusal({ social_level: "public" }, { ...adult, birth_year: null }, undefined, now)), "birth_year_needed");
   assertEquals(await code(privacyRefusal({ social_level: "open" }, adult, undefined, now)), 400);
 });
 
-Deno.test("parseAvatarUrl: instagram- names are the server's copies, any case or encoding (MESITA-5233)", () => {
+Deno.test("parseAvatarUrl: instagram- names were the server's copies, any case or encoding (MESITA-5233)", () => {
   const base = `${SUPABASE_URL.replace(/\/+$/, "")}/storage/v1/object/public/consumer-avatars/${USER_ID}/`;
   for (const name of ["instagram-photo-1.jpg", "INSTAGRAM-x.jpg", "%69nstagram-x.jpg"]) {
     const res = parseAvatarUrl(base + name, USER_ID, SUPABASE_URL);

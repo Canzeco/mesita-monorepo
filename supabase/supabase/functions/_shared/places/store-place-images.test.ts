@@ -90,7 +90,7 @@ function fakeFirstPhotoAdmin() {
 }
 
 Deno.test("storeFirstPlaceImage awaits one Google photo into place-images", async () => {
-  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0xff, 0xd9]);
   const source = "https://lh3.googleusercontent.com/p/first";
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((input: RequestInfo | URL) => {

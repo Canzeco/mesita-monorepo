@@ -8,7 +8,7 @@ The route is `/social/person` (`apps/mobile/consumer/src/app/social/person.tsx`)
 
 The page is white and the places carry it (Pato, MESITA-7140). The header has Back and, for a member, a flag that opens the report page; it says no title, because the name is on the page.
 
-- **Who:** an 84pt face beside the first name in large type. The face follows the feed's rule: the photo (only a Public adult with Instagram has one here), else the age in the sex's colour, else a grey circle. A Public adult with a shared Instagram also shows the **@handle** under the name with its mark, Verified ✓ or Not verified ?, as a link that opens the account on Instagram ([Instagram, for Social](instagram-for-social.md)). Never a follower count, a Plan or a phone number.
+- **Who:** an 84pt face beside the first name in large type. The face follows the feed's rule: the age in the sex's colour, else a grey circle. Never a photo, an Instagram, a Plan or a phone number.
 - **Their history:** two pills, **Views** and **Likes**, each with its number of places; the lit one is black, and the page opens on Views. Below, each place is the same card Home and Me › Liked draw, with its facts, Reserve, Discounts, like and share, all working. The page never says when they viewed or liked a place. There is **one card per place per tab**, newest first, so a place both viewed and liked appears in both tabs. Every place counts, not only those near the guest.
 - **Empty tabs** read "No views yet" or "No likes yet".
 - **Report** is the only action on the person ([Block and report](block-and-report.md)); the app has no Block button (Pato, 2026-12-16).
@@ -30,4 +30,4 @@ The server answers `person: null`, and the page shows a short line instead of th
 
 ## How the server finds the member
 
-The SQL reader `place_activity_history_by` matches the event: a view in `place_events`, a like in `place_activity` (never a quiet one), by place and exact time. It finds that member, checks they are not Private or deleted, and returns their every view and like, newest first; the photo, handle and follower count come back only at the `instagram` level. `_shared/social/person-card.ts` adds the viewer's standing, the block check (`isBlockedBetween`), the proof mark (`withInstagramProof`) and the place cards (guest-visible places only).
+The SQL reader `place_activity_history_by` matches the event: a view in `place_events`, a like in `place_activity` (never a quiet one), by place and exact time. It finds that member, checks they are not Private or deleted, and returns their every view and like, newest first. `_shared/social/person-card.ts` adds the viewer's standing, the block check (`isBlockedBetween`) and the place cards (guest-visible places only).

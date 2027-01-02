@@ -8,7 +8,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { runInBackground } from "../core/background.ts";
-import { sniffImage } from "../social/instagram-photo.ts";
+import { sniffImageType } from "./photo-upload.ts";
 import { savePhotoSizes } from "./photo-sizes.ts";
 import { writePlace } from "./place-doc.ts";
 import type { SavedAnalysis, StoredPhoto } from "../enrich/photo-analysis.ts";
@@ -191,9 +191,9 @@ async function mirrorOne(
     const bytes = read.data;
     if (bytes.byteLength === 0) return failed("invalid_size", null, 0);
     // The bytes decide the type, not the remote header: JPG, PNG or WEBP only.
-    const image = sniffImage(bytes);
+    const image = sniffImageType(bytes);
     if (!image) return failed("not_image", res.headers.get("content-type"), bytes.byteLength);
-    const contentType = image.contentType;
+    const contentType = image.mime;
 
     const imageId = await hashBytes(bytes);
     const path = `images/${imageId}.${image.ext}`;

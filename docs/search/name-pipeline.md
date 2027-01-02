@@ -1,6 +1,6 @@
 # The Name pipeline
 
-How a typed name becomes a list of results. The pipeline asks Google, joins every Google hit to Mesita's catalog by Google Place ID, gates the rows, and keeps Google's order. It has two modes, **fast** (Autocomplete alone) and **deep** (Autocomplete plus Text Search). The entry points are `runConsumerNamePipeline` and `businessNameItems` in `_shared/discovery/name-pipeline.ts`, and the Chat Agent's `nameGooglePlaces` in `name-chat-lookup.ts` beside it; the fast and deep searches (`runFastSearch`, `runDeepSearch`, `deepOutage`) are in `name-search.ts`, the lane row, and merge (`LaneItem`, `mergeNameDeepQueries`) in `name-lane.ts`, the mode and input checks (`resolveMode`) in `name-request.ts`, the Google calls and the type gate (`gatedGoogleKind`) in `name-pipeline-google.ts`, and the catalog stamp (`stampGoogleAgainstCatalog`, `detailsTargets`) in `name-stamp.ts`. Which caller uses which mode and caps is [Callers and caps](callers.md).
+How a typed name becomes a list of results. The pipeline asks Google, joins every Google hit to Mesita's catalog by Google Place ID, gates the rows, and keeps Google's order. It has two modes, **fast** (Autocomplete alone) and **deep** (Autocomplete plus Text Search). The entry points are `runConsumerNamePipeline` and `businessNameItems` in `_shared/discovery/name-pipeline.ts`; the fast and deep searches (`runFastSearch`, `runDeepSearch`, `deepOutage`) are in `name-search.ts`, the lane row, and merge (`LaneItem`, `mergeNameDeepQueries`) in `name-lane.ts`, the mode and input checks (`resolveMode`) in `name-request.ts`, the Google calls and the type gate (`gatedGoogleKind`) in `name-pipeline-google.ts`, and the catalog stamp (`stampGoogleAgainstCatalog`, `detailsTargets`) in `name-stamp.ts`. Which caller uses which mode and caps is [Callers and caps](callers.md).
 
 ## Google's name is canonical
 
@@ -39,4 +39,4 @@ What the guest bar does when a row is picked. The server side is two extra reque
 
 ## What gets embedded instead
 
-Names are never embedded. Each ready place has one embedding over its Semantic Summary (name, category, About, zone and city, address, price level), used only by the Deep pipeline ([Chat agent › The Deep pipeline](../chat-agent/deep-pipeline.md)). The About itself (`places.description`) is what a guest reads and is never embedded on its own.
+Names are never embedded. Each ready place has one embedding over its Semantic Summary (name, category, About, zone and city, address, price level), which nothing reads since Memo was removed ([Signals](../discovery/signals.md#the-stored-embedding)). The About itself (`places.description`) is what a guest reads and is never embedded on its own.

@@ -1,15 +1,6 @@
 # Signals and the Premier factor
 
-A signal is a continuous score for one place; the Premier factor is the one multiplier a plan buys. Discovery has three signals: **Description** (how well a place's own summary fits the guest's words), **Proximity** (how close it is) and **Google** (how popular and well rated it is). Every signal lives in `_shared/discovery/pipeline-signals.ts` with its missing-data rule beside its formula (the Google mix, the Foursquare boost and Premier in `pipeline-signals-score.ts`), and the admin console shows both. A value that is not a finite number scores 0, never NaN. The powers each signal uses come from the row of the feed that is ranking ([The feed table](lanes-and-feeds.md)); how the signals multiply into one score is [The score](the-score.md).
-
-## Description
-
-**cosine(request embedding, place summary embedding)**, clamped to 0..1 (`descriptionSimilarity`).
-
-- The place side is precomputed: each ready place has one embedding of its Semantic Summary (`place_enrichment.embedding`), written by [Enrichment](../enrichment/README.md). No name is ever embedded.
-- The request side is embedded once, only when the Deep pipeline runs. No other pipeline pays for an embedding.
-- A place with no summary embedding cannot be judged and is left out, not ranked as a mismatch.
-- Only Deep reads it. See [The Deep pipeline](../chat-agent/deep-pipeline.md).
+A signal is a continuous score for one place; the Premier factor is the one multiplier a plan buys. Discovery has two signals: **Proximity** (how close it is) and **Google** (how popular and well rated it is). Every signal lives in `_shared/discovery/pipeline-signals.ts` with its missing-data rule beside its formula (the Google mix, the Foursquare boost and Premier in `pipeline-signals-score.ts`), and the admin console shows both. A value that is not a finite number scores 0, never NaN. The powers each signal uses come from the row of the feed that is ranking ([The feed table](lanes-and-feeds.md)); how the signals multiply into one score is [The score](the-score.md).
 
 ## Proximity
 
@@ -40,6 +31,10 @@ The Google numbers come from `place_google` (`google_stars_overall`, `google_rev
 - Each feed has its own, **Premier Factor** on Admin › Discovery › Feeds (`params.feeds`, 1–10, default 2). It reads the place's `boost_tier`: Premier and old Max days count the same. The TypeScript score and the SQL rank (`p_config.premier1` / `premier2`) get the same number.
 - **Only a Premier slot reads it.** The slot picks by score × Premier; a regular spot never counts Premier, so a plan never buys a higher regular rank ([The feed table › Premier slots](lanes-and-feeds.md#premier-slots)). Distance still decides between two Premier places.
 - At × 1 a feed has no slots.
-- It never saves a place from a gate, and Name and Deep do not read it. Nothing reorders after the score.
+- It never saves a place from a gate, and Name does not read it. Nothing reorders after the score.
 - On the wire the readout is called `selectedFactor` (`area.selectedFactor` on Home, `score.selectedFactor` on the Map), and it holds the Premier factor.
 - Every Premier place reads **Premier** wherever it shows. What owners buy, renewals and the mark itself are [Premier](../premier/README.md).
+
+## The stored embedding
+
+Each ready place also has one embedding of its Semantic Summary (`place_enrichment.embedding`), written by [Enrichment](../enrichment/ladder-enrich.md). **Nothing reads it today.** Its one reader was the Deep pipeline, which matched a guest's own words for the removed chat, Memo ([Gone for good](../operations/gone.md)). Enrichment keeps writing it (Pato, 2027-01-02, MESITA-8237), and the SQL function `deep_knn` stays with no caller.

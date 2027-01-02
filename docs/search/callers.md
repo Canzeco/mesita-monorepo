@@ -1,13 +1,12 @@
 # Callers and caps
 
-Four kinds of caller run the Name pipeline, each through its own Edge Function with its own caps and rules. The guest's Search bar is the richest (deep mode and Locations); the business search is places only in Google's order; the Chat Agent makes one Text Search per lookup. Signed-out visitors on the phone never reach Google; mesita.ai's Discover bar does, under the per-caller limit. All caps live in `discovery_config.name` and `name.admin` with no control in the console since MESITA-7448 ([Admin Discovery](../discovery/admin-discovery.md) › Search bars edits only the guest bar's wait).
+Three kinds of caller run the Name pipeline, each through its own Edge Function with its own caps and rules. The guest's Search bar is the richest (deep mode and Locations); the business search is places only in Google's order. Signed-out visitors on the phone never reach Google; mesita.ai's Discover bar does, under the per-caller limit. All caps live in `discovery_config.name` and `name.admin` with no control in the console since MESITA-7448 ([Admin Discovery](../discovery/admin-discovery.md) › Search bars edits only the guest bar's wait).
 
 | Caller | Edge Function | Mode | Caps | Locations | Order |
 |---|---|---|---|---|---|
 | Guest Search bar (phone) | `consumer-places-suggest` | deep | `name.deep` (Autocomplete rows, Text Search rows) | yes | Google's |
 | Add a place pickers (phone, mesita.ai) | `consumer-places-suggest` | fast | `name.fast` | dropped by the client | Google's |
 | Business › Places, Claim your place | `business-place-find` | deep | `name.admin` (Autocomplete rows, Text Search rows) | no | Google's |
-| Chat Agent | in `consumer-memo-ask` | one Text Search | Chat's place limit | no | Google's |
 
 ## The guest Search bar
 
@@ -31,7 +30,3 @@ Places (`/manage-single`) filters Mesita's own list in the browser and asks Goog
 - `q`: the pipeline in deep mode with `name.admin`'s two caps, places only, Google's order, at most 20 rows. A row Mesita holds comes back as that place with its listing phone masked and the caller's own state on it (`mine`, `claimed_by`); archived places drop. A Google-only row comes back with its `google_place_id`, for "Add and claim".
 - An empty `q`, while the stored `name.admin.emptyQuery` is on (it is, and has no switch), lists Mesita places most reviewed first, read from Mesita alone: no Google call and no budget spent. Off, it answers none.
 - Every Google search and preview first takes one slot of a per-account daily budget (`business_search_take`); over it the answer is 429 `search_budget`, "You've searched a lot today. Try again tomorrow."
-
-## The Chat Agent
-
-The Chat Agent's Name call (`nameGooglePlaces`) is one Text Search near the guest's point, kept only where Mesita holds the place, it is listed and active, and it clears the Active check, in Google's order, with each place's About. A Google failure reads as "not found" here, so Chat says it found none instead of showing an error. It also turns an area the guest names into a point with one Text Search (`chatAreaPoint`), an area before an establishment. A turn makes at most 4 of these searches. See [Chat agent](../chat-agent/README.md).

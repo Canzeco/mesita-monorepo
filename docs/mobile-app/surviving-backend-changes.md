@@ -28,7 +28,7 @@ Builds that sent contract 1 (11, 14 and 15, testers only) call function names th
 
 ## 4. The backend rule
 
-Before store release 1 there is no rule: only testers hold the app, and the backend changes freely. After it:
+Before store release 1 there is no rule: only testers hold the app, and the backend changes freely. One courtesy to them: `consumer-instagram-claim` stays as a stub that saves nothing and answers 410 `instagram_removed` with a plain line, so a build that still asks for an Instagram at sign-up shows it and finishes with Skip (MESITA-8233). It goes when no such build is in use. After release 1:
 
 - A `consumer-*` answer may always gain fields and kinds.
 - **The fast order.** A change that removes or retypes a field the app requires is made in one session: change the backend, publish the app update that reads the new shape with a higher contract number, raise `MOBILE_MIN_CONTRACT`. A guest still on the old JavaScript meets the `update` screen for the seconds the update takes.

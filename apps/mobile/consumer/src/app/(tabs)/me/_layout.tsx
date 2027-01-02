@@ -23,7 +23,6 @@ const TITLE: Record<string, string> = {
   get feedback() { return i18n.t("app.label.feedback"); },
   get integrations() { return i18n.t("app.label.integrations"); },
   get calendar() { return i18n.t("app.label.calendar"); },
-  instagram: "Instagram",
   get delete() { return i18n.t("app.label.deleteAccount"); },
   get saved() { return i18n.t("app.label.liked"); },
   get guarantor() { return i18n.t("app.label.me"); },

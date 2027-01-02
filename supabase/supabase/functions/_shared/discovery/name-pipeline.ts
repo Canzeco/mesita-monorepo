@@ -44,8 +44,7 @@
 // Split (MESITA-7037): this entry keeps the callers' shapes, the request
 // flow and the wire. The lane row and its pure list rules are
 // name-lane.ts; the mode, input and origin checks name-request.ts; the
-// fast and deep Google searches name-search.ts; the Chat Agent's lookup
-// name-chat-lookup.ts.
+// fast and deep Google searches name-search.ts.
 
 import { json } from "../core/http.ts";
 import { adminClient, type EFEnv } from "../core/auth.ts";

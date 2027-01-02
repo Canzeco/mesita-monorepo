@@ -8,8 +8,8 @@ const SECRET_ID = "44444444-4444-4444-8444-444444444444";
 
 const named = (at: string, event_id: number) => ({
   consumer_id: "55555555-5555-4555-8555-555555555555", kind: "viewed", created_at: at, private: false as boolean | undefined,
-  first_name: "Ana", avatar_url: "https://example.test/a.jpg", instagram_handle: null, instagram_followers_count: null,
-  plan: "free", anonymous: true, instagram: false, customer: "c".repeat(32), anonymous_id: null, event_id,
+  first_name: "Ana", avatar_url: "https://example.test/a.jpg", instagram_handle: "ana.mx", instagram_followers_count: 7654,
+  plan: "free", anonymous: false, instagram: true, customer: "c".repeat(32), anonymous_id: null, event_id,
 });
 /** As the SQL answers it: the kind and the day. */
 const hidden = (day: string) => ({
@@ -50,7 +50,7 @@ Deno.test("a private member's event is 'A private user' and the day, whatever el
     day: "2026-12-20",
     private: true,
     customer: null,
-    person: { name: "A private user", avatarUrl: null, handle: null, followers: 0, instagram: false },
+    person: { name: "A private user", avatarUrl: null },
   });
   assertEquals(body.events[1], body.events[0], "two private events of one day are the same event");
 });
@@ -65,7 +65,9 @@ Deno.test("a Public member keeps the name, the key and the exact time", async ()
   const { body } = await list([named("2026-12-20T15:03:27+00:00", 1)], { list: "views" });
   assertEquals(body.events[0].at, "2026-12-20T15:03:27+00:00");
   assertEquals(body.events[0].customer, "c".repeat(32));
-  assertEquals(body.events[0].person.name, "Ana");
+  // The photo, as before; never their Instagram, even if the row held one (MESITA-8233).
+  assertEquals(body.events[0].person, { name: "Ana", avatarUrl: "https://example.test/a.jpg" });
+  assertEquals(/ana\.mx|7654|instagram/i.test(JSON.stringify(body)), false);
 });
 
 Deno.test("the cursor after a private row is its day and how many were read, across pages", async () => {

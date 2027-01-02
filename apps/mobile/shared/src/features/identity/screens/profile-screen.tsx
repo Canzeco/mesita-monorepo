@@ -42,15 +42,11 @@ import i18n from "@/lib/i18n/config";
 
 // `sub` is a catalog key (MESITA-5833), me.privacy.<level>; the
 // level's name stays English. TWO CHOICES (the web's MESITA-6264, ported
-// MESITA-6292): Private or Public; a stored "instagram" level reads as
-// Public, and "instagram" is never written.
+// MESITA-6292): Private or Public.
 const LEVELS = [
   { level: "private" as const, get title() { return i18n.t("me.label.private"); }, sub: "me.privacy.private", icon: "lock" as IconName },
   { level: "public" as const, get title() { return i18n.t("me.label.public"); }, sub: "me.privacy.public", icon: "eye" as IconName },
 ];
-
-/** The choice a stored level shows as. */
-const choiceOf = (level: string | null | undefined) => (level === "instagram" ? "public" : level);
 
 /** How long "Saved" stays on the button. */
 const SAVED_MS = 2000;
@@ -88,7 +84,7 @@ export function ProfileScreen() {
   const { details, errors } = checkDraft(draft);
   const dirty = Object.keys(typed).length > 0;
   const minor = profile?.socialLock === "minor";
-  const level = choiceOf(privacy.isPending ? privacy.variables : profile?.socialLevel);
+  const level = privacy.isPending ? privacy.variables : profile?.socialLevel;
   const close = () => setOpen(null);
   useEffect(() => {
     if (savedUntil <= Date.now()) return;
@@ -262,7 +258,7 @@ export function ProfileScreen() {
               on={level === row.level}
               onPress={() => {
                 close();
-                if (row.level !== choiceOf(profile?.socialLevel)) privacy.mutate(row.level);
+                if (row.level !== profile?.socialLevel) privacy.mutate(row.level);
               }}
             />
           ))

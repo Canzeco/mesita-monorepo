@@ -56,21 +56,19 @@ export default function PrivacyPage() {
           against the minimum age of 14.
         </p>
         <p>
-          A profile photo and an Instagram handle are optional. Sign-up asks
-          for your Instagram and you can skip it. If you choose to show it,
-          guests who see you in Social see your photo, first name and handle.
+          A profile photo is optional.
         </p>
         <p>
-          When you connect Instagram by sending Mesita&apos;s Instagram account a
-          one-time code, Instagram tells us your username and, if you allow it,
-          your follower count. We never take your follower list, and Mesita
-          never messages anyone first.
+          Mesita no longer asks for your Instagram. If you gave it to us
+          before, we still store what we had: your username, whether we
+          confirmed the account was yours and, if Instagram shared it, your
+          follower count. We do not use it or show it to other guests or to
+          places. It stays stored until we delete it or you delete your
+          account.
         </p>
         <p>
-          Your Instagram profile picture is copied to Mesita only if you turn
-          that on, and only when you verify your Instagram account by message.
-          Turning it off stops future copies; your current picture stays until
-          you change it.
+          If your profile photo was copied from your Instagram, it stays your
+          photo until you change it. Mesita makes no new copies.
         </p>
       </LegalSection>
 
@@ -94,10 +92,7 @@ export default function PrivacyPage() {
       <LegalSection heading="What a place sees">
         <p>
           If your profile is Public, the people who run a place see when you
-          opened or liked its page, with your first name and photo. When your
-          Instagram is saved and shown, they also see your handle, as a link to
-          it, and your follower count, and they can export the handle in the
-          Opens CSV.
+          opened or liked its page, with your first name and photo.
         </p>
         <p>
           If your profile is not Public, they see &ldquo;A private user&rdquo;
@@ -186,7 +181,7 @@ export default function PrivacyPage() {
         <p>
           If you never booked, paid or held credit, the account is erased. If
           you did, it is closed: your name, phone number, email, photo, year of birth,
-          sex and Instagram are removed and nobody can sign in
+          sex and any Instagram we still stored are removed and nobody can sign in
           to it, but the records of those bookings and payments stay.
         </p>
       </LegalSection>

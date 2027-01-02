@@ -1,6 +1,6 @@
 // MESITA-6908: the Edition checks run on hand edits and nowhere else. A photo
 // or a text Mesita fetches by itself (Create, Enrich, Fast Update, Deep
-// Update, the Instagram DM check) is never sent to the check.
+// Update) is never sent to the check.
 //
 // A string scan, the idiom of ef-caller-acl.test.ts: the only modules that
 // import the check are the hand-edit doors below, and the only module that
@@ -31,14 +31,12 @@ function importers(target: RegExp): string[] {
 }
 
 /** The hand-edit doors: a place's photo upload, a place's profile save, a
- *  guest's profile save, the guest's own "Use my Instagram photo" and a
- *  person's own Business face (MESITA-7576). */
+ *  guest's profile save and a person's own Business face (MESITA-7576). */
 const HAND_EDIT_DOORS = [
   "_shared/business/business-profile.ts",
   "_shared/consumers/profile-update.ts",
   "_shared/places/business-photo-store.ts",
   "_shared/places/place-update-apply.ts",
-  "_shared/social/instagram-photo-store.ts",
 ];
 
 Deno.test("only the hand-edit doors import the Edition check", () => {
@@ -67,9 +65,4 @@ Deno.test("no Create, Enrich or Updation module reaches the check", () => {
   const reaches = /from\s+["'][^"']*(edition\/check|business-photo-store|place-update-apply|openai\/moderation)\.ts["']/;
   const offenders = automatic.filter((rel) => reaches.test(Deno.readTextFileSync(join(FUNCTIONS, rel))));
   assertEquals(offenders, []);
-});
-
-Deno.test("the Instagram DM check's automatic copy passes no Edition deps, so it is not checked", () => {
-  const src = Deno.readTextFileSync(join(FUNCTIONS, "_shared/social/instagram-dm-proof.ts"));
-  assertEquals(/edition/.test(src), false);
 });

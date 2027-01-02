@@ -8,9 +8,6 @@ export const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
   "home_mode_view",
   "home_card_open",
   "home_card_save",
-  // MESITA-2590 — Social's "Open Instagram" on the person card, to measure
-  // how often a guest leaves for Instagram.
-  "social_open_instagram",
   // MESITA-4375 — the offer funnel's baseline before Apple Pay / Google Pay:
   // an offer's sheet opened (with whether a saved card was ready), and a
   // voucher paid (method saved_card until express ships).

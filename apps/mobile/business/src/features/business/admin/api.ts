@@ -63,7 +63,6 @@ const pending = z.object({
   note: str,
   created_at: z.string(),
   phone: str,
-  instagram_handle: str,
   member_number: str,
 });
 export type PendingRequest = z.infer<typeof pending>;

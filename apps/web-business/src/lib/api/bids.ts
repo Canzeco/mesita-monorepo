@@ -19,14 +19,13 @@ import { word } from "@/i18n/word";
 
 /** MESITA-7776: on a live bid, for a caller who can accept, a guest who shows
  *  their profile also carries `facts_private` (true: their privacy is Private,
- *  and the three below are null), `instagram` (their username, only when
- *  Social would show it), `visits` (bills they paid at this place) and
+ *  and the two below are null), `visits` (bills they paid at this place) and
  *  `spent_cents` (their total here). Absent for a viewer, on an ended bid and
  *  from a server that does not say yet; null when there is none or the read
  *  failed. */
 export type BidGuest =
   | { private: true; label: string }
-  | { private: false; name: string; avatar_url: string | null; facts_private?: boolean; instagram?: string | null; visits?: number | null; spent_cents?: number | null };
+  | { private: false; name: string; avatar_url: string | null; facts_private?: boolean; visits?: number | null; spent_cents?: number | null };
 
 export type BidStatus = "live" | "paid_bonus_pending" | "completed" | "expired" | "cancelled" | "failed" | "taken" | "refunded" | "disputed";
 

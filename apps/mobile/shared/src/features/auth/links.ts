@@ -124,6 +124,8 @@ const LEGACY: Record<string, string> = {
   "/tickets/referral": "/tickets",
   "/me/passport": "/me/profile",
   "/me/help": "/me/settings",
+  // Guests have no Instagram (MESITA-8233).
+  "/me/instagram": "/me",
   "/me/settings/metrics": "/me/settings",
   // The guest's paid plan and its connector (docs/future/mesita-one.md).
   "/me/plan": "/me",
@@ -150,10 +152,10 @@ const LEGACY: Record<string, string> = {
   // Home's and Search's retired addresses: Nearby, or Search.
   "/get-the-app": "/?lens=nearby",
   "/places": "/?lens=nearby",
-  "/search/chat": "/ask",
+  "/search/chat": "/search",
   "/discover/search": "/search",
   "/discover/map": "/search",
-  "/discover/chat": "/ask",
+  "/discover/chat": "/search",
   "/discover/social": "/?lens=social",
 };
 
@@ -442,5 +444,7 @@ function readWalletLink(address: string, allowForcedGate: boolean): Link {
   }
   const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
   if (gift) return { kind: "path", path: `/pay/gift/${segment(gift[1])}` };
+  // Guests have no Instagram (MESITA-8233): its old page is Me.
+  if (bare === "/me/instagram") return { kind: "path", path: "/me" };
   return isAppPath(bare) ? { kind: "path", path: bare + url.search } : home;
 }

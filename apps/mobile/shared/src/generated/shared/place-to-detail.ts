@@ -73,7 +73,6 @@ const VOUCHER_REASON_SET: Record<VoucherReason, true> = {
   needs_loyalty_cards: true,
   not_yet: true,
   needs_card_payments: true,
-  needs_instagram: true,
   paused: true,
 };
 const isVoucherReason = (x: unknown): x is VoucherReason => typeof x === "string" && Object.hasOwn(VOUCHER_REASON_SET, x);

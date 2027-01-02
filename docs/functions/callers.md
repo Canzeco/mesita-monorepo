@@ -35,4 +35,6 @@ Adding a caller is a Mixed issue that edits Rules §2 first.
 
 Five functions retired with the guarantor on 2027-01-02 (MESITA-8238, [Gone for good](../operations/gone.md)): `business-guarantor-link-create` · `consumer-guarantor-link-get` · `consumer-guarantor-sign` · `consumer-guarantor-debt-get` · `consumer-guarantor-debt-start`.
 
+Two function names, deleted with the AI chat Memo on 2027-01-02 (MESITA-8237), are never reused either: `consumer-memo-ask` · `internal-memo-config-get`.
+
 A retired function that something outside the code still calls stays deployed only while `supabase/scripts/retired-efs-keep.txt` lists it ([deploy](deploy.md)); the list is empty today. Nothing else is registered or reserved.
