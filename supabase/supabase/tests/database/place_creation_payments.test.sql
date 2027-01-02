@@ -5,8 +5,8 @@
 -- in place_create_open; place_create_ip_take refuses past the limit;
 -- places.creation_payment_id exists.
 --
--- MESITA-5681 — the Premier plan bought with the place: plan_tier is 0, 1 or
--- 2; the place's part and the plan's part add up to amount_cents, to the
+-- MESITA-5681 — the Premier plan bought with the place: plan_tier is 0 or 1;
+-- the place's part and the plan's part add up to amount_cents, to the
 -- cent; a row with no plan carries no plan money and a plan carries both
 -- parts; place_create_open is one function (no overload), opens a place-only
 -- row when called the old way and stores tier and both amounts when given
@@ -148,22 +148,22 @@ select is(
        p_amount_cents := 10900, p_livemode := false, p_max_open := 3,
        p_plan_tier := 1::smallint, p_place_amount_cents := 1000, p_plan_amount_cents := 9900) r),
   array[1, 10900, 1000, 9900],
-  'a start with Pro stores the tier and both amounts'
+  'a start with Premier stores the tier and both amounts'
 );
 select is(
   (select array[(r -> 'row' ->> 'plan_tier')::int, (r -> 'row' ->> 'amount_cents')::int,
                 (r -> 'row' ->> 'place_amount_cents')::int, (r -> 'row' ->> 'plan_amount_cents')::int]
-     from place_create_open('00000000-0000-4000-8000-0000000b5681', 'p_max', 'Max', 100900, false, 3,
-                            2::smallint, 1000, 99900) r),
-  array[2, 100900, 1000, 99900],
-  'a start with Max stores the tier and both amounts (a total above the old US$100 ceiling)'
+     from place_create_open('00000000-0000-4000-8000-0000000b5681', 'p_big', 'Big', 100900, false, 3,
+                            1::smallint, 1000, 99900) r),
+  array[1, 100900, 1000, 99900],
+  'a total above the old US$100 ceiling is stored too'
 );
 -- The race: two starts for one place, different plans. The partial unique
 -- index lets one row in; the other start gets that row, plan and amounts.
 select is(
   (select array[r ->> 'outcome', r -> 'row' ->> 'plan_tier', r -> 'row' ->> 'amount_cents']
      from place_create_open('00000000-0000-4000-8000-0000000b5681', 'p_pro', 'Pro', 100900, false, 3,
-                            2::smallint, 1000, 99900) r),
+                            1::smallint, 1000, 99900) r),
   array['reused', '1', '10900'],
   'a second start for the same place reuses the open row and keeps its plan and amounts'
 );
@@ -192,10 +192,10 @@ select throws_ok(
 );
 select throws_ok(
   $$select place_create_open('00000000-0000-4000-8000-0000000b5681', 'p_tier', null, 10900, false, 3,
-                             3::smallint, 1000, 9900)$$,
+                             2::smallint, 1000, 9900)$$,
   '23514',
   null,
-  'a tier outside 0, 1, 2 is refused'
+  'a tier outside 0 and 1 is refused'
 );
 select throws_ok(
   $$select place_create_open('00000000-0000-4000-8000-0000000b5681', 'p_nosplit', null, 10900, false, 3,

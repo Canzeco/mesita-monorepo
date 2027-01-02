@@ -136,8 +136,7 @@ returns jsonb language sql as $$
     p_config => jsonb_build_object(
       'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0),
       'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0),
-      'premier1', 2,
-      'premier2', 5)) -> 'ids'
+      'premier1', 2)) -> 'ids'
 $$;
 
 select has_table('public', 'google_review_observations', 'Fast Update stores one review snapshot per observation');
