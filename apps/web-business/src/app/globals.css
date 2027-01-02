@@ -75,6 +75,10 @@
   --ds-map-pin-selected: var(--ds-tint);
   --ds-map-pin-label-off: var(--ds-muted);
   --ds-map-you: #2563eb;
+  --ds-device-body: #0a0708;
+  --ds-device-frame: #2b2426;
+  --ds-device-edge: #4b4346;
+  --ds-device-shine: #8d8487;
   --ds-mark-apple: #000000;
   --ds-mark-google-blue: #4285f4;
   --ds-mark-google-red: #ea4335;
@@ -107,6 +111,10 @@
   --ds-mark-opentable: #da3743;
   --ds-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
   --ds-font-wordmark: Outfit, system-ui, sans-serif;
+  --ds-text-display: 72px;
+  --ds-text-display--line-height: 72px;
+  --ds-text-display--font-weight: 700;
+  --ds-text-display--letter-spacing: -3px;
   --ds-text-large-title: 34px;
   --ds-text-large-title--line-height: 41px;
   --ds-text-large-title--font-weight: 700;
@@ -262,6 +270,10 @@
   --color-ds-map-pin-selected: var(--ds-map-pin-selected);
   --color-ds-map-pin-label-off: var(--ds-map-pin-label-off);
   --color-ds-map-you: var(--ds-map-you);
+  --color-ds-device-body: var(--ds-device-body);
+  --color-ds-device-frame: var(--ds-device-frame);
+  --color-ds-device-edge: var(--ds-device-edge);
+  --color-ds-device-shine: var(--ds-device-shine);
   --color-ds-mark-apple: var(--ds-mark-apple);
   --color-ds-mark-google-blue: var(--ds-mark-google-blue);
   --color-ds-mark-google-red: var(--ds-mark-google-red);
@@ -292,6 +304,9 @@
   --color-ds-mark-messages: var(--ds-mark-messages);
   --color-ds-mark-uber-eats: var(--ds-mark-uber-eats);
   --color-ds-mark-opentable: var(--ds-mark-opentable);
+  --text-ds-display: var(--ds-text-display);
+  --text-ds-display--line-height: var(--ds-text-display--line-height);
+  --text-ds-display--letter-spacing: var(--ds-text-display--letter-spacing);
   --text-ds-large-title: var(--ds-text-large-title);
   --text-ds-large-title--line-height: var(--ds-text-large-title--line-height);
   --text-ds-large-title--letter-spacing: var(--ds-text-large-title--letter-spacing);

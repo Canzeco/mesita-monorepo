@@ -127,6 +127,11 @@ colors = [
     c("map-pin-selected", "{tint}", "The dot the guest picked. Pink."),
     c("map-pin-label-off", "{muted}", "The name under a pin that is not selected."),
     c("map-you", "#2563eb", "The you-are-here dot, ringed in paper. Blue."),
+    # A drawn device: the phone or laptop around a screenshot on mesita.ai. Never a fill, a word or a button.
+    c("device-body", "#0a0708", "A drawn device's black: the bezel around the screen."),
+    c("device-frame", "#2b2426", "A drawn device's metal: the lid, the phone's sides and keys."),
+    c("device-edge", "#4b4346", "The line between a drawn device's metal and its glass; its camera."),
+    c("device-shine", "#8d8487", "The light along a drawn device's outer edge."),
     # Third-party marks: each company's own colour, only inside that company's own mark
     # (a logo, a card network, a share target). Never a fill, a word or a button.
     c("mark-apple", "#000000", "Apple's mark: Sign in with Apple, Apple Pay, Apple Calendar."),
@@ -169,6 +174,7 @@ def st(name, size, line, weight, usage, **kw):
 
 
 text_styles = [
+    st("display", 72, 72, 700, "The one big title of a light page on mesita.ai, from 1024px wide. Never in an app.", letterSpacing="-3px", sample="Mesita Products"),
     st("large-title", 34, 41, 700, "A top-level screen's title, left, under the bar: Home, Search, Pay, Me.", letterSpacing="-0.4px", sample="Discover"),
     st("title-1", 28, 34, 700, "A feature card's title; a page's one statement.", letterSpacing="-0.3px", sample="Tables worth the trip"),
     st("title-2", 22, 28, 700, "A section's heading over a list or a shelf.", letterSpacing="-0.2px", sample="Near you"),
@@ -1099,7 +1105,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Main action | One pink capsule a screen | Two pink buttons; a red button |
 | Paying | The dark capsule | Pink for the money step |
 | Font | One family, three weights (400, 600, 700) | A second font; 500 or 800 |
-| Text sizes | The eleven in the scale | A size in between |
+| Text sizes | The twelve in the scale | A size in between |
 | Corners | 8, 12, 16, 22, or a capsule | Any other radius |
 | Spacing | 4, 8, 12, 16, 20, 24, 32 | Any other gap |
 | Lines | One 1px hairline | A 2px or 3px border, except the ring on a picked voucher |
