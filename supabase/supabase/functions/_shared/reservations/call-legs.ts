@@ -47,11 +47,7 @@ function closeAtPlacement(entry: ReservationAttempt, outcome: string): void {
   entry.summary = null;
 }
 
-// Leg 1 — fires AFTER the HTTP response: places ONE booking call (the next
-// intent) and returns once its conversation id is saved. A placement that
-// fails parks the ticket for the cron; the call's outcome is applied by
-// _shared/reservations/reservation-call-outcome.ts.
-export async function runIntents(input: {
+type BookingInput = {
   admin: SupabaseClient;
   reservationId: string;
   /** How many calls this round gets (callsAllowed). */
@@ -78,18 +74,32 @@ export async function runIntents(input: {
   modificationOfIso: string | null;
   /** Writes the guest's Me › Notifications row; never throws. */
   notify: (outcome: ReservationOutcome) => Promise<void>;
-}): Promise<void> {
-  const { admin, reservationId, attemptsPlanned, legVars, notify } = input;
-  // Prior runs' entries stay in the log; this run appends to them.
-  const attempts: ReservationAttempt[] = [...input.priorAttempts];
-  const record = (patch: Record<string, unknown>) =>
-    guardedRecord(admin, reservationId, input.runId, patch);
+};
+
+/** One booking run: its input, its log and its guarded writes. */
+type BookingRun = BookingInput & {
+  /** Prior runs' entries stay in the log; this run appends to them. */
+  attempts: ReservationAttempt[];
+  /** How long before the table the calls stop. */
+  lead: number;
+  releaseOldHold: ReservationPatch;
+  /** The ticket write, guarded by run_id. */
+  record: (patch: Record<string, unknown>) => Promise<void>;
+  /** Ends the ticket and tells the guest. */
+  end: (d: DeadEnd, reason: string, extra?: Record<string, unknown>) => Promise<unknown>;
+};
+
+/** What a booking call needs to ring. */
+type CallingLine = { key: string; placeLineId: string };
+
+function openRun(input: BookingInput): BookingRun {
+  const record = async (patch: Record<string, unknown>) => {
+    await guardedRecord(input.admin, input.reservationId, input.runId, patch);
+  };
   // Failed to book new terms while the place still HOLDS the old slot → the
   // old hold must be released (leg 5 through the reschedule door). The cron
   // sweeps the owed notice within a minute.
-  const releaseOldHold = input.modificationOfIso
-    ? owedNotice("place_cancel")
-    : {};
+  const releaseOldHold = input.modificationOfIso ? owedNotice("place_cancel") : {};
   // Every dead end ends the ticket and tells the guest (MESITA-3619,
   // _shared/reservations/reservation-dead-end.ts) — never 'error' on a still-pending row.
   const deadEndIo: DeadEndIo = {
@@ -102,274 +112,275 @@ export async function runIntents(input: {
         throw e;
       }
     },
-    notify,
+    notify: input.notify,
   };
-  const end = (d: DeadEnd, reason: string, extra: Record<string, unknown> = {}) =>
-    endAtDeadEnd(deadEndIo, d, reason, { ...releaseOldHold, ...extra });
-  const lead = input.retry.expireBeforeMinutes;
-  // Tries that rang or were placed, for the end note (MESITA-5640).
-  let made = input.attemptsDone;
+  return {
+    ...input,
+    attempts: [...input.priorAttempts],
+    lead: input.retry.expireBeforeMinutes,
+    releaseOldHold,
+    record,
+    end: (d, reason, extra = {}) => endAtDeadEnd(deadEndIo, d, reason, { ...releaseOldHold, ...extra }),
+  };
+}
+
+// Leg 1 — fires AFTER the HTTP response: places ONE booking call (the next
+// intent) and returns once its conversation id is saved. A placement that
+// fails parks the ticket for the cron; the call's outcome is applied by
+// _shared/reservations/reservation-call-outcome.ts.
+export async function runIntents(input: BookingInput): Promise<void> {
+  const run = openRun(input);
   try {
-    // The first call rings now even when the place is closed (MESITA-5009).
-    // The only stop here is the table's own time: nothing rings at or after it.
-    if (!beforeTable(new Date(), input.reservedAtIso)) {
-      await end("expired", "the table's time passed — not calling");
-      return;
-    }
-    const reservable = await readReservable(admin, input.projectId);
-    if (reservable.error) {
-      await record({
-        attempts_state: "scheduled",
-        next_attempt_at: new Date(Date.now() + 15 * 60_000).toISOString(),
-        last_call_state: `could not read the Reservations switch — ${reservable.error}`.slice(0, 200),
-      });
-      return;
-    }
-    if (!reservable.reservable) {
-      await end("closed", "Reservations is off — not calling");
-      return;
-    }
-    const key = await resolveElevenLabsKey();
-    if (!key?.startsWith("sk_")) {
-      await end("no_key", "no ELEVENLABS_KEY");
-      return;
-    }
-    const lines = await resolveLines(key);
-    if (!lines.ok) {
-      // Our calling line, not the place: ride the outage clock like any
-      // platform failure, and end the ticket once it is spent.
-      // A retry that would ring past the give-up line is not parked: the
-      // ticket ends now, as the outcome path ends it (MESITA-5851).
-      const next = outageRetryAt(input.outageRetries);
-      if (next && tryInTime(next.at, input.reservedAtIso, input.attemptsDone, lead)) {
-        await record({
-          outage_retries: input.outageRetries + 1,
-          attempts_state: "scheduled",
-          next_attempt_at: next.at.toISOString(),
-          last_call_state: `line resolution failed: ${lines.error} — ${next.reason}`.slice(0, 200),
-        });
-      } else if (next) {
-        await end(
-          "expired",
-          `line resolution failed: ${lines.error} — ${lateTryNote(next.at, input.reservedAtIso, lead)}`,
-        );
-      } else {
-        await end("no_line", `line resolution failed: ${lines.error} — outage clock spent`);
-      }
-      return;
-    }
-
-    // Leg 1 · consumer → business — the booking intents.
-    for (let n = input.attemptsDone + 1; n <= attemptsPlanned; n++) {
-      // An earlier call was placed and never read, and no call since has
-      // brought the place's answer: this one asks first whether the table
-      // is already noted (MESITA-5561, MESITA-5619).
-      // Only this round's calls count: one before a reschedule was about
-      // other terms (MESITA-5654).
-      const afterUnread = hadUnreadCall(thisRound(attempts));
-      // The row's number is its place in the log, not the intent: a retry
-      // after a killed call, or a round after a reschedule, never repeats one.
-      const entry: ReservationAttempt = {
-        n: nextRowNumber(attempts),
-        started_at: new Date().toISOString(),
-        conversation_id: null,
-        result: "dialing",
-      };
-      // Not capped yet: the row may still be taken back (the two pops below),
-      // and a call that never rang must not cost the log its oldest row. The
-      // cap applies once the row stays (MESITA-5851).
-      attempts.push(entry);
-      made = n;
-      await record({
-        attempts,
-        call_attempts: n,
-        last_called_at: entry.started_at,
-        last_call_state: `intent ${n}: dialing`,
-      });
-
-      // Per-place daily meter — booking calls and place notices share it.
-      const meter = await bumpPlaceCalls(admin, input.projectId, input.placeTz);
-      if (meter !== null && meter > input.placeCallCap) {
-        attempts.pop(); // never rang — the entry must not count
-        // Six hours on, or the minutes after the place next opens when it is
-        // closed by then.
-        const after = input.retry.afterOpeningMinutes;
-        const held = atOrAfterOpening(input.placeHours, input.placeTz, new Date(Date.now() + 6 * 3600_000), after);
-        const paced = {
-          at: held.at,
-          reason: held.open === "closed" ? `next call ${after} min after it opens` : "next call in 6 h",
-        };
-        // A held try past the give-up line is not parked (MESITA-5851).
-        if (!tryInTime(paced.at, input.reservedAtIso, n - 1, lead)) {
-          await end(
-            "expired",
-            `intent ${n}: daily place-call cap (${input.placeCallCap}) reached — ${
-              lateTryNote(paced.at, input.reservedAtIso, lead)
-            }`,
-            { attempts, call_attempts: n - 1 },
-          );
-          return;
-        }
-        await record({
-          attempts,
-          call_attempts: n - 1,
-          attempts_state: "scheduled",
-          next_attempt_at: paced.at.toISOString(),
-          last_call_state:
-            `intent ${n}: daily place-call cap (${input.placeCallCap}) reached — ${paced.reason}`
-              .slice(0, 200),
-        });
-        return;
-      }
-
-      const call = await placeOutboundCall(key, {
-        maxDurationSecs: callLengthOverride(legVars.maxCallMinutes),
-        agentId: input.bookerAgentId,
-        agentPhoneNumberId: lines.placeLineId,
-        toNumber: input.businessNumber,
-        dynamicVariables: legDynamicVariables(
-          afterUnread ? { ...legVars, placeNotes: unreadCallNote(legVars) } : legVars,
-          { callContext: input.modificationOfIso ? "modification" : "booking" },
-        ),
-      });
-      if (!call.ok) await releasePlaceCall(admin, input.projectId, input.placeTz);
-
-      // OUR outage (quota, 5xx, network) is not the place's silence: the
-      // attempt is uncharged and the ticket parks on the outage clock.
-      if (!call.ok && classifyPlacementFailure(call.httpStatus) === "platform") {
-        attempts.pop(); // never rang — the entry must not count
-        const next = outageRetryAt(input.outageRetries);
-        // A retry past the give-up line is not parked (MESITA-5851).
-        if (next && tryInTime(next.at, input.reservedAtIso, n - 1, lead)) {
-          await record({
-            attempts,
-            call_attempts: n - 1,
-            outage_retries: input.outageRetries + 1,
-            attempts_state: "scheduled",
-            next_attempt_at: next.at.toISOString(),
-            last_call_state:
-              `intent ${n}: not placed (HTTP ${call.httpStatus ?? "network"}) — ${next.reason}`
-                .slice(0, 200),
-          });
-        } else if (next) {
-          await end(
-            "expired",
-            `intent ${n}: not placed (HTTP ${call.httpStatus ?? "network"}) — ${
-              lateTryNote(next.at, input.reservedAtIso, lead)
-            }`,
-            { attempts, call_attempts: n - 1 },
-          );
-        } else {
-          await end("outage", `intent ${n}: platform outage persisted — ended`, {
-            attempts,
-            call_attempts: n - 1,
-          });
-        }
-        return;
-      }
-      // The row stays from here on: only now may the oldest give way.
-      capInPlace(attempts);
-
-      if (!call.ok) {
-        entry.result = `placement failed: ${call.error}`.slice(0, 160);
-        closeAtPlacement(entry, `intent ${n} failed: ${call.error}`);
-        if (n < attemptsPlanned) {
-          const next = nextAttemptAt(input.placeHours, input.placeTz, input.retry);
-          if (!tryInTime(next.at, input.reservedAtIso, n, lead)) {
-            await end("expired", `intent ${n} failed and ${lateTryNote(next.at, input.reservedAtIso, lead)}`);
-            return;
-          }
-          await record({
-            attempts,
-            attempts_state: "scheduled",
-            next_attempt_at: next.at.toISOString(),
-            last_call_state: `intent ${n} failed: ${call.error} — ${next.reason}`.slice(0, 200),
-          });
-          return;
-        }
-        await record({
-          attempts,
-          last_call_state: `intent ${n} failed: ${call.error}`.slice(0, 200),
-        });
-        continue;
-      }
-
-      if (!call.conversationId) {
-        // No id = no way to learn how it ended, or whether the place picked
-        // up. It counts as an unanswered attempt (MESITA-5561): the next one
-        // is scheduled while attempts remain and the table's time has not
-        // passed, and opens by asking whether the table is already noted.
-        entry.result = "unknown";
-        closeAtPlacement(entry, `intent ${n}: placed without a conversation id`);
-        console.error(`[reservation-call] ${reservationId} intent ${n}: placed without a conversation id`);
-        const next = n < attemptsPlanned ? nextAttemptAt(input.placeHours, input.placeTz, input.retry) : null;
-        if (next && tryInTime(next.at, input.reservedAtIso, n, lead)) {
-          await record({
-            attempts,
-            attempts_state: "scheduled",
-            next_attempt_at: next.at.toISOString(),
-            claimed_at: null,
-            last_call_state:
-              `intent ${n}: placed without a conversation id — counted as no answer — ${next.reason}`
-                .slice(0, 200),
-          });
-          return;
-        }
-        const ended: Record<string, unknown> = {
-          attempts,
-          attempts_state: "exhausted",
-          next_attempt_at: null,
-          state: "unresolved",
-          end_reason: "unread",
-          ...releaseOldHold,
-          last_call_state: `intent ${n}: placed without a conversation id — ${
-            next ? lateTryNote(next.at, input.reservedAtIso, lead) : "attempts spent"
-          }`.slice(0, 200),
-        };
-        await record(ended);
-        await notify("unresolved");
-        return;
-      }
-
-      // Placed. attempts_state stays 'running' and the conversation id is the
-      // join key: the outcome arrives by message (webhook-elevenlabs-post-call,
-      // or the cron's read, once per sweep) and
-      // _shared/reservations/reservation-call-outcome.ts applies it.
-      entry.conversation_id = call.conversationId;
-      entry.result = "ringing";
-      await record({
-        attempts,
-        last_conversation_id: call.conversationId,
-        last_call_state: `intent ${n}: ringing`,
-      });
-      return;
-    }
-
-    await end(
-      "no_answer",
-      `no answer after ${made} intent${made === 1 ? "" : "s"}`,
-    );
+    const line = await readyToRing(run);
+    if (!line) return;
+    const n = run.attemptsDone + 1;
+    if (n <= run.attemptsPlanned && await placeIntent(run, n, line) === "done") return;
+    // Tries that rang or were placed, for the end note (MESITA-5640).
+    const made = Math.max(run.attemptsDone, Math.min(n, run.attemptsPlanned));
+    await run.end("no_answer", `no answer after ${made} intent${made === 1 ? "" : "s"}`);
   } catch (e) {
     if (e instanceof OrphanedRunError) return; // ticket moved on — stop quietly
-    // Guarded by run_id directly: if the run was orphaned between the throw
-    // and here, this write must not clobber the ticket's new life.
-    await endAtDeadEnd(
-      {
-        write: async (patch) => {
-          const res = await writeReservation(admin, {
-            mode: "update",
-            id: reservationId,
-            patch: patch as ReservationPatch,
-            match: { run_id: input.runId },
-            select: "id",
-          });
-          return res.ok && !!res.row;
-        },
-        notify,
-      },
-      "crash",
-      `failed: ${e instanceof Error ? e.message : "run crashed"}`,
-      releaseOldHold,
-    );
+    await endCrashed(run, e);
   }
+}
+
+/** Parks the ticket for the cron to wake at `at`. */
+async function park(run: BookingRun, at: Date, line: string, extra: Record<string, unknown> = {}): Promise<void> {
+  await run.record({
+    ...extra,
+    attempts_state: "scheduled",
+    next_attempt_at: at.toISOString(),
+    last_call_state: line.slice(0, 200),
+  });
+}
+
+/** The gates before any call. Null = the run is over, already written. */
+async function readyToRing(run: BookingRun): Promise<CallingLine | null> {
+  // The first call rings now even when the place is closed (MESITA-5009).
+  // The only stop here is the table's own time: nothing rings at or after it.
+  if (!beforeTable(new Date(), run.reservedAtIso)) {
+    await run.end("expired", "the table's time passed — not calling");
+    return null;
+  }
+  const reservable = await readReservable(run.admin, run.projectId);
+  if (reservable.error) {
+    await park(
+      run,
+      new Date(Date.now() + 15 * 60_000),
+      `could not read the Reservations switch — ${reservable.error}`,
+    );
+    return null;
+  }
+  if (!reservable.reservable) {
+    await run.end("closed", "Reservations is off — not calling");
+    return null;
+  }
+  const key = await resolveElevenLabsKey();
+  if (!key?.startsWith("sk_")) {
+    await run.end("no_key", "no ELEVENLABS_KEY");
+    return null;
+  }
+  const lines = await resolveLines(key);
+  if (lines.ok) return { key, placeLineId: lines.placeLineId };
+  // Our calling line, not the place: ride the outage clock like any
+  // platform failure, and end the ticket once it is spent.
+  // A retry that would ring past the give-up line is not parked: the
+  // ticket ends now, as the outcome path ends it (MESITA-5851).
+  const why = `line resolution failed: ${lines.error}`;
+  const next = outageRetryAt(run.outageRetries);
+  if (!next) {
+    await run.end("no_line", `${why} — outage clock spent`);
+  } else if (tryInTime(next.at, run.reservedAtIso, run.attemptsDone, run.lead)) {
+    await park(run, next.at, `${why} — ${next.reason}`, { outage_retries: run.outageRetries + 1 });
+  } else {
+    await run.end("expired", `${why} — ${lateTryNote(next.at, run.reservedAtIso, run.lead)}`);
+  }
+  return null;
+}
+
+/** Places booking intent `n`. "spent" = the last try failed to place, so the
+ *  caller ends the ticket; "done" = the ticket is already written. */
+async function placeIntent(run: BookingRun, n: number, line: CallingLine): Promise<"done" | "spent"> {
+  const { admin, attempts, legVars } = run;
+  // An earlier call was placed and never read, and no call since has
+  // brought the place's answer: this one asks first whether the table
+  // is already noted (MESITA-5561, MESITA-5619).
+  // Only this round's calls count: one before a reschedule was about
+  // other terms (MESITA-5654).
+  const afterUnread = hadUnreadCall(thisRound(attempts));
+  // The row's number is its place in the log, not the intent: a retry
+  // after a killed call, or a round after a reschedule, never repeats one.
+  const entry: ReservationAttempt = {
+    n: nextRowNumber(attempts),
+    started_at: new Date().toISOString(),
+    conversation_id: null,
+    result: "dialing",
+  };
+  // Not capped yet: the row may still be taken back (the two pops below),
+  // and a call that never rang must not cost the log its oldest row. The
+  // cap applies once the row stays (MESITA-5851).
+  attempts.push(entry);
+  await run.record({
+    attempts,
+    call_attempts: n,
+    last_called_at: entry.started_at,
+    last_call_state: `intent ${n}: dialing`,
+  });
+
+  // Per-place daily meter — booking calls and place notices share it.
+  const meter = await bumpPlaceCalls(admin, run.projectId, run.placeTz);
+  if (meter !== null && meter > run.placeCallCap) {
+    attempts.pop(); // never rang — the entry must not count
+    await heldByDailyCap(run, n);
+    return "done";
+  }
+
+  const call = await placeOutboundCall(line.key, {
+    maxDurationSecs: callLengthOverride(legVars.maxCallMinutes),
+    agentId: run.bookerAgentId,
+    agentPhoneNumberId: line.placeLineId,
+    toNumber: run.businessNumber,
+    dynamicVariables: legDynamicVariables(
+      afterUnread ? { ...legVars, placeNotes: unreadCallNote(legVars) } : legVars,
+      { callContext: run.modificationOfIso ? "modification" : "booking" },
+    ),
+  });
+  if (!call.ok) await releasePlaceCall(admin, run.projectId, run.placeTz);
+
+  // OUR outage (quota, 5xx, network) is not the place's silence: the
+  // attempt is uncharged and the ticket parks on the outage clock.
+  if (!call.ok && classifyPlacementFailure(call.httpStatus) === "platform") {
+    attempts.pop(); // never rang — the entry must not count
+    await notPlacedByOutage(run, n, call.httpStatus);
+    return "done";
+  }
+  // The row stays from here on: only now may the oldest give way.
+  capInPlace(attempts);
+
+  if (!call.ok) return await placementRefused(run, n, entry, call.error);
+  if (!call.conversationId) {
+    await placedWithoutId(run, n, entry);
+    return "done";
+  }
+
+  // Placed. attempts_state stays 'running' and the conversation id is the
+  // join key: the outcome arrives by message (webhook-elevenlabs-post-call,
+  // or the cron's read, once per sweep) and
+  // _shared/reservations/reservation-call-outcome.ts applies it.
+  entry.conversation_id = call.conversationId;
+  entry.result = "ringing";
+  await run.record({
+    attempts,
+    last_conversation_id: call.conversationId,
+    last_call_state: `intent ${n}: ringing`,
+  });
+  return "done";
+}
+
+/** The place had its calls for the day: the intent is uncharged and waits. */
+async function heldByDailyCap(run: BookingRun, n: number): Promise<void> {
+  // Six hours on, or the minutes after the place next opens when it is
+  // closed by then.
+  const after = run.retry.afterOpeningMinutes;
+  const held = atOrAfterOpening(run.placeHours, run.placeTz, new Date(Date.now() + 6 * 3600_000), after);
+  const reason = held.open === "closed" ? `next call ${after} min after it opens` : "next call in 6 h";
+  const why = `intent ${n}: daily place-call cap (${run.placeCallCap}) reached`;
+  const uncharged = { attempts: run.attempts, call_attempts: n - 1 };
+  // A held try past the give-up line is not parked (MESITA-5851).
+  if (tryInTime(held.at, run.reservedAtIso, n - 1, run.lead)) {
+    await park(run, held.at, `${why} — ${reason}`, uncharged);
+  } else {
+    await run.end("expired", `${why} — ${lateTryNote(held.at, run.reservedAtIso, run.lead)}`, uncharged);
+  }
+}
+
+/** Our platform could not place the call: the intent is uncharged. */
+async function notPlacedByOutage(run: BookingRun, n: number, httpStatus: number | null | undefined): Promise<void> {
+  const uncharged = { attempts: run.attempts, call_attempts: n - 1 };
+  const why = `intent ${n}: not placed (HTTP ${httpStatus ?? "network"})`;
+  const next = outageRetryAt(run.outageRetries);
+  if (!next) {
+    await run.end("outage", `intent ${n}: platform outage persisted — ended`, uncharged);
+  } else if (tryInTime(next.at, run.reservedAtIso, n - 1, run.lead)) {
+    await park(run, next.at, `${why} — ${next.reason}`, { ...uncharged, outage_retries: run.outageRetries + 1 });
+  } else {
+    // A retry past the give-up line is not parked (MESITA-5851).
+    await run.end("expired", `${why} — ${lateTryNote(next.at, run.reservedAtIso, run.lead)}`, uncharged);
+  }
+}
+
+/** The provider refused the call: the intent is charged. */
+async function placementRefused(
+  run: BookingRun,
+  n: number,
+  entry: ReservationAttempt,
+  error: string,
+): Promise<"done" | "spent"> {
+  const { attempts } = run;
+  const why = `intent ${n} failed: ${error}`;
+  entry.result = `placement failed: ${error}`.slice(0, 160);
+  closeAtPlacement(entry, why);
+  if (n >= run.attemptsPlanned) {
+    await run.record({ attempts, last_call_state: why.slice(0, 200) });
+    return "spent";
+  }
+  const next = nextAttemptAt(run.placeHours, run.placeTz, run.retry);
+  if (tryInTime(next.at, run.reservedAtIso, n, run.lead)) {
+    await park(run, next.at, `${why} — ${next.reason}`, { attempts });
+  } else {
+    await run.end("expired", `intent ${n} failed and ${lateTryNote(next.at, run.reservedAtIso, run.lead)}`);
+  }
+  return "done";
+}
+
+/** No id = no way to learn how it ended, or whether the place picked
+ *  up. It counts as an unanswered attempt (MESITA-5561): the next one
+ *  is scheduled while attempts remain and the table's time has not
+ *  passed, and opens by asking whether the table is already noted. */
+async function placedWithoutId(run: BookingRun, n: number, entry: ReservationAttempt): Promise<void> {
+  const { attempts } = run;
+  const why = `intent ${n}: placed without a conversation id`;
+  entry.result = "unknown";
+  closeAtPlacement(entry, why);
+  console.error(`[reservation-call] ${run.reservationId} ${why}`);
+  const next = n < run.attemptsPlanned ? nextAttemptAt(run.placeHours, run.placeTz, run.retry) : null;
+  if (next && tryInTime(next.at, run.reservedAtIso, n, run.lead)) {
+    await park(run, next.at, `${why} — counted as no answer — ${next.reason}`, { attempts, claimed_at: null });
+    return;
+  }
+  await run.record({
+    attempts,
+    attempts_state: "exhausted",
+    next_attempt_at: null,
+    state: "unresolved",
+    end_reason: "unread",
+    ...run.releaseOldHold,
+    last_call_state: `${why} — ${
+      next ? lateTryNote(next.at, run.reservedAtIso, run.lead) : "attempts spent"
+    }`.slice(0, 200),
+  });
+  await run.notify("unresolved");
+}
+
+/** Guarded by run_id directly: if the run was orphaned between the throw
+ *  and here, this write must not clobber the ticket's new life. */
+async function endCrashed(run: BookingRun, e: unknown): Promise<void> {
+  await endAtDeadEnd(
+    {
+      write: async (patch) => {
+        const res = await writeReservation(run.admin, {
+          mode: "update",
+          id: run.reservationId,
+          patch: patch as ReservationPatch,
+          match: { run_id: run.runId },
+          select: "id",
+        });
+        return res.ok && !!res.row;
+      },
+      notify: run.notify,
+    },
+    "crash",
+    `failed: ${e instanceof Error ? e.message : "run crashed"}`,
+    run.releaseOldHold,
+  );
 }
