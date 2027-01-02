@@ -19,7 +19,7 @@ Built, it would be one step: when the refund lands, Mesita refunds the applicati
 
 ## A kind filter in Activity
 
-Every Activity list (the guest's, the place's, Admin's) has rows of three kinds: Standard, Special and Bid. No list can be filtered by kind, and only the Business ledger and the guest's wallet carry the kind on a row (`voucher_kind`). A filter needs the kind on every list's rows first, then a control on each screen.
+Every Activity list (the guest's, the place's, Admin's) has rows of two kinds: Standard and Special. No list can be filtered by kind, and only the Business ledger and the guest's wallet carry the kind on a row (`voucher_kind`). A filter needs the kind on every list's rows first, then a control on each screen.
 
 ## A pricing editor
 

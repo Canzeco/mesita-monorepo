@@ -39,8 +39,7 @@ export function PricingClient({ initial }: { initial: Pricing }) {
       <VoucherBoxes pricing={initial} />
       <PriceBox k="place_create_cents" title="Price to add a place · US$" name="Add a place" icon={<StorefrontIcon aria-hidden />} {...shared} />
       {/* MESITA-6818: Premier is one plan (MESITA-6696), stored in
-          premier_pro_cents. Max is retired: no box, and admin-pricing-save
-          refuses premier_max_cents. */}
+          premier_pro_cents. */}
       <PriceBox k="premier_pro_cents" title="Premier · US$ a year" name="Premier" icon={<TrendUpIcon aria-hidden />} {...shared} />
     </>
   );

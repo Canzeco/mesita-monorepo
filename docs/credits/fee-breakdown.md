@@ -7,7 +7,7 @@ Business › Partner carries no Analytics (Pato: "avoid redundancies, no Analyti
 ## What the read holds
 
 - **Periods:** Day, Week and Month, each in the place's clock.
-- **Rows:** Bill, each voucher size sold in the period, and Bid, then Total, with Payments · Guests paid · Stripe fee · Mesita fee · You get. An older server without voucher sizes sends one Vouchers row.
+- **Rows:** Bill, each voucher size sold in the period, then Total, with Payments · Guests paid · Stripe fee · Mesita fee · You get. An older server without voucher sizes sends one Vouchers row.
 - **Every payment:** one row per payment, newest first, with When, the payment, Guest paid, Stripe fee, Mesita fee and You get, and a count of the payments whose Stripe fee Stripe has not reported yet.
 
 ## Where each number comes from
@@ -16,7 +16,7 @@ Business › Partner carries no Analytics (Pato: "avoid redundancies, no Analyti
 
 - **Guest paid** is the row's price less anything refunded.
 - **Stripe fee** is the number Stripe reported on the charge's balance transaction on the place's account, stored on the row (`stripe_fee_cents` on `wallet_purchases`, or on `wallet_payments` for a bill) by one writer, `recordStripeFee` (`_shared/wallet/stripe-fee.ts`). The Connect webhook stores it at settle; a read that finds a paid charge without one asks Stripe for up to five of them in the background. Until Stripe reports, the row's Stripe fee and You get read "—" and are counted apart.
-- **Mesita fee** is what the charge carried to Mesita, less what a refund returned: 5% of a voucher's or a bid's price. A bid accepted before 2026-12-22 stored 10% and still shows it. A charge that carried none (`money_config.collect_fee` off) shows 0: nothing bills a fee later (`feeAtCharge`).
+- **Mesita fee** is what the charge carried to Mesita, less what a refund returned: 5% of a voucher's price. A charge that carried none (`money_config.collect_fee` off) shows 0: nothing bills a fee later (`feeAtCharge`).
 - **You get** is guest paid minus Stripe fee minus Mesita fee.
 
 The model behind these numbers is [The order and the fee](the-order-and-the-fee.md).

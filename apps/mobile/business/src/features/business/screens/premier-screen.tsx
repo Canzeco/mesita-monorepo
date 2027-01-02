@@ -22,12 +22,12 @@ import { day } from "../monitor/model";
 import { getPremier, type PlacePremier, type PremierPack } from "../premier/api";
 
 /** The level's name, index = Premier level. A product name: English always. */
-const LEVEL_NAME = ["No Premier", "Premier", "Max"] as const;
-const levelOf = (n: number): 0 | 1 | 2 => (n === 1 || n === 2 ? n : 0);
+const LEVEL_NAME = ["No Premier", "Premier"] as const;
+const levelOf = (n: number): 0 | 1 => (n === 1 ? 1 : 0);
 const ORIGINS = new Set(["mesita", "guest", "owner"]);
 
 /** The refusals the owner reads in words (premier.refused.<code>). */
-const REFUSED = new Set(["archived", "unlisted", "paid_higher", "cap_reached", "upgrade_needed", "no_pro", "in_progress", "stripe_unavailable", "not_available", "owner_only"]);
+const REFUSED = new Set(["archived", "unlisted", "cap_reached", "in_progress", "stripe_unavailable", "not_available", "owner_only"]);
 
 /** What each plan gives, as checklist rows. Premier names its perks only (MESITA-6553). */
 const FEATURES: Record<"free" | "pro", string[]> = {
@@ -40,7 +40,6 @@ const FEATURES: Record<"free" | "pro", string[]> = {
 /** A plan's period and end, from the server's kind. */
 function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string; until: string | null } {
   const until = p.ends_at ? day(p.ends_at, "UTC", lng) : null;
-  if (p.kind === "upgrade") return { period: t("premier.periodUpgrade"), until };
   if (p.kind === "renew") return { period: t("premier.periodRenew"), until };
   return { period: p.days >= 365 && p.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: p.days }), until };
 }
@@ -50,7 +49,7 @@ function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string
  *  gold mark, one payment for a year, never a subscription), who buys Premier while nothing is sold, then the Upgrades card when there
  *  are any (MESITA-7106). The phone never
  *  sells Premier nor points to where it is sold (docs/mobile-app/
- *  business-side.md): where the web has Buy, Upgrade or Renew, the phone says
+ *  business-side.md): where the web has Buy or Renew, the phone says
  *  the web's own "not available here" line. */
 export function PremierScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
@@ -131,32 +130,33 @@ function Tiers({ placeId, data, t, lng, footnote }: { placeId: string; data: Pla
   const noRefund = shop?.noRefund ? (lng === "es-MX" && shop.noRefund.es ? shop.noRefund.es : shop.noRefund.en) : "";
   const currency = packs[0]?.currency ?? catalog[0]?.currency ?? "USD";
 
-  /** Where the web puts Buy, Upgrade or Renew: the plan is on sale on the
+  /** Where the web puts Buy or Renew: the plan is on sale on the
    *  web, so the phone says buying here isn't available. */
-  const action = (tier: 1 | 2, current: boolean, dark: boolean): ReactNode => {
+  const action = (current: boolean): ReactNode => {
     const line = (words: string, lock = false) => (
       <View style={styles.line}>
-        {lock ? <Icon name="lock" size={16} color={dark ? colors.onInkSoft : colors.muted} /> : null}
-        <Text role="small" style={[styles.flex, { color: dark ? colors.onInkSoft : colors.muted }]}>
+        {lock ? <Icon name="lock" size={16} color={colors.onInkSoft} /> : null}
+        <Text role="small" style={[styles.flex, { color: colors.onInkSoft }]}>
           {words}
         </Text>
       </View>
     );
-    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only");
-    if (pack?.available && !ownerOnly) return current ? <CurrentMark dark={dark} t={t} /> : line(t("premier.refused.not_available"));
-    if (current) return <CurrentMark dark={dark} t={t} />;
+    const pack = offered[0] ?? packs.find((p) => p.code && REFUSED.has(p.code) && p.code !== "owner_only");
+    if (pack?.available && !ownerOnly) return current ? <CurrentMark dark t={t} /> : line(t("premier.refused.not_available"));
+    if (current) return <CurrentMark dark t={t} />;
     if (ownerOnly) return line(t("premier.ownerOnly"), true);
     if (pack?.code) return line(t(`premier.refused.${pack.code}`));
     return line(t("premier.catalogNote"));
   };
 
-  const price = (tier: 1 | 2): { cents: number; period: string; until: string | null } | null => {
-    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier);
+  const price = (): { cents: number; period: string; until: string | null } | null => {
+    const pack = offered[0] ?? packs[0];
     if (pack) return { cents: pack.price_cents, ...packPeriod(t, pack, lng) };
-    const c = catalog.find((x) => x.tier === tier);
+    const c = catalog[0];
     if (!c) return null;
     return { cents: c.price_cents, period: c.days >= 365 && c.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: c.days }), until: null };
   };
+  const premier = price();
 
   return (
     <>
@@ -171,24 +171,17 @@ function Tiers({ placeId, data, t, lng, footnote }: { placeId: string; data: Pla
           cta={level === 0 ? <CurrentMark t={t} /> : null}
           t={t}
         />
-        {/* MESITA-6696: Premier is one plan; Max is no longer sold or shown. */}
-        {([1] as const).map((tier) => {
-          const p = price(tier);
-          return (
-            <Tier
-              key={tier}
-              name={LEVEL_NAME[tier]}
-              flag={level === tier ? t("premier.currentPlan") : null}
-              amount={p ? moneyLabel(p.cents, currency) : "—"}
-              period={p?.period ?? ""}
-              note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={FEATURES.pro}
-              dark
-              cta={action(tier, level === tier, true)}
-              t={t}
-            />
-          );
-        })}
+        <Tier
+          name={LEVEL_NAME[1]}
+          flag={level === 1 ? t("premier.currentPlan") : null}
+          amount={premier ? moneyLabel(premier.cents, currency) : "—"}
+          period={premier?.period ?? ""}
+          note={premier?.until ? t("premier.until", { date: premier.until }) : t("premier.oneYear")}
+          features={FEATURES.pro}
+          dark
+          cta={action(level === 1)}
+          t={t}
+        />
       </View>
       {footnote ? (
         <Text role="small" tone="muted">
@@ -215,7 +208,7 @@ function CurrentMark({ dark = false, t }: { dark?: boolean; t: BusinessT }) {
 }
 
 /** One plan's card: the name, the price large, what it gives. Free is the
- *  white card; Pro and Max are `dark` (#141414) with the gold line. */
+ *  white card; Premier is `dark` (#141414) with the gold line. */
 function Tier({
   name,
   flag,

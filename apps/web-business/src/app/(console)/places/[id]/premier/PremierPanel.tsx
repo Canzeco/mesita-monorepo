@@ -2,8 +2,7 @@
 
 // Premier, a plan page (MESITA-6297, MESITA-6553): Free · Premier, side
 // by side where the page has room, stacked where it doesn't (MESITA-7106,
-// Pato 2026-12-15: "keep two columns"; Max is not sold or shown,
-// MESITA-6696), no numbers on top (MESITA-6662, Pato: "don't show
+// Pato 2026-12-15: "keep two columns"), no numbers on top (MESITA-6662, Pato: "don't show
 // analytics on premier"), each with its price, its perks and its button.
 // Free is white; Premier is the dark card (#141414) with a gold button
 // (Pato 2026-12-09: "dark and golden"); the current plan is marked. Nothing is said twice: the header
@@ -17,8 +16,7 @@
 //
 // With genesis_premier_plans on (MESITA-5749; the read carries `shop`) the
 // owner manages the plan here: the plan running now and its end date, then
-// the Premier card carries the read's offer (Buy, Upgrade for the difference
-// with the same end date, Renew), each with the server's
+// the Premier card carries the read's offer (Buy, Renew), each with the server's
 // amount in its currency (moneyLabel) and its period. A button goes to Stripe Checkout
 // through business-premier-start; on return (`?refill=`) the page polls the
 // read until the purchase settles. An editor reads the plan and the counts

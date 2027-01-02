@@ -41,7 +41,7 @@ The starting values, Pato's table; the live ones are in the console.
 
 A regular spot never counts Premier. After every **Premier Every** regular places comes one slot (`weaveFeed` in `pipeline-signals-weave.ts`), and the rhythm runs through the whole list, across pages.
 
-- The slot takes the best place left by score × **Premier Factor**, where only a Premier place gets the multiplier (`premierFactorOf`; old Max days count as Premier).
+- The slot takes the best place left by score × **Premier Factor**, where only a Premier place gets the multiplier (`premierFactorOf`).
 - When a regular place wins that comparison, the slot goes to the next regular place, so no slot is empty and a weak Premier place is not forced in.
 - When only Premier places are left, they take the slots in order. A place appears once: a Premier place that already earned a regular spot keeps it.
 - Premier Every 0, or Premier Factor 1, is no slots.
@@ -66,7 +66,7 @@ With no location, Proximity counts as 1. The phone's in-list search and older bu
 
 ## SQL and TypeScript
 
-`catalog_rank_lanes` and `map_rank_lanes` (STABLE, service role only, no row cap) answer the same places twice: `ids` by the score and `inorganic` by score × Premier, with `premier`, the Premier ids. `p_config` is `{organic, ad, premier1, premier2}`, both halves the feed's row (`feedConfig` in `rank-lanes-sql.ts`); the words organic and ad are only those two answers' names. SQL owns the arithmetic; TypeScript places the slots, cuts and shuffles.
+`catalog_rank_lanes` and `map_rank_lanes` (STABLE, service role only, no row cap) answer the same places twice: `ids` by the score and `inorganic` by score × Premier, with `premier`, the Premier ids. `p_config` is `{organic, ad, premier1}`, both halves the feed's row (`feedConfig` in `rank-lanes-sql.ts`); the words organic and ad are only those two answers' names. SQL owns the arithmetic; TypeScript places the slots, cuts and shuffles.
 
 `laneOf` in an answer names each id's feed, with `Premier` added for a place in a slot (`proximity`, `proximityPremier`), and a fill sends it back so each card carries `lane`. A name from an older build is ignored.
 

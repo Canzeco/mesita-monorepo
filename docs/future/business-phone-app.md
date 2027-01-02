@@ -22,7 +22,6 @@
 
 | | Website | App |
 | --- | --- | --- |
-| Push to the team | No | Yes, for [bids](../bids/README.md) |
 | Premier | Shows it and sells it | Shows it, sells nothing |
 
 Everything else that differs is a control the phone has of its own: a sheet instead of a window, the photo picker instead of a file picker.

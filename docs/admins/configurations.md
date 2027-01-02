@@ -52,7 +52,6 @@ The **Prices** group of the Pricing page sets every price by hand, in boxes read
 
 - **Small**, **Medium** and **Big voucher**: a price per selling currency (MXN, USD, CAD) and one bonus percent; the box shows the bonus and what the guest gets. Every place sells the same vouchers and only switches each on or off. The three boxes share one stamp. A save never moves a voucher it did not name: a price or bonus that would break the ladder Small ≤ Medium ≤ Big is refused with its sentence (`mergeVoucherInput`, MESITA-8092).
 - **Price to add a place** and **Premier · US$ a year**: one US$ price each, the same in every country. Premier is the one plan (stored as `premier_pro_cents`). A save that gives a country its own price is refused 400 `price_key_not_default`, and the table's check `platform_prices_one_price_check` refuses it too. Each save first makes the price a Stripe Price in the server's Stripe mode and stores its id; a box with no Price for its amount lets you save the same number to create one. See [Pricing](../pricing/README.md).
-- **Max** is retired and has no box. `premier_max_cents` stays stored for places that still hold Max days, and a save that names it is refused 400 `plan_retired`. Premier may cost any allowed price: it no longer has to stay under Max.
 
 A stale or missing stamp answers 409 `config_conflict`. When a bought voucher's bonus lands is a code constant, not on the page.
 

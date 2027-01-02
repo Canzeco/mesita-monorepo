@@ -77,7 +77,6 @@ export const ICONS = {
   "message": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}]]},
   "minus": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M5 12h14"}]]},
   "navigation": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["polygon",{"points":"3 11 22 2 13 21 11 13 3 11"}]]},
-  "pencil": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{"d":"m15 5 4 4"}]]},
   "percent": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["line",{"x1":"19","x2":"5","y1":"5","y2":"19"}],["circle",{"cx":"6.5","cy":"6.5","r":"2.5"}],["circle",{"cx":"17.5","cy":"17.5","r":"2.5"}]]},
   "phone": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"}]]},
   "plus": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]]},

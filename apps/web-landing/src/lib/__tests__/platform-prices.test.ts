@@ -48,8 +48,8 @@ describe("the landing's prices", () => {
   });
 
   it("always carry the currency", () => {
-    expect(usd("premier_max_cents")).toBe("US$1,000");
-    expect(usd("premier_max_cents", "es-MX")).toBe("US$1,000");
+    expect(usd("premier_pro_cents")).toBe("US$200");
+    expect(usd("premier_pro_cents", "es-MX")).toBe("US$200");
     expect(usd("place_create_cents")).toBe("US$20");
     expect(usdMonthly("premier_pro_cents")).toBe("US$16.67");
     expect(usdMonthly("premier_pro_cents", "es-MX")).toBe("US$16.67");

@@ -124,6 +124,8 @@ const LEGACY: Record<string, string> = {
   "/me/help": "/me/settings",
   // Guests have no Instagram (MESITA-8233).
   "/me/instagram": "/me",
+  // The Phone page is gone (MESITA-8247): Settings says how the guest signs in.
+  "/me/phone": "/me/settings",
   "/me/settings/metrics": "/me/settings",
   // The guest's paid plan and its connector (docs/future/mesita-one.md).
   "/me/plan": "/me",
@@ -441,5 +443,7 @@ function readWalletLink(address: string, allowForcedGate: boolean): Link {
   if (gift) return { kind: "path", path: `/pay/gift/${segment(gift[1])}` };
   // Guests have no Instagram (MESITA-8233): its old page is Me.
   if (bare === "/me/instagram") return { kind: "path", path: "/me" };
+  // The Phone page is gone (MESITA-8247): Settings says how the guest signs in.
+  if (bare === "/me/phone") return { kind: "path", path: "/me/settings" };
   return isAppPath(bare) ? { kind: "path", path: bare + url.search } : home;
 }

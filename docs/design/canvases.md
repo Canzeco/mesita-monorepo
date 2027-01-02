@@ -88,11 +88,11 @@ One board, `MoneyMap.dc.html`, 1400 wide: who holds which Stripe account and eve
 - **Middle, What moves where.** Eleven rows, numbered 1 to 12 with no row 7: what, who pays whom, how it moves, the seller, what Mesita keeps and a state. Rows 1 to 6 are today; rows 8 to 12 are a proposal nothing in the code implements: Mesita buys meals in advance from a place, two open routes to turn that credit into money, and a card for the owner.
 - **Bottom.** When something goes wrong, three questions for Stripe and three for a Mexican tax advisor.
 
-The saved board is the canvas's own, as corrected there against the code (MESITA-7710, MESITA-7714, MESITA-8157): row 6 has no Pro or Max; a place can be in Mexico, the US or Canada; Mesita has no balance set up for payouts. Two things differ from the canvas: the subtitle says rows 8 to 12 are the proposal, and the issuer's company name is left out ([What is public](#what-is-public)). The diagram adds two rows the board lacks, both built and off: a guest's Refund and the debt of an ended Partner account.
+The saved board is the canvas's own, as corrected there against the code (MESITA-7710, MESITA-7714, MESITA-8157): row 6 has Premier, the one plan; a place can be in Mexico, the US or Canada; Mesita has no balance set up for payouts. Two things differ from the canvas: the subtitle says rows 8 to 12 are the proposal, and the issuer's company name is left out ([What is public](#what-is-public)). The diagram adds two rows the board lacks, both built and off: a guest's Refund and the debt of an ended Partner account.
 
 ### `prepaid-credit`, a whiteboard
 
-Pato's working board on how prepaid credit works and where it could go; its title on the board is "How vouchers work". A snapshot of 2026-12-22: 265 elements on two pages. Most of it is proposal and open question, not the product. How Mesita works today is in [Credits](../credits/README.md), [Balance limit](../credit-lines/README.md), [Bids](../bids/README.md) and [Closure](../closure/README.md).
+Pato's working board on how prepaid credit works and where it could go; its title on the board is "How vouchers work". A snapshot of 2026-12-22: 265 elements on two pages. Most of it is proposal and open question, not the product. How Mesita works today is in [Credits](../credits/README.md), [Balance limit](../credit-lines/README.md) and [Closure](../closure/README.md).
 
 Page one, top to bottom:
 

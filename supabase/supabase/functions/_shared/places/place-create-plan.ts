@@ -69,7 +69,7 @@ async function grantPlan(
 ): Promise<PlaceCreateRow> {
   if (row.status !== "created" || row.plan_status !== "pending" || !row.place_id) return row;
   const tier = row.plan_tier;
-  if (tier !== 1 && tier !== 2) return row;
+  if (tier !== 1) return row;
   const where: Where = { status: "created", plan_status: "pending" };
   let res: PlanGrantResult;
   try {

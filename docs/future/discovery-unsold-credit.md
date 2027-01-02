@@ -79,7 +79,7 @@ Mesita does gain from the ranking, though. **Open question**, for Pato and the l
 
 ### Not the seven commerce points
 
-On the same call Pato asked whether Commerce should count seven points (Pay Bill, and Small and Big for each of Standard, Special and Bid). That is a different change, not designed here: commerce points move only Credits and Pay, and raising Commerce on Home would lift every place with a Merchant account alike.
+On the same call Pato asked whether Commerce should count seven points (Pay Bill, and Small and Big for each of Standard, Special and Bid, since deleted). That is a different change, not designed here: commerce points move only Credits and Pay, and raising Commerce on Home would lift every place with a Merchant account alike.
 
 ## What is missing
 

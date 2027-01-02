@@ -136,8 +136,7 @@ returns text language sql as $$
     p_config => jsonb_build_object(
       'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', p_factor),
       'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'commerceFactor', p_factor),
-      'premier1', 2,
-      'premier2', 5)) -> 'ids') with ordinality as t(e, o)
+      'premier1', 2)) -> 'ids') with ordinality as t(e, o)
 $$;
 select is(pg_temp.order_with(0), 'off,on', 'without the offers factor the nearer place leads');
 select is(pg_temp.order_with(20), 'on,off', 'with it, the place that sells a voucher leads from 3 km away: 1 + 20 × 1 against 1 + 20 × 0 = 1 (MESITA-7448)');

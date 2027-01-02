@@ -62,7 +62,7 @@ function world(seats: Seat[], opts: { duringCheck?: () => void; prices?: "missin
         // MESITA-6375: a charge door needs the Admin › Pricing row.
         if (table === "platform_prices" && opts.prices === "error") return { data: null, error: { message: "boom" } };
         if (table === "platform_prices" && opts.prices === "missing") return { data: null, error: null };
-        if (table === "platform_prices") return { data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
+        if (table === "platform_prices") return { data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
         if (table === "place_members") {
           return { data: seats.filter((s) => s.revoked_at === null), error: null };
         }
@@ -94,7 +94,7 @@ function world(seats: Seat[], opts: { duringCheck?: () => void; prices?: "missin
   return { admin, stripe, purchases, stripeCalls };
 }
 
-const START = { placeId: PLACE, tier: 1 as const, returnUrl: "https://mesita.ai/place/x" };
+const START = { placeId: PLACE, returnUrl: "https://mesita.ai/place/x" };
 
 async function start(w: ReturnType<typeof world>, who: string) {
   const res = await startRefill({ admin: w.admin, user: user(who) }, START, { stripe: w.stripe, livemode: false });

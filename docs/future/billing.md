@@ -16,7 +16,7 @@ The two pages answer different questions.
 
 | Page | Whose money | What is on it |
 | --- | --- | --- |
-| **Commerce** | What guests pay the place | The agreement, Stripe, capacity, vouchers and bids |
+| **Commerce** | What guests pay the place | The agreement, Stripe, capacity, vouchers |
 | **Billing** | What the place pays Mesita | Premier, its own domain, removing the line |
 
 Commerce stays as it is ([Commerce](../business-app/payments.md)).

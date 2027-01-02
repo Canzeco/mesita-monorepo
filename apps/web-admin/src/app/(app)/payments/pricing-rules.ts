@@ -10,9 +10,8 @@ export const VOUCHER_NAME: Record<PricedVoucher, string> = { voucher_200: "Small
 /** A stored price: `{ default }`, one for every country (MESITA-6388). */
 export type CountryPrices = { default: number } & Record<string, number>;
 /** The stored prices the get answers. premier_pro_cents is Premier, the one
- *  plan (MESITA-6696); premier_max_cents is kept for Max, retired, which no
- *  box shows and admin-pricing-save refuses (MESITA-6818). */
-export type PlatformKey = "place_create_cents" | "premier_pro_cents" | "premier_max_cents";
+ *  plan (MESITA-6696). */
+export type PlatformKey = "place_create_cents" | "premier_pro_cents";
 
 /** MESITA-6390: the add funnel's weeks, counted by the server on each read. */
 export type AddFunnel = {

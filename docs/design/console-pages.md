@@ -33,7 +33,6 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Every place's clicks, likes, visits, reservations, vouchers, gifts and payouts, a tab each |
 | `/issues` | none (unlisted since MESITA-7448) | `(app)/issues` | page | What only a person can put right: stuck money, disputes, dead calls, Google IDs |
 | `/sales` | Sales (Activity) | `(app)/sales` | page | Every entry in Stripe, Mesita's and each place's, and the way into Stripe |
-| `/bids` | Bids (Activity) | `(app)/bids` | page | Every bid, where it went, each place's answer and who took it |
 | `/trends` | Trends (Analysis) | `(app)/trends` | page | Vouchers by week, the Pay Bill offer, places added, the funnels |
 | `/billing-test` | Ping (Analysis) | `(app)/billing-test` | page | Runs every vendor probe; the Apify scrapers' runs and cost |
 | `/cost` | Cost (Analysis) | `(app)/cost` | page | US dollars per place after Google's free cap, and what a reservation call costs |
@@ -70,13 +69,12 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/rewards`, `/rewards/*` | — | `next.config.ts` | redirect | `/rewards/qr` to `payments/qr`, the rest to `payments` |
 | `/places/[id]/activity/bills` | Activity › Bills | `(console)/places/[id]/activity/bills` | page | Every bill at your place and how it was paid |
 | `/places/[id]/activity/vouchers` | Activity › Vouchers | `(console)/places/[id]/activity/vouchers` | page | Vouchers guests bought here |
-| `/places/[id]/activity/past-bids` | Activity › Bids | `(console)/places/[id]/activity/past-bids` | page | Redirects to Vouchers, which shows every bid sent here and what the accepted ones brought in, by period; the live bids and Accept only with the `bids` flag on (off today) |
 | `/places/[id]/activity/gifts` | Activity › Gifts | `(console)/places/[id]/activity/gifts` | page | Credit a guest sent a friend |
 | `/places/[id]/activity/payouts` | Activity › Payouts | `(console)/places/[id]/activity/payouts` | page | Money Stripe sent to the place's bank |
 | `/places/[id]/activity/money` | Activity › Card payments (no pill; from Customers) | `(console)/places/[id]/activity/money` | page | Card payments through Stripe |
 | `/places/[id]/profile` | Profile | `(console)/places/[id]/profile` | page | What guests read about the place: the editor, its preview, Google reviews |
 | `/places/[id]/premier` | Premier | `(console)/places/[id]/premier` | page | Ad spots on Home and the Map, with a Premier tag: the plan and its price |
-| `/places/[id]/payments` | Partner | `(console)/places/[id]/payments` | page | Stripe, the Partner account and its balance limit, Buy Credits and Pay Bill (and Bids with its flag, off today); until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
+| `/places/[id]/payments` | Partner | `(console)/places/[id]/payments` | page | Stripe, the Partner account and its balance limit, Buy Credits and Pay Bill; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
 | `/places/[id]/payments/[view]` | Partner › Account · Prepaid Vouchers · Capital · QR | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can buy; Growth capacity, or that Mesita Capital isn't available yet; the sheet with the place's QR |
 | `/places/[id]/card` | Partner › Card | `(console)/places/[id]/card` | page | The place's own card, not available yet |
 | `/places/[id]/payments/google` | Google | `(console)/places/[id]/payments/google` | page | Coming soon, at every place |

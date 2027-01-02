@@ -98,7 +98,7 @@ If this section and the clauses differ, the clauses apply.
 
 ### 8. Mesita's fee
 
-8.1. Mesita may charge up to 5% of a voucher's price, up to 5% of the part of a bill paid by card through Mesita, not counting the tip, and up to 5% of the price of a guest's bid that the Restaurant accepts. It never charges on the Bonus.
+8.1. Mesita may charge up to 5% of a voucher's price and up to 5% of the part of a bill paid by card through Mesita, not counting the tip. It never charges on the Bonus.
 
 8.2. The fee is taken when the guest is charged. Any taxes are handled as the Schedule says.
 

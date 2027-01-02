@@ -425,8 +425,6 @@
       "keepMyAccount": "Keep my account",
       "seeMyRefund": "See my Refund",
       "feedback": "Feedback",
-      "save": "Save",
-      "verify": "Verify",
       "profile": "Profile",
       "reservations": "Reservations",
       "notifications": "Notifications",
@@ -435,14 +433,6 @@
       "addingYourPhoto": "Adding your photo",
       "changeProfilePhoto": "Change profile photo",
       "profile2": "Profile: {{name}}",
-      "noPhoneYet": "No phone yet",
-      "addPhone": "Add phone",
-      "change": "Change",
-      "verified": "Verified",
-      "notVerified": "Not verified",
-      "digitCode": "{{digits}}-digit code",
-      "textMeTheCode": "Text me the code",
-      "notNow": "Not now",
       "removing": "Removing…",
       "removeCard": "Remove card",
       "signOut": "Sign out",
@@ -955,14 +945,6 @@
       "onAndroid": "Solo en Android",
       "backToCards": "Volver a métodos de pago",
       "removed": "Tarjeta eliminada."
-    },
-    "phone": {
-      "enterCode": "Escribe el código de {{digits}} dígitos que te enviamos por SMS.",
-      "line": "Opcional. Solo tú y Mesita lo ven.",
-      "saveFailed": "No pudimos guardar tu teléfono.",
-      "texted": "Enviamos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
-      "willText": "Enviaremos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
-      "rereadFailed": "Tu número está verificado, pero esta pantalla no se actualizó. Inténtalo de nuevo."
     },
     "delete": {
       "askTitle": "¿Eliminar tu cuenta?",
@@ -1635,20 +1617,16 @@
     "yourPlan": "Tu plan",
     "until": "Hasta el {{date}}",
     "now": "Ahora",
-    "upgradeTo": "Upgrade a {{plan}}",
     "anotherYear": "Otro año de {{plan}}",
-    "differenceOnly": "Misma fecha de fin, pagas solo la diferencia.",
     "anotherYearAfter": "Empieza después del actual.",
     "yellowTag": "con la etiqueta Premier en Home y el Mapa",
     "forOneYear": "{{price}} por un año",
     "priceEnds": "{{price}}, termina el {{date}}",
     "buy": "Comprar",
-    "upgrade": "Upgrade",
     "terms": "Un solo pago con Stripe. Nada se renueva solo.",
     "perk": {
       "0": "Aparece como siempre",
-      "1": "Aparece más arriba",
-      "2": "Aparece hasta arriba"
+      "1": "Aparece más arriba"
     },
     "refused": {
       "cap_reached": "Ya hay un año más en cola.",
@@ -1657,14 +1635,10 @@
       "owner_only": "El dueño administra el plan de este lugar desde Mesita Business.",
       "archived": "Este lugar está cerrado en Mesita.",
       "unlisted": "Este lugar está oculto en Mesita por ahora.",
-      "no_pro": "El Mesita Pro de este lugar terminó; recarga para ver los planes.",
       "in_progress": "Ya hay un pago abierto para este plan. Intenta de nuevo en unos minutos.",
       "stripe_unavailable": "Los pagos no están disponibles por ahora.",
       "other": "No está a la venta aquí por ahora.",
-      "not_found": "Este lugar aún no está en Mesita.",
-      "paid_higher": "El plan propio de este lugar ya es mayor.",
-      "downgrade": "Este lugar tiene Mesita Max activo; Mesita Pro no puede reemplazarlo.",
-      "upgrade_needed": "Este lugar tiene Mesita Pro activo; pasarlo a Mesita Max aún no está disponible."
+      "not_found": "Este lugar aún no está en Mesita."
     },
     "loadFailed": "No pudimos cargar los planes de este lugar.",
     "tryAgain": "Intentar de nuevo",

@@ -17,7 +17,7 @@ Admin › Revisions › Approvals shows **Close place** on each open row of All 
 - answers the place's waiting guest reports as closed;
 - sets both of Mesita's override switches on the place's settings, `admin_vouchers_off` (stops every voucher sale) and `admin_pay_off` (stops Pay Bill), so new voucher sales and new bills stop.
 
-While `closed_at` is set those switches cannot change: `admin-place-offers-set` and the trigger `internal.place_settings_closed_guard` refuse any write (409 `place_closed`, "This place is closed. Reopen it before changing its sales."), so sales stay stopped. Bids obey the same gate: a closed place takes no new bid and cannot accept one ([Bids](../bids/overview.md)). Codes: `note_required`, `already_closed`, `not_found`.
+While `closed_at` is set those switches cannot change: `admin-place-offers-set` and the trigger `internal.place_settings_closed_guard` refuse any write (409 `place_closed`, "This place is closed. Reopen it before changing its sales."), so sales stay stopped. Codes: `note_required`, `already_closed`, `not_found`.
 
 ## Reopen
 

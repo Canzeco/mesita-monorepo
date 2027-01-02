@@ -8,13 +8,11 @@ A guest's phone number is optional, and it is either Verified or Not verified. A
 
 **Verified is read, never stored.** `consumer-profile-get` and `consumer-profile-update` answer `phone_verified`: true when `consumers.phone` is the Auth account's own number (`phoneVerified` in `_shared/consumers/sign-in-code.ts`).
 
-## The Phone page
+## No page to change it
 
-Nothing in the app opens `/me/phone` today: no row of Me, Profile or Settings leads to it, and the one page that did went with the guarantor ([Gone for good](../operations/gone.md)). Its address still works.
+No screen adds, changes, verifies or removes the number. The Phone page (`/me/phone`) is gone since 2027-01-02 ([Gone for good](../operations/gone.md)), and its old address opens Settings.
 
-`apps/mobile/shared/src/features/settings/screens/phone-screen.tsx`: a centred hero, the phone in a grey circle, the number or "No phone yet", a pill (green Verified, amber Not verified) and "Optional. Only you and Mesita see it." No number: Add phone. A number: one card of rows, Verify (while Not verified), Change and Remove. Change starts at the saved number's country.
-
-**Verifying** is Auth's phone change: `auth.updateUser({ phone })` asks Auth to text a code, and `verifyOtp` with type `phone_change` checks it (`sendPhoneChange` and `verifyPhoneChange` in `features/auth/session.ts`). The code goes through the same hook and limits as a sign-in code, counted against the new number ([The sign-in text message](text-message.md), [Where a code may go, and how many](code-limits.md)). Once typed, the number is the account's own, so it signs in too. A number another account already signs in with cannot be verified: "This number belongs to another Mesita account."
+The server still serves that page for phone builds made before then: `consumer-profile-update` takes `phone`, and Auth's phone change texts a code to the new number. That code goes through the same hook and limits as a sign-in code, counted against the new number ([The sign-in text message](text-message.md), [Where a code may go, and how many](code-limits.md)). A number another account already signs in with cannot be verified.
 
 ## Where the number is used
 

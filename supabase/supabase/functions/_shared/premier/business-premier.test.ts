@@ -23,7 +23,7 @@ const YEAR_ON = "2027-12-05T12:00:00Z";
 
 type Row = Record<string, unknown> & { id: string };
 /** The place as premier_refill_check sees it. */
-type Place = { kind: "new" | "upgrade" | "renew"; level: 0 | 1 | 2; refused?: string };
+type Place = { kind: "new" | "renew"; level: 0 | 1; refused?: string };
 
 function world(place: Place, opts: { flag: boolean; platform?: Record<string, unknown> }) {
   const tables: Record<string, Row[]> = {
@@ -42,25 +42,18 @@ function world(place: Place, opts: { flag: boolean; platform?: Record<string, un
       rpcs.push(name);
       await Promise.resolve();
       if (name === "premier_refill_check") {
-        const tier = args.p_tier as number;
-        const refused = place.refused && (tier === 1 || place.refused !== "downgrade");
-        // On a Pro place, Pro again is the renewal; Max is the upgrade.
-        const kind = place.kind === "upgrade" && tier === 1 ? "renew" : place.kind;
         return {
           data: {
-            result: refused ? "refused" : "ok",
-            ...(refused ? { code: place.refused } : {}),
-            kind,
+            result: place.refused ? "refused" : "ok",
+            ...(place.refused ? { code: place.refused } : {}),
+            kind: place.kind,
             level: place.level,
             name: "Bar",
-            already: kind === "renew",
-            until: kind === "upgrade" ? PRO_ENDS : YEAR_ON,
+            already: place.kind === "renew",
+            until: YEAR_ON,
           },
           error: null,
         };
-      }
-      if (name === "premier_upgrade_quote") {
-        return { data: { result: "ok", days_left: 200, ends_at: PRO_ENDS, amount_cents: 49315 }, error: null };
       }
       if (name === "premier_refill_settle") {
         const row = tables.premier_refill_purchases.find((r) => r.id === args.p_purchase_id)!;
@@ -69,7 +62,7 @@ function world(place: Place, opts: { flag: boolean; platform?: Record<string, un
         const replayed = applied.has(key);
         applied.add(key);
         row.status = "granted";
-        row.ends_at = row.kind === "upgrade" ? PRO_ENDS : YEAR_ON;
+        row.ends_at = YEAR_ON;
         if (!replayed) {
           tables.place_manual_premier.push({ id: `d${row.id}`, place_id: PLACE, tier: row.tier, starts_at: new Date().toISOString(), ends_at: row.ends_at, source: "purchase", granted_by: null });
         }
@@ -87,7 +80,7 @@ function world(place: Place, opts: { flag: boolean; platform?: Record<string, un
         if (table === "app_config") return { data: { feature_flags: { genesis_premier_plans: opts.flag }, money_config: null }, error: null };
         if (table === "places") return { data: { id: PLACE, name: "Bar", state: "listed", boost_tier: place.level }, error: null };
         // MESITA-6375: a charge door needs the Admin › Pricing row.
-        if (table === "platform_prices") return { data: opts.platform ?? { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
+        if (table === "platform_prices") return { data: opts.platform ?? { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
         if (!(table in tables)) return { data: null, error: null };
         if (insert) {
           const row = { id: `pur-${++seq}`, status: "open", stripe_checkout_session_id: null, stripe_payment_intent_id: null, refusal_code: null, ends_at: null, created_at: new Date(Date.now() + seq).toISOString(), ...insert } as Row;
@@ -190,17 +183,14 @@ Deno.test("flag on: the owner gets a Checkout on Mesita's account for the server
 });
 
 Deno.test("money (MESITA-6405): the Premier checkout charges the one default price; a country entry left in an older row is never charged", async () => {
-  const platform = { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 10000, MX: 4900 }, premier_max_cents: { default: 100000, MX: 49900 }, updated_at: "t", updated_by: "x" };
-  for (const tier of [1] as const) {
-    const w = world({ kind: "new", level: 0 }, { flag: true, platform });
-    const { status } = await start(w, OWNER, { tier });
-    assertEquals(status, 200);
-    const [row] = w.tables.premier_refill_purchases;
-    const p = w.params[0] as { line_items: Array<{ price_data: { unit_amount: number } }> };
-    const want = 10000;
-    assertEquals([row.amount_cents, p.line_items[0].price_data.unit_amount], [want, want], `tier ${tier}`);
-    assertEquals(w.rpcs.includes("place_country"), false, "no country is read to price it");
-  }
+  const platform = { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 10000, MX: 4900 }, updated_at: "t", updated_by: "x" };
+  const w = world({ kind: "new", level: 0 }, { flag: true, platform });
+  const { status } = await start(w, OWNER);
+  assertEquals(status, 200);
+  const [row] = w.tables.premier_refill_purchases;
+  const p = w.params[0] as { line_items: Array<{ price_data: { unit_amount: number } }> };
+  assertEquals([row.amount_cents, p.line_items[0].price_data.unit_amount], [10000, 10000]);
+  assertEquals(w.rpcs.includes("place_country"), false, "no country is read to price it");
 });
 
 Deno.test("flag on: an editor and a Google account with no seat get 403 owner_only, no row, no Stripe", async () => {
@@ -225,20 +215,18 @@ Deno.test("flag on: a return address other than the place's Premier page is refu
 
 // ── The same refusals as the guest's door ────────────────────────────────
 
-Deno.test("flag on: Pro for a Max place is refused downgrade; a full queue cap_reached; no row, no Stripe", async () => {
-  for (const [place, tier, code] of [[{ kind: "renew", level: 2, refused: "downgrade" }, 1, "downgrade"], [{ kind: "renew", level: 1, refused: "cap_reached" }, 1, "cap_reached"]] as const) {
-    const w = world(place, { flag: true });
-    const { status, body } = await start(w, OWNER, { tier });
-    assertEquals([status, body.ok, body.code], [200, false, code]);
-    assertEquals(w.tables.premier_refill_purchases.length, 0);
-    assertEquals(w.calls, []);
-  }
+Deno.test("flag on: a full queue is refused cap_reached; no row, no Stripe", async () => {
+  const w = world({ kind: "renew", level: 1, refused: "cap_reached" }, { flag: true });
+  const { status, body } = await start(w, OWNER);
+  assertEquals([status, body.ok, body.code], [200, false, "cap_reached"]);
+  assertEquals(w.tables.premier_refill_purchases.length, 0);
+  assertEquals(w.calls, []);
 });
 
-Deno.test("MESITA-6696: Max is retired; a start for tier 2 is refused tier_retired, no row, no Stripe", async () => {
-  const w = world({ kind: "upgrade", level: 1 }, { flag: true });
+Deno.test("MESITA-6696: Premier is the one plan; a start for any other tier is refused tier_invalid, no row, no Stripe", async () => {
+  const w = world({ kind: "renew", level: 1 }, { flag: true });
   const { status, body } = await start(w, OWNER, { tier: 2 });
-  assertEquals([status, body.code], [400, "tier_retired"]);
+  assertEquals([status, body.code], [400, "tier_invalid"]);
   assertEquals(w.tables.premier_refill_purchases.length, 0);
   assertEquals(w.calls, []);
 });
@@ -246,7 +234,7 @@ Deno.test("MESITA-6696: Max is retired; a start for tier 2 is refused tier_retir
 // ── The read: the quote and the settle ───────────────────────────────────
 
 Deno.test("read, flag on: the owner sees Premier, the one plan, with kind, amount and end date; an editor sees it refused owner_only", async () => {
-  const w = world({ kind: "upgrade", level: 1 }, { flag: true });
+  const w = world({ kind: "renew", level: 1 }, { flag: true });
   w.tables.place_manual_premier.push({ id: "d0", place_id: PLACE, tier: 1, starts_at: "2026-06-22T12:00:00Z", ends_at: PRO_ENDS, source: "admin", granted_by: null });
   const mine = await read(w, OWNER, "owner");
   assertEquals(mine.plans, true);
@@ -277,7 +265,7 @@ Deno.test("money: a paid owner Checkout settles through the one settle and grant
 });
 
 Deno.test("read (MESITA-5893): the owner's purchase reads owner, a guest's guest, Mesita's mesita", async () => {
-  const w = world({ kind: "upgrade", level: 1 }, { flag: true });
+  const w = world({ kind: "renew", level: 1 }, { flag: true });
   const run = (id: string, source: string, by: string | null) => ({ id, place_id: PLACE, tier: 1, starts_at: "2026-06-22T12:00:00Z", ends_at: PRO_ENDS, source, granted_by: by });
   w.tables.place_manual_premier.push(run("d1", "purchase", OWNER), run("d2", "purchase", STRANGER), run("d3", "admin", "probe@mesita.ai"));
   const body = await read(w, OWNER, "owner");
@@ -285,10 +273,10 @@ Deno.test("read (MESITA-5893): the owner's purchase reads owner, a guest's guest
 });
 
 Deno.test("read (MESITA-5893): while another guest's Checkout for the place is open, no plan is offered: in_progress", async () => {
-  const w = world({ kind: "upgrade", level: 1 }, { flag: true });
+  const w = world({ kind: "renew", level: 1 }, { flag: true });
   w.tables.premier_refill_purchases.push({
-    id: "pur-x", consumer_id: STRANGER, place_id: PLACE, tier: 2, livemode: false, status: "open",
-    stripe_checkout_session_id: "cs_x", created_at: new Date().toISOString(), amount_cents: 49315, currency: "usd",
+    id: "pur-x", consumer_id: STRANGER, place_id: PLACE, tier: 1, livemode: false, status: "open",
+    stripe_checkout_session_id: "cs_x", created_at: new Date().toISOString(), amount_cents: 9900, currency: "usd",
   });
   const mine = await read(w, OWNER, "owner");
   assertEquals(mine.packs!.map((p) => [p.available, p.code]), [[false, "in_progress"]]);
@@ -298,15 +286,13 @@ Deno.test("read (MESITA-5893): while another guest's Checkout for the place is o
   assertEquals(later.packs!.map((p) => p.available), [true]);
 });
 
-Deno.test("currentPlan: the running tier's end, queued renewals counted; nothing at level 0", () => {
+Deno.test("currentPlan: the running plan's end, queued renewals counted; nothing at level 0", () => {
   const now = Date.parse("2026-12-05T00:00:00Z");
   const days = [
     { tier: 1, starts_at: "2026-01-01T00:00:00Z", ends_at: "2027-01-01T00:00:00Z" },
     { tier: 1, starts_at: "2027-01-01T00:00:00Z", ends_at: "2028-01-01T00:00:00Z" },
-    { tier: 2, starts_at: "2026-01-01T00:00:00Z", ends_at: "2026-12-31T00:00:00Z" },
   ];
   assertEquals(currentPlan(1, days, now), { tier: 1, ends_at: "2028-01-01T00:00:00Z" });
-  assertEquals(currentPlan(2, days, now), { tier: 2, ends_at: "2026-12-31T00:00:00Z" });
   assertEquals(currentPlan(0, days, now), null);
   assertEquals(currentPlan(1, [], now), null);
 });

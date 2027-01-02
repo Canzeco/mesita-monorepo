@@ -26,9 +26,9 @@
 // free path's monthly cap counts only free creates (M2). No door has a daily
 // add limit (MESITA-6299, MESITA-6309): the guest pays for each paid add.
 //
-// Three products, one payment (MESITA-5712, Genesis H1; behind the
+// Two products, one payment (MESITA-5712, Genesis H1; behind the
 // `genesis_premier_plans` flag): the place only, the place + a year of
-// Premier Pro, the place + a year of Premier Max. The server prices both
+// Premier. The server prices both
 // parts (the place from Settings › Places › Creation, the plan from
 // REFILL_PACK_CENTS) and the row stores them; one Checkout carries one line
 // per part. Once the row is `created`, its plan moves on its own track:
@@ -242,7 +242,7 @@ type PlaceCreateView = {
   /** `building` while its first build runs (MESITA-6926): the add screen waits. */
   place: { id: string; slug: string; building?: true } | null;
   /** Only on a row that bought a plan (MESITA-5712). */
-  plan?: { tier: 1 | 2; status: PlanStatus; place_cents: number; plan_cents: number; renews?: true };
+  plan?: { tier: 1; status: PlanStatus; place_cents: number; plan_cents: number; renews?: true };
 };
 
 export async function viewOf(places: PlaceDeps, row: PlaceCreateRow): Promise<PlaceCreateView> {
@@ -262,7 +262,7 @@ export async function viewOf(places: PlaceDeps, row: PlaceCreateRow): Promise<Pl
     name: row.name,
     place,
   };
-  if (row.plan_tier === 1 || row.plan_tier === 2) {
+  if (row.plan_tier === 1) {
     view.plan = {
       tier: row.plan_tier,
       status: row.plan_status,

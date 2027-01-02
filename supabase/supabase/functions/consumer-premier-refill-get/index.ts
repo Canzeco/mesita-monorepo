@@ -2,8 +2,8 @@
 //
 // MESITA-3168: a place's Premier as the place screen's Premier tab shows it —
 // its level, the Refill days running and queued (who gave them: Mesita, a
-// code, a guest), and the two Refill packs
-// with what each would do now (`available`, `code`, `notice`). For a
+// code, a guest), and the one Refill pack
+// with what it would do now (`available`, `code`, `notice`). For a
 // signed-in guest it first settles their own open purchases on this place
 // with Stripe (paid → days added, expired → closed); with `session_id`
 // (Checkout's return, `?refill=`) it says what happened to that purchase.
@@ -15,7 +15,7 @@
 // Anyone may buy for any place (MESITA-6931): owning it never closes a pack.
 //
 // Body: { place_id: uuid, session_id?: string }
-// Response: { ok: true, level: 0 | 1 | 2, plans: boolean, signed_in: boolean,
+// Response: { ok: true, level: 0 | 1, plans: boolean, signed_in: boolean,
 //             owner: "none" | "you" | "other",
 //             refill: [{ tier, starts_at, ends_at, source: "admin" | "code" | "purchase" }],
 //             subscription: null  (always: a place never buys a plan,
@@ -28,9 +28,8 @@
 // no-refunds line for what a place pays Mesita; its default with none stored.
 // purchase.status: open · expired · paid · granted · refunded · refund_needed · disputed.
 // With genesis_premier_plans on (MESITA-5703) each pack says what the server
-// would sell now: `kind` (new · upgrade · renew), `price_cents` the amount it
-// would charge (an upgrade's quote for the difference), `days` (an upgrade's
-// Pro days turned into Max) and `ends_at`, the plan's end date after buying.
+// would sell now: `kind` (new · renew), `price_cents` the amount it
+// would charge, `days` and `ends_at`, the plan's end date after buying.
 // `plans` is that flag, so the Upgrade page shows the place's current plan
 // and only what can be bought next (MESITA-5747) even when every pack is
 // refused; false, the page is the one from before.
