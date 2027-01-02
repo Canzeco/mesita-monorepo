@@ -12,7 +12,7 @@ const SMART_MENU = require("../../../../assets/place/smart-menu.svg");
 
 /** The web's PlaceEmptyScreen (empty-screen.tsx): a 56pt grey tile with a
  *  28pt ink glyph, the 18pt title 16pt under it, the line 14pt muted and
- *  centred. Reviews' none-yet and an empty Social wear it. */
+ *  centred. Reviews' none-yet wears it. */
 export function EmptyScreen({ icon, title, line }: { icon: IconName; title: string; line?: string }) {
   return (
     <View style={styles.empty}>

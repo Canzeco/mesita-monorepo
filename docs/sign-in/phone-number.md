@@ -10,7 +10,7 @@ A guest's phone number is optional, and it is either Verified or Not verified. A
 
 ## The Phone page
 
-Only one thing opens `/me/phone`: a place's guarantor who signs the contract and has no verified number, because the server refuses that signature without one (`needs_phone`, [The guarantor](../credit-lines/the-guarantor.md)). No row of Me, Profile or Settings leads to it.
+Nothing in the app opens `/me/phone` today: no row of Me, Profile or Settings leads to it, and the one page that did went with the guarantor ([Gone for good](../operations/gone.md)). Its address still works.
 
 `apps/mobile/shared/src/features/settings/screens/phone-screen.tsx`: a centred hero, the phone in a grey circle, the number or "No phone yet", a pill (green Verified, amber Not verified) and "Optional. Only you and Mesita see it." No number: Add phone. A number: one card of rows, Verify (while Not verified), Change and Remove. Change starts at the saved number's country.
 

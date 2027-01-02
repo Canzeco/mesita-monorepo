@@ -8,18 +8,18 @@ Realtime is Supabase Realtime Broadcast used as a doorbell: a writer rings a top
 | --- | --- | --- | --- |
 | `user:<auth user id>` | private | only that signed-in guest | migration `20270126090400_realtime_guest_topic.sql` |
 | `place:<place id>` | private | a live `place_members` row of that place, or Mesita staff (`is_super_admin()`) | `public.realtime_place_listener(topic)`, migration `20270126091400_realtime_place_topic.sql` |
-| `feed:all` | private, shared | any `authenticated` user | migration `20270126091800_realtime_feed_topic.sql` |
+| `feed:all` | private, shared | any `authenticated` user | migration `20270126091800_realtime_feed_topic.sql`; nothing is sent on it ([silent](topics.md#the-feed-topic-feedall)) |
 | `bill:<channel_key>` | public | whoever holds the bill's 128-bit key | none; the key is the secret ([The bill topic](bill-topic.md)) |
 
 On the three private topics, Broadcast is the only extension allowed: Presence is closed, there is no insert policy (so no client can send), and `anon` joins nothing. `realtime_place_listener` is a security-definer function that checks the topic's shape before casting it to a uuid. Realtime checks a policy only at a join and at a token refresh, so a member removed from a place keeps a channel already joined until one of those.
 
-The topic names are built in `supabase/supabase/functions/_shared/core/realtime.ts`: `userTopic`, `placeTopic`, `billTopic`. Ids are lower-cased. `feed:all` has no builder there: the database publishes it, and the phone names the string itself (`FEED_TOPIC`, `apps/mobile/shared/src/lib/realtime/live-channel.ts`).
+The topic names are built in `supabase/supabase/functions/_shared/core/realtime.ts`: `userTopic`, `placeTopic`, `billTopic`. Ids are lower-cased. `feed:all` has no builder: nothing is sent on it.
 
 ## What an event carries
 
 Every event uses the Broadcast event name `change`.
 
-- On `user:`, `place:` and `feed:all`: `{ kind, id? }`. `kind` is a short lowercase word (`^[a-z][a-z0-9_]{0,39}$`), `id` a row's uuid. `userEventPayload` rebuilds the payload from those two fields alone, so nothing else can ride along; a payload that fails the check is not sent.
+- On `user:` and `place:`: `{ kind, id? }`. `kind` is a short lowercase word (`^[a-z][a-z0-9_]{0,39}$`), `id` a row's uuid. `userEventPayload` rebuilds the payload from those two fields alone, so nothing else can ride along; a payload that fails the check is not sent.
 - On `bill:`: `{ version }`, the bill's version number.
 
 A screen treats every event as "read again". The kinds in use are listed in [Events and who hears them](topics.md).
@@ -27,7 +27,7 @@ A screen treats every event as "read again". The kinds in use are listed in [Eve
 ## Who publishes
 
 - **Edge Functions**, on the guest and place topics, through `publishToUser(admin, userId, event)` and `publishToPlace(admin, placeId, event)` in `_shared/core/realtime.ts`. Each is one HTTP call to Realtime's broadcast endpoint (`channel.httpSend`) with the service key: no socket, no database row. A publish gives up after 2 seconds, answers true or false, logs a failure and never throws, so a failed publish never fails the write that caused it. Place writers call `tellPlace` / `tellPlaces` (`_shared/business/place-live.ts`), which look up the row's place when the writer does not hold it.
-- **The database**, through `realtime.send` inside the writer's transaction: the guest's `balance`, `purchase` and `notification` events, the `feed` event and each bill's `{ version }`. The message row goes into `realtime.messages` and Realtime broadcasts it from the WAL, so a rolled-back write announces nothing. The senders live in schema `internal`, off the public RPC surface (migration `20270126092900_realtime_helpers_internal.sql`), and client roles cannot call them.
+- **The database**, through `realtime.send` inside the writer's transaction: the guest's `balance`, `purchase` and `notification` events and each bill's `{ version }`. The message row goes into `realtime.messages` and Realtime broadcasts it from the WAL, so a rolled-back write announces nothing. The senders live in schema `internal`, off the public RPC surface (migration `20270126092900_realtime_helpers_internal.sql`), and client roles cannot call them.
 
 ## The two flags
 
@@ -59,7 +59,7 @@ First done by `20270201020000_realtime_on.sql`, undone by `20270201140300_realti
 
 1. As the service role, `select internal.realtime_partition_ready(now()), internal.realtime_partition_ready(now() + interval '1 day')` answers true twice. If not, connect one client so Realtime creates them, and check again.
 2. Turn the flag on with a migration on `app_config.feature_flags`.
-3. A signed-in guest's channel joins `user:<id>` and `feed:all`.
+3. A signed-in guest's channel joins `user:<id>`.
 4. A like and a wallet write each produce a row in today's partition and reach the screen.
 
 ## Where the code lives

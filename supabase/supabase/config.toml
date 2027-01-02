@@ -225,11 +225,6 @@ verify_jwt = false
 [functions.consumer-gift-preview-get]
 verify_jwt = false
 
-# MESITA-7125: a guarantor's link, before sign-in: who asks, for which place,
-# and the text. The link's 32 random bytes are the proof.
-[functions.consumer-guarantor-link-get]
-verify_jwt = false
-
 # MESITA-3954: the guest's reservations as an iCal feed. Public: Google,
 # Apple and Outlook fetch it with no session; the token in the URL is the key.
 [functions.public-calendar-feed-get]
@@ -307,6 +302,8 @@ verify_jwt = true
 [functions.consumer-saved-address-save]
 verify_jwt = true
 
+# Empty answers for phone builds from before Social left (MESITA-8234): this
+# one, consumer-person-get and consumer-activity-list.
 [functions.consumer-person-report]
 verify_jwt = true
 
@@ -316,9 +313,6 @@ verify_jwt = true
 
 # MESITA-7148: a guest reports credits not accepted, or sends feedback.
 [functions.consumer-report-send]
-verify_jwt = true
-
-[functions.consumer-person-block]
 verify_jwt = true
 
 # Manage › Reservations (MESITA-3960): every reservation ticket, read-only.
@@ -595,11 +589,10 @@ verify_jwt = true
 [functions.consumer-activity-list]
 verify_jwt = true
 
-# Social's other reads, one name each (MESITA-3042): one person's events, a
-# place's likes line, the guest's saves.
 [functions.consumer-person-get]
 verify_jwt = true
 
+# The guest's own liked places.
 [functions.consumer-saved-places-list]
 verify_jwt = true
 
@@ -1074,20 +1067,6 @@ verify_jwt = true
 
 # The Loyalty Cards Agreement, signed by the owner (MESITA-3589).
 [functions.business-loyalty-cards-contract-sign]
-verify_jwt = true
-
-# MESITA-7125: the owner makes the guarantor's link; the guarantor signs.
-[functions.business-guarantor-link-create]
-verify_jwt = true
-
-[functions.consumer-guarantor-sign]
-verify_jwt = true
-
-# MESITA-7130: the guarantor reads and pays what the place they signed for owes.
-[functions.consumer-guarantor-debt-get]
-verify_jwt = true
-
-[functions.consumer-guarantor-debt-start]
 verify_jwt = true
 
 [functions.business-place-monitor-list]

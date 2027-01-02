@@ -18,8 +18,6 @@ One card of three rows, each its circle, its name and one line (Pato, 2026-12-22
 
 A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When Prepaid capacity goes live, Payments draws the Switches in place of this view.
 
-**A fourth row, off today:** when the Partner account terms in force ask for a guarantor, **Your guarantor signs** joins the card, with **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
-
 Every lock is the server's: a step's state comes from `onboarding` in `business-place-get`, and the server repeats each lock when the step is tried. A step the server could not read offers nothing. After each action the page asks the server again; it never opens the next step on its own guess. In the Stripe sandbox a test band heads the page. Only the owner acts; an editor or a viewer sees the steps under "Only the owner can sign the agreement, connect Stripe or request a limit. You can see where your place stands."
 
 ## 7. Sign the Partner agreement

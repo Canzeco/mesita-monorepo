@@ -57,5 +57,5 @@ serveJson("business-place-views-log-list", async (req) => {
 
   const since = await placePeriodSince(admin, placeId, isMonitorPeriod(period) ? period : null);
   if (since instanceof Response) return since;
-  return await listPlaceViewsLog(admin, user.id, { placeId, before, customer, since, list: isViewsList(list) ? list : null });
+  return await listPlaceViewsLog(admin, { placeId, before, customer, since, list: isViewsList(list) ? list : null });
 });

@@ -54,7 +54,7 @@ When a city has enough places that sell credits and answer quickly. **Suggestion
 2. Write a migration that sets `feature_flags.bids` to true, as `20270209090000_bids_live.sql` did. Business follows it at once.
 3. Set `bids` to true for Mesita in `app-features.ts`. The phone needs a new build. **Builds already installed from before MESITA-8235 show Bid as soon as the flag is on.**
 4. On mesita.ai, take "Mesita Bids is not available yet" out of the thesis page, in both languages.
-5. Put bids back in the Business sentences that lost them in MESITA-8235: the new owner, guarantor, Terminate and editor lines.
+5. Put bids back in the Business sentences that lost them in MESITA-8235: the new owner, Terminate and editor lines.
 6. Name Bid Credits in the MVP line of `rules/README.md` again. That is Pato's change.
 7. Remove the "Not in the MVP" notes in its Docs, and delete this file and its row.
 

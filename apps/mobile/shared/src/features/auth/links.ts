@@ -156,7 +156,14 @@ const LEGACY: Record<string, string> = {
   "/discover/search": "/search",
   "/discover/map": "/search",
   "/discover/chat": "/search",
-  "/discover/social": "/?lens=social",
+  // Social left (Pato, 2027-01-02, MESITA-8234): its pages, which a link or an
+  // old notice may still name, open Home.
+  "/discover/social": "/",
+  "/home/social": "/",
+  "/home/social/person": "/",
+  "/social": "/",
+  "/social/person": "/",
+  "/social/report": "/",
 };
 
 /** Old web addresses with an id, each to its screen (the same table). */
@@ -260,10 +267,6 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // claim screen, never the in-app browser.
   const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
   if (gift) return { kind: "path", path: `/pay/gift/${segment(gift[1])}${url.search}` };
-  // A guarantor's link (MESITA-7125): mesita.ai/guarantor/<key> shows who asks
-  // and the text; this hand-off opens the page that signs it.
-  const guarantor = bare.match(/^\/guarantor\/([A-Za-z0-9_-]{43})$/);
-  if (guarantor) return { kind: "path", path: `/me/guarantor?key=${guarantor[1]}` };
   // The web's Me › Gift is the card picker (MESITA-5428); with an id it is
   // one gift's ticket (MOVED).
   if (bare === "/me/gift" && !url.searchParams.has("id")) return { kind: "path", path: "/wallet/send" };
@@ -339,18 +342,9 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
     const gid = url.searchParams.get("gid");
     return { kind: "path", path: gid ? `/place/add-place?gid=${encodeURIComponent(gid)}` : "/search" };
   }
-  // Home's lenses and a Social member card (MESITA-6289): Home on that lens;
-  // the card's event (?person=&kind=&at=) on the native card.
-  const homeLens = bare.match(/^\/home\/(nearby|popular|social)$/);
+  // Home's lenses (MESITA-6289): Home on that lens.
+  const homeLens = bare.match(/^\/home\/(nearby|popular)$/);
   if (homeLens) return { kind: "path", path: `/?lens=${homeLens[1]}` };
-  if (bare === "/home/social/person") {
-    const card = new URLSearchParams({
-      placeId: url.searchParams.get("person") ?? "",
-      kind: url.searchParams.get("kind") ?? "",
-      at: url.searchParams.get("at") ?? "",
-    });
-    return { kind: "path", path: `/social/person?${card.toString()}` };
-  }
   // One menu of a place (the web's /place/<id>/menu/<n>): the native viewer.
   const menuOne = bare.match(/^\/place\/([^/]+)\/menu\/(\d+)$/);
   if (menuOne) return { kind: "path", path: `/place/${segment(menuOne[1])}/menu?index=${menuOne[2]}` };

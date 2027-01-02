@@ -70,7 +70,6 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   reservations: { headerShown: false },
   // The camera that reads a place's QR (MESITA-8122).
   scan: { headerShown: false, statusBarStyle: "light" },
-  social: { headerShown: false },
   wallet: { headerShown: false },
 };
 

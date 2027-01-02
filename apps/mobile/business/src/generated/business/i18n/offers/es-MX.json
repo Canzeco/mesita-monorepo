@@ -70,7 +70,6 @@
   "specialNone": "No se vende",
   "specialNoneWhy": "No hay una compra de Mesita Capital abierta, así que no hay ninguno a la venta. Special no tiene switch: se vende mientras haya una compra de Mesita Capital abierta.",
   "specialStoppedOwner": "Este lugar tiene un nuevo dueño. No hay ninguno a la venta hasta que el dueño firme el acuerdo Partner.",
-  "specialStoppedGuarantor": "No hay ninguno a la venta hasta que tu obligado solidario firme el acuerdo Partner.",
   "specialStoppedClosing": "Este lugar está cerrando, así que no hay ninguno a la venta. El crédito que los comensales ya tienen sigue funcionando.",
   "specialStoppedCapacity": "Este lugar no tiene Growth capacity activa, así que no hay ninguno a la venta. Puedes solicitarla en Account.",
   "specialStoppedStripe": "Stripe no está aceptando cobros de este lugar, así que no hay ninguno a la venta. El crédito que los comensales ya tienen sigue funcionando.",

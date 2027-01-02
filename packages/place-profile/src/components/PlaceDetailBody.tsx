@@ -4,7 +4,6 @@ import type React from "react";
 import { useRef, useState } from "react";
 
 import type { PlaceActions } from "../actions";
-import { usePlaceProfileT } from "../i18n";
 import { cn } from "../lib/cn";
 import { AboutBox } from "./AboutBox";
 import type { PlaceDetail } from "../place-detail";
@@ -14,11 +13,9 @@ import { PopularTimesBox } from "./place-detail/popular-times";
 import { MediaBox } from "./place-detail/media";
 import { ProfileSummary } from "./place-detail/profile-summary";
 import { GoogleReviewsBox } from "./place-detail/reviews";
-import { PlaceEmptyScreen } from "./place-detail/empty-screen";
 import { PlaceTabBar, type PlaceTab } from "./place-detail/tabs";
 import { SoonScreen } from "./place-detail/soon-screen";
 import { WIDE } from "./place-detail/wide";
-import { Users } from "lucide-react";
 import { LinksBox, ScoreBox, StatsBox, TagsBox } from "./place-detail/tags-links-meta";
 import { MesitaActions, PLACE_STICKY_BLOCK_CLASS, PLACE_STICKY_ROW_CLASS } from "./place-detail/ProfileActions";
 
@@ -48,7 +45,6 @@ export function PlaceDetailBody({
 }: {
   place: PlaceDetail;
   actions?: PlaceActions;
-  /** Social v1's line (MESITA-2442), in the profile summary. */
   /** The host's More card, last in this column on every tab (MESITA-4508).
    *  Overview's own last card is still Score, above it. */
   footer?: React.ReactNode;
@@ -57,7 +53,6 @@ export function PlaceDetailBody({
   wide?: boolean;
 }) {
   const [tab, setTab] = useState<PlaceTab>("place");
-  const t = usePlaceProfileT();
   // Wide, the boxes scroll on their own, so a tab opens at its top. In the one
   // column this element does not scroll and nothing moves.
   const boxes = useRef<HTMLDivElement>(null);
@@ -117,16 +112,6 @@ export function PlaceDetailBody({
             <GoogleReviewsBox place={place} onOpenLink={actions?.onOpenLink} />
           )}
           {tab === "products" && <SoonScreen />}
-          {tab === "social" &&
-            (actions?.renderSocial ? (
-              actions.renderSocial()
-            ) : (
-              <PlaceEmptyScreen
-                icon={Users}
-                title={t("noActivityTitle")}
-                line={t("noActivityLine")}
-              />
-            ))}
           {footer}
         </div>
       </div>

@@ -18,7 +18,7 @@ import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
-import { BAD_KIND_SENTENCE, COMMERCE_ACCOUNT_TERMINATED, type CreditLineErrorCode, creditLineError, KIND_MISMATCH, NEEDS_GUARANTOR, parseCapacityKind } from "../business/credit-lines.ts";
+import { BAD_KIND_SENTENCE, COMMERCE_ACCOUNT_TERMINATED, type CreditLineErrorCode, creditLineError, KIND_MISMATCH, parseCapacityKind } from "../business/credit-lines.ts";
 import { putApprovedLimitLive } from "../business/credit-line-go-live.ts";
 import { notifyCreditLineDecision } from "./credit-line-notify.ts";
 
@@ -29,7 +29,6 @@ const MESSAGES: Partial<Record<CreditLineErrorCode, string>> = {
   not_pending: "Only a pending request can be approved or rejected",
   currency_mismatch: "The place's currency is no longer the request's",
   commerce_account_terminated: COMMERCE_ACCOUNT_TERMINATED,
-  needs_guarantor: NEEDS_GUARANTOR,
   kind_mismatch: KIND_MISMATCH,
 };
 
@@ -89,7 +88,6 @@ export async function grantCreditLine(admin: SupabaseClient, user: AuthedUser, b
     if (res.code === "bad_amount") return creditLineError("bad_amount", "The amount is out of range");
     if (res.code === "note_required") return creditLineError("note_required", "Write a note (up to 500 characters) saying why");
     if (res.code === "commerce_account_terminated") return creditLineError("commerce_account_terminated", COMMERCE_ACCOUNT_TERMINATED);
-    if (res.code === "needs_guarantor") return creditLineError("needs_guarantor", NEEDS_GUARANTOR);
     return creditLineError("bad_request", `The grant was refused (${res.code ?? "unknown"})`);
   }
   console.log("[admin-credit-line-grant]", JSON.stringify({ place_id: placeId, line_id: res.line_id, local_cents: cents, kind, by: user.id }));

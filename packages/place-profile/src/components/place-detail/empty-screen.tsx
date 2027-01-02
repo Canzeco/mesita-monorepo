@@ -14,7 +14,7 @@ type PlaceEmptyScreenProps = {
 };
 
 // A tab with nothing to show draws this one screen: a place with no
-// reviews yet (MESITA-2682) and an empty Social. The place scale (MESITA-2636): a grey
+// reviews yet (MESITA-2682). The place scale (MESITA-2636): a grey
 // chip with an ink glyph, an Inter title, a 14px muted line. No next step.
 export function PlaceEmptyScreen({ icon: Icon, title, line }: PlaceEmptyScreenProps) {
   return (

@@ -109,10 +109,9 @@ export function creditRoom(limit: CreditLimitView | null): { outstandingCents: n
 }
 
 /** Why nothing on credit sells though the vouchers are on, or null.
- *  MESITA-7108: a new owner has not signed. MESITA-7125: the owner signed a
- *  text that asks for a guarantor, who has not. */
-export function salesPause(newOwner: boolean, guarantorBlocks: boolean): "new_owner" | "guarantor" | null {
-  return newOwner ? "new_owner" : guarantorBlocks ? "guarantor" : null;
+ *  MESITA-7108: a new owner has not signed. */
+export function salesPause(newOwner: boolean): "new_owner" | null {
+  return newOwner ? "new_owner" : null;
 }
 
 type CashDueRow = { id: string; cash_cents: number; credit_cents: number; guest_label: string | null; held_at: string | null };

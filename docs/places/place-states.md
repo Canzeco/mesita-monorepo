@@ -23,7 +23,7 @@ Mesita Business reads one calculation, `placeBoxes` (`packages/place-profile/src
 | | Pay Bill · Card pay · Small voucher · Big voucher · Bids | life cycle, each | Off · Stopped · On | the owner's switch, then what stops it |
 
 - **Hidden** covers three stored cases the page cannot tell apart: a person disabled the place, Google said it closed, or Mesita closed it (`places.closed_at` is not in this page's read).
-- **Commerce** is None until the owner signs; Setup while Stripe, Prepaid capacity or a voucher is missing; Selling when a guest can buy; Blocked when a new owner, the guarantor, Mesita's pause or a full Prepaid capacity stops a place that was set up.
+- **Commerce** is None until the owner signs; Setup while Stripe, Prepaid capacity or a voucher is missing; Selling when a guest can buy; Blocked when a new owner, Mesita's pause or a full Prepaid capacity stops a place that was set up.
 - A product is **Off** when its owner switched it off, **On** when a guest can use it now, and **Stopped** in between, with the reason on its line.
 
 ## The admin console's one word

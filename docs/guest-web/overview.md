@@ -24,7 +24,7 @@
 | `/consumer-app` | Getting the app, the address the QR points at: the phone's store once its address is set, else `/products#wallet`; `/app` and `/consumers` are 308s to it |
 | `/investors/thesis` | The Mesita Thesis, two pillars, five products and a conclusion ([For Investors](investors.md)) |
 | `/business-portal`, `/investors`, `/investors/questions` | Old pages, 307s to their sections of `/mesita` ([Old addresses](app-and-business.md#old-addresses)) |
-| `/g/<token>`, `/guarantor/<key>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
+| `/g/<token>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
 | `/pricing` | [Plans and prices](../pricing/plans-and-prices-page.md) |
 | `/terms`, `/privacy` | The legal pages |
 | `/app/return` | Stripe's way back into the phone app |
@@ -36,7 +36,7 @@ Every guest page lives in the route group `src/app/(guest)/`. `/pricing`, `/term
 
 - **One caller.** `src/lib/supabase/` builds a client from `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` that never keeps, reads or refreshes a session. `src/lib/api/_invoke.ts` `invokeEF` sends every call to the `us-west-2` region.
 - **The anonymous gate.** Before each call `invokeEF` asks `@mesita/place-profile/lib/anonymous-gate`, the table the phone reads too, as an anonymous viewer. An **open** call goes out. A **quiet** one is answered on the spot with the gate's stand-in answer (an empty list, for example) or refused, and never leaves the browser. An **action** opens `/consumer-app` (`openApp` in `src/lib/anonymous.ts`), never a sign-in card.
-- **What the web calls.** Reads: `consumer-places-list` (Discover's map), `consumer-place-get` (a place), `consumer-catalog-list` (the sitemap), `consumer-activity-list` (a place's Social tab), `consumer-gift-preview-get` (a gift link). Writes: `consumer-activity-track` with `kind: "viewed"` and `consumer-share-open-track` (the two anonymous counters), `consumer-impressions-record` (the place cards a visitor saw, with no id at all: [Views](../social/the-two-events.md#views-the-card-was-on-the-screen)) and `consumer-premier-ad-record` (a Premier card's view and tap). Add a place's three calls and the place's Upgrade page's two skip the gate ([Add a place](add-a-place.md), [A place](place.md#the-upgrade-page)).
+- **What the web calls.** Reads: `consumer-places-list` (Discover's map), `consumer-place-get` (a place), `consumer-catalog-list` (the sitemap), `consumer-gift-preview-get` (a gift link). Writes: `consumer-activity-track` with `kind: "viewed"` and `consumer-share-open-track` (the two anonymous counters), `consumer-impressions-record` (the place cards a visitor saw, with no id at all: [Views](../social/the-two-events.md#views-the-card-was-on-the-screen)) and `consumer-premier-ad-record` (a Premier card's view and tap). Add a place's three calls and the place's Upgrade page's two skip the gate ([Add a place](add-a-place.md), [A place](place.md#the-upgrade-page)).
 - **Who may be called.** The web may name only the `consumer-*` functions the gate marks open or quiet, plus the five in `WEB_ANONYMOUS_ADD`. The `GUEST-WEB-ANONYMOUS` test in `ef-caller-acl.test.ts` fails on anything else ([Functions](../functions/README.md)).
 - **Counters only.** A visitor makes no row of their own. The click counter (`viewed`) carries a random per-tab id (`sessionStorage` `mesita.anonymousId`); the share counter a random per-browser id (`localStorage` `mesita.visitor`). Neither names a person, and no cookie is set.
 
@@ -44,7 +44,7 @@ Every guest page lives in the route group `src/app/(guest)/`. `/pricing`, `/term
 
 - **One host.** `src/lib/site.ts` holds `https://mesita.ai`; `metadataBase`, the sitemap, robots.txt, canonicals and structured data use it, never `www`. `landing.mesita.ai` keeps answering, because Stripe returns and older phone builds link it.
 - **Builds.** Vercel builds `main` only (region `pdx1`). The `ignoreCommand` and the `web-landing` CI filter also watch `packages/place-profile/**`, since the place screen comes from that package.
-- **Headers.** `next.config.ts` sets the security headers on every path, `no-store` and `no-referrer` on `/g/*` and `/guarantor/*`, `no-referrer` on the app-only roots, and `X-Robots-Tag: noindex, nofollow` on `/g/*`, `/guarantor/*` and `/app/return`. The CSP names the Supabase project and the Google origins the map needs ([Operations](../operations/security-headers.md)).
+- **Headers.** `next.config.ts` sets the security headers on every path, `no-store` and `no-referrer` on `/g/*`, `no-referrer` on the app-only roots, and `X-Robots-Tag: noindex, nofollow` on `/g/*` and `/app/return`. The CSP names the Supabase project and the Google origins the map needs ([Operations](../operations/security-headers.md)).
 
 ## Language
 
@@ -52,5 +52,5 @@ The web speaks the device's language unless the visitor picks **EN / ES** in the
 
 - `<html lang>`, the default title and description, and each guest page's `<title>` follow the request (`lib/request-language.ts`, the `guest.title.*` keys); the tab on Discover reads "Discover · Mesita". The root layout reads the request only with the switch on.
 - The share card (`openGraph`) stays English, for crawlers. `/terms` and `/privacy` say `lang="en"` on their own wrapper: they have no translation.
-- The words the phone keeps English stay English here: Reserve, the card's Open and Closed, the place tabs Overview · Reviews · Social · Menu, "per person", the Call and Website rows, gift status words. The place screen's open state and loading line come from `@mesita/place-profile`'s own catalog.
+- The words the phone keeps English stay English here: Reserve, the card's Open and Closed, the place tabs Overview · Reviews · Menu, "per person", the Call and Website rows, gift status words. The place screen's open state and loading line come from `@mesita/place-profile`'s own catalog.
 - `/products` and `/mesita` translate their sentences but keep product, plan and module names English ([Products, About and the legal pages](app-and-business.md)).

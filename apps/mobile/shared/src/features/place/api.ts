@@ -1,12 +1,10 @@
 import { z } from "zod";
 
-import { type ActivityCursor, FIRST_ACTIVITY_PAGE, nextCursor, pagingBody } from "@/lib/activity-paging";
 import { EdgeError, callEdge, anyAnswer } from "@/lib/edge";
 import { placeMoneyFrom, placeRowToDetail, type ResolvedTag } from "@/generated/shared/place-to-detail";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 
 import { rememberCreatedPlace } from "./created";
-import i18n from "@/lib/i18n/config";
 import { UUID } from "@/lib/uuid";
 
 /** The web's place profile, from the same row, and its slug for a shared
@@ -104,7 +102,7 @@ export async function waitPlaceBuilt(googlePlaceId: string, alive: () => boolean
 }
 
 /** THE PLACE WAS OPENED (MESITA-5525): one view
- *  for Business Views, the Stats box and Social. Mesita places only: a
+ *  for Business Views and the Stats box. Mesita places only: a
  *  Google-only card ("g:…") is not a row yet. The server counts a reopen
  *  inside 30 minutes as the same view, so sending it again is safe. */
 export async function recordView(
@@ -139,52 +137,6 @@ export function isMesitaPlaceId(id: string): boolean {
   return UUID.test(id);
 }
 
-export type PlaceActivity = {
-  name: string;
-  /** A Private member's like (MESITA-8173): the row says "A private user". */
-  isPrivate: boolean;
-  kind: "saved" | "viewed";
-  at: string;
-  /** The face the web's Social list draws (MESITA-6346): the photo, else
-   *  the age on the sex's colour, else a grey disc. */
-  avatarUrl: string | null;
-  age: number | null;
-  sex: "female" | "male" | "other" | null;
-};
-
-export type PlaceActivityPage = {
-  items: PlaceActivity[];
-  /** The page after this one (MESITA-5994), or null at the end. */
-  cursor: ActivityCursor | null;
-  blocked: "private" | "minor" | "no_birth_year" | null;
-};
-
-
-const activitySchema = z
-  .object({
-    kind: z.enum(["saved", "viewed"]).catch("viewed"),
-    at: z.string().catch(""),
-    person: z
-      .object({
-        name: z.string().nullish().catch(null),
-        avatarUrl: z.string().nullish().catch(null),
-        age: z.number().nullish().catch(null),
-        sex: z.enum(["female", "male", "other"]).nullish().catch(null),
-        private: z.boolean().nullish().catch(null),
-      })
-      .nullish()
-      .catch(null),
-  })
-  .transform((row): PlaceActivity => ({
-    name: row.person?.name?.trim() || i18n.t("place.label.guest"),
-    isPrivate: row.person?.private === true,
-    kind: row.kind,
-    at: row.at,
-    avatarUrl: row.person?.avatarUrl || null,
-    age: row.person?.age ?? null,
-    sex: row.person?.sex ?? null,
-  }));
-
 /** What a guest can say is wrong with a place (consumer-place-report). */
 export type PlaceProblem = "closed" | "wrong_info" | "wrong_photos" | "other";
 
@@ -195,22 +147,4 @@ export const PLACE_REPORT_NOTE_MAX = 1000;
  *  on its own. A second "closed" while the first waits is the first. */
 export async function reportPlace(placeId: string, problem: PlaceProblem, note: string): Promise<void> {
   await callEdge("consumer-place-report", { place_id: placeId, problem, ...(note.trim() ? { note: note.trim() } : {}) }, z.object({}), { mutation: true });
-}
-
-/** Who viewed or liked this place, newest first. */
-export function listPlaceActivity(placeId: string, cursor: ActivityCursor = FIRST_ACTIVITY_PAGE, signal?: AbortSignal): Promise<PlaceActivityPage> {
-  return callEdge(
-    "consumer-activity-list",
-    { place_id: placeId, ...pagingBody(cursor) },
-    z.object({
-      items: z.array(activitySchema).catch([]),
-      next: z.string().nullish().catch(null),
-      blocked: z.enum(["private", "minor", "no_birth_year"]).nullish().catch(null),
-    }),
-    { signal },
-  ).then((answer) => ({
-    items: answer.items,
-    cursor: nextCursor(cursor, answer.next ?? null, answer.items.length),
-    blocked: answer.blocked ?? null,
-  }));
 }

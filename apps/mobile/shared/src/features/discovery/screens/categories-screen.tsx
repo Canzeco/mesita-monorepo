@@ -22,8 +22,8 @@ export function CategoriesScreen({
   // Home's window writes Home's chip; Search's writes the map's own.
   const chip = home ? context.chip : context.mapChip;
   const selectChip = home ? context.selectChip : context.selectMapChip;
-  // Both windows show All, then the families: Nearby, Popular and Social
-  // live in Home's top bar (MESITA-5176), and the map has none (MESITA-5199).
+  // Both windows show All, then the families: Nearby and Popular
+  // belong to Home's top bar (MESITA-5176), and the map has none (MESITA-5199).
   const chips = homeChips();
   const families = chips.filter((c) => !isSpecial(c.key));
   // Rows of five equal columns, 2 apart.

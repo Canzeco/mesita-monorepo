@@ -43,9 +43,9 @@ It never writes `aggregateRating` or `review`: Google's stars are Google's. Ever
 
 ## robots.txt and private pages
 
-`src/app/robots.ts`. With the switch on it allows `/` and disallows `/g/`, `/guarantor/`, `/app/return` and the app-only roots (`/pay/`, `/wallet/`, `/me` itself and `/me/` (never `/mesita`), `/reserve`, `/reservation`, `/reservations`, `/saved`, `/sign`). With it off it allows `/`. Both name `https://mesita.ai/sitemap.xml`.
+`src/app/robots.ts`. With the switch on it allows `/` and disallows `/g/`, `/app/return` and the app-only roots (`/pay/`, `/wallet/`, `/me` itself and `/me/` (never `/mesita`), `/reserve`, `/reservation`, `/reservations`, `/saved`, `/sign`). With it off it allows `/`. Both name `https://mesita.ai/sitemap.xml`.
 
-`next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on `/g/*`, `/guarantor/*` and `/app/return` in both switch states, and the gift and app hand-off pages say `noindex` in their metadata too. Because robots.txt also disallows `/g/`, a crawler never reads that noindex; a linked token address could still be listed by address alone, without its content.
+`next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on `/g/*` and `/app/return` in both switch states, and the gift and app hand-off pages say `noindex` in their metadata too. Because robots.txt also disallows `/g/`, a crawler never reads that noindex; a linked token address could still be listed by address alone, without its content.
 
 ## Search Console
 

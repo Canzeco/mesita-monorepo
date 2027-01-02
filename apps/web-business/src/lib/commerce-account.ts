@@ -24,7 +24,7 @@ export type CommerceDebt = {
   quote: { fee_cents: number; late_cents: number; total_cents: number } | null;
   blocked: string | null;
   payment: {
-    paid_by: "owner" | "guarantor" | "transfer";
+    paid_by: "owner" | "transfer";
     status: "clearing" | "settled" | "needs_review" | "refunded" | "disputed";
     total_cents: number;
     /** The day Stripe says the money arrives: a UTC day. */

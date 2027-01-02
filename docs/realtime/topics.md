@@ -1,6 +1,6 @@
 # Events and who hears them
 
-Every event kind, who sends it and which screens listen, topic by topic. The guest's topic carries `reservation`, `balance`, `purchase` and `notification`; the place's topic carries `voucher`, `payment`, `bill`, `gift` and `reservation`; the feed topic carries `feed`. All three are behind the `realtime` flag, which is off, so today every screen below runs on its fallback read. The bill topic has its own page: [The bill topic](bill-topic.md).
+Every event kind, who sends it and which screens listen, topic by topic. The guest's topic carries `reservation`, `balance`, `purchase` and `notification`; the place's topic carries `voucher`, `payment`, `bill`, `gift` and `reservation`; the feed topic is silent. All are behind the `realtime` flag, which is off, so today every screen below runs on its fallback read. The bill topic has its own page: [The bill topic](bill-topic.md).
 
 ## The guest's topic, `user:<auth user id>`
 
@@ -41,7 +41,6 @@ Every event kind, who sends it and which screens listen, topic by topic. The gue
 
 ## The feed topic, `feed:all`
 
-- **Sent by** the database (migration `20270126091800_realtime_feed_topic.sql`). The trigger `place_activity_to_feed` on `place_activity` calls `internal.place_activity_announce_feed()`, which sends `{ kind: "feed", id: <place id> }` through `internal.realtime_feed_send`. It fires only for a like the feed shows with its member: kind `saved`, not quiet, by a member who is not deleted and whose social level is not private (the test guest and minors count as private). [A private like](../social/privacy-levels.md#a-private-like) shows in the feed but is never announced: the event would tell its time. An update fires only for a re-like (the like's time moves) or a quiet like made loud; views never fire. It sends only while the `realtime` flag is on and never fails the like. The event names no person.
-- **Who may hear it.** Any `authenticated` user. That would include a Supabase anonymous sign-in if the app ever used one, which would learn only a place id and a time.
-- **Heard by** `useLiveFeed(handler, on)` (`apps/mobile/shared/src/lib/realtime/hooks.ts`), on Home › Social and a place's Social tab, through a second channel on the same socket held only while a feed is on screen. A `feed` event adds one to the "N new posts" count only when the feed would show it (`countsAsNew`, `features/social/new-posts.ts`). The list never moves by itself; a tap, a pull or scrolling back to the top loads the posts. What the feed shows is in [Social](../social/the-feed.md).
-- **Fallback.** While `feed:all` is not joined, Home › Social reads the list every 30 seconds (`LIVE_MS`, `features/social/screens/feed-screen.tsx`); joined, nothing reads on a timer. The feed channel has no 5-minute safety read, because a re-read would move the list. With no partition for today, an announcement is lost to a warning while the channel still reads as joined.
+**Silent since MESITA-8234.** It announced each public like to the Social feed, with the place's id and no name. Social was removed, so migration `20270212011700_likes_announce_nothing.sql` dropped the trigger `place_activity_to_feed`, and nothing is ever sent on it.
+
+Any `authenticated` user may still join it: phones installed before the removal do, and while joined they wait instead of reading the list every 30 seconds. Nothing in the repo joins it. `internal.place_activity_announce_feed()` and `internal.realtime_feed_send` stay, unused ([Social](../future/social.md)).

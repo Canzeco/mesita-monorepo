@@ -64,8 +64,6 @@ export function ProfileSummary({
   /** Two columns from lg (wide.ts): the band dissolves, the name's tags stand
    *  under it, and the three counts are not drawn. */
   wide?: boolean;
-  /** Social v1's line (MESITA-2442): who saved or saw, where
-   *  Instagram shows "Followed by". */
 }) {
   // decision: Pato — name in header; photo · Google · IG · Facebook; then
   // the facts row: category · price · hours · zone · distance (MESITA-2629).

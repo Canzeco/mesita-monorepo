@@ -3,7 +3,6 @@ import { decodeCursor, encodeCursor, listPlaceViewsLog, type ViewsList } from ".
 import { fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 
 const PLACE = "22222222-2222-4222-8222-222222222222";
-const VIEWER = "33333333-3333-4333-8333-333333333333";
 const SECRET_ID = "44444444-4444-4444-8444-444444444444";
 
 const named = (at: string, event_id: number) => ({
@@ -21,7 +20,7 @@ type Body = { ok: boolean; events: any[]; next: string | null };
 
 async function list(rows: unknown[], input: { before?: unknown; list?: ViewsList | null; since?: Date; customer?: string } = {}, error?: { code: string; message: string }) {
   const a = fakeAdmin({ table: () => ({ data: null }), rpc: (): FakeResult => error ? { error } : { data: rows } });
-  const res = await listPlaceViewsLog(a.client, VIEWER, { placeId: PLACE, before: input.before, customer: input.customer, since: input.since, list: input.list ?? null });
+  const res = await listPlaceViewsLog(a.client, { placeId: PLACE, before: input.before, customer: input.customer, since: input.since, list: input.list ?? null });
   return { res, body: (await res.json()) as Body, rpcs: a.rpcs };
 }
 

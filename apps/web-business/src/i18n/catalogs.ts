@@ -22,7 +22,6 @@ import credit from "./locales/credit";
 import customers from "./locales/customers";
 import errors from "./locales/errors";
 import general from "./locales/general";
-import guarantor from "./locales/guarantor";
 import language from "./locales/language";
 import monitor from "./locales/monitor";
 import offers from "./locales/offers";
@@ -51,7 +50,6 @@ const NAMESPACES = {
   customers,
   errors,
   general,
-  guarantor,
   language,
   monitor,
   offers,

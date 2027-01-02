@@ -23,7 +23,7 @@ What it does, and how it differs from what is built today:
 - **Two lives.** A place is the restaurant on Google and on Mesita. Its Partner account is what lets it sell: its Stripe connection, its signed terms, its balance limit and the credit its guests hold. A place can have many Partner accounts over time and one current one.
 - **Terminate.** The owner or Mesita staff can end a Partner account for good. It cannot be undone. Selling on it stops and the amount owed is fixed.
 - **The debt is owed to Mesita.** On termination the restaurant owes the whole amount to Mesita, which claims it in its own name. The contract says so from the start.
-- **Who is liable.** One natural person, who signs the contract and owes the debt. What is built and off is an earlier design, a person who signs beside the owner from a link ([The guarantor](../credit-lines/the-guarantor.md)).
+- **Who is liable.** One natural person, who signs the contract and owes the debt. An earlier design, a second person who signed beside the owner, was removed on 2027-01-02 ([Gone for good](../operations/gone.md)).
 - **The restaurant pays Mesita** in full through a Stripe Checkout, plus Stripe's fee. Paying late costs more. No number is set: the charges, interest and deadlines are parameters per country.
 - **Mesita pays the guests.** It pays only after the restaurant has paid it, and only guests who added their bank account. It never advances money. Staff press Pay by hand. The payment runs through Stripe Global Payouts, which Stripe has not approved yet.
 - **The word is Refund.** Each guest gets one Refund ticket per terminated account. It is not a refund of the original sale: the money goes through Mesita under the contract debt.

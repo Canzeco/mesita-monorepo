@@ -63,7 +63,7 @@ Mesita pays a place MX$10,000 for a face of MX$20,000.
 
 - **Alone.** One Special voucher per purchase: one unit, no other line in the basket. Anything else is 400 `special_alone`.
 - **The gate first.** With the gate off the door answers 409 `special_off` before any row opens.
-- **Its own room.** The balance limit is not read. Inside the place's lock `wallet_open_purchase` finds the oldest selling advance with room for the whole voucher and adds the credit to its `sold_cents`. No advance with room is 409 `special_sold_out`, with `voucher` and `left_count`. No Mesita Capital, an owner who has not confirmed, a missing guarantor or a closing account is 409 `special_unavailable`.
+- **Its own room.** The balance limit is not read. Inside the place's lock `wallet_open_purchase` finds the oldest selling advance with room for the whole voucher and adds the credit to its `sold_cents`. No advance with room is 409 `special_sold_out`, with `voucher` and `left_count`. No Mesita Capital, an owner who has not confirmed or a closing account is 409 `special_unavailable`.
 - **It takes none of the balance limit.** Special credit is left out of the outstanding that Standard vouchers and bids are measured against (`place_standard_outstanding`). One guard covers both kinds: everything the place owes never passes the balance limit plus Mesita Capital, so a Special sale past that total is 409 `place_cap` ([Capacity](../credit-lines/capacity.md#two-kinds-of-line)).
 - **The guest's own limit is unchanged**: at most the credit of 10 Big vouchers at one place, whatever the kind (`guest_cap`).
 - **The charge** is one PaymentIntent on the place's account. `special_big` asks the bank for 3-D Secure, as Big does.

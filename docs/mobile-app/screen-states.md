@@ -47,7 +47,6 @@ The receipt shows its date and time in the phone's own time zone, because `consu
 ## Small behaviours worth knowing
 
 - **Reserve waits for the hours.** Until the place's hours are read, the date and time step shows a spinner and its button says Checking…: it never offers a time from no hours, nor says No times left too early (MESITA-7143).
-- **Social paging.** Both feeds (Home › Social and a place's Social tab) page with one cursor (`shared/src/lib/activity-paging.ts`): `before` (the server's `next`) and `shown` (events already held). A signed-out visitor is paged by `shown` alone.
 - **Pay's rows.** The pending ticket row is a button whose label reads the place, the state and the amount.
 - **Add a place** waits 250 ms before looking a name up and drops answers older than the latest; its place page draws grey shapes while Google answers, and still sells when Google does not.
 - **The menu viewer** lays the image out at zoom size inside scroll views in both directions, so a zoomed menu pans on both platforms.
@@ -65,7 +64,6 @@ The receipt shows its date and time in the phone's own time zone, because `consu
 - **Add card.** Stripe's own card sheet in Mesita's font and colours, over the page that asked, which stays in view behind it (`/add-card`, a transparent modal, MESITA-7181). It takes the number, scans a card, says what is wrong and runs the bank check; Save card or the X returns to that page. No wallet, Link or postal code on it, and never Stripe Checkout, which would leave the app.
 - **Plan.** The perk line reads the server's `cap`, never fixed numbers.
 - **Tickets** follows a new `?tab` link while open; a missing visit or saved card shows an empty state with the way back.
-- Block, Report and the Social feed: [Social](../social/README.md).
 
 ## Testing the states without production
 

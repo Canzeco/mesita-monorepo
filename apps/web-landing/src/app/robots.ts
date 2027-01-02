@@ -13,8 +13,6 @@ import { siteUrl } from "@/lib/site";
 // switch off, everything is allowed.
 const APP_ONLY = [
   "/g/",
-  // A guarantor's link (MESITA-7125): one person's key.
-  "/guarantor/",
   // A place's printed QR (MESITA-8190): /place/<slug> is its page.
   "/w/",
   "/app/return",

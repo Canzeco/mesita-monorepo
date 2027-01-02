@@ -26,7 +26,7 @@ An RSVP is a reservation with an optional `event_id`. There is no separate event
 
 ## No settings until there is an engine
 
-There is no Events section in the admin console. Home's Social chip stays the members' feed until an events engine exists, and that engine's settings arrive with it.
+There is no Events section in the admin console. An events engine's settings arrive with the engine.
 
 ## Open questions
 

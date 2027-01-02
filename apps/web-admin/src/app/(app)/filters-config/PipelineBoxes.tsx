@@ -2,12 +2,11 @@
 
 // Discovery: ONE page (MESITA-2327). Numbers first (MESITA-4694, Pato:
 // "make it cleaner … simpler"); anything longer is a question in the page's
-// FAQs (MESITA-7414). Four boxes, in render order (page.tsx):
+// FAQs (MESITA-7414). Three boxes, in render order (page.tsx):
 //
 //   Feeds               one row of eleven numbers per list → `params.feeds` (MESITA-7432)
 //   Map                 pins, marks and reload timing → four `map` keys
 //   Search bars         the guest bar and the Business bar
-//   Social              Home › Social's length and order → `social`
 //   (How ranking works is the FAQs' first questions, MESITA-5280.)
 //
 // The page's one Save (MESITA-7452) writes each changed box in turn, and each
@@ -17,7 +16,7 @@
 // "Config changed, reload" instead of overwriting a newer save (H-3).
 //
 // This file is what every box shares. Each box is its own file (MESITA-7020):
-// FeedsBox, MapDisplayBox, SearchbarsBox, SocialDiscoveryBox.
+// FeedsBox, MapDisplayBox, SearchbarsBox.
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { Notice, usePageSave } from "@/components/admin-ui";
@@ -33,7 +32,6 @@ export const BOX_SLICES = {
   searchbars: ["nameDeep", "nameLocations", "nameIdle", "nameAdmin"],
   feeds: ["feeds"],
   map: ["map"],
-  social: ["social"],
 } as const satisfies Record<string, readonly DiscoverySlice[]>;
 
 // ── The page's stamp (H-3) ────────────────────────────────────────────────

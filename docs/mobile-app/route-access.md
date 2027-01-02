@@ -30,7 +30,7 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 | Update | The update gate | `update` |
 | Signed out | The open gate with no session | `sign-in` |
 | Onboarding | A session that owes its profile | `onboarding` |
-| Member | An account past onboarding | `(tabs)`, `add-card`, `ask`, `categories`, `location`, `pay`, `place`, `reserve`, `reservations`, `scan`, `social`, `tickets`, `wallet` |
+| Member | An account past onboarding | `(tabs)`, `add-card`, `ask`, `categories`, `location`, `pay`, `place`, `reserve`, `reservations`, `scan`, `tickets`, `wallet` |
 
 ```ts
 <Stack>

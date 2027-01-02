@@ -16,7 +16,7 @@ type Props = {
   onMenu: () => void;
   /** The Categories window is up: Menu turns ink with an X. */
   menuOpen?: boolean;
-  /** Where the row was left (MESITA-5182): Home unmounts the strip on Social, and it opens where it was, not at the start. */
+  /** Where the row was left (MESITA-5182): it opens where it was, not at the start. */
   startX?: number;
   onScrollX?: (x: number) => void;
 };

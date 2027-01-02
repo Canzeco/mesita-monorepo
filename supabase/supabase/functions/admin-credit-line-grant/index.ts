@@ -15,7 +15,7 @@
 //         kind?: "standard" | "special" }
 // Response: { ok: true, kind, line_id, limit_before_cents, limit_after_cents }
 // Errors: bad_request 400 · bad_amount 400 · note_required 400 ·
-// not_found 404 · commerce_account_terminated 409 · needs_guarantor 409
+// not_found 404 · commerce_account_terminated 409
 //
 // Example request:
 //   { "place_id": "5d1c1f0e-8a4b-4a0e-9d55-2f6f3b1a7c90", "local_cents": 5000000, "note": "Agreed with the owner by phone", "kind": "special" }

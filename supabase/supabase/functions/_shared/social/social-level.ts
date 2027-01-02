@@ -1,17 +1,16 @@
-// Privacy levels (MESITA-4850): what another person may see of a member.
-// A PRIVATE MEMBER SEES NOBODY EITHER (Pato, 2026-11-24, MESITA-4854: "other
-// guests never see your activity, but you cannot see activity of others if
-// private"); a Public one sees everyone.
-// Private: a like with no name, "A private user", and no view (MESITA-8173).
-// Public: first name, age and sex. Never an Instagram: MESITA-8233 removed
-// the third level, a handle and photo shown with it.
+// Privacy levels (MESITA-4850): what a PLACE'S TEAM sees of a member who
+// opened or liked it (Mesita Business, Views; MESITA-8185). No guest sees
+// another (Pato, 2027-01-02, MESITA-8234), so the choice changes nothing in
+// the guest's own apps.
+// Private: "A private user", from the next day.
+// Public: first name and photo; one Public choice (MESITA-6264), no opt-in.
 //
 // MINORS ARE ALWAYS PRIVATE (Pato, 2026-11-24: "minors have their accounts in
 // private automatically and cannot change that configuration. only ask for
-// the year"). A minor is in Social in no way, not even as "A private user".
+// the year").
 // A year alone proves 18 only once this year − birth year is 19,
 // so that is the line; no birth year is no proof. The same rule as SQL's
-// consumer_social_level, which decides who the feed returns.
+// consumer_social_level, which decides who the Views page names.
 
 const SOCIAL_LEVELS = ["private", "public"] as const;
 type SocialLevel = typeof SOCIAL_LEVELS[number];
@@ -39,34 +38,8 @@ export function socialLevel(c: SocialFacts, now: Date = new Date()): SocialLevel
   return "public";
 }
 
-/** Why this member sees nobody's activity, or null when they do. */
-export function socialBlocked(c: SocialFacts | null, now: Date = new Date()): "private" | "minor" | "no_birth_year" | null {
-  if (!c) return "no_birth_year";
-  return socialLock(c.birth_year, now) ?? (socialLevel(c, now) === "private" ? "private" : null);
-}
-
 /** The column a chosen level writes. Two choices (Pato, 2026-12-06,
  *  MESITA-6264: "its either private or public"). */
 export function levelPatch(level: SocialLevel): { social_private: boolean } {
   return { social_private: level === "private" };
-}
-
-/** The age another guest may see, by the year alone. Null for anyone who is
- *  not surely an adult. A number, never words (Pato, 2026-11-24, MESITA-4854:
- *  "don't say early twenties"). */
-export function shownAge(birthYear: number | null | undefined, now: Date = new Date()): number | null {
-  if (birthYear == null || socialLock(birthYear, now)) return null;
-  return now.getUTCFullYear() - birthYear;
-}
-
-/** A member with no name to show. The words never say age or sex: the face
- *  does (Pato, 2026-11-24, MESITA-4857: "redundant, the image already displays"). */
-export const GUEST_NAME = "Guest";
-
-export type ShownSex = "female" | "male" | "other";
-
-/** Sex as the face's colour shows it; never for anyone who is not surely an adult. */
-export function shownSex(birthYear: number | null | undefined, sex: string | null | undefined, now: Date = new Date()): ShownSex | null {
-  if (shownAge(birthYear, now) === null) return null;
-  return sex === "female" || sex === "male" || sex === "other" ? sex : null;
 }

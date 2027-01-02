@@ -45,9 +45,10 @@ consumer/src/app/
       _layout.tsx             Me's stack
       index.tsx               Me
       profile plan phone notifications reservations saved settings
-      contact integrations delete guarantor feedback
+      contact integrations delete feedback
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
       calendar.tsx            redirects to /me/integrations, where the calendars are
+      guarantor.tsx           redirects to /me (MESITA-8238)
   sign-in/                    the only screens signed out: index (the ways in), code (the SMS code)
   onboarding.tsx  update.tsx
   categories.tsx  add-card.tsx                windows (Add card: Stripe's card sheet over the page that asked)
@@ -71,13 +72,12 @@ consumer/src/app/
     _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its guard applies
     [placeId].tsx                             one screen
   reservations/ index.tsx (→ /me/reservations), [id]/ index reschedule
-  social/ person report
   wallet/
     send.tsx                                  pick a place, then send
     place/[id]/ index (Credits) buy send
 ```
 
-Mesita Wallet's tree is its own root of shared screens ([The phone apps](two-apps.md#mesita-wallet)). It has no `/place/[id]` page, no Search, no Social and no list of places:
+Mesita Wallet's tree is its own root of shared screens ([The phone apps](two-apps.md#mesita-wallet)). It has no `/place/[id]` page, no Search and no list of places:
 
 ```txt
 wallet/src/app/

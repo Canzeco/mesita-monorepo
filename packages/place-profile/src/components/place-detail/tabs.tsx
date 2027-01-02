@@ -13,11 +13,10 @@ import { usePlaceProfileT, type PlaceProfileCatalogKey } from "../../i18n";
 // NO SOON IN THE STRIP (Pato, MESITA-2631: "remove the products and rewards
 // soon directly it looks like shit. just when opening the view, you mention
 // this is for soon"). The Menu tab's screen is the Soon screen; the strip
-// draws only the four labels. The same strip on
+// draws only the labels. The same strip on
 // admin Preview and consumer.
-// SOCIAL IS THE FOURTH (Pato, MESITA-3417: "add a section for social.
-// Overview Menu Reviews Social. social is just the notifications for one
-// given place"): who viewed and saved this place, drawn by the host.
+// NO SOCIAL (Pato, 2027-01-02, MESITA-8234): who viewed and saved this place
+// was the fourth tab from MESITA-3417 until then (docs/future/social.md).
 // REWARDS LEFT THE STRIP (Pato, MESITA-3412: "Remove rewards from the
 // view. Rewards modal opens when you click either prepay or pay"): the
 // Rewards page is the host's sheet off Prepay and Pay now, so the strip is
@@ -34,8 +33,8 @@ import { usePlaceProfileT, type PlaceProfileCatalogKey } from "../../i18n";
 // Upgrade sheet now, off the Upgrade tile.
 // MENU IS LAST WHILE IT IS SOON (Pato, MESITA-3983: "Move menu to the last.
 // i know its weird, but since its in soon, to the last. Overview Reviews
-// Social Menu"): the three live screens first, the Soon screen after them.
-export type PlaceTab = "place" | "reviews" | "products" | "social";
+// Social Menu"): the live screens first, the Soon screen after them.
+export type PlaceTab = "place" | "reviews" | "products";
 
 type PlaceTabDef = {
   key: PlaceTab;
@@ -45,7 +44,6 @@ type PlaceTabDef = {
 const CORE_TABS = [
   { key: "place", label: "wordOverview" },
   { key: "reviews", label: "wordReviews" },
-  { key: "social", label: "wordSocial" },
   { key: "products", label: "wordMenu" },
 ] as const satisfies ReadonlyArray<PlaceTabDef>;
 
@@ -70,7 +68,7 @@ export function PlaceTabBar({
     // the user is deep in a tab's content; the block is solid bg-card so
     // scrolled content can't bleed through. The page wash stays below.
     <nav
-      className={cn("bg-card border-border grid grid-cols-4 border-b px-1", className)}
+      className={cn("bg-card border-border grid grid-cols-3 border-b px-1", className)}
       aria-label={word("wordPlaceSections")}
     >
       {tabs.map((t) => {

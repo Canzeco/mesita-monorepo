@@ -14,12 +14,6 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { DEFAULT_FEEDS, normalizeSignalParams } from "./discovery-feed-params.ts";
 import { NO_SCREEN_RADIUS_KM, normalizeMapConfig } from "./discovery-map-config.ts";
 import { DISCOVERY_DEFAULTS, normalizeDiscoveryConfig } from "./discovery-config.ts";
-import {
-  DEFAULT_SOCIAL,
-  SOCIAL_FEED_BOUNDS,
-  SOCIAL_FEED_KEYS,
-  socialConfigError,
-} from "./discovery-social-config.ts";
 
 const CATALOG_SRC = Deno.readTextFileSync(
   new URL(
@@ -84,8 +78,8 @@ const LIVE_BLOB_2026_10_18 = {
 // The rails engine's `catalog` section retired with it (MESITA-2923).
 // `premier` (Premier's prices, MESITA-3043) retired with the business plans
 // (MESITA-5423): Mesita never bills a place.
-const LIVE_KEYS = ["general", "map", "name", "params", "social"];
-const RETIRED_KEYS = ["weights", "weightsByMode", "engines", "swipe", "filters", "catalog", "premier", "chat", "deep"];
+const LIVE_KEYS = ["general", "map", "name", "params"];
+const RETIRED_KEYS = ["weights", "weightsByMode", "engines", "swipe", "filters", "catalog", "premier", "social", "chat", "deep"];
 
 Deno.test("the live blob loads: the retired keys drop, every live value stands", () => {
   const cfg = normalizeDiscoveryConfig(LIVE_BLOB_2026_10_18);
@@ -256,27 +250,6 @@ Deno.test("the deck's param bags and numbers are not typed params", () => {
   assertEquals(cfg, { feeds: DEFAULT_FEEDS });
 });
 
-// The tentative Social engine's box had no reader (MESITA-2144): its knobs
-// never survive a normalize. `social` is back since MESITA-4572 with
-// the feed's ranking (MESITA-6938) and its page size (MESITA-7448).
-// The likes preview's three numbers are retired too (MESITA-7428).
-Deno.test("social keeps the feed's ranking and batch; the retired engine's knobs drop", () => {
-  const cfg = normalizeDiscoveryConfig({
-    social: { seedCount: 6, generatedCount: 6, eventsPerRail: 8, minSeedEvents: 1, horizonDays: 14 },
-  });
-  assertEquals(cfg.social, {
-    feedHalfFollowers: 1000,
-    feedRelevanceExp: 1,
-    feedHalfKm: 10,
-    feedDistanceExp: 3,
-    feedHalfLifeHours: 24,
-    feedTimeExp: 2,
-    batch: 20,
-  });
-  assertEquals(normalizeDiscoveryConfig({ social: { batch: 0 } }).social.batch, 1);
-  assertEquals(normalizeDiscoveryConfig({ social: { batch: 30.4 } }).social.batch, 30);
-});
-
 Deno.test("map knobs default on an old blob and clamp", () => {
   const missing = normalizeDiscoveryConfig({ weights: {}, slotting: {} });
   assertEquals(missing.map, DISCOVERY_DEFAULTS.map);
@@ -427,35 +400,3 @@ Deno.test("unknown keys under params and map survive a normalize and a round tri
   }
 });
 
-// MESITA-7428: the likes preview is the three newest likes. Its three retired
-// numbers never survive a normalize.
-Deno.test("social: the retired likes numbers and latestEvents drop", () => {
-  assertEquals(
-    normalizeDiscoveryConfig({ social: { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 } }).social,
-    { feedHalfFollowers: 1000, feedRelevanceExp: 1, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, feedTimeExp: 2, batch: 20 },
-  );
-});
-
-Deno.test("social: a stored ranking number outside its bounds reads clamped, a non-number reads the default", () => {
-  const read = (social: unknown) => normalizeDiscoveryConfig({ social }).social;
-  for (const k of SOCIAL_FEED_KEYS) {
-    const { min, max } = SOCIAL_FEED_BOUNDS[k];
-    assertEquals(read({ [k]: min - 1 })[k], min);
-    assertEquals(read({ [k]: max + 1 })[k], max);
-    assertEquals(read({ [k]: "many" })[k], DEFAULT_SOCIAL[k]);
-  }
-});
-
-Deno.test("social: a save's ranking numbers are refused outside their bounds, and only when sent", () => {
-  assertEquals(socialConfigError(undefined), null);
-  assertEquals(socialConfigError({ latestEvents: 9999 }), null);
-  assertEquals(socialConfigError({ batch: 201 }), "social.batch must be an integer 1-200");
-  assertEquals(socialConfigError({ feedRelevanceExp: 11 }) !== null, true);
-  assertEquals(socialConfigError({ feedHalfKm: 0.25, feedDistanceExp: 0, feedHalfLifeHours: 1 }), null);
-  assertEquals(socialConfigError({ feedHalfLifeHours: 0 }), "social.feedHalfLifeHours must be an integer 1-8760");
-  assertEquals(socialConfigError({ feedHalfLifeHours: 1.5 }), "social.feedHalfLifeHours must be an integer 1-8760");
-  // Out of bounds, not a number, null: all refused.
-  assertEquals(socialConfigError({ feedDistanceExp: -1 }) !== null, true);
-  assertEquals(socialConfigError({ feedHalfKm: "10" }) !== null, true);
-  assertEquals(socialConfigError({ feedHalfLifeHours: null }) !== null, true);
-});

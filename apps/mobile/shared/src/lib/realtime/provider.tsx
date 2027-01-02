@@ -14,19 +14,13 @@
 // database drops an event when realtime.messages has no partition for today),
 // so while joined every listener re-reads once every SAFETY_MS. Slow on
 // purpose: events are the freshness source.
-//
-// THE FEED'S CHANNEL (MESITA-5798): `feed:all` is joined on the same socket
-// only while a Social feed is on screen (useLiveFeed holds it while its
-// screen is focused, MESITA-5936: Home stays mounted under the other tabs),
-// so a guest on any other screen hears no one's likes. Its listeners are
-// their own registry; a return re-reads once, as after any time away.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { supabase } from "@/lib/supabase";
 
-import { LiveFeedContext, LiveListenersContext, type LiveFeed } from "./context";
-import { FEED_TOPIC, LiveChannel, LiveListeners, userTopic, type RealtimeClientLike } from "./live-channel";
+import { LiveListenersContext } from "./context";
+import { LiveChannel, LiveListeners, userTopic, type RealtimeClientLike } from "./live-channel";
 import { useInFront } from "./use-in-front";
 
 /** While the guest's channel is joined, every listener re-reads this often. */
@@ -43,15 +37,10 @@ function useChannel(
   open: boolean,
   topic: string | null,
   listeners: LiveListeners,
-  onJoined: (joined: boolean) => void,
-  safetyMs: number | null,
+  safetyMs: number,
 ) {
   // An earlier channel of this registry was closed: the next join re-reads.
   const away = useRef(false);
-  const latestJoined = useRef(onJoined);
-  useEffect(() => {
-    latestJoined.current = onJoined;
-  }, [onJoined]);
 
   useEffect(() => {
     if (!open || !topic) return;
@@ -62,9 +51,8 @@ function useChannel(
       if (joined) {
         if (away.current) listeners.resync();
         away.current = false;
-        if (safetyMs) safety = setInterval(() => listeners.resync(), safetyMs);
+        safety = setInterval(() => listeners.resync(), safetyMs);
       }
-      latestJoined.current(joined);
     });
     live.start();
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
@@ -93,38 +81,14 @@ export function RealtimeProvider({
   // One registry for the provider's life: a screen's listener survives the
   // channel being closed and opened again.
   const [listeners] = useState(() => new LiveListeners());
-  const [feedListeners] = useState(() => new LiveListeners());
   const front = useInFront();
   const open = enabled && userId !== null && front;
 
-  const feedHolds = useRef(0);
-  const [feedWanted, setFeedWanted] = useState(false);
-  const [feedJoined, setFeedJoined] = useState(false);
-  const holdFeed = useCallback(() => {
-    feedHolds.current += 1;
-    setFeedWanted(true);
-    let released = false;
-    return () => {
-      if (released) return;
-      released = true;
-      feedHolds.current -= 1;
-      if (feedHolds.current === 0) setFeedWanted(false);
-    };
-  }, []);
-  const feed = useMemo<LiveFeed>(
-    () => ({ listeners: feedListeners, hold: holdFeed, joined: feedJoined }),
-    [feedListeners, holdFeed, feedJoined],
-  );
-
-  const ignore = useCallback(() => {}, []);
-  useChannel(open, userId ? userTopic(userId) : null, listeners, ignore, SAFETY_MS);
-  // The feed has no safety read: a re-read would move the list under the
-  // guest (MESITA-5798); the strip and a pull read it.
-  useChannel(open && feedWanted, FEED_TOPIC, feedListeners, setFeedJoined, null);
+  useChannel(open, userId ? userTopic(userId) : null, listeners, SAFETY_MS);
 
   return (
     <LiveListenersContext.Provider value={listeners}>
-      <LiveFeedContext.Provider value={feed}>{children}</LiveFeedContext.Provider>
+      {children}
     </LiveListenersContext.Provider>
   );
 }

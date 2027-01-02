@@ -24,7 +24,7 @@ The three drafts still write a US$10,000 limit into the text; the lawyer is told
 
 ## The text
 
-- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by`, `requires_guarantor` and an identity `seq`. The current version is the row with the highest `seq`. The first row is `package-2026-12`; `package-2026-12-2` folded the credit line's terms into the agreement; `package-2026-12-3` was short terms in plain words; the one in force is `package-2026-12-4`, the same without any amount.
+- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by` and an identity `seq`. The owner's signature is the only one a text asks for. The current version is the row with the highest `seq`. The first row is `package-2026-12`; `package-2026-12-2` folded the credit line's terms into the agreement; `package-2026-12-3` was short terms in plain words; the one in force is `package-2026-12-4`, the same without any amount.
 - A signed text is legal record, so the table is frozen: the trigger `internal.credit_account_terms_frozen` refuses every update, delete and truncate. A new text is a new row.
 - RLS is on with no policy: only Edge Functions read it. The table survives an Admin database reset (it is a row in `admin_reset_preserve`).
 
@@ -49,10 +49,6 @@ A new owner is not a new Partner account. The balance limit, and the balance gue
 While the live signature is a former owner's, the place sells no credit: `wallet_open_purchase` refuses vouchers and bids, guests can't send it a bid, and `business-bid-accept` answers 409 `needs_agreement`. Credit guests already hold works, and the limit and switches stay as they were.
 
 The Partner account row reads **New owner** and offers Sign. The dialog says how much credit guests hold at the place. Stripe is the new owner's own step, apart ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)). Signing ends the former owner's row (`end_reason` `new_owner:<version>`), keeps it as the record, and sales resume. The new owner never reads the former owner's email or signature. The database refuses a signature by anyone who is not the owner at that moment.
-
-## The guarantor
-
-A text whose row says `requires_guarantor` needs a second signature, by a person who answers with the company ([The guarantor](the-guarantor.md)). Every row today says false, so the owner's signature is enough. The next text is a [draft per country](../credits/README.md) waiting for the lawyer: there, one verified person signs and owes the debt.
 
 ## A new version
 

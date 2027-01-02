@@ -24,7 +24,7 @@
 //   lines (the special lines, as credit_lines), catalog (the request box for
 //   Mesita Capital, its own terms) | null, decision (the newest unread
 //   decision on a Mesita Capital request) | null, advance: selling |
-//   sold_out | paused | none, stopped: owner | guarantor | closing |
+//   sold_out | paused | none, stopped: owner | closing |
 //   no_capacity | stripe | mesita | vouchers_off | other | null (why nothing
 //   Special sells whatever the advances and left_count say; a client reads a
 //   value it does not know as other), offers: [{ voucher: special_small |
@@ -47,10 +47,6 @@
 //                          signed_text (MESITA-5604): the live signature's
 //                          signer and the exact text it signed (by its stored
 //                          sha256), null when unknown, never a newer text
-//             guarantor (MESITA-7125): { required, state: not_required|
-//                          needs_contract|none|invited|signed, invited_at,
-//                          signed_at, legal_name, blocks_sales } | null
-//                          null on a failed read; not_required today
 //             account.stage: none|onboarding|in_review|connected|action_needed|
 //                          payouts_paused|restricted (docs/places/place-states.md's Place Stripe)
 //             cashback: { returning_bps, small_bonus_bps, … }
@@ -61,7 +57,7 @@
 //             currency_open (MESITA-7561): true while nothing locks the
 //                          currency, so the terms let the owner pick it
 //             vouchers_on_sale, vouchers_paused: off|stripe|paused|no_line|limit|
-//                          new_owner|guarantor|null
+//                          new_owner|null
 //                          the one Prepay flag and why not (the banner)
 //             stock (MESITA-5300): { room_cents, left: { voucher: n } } | null,
 //             credit_limit: { limit_cents, outstanding_cents, currency,

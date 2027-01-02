@@ -44,10 +44,6 @@ export type PlaceActions = {
   /** The host's list-vouchers read has not answered yet (MESITA-3388): the
    *  Rewards rows keep their colour and show a bone where Buy goes. */
   vouchersLoading?: boolean;
-  /** The Social tab's body (MESITA-3417): this place's activity, read and
-   *  drawn by the host; called only while the tab is open. Absent (the Business
-   *  Preview, a Google-only card), the tab shows an empty screen. */
-  renderSocial?: () => ReactNode;
   /** The Offers tile's voucher slides (MESITA-3412, MESITA-4151): open the
    *  host's Offers page at a section. Absent, the tile is inert (the Business preview). */
   onOpenRewards?: (section: RewardsSection) => void;

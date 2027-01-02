@@ -27,7 +27,6 @@ const FEATURES = [
   "wallet",
   "pay",
   "tickets",
-  "social",
   "settings",
   // The Business side (docs/mobile-app/business-side.md, MESITA-6338): last, so no guest feature may
   // import it; it imports only the shared features above it.

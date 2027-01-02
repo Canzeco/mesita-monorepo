@@ -11,7 +11,7 @@ import { UUID } from "@/lib/uuid";
 // every ten seconds to consumer-impressions-record; a batch that fails is
 // dropped and never reaches the guest.
 
-type SeenSource = "home" | "search" | "social";
+type SeenSource = "home" | "search";
 
 /** The same place again inside this is the same view. */
 const SAME_VIEW_MS = 30 * 60_000;

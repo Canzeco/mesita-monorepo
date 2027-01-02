@@ -79,7 +79,7 @@ export function LocationScreen({ onDone, onAdd }: { onDone: () => void; onAdd: (
   const hereName = useHereName(here ? location : null);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.content, { paddingBottom: space.xl + insets.bottom }]}>
-      <LocationCard title={t("home.location.cardCurrent")} lens={t(SPLIT_POINT_BAR ? "home.location.lensPoint" : "home.location.lensCity")}>
+      <LocationCard title={t("home.location.cardCurrent")} lens={SPLIT_POINT_BAR ? t("home.location.lensPoint") : null}>
         <LocationRow
           icon="map-pin"
           title={device === "asking" ? t("home.label.locating2") : here ? HERE : t("home.label.useMyLocation")}

@@ -99,7 +99,7 @@ export type SpecialAdvanceRow = {
 /** A place's Mesita Capital and what uses it, as special_advances_list
  *  answers it. `max_face_cents` is the largest face a new advance may have;
  *  `stop` why the place sells no Special now (owner_not_current,
- *  guarantor_missing, place_closing, no_special_capacity) or null.
+ *  place_closing, no_special_capacity) or null.
  *  `payee_stripe_account_id` is who a new advance is paid to, the place's
  *  own Stripe account; null with `payee_stop` saying why none can be recorded
  *  (no_payee_account, payee_not_confirmed). */

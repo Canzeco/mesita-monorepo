@@ -1,6 +1,6 @@
 // consumer-catalog-list's rank and fill (MESITA-5448): everything after
 // the index's refusals — the config read, the SQL rank or the fill, the
-// vouchers and likers, the log line and the reply.
+// vouchers, the log line and the reply.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CAPABILITIES } from "../core/capabilities.ts";
@@ -17,7 +17,6 @@ import type { PoolRow } from "./area-pool-shape.ts";
 import { selectCatalogFill, selectCatalogPool, selectCityPool } from "./catalog-pool.ts";
 import type { CatalogMode, LatLngPoint } from "./catalog-request.ts";
 import { withVouchersUpTo } from "../business/payments-list-row.ts";
-import { readRecentLikers, withLikes } from "../social/place-likers.ts";
 import { isUuid } from "../places/place-id.ts";
 import { demoteSeen, readSeen } from "./catalog-seen.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -140,13 +139,10 @@ export async function listCatalog(
     center: LatLngPoint | null;
     /** A city rank's circle (MESITA-6912); null for Nearby and Popular. */
     cityRadiusKm: number | null;
-    /** The signed-in viewer, or null: only Home's likes bar reads it
-     *  (MESITA-6214), to hide likers blocked either way. */
-    viewerId: string | null;
   },
 ): Promise<Response> {
   const { admin } = ctx;
-  const { body, requestId, fill, mode, families, rankMode, seeded, center, viewerId, cityRadiusKm } = input;
+  const { body, requestId, fill, mode, families, rankMode, seeded, center, cityRadiusKm } = input;
   // A city reads the City row and scores its cards with no point: none
   // carries a distance from the city's centre (MESITA-6912).
   const city = rankMode === "city";
@@ -237,18 +233,12 @@ export async function listCatalog(
     }));
     // The tile's voucher line (MESITA-3312), two reads for the page; every
     // offer the place sells, whoever looks (MESITA-4292).
-    // Home's likes preview (MESITA-5226, MESITA-5601): each place's stored top
-    // three likers, the lead's first name and the stored total, beside the vouchers;
-    // a signed-in viewer never sees a liker blocked either way (MESITA-6214).
-    const [fillPlaces, fillLikes] = await Promise.all([
-      withVouchersUpTo(admin, filled.places),
-      readRecentLikers(admin, filled.places.map((p) => p.id), { requestId, mode }, viewerId),
-    ]);
+    const fillPlaces = await withVouchersUpTo(admin, filled.places);
     return json({
       ok: true,
       capabilities: CAPABILITIES,
       rankMode,
-      places: withLikes(fillPlaces, fillLikes).map((p) =>
+      places: fillPlaces.map((p) =>
         "area" in p ? { ...p, area: areaForWire(p.area as never, cfg.general.showScores) } : p
       ),
       summary: filled.summary,
@@ -308,11 +298,8 @@ export async function listCatalog(
     if (row) shown.push(row);
   }
   const pageRows = shown.length > 0 ? shown : pool.places;
-  const [vouchered, likes] = await Promise.all([
-    withVouchersUpTo(admin, pageRows),
-    readRecentLikers(admin, pageRows.map((p) => p.id), { requestId, mode }, viewerId),
-  ]);
-  const places = withLikes(vouchered, likes).map((p) =>
+  const vouchered = await withVouchersUpTo(admin, pageRows);
+  const places = vouchered.map((p) =>
     "area" in p ? { ...p, area: areaForWire(p.area as never, cfg.general.showScores) } : p
   );
 

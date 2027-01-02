@@ -214,6 +214,10 @@ Deno.test("a soft close clears the person, their personal rows, their sign-in an
     cleared,
     PERSONAL.filter(([t]) => t !== "consumer_stripe_customers").map(([t, c]) => `${t}.${c}`),
   );
+  // What they liked and opened, kept after Social left (MESITA-8234), still goes.
+  for (const t of ["place_activity.consumer_id", "place_events.consumer_id", "social_blocks.consumer_id", "social_blocks.blocked_id"]) {
+    assert(cleared.includes(t), t);
+  }
   assertEquals(identitiesDeleted, ["c1"]);
   assertEquals(authCalls.length, 1);
   assertEquals(authCalls[0].phone, "");

@@ -22,7 +22,6 @@ Every link Mesita shares, and what it does on a phone with the app and on one wi
 | Link | Who makes it | On the web | In the app |
 | --- | --- | --- | --- |
 | Gift, `mesita.ai/g/<key>` | Mesita, when a guest sends credit | The gift card, read-only, and Get the app | The gift, and **Take** |
-| Guarantor, `mesita.ai/guarantor/<key>` | A place's owner, in Payments | Who asks, the text to sign, and Get the app | Me › Guarantor, where they sign, and where they read and pay the debt if the account ends ([The guarantor](../credit-lines/the-guarantor.md)) |
 | Place, `mesita.ai/place/<slug>` | Share on any place card or place screen | The place's page, read-only | The place screen |
 | A place's printed QR, `mesita.ai/w/<place id>` | Business › Partner › QR | The place, a link to its page, and Mesita Wallet ([detail](../guest-web/links.md#a-places-printed-qr-wplace-id)) | Mesita Wallet's Add this card; the scanner in both guest apps |
 | Reservation, `/me/reservations`, `/reservation/<id>` | The calendar feed; old web links | "This link opens in the Mesita app." | Me › Reservations, or that reservation |
@@ -45,7 +44,7 @@ There is one Share: a tap opens the phone's own share sheet, with a line and a l
 
 **Mesita itself.** Me › Settings › **Share Mesita** sends a line and `https://mesita.ai/`, the site's front door. It names nobody and counts nothing.
 
-**A place.** Share on a place card (Home, Me › Saved, a person's page) or on the place screen sends the place's name and `https://mesita.ai/place/<slug>?s=<share code>` (`shareUrl`, `useSharePlace`). The `?s=` is the sharer's own code, so the opens and the new guests a link brings are counted.
+**A place.** Share on a place card (Home, Me › Saved) or on the place screen sends the place's name and `https://mesita.ai/place/<slug>?s=<share code>` (`shareUrl`, `useSharePlace`). The `?s=` is the sharer's own code, so the opens and the new guests a link brings are counted.
 
 - **On the web** it is the place's own page, read-only. Like, Reserve and Buy Credits open a Get the app window ([A place on the web](../guest-web/place.md)).
 - **In the app** it is the place screen. An Android build opens it straight from the https link; an iPhone opens the web page first, until the iOS build that declares the domain.

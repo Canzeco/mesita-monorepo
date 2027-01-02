@@ -4,7 +4,7 @@ How the phone app (`apps/mobile`) listens. One socket, one channel per guest, op
 
 ## One folder, one socket
 
-Everything lives in `apps/mobile/shared/src/lib/realtime/`. A test, `no-other-channel.test.ts`, fails if any other file of the app opens a channel. Screens listen through hooks (`useLiveEvent`, `useLiveFeed`, `useLivePlace`, `useLiveBill`), never through a channel of their own. All channels ride the app's one Supabase client, so a guest holds one Realtime connection.
+Everything lives in `apps/mobile/shared/src/lib/realtime/`. A test, `no-other-channel.test.ts`, fails if any other file of the app opens a channel. Screens listen through hooks (`useLiveEvent`, `useLivePlace`, `useLiveBill`), never through a channel of their own. All channels ride the app's one Supabase client, so a guest holds one Realtime connection.
 
 `live-channel.ts` is framework-free on purpose: `LiveChannel` joins a topic and hands each event to `LiveListeners`, a registry of handlers by kind that outlives any one channel. A payload that is not `{ kind, id? }` is dropped (`liveEventFrom`). `provider.tsx` wires it to React.
 
@@ -28,10 +28,6 @@ Going to the background closes the channel, and removing the last channel closes
 ## Who listens on the guest's channel
 
 The root layout runs `useReservationsLive` and `useWalletLive` once each. The notification badge folds a burst of `notification` events into one read per query client, however many screens show the count. The place screen's money read and Buy credits listen too. What each does with its events is in [Events and who hears them](topics.md).
-
-## The feed's channel
-
-Home › Social and a place's Social tab hold a second channel on `feed:all`, on the same socket, only while a feed is on screen (`useLiveFeed` with `useIsFocused`). Home stays mounted under the other tabs and under pushed screens, so leaving it releases the feed channel and coming back rejoins it and reads the list once. The provider counts holders and closes the feed channel when the last one lets go. The feed channel has no safety read, because a re-read would move the list under the guest.
 
 ## The place's channel on the Business side
 

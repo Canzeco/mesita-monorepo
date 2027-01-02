@@ -188,14 +188,6 @@ export function WebComputer(props: Props) {
             className="absolute -top-[264px] left-0 h-[1056px] w-[1690px] max-w-none"
           />
           <div className="bg-ds-paper border-ds-separator absolute inset-y-0 left-0 flex w-[330px] flex-col border-r px-4">
-            <span className="border-ds-separator -mx-4 flex h-12 flex-none border-b text-[15px] font-semibold">
-              <span className="border-ds-ink -mb-px flex flex-1 items-center justify-center border-b-3">
-                Places
-              </span>
-              <span className="text-ds-muted flex flex-1 items-center justify-center">
-                Social
-              </span>
-            </span>
             <span className="bg-ds-fill text-ds-muted mt-3 mb-1.5 flex h-11 flex-none items-center gap-2 rounded-full pr-1 pl-3.5 text-[14px]">
               <Search className="size-4" />
               <span className="flex-1">Search places</span>

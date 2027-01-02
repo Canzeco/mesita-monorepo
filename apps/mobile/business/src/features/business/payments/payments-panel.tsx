@@ -25,8 +25,6 @@ import { CardColorBox } from "./card-color-box";
 import { CreditBox } from "./credit-box";
 import { SpecialBox } from "./special-box";
 import { specialSwitchRows } from "./special";
-import { guarantorSays } from "./guarantor";
-import { GuarantorBox } from "./guarantor-box";
 import { feePct, PAYMENT_NAMES, SwitchesList, type SwitchRow } from "./switches-list";
 import { onboardSteps, placeOnboarded, stepStates, type OnboardingState } from "./onboarding";
 import { SetupSteps } from "./onboarding-view";
@@ -144,7 +142,7 @@ export function Panel({
   const why = anyVoucherOn ? pausedWhy(data, saleRule) : null;
   const live = data.lines.some((l) => l.state === "live");
   const pendingLine = data.lines.some((l) => l.state === "pending");
-  const waiting = pendingLine || !!data.special?.lines.some((l) => l.state === "pending") || data.guarantor?.state === "invited";
+  const waiting = pendingLine || !!data.special?.lines.some((l) => l.state === "pending");
   const limit = data.creditLimit;
   const payBill = payBillSwitch(settings);
   const pkg = data.package ?? PACKAGE_SEED;
@@ -411,8 +409,6 @@ export function Panel({
         <>
           {t("offers.pausedLimit", { amount: moneyLabel(limit.outstanding_cents, limit.currency) })} {step(t("offers.pausedLimitLink"), "credit")}.
         </>
-      ) : why === "guarantor" ? (
-        step(t("guarantor.paused"), "credit")
       ) : why === "paused" ? (
         t("offers.pausedMesita")
       ) : (
@@ -425,7 +421,7 @@ export function Panel({
 
   if (onboardingView && onboarding) {
     const steps = onboardSteps(onboarding, data.lines);
-    const status = stepStates(steps, data.guarantor);
+    const status = stepStates(steps);
     // A signature or a request moves the frame's onboarding state too.
     const reread = async () => {
       void client.invalidateQueries({ queryKey: businessKeys.place(guestId, placeId) });
@@ -433,7 +429,6 @@ export function Panel({
     };
     const say = {
       account: t(status.account === "done" ? "onboard.termsDone" : status.account === "unknown" ? "onboard.unread" : "onboard.termsOpen"),
-      guarantor: data.guarantor ? guarantorSays(data.guarantor, t, lng) : "",
       stripe:
         status.stripe === "done"
           ? t("onboard.stripeDone")
@@ -472,8 +467,7 @@ export function Panel({
           </View>
         ) : null}
         <SetupSteps
-          title={t(data.guarantor ? "guarantor.setupTitle" : "offers.setupTitle")}
-          guarantor={data.guarantor !== null}
+          title={t("offers.setupTitle")}
           status={status}
           say={say}
           action={{
@@ -484,7 +478,6 @@ export function Panel({
               </>
             ),
             account: <CreditBox input={creditInput} setup="account" refetch={reread} onError={setError} t={t} lng={lng} />,
-            guarantor: data.guarantor ? <GuarantorBox setup placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null,
           }}
           below={{
             // MESITA-7752: Prepaid capacity, required; Mesita Capital, optional,
@@ -571,7 +564,7 @@ export function Panel({
             <Text role="small">{ready ? [account.country ? countryName(account.country, lng) : null, stripeLine].filter(Boolean).join(" · ") : stripeLine}</Text>
           </AccountRow>
           <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
-            <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} t={t} lng={lng} guarantor={data.guarantor ? <GuarantorBox setup={false} placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null} />
+            <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} t={t} lng={lng} />
           </View>
           {/* MESITA-7726: the second capacity box, only when the server sent `special`. */}
           {data.special ? (

@@ -64,7 +64,7 @@ export const FLAGS = {
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",
     reader:
-      "publishToUser and publishToPlace (_shared/core/realtime.ts): publish to the guest's and the place's topic only when on (MESITA-5700, MESITA-5806); the place_activity trigger place_activity_announce_feed announces a new post on feed:all only when on (MESITA-5798); consumer-profile-get: flags.realtime, read by the web guest app's shell to open the guest's channel (MESITA-5731); business-identity-get: web-business opens the place's channel only when on; internal.realtime_flag_on() in the database: the balance and purchase triggers (MESITA-5803) and the consumer_notifications badge trigger (MESITA-5794) publish to the guest's topic only when on",
+      "publishToUser and publishToPlace (_shared/core/realtime.ts): publish to the guest's and the place's topic only when on (MESITA-5700, MESITA-5806); consumer-profile-get: flags.realtime, read by the web guest app's shell to open the guest's channel (MESITA-5731); business-identity-get: web-business opens the place's channel only when on; internal.realtime_flag_on() in the database: the balance and purchase triggers (MESITA-5803) and the consumer_notifications badge trigger (MESITA-5794) publish to the guest's topic only when on",
   },
   // Spec E5 point 16, L1 (MESITA-5740): each bill's public topic
   // bill:<channel_key>. On in production (MESITA-5824, migration
@@ -151,7 +151,7 @@ export const FLAGS = {
   wallet_push: {
     about: "Mesita Wallet: notifications about the guest's own places reach that phone app too. Off, it shows them in Me › Notifications only.",
     reader:
-      "walletMayHear (_shared/notifications/wallet-push.ts), for every guest push: on, a guest's Mesita Wallet installs get the notices about their own places, never one about a bid, a team or a guarantor; off, they get none. A token is stored either way (MESITA-8062)",
+      "walletMayHear (_shared/notifications/wallet-push.ts), for every guest push: on, a guest's Mesita Wallet installs get the notices about their own places, never one about a bid or a team; off, they get none. A token is stored either way (MESITA-8062)",
   },
   // MESITA-8182: the doors of Mesita Go (go.mesita.ai), one flag each, all off.
   // Turning one on is Pato's, after the checks in docs/future/mesita-go.md.

@@ -62,10 +62,6 @@ export type AdminCreditLine = {
    *  is not open is history. Absent from a server older than this read. */
   commerce_account_number?: number;
   commerce_account_status?: CommerceAccountStatus;
-  /** MESITA-7125: the guarantors asked on that account, the live one first;
-   *  empty until the Partner account terms ask for one. Absent from a server
-   *  older than this read. */
-  guarantors?: GuarantorEvidence[];
   /** MESITA-7712: the capacity the line is of. Absent from a server older
    *  than this read: standard. */
   kind?: CapacityKind;
@@ -88,26 +84,6 @@ export type SpecialRequests = {
   sold_weeks: number;
   /** The sales read hit its ceiling: every figure is a floor. */
   sold_capped: boolean;
-};
-
-/** MESITA-7125: a guarantor's link and, once signed, what proves who signed
- *  (internal.commerce_guarantors_evidence). `live`: the owner's signature
- *  beside it still stands. */
-type GuarantorEvidence = {
-  id: string;
-  state: "invited" | "signed";
-  live: boolean;
-  invited_at: string;
-  invited_by_name: string | null;
-  consumer_id: string | null;
-  legal_name: string | null;
-  phone: string | null;
-  email: string | null;
-  terms_version: string | null;
-  text_sha256: string | null;
-  signed_at: string | null;
-  ip: string | null;
-  user_agent: string | null;
 };
 
 /** MESITA-7123: a place's Partner account, as stored. */
@@ -147,7 +123,7 @@ export type AdminCreditPlace = {
  *  the bank transfer staff recorded. Mirrors AdminDebtPayment
  *  (_shared/business/commerce-debt.ts). */
 export type DebtPayment = {
-  paid_by: "owner" | "guarantor" | "transfer";
+  paid_by: "owner" | "transfer";
   status: "open" | "clearing" | "settled" | "needs_review" | "refunded" | "disputed";
   review_reason: "amount_mismatch" | "debt_rose" | "not_owed" | "part_refunded" | null;
   dispute_status: string | null;
@@ -401,16 +377,15 @@ export type CollectionState = {
   /** MESITA-7180: when staff said it could not be recovered. Absent from a
    *  server older than that. */
   not_recovered_at?: string | null;
-  has_guarantor: boolean;
   events: { kind: "sent" | "taken_back" | "not_recovered" | "case_file"; agency: string | null; note: string | null; by_email: string | null; at: string }[];
   /** `sent_on` is a day; `at` is when it was written down. */
-  notices: { sent_to: "owner" | "guarantor"; how: "in_app" | "phone" | "email" | "letter"; sent_on: string; note: string | null; by_email: string | null; at: string }[];
+  notices: { how: "in_app" | "phone" | "email" | "letter"; sent_on: string; note: string | null; by_email: string | null; at: string }[];
 };
 
 export type CollectionChange =
   | { action: "send"; agency: string; note: string }
   | { action: "take_back" | "not_recovered"; note: string }
-  | { action: "notice"; sent_to: "owner" | "guarantor"; how: "phone" | "email" | "letter"; sent_on: string; note: string };
+  | { action: "notice"; sent_to: "owner"; how: "phone" | "email" | "letter"; sent_on: string; note: string };
 
 /** One action on an ended account through admin-commerce-collection; each
  *  answers the history as it stands. */

@@ -52,7 +52,7 @@ Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was
 
   The place reads less than the guest and staff do ([Refund](../tickets/refund.md#its-state)). That a guest has no bank account on file, or that a payout failed, is between the guest and Mesita: both read **With Mesita**. A refund no guest can be named for reads "A guest". The list holds the first 100 (`placeRefundRows`, `_shared/refunds/place-refunds.ts`); `commerce_refund_facts` takes the account as a sixth argument for it. If its read fails, the card above is drawn without it.
 - **Staff see it** on All places: the account's number and state, when it ended, what it owes and its payment, with **Record a transfer** and **Collection** ([In collection](collection.md)).
-- **People are told once.** Each guest with a refund gets a Me › Notifications row `credit_locked`; the place's owner and editors, except whoever ended it, get `commerce_ended`; the [guarantor](the-guarantor.md), when something is owed, gets `guarantor_debt` with the amount and the page where they can pay ([What Mesita sends](../notifications/what-mesita-sends.md)).
+- **People are told once.** Each guest with a refund gets a Me › Notifications row `credit_locked`; the place's owner and editors, except whoever ended it, get `commerce_ended` ([What Mesita sends](../notifications/what-mesita-sends.md)).
 
 ## Money that moves afterwards
 

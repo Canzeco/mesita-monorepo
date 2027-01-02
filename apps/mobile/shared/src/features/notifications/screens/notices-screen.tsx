@@ -46,8 +46,6 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
     const path = `/business/place/${encodeURIComponent(view.commercePlaceId)}/payments`;
     void openOtherApp(path, businessWebUrl(path));
   }
-  // The place they signed for owes (MESITA-7130): what, and paying it.
-  else if ("guarantorAccountId" in view) router.push({ pathname: "/me/guarantor", params: { account: view.guarantorAccountId } });
   // A bid that ended, or a won bid's credit (MESITA-6767): the bid's ticket.
   else if ("bidId" in view) router.push({ pathname: "/tickets/bid", params: { id: view.bidId } });
   // Locked credit, and what happened to it since (MESITA-7131).

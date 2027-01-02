@@ -1,0 +1,11 @@
+-- MESITA-8234 (Pato, 2027-01-02): Social left Mesita for the MVP. A like no
+-- longer announces { kind: feed } on the shared Realtime topic feed:all: the
+-- trigger that did it goes, and nothing else publishes there.
+--
+-- Kept, for docs/future/social.md: the functions it called
+-- (internal.place_activity_announce_feed, internal.realtime_feed_send), the
+-- other triggers of place_activity (counts, events, the likes preview) and
+-- every row. The topic's read policy stays too: phone builds from before this
+-- still join feed:all, and one refused would fall back to asking every 30
+-- seconds. They join a silent topic.
+drop trigger if exists place_activity_to_feed on public.place_activity;
