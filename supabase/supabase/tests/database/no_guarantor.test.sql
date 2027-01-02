@@ -1,7 +1,6 @@
 -- MESITA-8238 — the guarantor is gone, and a place sells without one.
 --
--- What a failure here would cost: a stored text that switches on a signature
--- no screen can give; a balance limit that is no longer approved or never
+-- What a failure here would cost: a balance limit that is no longer approved or never
 -- goes live; a place with a signed agreement that stops selling; or a new
 -- owner selling before they sign.
 
@@ -25,7 +24,6 @@ insert into public.place_members (place_id, consumer_id, role, method) values
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
   values ('00000000-0000-4000-8000-000000007125', 'acct_test_7125', false, true);
 
-create function pg_temp.hash(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 create function pg_temp.owner_signs(p_by uuid) returns uuid language sql as $$
   select public.loyalty_cards_contract_resign('00000000-0000-4000-8000-000000007125', 'mxn', p_by, 'x@example.com', 'owner',
     (select version from public.credit_account_terms order by seq desc limit 1),
@@ -58,10 +56,11 @@ create function pg_temp.buy() returns text language sql as $$
 create function pg_temp.awaiting() returns integer language sql as $$
   select count(*)::int from public.places_awaiting_signature(array['00000000-0000-4000-8000-000000007125'::uuid]) $$;
 
--- ━━━ No text can ask for a guarantor ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ Nothing can ask for a guarantor ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select throws_ok($$ insert into public.credit_account_terms (version, text, sha256, created_by, requires_guarantor)
-  values ('probe-8238', 'Probe text.', pg_temp.hash('Probe text.'), 'MESITA-8238', true) $$, '23514', null, 'a text that asks for one is refused');
+select ok(to_regclass('public.commerce_guarantors') is null
+  and not exists (select 1 from information_schema.columns where table_schema = 'public' and column_name = 'requires_guarantor'),
+  'its table and its column are gone (MESITA-8241)');
 select is((select version || '|' || sha256 from public.credit_account_terms order by seq desc limit 1),
   'package-2026-12-4|9b3139b037b9a9b09f1e6169259e9b177ccd291eef4494d689e52427bd54c049', 'and the live text is the same');
 

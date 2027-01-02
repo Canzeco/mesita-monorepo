@@ -24,7 +24,7 @@ The three drafts still write a US$10,000 limit into the text; the lawyer is told
 
 ## The text
 
-- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by`, `requires_guarantor` and an identity `seq`. `requires_guarantor` is always false (a CHECK): the owner's signature is the only one, and the column leaves with [what is left of the guarantor](../operations/gone.md). The current version is the row with the highest `seq`. The first row is `package-2026-12`; `package-2026-12-2` folded the credit line's terms into the agreement; `package-2026-12-3` was short terms in plain words; the one in force is `package-2026-12-4`, the same without any amount.
+- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by` and an identity `seq`. The owner's signature is the only one a text asks for. The current version is the row with the highest `seq`. The first row is `package-2026-12`; `package-2026-12-2` folded the credit line's terms into the agreement; `package-2026-12-3` was short terms in plain words; the one in force is `package-2026-12-4`, the same without any amount.
 - A signed text is legal record, so the table is frozen: the trigger `internal.credit_account_terms_frozen` refuses every update, delete and truncate. A new text is a new row.
 - RLS is on with no policy: only Edge Functions read it. The table survives an Admin database reset (it is a row in `admin_reset_preserve`).
 
