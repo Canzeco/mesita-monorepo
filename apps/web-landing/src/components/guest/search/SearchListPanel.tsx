@@ -44,7 +44,7 @@ function AddYours() {
   return (
     <Link
       href="/add"
-      className="bg-ds-tint-soft text-ds-ink focus-visible:ring-ds-ink rounded-ds-lg my-3 flex min-h-16 shrink-0 items-center gap-3 py-2.5 pr-4 pl-2.5 text-ds-subhead font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
+      className="bg-ds-tint-soft text-ds-ink focus-visible:ring-ds-ink rounded-ds-lg my-3 flex min-h-16 shrink-0 items-center gap-3 py-3 pr-4 pl-3 text-ds-subhead font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
       data-search-add-yours
     >
       <span className="bg-ds-tint text-ds-on-tint flex size-11 shrink-0 items-center justify-center rounded-full">

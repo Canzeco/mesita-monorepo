@@ -56,7 +56,7 @@ export function FilterChips({
       onClick={onClick}
       data-family-on={(isFamily && on) || undefined}
       className={cn(
-        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-ds-subhead font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:w-[84px] md:flex-col md:gap-1.5 md:px-0 md:py-0.5 md:text-ds-footnote",
+        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group relative flex h-9 shrink-0 max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-1 cursor-pointer items-center gap-2 rounded-full px-4 text-ds-subhead font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:w-[84px] md:flex-col md:gap-2 md:px-0 md:py-0 md:text-ds-footnote",
         on
           ? "max-md:bg-ds-ink max-md:text-ds-on-dark max-md:focus-visible:ring-ds-pink-200 md:text-ds-ink"
           : "max-md:bg-ds-paper max-md:text-ds-ink max-md:hover:bg-ds-fill md:text-ds-muted md:hover:text-ds-ink",
@@ -86,7 +86,7 @@ export function FilterChips({
       role="group"
       aria-label={t("guest.search.kinds.label")}
       onWheel={slideWithWheel}
-      className="scrollbar-hide pointer-events-auto relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-4 py-1 md:gap-0 md:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] md:pt-3 md:pr-14 md:pb-2.5 md:pl-1.5 lg:pl-[18px]"
+      className="scrollbar-hide pointer-events-auto relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-4 py-1 md:gap-0 md:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] md:pt-3 md:pr-14 md:pb-2 md:pl-2 lg:pl-5"
       data-guide-filters
     >
       {chip(

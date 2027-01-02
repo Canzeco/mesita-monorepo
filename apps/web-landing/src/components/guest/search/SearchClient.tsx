@@ -565,7 +565,7 @@ export function SearchClient({
       >
         <div
           className={cn(
-            "focus-within:ring-ds-ink flex h-[50px] min-w-0 flex-1 rounded-full pr-1 pl-[18px] focus-within:ring-2",
+            "focus-within:ring-ds-tint-text flex h-[50px] min-w-0 flex-1 rounded-full pr-1 pl-5 focus-within:ring-2",
             asSheet ? "bg-ds-paper shadow-ds-float" : "bg-ds-fill",
           )}
         >
@@ -586,7 +586,7 @@ export function SearchClient({
           />
         </div>
       </div>
-      <div className="flex items-center pt-1.5">
+      <div className="flex items-center pt-2">
         {resultsOpen ? null : filterRow}
       </div>
     </div>
@@ -623,10 +623,10 @@ export function SearchClient({
   // The panel's top from md: the search field alone.
   const panelBar = (
     <div
-      className="hidden shrink-0 items-center px-5 pt-[18px] md:flex lg:px-8"
+      className="hidden shrink-0 items-center px-5 pt-5 md:flex lg:px-8"
       data-search-bar-row={wide || undefined}
     >
-      <div className="bg-ds-fill has-[input:focus]:ring-ds-ink flex h-[52px] min-w-0 flex-1 items-center rounded-full pr-1 pl-4 has-[input:focus]:ring-2">
+      <div className="bg-ds-fill has-[input:focus]:ring-ds-tint-text flex h-[50px] min-w-0 flex-1 items-center rounded-full pr-1 pl-4 has-[input:focus]:ring-2">
         {wide ? field : null}
       </div>
     </div>
@@ -676,8 +676,8 @@ export function SearchClient({
             className={cn(
               "bg-ds-paper md:border-ds-separator absolute flex min-h-0 flex-col md:inset-y-0 md:left-0 md:z-20 md:w-(--panel) md:border-r",
               resultsOpen
-                ? "max-md:inset-0 max-md:z-[25] max-md:pt-[66px]"
-                : "max-md:shadow-ds-float max-md:inset-x-0 max-md:top-[124px] max-md:bottom-0 max-md:z-20 max-md:rounded-t-[26px] motion-safe:max-md:transition-transform motion-safe:max-md:duration-300",
+                ? "max-md:inset-0 max-md:z-[25] max-md:pt-17"
+                : "max-md:shadow-ds-float max-md:inset-x-0 max-md:top-[124px] max-md:bottom-0 max-md:z-20 max-md:rounded-t-ds-xl motion-safe:max-md:transition-transform motion-safe:max-md:duration-300",
               !resultsOpen &&
                 !raised &&
                 "max-md:[transform:translateY(calc(100%_-_var(--sheet-peek)))] max-md:touch-none",
@@ -704,7 +704,7 @@ export function SearchClient({
                 onClick={() => setRaised((v) => !v)}
                 aria-expanded={raised}
                 aria-label={t(`guest.search.sheet.${raised ? "map" : "list"}`)}
-                className="focus-visible:ring-ds-ink flex h-11 w-full shrink-0 cursor-pointer touch-none items-center justify-center rounded-t-[26px] outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
+                className="focus-visible:ring-ds-ink flex h-11 w-full shrink-0 cursor-pointer touch-none items-center justify-center rounded-t-ds-xl outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
                 data-sheet-handle
               >
                 <span
