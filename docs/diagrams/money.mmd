@@ -14,7 +14,7 @@ flowchart LR
   fa["Mesita's Stripe financial accounts: not set up"]
   person["A guest's bank: no Stripe account"]
 
-  guest -->|"2 Buy Credits · 3 Bid Credits: card charge on the place's account"| place
+  guest -->|"2 Buy Credits: card charge on the place's account"| place
   place -.->|"Mesita's 5% fee, at the charge: built and off"| mesita
   guest -->|"4 Gift Credits: no money, credit moves in Mesita's ledger, same place"| friend
   place -->|"5 Payout: Stripe's own"| pbank

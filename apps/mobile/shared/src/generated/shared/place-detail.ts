@@ -125,17 +125,6 @@ export type PlaceDetail = {
    *  answer, true for every viewer (MESITA-6931). It never hides the
    *  Upgrade page (MESITA-7221). */
   can_upgrade?: boolean;
-  /** Does this place take bids (MESITA-6568)? The server's answer: true only
-   *  with the `bids` flag on and the place taking bids (place_settings.bids).
-   *  Absent (an older EF, a Google-only card) or false hides Bid. True is
-   *  NOT enough to draw a Bid button (MESITA-7775): a bid also needs Stripe
-   *  charging, a signed Partner account and a bid left, which only the bids
-   *  read (consumer-bids-list) knows. */
-  bids?: boolean;
-  /** The bonus a bid starts at, in whole percent (MESITA-7659), sent only
-   *  where `bids` is true: the percent on Buy Credits' Bid choice, drawn where
-   *  the bids read lists the place. Absent: none. */
-  bid_pct?: number;
   /** The money products the place has on (MESITA-3299): the owner's switches
    *  (Business › Payments) and whether its Stripe account can charge. The
    *  Vouchers tab reads it. Absent on a Google-only card and on older EFs. */

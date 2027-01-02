@@ -51,12 +51,10 @@ function view(read: WalletRead) {
   return { ...toWallet(read), refunds: read.refunds, confirming: read.purchases.filter((p) => p.ticket_status !== "failed").map((p) => p.place_id) };
 }
 
-export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
+export function PlaceCardScreen({ placeId, billPlaceId }: {
   placeId: string;
   /** The place of an open bill (features/pay reads it), or null. */
   billPlaceId: string | null;
-  /** The place takes a bid now (features/pay reads it): Buy Credits is on. */
-  takesBids?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -162,7 +160,7 @@ export function PlaceCardScreen({ placeId, billPlaceId, takesBids = false }: {
   // The three squares never leave the page: one that is off here is dimmed
   // and says so. Whether each is on is the server's answer for this place.
   const off = t("pay.pick.notAvailable");
-  const doors = cardDoors({ card, own, canSend: wallet.data.canSend, takesBids });
+  const doors = cardDoors({ card, own, canSend: wallet.data.canSend });
   // The highest bonus on sale here now (Pato, 2026-12-28: "siempre pon el bono más alto").
   const pct = doors.buy ? bestVoucherPct(place?.money) : 0;
   const held = card.spendableCents < card.availableCents;

@@ -105,7 +105,7 @@ export function AddCardScreen({ onSaved, onClose }: Props) {
         if (cancelled) return;
         if (error?.code === PaymentSheetError.Canceled) return latest.current.onClose();
         if (error) return fail("me.methods.saveFailed");
-        // Me's list, and Pay's (Pay Bill, a bid, Method) with it (MESITA-6785).
+        // Me's list, and Pay's (Pay Bill, Method) with it (MESITA-6785).
         await Promise.all([["cards"], ["pay-method"], ["pay-card"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
         const { setupIntent } = await retrieveSetupIntent(secret);
         const id = setupIntent?.paymentMethod?.id ?? setupIntent?.paymentMethodId ?? null;

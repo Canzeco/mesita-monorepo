@@ -43,12 +43,7 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 // the place (MESITA-2619).
 //
 // Row 2 draws each button only where it works: Reserve where the place takes
-// bookings, Prepay while it sells vouchers or takes a bid now (the host's
-// `actions.takesBids`, its bids read's answer). With neither there is no row. Bid has no button of its own (Pato,
-// 2026-12-23, MESITA-7775): it is the third choice on the page Prepay
-// opens, after the vouchers. Where the place sells no voucher and takes
-// bids the one button is the bid's, "Bid" with "+30%" in the bid's blue, and
-// opens the same page. Nothing moves:
+// bookings, Prepay while it sells vouchers. With neither there is no row. Nothing moves:
 // the rotating Offers tile and its "Off" pill are gone (MESITA-6546, 6568).
 //
 // Every button is 44px or more (MESITA-2324). A missing callback leaves its
@@ -283,11 +278,7 @@ export function ProfileActions({
  *  tag with the percent, "+10%", green with dark words (Pato, 2026-12-30,
  *  MESITA-8176: the action first; it said "+10% Buy Bonus"). The tag is the
  *  highest bonus among the vouchers on sale here, and the button
- *  opens the buy page; where the place sells none and takes a bid now (the
- *  host's `actions.takesBids`, never the place read's looser `bids`), it
- *  shows the bonus a bid starts at (`bid_pct`) and says Bid, blue with
- *  white words, since that number is a bid's and Bid is that page's choice
- *  (MESITA-7775; the blue Bid button beside it went). With
+ *  opens the buy page. With
  *  neither button nothing is drawn. */
 export function MesitaActions({
   place,
@@ -304,10 +295,7 @@ export function MesitaActions({
   const reservation = actions?.reservation ?? null;
   const showReserve = Boolean(reservation) || row.reserve.works;
   const lead = row.offers.slides[0];
-  const voucherPct = prepayPct(place);
-  const bidPct = actions?.takesBids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
-  const buyPct = voucherPct > 0 ? voucherPct : bidPct;
-  const fromBid = voucherPct <= 0 && bidPct > 0;
+  const buyPct = prepayPct(place);
   const onBuy = buyPct > 0 && onOpenRewards ? () => onOpenRewards(lead?.section ?? "prepayment") : undefined;
   const count = (showReserve ? 1 : 0) + (buyPct > 0 ? 1 : 0);
   // CREDITS, ITS OWN LONG ROW, ONLY WITH CREDIT HERE (MESITA-5157).
@@ -336,13 +324,10 @@ export function MesitaActions({
         <div className="grid grid-cols-1 gap-2" data-bonus-strip>
           <BonusButton
             pct={buyPct}
-            word={t(fromBid ? "wordBid" : "wordPrepay")}
-            tone={fromBid ? BID_BUTTON : BUY_BUTTON}
-            tagInk={fromBid ? "text-ds-bid-credits-ink" : "text-ds-buy-credits-ink"}
+            word={t("wordPrepay")}
             onClick={onBuy}
-            ariaLabel={t(fromBid ? "wordBidAtSpoken" : "wordPrepayAtSpoken", { place: place.name, pct: buyPct })}
+            ariaLabel={t("wordPrepayAtSpoken", { place: place.name, pct: buyPct })}
             mark={needsApp(actions, "offers")}
-            data={fromBid ? "bid" : "buy"}
           />
         </div>
       ) : null}
@@ -368,46 +353,36 @@ export function MesitaActions({
  *  pink Reserve and Discounts (MESITA-7455) went with this row's redesign. */
 const RESERVE_BUTTON = "bg-ds-ink text-ds-on-dark";
 const BUY_BUTTON = "bg-ds-buy-credits text-ds-on-buy-credits";
-/** The same button where its percent is a bid's (MESITA-7775): bid blue,
- *  white words, the design system's. */
-const BID_BUTTON = "bg-ds-bid-credits text-ds-on-bid-credits";
 
-/** THE PREPAY BUTTON (MESITA-8176), and the bid's in its blue: Reserve's 52px,
+/** THE PREPAY BUTTON (MESITA-8176): Reserve's 52px,
  *  corner and type, the word first, then the percent in a small white tag. */
 function BonusButton({
   pct,
   word,
-  tone,
-  tagInk,
   onClick,
   ariaLabel,
   mark,
-  data,
 }: {
   pct: number;
   word: string;
-  tone: string;
-  /** The tag's words: the button's own colour, dark, on white. */
-  tagInk: string;
   onClick?: () => void;
   ariaLabel: string;
   mark: boolean;
-  data: string;
 }) {
   return (
     <button
       type="button"
       {...(onClick ? { onClick } : inertButtonProps(false))}
       aria-label={ariaLabel}
-      data-bonus-button={data}
+      data-bonus-button="buy"
       className={cn(
         "relative flex h-13 min-w-0 items-center justify-center gap-ds-sm rounded-ds-lg px-2 text-ds-subhead font-bold whitespace-nowrap transition hover:opacity-90 active:scale-[0.99]",
-        tone,
+        BUY_BUTTON,
       )}
     >
       {mark ? <NeedsAppMark /> : null}
       <span className="truncate">{word}</span>
-      <span className={cn("bg-ds-paper shrink-0 rounded-ds-full px-2 py-0.5 text-ds-footnote font-bold tabular-nums", tagInk)}>{bonusPctWords(pct)}</span>
+      <span className="bg-ds-paper text-ds-buy-credits-ink shrink-0 rounded-ds-full px-2 py-0.5 text-ds-footnote font-bold tabular-nums">{bonusPctWords(pct)}</span>
     </button>
   );
 }

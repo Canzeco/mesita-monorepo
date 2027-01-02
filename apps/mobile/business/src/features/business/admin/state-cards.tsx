@@ -70,7 +70,7 @@ function OutLink({ href, label }: { href: string; label: string }) {
 
 /** What `placeBoxes` reads, from the place row and the page's three reads
  *  (web StatesByBox.tsx placeBoxesInput). */
-function placeBoxesInput(place: AdminPlace, reads: PlaceStateReads, bidsLive: boolean): PlaceBoxesInput {
+function placeBoxesInput(place: AdminPlace, reads: PlaceStateReads): PlaceBoxesInput {
   const { owner, claims, payments: p } = reads;
   const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
   return {
@@ -89,7 +89,7 @@ function placeBoxesInput(place: AdminPlace, reads: PlaceStateReads, bidsLive: bo
     payments: p
       ? {
           account: p.account,
-          settings: p.settings as MoneySettings & { bids?: boolean },
+          settings: p.settings as MoneySettings,
           contract: p.contract,
           vouchers_on_sale: p.onSale,
           vouchers_paused: p.paused,
@@ -97,7 +97,6 @@ function placeBoxesInput(place: AdminPlace, reads: PlaceStateReads, bidsLive: bo
           currency: p.currency,
         }
       : p,
-    bidsLive,
   };
 }
 
@@ -147,9 +146,9 @@ function BoxStateRow({ state: s, last }: { state: BoxState; last: boolean }) {
  *  read by box (MESITA-7691): Place · Profile · Team · Premier · Commerce.
  *  The boxes, words and rules are the generated place-boxes.ts, the web's
  *  own; nothing is retyped here. */
-export function StatesCard({ place, lng, bidsLive }: { place: AdminPlace; lng: string; bidsLive: boolean }) {
+export function StatesCard({ place, lng }: { place: AdminPlace; lng: string }) {
   const reads = usePlaceStateReads(place.id, lng);
-  const boxes = placeBoxes(placeBoxesInput(place, reads, bidsLive));
+  const boxes = placeBoxes(placeBoxesInput(place, reads));
   return (
     <SectionCard icon="check-circle-2" title="States" subtitle="What this place holds, box by box. A life cycle shows every value it can take, the current one in black.">
       <View style={styles.boxes}>

@@ -24,7 +24,7 @@
 //   mesita_pay = sell.length > 0
 // NO CARD PAYS A BILL (Pato, 2026-12-27, MESITA-8096): a bill is paid with
 // credit and the rest outside Mesita (cash or the place's own terminal). A
-// card buys vouchers and bids.
+// card buys vouchers.
 // Two blind spots on purpose, because the list rows cannot see them: the
 // admin pause and the guest's own limits do not turn the mark off.
 

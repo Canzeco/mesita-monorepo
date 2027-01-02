@@ -9,8 +9,7 @@
 //   selling     guests can buy its credit now
 //   paused      it could sell before and cannot now; `pausedBy` says why
 //
-// Its credit sells two ways: vouchers and bids. One that works is enough to
-// read Selling.
+// Its credit sells one way: vouchers.
 //
 // Two stops are not the place's and never read as Paused: Mesita's switch
 // over every place (`buying_paused`), and a capacity that is full, which frees
@@ -21,8 +20,6 @@ import { listRowMoney } from "../business/payments-list-row.ts";
 import { SETTINGS_COLUMNS, settingsFromRow } from "../business/payments-settings.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { errorMessage } from "../core/errors.ts";
-import { flagOn } from "../core/flags.ts";
-import { bidCurrency } from "../wallet/bid-amounts.ts";
 import { inChunks } from "./read-capped.ts";
 
 export type PartnerState = "setting_up" | "selling" | "paused" | "payment_due" | "in_collection" | "clearing" | "settled";
@@ -45,9 +42,9 @@ export type OpenFacts = {
   /** The live signature is a former owner's. */
   newOwner: boolean;
   charges: boolean;
-  /** It has live Prepaid capacity, which vouchers and bids sell from. */
+  /** It has live Prepaid capacity, which vouchers sell from. */
   liveCapacity: boolean;
-  /** The owner has a voucher switched on, or takes bids. */
+  /** The owner has a voucher switched on. */
   switchedOn: boolean;
 };
 
@@ -100,19 +97,18 @@ export async function readPartnerStandings(
     return data;
   };
   const accountIds = open.map((a) => a.id);
-  const [lines, settings, charging, places, former, leaving, room, bidsOn] = await Promise.all([
+  const [lines, settings, charging, places, former, leaving, room] = await Promise.all([
     rows("place_credit_lines", accountIds, (c) =>
       admin.from("place_credit_lines").select("place_id").in("commerce_account_id", c)
         .eq("livemode", livemode).eq("status", "approved").not("accepted_at", "is", null) as unknown as Read<Row>),
     rows("place_settings", ids, (c) => admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", c) as unknown as Read<Row>),
     rows("place_payment_accounts", ids, (c) =>
       admin.from("place_payment_accounts").select("place_id").in("place_id", c).eq("livemode", livemode).eq("charges_enabled", true) as unknown as Read<Row>),
-    rows("places", ids, (c) => readPlaces(admin, "id, currency", { guestVisible: true }).in("id", c) as unknown as Read<Row>),
+    rows("places", ids, (c) => readPlaces(admin, "id", { guestVisible: true }).in("id", c) as unknown as Read<Row>),
     rows("loyalty_cards_contracts", accountIds, (c) =>
       admin.from("loyalty_cards_contracts").select("place_id").in("commerce_account_id", c).is("ended_at", null).eq("owner_current", false) as unknown as Read<Row>),
     rows("place_handovers", ids, (c) => admin.from("place_handovers").select("place_id").in("place_id", c).not("closing_at", "is", null) as unknown as Read<Row>),
     rows("place_credit_room_batch", ids, (c) => admin.rpc("place_credit_room_batch", { p_place_ids: c, p_livemode: livemode }) as unknown as Read<Row>),
-    ids.length > 0 ? flagOn(admin, "bids") : false,
   ]);
   const has = (list: Row[]) => new Set(list.map((r) => String(r.place_id)));
   const everLive = has(lines);
@@ -121,13 +117,10 @@ export async function readPartnerStandings(
   const closing = has(leaving);
   const live = has(room.filter((r) => Number(r.limit_cents ?? 0) > 0));
   const visible = new Set(places.map((p) => String(p.id)));
-  const bidMoney = new Set(places.filter((p) => bidCurrency(p.currency) !== null).map((p) => String(p.id)));
   const settingsOf = new Map(settings.map((r) => [String(r.place_id), settingsFromRow(r)]));
   return new Map(newest.map((a) => {
     const id = a.place_id;
     const s = settingsOf.get(id);
-    // The bid doors' own rule: they never read the voucher switches.
-    const takesBids = bidsOn && s?.bids === true && s.stripe_payments && bidMoney.has(id);
     return [
       id,
       partnerStanding(a.status, {
@@ -138,7 +131,7 @@ export async function readPartnerStandings(
         newOwner: newOwner.has(id),
         charges: charges.has(id),
         liveCapacity: live.has(id),
-        switchedOn: takesBids || listRowMoney(s, true).vouchers_on_sale,
+        switchedOn: listRowMoney(s, true).vouchers_on_sale,
       }),
     ];
   }));

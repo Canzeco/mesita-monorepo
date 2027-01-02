@@ -19,6 +19,7 @@ Apps and sites Mesita deleted on purpose. None of them is to be rebuilt. Each ke
 - **Social**, members seeing who liked and opened a place: removed 2027-01-02 (MESITA-8234). Three functions stay as empty answers for installed phones, and its rows are kept ([Social](../future/social.md)).
 - **The guarantor**, a second person who signed the Partner agreement beside the owner, from their own link, and answered with the company for its debt: removed 2027-01-02 (Pato, MESITA-8238: "remove guarantor"). It was built and off: nobody ever signed and no text ever asked for one. The [draft contract](../credits/README.md) uses one verified signer instead. Its empty table, `commerce_guarantors`, and the column `credit_account_terms.requires_guarantor` were dropped the same day (MESITA-8241).
 - **The Phone page** (`/me/phone`), where a guest added, changed, verified or removed their number: removed 2027-01-02 (Pato, MESITA-8247). Nothing opened it: a phone number is how a guest signs in, not a profile field (MESITA-7216). Its old address opens Settings. The server still answers older phone builds that have it ([The phone number](../sign-in/phone-number.md)).
+- **Bid Credits**, a guest's offer of MX$200 or MX$2,000 to several places, where the first to accept was paid: switched off 2027-01-02 (MESITA-8235) and deleted the same day (Pato, MESITA-8242: "REMOVE IT"). Nobody ever sent one in production. An old link, `/pay/bid` or `/tickets/bid`, opens the app's first page. Git has the code, last in commit `0de259b` ([What is left of Bid Credits](#what-is-left-of-bid-credits)).
 - **The Notion Rules and Docs pages**: retired. Law lives in `rules/` and knowledge in `docs/`; the Notion pages are never fetched.
 
 ## What is left of a guest's Instagram
@@ -27,6 +28,11 @@ Apps and sites Mesita deleted on purpose. None of them is to be rebuilt. Each ke
 - **Photos already copied** stay as their owners' profile photos.
 - **`consumer-instagram-claim`** is a stub that saves nothing and answers 410 `instagram_removed`, for testers' phone builds from before the removal ([Surviving a backend that changes daily](../mobile-app/surviving-backend-changes.md#4-the-backend-rule)).
 - **Secrets:** `META_IG_APP_SECRET`, `META_IG_VERIFY_TOKEN`, `META_IG_ACCESS_TOKEN`, `META_IG_USERNAME` and `INSTAGRAM_PHOTO_COPY`, if set, and the webhook in Meta's dashboard. **Keep `APIFY_KEY`**: enrichment reads places' Instagram with it.
+
+## What is left of Bid Credits
+
+- **In the database, with no reader:** `wallet_bids`, `wallet_bid_places` and `wallet_bid_team_pushes`, all empty; `bid_config`, one row of prices and rules; the column `place_settings.bids`, on by default; the flag `feature_flags.bids`, off; and their SQL functions. Dropping them is Pato's decision, in a migration of its own.
+- **An installed phone build from before the deletion** asks `consumer-bids-list` and hears the gateway's 404. It shows no Bid tab and no Bid choice, as with the flag off.
 
 ## What is left of Rewards
 

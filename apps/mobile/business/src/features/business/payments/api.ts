@@ -20,9 +20,7 @@ type PaymentKey =
   | "prepayments"
   | "voucher_200"
   | "voucher_1000"
-  | "voucher_5000"
-  /** MESITA-6544: Payments › Bids, Take bids (default On). */
-  | "bids";
+  | "voucher_5000";
 /** The owner's switches, and Mesita's two above them (read-only here). */
 export type PaymentSettings = Partial<Record<PaymentKey, boolean>> & { admin_vouchers_off?: boolean; admin_pay_off?: boolean };
 
@@ -99,7 +97,7 @@ const read = z.object({
   catalog: z.record(z.string(), z.unknown()).catch({}),
   fee_bps: num,
   /** MESITA-6713/6726: Mesita's fee on each switch, the server's. */
-  fee_rates: z.object({ bill_bps: z.number().min(0), voucher_bps: z.number().min(0), bid_bps: z.number().min(0) }).nullish().catch(null),
+  fee_rates: z.object({ bill_bps: z.number().min(0), voucher_bps: z.number().min(0) }).nullish().catch(null),
   vouchers_on_sale: z.boolean().optional().catch(undefined),
   vouchers_paused: z.enum(["off", "stripe", "paused", "no_line", "limit", "new_owner"]).nullish().catch(undefined),
   credit_limit: creditLimit.nullish().catch(null),
@@ -129,7 +127,7 @@ export type PlacePayments = {
   catalog: Partial<Record<"voucher_200" | "voucher_1000" | "voucher_5000", VoucherLine>>;
   feeBps: number | null;
   /** Mesita's fee per switch (MESITA-6726, the web's FeeRates); null from an older server. */
-  feeRates: { bill_bps: number; voucher_bps: number; bid_bps: number } | null;
+  feeRates: { bill_bps: number; voucher_bps: number } | null;
   onSale: boolean | undefined;
   paused: "off" | "stripe" | "paused" | "no_line" | "limit" | "new_owner" | null | undefined;
   creditLimit: { limit_cents: number | null; outstanding_cents: number; currency: string; fee_bps: number | null } | null;

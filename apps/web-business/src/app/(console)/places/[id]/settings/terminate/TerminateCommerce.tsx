@@ -16,7 +16,7 @@ import { useT } from "@/i18n/useT";
 import { type CommerceAccount, previewCommerceEnd, terminateCommerce } from "@/lib/api/commerce";
 import { attempt } from "@/lib/attempt";
 
-const WAITS = ["purchase_in_flight", "bill_in_flight", "bid_in_flight"];
+const WAITS = ["purchase_in_flight", "bill_in_flight"];
 
 export function TerminateCommerce({ placeId }: { placeId: string }) {
   const t = useT();
@@ -91,7 +91,6 @@ export function TerminateCommerce({ placeId }: { placeId: string }) {
       <div className="flex flex-col gap-2">
         {account.guests > 0 ? <p>{t("commerce.guests", { count: account.guests })}</p> : null}
         {account.gifts > 0 ? <p>{t("commerce.gifts", { count: account.gifts })}</p> : null}
-        {account.bids > 0 ? <p>{t("commerce.bids", { count: account.bids })}</p> : null}
       </div>
     ) : (
       <div className="flex flex-col gap-2">

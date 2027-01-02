@@ -205,13 +205,9 @@ export type PlaceProfileCatalogKey =
   | "wordDirections"
   | "wordPartner"
   | "wordKindOfPlace"
-  | "wordBid"
   | "wordPrepayAtSpoken"
-  | "wordBidAtSpoken"
   | "wordBuyBonus"
-  | "wordBidBonus"
   | "wordBuyBonusSpoken"
-  | "wordBidBonusSpoken"
   | "wordReserve"
   | "wordYourTable"
   | "wordReserveATable"
@@ -391,14 +387,10 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordDirections: "Directions in Google Maps",
     wordPartner: "Partner",
     wordKindOfPlace: "Kind of place",
-    wordBid: "Bid",
     wordPrepayAtSpoken: "Prepay at {place}, up to {pct}% bonus",
-    wordBidAtSpoken: "Bid at {place}, up to {pct}% bonus",
     // The phone's bonus button; the web says Prepay and Bid (MESITA-8176).
     wordBuyBonus: "Buy Bonus",
-    wordBidBonus: "Bid Bonus",
     wordBuyBonusSpoken: "Buy Credits at {place}, up to {pct}% bonus",
-    wordBidBonusSpoken: "Bid Credits at {place}, up to {pct}% bonus",
     wordReserve: "Reserve",
     wordYourTable: "Your table here: {state}, {when}. Opens Reserve.",
     wordReserveATable: "Reserve a table",
@@ -577,13 +569,9 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordDirections: "Cómo llegar en Google Maps",
     wordPartner: "Partner",
     wordKindOfPlace: "Tipo de lugar",
-    wordBid: "Bid",
     wordPrepayAtSpoken: "Prepay en {place}, hasta {pct}% de bono",
-    wordBidAtSpoken: "Bid en {place}, hasta {pct}% de bono",
     wordBuyBonus: "Buy Bonus",
-    wordBidBonus: "Bid Bonus",
     wordBuyBonusSpoken: "Buy Credits en {place}, hasta {pct}% de bono",
-    wordBidBonusSpoken: "Bid Credits en {place}, hasta {pct}% de bono",
     wordReserve: "Reserve",
     wordYourTable: "Your table here: {state}, {when}. Opens Reserve.",
     wordReserveATable: "Reservar una mesa",

@@ -1047,7 +1047,6 @@ Deno.test("MESITA-6768: the monthly fee bill is gone: no cron, no card doors, no
   }
   const migration = await Deno.readTextFile(new URL("../migrations/20270201050000_mesita_fee_at_the_charge.sql", fns));
   assert(migration.includes("select cron.unschedule('charge-bid-fees')"), "the charge-bid-fees job is unscheduled");
-  assertEquals(/place_bid_fee_charges c\s+where/.test(migration), false, "wallet_bid_open no longer pauses bids for a fee");
 });
 
 // ━━━ MESITA-7108: the place sells on another account now ━━━━━━━━━━━━━━━━━━━━

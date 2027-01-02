@@ -99,7 +99,6 @@ export function Panel({
   refetch,
   t,
   lng,
-  bidsOn,
   scrollTo,
   view,
   onView,
@@ -113,8 +112,6 @@ export function Panel({
   refetch: () => Promise<PlacePayments | null>;
   t: BusinessT;
   lng: string;
-  /** The `bids` flag (MESITA-6544). */
-  bidsOn: boolean;
   /** Scrolls the page to a y inside its content (the step links). */
   scrollTo: (y: number) => void;
   /** Account or Sell; the screen's picker owns it. */
@@ -125,7 +122,6 @@ export function Panel({
   aim?: CommerceAim | null;
 }) {
   const client = useQueryClient();
-  const [bidsBusy, setBidsBusy] = useState(false);
   const [busy, setBusy] = useState<SwitchKey | "stripe" | null>(null);
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -176,21 +172,6 @@ export function Panel({
       }
     } finally {
       setBusy(null);
-    }
-  }
-
-  /** Take bids: one key a call; Off is reversible, so no confirm. */
-  async function setBids(enabled: boolean) {
-    setBidsBusy(true);
-    setError(null);
-    try {
-      const next = await setPayment(placeId, "bids", enabled);
-      patch((d) => ({ ...d, settings: next }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("offers.loadError"));
-      void refetch();
-    } finally {
-      setBidsBusy(false);
     }
   }
 
@@ -316,10 +297,9 @@ export function Panel({
   const creditInput = { placeId, canEdit, currency, currencyOpen: data.currencyOpen, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
 
   // THE SWITCHES (MESITA-6726, the web's MESITA-6713 board V5): Bill,
-  // Voucher - Small, Medium and Big, Bid; each its explanation, Mesita's fee
+  // Voucher - Small, Medium and Big; each its explanation, Mesita's fee
   // and its switch.
   const rates = data.feeRates;
-  const bidsOnNow = settings.bids !== false;
   const voucherRows: SwitchRow[] = OFFER_ROWS.flatMap((r) => {
     const cat = data.catalog[r.key];
     const fallback = BASE[currency] ? BASE[currency] * 100 * r.times : null;
@@ -370,22 +350,6 @@ export function Panel({
       locked: true,
     },
     ...voucherRows,
-    ...(bidsOn
-      ? [
-          {
-            key: "bids",
-            kind: "bid" as const,
-            name: PAYMENT_NAMES.bid,
-            explanation: t("offers.explainBid"),
-            feeBps: rates?.bid_bps ?? null,
-            on: bidsOnNow,
-            locked: !canEdit || bidsBusy,
-            saving: bidsBusy,
-            // Off needs no confirm: it stops new bids only (MESITA-6544).
-            onToggle: () => void setBids(!bidsOnNow),
-          },
-        ]
-      : []),
   ];
 
   // Why a switch can't turn on, in step order; then why vouchers that are On don't sell.

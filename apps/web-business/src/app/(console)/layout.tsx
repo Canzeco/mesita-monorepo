@@ -39,8 +39,6 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         places={places}
         isSuperAdmin={isSuperAdmin}
         offered={identity.ok && identity.data.offered}
-        // MESITA-6544: the Bids row and its live badge only with `bids` on.
-        bids={identity.ok && identity.data.flags.bids === true}
         // MESITA-7762: Activity's Funding only with `mesita_capital` on.
         advances={identity.ok && identity.data.flags.mesita_capital === true}
         person={person}

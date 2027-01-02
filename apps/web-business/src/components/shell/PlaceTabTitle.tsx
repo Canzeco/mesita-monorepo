@@ -14,9 +14,6 @@ import { useT } from "@/i18n/useT";
 import { MONITOR_TABS, PARTNER_TABS } from "@/lib/routes";
 
 export function PlaceTabTitle({ placeId, owner, onboarded }: { placeId: string; owner: boolean; onboarded: boolean }) {
-  // Bids and Past bids are tabs only while the `bids` flag is on (the guard
-  // is in placeTabFromPathname, MESITA-5661): off, their address is a 404
-  // like any unknown one, with no header.
   const t = useT();
   const tab = usePlaceTab();
   const subPages = usePlaceSubPages(placeId, { owner, onboarded });

@@ -12,11 +12,11 @@ import { FreeRow } from "../components/settings-card";
 // board V5): one list, each row a payment, its one-paragraph explanation,
 // Mesita's fee and its switch (Pay Bill: an Always on pill, never a switch,
 // MESITA-7661). Rows, in this order: Bill (`cash_payments`),
-// Voucher - Small, Voucher - Medium, Voucher - Big, Bid (with its flag). Settings only, never
+// Voucher - Small, Voucher - Medium, Voucher - Big. Settings only, never
 // money totals. Presentational: the owner of the state passes each row's
 // switch.
 
-type PaymentKind = "bill" | "voucher" | "bid";
+type PaymentKind = "bill" | "voucher";
 
 export type SwitchRow = {
   key: string;
@@ -38,12 +38,11 @@ export type SwitchRow = {
   onToggle?: () => void;
 };
 
-export const PAYMENT_NAMES = { bill: "Bill", small: "Voucher - Small", medium: "Voucher - Medium", big: "Voucher - Big", bid: "Bid" } as const;
+export const PAYMENT_NAMES = { bill: "Bill", small: "Voucher - Small", medium: "Voucher - Medium", big: "Voucher - Big" } as const;
 
 const MARK: Record<PaymentKind, { icon: IconName; bg: string }> = {
   bill: { icon: "receipt", bg: colors.ink },
   voucher: { icon: "ticket", bg: colors.statusGreenInk },
-  bid: { icon: "hand-coins", bg: colors.statusBlueInk },
 };
 
 export const feePct = (bps: number) => `${bps / 100}%`;

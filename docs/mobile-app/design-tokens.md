@@ -10,7 +10,6 @@ The theme keeps the screens' role names (`colors.prepay`, `type.title`, `radius.
 | The main action | `reserve` and `brand` are the system's `tint` (pink-500, dark words on it); a selected tab and a link are `tint-text` (pink-600) |
 | Paying | `pay`, `payBill`, `action` are `ink`, the dark capsule, with `onDark` words |
 | Vouchers and Buy Credits | `prepay` and the voucher roles are `buy-credits` green, its wash and its ink; green means nothing else |
-| Bid Credits | `bid` and its washes are `bid-credits` blue; blue means nothing else |
 | Gift Credits | `giftWash`, `giftInk` and the Gift Card face are the gift purples |
 | Premier | `premierGold` and `premierInk`; the seal after a place name is gold too |
 | Status | The five ticket tones (`statusGreen` … `statusRed` and their inks) |

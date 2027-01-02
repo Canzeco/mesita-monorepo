@@ -2,8 +2,6 @@ import { useLocalSearchParams } from "expo-router";
 
 import { OffersScreen } from "@/features/place/screens/offers-screen";
 
-import { useTakesBids } from "@/features/pay";
-
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
@@ -12,6 +10,5 @@ export default function Route() {
   const { id, key, pick } = useLocalSearchParams<{ id: string; key?: string; pick?: string }>();
   const asked = typeof key === "string" ? key : typeof pick === "string" ? pick : "";
   const placeId = typeof id === "string" ? id : "";
-  const takesBids = useTakesBids(placeId);
-  return <OffersScreen id={placeId} offerKey={asked} takesBids={takesBids} />;
+  return <OffersScreen id={placeId} offerKey={asked} />;
 }

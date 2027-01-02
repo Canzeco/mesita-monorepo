@@ -8,14 +8,13 @@
 //
 //   Bill      Stripe's fee   Mesita 5% of the card part, never the tip
 //   Voucher   Stripe's fee   Mesita 5% of the price
-//   Bid       Stripe's fee   Mesita 5% of what the guest paid
 //   (MESITA-6768: every Mesita fee is taken at the charge, never billed
 //   later; money_config.collect_fee turns it on.)
 //
 // WHERE EACH NUMBER COMES FROM, never worked out from a rate here:
 //
-//   Guest paid   the row's price less what was refunded (a voucher's or a
-//                bid's amount_cents; a bill's card charge, card_cents +
+//   Guest paid   the row's price less what was refunded (a voucher's
+//                amount_cents; a bill's card charge, card_cents +
 //                tip_cents, MESITA-6656: the tip rides on the same charge).
 //   Stripe fee   the number Stripe reported on the charge's balance
 //                transaction on the place's account, stored on the row by
@@ -27,7 +26,7 @@
 //                0 here. A bill's card charge (MESITA-6653) stores its fee
 //                the same way on wallet_payments (MESITA-6656).
 //   Mesita fee   what Mesita took at the charge (MESITA-6768): the row's
-//                stored fee (application_fee_cents: a bid's 5% at accept, a
+//                stored fee (application_fee_cents: a
 //                voucher's or a card bill's 5% at open) less what a refund
 //                returned, only on a row whose charge carried it (fee.ts
 //                feeAtCharge). Nothing is billed later, so a charge that
@@ -42,7 +41,7 @@ import { runInBackground } from "../core/background.ts";
 import { zoneDay, zonedInstant, zoneMonthStart } from "../core/local-time.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 
-export type LedgerKind = "bill" | "voucher" | "bid";
+export type LedgerKind = "bill" | "voucher";
 export type LedgerPeriod = "day" | "week" | "month";
 export const LEDGER_PERIODS: readonly LedgerPeriod[] = ["day", "week", "month"];
 
@@ -85,7 +84,7 @@ export type LedgerSum = {
 
 /** `vouchers`: the voucher sums split by size, keyed by the voucher's key
  *  (voucher_200 …); they add up to `voucher` (MESITA-6713, Payments › Analytics). */
-export type LedgerPeriodView = { from: string; bill: LedgerSum; voucher: LedgerSum; bid: LedgerSum; total: LedgerSum; vouchers: Record<string, LedgerSum> };
+export type LedgerPeriodView = { from: string; bill: LedgerSum; voucher: LedgerSum; total: LedgerSum; vouchers: Record<string, LedgerSum> };
 
 export type LedgerView = {
   currency: string;
@@ -149,7 +148,7 @@ export function placeStripeFee(row: Pick<PurchaseLedgerRaw, "stripe_fee_cents" |
 }
 
 /** Mesita's fee on a row: what it took at the charge (MESITA-6768), the
- *  stored fee (5% on a bid, a voucher or a card bill; a bid opened before MESITA-7647 keeps its 10%) less what a
+ *  stored fee (5% on a voucher or a card bill) less what a
  *  refund returned, only when the charge carried it (feeAtCharge). A charge
  *  that carried none owes nothing later: 0. The kind does not change the
  *  rule; the parameter stays so callers need not change. Pure. */
@@ -176,10 +175,9 @@ function rowOf(kind: LedgerKind, id: string, at: string, voucher: string | null,
   };
 }
 
-/** A voucher or bid purchase as one ledger row. Pure. */
+/** A voucher purchase as one ledger row. Pure. */
 export function purchaseRow(r: PurchaseLedgerRaw): LedgerRow {
-  const kind: LedgerKind = r.voucher === "bid" ? "bid" : "voucher";
-  return rowOf(kind, r.id, r.paid_at, kind === "voucher" ? r.voucher : null, nonNeg(r.amount_cents), nonNeg(r.refunded_cents), placeStripeFee(r), mesitaFee(kind, r));
+  return rowOf("voucher", r.id, r.paid_at, r.voucher, nonNeg(r.amount_cents), nonNeg(r.refunded_cents), placeStripeFee(r), mesitaFee("voucher", r));
 }
 
 /** A bill's card charge as one ledger row: the card part plus the tip
@@ -201,9 +199,9 @@ function add(s: LedgerSum, r: LedgerRow): void {
 }
 
 /** The sums of the rows paid at or after `fromMs`: each kind, then the
- *  total, which is always the three added up, and the vouchers by size. Pure. */
+ *  total, which is always the two added up, and the vouchers by size. Pure. */
 export function ledgerSums(rows: readonly LedgerRow[], fromMs: number): Omit<LedgerPeriodView, "from"> {
-  const out = { bill: emptySum(), voucher: emptySum(), bid: emptySum(), total: emptySum(), vouchers: {} as Record<string, LedgerSum> };
+  const out = { bill: emptySum(), voucher: emptySum(), total: emptySum(), vouchers: {} as Record<string, LedgerSum> };
   for (const r of rows) {
     if (Date.parse(r.at) < fromMs) continue;
     add(out[r.kind], r);
@@ -263,7 +261,7 @@ export function feesToBackfill(rows: readonly ChargeRef[]): Array<{ paymentInten
   return out;
 }
 
-/** Reads the place's paid vouchers, bids and card bills of this month and
+/** Reads the place's paid vouchers and card bills of this month and
  *  this week, in this server's Stripe universe, and answers the ledger. A
  *  charge whose Stripe fee is not stored yet is asked of Stripe past the
  *  answer (the one writer, recordStripeFee), so the next read shows it. */

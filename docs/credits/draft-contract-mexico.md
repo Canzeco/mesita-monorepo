@@ -98,7 +98,7 @@ Si esta sección no coincide con las cláusulas, valen las cláusulas.
 
 ### 8. La comisión de Mesita
 
-8.1. Mesita puede cobrar hasta 5% del precio de un voucher, hasta 5% de la parte de una cuenta pagada con tarjeta por Mesita, sin contar la propina, y hasta 5% del precio de una oferta de cliente (*bid*) que el Restaurante acepte. Nunca cobra sobre el Bono.
+8.1. Mesita puede cobrar hasta 5% del precio de un voucher y hasta 5% de la parte de una cuenta pagada con tarjeta por Mesita, sin contar la propina. Nunca cobra sobre el Bono.
 
 8.2. La comisión se descuenta en el momento del cobro. Los impuestos que correspondan se tratan como diga el Anexo.
 

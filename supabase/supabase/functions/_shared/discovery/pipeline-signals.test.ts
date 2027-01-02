@@ -103,12 +103,12 @@ Deno.test("v2 score: Proximity × (stars × reviews)^GoogleExp × premierFactor^
   assertEquals(recipeScore({ rating: 4, reviewCount: 100 }, null, true, 1, ORG).final, 0);
 });
 
-Deno.test("commerce points are 0 to 4: one each for Pay Bill, Small, Big and Bids (MESITA-7373)", () => {
-  const none = { payBill: false, small: false, big: false, bids: false };
+Deno.test("commerce points are 0 to 3: one each for Pay Bill, Small and Big (MESITA-7373)", () => {
+  const none = { payBill: false, small: false, big: false };
   assertEquals(commercePoints(none), 0);
-  for (const key of ["payBill", "small", "big", "bids"] as const) assertEquals(commercePoints({ ...none, [key]: true }), 1);
+  for (const key of ["payBill", "small", "big"] as const) assertEquals(commercePoints({ ...none, [key]: true }), 1);
   assertEquals(commercePoints({ ...none, payBill: true, small: true }), 2);
-  assertEquals(commercePoints({ payBill: true, small: true, big: true, bids: true }), 4);
+  assertEquals(commercePoints({ payBill: true, small: true, big: true }), 3);
 });
 
 Deno.test("Commerce = 1 + factor × points: factor 0 is 1, and a place that offers nothing still scores", () => {

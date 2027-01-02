@@ -30,7 +30,7 @@ import { attempt } from "./rules";
 // restaurant will owe (read when asked, checked again by the server), a typed
 // word. Its button is Settings › Place's (MESITA-7751). Then Payments is one card: what is owed, and its payment.
 
-const WAITS = ["purchase_in_flight", "bill_in_flight", "bid_in_flight"];
+const WAITS = ["purchase_in_flight", "bill_in_flight"];
 
 export function TerminateCommerce({
   placeId,
@@ -125,7 +125,6 @@ export function TerminateCommerce({
           account.gifts > 0
             ? t("commerce.gifts", { count: account.gifts })
             : null,
-          account.bids > 0 ? t("commerce.bids", { count: account.bids }) : null,
         ]
       : step === 3
         ? [t("commerce.final")]

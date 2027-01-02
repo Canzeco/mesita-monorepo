@@ -38,8 +38,8 @@ describe("the Connect Stripe dot", () => {
 
 describe("placeTabFromPathname", () => {
   it("answers no tab for /onboard, which only redirects to Payments", () => {
-    expect(placeTabFromPathname("/places/p1/onboard", { bids: false })).toBeNull();
-    expect(placeTabFromPathname("/places/p1/payments", { bids: false })).toBe("payments");
+    expect(placeTabFromPathname("/places/p1/onboard", {})).toBeNull();
+    expect(placeTabFromPathname("/places/p1/payments", {})).toBe("payments");
   });
 });
 

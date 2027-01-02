@@ -374,10 +374,8 @@ select is(public.wallet_bid_cancel('00000000-0000-4000-8000-0000000a6542', (sele
 select is(pg_temp.accept((select id from bid_f), '00000000-0000-4000-8000-000000026542') ->> 'code', 'cancelled',
   'and no place can accept it afterwards');
 
-select ok(
-  (select active from cron.job where jobname = 'expire-bids' and schedule = '* * * * *'
-      and command like '%public.wallet_bids_expire()%'),
-  'the expire-bids job runs every minute');
+select is((select count(*)::int from cron.job where jobname = 'expire-bids'), 0,
+  'the expire-bids job is gone with Bid Credits (MESITA-8242)');
 
 select * from finish();
 rollback;

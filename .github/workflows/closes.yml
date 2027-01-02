@@ -149,7 +149,6 @@ jobs:
           reservation _shared/reservations/(reservation-|call-outcome|retry-sweep|guest-answer)|(consumer|agent-[a-z]+)-reservation-(create|confirm|cancel|update|change)|cron-reservations- public\.reservations|reservation_changes
           visit _shared/bills/(pay-bill|guest-bill|close-bill|tab|settle-payment)|(service|consumer)-bill-|service-sign-in pay_bills|pay_bill_
           voucher _shared/wallet/(voucher-(buy|card|open|purchase)|vouchers|purchases|gift|connect-event-dis)|consumer-(voucher|gift)- wallet_purchases|wallet_gifts
-          bid _shared/wallet/bid|(consumer|business)-bid-|cron-bid- wallet_bid
           refund _shared/refunds/ commerce_refund|refund_payout_open
           '
           STALE=""

@@ -180,8 +180,8 @@ export async function readGuestLocale(
   return { ok: true, locale: guestLocaleOf(locale) };
 }
 
-/** Several guests' saved languages in one read (MESITA-6545: a place's team
- *  pushed together), by consumer id; a guest who never chose is absent. */
+/** Several guests' saved languages in one read (a place's team
+ *  emailed together), by consumer id; a guest who never chose is absent. */
 export async function readGuestLocales(
   admin: SupabaseClient,
   consumerIds: string[],

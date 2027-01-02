@@ -46,7 +46,7 @@ Accept sends `currency` with the signature. The door sets `places.currency` firs
 
 A new owner is not a new Partner account. The balance limit, and the balance guests hold, are the place's whoever owns it, in the same account. The signature is the owner's (MESITA-7108). `owner_id` on the signature is the place's owner when it was signed, and `owner_current` says whether they still are; a trigger on the owner's seat keeps it.
 
-While the live signature is a former owner's, the place sells no credit: `wallet_open_purchase` refuses vouchers and bids, guests can't send it a bid, and `business-bid-accept` answers 409 `needs_agreement`. Credit guests already hold works, and the limit and switches stay as they were.
+While the live signature is a former owner's, the place sells no credit: `wallet_open_purchase` refuses vouchers. Credit guests already hold works, and the limit and switches stay as they were.
 
 The Partner account row reads **New owner** and offers Sign. The dialog says how much credit guests hold at the place. Stripe is the new owner's own step, apart ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)). Signing ends the former owner's row (`end_reason` `new_owner:<version>`), keeps it as the record, and sales resume. The new owner never reads the former owner's email or signature. The database refuses a signature by anyone who is not the owner at that moment.
 

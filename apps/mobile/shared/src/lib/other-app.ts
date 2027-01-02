@@ -32,9 +32,9 @@ export async function openOtherApp(path: string, web: string): Promise<void> {
 }
 
 /** Activity's sub-pages, which live under /activity on the web (MESITA-7147). */
-const ACTIVITY = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "past-bids", "advances", "bills", "gifts", "card-payments", "payouts"];
+const ACTIVITY = ["customers", "views", "likes", "bookings", "reward-events", "vouchers", "advances", "bills", "gifts", "card-payments", "payouts"];
 
-/** A Mesita Business page's address (`/business/place/<id>/bids?open=…`) on
+/** A Mesita Business page's address (`/business/place/<id>/vouchers?id=…`) on
  *  business.mesita.ai, the web console's own names: Activity's sub-pages
  *  under /activity, Card payments as /money. An older notice's `reward-events` is Bills. */
 export function businessWebUrl(path: string): string {

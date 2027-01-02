@@ -11,15 +11,14 @@ const PLACE = "11111111-1111-4111-8111-111111111111";
 const MEMBER = "22222222-2222-4222-8222-222222222222";
 
 Deno.test("nothing stored reads every event on", () => {
-  const all = { new_bid: true, voucher_sold: true, table_request: true, payout: true };
+  const all = { voucher_sold: true, table_request: true, payout: true };
   assertEquals(teamSwitchesFrom({}), all);
   assertEquals(teamSwitchesFrom(null), all);
   assertEquals(teamSwitchesFrom([]), all);
 });
 
 Deno.test("a stored false wins; unknown keys and non-booleans read the default", () => {
-  assertEquals(teamSwitchesFrom({ payout: false, x: 1, new_bid: "no" }), {
-    new_bid: true,
+  assertEquals(teamSwitchesFrom({ payout: false, x: 1, table_request: "no" }), {
     voucher_sold: true,
     table_request: true,
     payout: false,
@@ -27,7 +26,7 @@ Deno.test("a stored false wins; unknown keys and non-booleans read the default",
 });
 
 Deno.test("a request keeps only known events with boolean values", () => {
-  assertEquals(teamSwitchPatch({ payout: false, x: true, new_bid: "no", table_request: 0 }), { payout: false });
+  assertEquals(teamSwitchPatch({ payout: false, x: true, voucher_sold: "no", table_request: 0 }), { payout: false });
   assertEquals(teamSwitchPatch({}), null);
   assertEquals(teamSwitchPatch([]), null);
   assertEquals(teamSwitchPatch(null), null);
@@ -47,8 +46,8 @@ Deno.test("saving one switch keeps the other stored switches, on the caller's li
       return { data: { notify: stored } };
     },
   });
-  const res = await mergeTeamSwitches(admin.client, PLACE, MEMBER, { new_bid: false });
-  const expected = { new_bid: false, voucher_sold: false, table_request: true, payout: false };
+  const res = await mergeTeamSwitches(admin.client, PLACE, MEMBER, { table_request: false });
+  const expected = { voucher_sold: false, table_request: false, payout: false };
   assertEquals(res, { ok: true, switches: expected });
   assertEquals(stored, expected);
   assertEquals(admin.ops.map((o) => o.kind), ["select", "update"]);
@@ -83,11 +82,11 @@ Deno.test("a staff caller with a live seat reads and saves their switches; the d
       return { data: { notify: stored } };
     },
   });
-  const all = { new_bid: true, voucher_sold: true, table_request: true, payout: true };
+  const all = { voucher_sold: true, table_request: true, payout: true };
   assertEquals(await readTeamSwitches(admin.client, PLACE, STAFF), all);
-  assertEquals(await mergeTeamSwitches(admin.client, PLACE, STAFF, { new_bid: false }), {
+  assertEquals(await mergeTeamSwitches(admin.client, PLACE, STAFF, { table_request: false }), {
     ok: true,
-    switches: { ...all, new_bid: false },
+    switches: { ...all, table_request: false },
   });
 
   for (const door of ["business-place-get", "business-notifications-set"]) {

@@ -1,6 +1,6 @@
 // THE TICKET STATUS CATALOG (MESITA-5538; Pato, 2026-12-04, Genesis point 17).
-// Pato's tickets are four: voucher, bid, visit, refund (2026-12-15,
-// MESITA-7131). Two more rows live here because their screens draw the same
+// Pato's tickets are three: voucher, visit, refund (2026-12-15,
+// MESITA-7131; the bid went with Bid Credits, MESITA-8242). Two more rows live here because their screens draw the same
 // status box: a gift, which is credit sent to a friend, and a reservation,
 // which stands beside the tickets and is not one. Each has a fixed list of statuses, a ticket stands on exactly one of them, and no
 // status exists outside this file. A status is a key, an English label (the
@@ -85,30 +85,6 @@ export const TICKET_CATALOG = {
     // The sender took it back; the credit returned to them.
     { key: "taken_back", label: "Taken back", color: "grey", final: true, to: [] },
   ],
-  // MESITA-6542: a guest's bid for credits, sent to the places they picked.
-  bid: [
-    // Sent; its bonus is fixed; no place has won it yet (a place whose
-    // Accept is being charged still reads Live to the guest and to itself).
-    { key: "live", label: "Live", color: "amber", final: false, to: ["paid_bonus_pending", "completed", "expired", "cancelled", "failed", "taken"] },
-    // A place accepted and the charge went through; the bonus lands 3 hours later.
-    { key: "paid_bonus_pending", label: "Paid, bonus pending", color: "blue", final: false, to: ["completed", "disputed", "refunded"] },
-    // Everything is credited. Not final: a refund or the cardholder's bank
-    // can still reach it, as on a voucher (MESITA-6766).
-    { key: "completed", label: "Completed", color: "green", final: false, to: ["disputed", "refunded"] },
-    // MESITA-6766: the won bid's purchase is disputed by the cardholder's bank
-    // (open, or lost before the credit is taken back), as a voucher's.
-    { key: "disputed", label: "Disputed", color: "red", final: false, to: ["paid_bonus_pending", "completed", "refunded"] },
-    // MESITA-6766: the won bid's money went back to the card, whole or in part.
-    { key: "refunded", label: "Refunded", color: "grey", final: true, to: [] },
-    // Its time ran out with no place accepting.
-    { key: "expired", label: "Expired", color: "grey", final: true, to: [] },
-    // The guest took it back.
-    { key: "cancelled", label: "Cancelled", color: "grey", final: true, to: [] },
-    // A place accepted but the guest's card was declined; nothing was charged.
-    { key: "failed", label: "Failed", color: "red", final: true, to: [] },
-    // Business only: another place accepted it first.
-    { key: "taken", label: "Taken by another place", color: "grey", final: true, to: [] },
-  ],
   // MESITA-7131: what Mesita pays a guest for credit locked at a place whose
   // Partner account ended. Nothing is final: a bank can send a payout back.
   refund: [
@@ -133,7 +109,7 @@ export const TICKET_CATALOG = {
 
 export type TicketType = keyof typeof TICKET_CATALOG;
 
-export const TICKET_TYPES: readonly TicketType[] = ["reservation", "visit", "voucher", "gift", "bid", "refund"];
+export const TICKET_TYPES: readonly TicketType[] = ["reservation", "visit", "voucher", "gift", "refund"];
 
 /** A status key of one ticket type. */
 export type TicketStatusKey<T extends TicketType = TicketType> = (typeof TICKET_CATALOG)[T][number]["key"];
@@ -160,14 +136,13 @@ export function canMove(type: TicketType, from: string, to: string): boolean {
 
 /** Every value the status column of each ticket's table can hold today:
  *  reservations.status (the enum reservation_state), pay_bills.status,
- *  wallet_purchases.status, wallet_gifts.status, wallet_bids.status. A refund
+ *  wallet_purchases.status, wallet_gifts.status. A refund
  *  stores no status: the server works it out (_shared/refunds/refund.ts). */
 export const STORED_STATUSES = {
   reservation: ["pending", "confirmed", "declined", "cancelled", "unreachable", "unresolved"],
   visit: ["open", "sent", "accepted", "declined", "paid", "cancelled", "expired"],
   voucher: ["opening", "open", "paid", "failed", "expired", "refunded", "partly_refunded", "needs_review"],
   gift: ["open", "claimed", "taken_back"],
-  bid: ["live", "accepting", "accepted", "expired", "cancelled", "failed"],
   refund: [],
 } as const satisfies Record<TicketType, readonly string[]>;
 
@@ -443,66 +418,6 @@ export function giftTicketStatus(g: { status: string }): TicketStatusKey<"gift">
       return "received";
     case "taken_back":
       return "taken_back";
-    default:
-      return null;
-  }
-}
-
-/** A wallet_bids row as a catalog status (MESITA-6542); null for a status the
- *  table does not hold. `viewer_place_id` is the place reading it (Business);
- *  absent, the guest reads it. A bid another place accepted, or is being
- *  charged for, reads Taken by another place to every other place. A live
- *  bid past `expires_at` reads Expired before the minute cron writes it.
- *  `bonus_available_at` is when the won bid's bonus lands.
- *
- *  MESITA-6766: a won bid's money is a wallet_purchases row, so an `accepted`
- *  bid reads its purchase (`purchase_status`, `purchase_dispute_status`,
- *  `purchase_paid_at`) by the voucher's rule: Refunded once money went back,
- *  whole or in part (`refunded`, `partly_refunded`, `needs_review` after
- *  payment); Disputed while the bank has not decided on a purchase that
- *  still holds money, or once it decided against the place on a `paid` one.
- *  A whole refund outranks a dispute. An accepted bid was charged, so a
- *  purchase that names no paid_at is read as paid at accept. */
-export function bidTicketStatus(
-  b: {
-    status: string;
-    expires_at?: string | null;
-    accepted_place_id?: string | null;
-    bonus_available_at?: string | null;
-    viewer_place_id?: string | null;
-    purchase_status?: string | null;
-    purchase_dispute_status?: string | null;
-    purchase_paid_at?: string | null;
-  },
-  nowMs: number,
-): TicketStatusKey<"bid"> | null {
-  const otherPlace = !!b.viewer_place_id && b.accepted_place_id !== b.viewer_place_id;
-  switch (b.status) {
-    case "live": {
-      const until = b.expires_at ? Date.parse(b.expires_at) : NaN;
-      return Number.isFinite(until) && until <= nowMs ? "expired" : "live";
-    }
-    case "accepting":
-      return otherPlace ? "taken" : "live";
-    case "accepted": {
-      if (otherPlace) return "taken";
-      if (b.purchase_status) {
-        const money = voucherTicketStatus({
-          status: b.purchase_status,
-          dispute_status: b.purchase_dispute_status ?? null,
-          paid_at: b.purchase_paid_at ?? "accepted",
-        }, nowMs);
-        if (money === "refunded" || money === "disputed") return money;
-      }
-      const bonusAt = b.bonus_available_at ? Date.parse(b.bonus_available_at) : NaN;
-      return Number.isFinite(bonusAt) && bonusAt > nowMs ? "paid_bonus_pending" : "completed";
-    }
-    case "expired":
-      return "expired";
-    case "cancelled":
-      return "cancelled";
-    case "failed":
-      return "failed";
     default:
       return null;
   }

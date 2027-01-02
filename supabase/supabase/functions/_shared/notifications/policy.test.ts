@@ -14,8 +14,6 @@ const DEFAULTS = {
   reservation_made: true,
   reservation_finished: true,
   reservation_needs_answer: true,
-  bid_team: true,
-  bid_guest: true,
   commerce_ended: true,
   guest_payouts: true,
 };

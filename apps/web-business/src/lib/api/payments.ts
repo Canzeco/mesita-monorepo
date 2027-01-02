@@ -18,8 +18,8 @@ import { readSpecialPayments, type SpecialPayments } from "@/lib/special";
  *  supabase/supabase/functions/_shared/business/payments-settings.ts. */
 /** The owner's on/off switches (docs/places/place-states.md, MESITA-3589): Loyalty Cards, Pay
  *  Bill (`cash_payments`, MESITA-5605), Mesita Prepayments
- *  (`prepayments`, MESITA-3597) and its three vouchers; `stripe_payments` and
- *  `bids` are below. */
+ *  (`prepayments`, MESITA-3597) and its three vouchers; `stripe_payments`
+ *  is below. */
 export type PaymentKey =
   /** MESITA-3946: Accept Stripe Payments, over App Payments and App Prepayments. */
   | "stripe_payments"
@@ -28,9 +28,7 @@ export type PaymentKey =
   | "prepayments"
   | "voucher_200"
   | "voucher_1000"
-  | "voucher_5000"
-  /** MESITA-6544: Payments › Bids, Take bids (default On). */
-  | "bids";
+  | "voucher_5000";
 /** `admin_vouchers_off` and `admin_pay_off` are Mesita's switches above the
  *  owner's (MESITA-5557): read-only here, never a key this app sets; absent
  *  from an older server. */
@@ -78,13 +76,13 @@ export type PaymentAccount = {
   requirements_due: number;
 };
 /** Mesita's fee on each payment, in basis points (business-payments-get). */
-type FeeRates = { bill_bps: number; voucher_bps: number; bid_bps: number };
+type FeeRates = { bill_bps: number; voucher_bps: number };
 
 function readFeeRates(raw: unknown): FeeRates | null {
   const o = (raw ?? null) as Record<string, unknown> | null;
   if (!o) return null;
   const ok = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x >= 0;
-  return ok(o.bill_bps) && ok(o.voucher_bps) && ok(o.bid_bps) ? { bill_bps: o.bill_bps as number, voucher_bps: o.voucher_bps as number, bid_bps: o.bid_bps as number } : null;
+  return ok(o.bill_bps) && ok(o.voucher_bps) ? { bill_bps: o.bill_bps as number, voucher_bps: o.voucher_bps as number } : null;
 }
 
 export type PlaceCardLook = { color: CardColor; name: string | null; photo: string | null };

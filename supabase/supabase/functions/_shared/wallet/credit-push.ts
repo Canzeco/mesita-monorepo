@@ -9,13 +9,8 @@
 //     wallet_notify_purchase_credited), once per purchase (a basket's lead),
 //     whoever settles it; the settler that got `credited` asks for the push.
 //     Switch: voucher_principal_credited.
-//     A won bid's credit (MESITA-6767) is the same row naming its bid_id:
-//     its push is the bid's "Accepted your bid. …" and answers to the
-//     guest bid switch, bid_guest; its data names the bid, so a tap opens
-//     the bid's ticket.
 //   · credit_ready: Pending credit (the bonus, 3 hours after a voucher's
-//     charge, 1 hour after a bid's)
-//     turned Available. The settle cron writes the rows
+//     charge) turned Available. The settle cron writes the rows
 //     (wallet_notify_ready_credit_rows) and pushes each. Switch:
 //     bonus_credited.
 //
@@ -23,7 +18,7 @@
 // language: the place's name is the title ("Mesita" when it has none) and the
 // sentence names the amount as moneyLabel writes it, read from the row SQL
 // wrote: credit.paid, credit.paid_with_bonus (a purchase with a bonus), and
-// credit.bonus, and bid.accepted for a won bid. When the bonus lands is read
+// credit.bonus. When the bonus lands is read
 // from the row's bonus_wait_minutes (waitText), never typed: a row without it
 // names no wait. The push's `data` never carries an amount (the sender's rule).
 // A row that does not name its amount is not pushed: a guessed or blank
@@ -42,22 +37,20 @@ const CREDIT_READY_KIND = "credit_ready";
 
 type CreditKind = typeof CREDIT_ARRIVED_KIND | typeof CREDIT_READY_KIND;
 
-/** The switch each kind answers to (policy.ts): a won bid's credit is the
- *  guest bid switch's. */
-function creditEventType(kind: CreditKind, bidId: string | null = null): PushEventType {
-  if (kind === CREDIT_ARRIVED_KIND) return bidId ? "bid_guest" : "voucher_principal_credited";
+/** The switch each kind answers to (policy.ts). */
+function creditEventType(kind: CreditKind): PushEventType {
+  if (kind === CREDIT_ARRIVED_KIND) return "voucher_principal_credited";
   return "bonus_credited";
 }
 
 /** What a credit push says: the amount (the credit, or the bonus that
  *  landed), the bonus still to come and the minutes until it lands
- *  (credit_arrived only), the currency, and the bid a won bid's credit names. */
+ *  (credit_arrived only) and the currency. */
 type CreditAmounts = {
   amountCents: number;
   bonusCents: number | null;
   currency: string;
   waitMinutes?: number | null;
-  bidId?: string | null;
 };
 
 /** The amounts a row's payload (or the bonus writer's answer) names; null
@@ -67,13 +60,11 @@ function creditAmounts(source: Record<string, unknown>): CreditAmounts | null {
   if (amountCents === null) return null;
   const currency = trimmedText(source.currency) || DEFAULT_CURRENCY;
   const wait = source.bonus_wait_minutes;
-  const bidId = trimmedText(source.bid_id);
   return {
     amountCents,
     bonusCents: positiveCents(source.bonus_cents),
     currency,
     waitMinutes: typeof wait === "number" && Number.isInteger(wait) ? wait : null,
-    bidId: isUuid(bidId) ? bidId : null,
   };
 }
 
@@ -91,12 +82,8 @@ export function creditPushMessage(
   const amount = moneyLabel(amounts.amountCents, amounts.currency);
   const bonus = amounts.bonusCents ? moneyLabel(amounts.bonusCents, amounts.currency) : null;
   const wait = waitText(locale, amounts.waitMinutes);
-  const bidId = kind === CREDIT_ARRIVED_KIND ? amounts.bidId ?? null : null;
-  if (bidId) data.bid_id = bidId;
   const body = kind === CREDIT_READY_KIND
     ? pushText(locale, "credit.bonus", { amount })
-    : bidId && bonus && wait
-    ? pushText(locale, data.place_name ? "bid.accepted" : "bid.accepted.unnamed", { amount, bonus, wait })
     : bonus && wait
     ? pushText(locale, "credit.paid_with_bonus", { amount, bonus, wait })
     : pushText(locale, "credit.paid", { amount });
@@ -114,7 +101,7 @@ function creditPushEvent(
   return {
     notificationId: row.notificationId,
     consumerId: row.consumerId,
-    eventType: creditEventType(kind, kind === CREDIT_ARRIVED_KIND ? amounts.bidId ?? null : null),
+    eventType: creditEventType(kind),
     subjectId: row.subjectId,
     message: (locale) => creditPushMessage(kind, row.placeName, amounts, locale),
   };
@@ -203,7 +190,7 @@ function creditCatchUp(kind: CreditKind): CatchUpSource {
           placeName: trimmedText(row.payload.place_name) || null,
           amounts: creditAmounts(row.payload),
         });
-        // Each row's own switch: a won bid's credit is bid_guest's.
+        // Each row's own switch.
         if (event && allowed(event.eventType)) owed.push(event);
       }
       return Promise.resolve(owed);

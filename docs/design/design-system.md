@@ -1,6 +1,6 @@
 # The design system
 
-**Mesita has one design system, and every app follows it: big plain type, hairlines and capsules, in pink, white and dark, with green for vouchers, blue for Bid Credits and purple for Gift Credits.** It is law (Rules §2; Pato, 2026-12-19, MESITA-7488): new or changed UI in any app uses its tokens and its components, and nothing outside them.
+**Mesita has one design system, and every app follows it: big plain type, hairlines and capsules, in pink, white and dark, with green for vouchers and purple for Gift Credits.** It is law (Rules §2; Pato, 2026-12-19, MESITA-7488): new or changed UI in any app uses its tokens and its components, and nothing outside them.
 
 ## Where it lives
 
@@ -31,7 +31,6 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Colours | Pink, white, dark, and three greys | A new colour for a feature |
 | A place's card | One of eight light grounds (`place-card-pink`, `-peach`, `-yellow`, `-green`, `-teal`, `-blue`, `-lilac`, `-grey`), the place's own (MESITA-8097); its words are ink, muted or `buy-credits-ink`, never `positive` | One of them off the card and its picker; a saturated or dark card |
 | Vouchers | Green, always: the card, Buy Bonus, Prepay, Buy Credits | Green on anything that is not a voucher |
-| Bid Credits | Blue, always: the tile, the button, the badge | Blue on anything that is not a bid |
 | Gift Credits | Purple, always: the tile and the badge | Purple on anything that is not a gift |
 | Main action | One pink capsule a screen, dark words on it | Two pink buttons; white words on pink; a red button |
 | Paying | The dark capsule | Pink for the money step |
@@ -48,7 +47,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | The map | The `map-*` colours: land, water, park, roads, labels; ink pins, the pink pin for a place that is Premier or sells credits, an ink you-are-here dot | A map colour off the map |
 | Other companies' marks | The `mark-*` colours (Apple, Google, Outlook, Visa, Mastercard, Amex, Stripe, Instagram, Facebook, WhatsApp, Messages, Uber Eats, OpenTable), each only inside that company's own mark | A mark colour as a fill, a word or a button |
 
-Outfit writes the word "mesita." and nothing else. Two kinds of voucher exist: Small, Medium and Big, green; and a won Bid, blue. The system draws no Welcome voucher (Pato, 2026-12-19). Premier is a pink pill with dark words beside a place's name; `premier-gold` is for Premier's own pages.
+Outfit writes the word "mesita." and nothing else. The vouchers are Small, Medium and Big, green. The system draws no Welcome voucher (Pato, 2026-12-19). Premier is a pink pill with dark words beside a place's name; `premier-gold` is for Premier's own pages.
 
 Every amount carries its currency.
 

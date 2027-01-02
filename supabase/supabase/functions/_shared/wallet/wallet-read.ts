@@ -101,12 +101,11 @@ type PurchaseTicket = {
  *  credited has no entry, so Tickets › Vouchers (built from entries) would
  *  never show it: every one still Processing (opening, open, or under review
  *  and never paid), and every one Failed in the last 7 days, newest first,
- *  by the catalog's own mapper. A bid's purchase is its bid's ticket, never
- *  here. Pure. */
+ *  by the catalog's own mapper. Pure. */
 export function uncreditedPurchases(rows: PurchaseRow[], nowMs: number): PurchaseTicket[] {
   const out: PurchaseTicket[] = [];
   for (const r of rows) {
-    if (r.voucher === "bid" || !r.place_id || !r.created_at) continue;
+    if (!r.place_id || !r.created_at) continue;
     const s = voucherTicketStatus(r, nowMs);
     if (s !== "processing" && s !== "failed") continue;
     if (s === "failed" && nowMs - Date.parse(r.created_at) > FAILED_PURCHASE_SHOWN_MS) continue;
@@ -240,9 +239,7 @@ export async function readWallet(
   const refunded = new Map(
     purchaseRows.filter((r) => (r.refunded_cents ?? 0) > 0).map((r) => [r.id, r.refunded_cents as number]),
   );
-  // MESITA-6769: each line carries its purchase's voucher key, so Tickets ›
-  // Vouchers can leave out a won bid's credit (Tickets › Bids shows it). The
-  // credit still counts in the balance.
+  // MESITA-6769: each line carries its purchase's voucher key.
   const voucherOf = new Map(purchaseRows.flatMap((r) => (r.voucher ? [[r.id, r.voucher] as const] : [])));
   // MESITA-6798: what paid each purchase, for its ticket.
   const paidWithOf = new Map(purchaseRows.map((r) => [r.id, paidWith(r)] as const));

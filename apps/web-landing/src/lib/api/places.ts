@@ -127,8 +127,6 @@ export type Place = {
     sell: string[];
     /** Each voucher's bonus here, in whole percent (MESITA-4764). */
     voucher_pct?: Partial<Record<string, number>> | null;
-    /** The bonus a bid starts at, where the place takes bids (MESITA-7659). */
-    bid_pct?: number | null;
   } | null;
 
   // ── Raw EF columns (optional) ─────────────────────────────────────

@@ -114,14 +114,13 @@ export function premierBoost(premierFactor: number, premierExp: number): number 
   return Math.pow(f, e);
 }
 
-/** COMMERCE POINTS (MESITA-7373; MESITA-6911 before it), 0 to 4: one point for
+/** COMMERCE POINTS (MESITA-7373; MESITA-6911 before it), 0 to 3: one point for
  *  each thing the place offers. Pay Bill on, the Small voucher on, the Big
- *  voucher on, Bids on. Nothing else counts. The caller decides what "on"
- *  means (a bill can be opened there; a voucher really on sale; bids switched
- *  on at a place that can charge, with the launch flag on). SQL twin:
+ *  voucher on. Nothing else counts. The caller decides what "on"
+ *  means (a bill can be opened there; a voucher really on sale). SQL twin:
  *  `public.place_commerce_points`. */
-export function commercePoints(offers: { payBill: boolean; small: boolean; big: boolean; bids: boolean }): number {
-  return (offers.payBill ? 1 : 0) + (offers.small ? 1 : 0) + (offers.big ? 1 : 0) + (offers.bids ? 1 : 0);
+export function commercePoints(offers: { payBill: boolean; small: boolean; big: boolean }): number {
+  return (offers.payBill ? 1 : 0) + (offers.small ? 1 : 0) + (offers.big ? 1 : 0);
 }
 
 /** Commerce = 1 + Commerce Factor × commerce points (Pato, MESITA-7448:
@@ -169,7 +168,7 @@ export function recipeScore(
     rating?: number | null;
     reviewCount?: number | null;
     foursquarePopularity?: number | null;
-    /** Commerce points, 0-4: Pay Bill, Small, Big, Bids (commercePoints; SQL place_commerce_points). Absent counts as 0. */
+    /** Commerce points, 0-3: Pay Bill, Small, Big (commercePoints; SQL place_commerce_points). Absent counts as 0. */
     offerPoints?: number | null;
     /** Rush now (MESITA-5421; rush.ts availability); null or
      *  absent = no hours, read as closed. */

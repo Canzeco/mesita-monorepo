@@ -4,7 +4,7 @@
 // out of Mesita Business. Every seat and open invite there ends and the place
 // can be claimed again. Commerce first (MESITA-7658): it leaves only with no
 // Partner account, a settled one, or an open one never signed that owes
-// nothing. Otherwise it is Closing: it sells no new credit and takes no bids,
+// nothing. Otherwise it is Closing: it sells no new credit,
 // guests spend what they hold, and the same "close" finishes it once its
 // Partner account ended and is settled.
 //

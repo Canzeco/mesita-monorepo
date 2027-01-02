@@ -8,8 +8,6 @@ Mesita's clock is `pg_cron` in the production database: 21 jobs, every one creat
 | --- | --- | --- |
 | `settle-wallet` | every 5 minutes | `cron-wallet-settle`: settles open voucher purchases and card payments against Stripe, the backstop of the webhook ([The ledger](../credits/the-ledger.md)) |
 | `sweep-bills` | every minute | `cron-bills-sweep`: ends every bill past its time or whose side went silent ([Pay Bill](../pay-bill/pay-is-waiter-led.md)) |
-| `expire-bids` | every minute | `wallet_bids_expire()`: ends bids past their time and settles an Accept left halfway ([Bids](../bids/overview.md)) |
-| `push-bids` | every minute | `cron-bid-pushes`: the pushes a place's team is owed for a live bid ([Team pushes](../bids/team-pushes.md)) |
 | `sync-premier` | every 5 minutes | `cron-premier-sync`: settles Premier purchases a guest never came back for, and retries Stripe customers of closed accounts ([Purchases](../premier/purchases.md)) |
 | `recompute-premier` | every 5 minutes | `place_premiers_recompute_due()`: starts and ends Premier days on time ([Premier](../premier/overview.md)) |
 | `sync-place-creates` | every 5 minutes | `cron-place-creates-sync`: finishes paid adds whose payer never came back ([Paid add](../creation/paid-add.md)) |
@@ -47,4 +45,4 @@ Mesita's clock is `pg_cron` in the production database: 21 jobs, every one creat
 
 ## Stopping one
 
-`select cron.unschedule('<job>');` stops a job at once. A migration must follow in the same session, or the repo and production disagree (I-5). Stopping `settle-wallet`, `sweep-bills` or `expire-bids` leaves guests' money or bills waiting until someone turns it back on.
+`select cron.unschedule('<job>');` stops a job at once. A migration must follow in the same session, or the repo and production disagree (I-5). Stopping `settle-wallet` or `sweep-bills` leaves guests' money or bills waiting until someone turns it back on.

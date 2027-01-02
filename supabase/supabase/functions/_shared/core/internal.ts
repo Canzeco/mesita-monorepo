@@ -14,7 +14,6 @@
 // this list to the code and to verify_jwt = true:
 //   admin-families-repick
 //   cron-adds-alarm
-//   cron-bid-pushes
 //   cron-bills-sweep
 //   cron-google-ids-check
 //   cron-wallet-reconcile

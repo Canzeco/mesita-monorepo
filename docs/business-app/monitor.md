@@ -1,12 +1,12 @@
 # Activity
 
-Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is a header with Export, one row of four numbers (Reservations, Funding and Card payments none), each with one line saying what it means, and one table. Views, Reservations and Bills are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Payments and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). Records from before the claim show too. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (bills), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Likes and views](../social/README.md) (opens and likes), [Tickets](../tickets/README.md) (statuses and colours).
+Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is a header with Export, one row of four numbers (Reservations, Funding and Card payments none), each with one line saying what it means, and one table. Views, Reservations and Bills are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Payments and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). Records from before the claim show too. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (bills), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Likes and views](../social/README.md) (opens and likes), [Tickets](../tickets/README.md) (statuses and colours).
 
 ## The pages
 
-The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are the one bar inside the header ([The page header](page-header.md)): **Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts** (MESITA-8162; addresses and keys keep their old names), Injections only while `mesita_capital` is on. Bids are inside Vouchers, with no chip; their old address redirects. The Activity row opens on Customers, or, with the `bids` flag on (off today), on Vouchers while a bid is live, whose count the row wears. No sub-page wears a padlock (MESITA-7634). The phone's bar keeps the old order and says Prepayments.
+The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are the one bar inside the header ([The page header](page-header.md)): **Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts** (MESITA-8162; addresses and keys keep their old names), Injections only while `mesita_capital` is on. The Activity row opens on Customers. No sub-page wears a padlock (MESITA-7634). The phone's bar keeps the old order and says Prepayments.
 
-- **Addresses.** Each sub-page is its own address, `/places/<id>/activity/<sub-page>` (`customers`, `views`, `likes`, `bookings` for Reservations, `bills`, `vouchers`, `past-bids`, `advances`, `gifts`, `payouts`, and `money` for Card payments). `/places/<id>/activity` typed by hand opens Customers. The old addresses, one level up, redirect to them, and `activity/visits` and `activity/rewards` to Bills, with the query kept (`next.config.ts`). Links are built by `placeTabHref` (`lib/routes.ts`); the bar's list is `components/shell/place-sub-pages.ts`, drawn by `SubPageBar.tsx`.
+- **Addresses.** Each sub-page is its own address, `/places/<id>/activity/<sub-page>` (`customers`, `views`, `likes`, `bookings` for Reservations, `bills`, `vouchers`, `advances`, `gifts`, `payouts`, and `money` for Card payments). `/places/<id>/activity` typed by hand opens Customers. The old addresses, one level up, redirect to them, and `activity/visits` and `activity/rewards` to Bills, `activity/past-bids` to Vouchers, with the query kept (`next.config.ts`). Links are built by `placeTabHref` (`lib/routes.ts`); the bar's list is `components/shell/place-sub-pages.ts`, drawn by `SubPageBar.tsx`.
 - **Card payments** has no tab; links from Customers and Bills reach it, and the row names it last while open.
 - **Before payments are turned on** (Pato, 2026-12-17, MESITA-7228): every tab shows. Customers, Views and Reservations work; the money pages carry no mark in the row and open one **Activate Payments first** panel, centred in a full-width card, with a button to Payments ([Overview](overview.md#the-console-grows-with-the-place)).
 - **The phone** is alike: one Activity row, a bar inside the header, and the period first among its buttons ([The business side](../mobile-app/business-side.md)).
@@ -24,7 +24,7 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
 
 ## Which account a row belongs to
 
-Nothing leaves Activity when a Partner account ends or the Stripe account changes: each bill, voucher, gift, card payment, bid and payout names its own ([how](../credit-lines/commerce-accounts.md#every-row-of-activity-says-its-account)). The row modal ends with **Partner account** (its number) and **Stripe account** (`acct_…`), and the Export has both columns. The list says nothing while the place has had one Partner account; from the second, it gains a Partner account column (`lib/row-account.ts`). Customers, Views and Reservations name none.
+Nothing leaves Activity when a Partner account ends or the Stripe account changes: each bill, voucher, gift, card payment and payout names its own ([how](../credit-lines/commerce-accounts.md#every-row-of-activity-says-its-account)). The row modal ends with **Partner account** (its number) and **Stripe account** (`acct_…`), and the Export has both columns. The list says nothing while the place has had one Partner account; from the second, it gains a Partner account column (`lib/row-account.ts`). Customers, Views and Reservations name none.
 
 ## The four numbers
 
@@ -50,7 +50,6 @@ A select with a calendar sits in the header, before Export (MESITA-7763): **Last
   - **Customers** (decision, reversible): the guests seen in the period (`last_seen` in it); what the place owes each stays as of now.
   - **Views:** the totals (Views sums `place_impressions_sources`), the analytics (`place_views_summary(p_place_id, p_since)`, `place_impressions_sources`), the chart's days (`place_views_days`, `place_impressions_days`) and the log follow it.
   - **Reservations:** by the day of the ask, not the booked day.
-  - **Bids:** History and the four numbers count bids sent in the period; Live stays live.
   - **Payouts:** payouts Stripe created in the period (`created[gte]`); the balance is always now.
   - **Phone:** one picker in the header for every page, remembered on the device (`features/business/monitor/period.ts`).
 
@@ -81,7 +80,6 @@ Export (top right of the page, `components/place-manage/ExportButton.tsx`) write
 | `business-place-monitor-list` | Bills (`visits`), Vouchers (`vouchers`), Gifts, Card payments (`kind`), each row with the ids it relates to |
 | `business-place-advances-list` | Advances |
 | `business-place-payouts-get` | Payouts, live from Stripe; a missing account or a Stripe failure is an answer, never a 500 |
-| `business-bid-list` | Bids |
 
 Guests reach these pages as per-place keys (`place_customer_key`); the email and member id stop at the function. The phone's Business side draws the same pages ([Mobile app](../mobile-app/README.md)).
 

@@ -1,6 +1,6 @@
 # The money screens
 
-How the phone shows money: the Pay tab's place lists, a place's offers and the native checkout, Send Gift, Pay Bill's QR, Bid Credits, a gift link, and paying to add a place. The money systems live elsewhere: [Vouchers](../vouchers/README.md) (Buy Credits), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md), [Gifts](../gifts/README.md), [Credits](../credits/README.md) and [Tickets](../tickets/README.md). The data rules are [Data: money](data-money.md). Every money screen is members only.
+How the phone shows money: the Pay tab's place lists, a place's offers and the native checkout, Send Gift, Pay Bill's QR, a gift link, and paying to add a place. The money systems live elsewhere: [Vouchers](../vouchers/README.md) (Buy Credits), [Pay bill](../pay-bill/README.md), [Gifts](../gifts/README.md), [Credits](../credits/README.md) and [Tickets](../tickets/README.md). The data rules are [Data: money](data-money.md). Every money screen is members only.
 
 ## The tabs and a place's card
 
@@ -63,10 +63,6 @@ The guest shows a place's QR, the waiter scans it on Mesita Service and sends th
 - A bill in Stripe's test mode says so at the foot of the page.
 
 When a watched side goes silent past its grace ([Live screens](../pay-bill/live-screens.md)), the ticket ends as a cancel, both screens say who left, and the guest gets a `ticket_ended` notice ("Nothing was charged"). Only paid tickets are visits. The QR's states without signal are [Screen states](screen-states.md); the handshake, the grace times and the rules are [Pay bill](../pay-bill/README.md).
-
-## Bid Credits
-
-Bid is [switched off](../bids/launching-bids.md) (MESITA-8235): no screen offers it, and `/pay/bid` opens Buy Credits. When it is on it has no button beside Buy Credits (Pato, MESITA-7775): it is the third choice on a place's [Offers page](../offers/the-offers-page.md), where the place takes a bid now. It opens `/pay/bid?placeId=<id>` (`bid-screen.tsx`), that place picked; its ticket is `/tickets/bid`. The phone's Bids: [Bids › on the phone](../bids/mobile-app.md).
 
 ## Adding a place
 

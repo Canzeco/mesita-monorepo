@@ -1,6 +1,6 @@
 // The guest's Stripe customer (MESITA-2925): one per guest and mode, shared
 // by everything a guest pays for (Premier, Add a place, voucher
-// purchases, bids, bills, saved cards). The key below keeps its first name,
+// purchases, bills, saved cards). The key below keeps its first name,
 // `premier-customer`: Premier was the first thing it paid for.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

@@ -72,7 +72,7 @@ export type PlaceBoxesPlace = {
 
 export type PlaceBoxesPayments = {
   account: PlaceStatesAccount | null;
-  settings: (MoneySettings & { bids?: boolean }) | null;
+  settings: MoneySettings | null;
   contract: { signed: boolean; signed_at?: string | null } | null;
   vouchers_on_sale?: boolean;
   vouchers_paused?: string | null;
@@ -88,8 +88,6 @@ export type PlaceBoxesInput = {
   /** Claim requests Mesita has not decided yet. */
   claims: BoxRead<number>;
   payments: BoxRead<PlaceBoxesPayments>;
-  /** Mesita's `bids` flag. */
-  bidsLive: boolean;
 };
 
 // ── The values ─────────────────────────────────────────────────────────────
@@ -159,7 +157,7 @@ export const PRODUCT_VALUES: StateValue[] = [
 
 /** What Stripe last said about the account, in one line each. */
 export const STRIPE_LINE: Record<StripeState, string> = {
-  None: "No Stripe account yet. Vouchers and bids need one.",
+  None: "No Stripe account yet. Vouchers need one.",
   Onboarding: "Account started; the owner hasn't finished Stripe's form.",
   "In review": "Form done; Stripe is verifying the account.",
   Connected: "Takes cards and pays out to the bank.",
@@ -405,8 +403,6 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
     return product(key, name, !ownerOn ? "off" : selling ? "on" : "stopped", why);
   };
 
-  const takesBids = settings?.bids !== false;
-
   const commerceBox: PlaceBox = {
     key: "commerce",
     title: "Commerce",
@@ -454,12 +450,6 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
       voucher("voucher_200", "Small voucher"),
       voucher("voucher_1000", "Medium voucher"),
       voucher("voucher_5000", "Big voucher"),
-      product(
-        "bids",
-        "Bids",
-        !takesBids ? "off" : i.bidsLive ? "on" : "stopped",
-        !takesBids ? "The owner switched Take bids off." : i.bidsLive ? "Guests can bid for a table here." : "Mesita has bids off for every place.",
-      ),
     ],
   };
 

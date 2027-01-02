@@ -120,7 +120,7 @@ Deno.test("Mesita's switch is above the owner's: On is refused while it is set, 
   assertEquals(plainSwitchRefusal(s, PAY_BILL_KEY, false), null);
   assertEquals(plainSwitchRefusal(settingsFromRow(ROW), PAY_BILL_KEY, true), null);
   // The other plain switches are not Mesita's to hold here.
-  assertEquals(plainSwitchRefusal(s, "bids", true), null);
+  assertEquals(plainSwitchRefusal(s, "stripe_payments", true), null);
   // Accept Stripe Payments Off is still refused while an offer is on.
   assertEquals(plainSwitchRefusal(settingsFromRow(ROW), "stripe_payments", false)?.code, "offers_on");
 

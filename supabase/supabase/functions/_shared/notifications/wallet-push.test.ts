@@ -69,8 +69,6 @@ const KEPT_OUT: [string, World][] = [
   ["the flag is off", { flag: false }],
   ["the place is not the guest's own", { own: [] }],
   ["the notice names no place", { payload: {} }],
-  ["a bid ended", { kind: "bid_ended" }],
-  ["a won bid's credit", { payload: { place_id: PLACE, bid_id: RESERVATION } }],
   ["a place's account ended", { kind: "commerce_ended" }],
   ["the own places could not be read", { broken: true }],
 ];

@@ -17,7 +17,7 @@ The states are drawn in [Partner account](../diagrams/commerce-account.md).
 
 A super admin who is not the place's owner is refused at the owner's door (403 `owner_only`) and uses Admin. Staff's note is kept on the account and is never shown to the owner.
 
-Both doors take the same body. `{ place_id, action: "preview" }` reads what ending it now would do: what the place would owe, how many guests hold credit, how many open gift links and live bids it would close, and any money in flight that makes it wait. `{ place_id, action: "terminate", commerce_account_id, expected_cents }` (plus `note` from staff) ends it. `expected_cents` is the amount the person read on screen; if the amount moved since, nothing ends and the answer is 409 `amount_changed` with the new amount.
+Both doors take the same body. `{ place_id, action: "preview" }` reads what ending it now would do: what the place would owe, how many guests hold credit, how many open gift links it would close, and any money in flight that makes it wait. `{ place_id, action: "terminate", commerce_account_id, expected_cents }` (plus `note` from staff) ends it. `expected_cents` is the amount the person read on screen; if the amount moved since, nothing ends and the answer is 409 `amount_changed` with the new amount.
 
 The owner confirms in three steps in one dialog: what it does, how much the restaurant will owe, and a typed word (END, TERMINAR, ENCERRAR). Only the last step says it cannot be undone. Staff confirm once, with the amount and the note.
 
@@ -25,19 +25,18 @@ The owner confirms in three steps in one dialog: what it does, how much the rest
 
 `commerce_account_terminate` runs in one transaction, under the place's money lock, so no sale lands halfway:
 
-1. **Bids.** The place leaves every live bid. A bid sent only to this place ends unaccepted, and its guest is told as for any expired bid. No card was charged.
-2. **Gift links.** Every open link of the account goes back to the guest who sent it. A link whose sender's account is gone stays unclaimable, and its amount stays in the debt.
-3. **Refunds.** One `commerce_refunds` row per guest: the credit they hold in this account at face value, bonus still pending included. Credit no guest can be named for is one row with no guest.
-4. **The debt.** `owed_cents` is the sum of those rows, in the place's currency. The account becomes `payment_due`, or `settled` when nothing is owed. Who ended it, when, as owner or staff, and the note are written once.
-5. **Everything stops.** The signature ends, a balance limit request still waiting is withdrawn, and Mesita's two switches (Vouchers and Pay Bill) go off and stay locked until staff open the next account.
+1. **Gift links.** Every open link of the account goes back to the guest who sent it. A link whose sender's account is gone stays unclaimable, and its amount stays in the debt.
+2. **Refunds.** One `commerce_refunds` row per guest: the credit they hold in this account at face value, bonus still pending included. Credit no guest can be named for is one row with no guest.
+3. **The debt.** `owed_cents` is the sum of those rows, in the place's currency. The account becomes `payment_due`, or `settled` when nothing is owed. Who ended it, when, as owner or staff, and the note are written once.
+4. **Everything stops.** The signature ends, a balance limit request still waiting is withdrawn, and Mesita's two switches (Vouchers and Pay Bill) go off and stay locked until staff open the next account.
 
 A second call answers the stored end with `already: true` and writes nothing. A deferred database check refuses any commit where an ended account's refunds do not sum to its debt.
 
-Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was ever signed and nothing is owed, so there is nothing to end), `other_currency`, `amount_changed`, and money in flight: `purchase_in_flight` (a guest is paying for a voucher, or a payment nobody could read yet), `bill_in_flight` (a guest is paying a bill) and `bid_in_flight` (a bid's card is being charged). Nothing is cancelled for the guest: the person waits a few minutes and tries again. Before it counts, the door settles the purchases Stripe has already answered, so a paid voucher is in the amount.
+Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was ever signed and nothing is owed, so there is nothing to end), `other_currency`, `amount_changed`, and money in flight: `purchase_in_flight` (a guest is paying for a voucher, or a payment nobody could read yet) and `bill_in_flight` (a guest is paying a bill). Nothing is cancelled for the guest: the person waits a few minutes and tries again. Before it counts, the door settles the purchases Stripe has already answered, so a paid voucher is in the amount.
 
 ## After the end
 
-- **Nothing sells or spends.** Vouchers, bids and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Partner agreement, connecting or confirming Stripe, asking for a balance limit, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
+- **Nothing sells or spends.** Vouchers and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Partner agreement, connecting or confirming Stripe, asking for a balance limit, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
 - **The guest's credit is locked.** It is in no balance and spends nowhere. `consumer-wallet-get` answers it apart, as `locked: { amount_cents, since, refund_ids }` on the place's balance, from the refunds not yet sent. The phone shows the place's card with the amount, a lock, and "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita." **See your Refund** opens [the Refund ticket](../tickets/refund.md).
 - **The place sees what it owes.** Business › Partner becomes one card: "This Partner account ended", the date, the amount owed, and how to [pay it](pay-the-debt.md).
 - **The owner sees each guest's refund** (MESITA-8053), in a second card under it, "Refunds to your guests": one line a guest with a first name and one initial, the amount, and one of five states. There is no button: the place pays Mesita once and Mesita pays each guest. Editors and staff looking at the place do not get the list.

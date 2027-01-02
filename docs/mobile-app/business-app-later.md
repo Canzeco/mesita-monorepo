@@ -22,7 +22,6 @@ The phone side is `apps/mobile/business/src` (its routes and features) and `apps
 ## Why both
 
 - The website needs no download and no store review, and a fix reaches every place at once.
-- The app can push to a place's team, and a live bid must be answered within 10 minutes ([Bids](../bids/README.md)). While it is paused, that push goes to the owner's Mesita app instead, and a tap opens the bid on business.mesita.ai.
 
 ## How the twin works
 
@@ -36,7 +35,6 @@ The phone side is `apps/mobile/business/src` (its routes and features) and `apps
 | Sign in · Places · Add · Claim · Join · Account | Yes | The same |
 | Activity · Profile · Prepaid · Business · Card · Admin | Yes | The same |
 | Partner › QR, the sheet to print | Yes | Not yet: part of the catch-up |
-| Bids | Yes | The same, and a push when one arrives |
 | Premier | Shows and sells it | Shows it, sells nothing ([store rules](store-rules.md)) |
 
 How each page is built on the phone is [The Business side](business-side.md) and [page by page](business-pages.md). How it lives beside Mesita in one codebase is [Two apps](two-apps.md).

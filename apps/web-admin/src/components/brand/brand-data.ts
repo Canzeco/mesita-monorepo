@@ -66,17 +66,6 @@ export const BRAND_ACTIONS = [
     use: "The Pay Bill tile, its modal and the Pay button on a place row: black with white words, and a white circle behind the QR on the tile (MESITA-6548; sky blue before).",
   },
   {
-    token: "--action-bid-credits",
-    value: "#2563eb",
-    hex: "#2563eb",
-    onToken: "--action-bid-credits-foreground",
-    onValue: "#ffffff",
-    on: "#ffffff",
-    contrast: 5.17,
-    means: "Bidding for credits: a guest names an amount and the places that want it answer with a bonus.",
-    use: "The Bid choice inside Buy Credits, Send bid, the live bid's card and the Pick places pins. White words on it. Yellow is Premier's, red is Reserve's.",
-  },
-  {
     token: "--action-reserve",
     value: "#da3743",
     hex: "#da3743",

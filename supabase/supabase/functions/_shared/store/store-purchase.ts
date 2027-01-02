@@ -20,8 +20,8 @@
 //      products in MESITA-7222, and the row stays `verified` until then.
 //
 // Premier is one payment for one year, never a subscription: both products
-// are consumables. Add a place is always US$20. Vouchers, Pay Bill, gifts and
-// bids never come here: they stay on Stripe everywhere.
+// are consumables. Add a place is always US$20. Vouchers, Pay Bill and
+// gifts never come here: they stay on Stripe everywhere.
 
 const STORE_PRODUCTS = {
   place_add: { cents: 2000 },

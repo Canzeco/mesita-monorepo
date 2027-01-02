@@ -1,6 +1,6 @@
 // Business › Payments (MESITA-3296): the place's Stripe Connect account and
 // its money switches. Account layer only: the charges on the account are
-// the voucher, bill and bid modules' (_shared/wallet, _shared/bills).
+// the voucher and bill modules' (_shared/wallet, _shared/bills).
 //
 // The posture (Core § 8, gate 2026-08-29): a PLATFORM, not a marketplace. The
 // place is the merchant of record, pays Stripe's fees and gets the Express

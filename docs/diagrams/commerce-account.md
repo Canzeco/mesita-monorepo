@@ -8,7 +8,7 @@ A place is the big box: its profile, its reviews, its reservations. Its **Partne
 | --- | --- | --- |
 | Setting up | The place does not accept prepayments yet: Stripe, the signature, or its first live balance limit is missing | `open` |
 | Selling | It sells | `open` |
-| Paused | It sold before and cannot now: a Stripe problem, a new owner, its owner is taking the place out (Closing) or switched its sales off (vouchers and bids), the place is hidden, or Mesita stopped its sales | `open` |
+| Paused | It sold before and cannot now: a Stripe problem, a new owner, its owner is taking the place out (Closing) or switched its sales off, the place is hidden, or Mesita stopped its sales | `open` |
 | Payment due | Terminated; the restaurant owes what its guests held | `payment_due` |
 | In collection | Terminated; it did not pay and staff gave the case to an agency or a law firm | `in_collection` |
 | Payment clearing | Terminated; it paid by card and Stripe has not released the money | `clearing` |
@@ -16,14 +16,14 @@ A place is the big box: its profile, its reviews, its reservations. Its **Partne
 
 - **The signature brings no amount.** The owner requests a balance limit and Mesita approves it; it is live once Stripe is ready too, and it only grows.
 - **Built, and off until the contract text is published:** Terminate, by the place's owner or Mesita staff, paying the debt, and collection, all behind the flag `commerce_terminate`. While it is off no account ends, so every account is `open`.
-- **What Terminate does, at once:** the place leaves its live bids, open gift links go back to their senders, each guest's credit locks as one refund, and their sum is the debt, fixed. Nothing sells or spends there afterwards.
+- **What Terminate does, at once:** open gift links go back to their senders, each guest's credit locks as one refund, and their sum is the debt, fixed. Nothing sells or spends there afterwards.
 - **An open advance closes with the account.** Terminate closes every advance of [Mesita Capital](../credit-lines/mesita-capital.md) first; the place owes nothing for credit that was not sold.
 - **Paying the debt:** by card, on Stripe's page, for the whole debt plus Stripe's fee; Settled only when Stripe says the money is available. Or by a bank transfer a super admin saw arrive: Settled at once.
 - **Settled can go back to Payment due,** only when the payment that settled it was refunded or disputed: a card can be disputed after the money was released. A dispute won brings it back.
 - **In collection** is a decision of Mesita staff, with the name of the agency or law firm and a note; no number of days does it. The owner can still pay. A payment that goes back leaves the account at Payment due. When the money cannot be recovered staff mark it: the account stays In collection, the debt is still owed, and the guests are told Mesita could not recover it and does not pay it.
 - **Each guest's [Refund](refund.md)** is a ticket on their phone. Mesita pays it only while the account is Settled, when staff press Pay in Admin.
 - While the debt is unpaid it follows the guests' credit: a card refund or a lost dispute lowers it, and at zero the account is Settled.
-- Setting up, Selling and Paused are worked out from Stripe, the signatures, the balance limit, the place and its switches, and never stored. An account leaves Setting up for good the first time it has an approved balance limit that is live. A balance limit that is full, and Mesita's stop over every place at once, pause no account. One way to sell that works, vouchers or bids, is enough to read Selling. The admin console shows these states on Objects › Partner Accounts, with the reason beside Paused.
+- Setting up, Selling and Paused are worked out from Stripe, the signatures, the balance limit, the place and its switches, and never stored. An account leaves Setting up for good the first time it has an approved balance limit that is live. A balance limit that is full, and Mesita's stop over every place at once, pause no account. Vouchers on sale are enough to read Selling. The admin console shows these states on Objects › Partner Accounts, with the reason beside Paused.
 - **An account is not yet a Mesita Partner.** An account exists from the first signature or Stripe connection; the place is a Mesita Partner when it accepts prepayments.
 - While it is Setting up the place has no Pay Bill: it is not on the guest's list and no bill opens there ([Visit](visit.md)). Paused keeps it.
 - An account that owes nothing when it ends is Settled at once.

@@ -41,11 +41,10 @@ export function usdMonthly(key: PlatformPriceKey, locale = "en-US"): string {
   return `US$${dollars.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-// MESITA'S FEES (MESITA-7543): the Mesita page says them. TWINS of
-// MESITA_FEE_BPS_VOUCHER and MESITA_FEE_BPS_BID in
+// MESITA'S FEES (MESITA-7543): the Mesita page says them. TWIN of
+// MESITA_FEE_BPS_VOUCHER in
 // supabase/supabase/functions/_shared/wallet/money.ts; `platform-prices.test.ts`
 // fails when they disagree. Basis points: 500 is 5%.
 export const MESITA_FEE_BPS = {
   voucher: 500,
-  bid: 500,
 } as const;

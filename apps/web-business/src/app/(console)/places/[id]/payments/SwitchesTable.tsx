@@ -11,7 +11,6 @@
 //   Small Voucher    green tile   `voucher_200`
 //   Medium Voucher   green tile   `voucher_1000`
 //   Big Voucher      green tile   `voucher_5000` (one icon for every voucher)
-//   Bid Credits      blue tile    `bids`; no row while the bids flag is off
 // Each explanation is one paragraph. The Mesita fee is the server's
 // (`fee_rates`), never typed here. Below md the rows stack (MESITA-6781).
 // Presentational: the owner of the state passes each row's switch.
@@ -23,13 +22,12 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
 
-type PaymentKind = "bill" | "voucher" | "bid";
+type PaymentKind = "bill" | "voucher";
 
-/** The tile behind each payment's mark (Pato: "Bill (black) · Voucher (green) · Bid (blue)"). */
+/** The tile behind each payment's mark (Pato: "Bill (black) · Voucher (green)"). */
 const TILE: Record<PaymentKind, string> = {
   bill: "bg-ds-ink",
   voucher: "bg-ds-buy-credits-ink",
-  bid: "bg-ds-bid-credits",
 };
 
 /** Abstract marks, one per kind (Pato: "more abstract, and use same icon for vouchers"). */
@@ -166,4 +164,4 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
 }
 
 /** The four rows' fixed parts, shared by the management view and the steps. */
-export const PAYMENT_NAMES = { get bill() { return word("commerce.label.bill"); }, get small() { return word("commerce.label.voucherSmall"); }, get medium() { return word("commerce.label.voucherMedium"); }, get big() { return word("commerce.label.voucherBig"); }, get bid() { return word("commerce.label.bid"); } } as const;
+export const PAYMENT_NAMES = { get bill() { return word("commerce.label.bill"); }, get small() { return word("commerce.label.voucherSmall"); }, get medium() { return word("commerce.label.voucherMedium"); }, get big() { return word("commerce.label.voucherBig"); } } as const;

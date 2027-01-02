@@ -1,8 +1,5 @@
 import type { TicketStatus } from "@/components/status-box";
-import type { Bid, BidsRead } from "@/features/pay";
-import { bidCredited, bidLeftLine, bidWon } from "@/features/pay";
 import { changeWaits, isOver, offerWaits, reservationStatus, timeLine, type Reservation } from "@/features/reservations";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { placeTz } from "@/generated/shared/lib/place-time";
 import { clock, day as shortDay } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
@@ -17,14 +14,14 @@ import type { Refund } from "./refund";
 // signed amount and its one status box. Every
 // list of Me › Tickets and Me › Reservations is made of these.
 
-type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "refunds" | "reservations";
+type TicketKind = "visits" | "vouchers" | "gifts" | "refunds" | "reservations";
 
 export type TicketRow = {
   key: string;
   kind: TicketKind;
   /** What a screen reader hears first: "Voucher". */
   what: string;
-  /** The place, or how many a bid went to. */
+  /** The place. */
   title: string;
   detail: string;
   photo: string | null;
@@ -36,7 +33,7 @@ export type TicketRow = {
   open: boolean;
   /** It waits for the guest's answer. */
   asks?: boolean;
-  from: Ticket | WalletLine | GiftLine | Bid | Refund | Reservation;
+  from: Ticket | WalletLine | GiftLine | Refund | Reservation;
 };
 
 const PROCESSING = catalogStatus("voucher", "processing").label;
@@ -130,35 +127,6 @@ export function refundTicketRows(refunds: Refund[]): TicketRow[] {
   });
 }
 
-/** A bid: the place that won with the credit it gives, else how many places
- *  it went to and, while it is live, its fixed bonus and the time it has
- *  left (MESITA-6543, MESITA-7662). */
-export function bidTicketRows(read: BidsRead): TicketRow[] {
-  const name = (id: string | null | undefined) => (id ? read.names[id]?.name : null) ?? i18n.t("bids.ticket.aPlace");
-  const photo = (id: string | null | undefined) => read.places.find((p) => p.place_id === id)?.photo ?? null;
-  return read.bids.map((b) => {
-    const won = bidWon(b.status);
-    const places = b.place_ids.length === 1 ? name(b.place_ids[0]) : i18n.t("bids.placeCount", { count: b.place_ids.length });
-    const live = b.status === "live";
-    return {
-      key: `bid-${b.id}`,
-      kind: "bids",
-      what: i18n.t("tickets.label.bid"),
-      title: won ? name(b.accepted_place_id) : places,
-      detail: join(
-        live && bidLeftLine(b, read.readAt),
-        day(b.created_at, live),
-      ),
-      photo: photo(won ? b.accepted_place_id : b.place_ids[0]),
-      amount: bidCredited(b.status) ? `+${moneyLabel(b.credit_cents, b.currency)}` : moneyLabel(b.amount_cents, b.currency),
-      status: b.status ? catalogStatus("bid", b.status) : null,
-      at: b.created_at,
-      open: live,
-      from: b,
-    };
-  });
-}
-
 /** A reservation: the place, its time and its people, and the table's day where the others
  *  put their amount (MESITA-6795). */
 export function reservationTicketRows(rows: readonly Reservation[], nowMs: number): TicketRow[] {
@@ -182,11 +150,11 @@ export function reservationTicketRows(rows: readonly Reservation[], nowMs: numbe
 }
 
 /** Where an open row stands under Now: what waits for the guest, the visit in
- *  progress, live bids, tables, then the rest. */
+ *  progress, tables, then the rest. */
 function rank(r: TicketRow): number {
-  if (!r.open) return 5;
+  if (!r.open) return 4;
   if (r.asks) return 0;
-  return r.kind === "visits" ? 1 : r.kind === "bids" ? 2 : r.kind === "reservations" ? 3 : 4;
+  return r.kind === "visits" ? 1 : r.kind === "reservations" ? 2 : 3;
 }
 
 /** What is under way first (the soonest table first), then newest first. */

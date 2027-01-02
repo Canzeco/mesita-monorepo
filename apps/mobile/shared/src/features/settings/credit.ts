@@ -188,7 +188,7 @@ function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry
   ];
   return {
     ...base(wallet, balance),
-    title: bought?.voucher === "bid" ? i18n.t("tickets.label.bid") : i18n.t("tickets.label.voucher"),
+    title: i18n.t("tickets.label.voucher"),
     state,
     kind,
     big: moneyLabel(kind === "refunded" && refund ? refunded : done ? paid + extra : paid, cur),
@@ -216,7 +216,7 @@ function waiting(wallet: WalletRead, purchase: WalletPurchase, now: number): Cre
     testMode: wallet.test_mode,
     canPay: false,
     canGift: false,
-    title: purchase.voucher === "bid" ? i18n.t("tickets.label.bid") : i18n.t("tickets.label.voucher"),
+    title: i18n.t("tickets.label.voucher"),
     state,
     kind: failed ? "failed" : "processing",
     big: moneyLabel(purchase.amount_cents, cur),
