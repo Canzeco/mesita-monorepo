@@ -5,11 +5,12 @@ import { cn } from "@/lib/utils";
 import { H2, PAGE, SMALL, WRAP } from "../pitch/look";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { BackToInvestors } from "./parts";
-import { PARTS, readingTime } from "./theses";
+import { LEDE, PARTS, readingTime } from "./theses";
 
-// THE THESIS (/investors/thesis): one thesis on one page (Thesis 11.2,
-// MESITA-8187). What Mesita is, the two pillars, five products, a conclusion, in one
-// 680px column with no photo (Pato, 2026-12-29, MESITA-8129).
+// THE THESIS (/investors/thesis): one thesis on one page (Thesis 12.0,
+// MESITA-8253). The bet, its opening, the problem, three reasons, three systems,
+// the two consumer apps and a conclusion, in one 680px column with no photo
+// (Pato, 2026-12-29, MESITA-8129).
 // /investors/strategy was part two; it comes here (next.config.ts).
 
 const I = "guest.apps.investors";
@@ -39,15 +40,36 @@ export function ThesisPage() {
             >
               {t(`${I}.thesis.line`)}
             </p>
-            <p className="mt-6 text-pretty lg:mt-8" data-thesis-lede>
-              {t(`${I}.thesis.lede`)}
-            </p>
+            {LEDE.map((p) => (
+              <p key={p} className="mt-6 text-pretty lg:mt-8" data-thesis-lede>
+                {t(`${I}.thesis.lede.${p}`)}
+              </p>
+            ))}
             {PARTS.map((part) => (
-              <section key={part} data-thesis-part={part}>
+              <section key={part.id} data-thesis-part={part.id}>
                 <h2 className="mt-[52px] mb-[18px] text-[27px] leading-[33px] font-bold tracking-[-0.028em] text-balance lg:mt-16 lg:text-[30px] lg:leading-9">
-                  {t(`${I}.thesis.${part}.title`)}
+                  {t(`${I}.thesis.${part.id}.title`)}
                 </h2>
-                <p className="text-pretty">{t(`${I}.thesis.${part}.p1`)}</p>
+                {part.paragraphs.map((p, i) => {
+                  const key = `${I}.thesis.${part.id}`;
+                  return (
+                    <p
+                      key={typeof p === "string" ? p : p.lead}
+                      className={cn("text-pretty", i > 0 && "mt-5 lg:mt-6")}
+                    >
+                      {typeof p === "string" ? (
+                        t(`${key}.${p}`)
+                      ) : (
+                        <>
+                          <strong className="font-bold">
+                            {t(`${key}.${p.lead}.lead`)}
+                          </strong>{" "}
+                          {t(`${key}.${p.lead}.text`)}
+                        </>
+                      )}
+                    </p>
+                  );
+                })}
               </section>
             ))}
           </div>
