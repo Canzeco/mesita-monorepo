@@ -18,9 +18,6 @@ const TITLE: Record<string, string> = {
   get reservations() { return i18n.t("app.label.reservations"); },
   get bookings() { return i18n.t("app.label.reservations"); },
   get notifications() { return i18n.t("app.label.notifications"); },
-  // While Mesita One is off (MESITA-6959) the page draws nothing and nothing links here;
-  // Premier subscriptions are gone (MESITA-7304).
-  get plan() { return i18n.t("app.label.subscriptions"); },
   get settings() { return i18n.t("app.label.settings"); },
   get contact() { return i18n.t("app.label.contact"); },
   get feedback() { return i18n.t("app.label.feedback"); },

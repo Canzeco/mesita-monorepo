@@ -62,7 +62,6 @@ When a city has enough places that sell credits and answer quickly. **Suggestion
 
 - Does it open in one city first, or everywhere at once?
 - Should it wait for the Mesita Business phone app?
-- Is it for every guest, or part of [Mesita One](mesita-one.md)?
 
 ## Where the detail lives
 

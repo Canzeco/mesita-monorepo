@@ -33,12 +33,6 @@ const FAMILIES = [
     keys: ["dailyLimit", "dailyLimitToday", "dailyLimitTomorrow", "dailyLimitOn"],
   },
   {
-    template: "me.plan.${}",
-    files: [`${FEATURES}/settings/screens/plan-screen.tsx`],
-    group: "me.plan",
-    keys: ["renews", "ends", "wontRenew"],
-  },
-  {
     template: "me.guarantor.debt.${}",
     files: [`${FEATURES}/settings/components/guarantor-debt.tsx`],
     group: "me.guarantor.debt",

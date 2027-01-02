@@ -5,7 +5,7 @@ import * as WebBrowser from "expo-web-browser";
 // onboarding) only return to an https address on mesita.ai, so the app hands
 // them landing.mesita.ai/app/return?to=<app path>, a page that sends the
 // phone on to <scheme>://<app path> with whatever Stripe appended (?refill=,
-// ?plan=, ?place_create=). The page lives in apps/web-landing
+// ?place_create=). The page lives in apps/web-landing
 // (src/lib/app-return.ts).
 //
 // openCheckout opens the page in the system's auth sheet and waits for that

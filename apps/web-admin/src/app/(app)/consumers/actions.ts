@@ -13,7 +13,6 @@ export type Consumer = {
   email: string | null;
   phone: string | null;
   instagram: string | null;
-  plan: "free" | "premium";
   /** Places this guest manages on Mesita Business. */
   managesPlaces: number;
   isTest: boolean;

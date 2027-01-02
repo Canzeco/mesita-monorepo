@@ -2,8 +2,7 @@
 //
 // Authenticated. Closes the caller's own consumer account. Tickets are NEVER
 // wiped here (Docs › Places / MESITA-1250): reservation rows stay, ON DELETE
-// RESTRICT (MESITA-6169) refuses a delete that would take them. Mesita One is cancelled at Stripe before anything
-// closes (MESITA-5976); a cancel that fails refuses the close. THE blessed door is
+// RESTRICT (MESITA-6169) refuses a delete that would take them. THE blessed door is
 // `_shared/consumers/delete-history-free.ts` — history → `consumers.deleted_at` + auth
 // tombstone (phone/email freed for a new uid); history-free → delete auth
 // (consumers cascades). Self-contained: verifies the JWT, then writes via
@@ -17,7 +16,6 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { deleteConsumerAccount } from "../_shared/consumers/delete-history-free.ts";
-import { endGuestPlan } from "../_shared/consumers/guest-plan.ts";
 import { readLockedCredit } from "../_shared/wallet/locked-credit.ts";
 import { paymentsLivemode, secretKeyFor, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { closeGuard, isSuperAdmin, managesPlace, unpaidRefundWarning } from "../_shared/consumers/close-guard.ts";
@@ -54,16 +52,8 @@ serveJson("consumer-account-delete", async (req) => {
     const key = secretKeyFor(livemode);
     return key ? stripeClient(key) : null;
   };
-  const closed = await deleteConsumerAccount(admin, userId, {
-    endPlan: () => endGuestPlan(admin, userId, stripeFor),
-    stripeFor,
-  });
-  if (!closed.ok) {
-    if ((closed.status ?? 500) === 500) {
-      return failWithRequestId("consumer-account-delete", "Couldn't close your account. Try again.", closed.error, closed.code ? { code: closed.code } : {});
-    }
-    return json({ ok: false, error: closed.error, ...(closed.code ? { code: closed.code } : {}) }, closed.status);
-  }
+  const closed = await deleteConsumerAccount(admin, userId, { stripeFor });
+  if (!closed.ok) return failWithRequestId("consumer-account-delete", "Couldn't close your account. Try again.", closed.error);
 
   return json({
     ok: true,

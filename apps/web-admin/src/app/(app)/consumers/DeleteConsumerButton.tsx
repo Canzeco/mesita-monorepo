@@ -1,7 +1,7 @@
 "use client";
 
 // Admin › Objects › Consumers › Delete account (MESITA-7377): the guest's own
-// close, run by an admin. Mesita One ends first; money and reservation history
+// close, run by an admin. Money and reservation history
 // stay; nothing is refunded. Locked credit Mesita still owes the guest is
 // named and asked about once more before the close goes on.
 
@@ -57,7 +57,7 @@ export function DeleteConsumerButton({ consumer }: { consumer: Consumer }) {
         body={
           <div className="flex flex-col gap-ds-sm text-ds-subhead">
             <p>
-              This closes the account the same way the guest closes it: Mesita One ends, their personal details are
+              This closes the account the same way the guest closes it: their personal details are
               removed, and their money and reservation history stays. It cannot be undone.
             </p>
             {owed ? (

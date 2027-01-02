@@ -2,7 +2,7 @@
 // hosted https flow (Stripe Checkout) may only return to an https address on
 // mesita.ai. So it returns to /app/return?to=<app path>, and that page sends
 // the phone on to mesita://<app path>, carrying whatever the flow appended
-// (?refill=, ?plan=, ?place_create=).
+// (?refill=, ?place_create=).
 //
 // `to` is an address inside the app and nothing else: one leading slash, then
 // letters, digits and - . _ ~ % /, with an optional query of the same plus
