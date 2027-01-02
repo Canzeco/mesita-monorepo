@@ -5,13 +5,13 @@ Home's list of places is the **Catalog pipeline**: every ready Mesita place, ran
 ## What is ranked
 
 - **No radius.** The whole Mesita catalog (ready, active, open for business, family-gated) is ranked in one run. Distance never cuts a place; it only lowers it.
-- **One list.** The Proximity row ranks it, whatever mode is asked. A chosen family narrows it (`familyKeys`, the Family gate pushed into the read). Ties break on distance, then id.
+- **One list.** The Proximity row ranks it, whatever mode is asked. The guest's filter narrows it (`kind`: `premier` or `partner`, `_shared/discovery/map-kind.ts`, the Map's own), over the whole ranked order before the cut. Installed phone builds send `familyKeys` instead, the Family gate pushed into the read. Ties break on distance, then id.
 - **Every rank needs a point.** Home ranks from the device's location or a chosen place to look from. A guest with neither starts on a built-in pin, Distrito Tec (25.6514, −100.2895, a campus point, not a row in any table), so Home never waits on a location prompt. Where Home looks from, and how a guest changes it, is the apps' job: [Mobile app](../mobile-app/README.md) and [Guest web](../guest-web/README.md).
 - The endpoint is open: a signed-out visitor gets the same list.
 
 ## A rank
 
-`POST { lat, lng, rankMode, familyKeys?, shuffleSeed?, seedLat?, seedLng?, seen?, seenV? }`. Any request without `fill` is a rank.
+`POST { lat, lng, rankMode, kind?, familyKeys?, shuffleSeed?, seedLat?, seedLng?, seen?, seenV? }`. Any request without `fill` is a rank.
 
 - `rankMode` is `nearby`, `popular` or `city` ([A picked city](#a-picked-city)); absent reads as `popular`. `nearby` and `popular` answer the same list; a split Home would tell them apart. Anything else is 400 `rank_mode_invalid`, before any read.
 - No point is 400 `location_required`: a product rule, not a data limit.
@@ -30,7 +30,7 @@ The answer: `{ ok, location, rankMode, pageSize, total, order, adIds, laneOf, we
 
 A city is not a point (Pato, 2026-12-14, MESITA-6912): measuring distance to a city's centre helps nobody, and Popular is not the algorithm for an area either. So a city is its centre and a circle that covers it, and Home ranks that circle with the Map's own `map_rank_lanes` and the **City** row ([The feed table](lanes-and-feeds.md)).
 
-- `POST { lat, lng, rankMode: "city", radiusKm, familyKeys? }`: `lat, lng` is the city's centre, `radiusKm` its circle (1 to 100 km, else 400 `city_radius_invalid`). The circle comes from the apps' city list ([Mobile app](../mobile-app/home-search-cards.md#location)).
+- `POST { lat, lng, rankMode: "city", radiusKm, kind?, familyKeys? }`: `lat, lng` is the city's centre, `radiusKm` its circle (1 to 100 km, else 400 `city_radius_invalid`). The circle comes from the apps' city list ([Mobile app](../mobile-app/home-search-cards.md#location)).
 - `selectCityPool` (`catalog-pool.ts`) calls `map_rank_lanes` over the circle, as deep as the 1,000-id cap, then orders it like any feed (`orderFeed`). The City row starts at Temperature 0, so a reload gives the same order; above 0 it shuffles with the request's seed like Home. Distance starts at 0; above 0 it is measured from the city's centre.
 - The cards are scored with no point, so no card carries a distance from the city's centre. A fill sends `rankMode: "city"` and its `laneOf`.
 - The answer has the rank's shape with `location: { kind: "city", radiusKm }`; `weaves[0]`, the first page, is the City row's Batch.

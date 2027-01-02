@@ -17,9 +17,9 @@ A screen-fixed dashed ring sits centred on the cross, its diameter 0.9 of the sm
 
 ## The header
 
-On the phone one search bar floats on the map, a little see-through: a search icon, the text field, and **Locate** as a round button inside the bar's right end (`components/search-header.tsx`). Under it, a **Menu** chip stays pinned and the family chips slide beside it; a chip picks one family, sent as `familyKeys`. While the guest types, the results box covers the chip row ([Search](../search/README.md)).
+On the phone one search bar floats on the map, a little see-through: a search icon, the text field, and **Locate** as a round button inside the bar's right end (`components/search-header.tsx`). Under it, one bar of three equal chips, **All · Premier · Partners** (`components/kind-bar.tsx`); Premier or Partners is sent as `kind`. While the guest types, the results box covers the bar ([Search](../search/README.md)).
 
-mesita.ai's Discover has one row of filters, All, Premier, Partners and the families, over a phone's map and in the panel on a computer, and no Locate ([Discover](../guest-web/discover.md)).
+mesita.ai's Discover has the same three filters, All, Premier and Partners, over a phone's map and in the panel on a computer, and no Locate ([Discover](../guest-web/discover.md)).
 
 ## When the map reloads
 

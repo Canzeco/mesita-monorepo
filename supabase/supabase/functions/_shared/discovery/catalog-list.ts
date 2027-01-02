@@ -39,7 +39,7 @@ export type CatalogBody = {
   unified?: unknown;
   /** Ignored (MESITA-2516); `rankMode` is the guest's question. */
   prefer?: unknown;
-  /** The family row's families (MESITA-2438); absent or empty = every family. */
+  /** An installed phone build's family (MESITA-2438); absent or empty = every one. */
   familyKeys?: unknown;
   /** The filter (MESITA-8271): `premier`, `partner` or `other`; a rank only. */
   kind?: unknown;
