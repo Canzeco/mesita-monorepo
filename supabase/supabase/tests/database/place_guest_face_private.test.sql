@@ -2,7 +2,7 @@
 -- place_guest_face is what every business reader (Monitor, tickets,
 -- customers) puts on a row: the guest's photo. It shows
 -- it only when place_like_shown(c) is true (not deleted, not private), the
--- same guard place_recent_likers uses; a private or closed guest answers a
+-- same guard the likes total uses; a private or closed guest answers a
 -- face with no photo, and a guest who is not there answers null.
 
 begin;

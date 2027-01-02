@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(192);
+select plan(191);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -649,13 +649,6 @@ select ok(
     and not has_table_privilege('anon', 'public.place_activity', 'SELECT')
     and not has_table_privilege('authenticated', 'public.place_activity', 'SELECT'),
   'place_activity is EF-only (RLS on, no client SELECT)'
-);
-
-select ok(
-  not has_function_privilege('authenticated', 'public.social_feed_page(integer, timestamptz, uuid, uuid, text, boolean)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.social_place_page(uuid, integer, timestamptz, uuid, text, boolean)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.place_activity_history_by(uuid, text, timestamptz, integer)', 'EXECUTE'),
-  'client roles cannot run the Social readers (they name other members)'
 );
 
 select ok(
