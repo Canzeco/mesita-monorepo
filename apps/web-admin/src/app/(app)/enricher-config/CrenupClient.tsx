@@ -46,8 +46,8 @@ const CREATE_BOX_HREF = "/manage-multiple";
 //   Updation    Fast Update · Deep Update · Rebuild (UpdationView.tsx, MESITA-3939)
 // One editor for both (`useCrenupEditor`), saved by the page's one Save. What
 // Create and Google Search may admit lives on Discovery › Search bars. The
-// steps follow one ladder, 0 Seed → 1 Details → 2 Serp → 3 Links → … → 8
-// Vectors (crenup-steps.ts).
+// steps follow one ladder, 0 Seed → 1 Details → 2 Serp → 3 Links → … → 7
+// Description (crenup-steps.ts).
 
 /** What a section's save answers the page: the row's new stamp, or why not. */
 export type SectionSaved = { ok: true; updatedAt: string | null } | { ok: false; error: string };

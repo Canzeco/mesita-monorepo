@@ -1,7 +1,7 @@
 // Shared create-place core — THE CREATE RUN (docs/enrichment/ladder.md, MESITA-2027): one
 // run, synchronous, the front door.
 //
-// ONE LADDER, AND CREATE RUNS A SUBSET OF IT: 0, 1, 7, 8. The numbers belong
+// ONE LADDER, AND CREATE RUNS A SUBSET OF IT: 0, 1, 7. The numbers belong
 // to the ladder (crenup-ladder.ts), so "which step is this" has one answer; a
 // caller simply runs fewer.
 //
@@ -19,14 +19,12 @@
 //                   its own: a place reported CLOSED_PERMANENTLY is REFUSED at
 //                   the door, before any row exists.
 //   7 description → the DOOR Description (gate D1): ONE batched prompt over
-//                   the thin Google signals infers Mesita Tags, Presentation,
-//                   Reservations and the Semantic Summary. The name is
+//                   the thin Google signals infers Mesita Tags, Presentation
+//                   and Reservations. The name is
 //                   Google's (MESITA-6669): nothing infers one.
 //                   A later Enrich run's step 7 redoes it with rich grounding.
-//   8 embedding   → embed-only: the Summary vector of what the
-//                   door wrote, awaited in this same function.
 //
-// Details, Description and Embedding are SHARED with the ENRICH queue — create
+// Details and Description are SHARED with the ENRICH queue — create
 // AWAITS its subfunctions; enrich runs each as its own tick. Create STAMPS
 // what it ran so a fresh place reads its true rungs immediately and state
 // accumulates across create and every later run under one rule.
@@ -455,7 +453,7 @@ export async function createMinimalPlace(opts: {
   // not a rung beside it: the gate above passed — the listing resolves and is
   // not permanently closed — and the spine the save just persisted IS the
   // observed effect. Best-effort (a stamp failure never fails a create).
-  // Result: a fresh, healthy place reads 1/8 on the high-water the moment
+  // Result: a fresh, healthy place reads 1/7 on the high-water the moment
   // it exists, stopped at serp. The door below stamps 7 and 8 too, but the
   // walk stops at the first gap, so they count only once an Enrich run
   // fills 2–6. Neither the meter nor `ready` makes it Enriched — only an
@@ -469,7 +467,7 @@ export async function createMinimalPlace(opts: {
     ),
   });
 
-  // ── 7 DESCRIPTION + 8 EMBEDDING at the door (create-door-profile.ts).
+  // ── 7 DESCRIPTION at the door (create-door-profile.ts).
   // Best-effort — nothing there ever fails the create. Awaited: the build
   // below stamps its version from the finished door profile.
   await writeDoorProfile(admin, {
@@ -487,7 +485,7 @@ export async function createMinimalPlace(opts: {
 
   // ── THE BUILD (MESITA-6926): Create runs the whole pipeline. The door
   // profile above is the fallback a failed build publishes; the Render run
-  // (steps 1–8) replaces it and turns the place active when it lands
+  // (steps 1–7) replaces it and turns the place active when it lands
   // (enrich-write.ts → publishBuiltPlace). Started after the door's writes, so
   // the run's version stamp is taken from the finished door profile.
   const build = await startEnrichment(admin, { placeIds: [saved.place_id], trigger: "on_create" });

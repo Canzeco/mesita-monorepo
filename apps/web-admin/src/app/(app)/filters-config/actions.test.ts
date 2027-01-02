@@ -34,7 +34,6 @@ const rec = (v: unknown): Blob => (v && typeof v === "object" && !Array.isArray(
 
 const OLD_RECIPES = { nearby: { halfKm: 0.5 } };
 const OLD_MIX = { adEvery: 1 };
-const MEMO_PARKED = { chat: { prompt: "live prompt" }, deep: { limit: 9, minSimilarity: 0.3 } };
 
 /** What the singleton holds before the save: the live keys, a retired key
  *  under each of params and map, and keys no build knows yet. */
@@ -49,8 +48,6 @@ function storedBlob(): Blob {
     swipe: { radiusKm: 5, minReviews: 1 },
     engines: { swipe: { ranked: true } },
     weightsByMode: { map: { proximity: 0.5 } },
-    // Memo's settings (MESITA-8237): kept, unread.
-    ...MEMO_PARKED,
   };
 }
 

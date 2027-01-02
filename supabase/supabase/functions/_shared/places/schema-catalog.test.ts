@@ -26,6 +26,7 @@ import {
   crenupHighWaterFromMap,
   type FunctionState,
   type FunctionStateMap,
+  storedEnrichment,
 } from "./schema-catalog.ts";
 
 // ── Closed-key-sets: FunctionState is indexed by CrenupStep, and nothing else ──
@@ -79,7 +80,7 @@ Deno.test("EnrichmentMapSchema: accepts a fully-enriched map with blockedAt null
   for (const key of FUNCTION_STATE_KEYS) {
     full[key] = { state: "completed", at: "2026-08-23T00:00:00Z", detail: "ok" };
   }
-  const r = EnrichmentMapSchema.parse({ functions: full, highWater: 8, blockedAt: null });
+  const r = EnrichmentMapSchema.parse({ functions: full, highWater: 7, blockedAt: null });
   assert(r.ok);
 });
 
@@ -92,8 +93,8 @@ Deno.test("EnrichmentMapSchema: accepts a blocked map with a real CrenupBlock", 
   assert(r.ok);
 });
 
-Deno.test("EnrichmentMapSchema: rejects highWater out of 0-8 range, a non-integer, and a bad blockedAt.state", () => {
-  assert(!EnrichmentMapSchema.parse({ functions: {}, highWater: 9, blockedAt: null }).ok, "9 is over CRENUP_TOTAL");
+Deno.test("EnrichmentMapSchema: rejects highWater out of 0-7 range, a non-integer, and a bad blockedAt.state", () => {
+  assert(!EnrichmentMapSchema.parse({ functions: {}, highWater: 8, blockedAt: null }).ok, "8 is over CRENUP_TOTAL");
   assert(!EnrichmentMapSchema.parse({ functions: {}, highWater: -1, blockedAt: null }).ok, "negative");
   assert(!EnrichmentMapSchema.parse({ functions: {}, highWater: 3.5, blockedAt: null }).ok, "non-integer");
   assert(
@@ -127,9 +128,9 @@ function stamped(...pieces: string[]): FunctionStateMap {
   return map as FunctionStateMap;
 }
 
-Deno.test("crenupHighWaterFromMap: empty map -> 0, full map -> 8", () => {
+Deno.test("crenupHighWaterFromMap: empty map -> 0, full map -> 7", () => {
   assertEquals(crenupHighWaterFromMap({}), 0);
-  assertEquals(crenupHighWaterFromMap(stamped(...CRENUP_LADDER)), 8);
+  assertEquals(crenupHighWaterFromMap(stamped(...CRENUP_LADDER)), 7);
 });
 
 Deno.test("crenupHighWaterFromMap: a gap stops the count even if a later piece completed", () => {
@@ -138,12 +139,12 @@ Deno.test("crenupHighWaterFromMap: a gap stops the count even if a later piece c
   assertEquals(crenupHighWaterFromMap(map), 2);
 });
 
-Deno.test("crenupHighWaterFromMap: Embedding at 8 cannot skip a gap", () => {
+Deno.test("crenupHighWaterFromMap: Description at 7 cannot skip a gap", () => {
   const map: FunctionStateMap = {
     ...stamped("details", "serp"),
-    embedding: { state: "completed", at: "2026-08-23T00:00:00Z", detail: "ok" },
+    description: { state: "completed", at: "2026-08-23T00:00:00Z", detail: "ok" },
   };
-  assertEquals(crenupHighWaterFromMap(map), 2, "function 8 cannot skip 3–7");
+  assertEquals(crenupHighWaterFromMap(map), 2, "function 7 cannot skip 3–6");
 });
 
 Deno.test("crenupBlockedAtFromMap: missing vs failed, and null when the queue finished", () => {
@@ -164,34 +165,18 @@ Deno.test("crenupBlockedAtFromMap: a pending (in-flight) piece reads as failed, 
   assertEquals(crenupBlockedAtFromMap(map), { key: "serp", index: 2, state: "failed" });
 });
 
-Deno.test("FunctionStateMapSchema: folds legacy name+summary into embedding", () => {
-  const r = FunctionStateMapSchema.parse({
-    details: { state: "completed", at: "2026-08-23T00:00:00Z", detail: "ok" },
-    name: { state: "completed", at: "2026-08-23T00:01:00Z", detail: "name ok" },
-    summary: { state: "completed", at: "2026-08-23T00:02:00Z", detail: "summary ok" },
-  });
-  assert(r.ok);
-  if (!r.ok) return;
-  assertEquals(r.value.embedding?.state, "completed");
-  assertEquals("name" in r.value, false);
-  assertEquals("summary" in r.value, false);
-});
-
-Deno.test("foldFunctionStateMap: the RENAMED semantic folds into embedding", () => {
-  // §8.4 v3: the last function renamed Semantic → Embedding. A stored map
-  // stamped under the old key keeps reading as that function — including the
-  // merge path (mergeEnrichmentMap folds before recomputing the high-water).
-  const folded = foldFunctionStateMap({
-    semantic: { state: "completed", at: "2026-08-23T00:00:00Z", detail: "ok" },
-  });
-  assertEquals(folded.embedding?.state, "completed");
-  assertEquals("semantic" in folded, false);
-  // A real embedding stamp wins over the legacy key.
-  const both = foldFunctionStateMap({
-    semantic: { state: "failed", at: "a", detail: "old" },
-    embedding: { state: "completed", at: "b", detail: "new" },
-  });
-  assertEquals(both.embedding?.state, "completed");
+Deno.test("storedEnrichment: a map written under the eight-step ladder reads finished, not past the end (MESITA-8248)", () => {
+  const stored = {
+    functions: { ...stamped(...CRENUP_LADDER), ...stamped("embedding") },
+    highWater: 8,
+    blockedAt: null,
+  };
+  const read = storedEnrichment(stored);
+  assertEquals(read.highWater, CRENUP_LADDER.length);
+  assertEquals(read.blockedAt, null);
+  assertEquals("embedding" in read.functions, false);
+  assert(EnrichmentMapSchema.parse(read).ok);
+  assertEquals(storedEnrichment(null), { functions: {}, highWater: 0, blockedAt: null });
 });
 
 Deno.test("foldFunctionStateMap: legacy `status`-spelled records fold to `state`", () => {
@@ -208,20 +193,11 @@ Deno.test("foldFunctionStateMap: legacy `status`-spelled records fold to `state`
   if (parsed.ok) assertEquals(parsed.value.details?.state, "completed");
 });
 
-Deno.test("operatorFunctionStates: eight keys, Embedding pending when never run", () => {
+Deno.test("operatorFunctionStates: seven keys, a step that never ran is pending", () => {
   const out = operatorFunctionStates({
     details: { state: "completed", at: "2026-08-23T00:00:00Z", detail: "ok" },
   });
-  assertEquals(Object.keys(out).length, 8);
+  assertEquals(Object.keys(out).length, 7);
   assertEquals(out.details.state, "completed");
-  assertEquals(out.embedding.state, "pending");
   assertEquals(out.description.state, "pending");
-});
-
-Deno.test("foldFunctionStateMap: either failed alias fails Embedding", () => {
-  const folded = foldFunctionStateMap({
-    name: { state: "completed", at: "a", detail: "n" },
-    summary: { state: "failed", at: "b", detail: "s" },
-  });
-  assertEquals(folded.embedding?.state, "failed");
 });

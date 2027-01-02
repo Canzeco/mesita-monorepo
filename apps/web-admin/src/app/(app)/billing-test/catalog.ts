@@ -61,7 +61,7 @@ export const KNOWN_PROBES: ReadonlyArray<{
   {
     id: "openai",
     label: "OpenAI",
-    impact: "Enricher text, vision and embeddings",
+    impact: "Enricher text and vision",
   },
   {
     id: "perplexity",

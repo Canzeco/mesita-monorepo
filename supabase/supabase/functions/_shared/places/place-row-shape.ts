@@ -56,8 +56,6 @@ export type PlaceProfileRow = {
   uber_eats_url: string | null;
   google_maps_url: string | null;
   hours: unknown | null;
-  /** pgvector literal, e.g. "[0.1,0.2,...]" — always a string on the JS side. */
-  embedding: string | null;
   description: string | null;
   menu_pdf_url: string | null;
   tags: string[];
@@ -91,7 +89,6 @@ export type PlaceProfileRow = {
   popular_times: unknown | null;
   products: unknown | null;
   category_label: string | null;
-  embedding_source_text: string | null;
   /** Google's own label, refreshed by Google; Search's alias, never shown. */
   google_name: string | null;
   /** MESITA-1249: the materialized meter — see EnrichmentMapSchema. */
@@ -137,7 +134,6 @@ export const PLACE_PROFILE_PATCH_KEYS = [
   "uber_eats_url",
   "google_maps_url",
   "hours",
-  "embedding",
   "description",
   "menu_pdf_url",
   "tags",
@@ -165,7 +161,6 @@ export const PLACE_PROFILE_PATCH_KEYS = [
   "google_address",
   "source_sync",
   "category_label",
-  "embedding_source_text",
   "google_name",
   "name",
   "enrichment",

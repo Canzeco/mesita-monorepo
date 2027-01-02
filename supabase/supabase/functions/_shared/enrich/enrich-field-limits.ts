@@ -10,11 +10,6 @@ export const ENRICH_FIELD_LIMITS = {
   // slice (ENRICH_DESCRIPTION_MAX reads this), Render's Google fallback, and
   // the Place editor (business-place-update). 2000 characters (MESITA-2739).
   description: { max: 2000 },
-  // The Semantic Summary that OpenAI embeds (places.embedding_source_text) —
-  // NOT the Presentation. One of the three enrichment texts, and the only one
-  // the INDEX reads (`_shared/enrich/crenup-ladder.ts`). Words, enforced at word
-  // boundaries in place-embeddings.ts (never a mid-word char slice).
-  embeddingSourceText: { max: 60 },
   // The Enricher writes up to the configured limit (enrichTagsMax); the editor allows up to 20.
   tagsPerPlace: { max: 20 },
   // Mesita Families per place: the Description step picks up to the configured

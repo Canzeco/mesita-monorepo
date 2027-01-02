@@ -47,14 +47,12 @@ import { attempt } from "../payments/rules";
 //   Team    `team`    Verification (the claim requests; Approve asks first,
 //                     Reject carries a note), then Team with the staff-only
 //                     Revoke on the owner
-//   Ranking `scores`  Scores, then Vectors
+//   Ranking `scores`  Scores
 //   Rush    `rush`    the Rush table
 //   Sources `sources` Google ID, Foursquare (no Links Found: the links are on
 //                     Profile › Links)
 // The route reads `view` from the address; Admin alone opens States. The
 // order is the web's, and Data is gone (MESITA-7689).
-
-const SUMMARY_MAX_WORDS = 60;
 
 export function AdminScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
@@ -92,10 +90,7 @@ export function AdminScreen({ placeId }: { placeId: string }) {
           />
         </>
       ) : view === "scores" ? (
-        <>
-          <ScoresCard place={place} />
-          <Vectors place={place} />
-        </>
+        <ScoresCard place={place} />
       ) : view === "rush" ? (
         <RushTableCard place={place} onRetry={() => void read.refetch()} />
       ) : view === "actions" ? (
@@ -306,54 +301,6 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
   );
 }
 
-function vectorOf(raw: AdminPlace["embedding"]): number[] | null {
-  if (Array.isArray(raw)) return raw.every((n) => Number.isFinite(n)) ? raw : null;
-  if (typeof raw !== "string" || !raw.trim()) return null;
-  const inner = raw.trim().replace(/^\[/, "").replace(/\]$/, "");
-  if (!inner) return null;
-  const nums = inner.split(",").map((s) => Number(s.trim()));
-  return nums.every((n) => Number.isFinite(n)) ? nums : null;
-}
-
-/** The Semantic Summary and the vector it embeds to (MESITA-720). */
-function Vectors({ place }: { place: AdminPlace }) {
-  const summary = (place.embedding_source_text ?? "").trim();
-  const words = summary ? summary.split(/\s+/).filter(Boolean).length : 0;
-  const vector = vectorOf(place.embedding);
-  const preview = vector?.slice(0, 24) ?? null;
-  const dims = vector?.length ?? 0;
-  return (
-    <SectionCard icon="braces" title="Vectors" subtitle="One vector — the Semantic Summary.">
-      <ReadField label={`Semantic Summary${summary ? ` · ${words}/${SUMMARY_MAX_WORDS} words` : ""}`}>
-        {summary ? (
-          <Text role="small">{summary}</Text>
-        ) : (
-          <Text role="caption" tone="muted" style={styles.italic}>
-            Not written yet — produced on create and whenever the profile changes.
-          </Text>
-        )}
-      </ReadField>
-      <ReadField label="Summary vector">
-        {vector && preview ? (
-          <Text role="caption" tone="muted" style={styles.mono}>
-            [{preview.map((n) => n.toFixed(4)).join(", ")}
-            {dims > preview.length ? `, … +${dims - preview.length} dims` : ""}]
-          </Text>
-        ) : (
-          <Text role="caption" tone="muted" style={styles.italic}>
-            No summary vector yet — produced from the Semantic Summary above.
-          </Text>
-        )}
-      </ReadField>
-      <ReadField label="Model">
-        <Text role="small" tone="muted">
-          text-embedding-3-small{dims ? ` · ${dims}d` : " · 1536d"} · locked, not a knob
-        </Text>
-      </ReadField>
-    </SectionCard>
-  );
-}
-
 /** Who wrote last, by proximity: the Enricher's final write stamps
  *  enriched_at and updated_at together (no updated_by column exists). */
 function lastUpdatedBy(place: AdminPlace): "ai" | "human" | null {
@@ -399,6 +346,5 @@ const styles = StyleSheet.create({
   underline: { textDecorationLine: "underline" },
   quote: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.lg, backgroundColor: colors.fill },
   actionRow: { gap: space.sm, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  italic: { fontStyle: "italic" },
   mono: { fontFamily: fontMono, fontVariant: ["tabular-nums"] },
 });

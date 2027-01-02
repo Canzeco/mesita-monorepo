@@ -55,9 +55,6 @@ const FAST_LINES: CostLine[] = [
  *  are free. https://foursquare.com/pricing/ (read 2026-12-17). */
 export const FOURSQUARE_PRO_USD = 0.015;
 export const FOURSQUARE_PREMIUM_USD = 0.01875;
-/** OpenAI text-embedding-3-small, US$0.02 per million tokens: one Semantic
- *  Summary is a few hundred tokens. */
-const EMBEDDING_USD = 0.00001;
 
 const DEEP_UPDATE_LINES: CostLine[] = [
   { vendor: "Google", what: "Place Details, Enterprise (rating and review count)", count: 1, usd: 0.02 },
@@ -80,7 +77,6 @@ const ENRICH_LINES: CostLine[] = [
   { vendor: "Firecrawl", what: "Website scrape", count: 1, usd: FIRECRAWL_SCRAPE_USD },
   { vendor: "Perplexity", what: "Agent, Scout and Resolver, fallback rate", count: 2, usd: 2 * PERPLEXITY_AGENT_USD },
   { vendor: "OpenAI", what: "Vision, ranking, synthesis", count: 1, usd: 0.0036 },
-  { vendor: "OpenAI", what: "Embedding of the Semantic Summary", count: 1, usd: EMBEDDING_USD },
 ];
 
 /** Create runs the whole pipeline (MESITA-6926): the build's lines, plus the

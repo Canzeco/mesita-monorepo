@@ -35,7 +35,6 @@ const GAP_FIXTURE: PlaceHit = {
     // reviews (5) never ran — absent from the map entirely.
     images: { state: "completed", at: null, detail: null },
     description: { state: "pending", at: null, detail: null },
-    embedding: { state: "pending", at: null, detail: null },
   },
 };
 

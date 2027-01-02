@@ -224,8 +224,6 @@ export async function buildEnrichment(
     // its own synthesis gives none. Google's summary already rides as pitch/story.
     ...(generated ? { story: capPresentation(description) } : {}),
   });
-  // The summary vector is the write function's: it embeds the profile as it
-  // is stored, last, which Render does not know yet (MESITA-6149).
   const steps: RanSteps = { links: discovered.report };
   if (scout) steps.serp = scout.report;
   return {

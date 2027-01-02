@@ -20,8 +20,7 @@
 // service-role key; MESITA-5905), and the tables refuse any other shape.
 //
 // Adding a limit: a row in app_limits by migration and one entry in LIMITS.
-// Removing one: delete its row by migration and its entry here. Memo's three
-// (`ask_turns_*`) kept their rows when it left (MESITA-8237); nothing takes one.
+// Removing one: delete its row by migration and its entry here.
 // A key with no row, and a row that is off, allow and log nothing.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

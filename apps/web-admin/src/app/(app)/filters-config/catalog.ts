@@ -70,8 +70,7 @@ export type GeneralConfig = {
 };
 
 // `premier`, the business plan prices (MESITA-3043), retired with the plans
-// (MESITA-5423): Mesita never bills a place. A stored key is ignored. So are
-// Memo's `chat` and `deep` (MESITA-8237): the server keeps what is stored.
+// (MESITA-5423): Mesita never bills a place. A stored key is ignored.
 
 export type DiscoveryConfig = {
   params: SignalParams;
