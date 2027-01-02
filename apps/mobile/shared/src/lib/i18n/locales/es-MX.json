@@ -428,8 +428,6 @@
       "keepMyAccount": "Keep my account",
       "seeMyRefund": "See my Refund",
       "feedback": "Feedback",
-      "save": "Save",
-      "verify": "Verify",
       "profile": "Profile",
       "reservations": "Reservations",
       "notifications": "Notifications",
@@ -438,14 +436,6 @@
       "addingYourPhoto": "Adding your photo",
       "changeProfilePhoto": "Change profile photo",
       "profile2": "Profile: {{name}}",
-      "noPhoneYet": "No phone yet",
-      "addPhone": "Add phone",
-      "change": "Change",
-      "verified": "Verified",
-      "notVerified": "Not verified",
-      "digitCode": "{{digits}}-digit code",
-      "textMeTheCode": "Text me the code",
-      "notNow": "Not now",
       "removing": "Removing…",
       "removeCard": "Remove card",
       "signOut": "Sign out",
@@ -962,14 +952,6 @@
       "onAndroid": "Solo en Android",
       "backToCards": "Volver a métodos de pago",
       "removed": "Tarjeta eliminada."
-    },
-    "phone": {
-      "enterCode": "Escribe el código de {{digits}} dígitos que te enviamos por SMS.",
-      "line": "Opcional. Solo tú y Mesita lo ven.",
-      "saveFailed": "No pudimos guardar tu teléfono.",
-      "texted": "Enviamos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
-      "willText": "Enviaremos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
-      "rereadFailed": "Tu número está verificado, pero esta pantalla no se actualizó. Inténtalo de nuevo."
     },
     "delete": {
       "askTitle": "¿Eliminar tu cuenta?",
