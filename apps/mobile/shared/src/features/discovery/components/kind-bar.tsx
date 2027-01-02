@@ -32,7 +32,7 @@ export function KindBar({ chosen, onSelect, floating = false }: Props) {
             style={({ pressed }) => [styles.item, on ? styles.on : floating ? styles.glass : styles.off, pressed && styles.pressed]}
           >
             {key === "all" ? (
-              <Icon strokeWidth={2} name="layout-grid" size={16} color={on ? colors.onInk : colors.ink} />
+              <Icon strokeWidth={2} name="store" size={16} color={on ? colors.onInk : colors.ink} />
             ) : (
               <View accessible={false} importantForAccessibility="no-hide-descendants">
                 <PremierSeal size={18} color={key === "premier" ? colors.premier : colors.good} />
