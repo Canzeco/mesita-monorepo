@@ -1,5 +1,6 @@
 "use client";
 
+import { CLOSE_MARK } from "@/components/ui/window";
 import { buttonLook } from "@/components/ui/button";
 import { ArrowUpRight, X, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -23,27 +24,30 @@ import { AppQr } from "../AppQr";
 export function CloseButton({
   onClick,
   dark = false,
+  label,
   className,
 }: {
   onClick: () => void;
   dark?: boolean;
+  label?: string;
   className?: string;
 }) {
   const t = useT();
   return (
     <button
       type="button"
-      aria-label={t("guest.getApp.close")}
+      aria-label={label ?? t("guest.getApp.close")}
       onClick={onClick}
       className={cn(
-        "absolute top-4 right-4 z-10 flex size-9 items-center justify-center rounded-full transition outline-none focus-visible:ring-2",
+        CLOSE_MARK,
+        "absolute top-4 right-4 z-10",
         dark
-          ? "bg-ds-paper/15 text-ds-on-dark hover:bg-ds-paper/25 focus-visible:ring-ds-paper"
+          ? "bg-ds-on-dark/15 text-ds-on-dark hover:bg-ds-on-dark/25 focus-visible:ring-ds-on-dark"
           : "bg-ds-fill text-ds-ink hover:bg-ds-fill-strong focus-visible:ring-ds-ink",
         className,
       )}
     >
-      <X aria-hidden className="size-[18px]" strokeWidth={2.2} />
+      <X aria-hidden strokeWidth={2.5} />
     </button>
   );
 }
@@ -101,7 +105,7 @@ function Pill({
   );
 }
 
-/** The two stores, tinted (MESITA-8259). Until a store address is set
+/** The two stores, tinted (MESITA-8263). Until a store address is set
  *  (lib/app-stores.ts, MESITA-6620; Pato sets it on launch day, MESITA-6443)
  *  a pill links nothing and never says Soon (MESITA-6828). */
 export function StorePills({

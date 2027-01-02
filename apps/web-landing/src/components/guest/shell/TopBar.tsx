@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { Globe } from "lucide-react";
 import Link from "next/link";
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -53,7 +54,7 @@ export function TopBar() {
       />
       <div className="relative z-10 flex items-center gap-2">
         <LanguageSwitch />
-        <ContactPill className="h-10 px-5 text-ds-subhead" />
+        <ContactPill />
       </div>
     </header>
   );
@@ -80,9 +81,11 @@ function Pages({
             href={href}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "text-ds-on-dark flex h-10 items-center rounded-full px-4 text-ds-subhead font-semibold whitespace-nowrap transition-colors xl:px-[18px]",
+              "flex h-10 items-center rounded-full px-4 text-ds-subhead font-semibold whitespace-nowrap transition-colors xl:px-5",
               FOCUS,
-              on ? "bg-white/15" : "hover:bg-white/10",
+              on
+                ? "bg-ds-pink-950 text-ds-pink-200"
+                : "text-ds-on-dark-muted hover:bg-ds-on-dark/10",
             )}
           >
             {t(labelKey)}
@@ -95,17 +98,16 @@ function Pages({
 
 /** The one pink thing in the wide header. The phone's menu has its own row
  *  for Contact (BrandHeader.tsx). */
-function ContactPill({ className }: { className: string }) {
+function ContactPill() {
   const t = useT();
   return (
     <button
       type="button"
       onClick={() => openContact("general")}
-      className={cn(
-        "bg-ds-tint text-ds-on-tint flex shrink-0 cursor-pointer items-center rounded-full font-bold whitespace-nowrap transition-opacity hover:opacity-90",
-        FOCUS,
-        className,
-      )}
+      className={buttonLook("primary", {
+        size: "medium",
+        className: cn("px-5", FOCUS),
+      })}
       data-get-in-touch="general"
     >
       {t("guest.apps.investors.raise.send")}
@@ -129,7 +131,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
       lang={code}
       onClick={() => chooseLanguage(code)}
       className={cn(
-        "text-ds-on-dark flex h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-ds-subhead font-semibold transition-colors hover:bg-white/10",
+        "text-ds-on-dark flex h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-ds-subhead font-semibold transition-colors hover:bg-ds-on-dark/10",
         FOCUS,
         className,
       )}
