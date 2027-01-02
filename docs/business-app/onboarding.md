@@ -47,7 +47,7 @@ Known gaps in the path as it stands:
 
 **Trust and safety**
 
-- While the `claim_calls_live` flag is off, the claim code is always 123456, so any Google account can become the owner of any unclaimed place that has a phone on its listing. Turning the flag on (a migration on `app_config.feature_flags`) ends it.
+- While the `claim_calls_live` flag is off, nobody can prove a claim by phone: every owner waits for Mesita's hand check, usually within a day. Turning the flag on (a migration on `app_config.feature_flags`) makes the call real.
 
 **Words**
 

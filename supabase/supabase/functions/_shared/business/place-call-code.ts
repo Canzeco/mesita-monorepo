@@ -6,6 +6,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
+import type { AuthedUser } from "../core/auth.ts";
+import { checkSuperAdmin } from "../core/auth-super-admin.ts";
 import { flagOn } from "../core/flags.ts";
 import { sha256Hex } from "../core/hash.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
@@ -17,13 +19,30 @@ export const CODE_MINUTES = 10;
 export const CODE_TRIES = 5;
 
 /** Real calls are the feature flag `claim_calls_live` (MESITA-5688), read at
- *  call time and at check time; a failed read is off. Off: Call the place
- *  stores TEST_CODE and dials no one, so no real restaurant gets a call. On:
- *  a random code, the Twilio call and the daily call limits, and a code
- *  stored while off is never accepted. Pato flips it in Admin › feature flags. */
-export async function callsLive(admin: SupabaseClient): Promise<boolean> {
+ *  call time and at check time; a failed read is off. Off: no one is dialed,
+ *  so no real restaurant gets a call. On: a random code, the Twilio call and
+ *  the daily call limits, and a code stored while off is never accepted. */
+async function callsLive(admin: SupabaseClient): Promise<boolean> {
   return await flagOn(admin, "claim_calls_live");
 }
+
+/** How a claim by call works for this person right now. `live`: the place is
+ *  phoned. `test`: calls are off and a super-admin claims with TEST_CODE.
+ *  `off`: calls are off for everyone else, and only the hand check claims
+ *  (MESITA-8225). The test code proves nothing, so a failed super-admin read
+ *  is `off`. */
+export type ClaimCallMode = "live" | "test" | "off";
+
+export async function claimCallMode(admin: SupabaseClient, user: AuthedUser): Promise<ClaimCallMode> {
+  if (await callsLive(admin)) return "live";
+  try {
+    return await checkSuperAdmin(admin, user) ? "test" : "off";
+  } catch (err) {
+    console.error("claimCallMode", err instanceof Error ? err.message : err);
+    return "off";
+  }
+}
+
 export const TEST_CODE = "123456";
 
 /** Which kind of code a stored hash is: one a call said, or the test code. */
@@ -44,16 +63,16 @@ export function hashCode(placeId: string, consumerId: string, code: string, kind
 }
 
 /** Whether the typed code is the stored one. A code a call said always
- *  counts; a test code counts only while calls are off. */
+ *  counts; a test code counts only in `test` mode. */
 export async function codeMatches(
-  live: boolean,
+  mode: ClaimCallMode,
   placeId: string,
   consumerId: string,
   typed: string,
   storedHash: string,
 ): Promise<boolean> {
   if (timingSafeEqual(await hashCode(placeId, consumerId, typed, "live"), storedHash)) return true;
-  if (live) return false;
+  if (mode !== "test") return false;
   return timingSafeEqual(await hashCode(placeId, consumerId, typed, "test"), storedHash);
 }
 

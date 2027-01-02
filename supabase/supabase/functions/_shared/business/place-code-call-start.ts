@@ -2,17 +2,18 @@
 // daily call slot, the stored code and the Twilio call that says it.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { isLiveManager, MANAGER_COLUMNS, managerRow, type ManagerRow } from "./place-access.ts";
 import { maskPhone } from "./place-verification.ts";
-import { callsLive, CODE_MINUTES, dropCode, newCode, placeCodeCall, storeCode, TEST_CODE, toE164 } from "./place-call-code.ts";
+import { claimCallMode, CODE_MINUTES, dropCode, newCode, placeCodeCall, storeCode, TEST_CODE, toE164 } from "./place-call-code.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 
 /** Calls the place's listing phone with a new code for this caller. */
 export async function callPlaceCode(
   admin: SupabaseClient,
-  user: { id: string },
+  user: AuthedUser,
   placeId: string,
   /** MESITA-7447: the caller knows the place has an owner and asks to join. */
   join = false,
@@ -60,10 +61,13 @@ export async function callPlaceCode(
   // Real calls are the claim_calls_live flag, read now (MESITA-5688). The
   // daily call limit guards the place's phone; with calls off nothing dials,
   // so the test code never spends a slot (MESITA-3594).
-  const live = await callsLive(admin);
+  const mode = await claimCallMode(admin, user);
+  const live = mode === "live";
+  // Calls off: only a super-admin gets the test code; anyone else is sent to
+  // the hand check, which both claim forms open on call_failed (MESITA-8225).
   // The owner reads "Answered the phone at <place>" on a request to join, so
-  // the test code never stands for that proof: Mesita checks by hand instead.
-  if (join && !live) return json({ ok: false, code: "call_failed", error: "We couldn't call this place. Ask Mesita to check by hand." }, 502);
+  // the test code never stands for that proof, not even a super-admin's.
+  if (mode === "off" || (join && !live)) return json({ ok: false, code: "call_failed", error: "We couldn't call this place. Ask Mesita to check by hand." }, 502);
   if (live) {
     const { data: slot, error: slotErr } = await admin.rpc("place_take_verification_send", {
       p_place_id: placeId,

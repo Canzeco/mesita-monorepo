@@ -1,12 +1,13 @@
 // business-place-code-check's check (MESITA-3127, MESITA-5688): one try is
 // spent, the typed code is compared with the stored one, and the right code
-// is spent and approves the guest in one SQL function. While claim_calls_live is on, only a code
-// a call said counts: a test code stored while calls were off is refused.
+// is spent and approves the guest in one SQL function. Only a code a call
+// said counts, except a super-admin's test code while claim_calls_live is off (MESITA-8225).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { sendJoinAskEmail } from "./place-emails.ts";
-import { callsLive, CODE_TRIES, codeMatches } from "./place-call-code.ts";
+import { claimCallMode, CODE_TRIES, codeMatches } from "./place-call-code.ts";
 
 const EXPIRED = { ok: false, code: "expired", error: "This code ended. Call the place again for a new one." };
 
@@ -18,7 +19,7 @@ const JOIN_REFUSED: Record<string, string> = {
 /** Checks the six digits `code` the caller typed for this place. */
 export async function checkPlaceCode(
   admin: SupabaseClient,
-  user: { id: string },
+  user: AuthedUser,
   placeId: string,
   code: string,
 ): Promise<Response> {
@@ -32,7 +33,7 @@ export async function checkPlaceCode(
   if (tryErr) return json({ ok: false, error: tryErr.message }, 500);
   if (typeof hash !== "string") return json(EXPIRED, 410);
 
-  if (!(await codeMatches(await callsLive(admin), placeId, user.id, code, hash))) {
+  if (!(await codeMatches(await claimCallMode(admin, user), placeId, user.id, code, hash))) {
     const { data: left } = await admin.from("place_verification_codes").select("attempts")
       .eq("place_id", placeId).eq("consumer_id", user.id).maybeSingle();
     const triesLeft = Math.max(0, CODE_TRIES - (left?.attempts ?? CODE_TRIES));

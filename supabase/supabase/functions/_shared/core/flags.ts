@@ -38,12 +38,13 @@ export const FLAGS = {
     reader:
       "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703); business-premier-start and business-premier-get (_shared/premier/refill-checkout.ts startOwnerRefill, place-premier-read.ts): on, the owner buys, upgrades or renews from the Business app, off the start answers 404 not_available and the read is the level, the Upgrade days, the ad counts and the read-only catalog, with nothing to buy (MESITA-5733); consumer-place-create-get and consumer-place-create-start: the flag does not gate the add, which always sells Add place and Add place with Premier (MESITA-6697)",
   },
-  // Off, a claim accepts the test code; on, it phones the place and the
-  // test code stops working (MESITA-5688).
+  // Off, a claim goes to the hand check and only a super-admin may use the
+  // test code; on, it phones the place and the test code stops working
+  // (MESITA-5688, MESITA-8225).
   claim_calls_live: {
-    about: "Claims: a claim phones the place for real instead of accepting the test code.",
+    about: "Claims: a claim phones the place for real. Off, Mesita checks each claim by hand and only a super-admin can use the test code.",
     reader:
-      "business-place-code-call and business-place-code-check (_shared/business/place-call-code.ts callsLive): on, a random code, the Twilio call and the daily limits, and the test code is refused (MESITA-5688)",
+      "business-place-code-call and business-place-code-check (_shared/business/place-call-code.ts claimCallMode): on, a random code, the Twilio call and the daily limits, and the test code is refused (MESITA-5688)",
   },
   // Spec L2 (MESITA-5825): the Business app's language setting. Off, the
   // console is English for everyone and Account has no Language row.

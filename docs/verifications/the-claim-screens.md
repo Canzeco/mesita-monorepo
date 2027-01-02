@@ -16,7 +16,7 @@ The place comes from `business-place-find` with `place_id`, which returns `phone
 The form starts in one of three modes: **Someone else runs this place** when `claimed_by` is set and the caller has no state on the place; otherwise **Get a call at the place** when the listing has a phone; otherwise **Mesita checks by hand**.
 
 1. **Get a call at the place.** "We'll call <masked phone> and say a 6-digit code. Be at the place to answer, then type the code here." One button, Call the place ("Calling…" while it dials). Under it, a quiet link: "Can't answer that phone? Ask Mesita to check".
-2. **Answer and type the code.** "We're calling <phone>. The call says six digits twice; they work for 10 minutes." Six code boxes; the check runs by itself when the sixth digit is typed, or on Confirm. A wrong code clears the boxes and shows the server's line with the tries left. "Call again in 30s" counts down, then reads "Didn't get it? Call again". While calls are off the step reads "Type the test code. Calls are off while we test. Type this code: 123456" and has no Call again.
+2. **Answer and type the code.** "We're calling <phone>. The call says six digits twice; they work for 10 minutes." Six code boxes; the check runs by itself when the sixth digit is typed, or on Confirm. A wrong code clears the boxes and shows the server's line with the tries left. "Call again in 30s" counts down, then reads "Didn't get it? Call again". While calls are off Call the place opens the hand check instead (step 3); only for Mesita staff does this step open, reading "Type the test code. Calls are off while we test. Type this code: 123456", with no Call again.
 3. **Mesita checks by hand.** "We'll write to you on WhatsApp to confirm, usually within a day." Fields: Your name, Your role at the place ("Owner, chef, director…"), Your WhatsApp number, and an optional note ("Your website, your Instagram…"). A link back, "Get a call at the place instead", appears when a call is possible. What the fields typed survive a trip to the call step and back.
 
 The ends:
@@ -29,7 +29,7 @@ The ends:
 The form drops to the hand check by itself, with one grey line above the fields, when:
 
 - the listing has no phone, or the server answers 400 `no_phone`: "This place has no phone we can call, so a person at Mesita checks." The link back to the call is hidden.
-- the call fails, 502 `call_failed`, from the first call or from Call again: "We couldn't call this place, so a person at Mesita checks." The link back stays, since the next try may ring.
+- the call fails, 502 `call_failed`, from the first call or from Call again, or calls are switched off and the person is not Mesita staff: "We couldn't call this place, so a person at Mesita checks." The link back stays, since the next try may ring.
 
 `too_many_calls` stays on the call step with its red line, "No more calls to this place today. Try tomorrow, or ask Mesita to check by hand.", and the hand-check link under it.
 
