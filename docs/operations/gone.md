@@ -20,7 +20,7 @@ Apps and sites Mesita deleted on purpose. None of them is to be rebuilt. Each ke
 
 ## What is left of a guest's Instagram
 
-- **Stored data, unread:** `consumer_instagram` and `consumer_instagram_claims` with what guests gave before, and the empty `meta_instagram_token`. Only closing an account touches them, to erase them. Deleting them is Pato's decision. The SQL functions that wrote them have no caller and go with them; `place_shown_handle` answers null.
+- **Empty tables:** `consumer_instagram`, `consumer_instagram_claims` and `meta_instagram_token`. The last two stored handles were deleted 2027-01-02 (Pato, MESITA-8243). Closing an account still clears the first two by name, so the code goes before the tables do. The SQL functions that wrote them have no caller and go with them; `place_shown_handle` answers null.
 - **Photos already copied** stay as their owners' profile photos.
 - **`consumer-instagram-claim`** is a stub that saves nothing and answers 410 `instagram_removed`, for testers' phone builds from before the removal ([Surviving a backend that changes daily](../mobile-app/surviving-backend-changes.md#4-the-backend-rule)).
 - **Secrets:** `META_IG_APP_SECRET`, `META_IG_VERIFY_TOKEN`, `META_IG_ACCESS_TOKEN`, `META_IG_USERNAME` and `INSTAGRAM_PHOTO_COPY`, if set, and the webhook in Meta's dashboard. **Keep `APIFY_KEY`**: enrichment reads places' Instagram with it.
