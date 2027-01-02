@@ -1,12 +1,12 @@
 # Data map and privacy
 
-What Mesita holds about a guest, where, and who can see it. In short: the person lives on two rows (`consumers` and `consumer_instagram`), copies of a few facts sit on the records they belong to (a reservation, a bill), no guest sees what another likes or opens, and the phone number is never shown to another guest. Nothing is deleted on a schedule; a guest's data goes when they close their account.
+What Mesita holds about a guest, where, and who can see it. In short: the person lives on one row (`consumers`), copies of a few facts sit on the records they belong to (a reservation, a bill), no guest sees what another likes or opens, and the phone number is never shown to another guest. Nothing is deleted on a schedule; a guest's data goes when they close their account.
 
 ## What is held
 
 **On `consumers`:** phone, chosen language (`locale`), first and last name (`full_name` derived), `birth_year` (and the legacy `birthday` no app sends), sex, the privacy level (`social_private`), photo URL and its random folder `avatar_key`, member `code`, `plan` and its Stripe subscription columns, `reservation_cap_override`, `pay_method`, `is_test_guest`, `deleted_at`. Column by column: [The account](the-account.md).
 
-**On `consumer_instagram`, kept and never used:** Mesita asks no guest for an Instagram since 2027-01-02 (Pato, MESITA-8233). What a guest gave before stays stored until Pato decides: the handle, when it was saved (`instagram_verified_at`), a message proof (`instagram_proved_at`), an optional old follower count with the time it was read, `instagram_handle_shown`, and the photo yes with its last ask. No answer to anyone carries it, and closing the account erases it ([Closing an account](closing-an-account.md)). A profile photo once copied from Instagram is an ordinary photo.
+**No Instagram:** Mesita asks no guest for one since 2027-01-02 (Pato, MESITA-8233), and the handles guests gave before were deleted the same day, with their proof marks and follower counts (MESITA-8243). `consumer_instagram` is an empty table. A profile photo once copied from Instagram is an ordinary photo.
 
 **Not held:** live location. Search's camera and bias are per request. A signed-in guest's saved addresses (Home, Work, Hotel, Other: a line and a point) are held until they delete one or close the account ([Map › Saved addresses](../map/saved-locations.md)).
 

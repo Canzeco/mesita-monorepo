@@ -1,12 +1,12 @@
 # The account
 
-A guest's account is one `consumers` row, plus an optional `consumer_instagram` row. This page lists what is on them, how each fact is written, and the few other tables that belong to a guest. How the row is first made is [Sign-in](../sign-in/README.md).
+A guest's account is one `consumers` row, and the empty `consumer_instagram` table beside it. This page lists what is on them, how each fact is written, and the few other tables that belong to a guest. How the row is first made is [Sign-in](../sign-in/README.md).
 
 ## The two tables
 
 **`consumers`**, one row per guest, `id` = the Auth user id: `id, created_at, deleted_at, first_name, last_name, full_name, phone, sex, birthday, birth_year, avatar_url, avatar_key, code, locale, pay_method, social_private, reservation_cap_override, is_test_guest, plan, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end`.
 
-**`consumer_instagram`**, one row per guest who saved a handle before Instagram left Mesita (MESITA-8233). Nothing adds or shows one, and the only write left is the erase when an account closes: `consumer_id, instagram_handle, instagram_handle_shown, instagram_followers_count, instagram_followers_emulated, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_photo_asked_at`.
+**`consumer_instagram`**, empty since 2027-01-02, when the last two saved handles were deleted (MESITA-8243). Nothing adds or shows a row, and the only write left is the erase when an account closes. Its columns: `consumer_id, instagram_handle, instagram_handle_shown, instagram_followers_count, instagram_followers_emulated, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_photo_asked_at`.
 
 Both have RLS on and no client policy. `_shared/consumers/consumer-doc.ts` is the one writer: `writeConsumer` takes one flat patch, checks it with `validateConsumerPatch` (`_shared/consumers/consumer-doc-patch.ts`: the closed key set and the stored shape), splits it into its two halves and writes them through the database function `consumer_write()` in one transaction, and accepts only null for the Instagram half. Reads take `consumers` alone.
 
