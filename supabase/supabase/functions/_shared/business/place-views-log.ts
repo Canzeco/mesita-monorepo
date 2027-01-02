@@ -16,9 +16,6 @@ const PAGE = 30;
 const ANONYMOUS_PERSON = {
   name: "Anonymous user",
   avatarUrl: null,
-  handle: null,
-  followers: 0,
-  instagram: false,
 } as const;
 
 /** "Anonymous user · 4F2A91": the first six characters of the visitor's
@@ -39,6 +36,7 @@ const PRIVATE_READ_MAX = 100_000;
 
 type LogRow = Omit<ActivityRow, "consumer_id"> & {
   consumer_id: string | null;
+  avatar_url: string | null;
   private?: boolean | null;
   customer?: string | null;
   anonymous_id: string | null;
@@ -136,12 +134,12 @@ export async function listPlaceViewsLog(
     if (row.consumer_id == null) {
       return { kind: row.kind, at: row.created_at, customer: null, person: { ...ANONYMOUS_PERSON, name: anonymousName(row.anonymous_id) } };
     }
-    const { name, avatarUrl, handle, followers, instagram } = toPerson({ ...row, consumer_id: row.consumer_id }, viewerId);
+    const { name } = toPerson({ ...row, consumer_id: row.consumer_id }, viewerId);
     return {
       kind: row.kind,
       at: row.created_at,
       customer: row.customer ?? null,
-      person: { name, avatarUrl, handle, followers, instagram },
+      person: { name, avatarUrl: row.avatar_url ?? null },
     };
   });
   return json({ ok: true, events, next: !cut && rows.length > PAGE ? encodeCursor(page, cursor) : null });

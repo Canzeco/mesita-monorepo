@@ -6,8 +6,7 @@
 // RANKED (MESITA-6938, MESITA-7448): the pool is the newest 500 events the
 // viewer may see (POOL_MAX), ordered by Relevance × Distance × Time
 // (activity-feed.ts socialScore, Admin › Discovery › Social), then the feed
-// ends. Relevance is the person's Instagram followers, and counts only for a
-// signed-in viewer. Distance counts only at a point, with no radius. With a
+// ends. Everyone's relevance is the same since MESITA-8233. Distance counts only at a point, with no radius. With a
 // city (`radiusKm` beside the city's centre) only places inside its circle
 // count, ranked without distance, and no distanceKm. With no point, ranked
 // without distance. A page is `discovery_config.social.batch` events, a slice
@@ -53,13 +52,11 @@
 // empty and `at` cut to its day, the same to every caller. Their views never come.
 //
 // Who appears is the SQL's call (consumer_social_level's rule, MESITA-4850:
-// minors never, a private member only as above; a photo and handle only at the
-// instagram level; else first name, age and sex), never this file's. The guest's own row counts like anyone's,
+// minors never, a private member only as above; else first name, age and sex),
+// never this file's. No photo and no Instagram of anyone. The guest's own row counts like anyone's,
 // third person (MESITA-3051). What this file decides is whether the VIEWER
 // sees anyone: every viewer the social gate does not block (socialBlocked is
-// null, MESITA-4858) sees each shared handle whole, with no need of their
-// own Instagram. A blocked member sees no items and the anonymous view no
-// handle at all (both above).
+// null). A blocked member sees no items.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

@@ -67,13 +67,13 @@ select results_eq(
   'Private, under 18, no birth year and the test guest are each a private row; a deleted account is none'
 );
 select ok(
-  (select bool_and(first_name = 'Name2' and avatar_url is not null and instagram_handle = 'handle.8185.2' and customer = pg_temp.key(2)
+  (select bool_and(first_name = 'Name2' and avatar_url is not null and instagram_handle is null and customer = pg_temp.key(2)
                    and event_id is not null and not private
                    and created_at = case list when 'viewed' then '2026-12-20 15:02:00+00'::timestamptz else '2026-12-20 16:02:00+00' end)
      from pg_temp.pages where consumer_id = pg_temp.member(2))
     and (select bool_and(first_name = 'Name1' and avatar_url is not null and instagram_handle is null and anonymous and customer = pg_temp.key(1))
            from pg_temp.pages where consumer_id = pg_temp.member(1)),
-  'a Public member shows as before: name, photo, key and exact time, the handle when shared'
+  'a Public member shows as before: name, photo, key and exact time, and no Instagram (MESITA-8233)'
 );
 
 -- ── What a private row carries ───────────────────────────────────────────────

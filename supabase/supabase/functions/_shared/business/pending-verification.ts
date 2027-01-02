@@ -17,7 +17,6 @@ export type PendingRequestView = {
   note: string | null;
   created_at: string;
   phone: string | null;
-  instagram_handle: string | null;
   member_number: string | null;
 };
 

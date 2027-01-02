@@ -3,8 +3,7 @@
 // `t=<unix secs>,<scheme>=<hex>`; only the scheme tag and the tolerance
 // differ, so both are parameters here and each provider's file
 // (wallet/connect-event-signature.ts, reservations/call-signature.ts) is a
-// thin wrapper. Meta's untimestamped `sha256=<hex>` (social/instagram-dm.ts)
-// shares only the digest.
+// thin wrapper.
 
 import { timingSafeEqual } from "./timing-safe-equal.ts";
 

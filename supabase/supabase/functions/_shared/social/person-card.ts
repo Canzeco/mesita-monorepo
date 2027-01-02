@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { type ActivityKind, type ActivityRow, feedEvents, toPerson } from "./place-activity.ts";
-import { readCards, readViewer, withInstagramProof } from "./place-activity-read.ts";
+import { readCards, readViewer } from "./place-activity-read.ts";
 import { isBlockedBetween } from "./social-blocks.ts";
 
 const HISTORY_ROWS = 200;
@@ -54,8 +54,7 @@ export async function readPersonCard(
   // A private member sees nobody (MESITA-4854).
   if (seen.blocked) return json({ ok: true, person: null, items: [] });
   if (histRes.error) return json({ ok: false, error: `history: ${histRes.error.message}` }, 500);
-  // MESITA-5296: Verified or Not verified beside the handle.
-  const rows = await withInstagramProof(admin, (histRes.data ?? []) as ActivityRow[]);
+  const rows = (histRes.data ?? []) as ActivityRow[];
   if (rows.length === 0) return json({ ok: true, person: null, items: [] });
   // Blocks work both ways, and a failed read is a failed card (MESITA-6190).
   const pair = await isBlockedBetween(admin, viewerId, rows[0].consumer_id);

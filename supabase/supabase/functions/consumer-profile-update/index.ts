@@ -6,12 +6,11 @@
 // as en (MESITA-7237); anything else is a 400 and writes nothing (MESITA-5707). Body (every key optional; an absent key is not touched):
 // first_name, last_name, sex (male | female | other), birthday (YYYY-MM-DD),
 // birth_year, avatar_url (a consumer-avatars URL of the caller's, null/""
-// clears), phone, locale, use_instagram_photo, instagram_handle_shown,
-// social_level, instagram_followers_emulated (test mode only). Refusals:
+// clears), phone, locale, social_level. The Instagram keys older phone
+// builds send are ignored (MESITA-8233). Refusals:
 // 400 `field_not_writable` (plan, reservation cap, diamond), any
 // `appear_anonymous` (retired), a bad field (`{ ok: false, error, code? }`),
-// a name or photo Edition refuses, `no_handle`; 409 `handle_taken`; 429
-// `photo_too_soon`; 500 with a requestId. Answer: { ok: true, consumer }.
+// a name or photo Edition refuses; 500 with a requestId. Answer: { ok: true, consumer }.
 // Auto-creates the consumer row on first call so
 // onboarding works even if the user hasn't hit /qr yet to trigger
 // consumer-profile-get's lazy create.

@@ -12,9 +12,9 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readAvatarKey, writeConsumer } from "./consumer-doc.ts";
-import { followerRead } from "./consumer-instagram.ts";
+import { INSTAGRAM_ERASED } from "./consumer-instagram.ts";
 import { json } from "../core/http.ts";
-import { AVATAR_BUCKET } from "../social/instagram-photo.ts";
+import { AVATAR_BUCKET } from "./avatar.ts";
 import { TOMBSTONE_EMAIL_DOMAIN } from "./tombstone-email.ts";
 import type { EndPlanResult, StripeFor } from "./guest-plan.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
@@ -292,11 +292,8 @@ export async function tombstoneDeletedConsumer(
       avatar_url: null,
       social_private: true,
       phone: null,
-      instagram_handle: null,
-      ...followerRead(null),
-      instagram_verified_at: null,
-      // MESITA-4659: the sharing choice goes with the handle.
-      instagram_handle_shown: null,
+      // A handle saved before MESITA-8233; PERSONAL below deletes its row.
+      ...INSTAGRAM_ERASED,
     },
   });
   if (!row.ok) return { ok: false, error: `consumer_tombstone: ${row.error}` };
