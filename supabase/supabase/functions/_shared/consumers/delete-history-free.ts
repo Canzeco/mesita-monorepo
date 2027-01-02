@@ -97,8 +97,6 @@ export const PERSONAL = [
   ["place_verification_sends", "consumer_id"],
   // MESITA-7447: asked to join a team.
   ["place_join_requests", "consumer_id"],
-  ["social_blocks", "consumer_id"],
-  ["social_blocks", "blocked_id"],
   // MESITA-7148: what the guest reported or wrote to Mesita.
   ["reports", "consumer_id"],
   ["business_search_attempts", "account_id"],
@@ -135,6 +133,8 @@ export const KEPT: Record<string, string> = {
   "super_admins.added_by": "an admin's own record",
   "admin_operator_events.actor_user_id": "an operator's audit log",
   "app_config.updated_by": "an operator's audit log",
+  "social_blocks.consumer_id": "empty, nothing writes it; the table is dropped next (MESITA-8245)",
+  "social_blocks.blocked_id": "empty, nothing writes it; the table is dropped next (MESITA-8245)",
 };
 
 /** Every stored photo of theirs. Best effort: the account is closed either way. */
