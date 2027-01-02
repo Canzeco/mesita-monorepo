@@ -22,20 +22,18 @@ import {
 
 export { applyProfileToUpdate } from "./enrich-synthesis-profile.ts";
 
-const PROFILE_SCHEMA = {
-  type: "object",
-  properties: {
-    description: { type: ["string", "null"] },
-    // Mesita tags (MESITA-2790): slugs copied from the TAG VOCABULARY block.
-    tags: { type: "array", items: { type: "string" } },
-    // Mesita Families (MESITA-2891): 1–7 slugs from the FAMILY LIST block.
-    families: { type: "array", items: { type: "string" } },
-    // Mesita Zone (MESITA-2937): the neighborhood the place header draws.
-    zone: { type: ["string", "null"] },
-    // No popular_times (MESITA-2420): a guess from review text is not
-    // Google's busy hours, and the guest card says "From Google".
-  },
-} as const;
+// The reply's shape, shown as an example and never as a JSON Schema: shown
+// `{"type":"string"}`, the model sometimes answered in that shape and the word
+// "string" reached the place page (MESITA-8277).
+//   tags: Mesita tags (MESITA-2790), slugs copied from the TAG VOCABULARY block.
+//   families: Mesita Families (MESITA-2891), 1–7 slugs from the FAMILY LIST block.
+//   zone: Mesita Zone (MESITA-2937), the neighborhood the place header draws.
+// No popular times (MESITA-2420): a guess from review text is not Google's
+// busy hours, and the guest card says "From Google".
+const PROFILE_SHAPE =
+  '{"description": "<the Presentation text>" or null, ' +
+  '"tags": ["<tag slug>"], "families": ["<family slug>"], ' +
+  '"zone": "<the Mesita Zone>" or null}';
 
 // Compile the place profile from gathered material. Returns the parsed profile
 // (or null) plus a diagnostic for enrichment_sources.synthesis.
@@ -138,7 +136,7 @@ export const PRESENTATION_INSTRUCTIONS =
   "Mesita's core language is English: all prose fields are English. " +
   "Output a SINGLE valid JSON object (no prose, no markdown fences) matching " +
   "this shape, using null or [] when the sources don't support a field: " +
-  JSON.stringify(PROFILE_SCHEMA.properties) +
+  PROFILE_SHAPE +
   " The text field (description) " +
   "is a single JSON string — never arrays or nested objects. " +
   "For description: separate paragraphs with blank lines " +
