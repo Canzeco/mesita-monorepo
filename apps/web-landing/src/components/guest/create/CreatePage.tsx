@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Loader2, MapPin, Search, Sparkles } from "lucide-react";
@@ -46,7 +47,6 @@ const DEEP_REST_MS = 1000;
 const STEPS = ["name", "build", "find"] as const;
 // ONE ACCENT ON THE GUEST WEB (MESITA-7454, Pato 2026-12-18: "standarize
 // colors. why wine and pink colors??? kill wine"): pink, with ink on it.
-const PINK = "var(--ds-tint)";
 
 export function CreatePage() {
   const t = useT();
@@ -237,12 +237,10 @@ export function CreatePage() {
             <button
               type="submit"
               disabled={rows.length === 0}
-              className="text-ds-ink inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-ds-subhead font-bold transition hover:opacity-90 active:scale-[0.98] md:h-14 md:text-ds-body"
-              style={{ background: PINK }}
+              className={buttonLook("primary")}
             >
               <Sparkles
-                className="h-4 w-4 md:h-5 md:w-5"
-                strokeWidth={2.2}
+                strokeWidth={2.25}
                 aria-hidden
               />
               {t("guest.create.go")}
@@ -323,12 +321,10 @@ export function CreatePage() {
                           </span>
                         ) : (
                           <span
-                            className="text-ds-ink inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-ds-footnote font-bold"
-                            style={{ background: PINK }}
+                            className={buttonLook("primary", { size: "small" })}
                           >
                             <Sparkles
-                              className="h-3.5 w-3.5"
-                              strokeWidth={2.2}
+                              strokeWidth={2.25}
                               aria-hidden
                             />
                             {t("guest.create.results.add")}

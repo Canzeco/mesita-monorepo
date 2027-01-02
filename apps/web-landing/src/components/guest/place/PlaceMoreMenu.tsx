@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Crown, Store } from "lucide-react";
@@ -7,7 +8,6 @@ import type { PlaceDetail } from "@mesita/place-profile";
 
 import { isMesitaPlaceId } from "@/lib/place-route";
 
-import { GHOST } from "../modal/parts";
 import { PlaceDialog } from "./Dialog";
 import { usePlaceCopy } from "./copy";
 import { businessClaimHref, placeUpgradePath } from "./place-links";
@@ -106,7 +106,7 @@ export function usePlaceMoreMenu(
         </li>
       </ul>
       <div className="border-ds-separator border-t px-4 pt-3 pb-4">
-        <button type="button" onClick={close} className={GHOST}>
+        <button type="button" onClick={close} className={buttonLook("plain", { full: true })}>
           {t("cancel")}
         </button>
       </div>

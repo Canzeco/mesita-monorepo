@@ -44,13 +44,11 @@ function Nav() {
           <div className="flex items-center gap-2">
             <Button
               asChild
-              size="sm"
-              variant="ghost"
-              className="min-h-9 rounded-full px-3"
+              size="small" kind="plain"
             >
               <a href={CONSUMER_URL}>Open Mesita</a>
             </Button>
-            <Button asChild size="sm" className="min-h-9 rounded-full">
+            <Button asChild size="small">
               <a href={BUSINESS_URL}>
                 Claim your place
                 <ArrowRight />

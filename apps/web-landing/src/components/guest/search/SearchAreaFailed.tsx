@@ -3,6 +3,7 @@
 // THE FAILED LOAD (split from SearchClient.tsx, MESITA-7206): under the bar
 // when consumer-places-list failed for this view, with its Try again.
 
+import { buttonLook } from "@/components/ui/button";
 import { RotateCw } from "lucide-react";
 
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
@@ -22,9 +23,9 @@ export function SearchAreaFailed({ onRetry }: { onRetry: () => void }) {
       <button
         type="button"
         onClick={onRetry}
-        className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-2 rounded-full border px-4 text-ds-caption-1 font-semibold transition active:scale-[0.98]"
+        className={buttonLook("primary", { size: "small" })}
       >
-        <RotateCw className="h-3.5 w-3.5" aria-hidden />
+        <RotateCw aria-hidden />
         {t("guest.search.tryAgain")}
       </button>
     </div>

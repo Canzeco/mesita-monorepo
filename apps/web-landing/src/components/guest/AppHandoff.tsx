@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useT } from "@/i18n/useT";
 import { AppDownload } from "./AppDownload";
 
@@ -16,7 +17,7 @@ export function AppHandoff({ link }: { link: string }) {
         <p className="text-ds-callout">{t("guest.handoff.title")}</p>
         <a
           href={link}
-          className="text-foreground text-ds-subhead font-semibold underline underline-offset-4"
+          className={buttonLook("plain", { size: "small" })}
         >
           {t("guest.handoff.open")}
         </a>
