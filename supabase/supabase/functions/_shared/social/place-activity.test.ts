@@ -1,10 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   type ActivityRow,
-  anonymousFeedEvents,
-  anonymousPerson,
-  coarseAt,
-  feedEvents,
   cleanHandle,
   isActivityKind,
   isMesitaPlaceId,
@@ -12,7 +8,6 @@ import {
 } from "./place-activity.ts";
 
 const P1 = "11111111-1111-4111-8111-111111111111";
-const P2 = "22222222-2222-4222-8222-222222222222";
 
 function row(over: Partial<ActivityRow>): ActivityRow {
   return {
@@ -61,41 +56,6 @@ Deno.test("cleanHandle: lowercase, no @, null when blank", () => {
   assertEquals(cleanHandle("ana_mx"), "ana_mx");
   assertEquals(cleanHandle("  "), null);
   assertEquals(cleanHandle(null), null);
-});
-
-// MESITA-2532: one person, one place, one verb per row — never collapsed.
-Deno.test("every row is its own event, newest first, never collapsed", () => {
-  const events = feedEvents(
-    [
-      row({ consumer_id: "a", created_at: "2026-10-19T09:00:00Z" }),
-      row({
-        consumer_id: "b",
-        first_name: "Ana",
-        created_at: "2026-10-19T11:00:00Z",
-      }),
-      row({
-        consumer_id: "c",
-        place_id: P2,
-        created_at: "2026-10-18T08:00:00Z",
-      }),
-      row({ consumer_id: "a", kind: "liked" }),
-      row({ consumer_id: "a", place_id: undefined }),
-    ],
-    "z",
-  );
-  assertEquals(events.map((e) => e.person.name), ["Ana", "Perdón", "Perdón"]);
-  assertEquals(events.map((e) => e.at), [
-    "2026-10-19T11:00:00Z",
-    "2026-10-19T09:00:00Z",
-    "2026-10-18T08:00:00Z",
-  ]);
-  assertEquals(events.map((e) => e.placeId), [P1, P1, P2]);
-  assertEquals(Object.keys(events[0]).sort(), [
-    "at",
-    "kind",
-    "person",
-    "placeId",
-  ]);
 });
 
 // MESITA-2460: a member's account id never goes on the wire; the client
@@ -179,38 +139,6 @@ Deno.test("a row without a handle is named by first name, with a face but no han
   assertEquals(toPerson(row({ instagram_verified: true }), "z").instagramVerified, true);
 });
 
-// MESITA-4246: an anonymous visitor sees the day.
-Deno.test("an anonymous visitor sees age and sex, never a name (MESITA-4850)", () => {
-  const p = anonymousPerson(
-    row({ avatar_url: "https://x/y.jpg", plan: "premium", instagram: true }),
-  );
-  assertEquals(p, {
-    name: "Guest",
-    sex: null,
-    age: null,
-    avatarUrl: null,
-    handle: null,
-    handleLocked: false,
-    followers: 0,
-    isYou: false,
-    plan: "free",
-    instagram: false,
-    instagramVerified: false,
-    anonymous: true,
-  });
-});
-
-Deno.test("an anonymous feed carries the day, never the minute", () => {
-  assertEquals(coarseAt("2026-10-19T23:59:59Z"), "2026-10-19T00:00:00.000Z");
-  const events = anonymousFeedEvents([
-    row({ created_at: "2026-10-19T10:00:00Z" }),
-    row({ created_at: "2026-10-20T08:30:00Z", kind: "went" }),
-  ]);
-  assertEquals(events.length, 1);
-  assertEquals(events[0].at, "2026-10-19T00:00:00.000Z");
-  assertEquals(events[0].person.handle, null);
-});
-
 Deno.test("a Public member is their first name, age and sex; a named one carries age only without a photo (MESITA-4854, MESITA-5426)", () => {
   const year = new Date().getUTCFullYear() - 25;
   const open = toPerson(row({ anonymous: true, first_name: null, birth_year: year, sex: "other" }), "z");
@@ -219,7 +147,6 @@ Deno.test("a Public member is their first name, age and sex; a named one carries
   assertEquals(toPerson(row({ first_name: "Sofia", birth_year: year, sex: "female", avatar_url: null }), "z").age, 25);
   const named = toPerson(row({ anonymous: true, first_name: "Sofia", birth_year: year, sex: "female" }), "z");
   assertEquals([named.name, named.age, named.handle], ["Sofia", 25, null]);
-  assertEquals(anonymousPerson(row({ anonymous: true, first_name: "Sofia", birth_year: year, sex: "female" })).name, "Guest");
   const minor = toPerson(row({ anonymous: true, first_name: null, birth_year: year + 10, sex: "male" }), "z");
   assertEquals([minor.name, minor.sex, minor.age], ["Guest", null, null]);
 });

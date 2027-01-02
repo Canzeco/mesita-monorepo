@@ -625,50 +625,6 @@ Deno.test("the door itself refuses a stamp that is not a timestamp before any wr
 // ── The Social feed's ranking numbers are saved or refused, and a save of one
 // key never erases another ──
 
-Deno.test("discovery: valid feed numbers land, an out-of-range one is 400 and writes nothing, the batch is untouched", async () => {
-  const row = seedRow();
-  row.discovery_config = { social: { batch: 30 } };
-  const admin = fakeAdmin(row);
-  const save = (social: Row) =>
-    writeConfigSection(
-      { admin, userId: USER, body: { config: { social }, expectedUpdatedAt: row.updated_at } },
-      "discovery",
-    );
-
-  const ok = await save({ feedHalfKm: 5, feedDistanceExp: 2, feedHalfLifeHours: 12 });
-  assertEquals(ok.status, 200);
-  const landed = {
-    feedHalfFollowers: 1000,
-    feedRelevanceExp: 1,
-    feedHalfKm: 5,
-    feedDistanceExp: 2,
-    feedHalfLifeHours: 12,
-    feedTimeExp: 2,
-    batch: 30,
-  };
-  assertEquals((row.discovery_config as Row).social, landed);
-  assertEquals(((await body(ok)).config as Row).social, landed);
-
-  for (
-    const [bad, key] of [
-      [{ feedHalfLifeHours: 0 }, "feedHalfLifeHours"],
-      [{ feedHalfKm: 101 }, "feedHalfKm"],
-      [{ feedDistanceExp: -1 }, "feedDistanceExp"],
-      [{ feedHalfLifeHours: 12, feedHalfKm: "lots" }, "feedHalfKm"],
-    ] as Array<[Row, string]>
-  ) {
-    const res = await save(bad);
-    assertEquals(res.status, 400);
-    assertStringIncludes(String((await body(res)).error), `social.${key}`);
-    assertEquals((row.discovery_config as Row).social, landed);
-  }
-
-  // A save that sends the batch alone: the rest stays.
-  const box = await save({ batch: 80 });
-  assertEquals(box.status, 200);
-  assertEquals((row.discovery_config as Row).social, { ...landed, batch: 80 });
-});
-
 // ── MESITA-5614: a Pay Bill grace under the floor is refused, never stored ──
 
 Deno.test("money: a grace under the floor is 400 and writes nothing; the floor, the defaults and the ceiling save", async () => {

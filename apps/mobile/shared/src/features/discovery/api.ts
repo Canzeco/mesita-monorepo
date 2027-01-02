@@ -90,26 +90,6 @@ export const placeSchema = z
     vouchers_on_sale: z.boolean().optional().catch(undefined),
     area: areaSchema,
     lane: text,
-    // MESITA-5226: who likes it, on Home and Search; anything malformed reads as none. The
-    // lead's name and each face's initials since MESITA-5717 (the wire of
-    // MESITA-5601); an older answer without them reads as null.
-    likes: z
-      .object({
-        total: z.number(),
-        faces: z.array(
-          z.object({
-            avatarUrl: z.string().nullable().catch(null),
-            initials: z.string().nullish().transform((v) => v ?? null).catch(null),
-          }),
-        ),
-        lead: z
-          .object({ name: z.string() })
-          .nullish()
-          .transform((v) => v ?? null)
-          .catch(null),
-      })
-      .nullish()
-      .catch(null),
   })
   .transform(
     (p): CatalogPlace => ({
@@ -140,7 +120,6 @@ export const placeSchema = z
       offers: p.offers && typeof p.vouchers_on_sale === "boolean" ? { ...p.offers, vouchers_on_sale: p.vouchers_on_sale } : p.offers,
       area: p.area,
       lane: orNull(p.lane),
-      likes: p.likes && p.likes.total > 0 && p.likes.faces.length > 0 ? p.likes : null,
     }),
   );
 

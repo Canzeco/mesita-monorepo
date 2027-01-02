@@ -78,9 +78,26 @@ Deno.test("list-catalog: Home never reads bounds into the location (MESITA-2500)
   assert(src.includes('event: "bounds_ignored"'));
 });
 
-Deno.test("list-catalog: both likes reads pass the signed-in viewer, so a blocked liker is no face (MESITA-6214)", () => {
-  assertEquals(src.split("readRecentLikers(").length - 1, 2);
-  assertEquals(src.split("{ requestId, mode }, viewerId)").length - 1, 2);
-  // A broken session reads as signed out: Home is never refused for one.
-  assert(src.includes("who.ok ? who.user?.id ?? null : null"));
+Deno.test("the two card lists read no likers and no session, so no card can name a guest (MESITA-8234)", () => {
+  const files = [
+    "./index.ts",
+    "../consumer-places-list/index.ts",
+    "../_shared/discovery/catalog-list.ts",
+    "../_shared/discovery/map-list.ts",
+  ];
+  for (const file of files) {
+    const text = Deno.readTextFileSync(new URL(file, import.meta.url));
+    for (const word of ["place_recent_likers", "place_like_preview", "place_activity", "classifyCaller", "withLikes"]) {
+      assertEquals(text.includes(word), false, `${file}: ${word}`);
+    }
+  }
+});
+
+Deno.test("Social's three leftover answers read nothing, so they can name nobody (MESITA-8234)", () => {
+  for (const fn of ["consumer-activity-list", "consumer-person-get", "consumer-person-report"]) {
+    const text = Deno.readTextFileSync(new URL(`../${fn}/index.ts`, import.meta.url));
+    for (const word of ["admin", ".from(", ".rpc(", "_shared/social/"]) {
+      assertEquals(text.includes(word), false, `${fn}: ${word}`);
+    }
+  }
 });

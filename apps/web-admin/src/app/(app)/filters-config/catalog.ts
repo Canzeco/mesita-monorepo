@@ -1,7 +1,7 @@
 // Discovery config — the console's twin of `_shared/discovery/discovery-config.ts`.
 //
-// Live HTML: ONE page of cards (MESITA-2327): Feeds, Map, Search bars,
-// Social. Family membership stays on Categories.
+// Live HTML: ONE page of cards (MESITA-2327): Feeds, Map and
+// Search bars. Family membership stays on Categories.
 //
 // `coerceConfig` mirrors `normalizeDiscoveryConfig` key for key. Under
 // `params` and `map` it spreads the raw object and overlays the typed keys
@@ -16,14 +16,11 @@
 // RETIRED WITH LIST-PLACES' LISTED LANES (MESITA-2337): the operator
 // `filters`. Nothing read them once those lanes went; dropped on the next
 // Save, like the deck's keys.
+//
+// RETIRED WITH SOCIAL (MESITA-8234): `social`, dropped on the next Save.
 
 import { asRecord, num } from "@/lib/config-coerce";
-import { bounds, coerceFeeds, DEFAULT_FEEDS, type Feeds } from "./catalog-feeds";
-import {
-  DEFAULT_SOCIAL,
-  SOCIAL_FEED_BOUNDS,
-  type SocialConfig,
-} from "./catalog-social";
+import { coerceFeeds, DEFAULT_FEEDS, type Feeds } from "./catalog-feeds";
 
 /** The ranking numbers: the feed table. Mirrors SignalParams in
  *  _shared/discovery/discovery-feed-params.ts. */
@@ -82,17 +79,11 @@ export type DiscoveryConfig = {
   name: NameConfig;
   deep: DeepConfig;
   chat: { prompt: string };
-  /** Home › Social (MESITA-4572). Mirrors SocialConfig. */
-  social: SocialConfig;
 };
 
 // The feed table's types, bounds and defaults live in catalog-feeds.ts
 // (MESITA-7432); importers still read them here.
 export { DEFAULT_FEEDS, FEED_BOUNDS, type FeedField, type FeedParams, type Feeds } from "./catalog-feeds";
-
-// Home › Social's config, bounds, labels and defaults live in
-// catalog-social.ts (MESITA-7206); importers still read them here.
-export * from "./catalog-social";
 
 /** Mirrors DeepConfig in _shared/discovery/discovery-config.ts (MESITA-2327). */
 export type DeepConfig = { limit: number; minSimilarity: number };
@@ -202,7 +193,6 @@ export const DEFAULT_CONFIG: DiscoveryConfig = {
   name: DEFAULT_NAME,
   deep: DEFAULT_DEEP,
   chat: { prompt: "" },
-  social: DEFAULT_SOCIAL,
 };
 
 /**
@@ -227,20 +217,6 @@ export function coerceConfig(raw: unknown): DiscoveryConfig {
         ? (r.chat as { prompt: string }).prompt.slice(0, CHAT_PROMPT_MAX)
         : DEFAULT_CONFIG.chat.prompt,
     },
-    social: coerceSocial(r.social),
-  };
-}
-
-function coerceSocial(raw: unknown): SocialConfig {
-  const s = asRecord(raw);
-  return {
-    feedHalfFollowers: bounds(s.feedHalfFollowers, DEFAULT_SOCIAL.feedHalfFollowers, SOCIAL_FEED_BOUNDS.feedHalfFollowers),
-    feedRelevanceExp: bounds(s.feedRelevanceExp, DEFAULT_SOCIAL.feedRelevanceExp, SOCIAL_FEED_BOUNDS.feedRelevanceExp),
-    feedHalfKm: bounds(s.feedHalfKm, DEFAULT_SOCIAL.feedHalfKm, SOCIAL_FEED_BOUNDS.feedHalfKm),
-    feedDistanceExp: bounds(s.feedDistanceExp, DEFAULT_SOCIAL.feedDistanceExp, SOCIAL_FEED_BOUNDS.feedDistanceExp),
-    feedHalfLifeHours: bounds(s.feedHalfLifeHours, DEFAULT_SOCIAL.feedHalfLifeHours, SOCIAL_FEED_BOUNDS.feedHalfLifeHours),
-    feedTimeExp: bounds(s.feedTimeExp, DEFAULT_SOCIAL.feedTimeExp, SOCIAL_FEED_BOUNDS.feedTimeExp),
-    batch: bounds(s.batch, DEFAULT_SOCIAL.batch, SOCIAL_FEED_BOUNDS.batch),
   };
 }
 

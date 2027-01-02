@@ -13,7 +13,7 @@ export const ROUTE_GROUPS = {
   update: ["update"],
   signedOut: ["sign-in"],
   onboarding: ["onboarding"],
-  member: ["(tabs)", "add-card", "ask", "categories", "location", "pay", "place", "reserve", "reservations", "scan", "social", "tickets", "wallet"],
+  member: ["(tabs)", "add-card", "ask", "categories", "location", "pay", "place", "reserve", "reservations", "scan", "tickets", "wallet"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number];
@@ -83,7 +83,7 @@ const BUSINESS_PATHS = [
 
 /** The addresses a link may open, as patterns. `instagram` (in ME_PAGES) is
  *  the live Instagram-claim screen, not VIP. */
-const PATHS = [/^\/$/, /^\/search$/, /^\/scan$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|saved-card)$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
+const PATHS = [/^\/$/, /^\/search$/, /^\/scan$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|saved-card)$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/];
 
 const APP_PATHS: Record<App, readonly RegExp[]> = { consumer: PATHS, business: BUSINESS_PATHS, wallet: WALLET_PATHS };
 

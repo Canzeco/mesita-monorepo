@@ -11,7 +11,6 @@ import { colors, motion, radius, space, text, tracking, type, weight } from "@/t
 import { bonusPctWords, type CardBonus } from "@/generated/shared/lib/offers";
 
 import { cardBonusesOf, factsOf, placeholderOf, type CatalogPlace } from "../model";
-import { LikesHead } from "./likes-head";
 import { ScoreLabel, type Rank } from "./score-label";
 import { useT } from "@/lib/i18n/useT";
 import { placeWord } from "@/lib/i18n/place-catalog";
@@ -53,17 +52,15 @@ const NOTCH = 18;
  * One place, the design system's PlaceCard, a ticket (Pato, 2026-12-30,
  * MESITA-8205, picked from twenty drawings). Top to bottom:
  *
- *   (A)(L)(M) Ana                         ♡  ↗
- *             and 12 others like this
  *   [photo]   ★ Premier  Partner
- *             El Rey del Cabrito
+ *             El Rey del Cabrito          ♡  ↗
  *             $$$ · Mexican restaurant
  *             Open until 23:00
  *   )- - - - - - - - - - - - - - - - - - - - -(
  *   [ Reserve ]              [ Prepay +20% ]
  *
- * WHO LIKES IT COMES FIRST. With no likes there is no head: the box starts
- * with the place, and Like and Share stand beside its name. Reserve is black,
+ * Like and Share stand beside the name; no card says who likes the place
+ * (Pato, 2027-01-02, MESITA-8234). Reserve is black,
  * on the left; Prepay green, on the right, with the best voucher bonus the
  * place really offers now. One alone takes the row; neither, no ticket line.
  * PREMIER AND PARTNER ARE TWO FACTS: Premier paid to be there, a Partner
@@ -81,12 +78,8 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   const holding = google ? null : table;
   const reservable = holding !== null || (!google && place.reservable === true);
   const placeholder = placeholderOf(place);
-  const likes = google ? null : (place.likes ?? null);
   const size = map ? "map" : "list";
   const button = { height: CARD_BUTTON[size] };
-  // On the map, under a head, the tags share the name's line; both at once
-  // keep their marks only, so the name is still read.
-  const tagsBeside = map && likes !== null;
   const addable = google && onGenerate !== undefined;
   // An ad slot opened is a tap (MESITA-4460); once per launch.
   const open = () => {
@@ -107,12 +100,6 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   return (
     <View style={[styles.card, map && styles.cardMap]}>
       <Pressable accessible={false} onPress={open} style={[styles.top, map && styles.topMap]}>
-        {likes ? (
-          <View style={styles.head}>
-            <LikesHead likes={likes} small={map} />
-            {rounds}
-          </View>
-        ) : null}
         <View style={[styles.place, map && styles.placeMap]}>
           <Pressable
             accessibilityRole="button"
@@ -131,15 +118,14 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             )}
           </Pressable>
           <View style={styles.info}>
-            {tagsBeside ? null : <Tags premier={place.isPremier} partner={bonus !== null} />}
+            <Tags premier={place.isPremier} partner={bonus !== null} />
             <View style={styles.nameRow}>
               <View style={styles.nameSide}>
                 <Text numberOfLines={map ? 1 : 2} style={[styles.name, map && styles.nameMap, styles.shrink]}>
                   {place.name}
                 </Text>
-                {tagsBeside ? <Tags premier={place.isPremier} partner={bonus !== null} short={place.isPremier && bonus !== null} /> : null}
               </View>
-              {likes ? null : rounds}
+              {rounds}
             </View>
             {facts.price || facts.kind ? (
               <View style={styles.line}>
@@ -196,22 +182,22 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   );
 }
 
-/** Premier, pink, and Partner, green, each with its mark. `short`: the marks alone. */
-function Tags({ premier, partner, short = false }: { premier: boolean; partner: boolean; short?: boolean }) {
+/** Premier, pink, and Partner, green, each with its mark. */
+function Tags({ premier, partner }: { premier: boolean; partner: boolean }) {
   if (!premier && !partner) return null;
   return (
     <View style={styles.tags}>
-      {premier ? <Tag icon="star-filled" word={placeWord("wordPremier")} ground={colors.reserve} ink={colors.ink} short={short} /> : null}
-      {partner ? <Tag icon="card" word={placeWord("wordPartner")} ground={colors.prepay} ink={colors.onPrepay} short={short} /> : null}
+      {premier ? <Tag icon="star-filled" word={placeWord("wordPremier")} ground={colors.reserve} ink={colors.ink} /> : null}
+      {partner ? <Tag icon="card" word={placeWord("wordPartner")} ground={colors.prepay} ink={colors.onPrepay} /> : null}
     </View>
   );
 }
 
-function Tag({ icon, word, ground, ink, short }: { icon: IconName; word: string; ground: string; ink: string; short: boolean }) {
+function Tag({ icon, word, ground, ink }: { icon: IconName; word: string; ground: string; ink: string }) {
   return (
     <View style={[styles.tag, { backgroundColor: ground }]} accessible accessibilityLabel={word}>
       <Icon strokeWidth={2} name={icon} size={12} color={ink} />
-      {short ? null : <Text numberOfLines={1} style={[styles.tagWord, { color: ink }]}>{word}</Text>}
+      <Text numberOfLines={1} style={[styles.tagWord, { color: ink }]}>{word}</Text>
     </View>
   );
 }
@@ -267,7 +253,6 @@ const styles = StyleSheet.create({
   cardMap: { flex: 1, borderWidth: 0 },
   top: { gap: 10, padding: space.md },
   topMap: { flexGrow: 1, gap: space.sm, padding: 10, paddingBottom: space.sm },
-  head: { flexDirection: "row", alignItems: "center", gap: space.sm },
   rounds: { flexShrink: 0, flexDirection: "row", gap: space.sm },
   round: { width: CARD_ROUND, height: CARD_ROUND, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.cardButton },
   roundOn: { backgroundColor: colors.ink },

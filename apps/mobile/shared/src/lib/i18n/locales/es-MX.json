@@ -488,14 +488,6 @@
     "email": "Tu correo, para Stripe"
   },
   "home": {
-    "likes": {
-      "one": "A {{name}} le gusta esto",
-      "others_one": "A {{name}} y {{others}} más les gusta esto",
-      "others_other": "A {{name}} y {{others}} más les gusta esto",
-      "label_one": "A {{count}} persona le gusta esto",
-      "label_other": "A {{count}} personas les gusta esto",
-      "label_many": "A {{count}} personas les gusta esto"
-    },
     "catalog": {
       "refreshFailed": "No pudimos actualizar. Desliza hacia abajo para intentarlo de nuevo.",
       "emptyLine": "Vuelve pronto.",
@@ -507,7 +499,8 @@
       "loadingMore": "Cargando más lugares",
       "loadingNew": "Cargando lugares nuevos",
       "savedEmptyLine": "Toca el corazón de un lugar y aparecerá aquí.",
-      "savedEmptyTitle": "Aún no te gusta ningún lugar"
+      "savedEmptyTitle": "Aún no te gusta ningún lugar",
+      "moreFailed": "No pudimos cargar más; inténtalo de nuevo"
     },
     "location": {
       "deniedHint": "La ubicación está apagada para Mesita. Toca para abrir Ajustes.",
@@ -537,41 +530,7 @@
       },
       "cardCurrent": "Ubicación actual",
       "cardCities": "Ciudades",
-      "lensPoint": "Nearby · Popular · Social",
-      "lensCity": "Places · Social"
-    },
-    "social": {
-      "unavailable": "Social no está disponible.",
-      "moreFailed": "No pudimos cargar más; inténtalo de nuevo",
-      "reportNeedNote": "Cuéntanos qué pasa",
-      "reportNote": "¿Algo que agregar? (opcional)",
-      "reportFailed": "No pudimos enviarlo. Inténtalo de nuevo.",
-      "blocked": {
-        "minor": {
-          "description": "Tu perfil siempre es privado.",
-          "title": "Social es para mayores de 18"
-        },
-        "no_birth_year": {
-          "description": "Así podrás ver lo que otras personas abren y les gusta.",
-          "title": "Agrega tu año de nacimiento"
-        },
-        "private": {
-          "description": "Hazlo público para ver lo que otras personas abren y les gusta.",
-          "title": "Tu perfil es privado"
-        }
-      },
-      "emptyLikes": "Aún no hay me gusta",
-      "emptyLine": "Cuando alguien abra un lugar o le dé me gusta, aparecerá aquí.",
-      "emptyTitle": "Aún no hay actividad",
-      "emptyViews": "Aún no hay Opens",
-      "opens": "Opens",
-      "profileGone": "Este perfil no está disponible",
-      "profileOf": "Perfil de {{name}}",
-      "row": {
-        "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
-        "savedPrivate": "A un usuario privado le gustó <place>{{place}}</place>",
-        "viewed": "<who>{{who}}</who> abrió <place>{{place}}</place>"
-      }
+      "lensPoint": "Nearby · Popular"
     },
     "addPlace": {
       "notYet": "¿Aún no está agregado a Mesita?",
@@ -630,7 +589,6 @@
       "club": "Club",
       "fun": "Fun",
       "casino": "Casino",
-      "social": "Social",
       "openTomorrow": "Open tomorrow",
       "yourLocation": "Your location",
       "categories": "Categories",
@@ -655,31 +613,6 @@
     "refundReturned": "Tu Refund no llegó a tu banco. Ábrelo para ver qué sigue.",
     "bankChanged": "Cambió la cuenta bancaria donde Mesita te paga. Si no fuiste tú, escríbenos.",
     "bidsOpen": "Ya llegaron los Bid Credits. Envía tu primera oferta."
-  },
-  "social": {
-    "newPosts_one": "{{count}} publicación nueva",
-    "newPosts_many": "{{count}} publicaciones nuevas",
-    "newPosts_other": "{{count}} publicaciones nuevas",
-    "upToDate": "Al día",
-    "checkingEvents": "Buscando eventos nuevos",
-    "person": {
-      "instagramVerified": "Instagram: @{{handle}}, verificado",
-      "instagramUnverified": "Instagram: @{{handle}}, sin verificar"
-    },
-    "label": {
-      "guest": "Guest",
-      "harassment": "Harassment",
-      "spam": "Spam",
-      "inappropriate": "Inappropriate",
-      "somethingElse": "Something else",
-      "changePrivacy": "Change privacy",
-      "openProfile": "Open Profile",
-      "checkForNewEvents": "Check for new events",
-      "more": "More",
-      "report": "Report",
-      "showMore": "Show more",
-      "send": "Send"
-    }
   },
   "bookings": {
     "reserve": {
@@ -1020,7 +953,7 @@
       "cancel": "Cancelar",
       "acknowledge": "@{{handle}} es mi propia cuenta de Instagram y acepto que Mesita use su foto de perfil como mi foto.",
       "whyTitle": "¿Por qué Instagram?",
-      "why": "Para que la gente en Social sepa quién eres. Si tu perfil es Público, ven tu usuario y pueden abrir tu Instagram. Si es Privado, no.",
+      "why": "Para que los lugares que visitas sepan quién eres. Si tu perfil es Público, su equipo ve tu usuario y puede abrir tu Instagram. Si es Privado, no.",
       "ask": {
         "0": "Copiamos la foto de perfil pública de @{{handle}} y la hacemos tu foto de Mesita.",
         "1": "Reemplaza la foto que tienes ahora. Puedes cambiarla cuando quieras en Me › Profile.",
@@ -1227,10 +1160,10 @@
       "helpSub": "Reporta un problema o haz una pregunta"
     },
     "privacy": {
-      "minor": "Los perfiles de usuarios menores de 18 siempre son privados y no ven Social. Esto no se puede cambiar.",
-      "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve y para ver Social.",
-      "private": "Otros usuarios ven tus me gusta como \"Un usuario privado\", sin tu nombre, desde el día siguiente. Lo que abres nunca les aparece, y tú no ves su actividad. El equipo de cada lugar también ve tus me gusta y lo que abres sin tu nombre. Sí ve tu nombre en lo que pagas, reservas, compras o regalas ahí. Si cambias a Public, tu nombre aparece en tus me gusta y en lo que abres, también en lo anterior.",
-      "public": "Tu actividad aparece con tu nombre, edad y sexo, también en tus me gusta anteriores. Sin foto ni Instagram."
+      "minor": "Los perfiles de usuarios menores de 18 siempre son privados. Esto no se puede cambiar.",
+      "noBirthYear": "Guarda tu año de nacimiento para elegir Public o Private.",
+      "private": "El equipo de cada lugar ve tus me gusta y lo que abres ahí sin tu nombre, como \"Un usuario privado\", desde el día siguiente. Sí ve tu nombre en lo que pagas, reservas, compras o regalas ahí. Ningún otro usuario ve lo que te gusta ni lo que abres. Si cambias a Public, esos equipos ven tu nombre, también en lo anterior.",
+      "public": "El equipo de cada lugar ve tu nombre y tu foto cuando te gusta o lo abres, también en lo anterior. Ningún otro usuario ve lo que te gusta ni lo que abres."
     },
     "notifications": {
       "empty": "Nada nuevo por ahora",
@@ -1755,10 +1688,6 @@
     "popular": {
       "busiest": "Más lleno {{range}}"
     },
-    "social": {
-      "loadFailed": "No pudimos cargar la actividad de este lugar.",
-      "loadMoreFailed": "No se pudo cargar más."
-    },
     "gone": "Este lugar ya no está",
     "offers": {
       "fewer": "Uno menos",
@@ -1827,7 +1756,6 @@
       "noReviews": "sin reseñas aún"
     },
     "label": {
-      "guest": "Guest",
       "image": "Image",
       "openExternally": "Open externally",
       "viewMenu": "View menu",
@@ -1845,10 +1773,7 @@
       "upgrade": "Upgrade",
       "report": "Report",
       "addAPlace": "Add a place",
-      "checkout": "Checkout",
-      "likedThisPlace": "liked this place",
-      "privateLikedThisPlace": "A un usuario privado le gustó este lugar",
-      "viewedThisPlace": "abrió este lugar"
+      "checkout": "Checkout"
     }
   },
   "signIn": {

@@ -39,12 +39,11 @@ const FIRST: PageParam = { page: 0, rank: null };
 /** The pull spinner shows at least this long, so a fast answer still reads. */
 const PULL_MIN_MS = 400;
 
-/** `on` is false on Social, which asks no rank. */
-export function useCatalog(location: ActiveLocation | null, question: Question, on: boolean) {
+export function useCatalog(location: ActiveLocation | null, question: Question) {
   const chip = questionKey(question);
   const client = useQueryClient();
   const key = discoveryKeys.catalog(location, question);
-  const enabled = location !== null && on;
+  const enabled = location !== null;
   const [reloading, setReloading] = useState(false);
   const [reloadFailed, setReloadFailed] = useState(false);
   const [generation, setGeneration] = useState(0);

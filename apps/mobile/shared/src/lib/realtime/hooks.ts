@@ -9,8 +9,8 @@
 
 import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 
-import { LiveFeedContext, LiveListenersContext } from "./context";
-import { FEED_KIND, type LiveHandler } from "./live-channel";
+import { LiveListenersContext } from "./context";
+import { type LiveHandler } from "./live-channel";
 
 /** React to one kind of event on the guest's channel. */
 export function useLiveEvent(kind: string, handler: LiveHandler): void {
@@ -35,32 +35,4 @@ export function useLiveConnected(): boolean {
     [listeners],
   );
   return useSyncExternalStore(subscribe, () => listeners?.live ?? false);
-}
-
-/**
- * A Social feed's new posts (MESITA-5798): while `on` (the screen is on
- * screen: MESITA-5936, Home stays mounted under the other tabs) it holds the
- * shared `feed:all` channel open, and the handler hears `{ kind: "feed", id:
- * <place id> }` for each like anywhere, or `{ resync: true }` after the
- * channel was away (a return after `on` was false included). Returns whether
- * that channel is joined: a screen that polls keeps polling while it is false.
- */
-export function useLiveFeed(handler: LiveHandler, on: boolean): boolean {
-  const feed = useContext(LiveFeedContext);
-  const latest = useRef(handler);
-  useEffect(() => {
-    latest.current = handler;
-  }, [handler]);
-  const listeners = feed?.listeners ?? null;
-  const hold = feed?.hold ?? null;
-  useEffect(() => {
-    if (!listeners || !hold || !on) return;
-    const off = listeners.add(FEED_KIND, (event) => latest.current(event));
-    const release = hold();
-    return () => {
-      release();
-      off();
-    };
-  }, [listeners, hold, on]);
-  return on && (feed?.joined ?? false);
 }

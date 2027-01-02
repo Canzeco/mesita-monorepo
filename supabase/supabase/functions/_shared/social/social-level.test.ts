@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { levelPatch, shownAge, shownSex, socialBlocked, socialLevel, socialLock } from "./social-level.ts";
+import { levelPatch, shownAge, shownSex, socialLevel, socialLock } from "./social-level.ts";
 
 const NOW = new Date("2026-11-24T12:00:00Z");
 const open = { social_private: false, instagram_verified_at: "2026-01-01", instagram_handle_shown: true };
@@ -28,13 +28,4 @@ Deno.test("a minor's age and sex are never shown", () => {
   assertEquals(shownSex(2008, "female", NOW), null);
   assertEquals(shownSex(2008, "other", NOW), null);
   assertEquals([shownSex(1990, "other", NOW), shownSex(1990, "x", NOW)], ["other", null]);
-});
-
-Deno.test("a private member, a minor or one with no year sees nobody (MESITA-4854)", () => {
-  assertEquals(socialBlocked({ ...open, birth_year: 1990, social_private: true }, NOW), "private");
-  assertEquals(socialBlocked({ ...open, birth_year: 2010 }, NOW), "minor");
-  assertEquals(socialBlocked({ ...open, birth_year: null }, NOW), "no_birth_year");
-  assertEquals(socialBlocked(null, NOW), "no_birth_year");
-  assertEquals(socialBlocked({ ...open, birth_year: 1990 }, NOW), null);
-  assertEquals(socialBlocked({ ...open, birth_year: 1990, instagram_verified_at: null }, NOW), null);
 });

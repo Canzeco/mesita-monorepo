@@ -1,9 +1,9 @@
 // Discovery config — the operator's half of the Discovery model (docs/discovery/
 // admin-discovery.md, MESITA-2327).
 //
-// Keys: params · general · map · name · deep · chat · social.
-// Admin: one page, seven cards (Score overlay · Lanes · Timing periods ·
-// Feeds · Map · Search bars · Social, the console's PipelineBoxes.tsx); each
+// Keys: params · general · map · name · deep · chat.
+// Admin: one page, six cards (Score overlay · Lanes · Timing periods ·
+// Feeds · Map · Search bars, the console's PipelineBoxes.tsx); each
 // card saves only its own slices.
 //
 //   params     The feed table (`params.feeds`, MESITA-7432): one row per feed,
@@ -16,8 +16,12 @@
 //
 // THE MODULES (MESITA-7032): this file holds the whole config's type, the
 // `general`, `deep` and `chat` slices, the tolerant read and the loader. The
-// other slices live beside it: `params` in discovery-feed-params.ts, `map` in discovery-map-config.ts, `name` in
-// discovery-name-config.ts and `social` in discovery-social-config.ts.
+// other slices live beside it: `params` in discovery-feed-params.ts, `map` in discovery-map-config.ts and `name` in
+// discovery-name-config.ts.
+//
+// RETIRED WITH SOCIAL (MESITA-8234): `social`, the feed's ranking numbers. A
+// stored one is never read and leaves the row at the next save; its last live
+// values are in docs/future/social.md.
 //
 // RETIRED WITH THE SWIPE DECK (MESITA-2328): `weights`, `weightsByMode`,
 // `engines`, the `swipe` slice and the deck's shape numbers on `params`. The
@@ -26,7 +30,7 @@
 // save. `swipe` was a persisted key: it is dropped, never renamed. A retired
 // key directly under `params` or `map` is NOT dropped by a save: see UNKNOWN
 // KEYS SURVIVE below; only a migration deletes it. Inside a typed object the
-// normalizer rebuilds (`params.feeds` and each row, `name`, `deep`, `general`, `social`) a retired field is
+// normalizer rebuilds (`params.feeds` and each row, `name`, `deep`, `general`) a retired field is
 // dropped on the next save.
 //
 // RETIRED WITH LIST-PLACES' LISTED LANES (MESITA-2337): `filters`, the
@@ -86,7 +90,6 @@ import { errorMessage } from "../core/errors.ts";
 import { DEFAULT_SIGNAL_PARAMS, normalizeSignalParams, type OnClamp, type SignalParams } from "./discovery-feed-params.ts";
 import { DEFAULT_MAP, type MapConfig, normalizeMapConfig } from "./discovery-map-config.ts";
 import { DEFAULT_NAME, type NameConfig, normalizeNameConfig } from "./discovery-name-config.ts";
-import { DEFAULT_SOCIAL, normalizeSocialConfig, type SocialConfig } from "./discovery-social-config.ts";
 
 /**
  * The Deep pipeline (MESITA-2327): open-ended discovery over Mesita Places by
@@ -130,10 +133,6 @@ export type DiscoveryConfig = {
   name: NameConfig;
   deep: DeepConfig;
   chat: { prompt: string };
-  /** Home › Social (MESITA-4572): how many of the newest events near the
-   *  guest the all-places feed shows before it ends. Since MESITA-5588 it
-   *  also holds the three parameters that rank a place's likers. */
-  social: SocialConfig;
 };
 
 /** Ceiling for discovery_config.chat.prompt. The console textarea matches it. */
@@ -157,7 +156,6 @@ export const DISCOVERY_DEFAULTS: DiscoveryConfig = {
   name: DEFAULT_NAME,
   deep: DEFAULT_DEEP,
   chat: { prompt: "" },
-  social: DEFAULT_SOCIAL,
 };
 
 /** What a failed config read serves: the defaults, the score overlay OFF
@@ -229,7 +227,6 @@ export function normalizeDiscoveryConfig(raw: unknown, onClamp?: OnClamp): Disco
         asRecord(r.chat).prompt,
       ),
     },
-    social: normalizeSocialConfig(r.social),
   };
 }
 

@@ -6,16 +6,15 @@ import { Text } from "@/components/text";
 import { colors, radius, shadow, space, text, tracking, weight } from "@/theme";
 
 import type { CatalogPlace } from "../model";
-import { CARD_BUTTON, CARD_PHOTO, CARD_ROUND, PlaceCard } from "./place-card";
+import { CARD_BUTTON, CARD_PHOTO, PlaceCard } from "./place-card";
 import { useT } from "@/lib/i18n/useT";
 
 /** The box's own steps: 10 at the sides, 8 between its parts. */
 const PAD = 10;
 const STEP = 8;
-/** EVERY MAP CARD ONE HEIGHT (Pato, 2026-12-08, MESITA-6319): the head with
- *  who likes it, the place, then the ticket line and its buttons, whether or
- *  not the place has them, so a place with neither never shrinks the rail. */
-const MAP_CARD_HEIGHT = PAD + CARD_ROUND + STEP + CARD_PHOTO.map.height + STEP + PAD + CARD_BUTTON.map + PAD;
+/** EVERY MAP CARD ONE HEIGHT (Pato, 2026-12-08, MESITA-6319): the
+ *  place, then the ticket line and its buttons, whether or not it has them, so a place with neither never shrinks the rail. */
+const MAP_CARD_HEIGHT = PAD + CARD_PHOTO.map.height + STEP + PAD + CARD_BUTTON.map + PAD;
 
 type Props = {
   place: CatalogPlace;
@@ -30,8 +29,7 @@ type Props = {
 };
 
 /** One card on Search's rail: THE HOME CARD, ON THE MAP (Pato, 2026-11-29,
- *  MESITA-5171), smaller: who likes it, Like and Share, the place, the ticket
- *  line, then Reserve and Prepay (MESITA-8205). */
+ *  MESITA-5171), smaller: the place, Like and Share, the ticket line, then Reserve and Prepay (MESITA-8205). */
 export function SearchCard({ place, width, onOpen, onReserve, onPrepay, saved, onSave, onShare }: Props) {
   return (
     <View style={[styles.frame, styles.fill, { width }]}>
@@ -58,10 +56,6 @@ export function SearchCard({ place, width, onOpen, onReserve, onPrepay, saved, o
 export function SearchCardSkeleton({ width }: { width: number }) {
   return (
     <View style={[styles.frame, styles.skeleton, { width }]} accessibilityElementsHidden>
-      <View style={styles.skeletonRow}>
-        <Skeleton style={styles.skeletonFace} />
-        <Skeleton style={styles.skeletonName} />
-      </View>
       <View style={styles.skeletonRow}>
         <Skeleton style={styles.skeletonPhoto} />
         <View style={styles.skeletonWords}>
@@ -165,8 +159,6 @@ const styles = StyleSheet.create({
   // No border on the map's cards (Pato, MESITA-7387): the shadow lifts them.
   skeleton: { overflow: "hidden", gap: STEP, padding: PAD, backgroundColor: colors.paper },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: PAD },
-  skeletonFace: { width: CARD_ROUND, height: CARD_ROUND, borderRadius: radius.full },
-  skeletonName: { width: "40%", height: 16 },
   skeletonPhoto: { ...CARD_PHOTO.map, borderRadius: radius.md },
   skeletonWords: { flex: 1, gap: STEP },
   skeletonButtons: { marginTop: "auto", flexDirection: "row", gap: STEP },

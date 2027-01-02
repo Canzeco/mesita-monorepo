@@ -2,7 +2,7 @@
 // store reviewers sign in with. Its code is written down outside Mesita, so
 // the backend limits it: consumers.is_test_guest, read by the guest doors in
 // request.ts. It holds no money, reserves only at a place marked
-// places.is_test_place, shows in nobody's Social (consumer_social_level) and
+// places.is_test_place, is always Private (consumer_social_level) and
 // counts in no place's views.
 //
 // Every consumer-* function has one rule here (test-guest.test.ts walks
@@ -27,7 +27,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-my-place-remove": "open",
   "consumer-bill-answer": "pay",
   "consumer-memo-ask": "open",
-  "consumer-person-block": "uncounted",
   // MESITA-5145: the Pay Bill offer's Prepay; the test guest can buy none.
   "consumer-voucher-buy": "buy",
   "consumer-plan-cancel": "open",
@@ -94,7 +93,7 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-push-register": "uncounted",
   "consumer-card-remove": "open",
   "consumer-loyalty-card-remove": "open",
-  "consumer-person-report": "uncounted",
+  "consumer-person-report": "open",
   "consumer-place-report": "uncounted",
   "consumer-report-send": "uncounted",
   "consumer-geocode-reverse": "open",

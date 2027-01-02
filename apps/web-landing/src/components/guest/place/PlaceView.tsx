@@ -4,8 +4,6 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { PlaceProfile, type PlaceDetail } from "@mesita/place-profile";
 
-import { SocialPlaceList } from "@/components/guest/home/SocialPlaceList";
-
 import { SlideOverTitle, useSlideOverClose } from "../overlay/SlideOverShell";
 import { GetAppBar } from "./GetAppBar";
 import { goBack } from "./nav";
@@ -18,8 +16,7 @@ import { usePlaceTracking } from "./track";
 // body), read-only, with the web's buttons. PlacePage and PlaceColumn both
 // draw it; they differ only in where it sits. It is the one host that asks
 // for the `wide` layout: from lg the place fills the wide window in two
-// columns, the Get the app bar at the left one's foot (MESITA-8176). Its Social tab is J8's
-// SocialPlaceList (MESITA-6440).
+// columns, the Get the app bar at the left one's foot (MESITA-8176).
 export function PlaceView({
   place,
   placeRef,
@@ -38,9 +35,6 @@ export function PlaceView({
   // In the tablet's slide-over, Back slides the panel out first.
   const plainBack = useCallback(() => goBack(router, "/discover"), [router]);
   const onBack = useSlideOverClose(plainBack);
-  // The Social tab (MESITA-6440): the same reduced rows as Home › Social,
-  // for this place alone.
-  const renderSocial = useCallback(() => <SocialPlaceList placeId={place.id} />, [place.id]);
   return (
     <>
       <PlaceProfile
@@ -48,7 +42,7 @@ export function PlaceView({
         wide
         foot={<GetAppBar />}
         onBack={onBack}
-        actions={{ ...actions, onMore: more.onMore, moreHidden: !more.onMore, renderSocial }}
+        actions={{ ...actions, onMore: more.onMore, moreHidden: !more.onMore }}
       />
       <SlideOverTitle>{place.name}</SlideOverTitle>
       {sheets}

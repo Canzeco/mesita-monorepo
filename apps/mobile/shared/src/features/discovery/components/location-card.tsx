@@ -6,21 +6,22 @@ import { colors, radius, space } from "@/theme";
 
 /** ONE SECTION OF THE LOCATION PAGE (MESITA-6940, Pato: "make sections more
  *  modular"): a white card on the page's grey, its title, and at its right a
- *  pill naming the lenses this kind of choice gives (a city: Places · Social,
- *  MESITA-6938; a point the same while `SPLIT_POINT_BAR` is false, else
- *  Nearby · Popular · Social). */
-export function LocationCard({ title, lens, children }: { title: string; lens: string; children: ReactNode }) {
+ *  pill naming the lenses this kind of choice gives (a point's Nearby ·
+ *  Popular while `SPLIT_POINT_BAR` is true); none, no pill. */
+export function LocationCard({ title, lens = null, children }: { title: string; lens?: string | null; children: ReactNode }) {
   return (
     <View style={styles.card}>
       <View style={styles.head}>
         <Text role="strong" accessibilityRole="header" numberOfLines={1} style={styles.title}>
           {title}
         </Text>
-        <View style={styles.pill}>
-          <Text role="tag" tone="lensPillInk" numberOfLines={1}>
-            {lens}
-          </Text>
-        </View>
+        {lens ? (
+          <View style={styles.pill}>
+            <Text role="tag" tone="lensPillInk" numberOfLines={1}>
+              {lens}
+            </Text>
+          </View>
+        ) : null}
       </View>
       {children}
     </View>

@@ -92,7 +92,7 @@ export async function recordActivity(
     };
     const now = new Date().toISOString();
     if (kind === "viewed") {
-      // A reopen moves the view forward: the feed shows the latest look.
+      // A reopen moves the view forward, to the latest look.
       const { error } = await admin.from("place_activity").upsert(
         { consumer_id: consumerId, place_id: placeId, kind, created_at: now, quiet },
         { onConflict: "consumer_id,place_id,kind" },
@@ -100,7 +100,7 @@ export async function recordActivity(
       if (error) return fail(error);
     } else {
       // A like keeps its time (MESITA-6190): saving a liked place again never
-      // bumps it to the top of Social. Insert if absent; then a quiet row
+      // bumps its time. Insert if absent; then a quiet row
       // turned into a real tap becomes loud, now. A quiet backfill never
       // hides a like that already shows.
       const { error } = await admin.from("place_activity").upsert(

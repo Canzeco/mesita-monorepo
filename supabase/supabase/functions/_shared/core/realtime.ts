@@ -1,7 +1,7 @@
 // _shared/core/realtime.ts — the server side of Supabase Realtime
 // (MESITA-5700; spec L1).
 //
-// Three kinds of private Broadcast topic, and one public:
+// Two kinds of private Broadcast topic, and one public:
 //
 //   user:<auth user id>   one per signed-in guest. Every screen of an app
 //                         listens on that one channel, so a guest holds one
@@ -15,21 +15,15 @@
 //                         staff, can join it (the place-topic migration).
 //   bill:<channel_key>    one PUBLIC topic per bill (MESITA-5740), see
 //                         billTopic below.
-//   feed:all              one for everyone (MESITA-5798). Any signed-in guest
-//                         may join it; the phone app does while a Social feed
-//                         is open, and counts "N new posts". The DATABASE
-//                         publishes here, not this file: a trigger on
-//                         place_activity announces { kind: "feed", id:
-//                         <place id> } when a like the feed shows is written,
-//                         never a private one: the moment would tell its time
-//                         (migration 20270126091800_realtime_feed_topic.sql),
-//                         under the same flag. One shared topic, not a
-//                         publish per guest: a like is one message.
+//
+// A fourth topic, feed:all, carried Social's "N new posts". Nothing has
+// published there since Social left (MESITA-8234, the migration that drops
+// place_activity_to_feed). Phone builds from before still join it and hear
+// nothing.
 //
 // Clients never send: there is no INSERT policy. The publishers are this
-// file, with the service key, and the database itself: the feed's trigger,
-// and for money, triggers on wallet_entries, wallet_purchases and the
-// credit_ready notification send { kind: "balance", id: <place id> } and
+// file, with the service key, and the database itself: for money, triggers
+// on wallet_entries, wallet_purchases and the credit_ready notification send { kind: "balance", id: <place id> } and
 // { kind: "purchase", id } to the guest's topic through realtime.send, in the
 // writer's transaction, with the same shape and the same flag
 // (internal.realtime_tell_guest, MESITA-5803, MESITA-5891). Every consumer_notifications

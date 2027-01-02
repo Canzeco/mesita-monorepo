@@ -8,8 +8,8 @@ import { Icon } from "./icon";
 
 /** The Instagram status mark: a circle the Instagram badge's size
  *  (MESITA-5306): a black ✓ verified on Mesita, a grey ? not (MESITA-5341:
- *  "use different sign for X when not verified … unverified gray?"). Tapping it explains it, verified or not. Social's
- *  feed rows show no mark; it lives where the handle is the subject. */
+ *  "use different sign for X when not verified … unverified gray?"). Tapping it explains it, verified or not. It
+ *  lives where the handle is the subject. */
 export function InstagramMark({ verified, size = "sm" }: { verified: boolean; size?: "sm" | "md" }) {
   const fill = verified ? colors.instagramVerified : colors.instagramNotVerified;
   const box = size === "md" ? 20 : 14;

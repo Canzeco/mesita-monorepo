@@ -2,7 +2,7 @@
 // running bill's public topic on the same socket), opened only here. Screens
 // listen with the hooks; the root layout mounts the provider.
 
-export { useLiveConnected, useLiveEvent, useLiveFeed } from "./hooks";
+export { useLiveConnected, useLiveEvent } from "./hooks";
 export { wakeableSleep } from "./live-channel";
 export { RealtimeProvider } from "./provider";
 // The Pay Bill screen's public bill topic (MESITA-5939).

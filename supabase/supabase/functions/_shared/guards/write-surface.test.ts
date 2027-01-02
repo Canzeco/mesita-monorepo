@@ -296,10 +296,11 @@ const ONE_WRITER: Record<string, string> = {
   platform_stripe_prices: "_shared/pricing/stripe-catalog.ts",
   place_settings: "_shared/places/place-doc.ts",
   loyalty_cards_contracts: "_shared/business/loyalty-cards-contract.ts",
-  social_blocks: "consumer-person-block/index.ts",
   consumer_instagram_claims: "_shared/social/instagram-claim-actions.ts",
   // MESITA-7148: every report, sent and answered.
   reports: "_shared/reports/reports.ts",
+  // No guest blocks another since MESITA-8234; a closed account still clears its old rows.
+  social_blocks: "_shared/consumers/delete-history-free.ts",
   place_activity: "_shared/social/activity-record.ts",
   place_events: "_shared/social/activity-record.ts",
   consumer_analytics_events: "consumer-event-track/index.ts",

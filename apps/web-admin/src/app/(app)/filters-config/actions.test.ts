@@ -9,7 +9,7 @@
 //
 // `server` below stands in for admin-config-update: it lays the sent
 // blob over the stored one the way `mergeDiscoveryWrite` does (top-level keys
-// replace, `params`, `map` and `social` merge one level down), refuses a stale or
+// replace, `params` and `map` merge one level down), refuses a stale or
 // missing `expectedUpdatedAt` with 409 `config_conflict` (MESITA-5631), and
 // stamps every write. So every save here sends the stamp the page holds.
 
@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase-ef", () => ({ efInvoke: vi.fn() }));
 
 import { efInvoke } from "@/lib/supabase-ef";
-import { getDiscoveryConfig, updateDiscoveryConfig } from "./actions";
+import { updateDiscoveryConfig } from "./actions";
 import type { DiscoverySlice } from "./catalog";
 import {
   coerceConfig,
@@ -76,7 +76,6 @@ function server(initial: Blob, opts: { olderBuild?: boolean } = {}) {
       ...b.config,
       params: { ...rec(s.params), ...rec(b.config.params) },
       map: { ...rec(s.map), ...rec(b.config.map) },
-      social: { ...rec(s.social), ...rec(b.config.social) },
     };
     if (opts.olderBuild) {
       // An older build rebuilt `params` key by key and dropped what it did not know.
@@ -353,84 +352,10 @@ describe("the Name boxes", () => {
 
 describe("the cards' slices", () => {
   it("are the saving cards, each with its own slices, none shared; catalogPipeline is gone", () => {
-    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "feeds", "map", "social", "memoVoice", "memoSearch"]);
+    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "feeds", "map", "memoVoice", "memoSearch"]);
     const all: string[] = Object.values(BOX_SLICES).flat();
     expect(new Set(all).size).toBe(all.length);
     expect(all).not.toContain("catalogPipeline");
     expect(all).not.toContain("mapPipeline");
   });
-});
-
-describe("the Social card saves the feed's ranking (MESITA-6938)", () => {
-  const social = (b: Blob) => rec(b.social);
-
-  it("a Half Time of 48 is read back as 48 after a reload, and the rest of `social` is unchanged", async () => {
-    const srv = server({ ...storedBlob(), social: { feedHalfFollowers: 1000, feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, feedTimeExp: 2, batch: 80 } });
-    const live = coerceConfig(srv.stored);
-    const r = await updateDiscoveryConfig(
-      { ...editedEverywhere(live), social: { ...live.social, feedHalfLifeHours: 48 } },
-      [...BOX_SLICES.social],
-      srv.updatedAt,
-    );
-    expect(r.ok).toBe(true);
-    expect(social(srv.stored)).toEqual({ feedHalfFollowers: 1000, feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 48, feedTimeExp: 2, batch: 80 });
-    const reloaded = await getDiscoveryConfig();
-    expect(reloaded.ok && reloaded.config.social).toEqual({
-      feedHalfFollowers: 1000,
-      feedRelevanceExp: 2,
-      feedHalfKm: 10,
-      feedDistanceExp: 3,
-      feedHalfLifeHours: 48,
-      feedTimeExp: 2,
-      batch: 80,
-    });
-    // Nothing outside `social` moved.
-    expect(coerceConfig(srv.stored).chat.prompt).toBe("live prompt");
-    expect(coerceConfig(srv.stored).name).toEqual(live.name);
-  });
-
-  it.each([
-    [{ feedHalfLifeHours: 0 }, "Half Time (h) must be a whole number from 1 to 8760"],
-    [{ feedHalfLifeHours: 24.5 }, "Half Time (h) must be a whole number from 1 to 8760"],
-    [{ feedHalfKm: 101 }, "Half Distance (km) must be from 0.1 to 100, at most 2 decimals"],
-    [{ batch: 201 }, "Batch Size must be a whole number from 1 to 200"],
-    [{ feedDistanceExp: -1 }, "Distance Exponent must be from 0 to 10, at most 1 decimal"],
-  ])("an out-of-range %o is refused before the save, with the range", async (patch, message) => {
-    const srv = server(storedBlob());
-    const live = coerceConfig(srv.stored);
-    mockInvoke.mockClear();
-    const r = await updateDiscoveryConfig({ ...live, social: { ...live.social, ...patch } }, [...BOX_SLICES.social], srv.updatedAt);
-    expect(r).toEqual({ ok: false, error: message });
-    expect(mockInvoke).not.toHaveBeenCalled();
-  });
-
-  it("a refusal from the server shows its message", async () => {
-    const srv = server(storedBlob());
-    const live = coerceConfig(srv.stored);
-    mockInvoke.mockImplementation(async (fn: string) =>
-      fn === "admin-config-get"
-        ? { ok: true, status: 200, data: { config: srv.stored, updatedAt: srv.updatedAt } }
-        : { ok: false, status: 400, code: null, fn, error: "social.feedHalfLifeHours must be an integer 1-8760", data: null },
-    );
-    const r = await updateDiscoveryConfig(live, [...BOX_SLICES.social], srv.updatedAt);
-    expect(r).toEqual({ ok: false, error: "social.feedHalfLifeHours must be an integer 1-8760" });
-  });
-
-  it.each(Object.entries(BOX_SLICES).filter(([box]) => box !== "social"))(
-    "the %s card leaves the Social numbers as stored",
-    async (_box, slices) => {
-      const stored = { feedHalfFollowers: 1000, feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, feedTimeExp: 2, batch: 80 };
-      const srv = server({ ...storedBlob(), social: stored });
-      const live = coerceConfig(srv.stored);
-      await updateDiscoveryConfig(
-        {
-          ...editedEverywhere(live),
-          social: { ...live.social, feedRelevanceExp: 9, feedHalfKm: 9, feedDistanceExp: 9, feedHalfLifeHours: 99, batch: 9 },
-        },
-        [...slices],
-        srv.updatedAt,
-      );
-      expect(social(srv.stored)).toEqual(stored);
-    },
-  );
 });

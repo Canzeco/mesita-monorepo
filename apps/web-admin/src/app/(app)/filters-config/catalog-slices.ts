@@ -13,9 +13,6 @@ export type DiscoverySlice =
   | "nameDeep"
   // The Feeds card: the whole table, `params.feeds` (MESITA-7432).
   | "feeds"
-  // The Social card (MESITA-4572): `social`, sent whole: the feed's length
-  // and ranking (MESITA-6938).
-  | "social"
   // Settings › Memo's two cards (MESITA-7173): `chat` and `deep`.
   | "memoVoice"
   | "memoSearch"
@@ -66,7 +63,6 @@ export function laySlices(
     },
     chat: keys.has("memoVoice") ? edited.chat : live.chat,
     deep: keys.has("memoSearch") ? edited.deep : live.deep,
-    social: keys.has("social") ? edited.social : live.social,
   };
 }
 

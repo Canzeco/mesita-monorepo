@@ -1,18 +1,16 @@
-// Social v1 (MESITA-2442): the two events and how they are read back.
+// The two events a guest leaves on a place, and the person a PLACE'S TEAM is
+// shown for one (MESITA-2442).
 //
 // Activity, not reviews (Pato, 2026-10-19): saved · viewed, one row per
 // consumer × place × kind in public.place_activity. There is no `went` for now
 // (Pato, MESITA-2567: "there is no visited. there is only viewed and liked"):
-// it is refused on write and dropped on read; the table's CHECK still allows
-// it, so it can come back without a migration. Who may appear is decided in
-// SQL (the readers) by consumer_social_level's rule: of a private member only
-// a like comes back, with no identity (MESITA-8173, privateEvent below), and a
-// photo or handle only at the instagram level.
-// This module only
-// shapes what those readers return; a handle the SQL returns is sent whole
-// (MESITA-4858, MESITA-7876: a viewer who may not see it gets no rows at all):
-// the feed's events (one row each, newest first, near the guest) and the
-// place profile's line.
+// it is refused on write; the table's CHECK still allows it, so it can come
+// back without a migration.
+//
+// No guest or visitor is shown anybody here (Pato, 2027-01-02, MESITA-8234:
+// Social left Mesita for the MVP; docs/future/social.md). The one reader of a
+// person is Mesita Business's Views page (place-views-log.ts), whose SQL
+// decides who is named by consumer_social_level's rule.
 
 import { isUuid } from "../places/place-id.ts";
 import { GUEST_NAME, shownAge, type ShownSex, shownSex } from "./social-level.ts";
@@ -183,109 +181,6 @@ export function toPerson(
   };
 }
 
-/** One feed item: one member, one place, one verb (Pato, MESITA-2532:
- *  "don't mention and Xothers, is juse one person one place events"). No
- *  collapsing; the client never says "and N others". */
-export type FeedEvent = {
-  placeId: string;
-  kind: ActivityKind;
-  at: string;
-  person: ActivityPerson;
-  // No point and no event distance (MESITA-2946, Pato: "someone can move
-  // between two notifications and use some trigonometry … to find
-  // someone"): two viewer spots and two km locate the member. The row shows
-  // the place's distance only.
-};
-
-/** Every row is its own event, newest first ("list all the fucking events"),
- *  by time only. A row with no place or an unknown verb is dropped. */
-export function feedEvents(
-  rows: readonly ActivityRow[],
-  viewerId: string,
-): FeedEvent[] {
-  return [...rows]
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .flatMap((row) =>
-      row.place_id && isActivityKind(row.kind)
-        ? [{
-          placeId: row.place_id,
-          kind: row.kind,
-          at: row.created_at,
-          person: toPerson(row, viewerId),
-        }]
-        : []
-    );
-}
-
-/** Someone as an ANONYMOUS visitor sees them (MESITA-4246): age and sex in
- *  words, never a name (MESITA-4850). No photo, no handle, no Instagram mark, no
- *  followers, no plan; never "you". */
-export function anonymousPerson(row: ActivityRow): ActivityPerson {
-  return {
-    name: GUEST_NAME,
-    sex: shownSex(row.birth_year, row.sex),
-    age: shownAge(row.birth_year),
-    avatarUrl: null,
-    handle: null,
-    handleLocked: false,
-    followers: 0,
-    isYou: false,
-    plan: "free",
-    instagram: false,
-    instagramVerified: false,
-    anonymous: true,
-  };
-}
-
-/** What a phone build from before MESITA-8173 shows for a private like; a newer
- *  app reads `private` and says it in the guest's language. */
+/** What a Private member is called where their name may not show: the place's
+ *  Views page (_shared/business/place-views-log.ts). */
 export const PRIVATE_NAME = "A private user";
-
-/** A PRIVATE MEMBER'S LIKE (Pato, 2026-12-30, MESITA-8173): that somebody liked
- *  this place that day, to every caller. Built from the place and the day
- *  alone, never from the row's other fields, so two likes of one member share
- *  nothing. Private members' views never come back; one that did is dropped. */
-export function privateEvent(row: { place_id?: string; kind: string; created_at: string }): FeedEvent | undefined {
-  if (!row.place_id || row.kind !== "saved") return undefined;
-  return {
-    placeId: row.place_id,
-    kind: "saved",
-    at: coarseAt(row.created_at),
-    person: {
-      name: PRIVATE_NAME,
-      sex: null,
-      age: null,
-      avatarUrl: null,
-      handle: null,
-      handleLocked: false,
-      followers: 0,
-      isYou: false,
-      plan: "free",
-      instagram: false,
-      instagramVerified: false,
-      anonymous: true,
-      private: true,
-    },
-  };
-}
-
-/** An event's time as an anonymous visitor sees it, and a private like's as
- *  everyone does: the start of its UTC day, so a feed read cannot time a
- *  member's visit to the minute. */
-export function coarseAt(at: string): string {
-  const ms = Date.parse(at);
-  if (!Number.isFinite(ms)) return at;
-  const d = new Date(ms);
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())).toISOString();
-}
-
-/** The feed as an anonymous visitor sees it (pure). */
-export function anonymousFeedEvents(rows: readonly ActivityRow[]): FeedEvent[] {
-  return [...rows]
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .flatMap((row) =>
-      row.place_id && isActivityKind(row.kind)
-        ? [{ placeId: row.place_id, kind: row.kind, at: coarseAt(row.created_at), person: anonymousPerson(row) }]
-        : []
-    );
-}

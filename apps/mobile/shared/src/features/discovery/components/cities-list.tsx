@@ -44,7 +44,7 @@ export function CitiesList({ cityId, from, onPick }: { cityId: string | null; fr
   const t = useT();
   const cells = orderedCountries(from).flatMap((country) => country.cities.map((city) => ({ city, country: country.id })));
   return (
-    <LocationCard title={t("home.location.cardCities")} lens={t("home.location.lensCity")}>
+    <LocationCard title={t("home.location.cardCities")}>
       <Text role="caption" tone="muted" style={styles.hint}>
         {t("home.location.cityHint")}
       </Text>

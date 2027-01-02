@@ -8,8 +8,8 @@ import { colors, radius } from "@/theme";
 import { type BarKey, type Segment } from "../families";
 
 type Props = {
-  /** The segments drawn: Places · Social with a city, Nearby · Popular ·
-   *  Social with a point (MESITA-6945). */
+  /** The segments drawn, two or more: Nearby · Popular with a point while
+   *  `SPLIT_POINT_BAR` is true (MESITA-6945). */
   segments: readonly Segment[];
   /** The lit segment. */
   chosen: BarKey;

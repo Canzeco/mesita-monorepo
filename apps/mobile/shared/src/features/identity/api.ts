@@ -29,7 +29,7 @@ export function saveSocialLevel(level: "private" | "public"): Promise<Profile> {
 }
 
 /** Sign-up's Instagram step (MESITA-5222): the handle, saved unverified, and
- *  whether it shows in Social. The server keeps a minor's hidden. Throws when
+ *  whether the people who run a place see it. The server keeps a minor's hidden. Throws when
  *  the server answers `photo_saved: false`, so the guest stays on the step. */
 export async function saveInstagram(handle: string, show: boolean): Promise<void> {
   const answer = await callEdge(

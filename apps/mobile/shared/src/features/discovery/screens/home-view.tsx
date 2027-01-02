@@ -2,7 +2,6 @@ import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import {
   useRef,
   useState,
-  type ReactNode,
   type RefObject,
 } from "react";
 import {
@@ -55,15 +54,12 @@ export type Nav = {
   onAdd: (at: Point | null) => void;
   /** The Categories window is up (Menu wears its open state). */
   menuOpen?: boolean;
-  /** The Social segment's body: the feed, in Home's own scroller (MESITA-4758). */
-  social?: ReactNode;
   /** The guest's live tables, by place id (MESITA-4453): a card's Reserve says its status. */
   tables?: ReadonlyMap<string, CardTable>;
 };
 
 export type HomeState =
   | { kind: "loading" }
-  | { kind: "social" }
   | { kind: "empty" }
   | { kind: "error"; offline: boolean }
   | { kind: "places"; places: CatalogPlace[] };
@@ -81,8 +77,7 @@ type ViewProps = Nav & {
   chips: readonly Chip[];
   chip: ChipKey;
   onChip: (key: ChipKey) => void;
-  /** The bar's segments: Places · Social with a city, Nearby · Popular ·
-   *  Social with a point (MESITA-6945). */
+  /** The bar's segments (families.ts). Fewer than two draw no bar. */
   segments: readonly Segment[];
   /** The lit segment: Places for a city's list. */
   lens: BarKey;
@@ -154,10 +149,10 @@ export function HomeView(props: ViewProps) {
   }
   // The strip shows once there is a point (the web hides it before).
   const point = props.location !== null;
+  const bar = props.segments.length > 1;
   // Saved is not in the row (MESITA-5161): Me › Saved holds it.
-  // NO FAMILIES ON SOCIAL (Pato, MESITA-5177: "in social remove the categories").
   const strip =
-    point && props.lens !== "social" ? (
+    point ? (
       <FamilyStrip
         chips={props.chips}
         chosen={props.chip}
@@ -175,7 +170,7 @@ export function HomeView(props: ViewProps) {
       {point ? (
         <>
           {/* The bar's segments over the family row (Pato, MESITA-5176). */}
-          <LensBar segments={props.segments} chosen={props.lens} onSelect={onLens} />
+          {bar ? <LensBar segments={props.segments} chosen={props.lens} onSelect={onLens} /> : null}
           {strip ? (
             <View
               style={familiesHidden ? styles.folded : null}
@@ -188,9 +183,11 @@ export function HomeView(props: ViewProps) {
         </>
       ) : (
         <>
-          <View style={styles.lensSkeleton}>
-            <Skeleton style={styles.lensBar} />
-          </View>
+          {bar ? (
+            <View style={styles.lensSkeleton}>
+              <Skeleton style={styles.lensBar} />
+            </View>
+          ) : null}
           <StripSkeleton />
         </>
       )}
@@ -217,7 +214,6 @@ function Body({
   const promos =
     rank && state.kind === "places" ? promosOf(rank, rounds, state.places, props.more) : NO_PROMOS;
   if (state.kind === "loading") return <RowsSkeleton />;
-  if (state.kind === "social") return <>{props.social}</>;
   if (state.kind === "error") {
     return (
       <ErrorState

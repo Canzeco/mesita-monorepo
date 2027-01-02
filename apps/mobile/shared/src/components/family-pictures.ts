@@ -3,13 +3,12 @@
 // place's Tags box — so a family looks the same everywhere and never leans
 // on the phone's emoji font (MESITA-6322: an emoji drawn as text showed as
 // "?" in the Tags box). The keys are the backend's family slugs, plus the
-// chips' own pictures (near, all, every, social, saved).
+// chips' own pictures (near, all, every, saved).
 
 export const FAMILY_PICTURES = {
   near: require("../../assets/families/near.svg"),
   all: require("../../assets/families/all.svg"),
   every: require("../../assets/families/every.svg"),
-  social: require("../../assets/families/social.svg"),
   saved: require("../../assets/families/saved.svg"),
   restaurants: require("../../assets/families/restaurants.svg"),
   coffee: require("../../assets/families/coffee.svg"),

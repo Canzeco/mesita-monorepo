@@ -84,7 +84,7 @@ export const PAGE_FAQS = {
   ],
   reports: [
     qa("What arrives here?", "What consumers and places tell Mesita is wrong, and the messages visitors send from Contact on mesita.ai, newest first. A report alone changes nothing."),
-    qa("Who can report a consumer?", "A place, from its Customers, or another consumer, from Social. Each row says who."),
+    qa("Who can report a consumer?", "A place, from its Customers. Older reports can also come from another consumer, from when the app had Social. Each row says who."),
     qa("What do I do with a report?", "Look into it and act where it belongs. A report stays in the list."),
   ],
   logs: [

@@ -29,7 +29,6 @@ import {
   type DiscoverySlice,
   laySlices,
   sameSlices,
-  socialConfigError,
 } from "./catalog";
 
 type GetDiscoveryConfigResult = ActionResult<{
@@ -92,12 +91,6 @@ export async function updateDiscoveryConfig(
   loaded?: DiscoveryConfig,
 ): Promise<UpdateDiscoveryConfigResult> {
   const keys = new Set(slices);
-  // Refused here, before any read or write, with the field's name and range
-  // (MESITA-5693). The server refuses the same values with its own message.
-  if (keys.has("social")) {
-    const refused = socialConfigError(config.social);
-    if (refused) return { ok: false, error: refused };
-  }
   const live = await getDiscoveryConfig();
   if (!live.ok) return live;
   const next = laySlices(live.config, config, slices);

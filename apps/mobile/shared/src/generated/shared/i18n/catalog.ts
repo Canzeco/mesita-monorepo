@@ -34,8 +34,6 @@ export type PlaceProfileCatalogKey =
   // longer text are translated); the place's own data (name, menu, reviews,
   // description) is never translated. A key missing in one locale fails
   // `place-profile · typecheck`, the Record below being total.
-  | "noActivityTitle"
-  | "noActivityLine"
   | "noReviewsTitle"
   | "noReviewsLine"
   | "reviewsNamesHidden"
@@ -179,7 +177,6 @@ export type PlaceProfileCatalogKey =
   | "wordReviews"
   | "wordSortReviews"
   | "wordOverview"
-  | "wordSocial"
   | "wordMenu"
   | "wordPlaceSections"
   | "wordTags"
@@ -238,8 +235,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "You've reached the purchase limit for now. You can buy again at {time}.",
     dailyLimitTomorrow: "You've reached the purchase limit for now. You can buy again tomorrow at {time}.",
     dailyLimitOn: "You've reached the purchase limit for now. You can buy again on {date}.",
-    noActivityTitle: "No activity here",
-    noActivityLine: "Who viewed and liked this place shows here.",
     noReviewsTitle: "No reviews yet",
     noReviewsLine: "Reviews of this place will show up here.",
     reviewsNamesHidden: "Names hidden for privacy",
@@ -372,7 +367,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordReviews: "Reviews",
     wordSortReviews: "Sort reviews",
     wordOverview: "Overview",
-    wordSocial: "Social",
     wordMenu: "Menu",
     wordPlaceSections: "Place sections",
     wordTags: "Tags",
@@ -431,8 +425,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "Llegaste al límite de compras por ahora. Puedes volver a comprar hoy desde las {time}.",
     dailyLimitTomorrow: "Llegaste al límite de compras por ahora. Puedes volver a comprar mañana desde las {time}.",
     dailyLimitOn: "Llegaste al límite de compras por ahora. Puedes volver a comprar el {date}.",
-    noActivityTitle: "Aún no hay actividad",
-    noActivityLine: "Aquí aparece a quién le gustó este lugar y quién lo vio.",
     noReviewsTitle: "Aún no hay reseñas",
     noReviewsLine: "Las reseñas de este lugar aparecerán aquí.",
     reviewsNamesHidden: "Nombres ocultos por privacidad",
@@ -565,7 +557,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordReviews: "Reviews",
     wordSortReviews: "Sort reviews",
     wordOverview: "Overview",
-    wordSocial: "Social",
     wordMenu: "Menu",
     wordPlaceSections: "Place sections",
     wordTags: "Tags",

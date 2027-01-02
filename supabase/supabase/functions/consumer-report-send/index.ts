@@ -2,8 +2,7 @@
 //
 // MESITA-7148: a signed-in guest tells Mesita that a place did not accept
 // their credits, or sends feedback. It lands on Admin › Reports and changes
-// nothing by itself. (A closed place is consumer-place-report; a person on
-// Social is consumer-person-report.)
+// nothing by itself. (A closed place is consumer-place-report.)
 //
 // Body: { category: "credits_not_accepted",
 //         ticket_type: "visit" | "voucher", ticket_id: uuid   the guest's own
