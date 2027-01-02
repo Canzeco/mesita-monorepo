@@ -94,7 +94,7 @@ export function PhotoPage({
             darkens too, so the white word "Mesita" reads on the photo. */}
         <div
           aria-hidden
-          className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.92),rgba(0,0,0,0.78)_24%,rgba(0,0,0,0.25)_52%,rgba(0,0,0,0)_68%)] md:bg-[linear-gradient(to_top,rgba(0,0,0,0.86),rgba(0,0,0,0.7)_26%,rgba(0,0,0,0)_62%)]"
+          className="absolute inset-0 -z-10 from-ds-ink/95 via-ds-ink/70 to-ds-ink/0 bg-linear-to-t via-28% to-68%"
         />
         {/* The phone's Mesita header, as on Discover and Create
             (MESITA-6848): one header on every guest page. */}
