@@ -16,8 +16,11 @@ import { INSTAGRAM_ERASED } from "./consumer-instagram.ts";
 import { json } from "../core/http.ts";
 import { AVATAR_BUCKET } from "./avatar.ts";
 import { TOMBSTONE_EMAIL_DOMAIN } from "./tombstone-email.ts";
-import type { EndPlanResult, StripeFor } from "./guest-plan.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+
+/** A Stripe client for one universe, or null when that universe's key is not
+ *  set (secretKeyFor in stripe.ts). */
+type StripeFor = (livemode: boolean) => StripeCall | null;
 
 export function isDeletedConsumer(
   row: { deleted_at?: string | null } | null | undefined,
@@ -36,7 +39,7 @@ export function accountDeletedResponse(): Response {
 
 type DeleteConsumerResult =
   | { ok: true; mode: "soft" | "hard" }
-  | { ok: false; error: string; status?: number; code?: string };
+  | { ok: false; error: string };
 
 /**
  * What counts as history (MESITA-4921): bookings, and every money row. A hard
@@ -341,9 +344,8 @@ export async function tombstoneDeletedConsumer(
 }
 
 /**
- * THE blessed consumer delete. Mesita One ends at Stripe first (MESITA-5976,
- * `endPlan` is guest-plan.ts's endGuestPlan): when it cannot be ended, nothing
- * is closed, so a closed guest is never billed. Then history → soft
+ * THE blessed consumer delete. Nothing bills a guest again by itself, so there
+ * is nothing to stop first. History → soft
  * (deleted_at + auth tombstone); history-free → delete the guest's Stripe
  * customers, then hard-delete auth.users (consumers cascades). Never deletes
  * reservations.
@@ -351,13 +353,10 @@ export async function tombstoneDeletedConsumer(
 export async function deleteConsumerAccount(
   admin: SupabaseClient,
   userId: string,
-  deps: { endPlan: () => Promise<EndPlanResult>; stripeFor?: StripeFor },
+  deps: { stripeFor?: StripeFor } = {},
 ): Promise<DeleteConsumerResult> {
   const history = await consumerHasTransactionHistory(admin, userId);
   if (!history.ok) return history;
-
-  const plan = await deps.endPlan();
-  if (!plan.ok) return { ok: false, error: plan.error, status: plan.status, code: plan.code };
 
   // Read before the hard delete cascades the consumers row away.
   const avatarKey = await readAvatarKey(admin, userId);

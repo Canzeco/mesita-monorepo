@@ -173,7 +173,6 @@ export const colors = {
   giftRibbonEnd: C.giftCreditsWash,
   giftBow: C.giftCreditsWash,
   giftBowStroke: C.giftCreditsInk,
-  mesitaOne: C.tint,
   wait: C.statusAmberInk,
   good: C.positive,
   statusGreen: C.statusGreen,

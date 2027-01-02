@@ -6,7 +6,7 @@ What the app asks of the phone, and where. Every permission is asked at the mome
 | --- | --- | --- |
 | Location | `discovery` | While in use only; asked on the Current location tap; without it the guest picks a city |
 | Map | `discovery` | A Google map on both platforms; Search's pins come from `consumer-places-list`, asked for by the visible region |
-| Payments | `pay`, `wallet`, `settings` | Stripe's native SDK with the `client_secret` the functions return: add a card, the bank's check (3-D Secure), Apple Pay and Google Pay. The guest plan, Premier's Upgrade and a paid Add a place open Stripe Checkout in the in-app browser instead ([What the stores let the phone app sell](store-rules.md)) |
+| Payments | `pay`, `wallet`, `settings` | Stripe's native SDK with the `client_secret` the functions return: add a card, the bank's check (3-D Secure), Apple Pay and Google Pay. Premier's Upgrade and a paid Add a place open Stripe Checkout in the in-app browser instead ([What the stores let the phone app sell](store-rules.md)) |
 | Camera | `wallet`, `settings`, `identity` | A restaurant's QR on Scan (`expo-camera`; a refusal offers Settings), Stripe's card scanner and the profile photo |
 | QR | `pay` | The guest shows a code and the screen stays awake. The waiter scans it. The guest scans one thing: a restaurant's QR, to add its card |
 | Photos | `identity`, `business` | The profile photo; a place's photos on the Business side, resized before upload |

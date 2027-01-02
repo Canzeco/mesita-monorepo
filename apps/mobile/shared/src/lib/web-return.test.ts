@@ -15,28 +15,28 @@ test("the return page is landing's, with the app path encoded", () => {
 
 test("linkPath reads app links and paths, never web pages", () => {
   expect(linkPath("mesita://place/p1/upgrade?refill=cs_1")).toBe("/place/p1/upgrade");
-  expect(linkPath("/me/plan?plan=cs_1")).toBe("/me/plan");
-  expect(linkPath("https://mesita.ai/me/plan")).toBeNull();
+  expect(linkPath("/place/p1/upgrade?refill=cs_1")).toBe("/place/p1/upgrade");
+  expect(linkPath("https://mesita.ai/place/p1/upgrade")).toBeNull();
 });
 
 test("linkParams reads Stripe's ids", () => {
   expect(linkParams("mesita://place/add-done?place_create=row_1&cancel=1")).toEqual({ place_create: "row_1", cancel: "1" });
-  expect(linkParams("mesita://me/plan")).toEqual({});
+  expect(linkParams("mesita://place/p1/upgrade")).toEqual({});
 });
 
 test("the open sheet takes its own link, and only while it is open", async () => {
   let finish: (v: unknown) => void = () => undefined;
   openAuth.mockReturnValue(new Promise((resolve) => (finish = resolve)));
-  const ended = openCheckout("https://checkout.stripe.com/c/1", "/me/plan");
-  expect(openAuth).toHaveBeenCalledWith("https://checkout.stripe.com/c/1", "mesita://me/plan");
-  expect(checkoutTakesLink("mesita://me/plan?plan=cs_1")).toBe(true);
-  expect(checkoutTakesLink("mesita://place/p1")).toBe(false);
-  finish({ type: "success", url: "mesita://me/plan?plan=cs_1" });
-  await expect(ended).resolves.toEqual({ kind: "returned", params: { plan: "cs_1" } });
-  expect(checkoutTakesLink("mesita://me/plan?plan=cs_1")).toBe(false);
+  const ended = openCheckout("https://checkout.stripe.com/c/1", "/place/p1/upgrade");
+  expect(openAuth).toHaveBeenCalledWith("https://checkout.stripe.com/c/1", "mesita://place/p1/upgrade");
+  expect(checkoutTakesLink("mesita://place/p1/upgrade?refill=cs_1")).toBe(true);
+  expect(checkoutTakesLink("mesita://place/p2")).toBe(false);
+  finish({ type: "success", url: "mesita://place/p1/upgrade?refill=cs_1" });
+  await expect(ended).resolves.toEqual({ kind: "returned", params: { refill: "cs_1" } });
+  expect(checkoutTakesLink("mesita://place/p1/upgrade?refill=cs_1")).toBe(false);
 });
 
 test("a closed sheet is closed, not returned", async () => {
   openAuth.mockResolvedValue({ type: "cancel" });
-  await expect(openCheckout("https://checkout.stripe.com/c/1", "/me/plan")).resolves.toEqual({ kind: "closed" });
+  await expect(openCheckout("https://checkout.stripe.com/c/1", "/place/p1/upgrade")).resolves.toEqual({ kind: "closed" });
 });

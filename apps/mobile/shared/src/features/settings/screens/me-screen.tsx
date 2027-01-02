@@ -50,8 +50,8 @@ type Tile = { key: keyof MeNav; label: string; icon: IconName };
 
 /** EIGHT CELLS: a top row of two wide ones, then two rows of three (TOP_ROW).
  *  Instagram left the grid in MESITA-8233; Feedback is "visible, not hidden in
- *  Settings" (Pato, MESITA-7145). Plan left with Mesita One (MESITA_ONE_ON);
- *  Phone is how a guest signs in, never a cell or a Profile row (MESITA-7216). */
+ *  Settings" (Pato, MESITA-7145). Phone is how a guest signs in, never a cell
+ *  or a Profile row (MESITA-7216). */
 const ME_TILES: readonly Tile[] = [
   { key: "onProfile", get label() { return i18n.t("settings.label.profile"); }, icon: "user" },
   { key: "onSaved", get label() { return i18n.t("app.label.liked"); }, icon: "heart" },

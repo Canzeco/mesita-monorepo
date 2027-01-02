@@ -8,9 +8,6 @@ export const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
   "home_mode_view",
   "home_card_open",
   "home_card_save",
-  // MESITA-2590 — Social's "Open Instagram" on the person card, to measure
-  // how often a guest leaves for Instagram.
-  "social_open_instagram",
   // MESITA-4375 — the offer funnel's baseline before Apple Pay / Google Pay:
   // an offer's sheet opened (with whether a saved card was ready), and a
   // voucher paid (method saved_card until express ships).
@@ -20,11 +17,8 @@ export const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
   "offer_chip_tap",
   // MESITA-4708: express_ready / express_failed (MESITA-4384) left with
   // Apple Pay / Google Pay on a bill, their only caller.
-  // MESITA-4394 — the reserve-flow Pro offer: You step (blocked or not),
-  // the hidden Pro step, and Upgrade.
+  // MESITA-4394 — sent only by builds that still ask the name on Reserve.
   "reserve_you_view",
-  "reserve_pro_shown",
-  "reserve_upgrade_tap",
   // MESITA-4124 — the guest reached a pay step (bill, tip, method, pay).
   "pay_step_view",
   // MESITA-5145 — the Pay Bill offer: the box shown (once per bill id), and

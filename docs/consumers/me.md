@@ -13,7 +13,7 @@ The card never shows the Plan or the phone. If the profile read fails, Me shows 
 
 ## The eight cells
 
-`ME_TILES`, two wide cells over two rows of three: Profile · Liked, Reservations · Tickets · Notifications, Business · Feedback · Settings. An old link to `/me/instagram` opens Me. Plan is not a tile ([Plan](plan.md)); Phone is neither a tile nor a Profile row: it is a way to sign in (MESITA-7216).
+`ME_TILES`, two wide cells over two rows of three: Profile · Liked, Reservations · Tickets · Notifications, Business · Feedback · Settings. An old link to `/me/instagram` opens Me. Phone is neither a tile nor a Profile row: it is a way to sign in (MESITA-7216).
 
 | Cell | Opens |
 | --- | --- |
