@@ -19,10 +19,7 @@ Likes and views are a handful of Postgres tables that only Edge Functions can re
 
 ## Kept, and read by no guest
 
-Removing Social deleted no row, table, column or SQL function (MESITA-8234). Whether to ever delete them is Pato's to decide. [Social](../future/social.md) says what each did.
+Social is gone, and so is what only it read: the newest likers of each place, the feed's SQL and the sender for `feed:all` (Pato, 2027-01-02: "REMOVE IT", MESITA-8244). [Social](../future/social.md) says what each did.
 
-- **`place_like_preview`** (each place's three newest likers) is still kept current by its trigger. Nothing reads it, nor `place_recent_likers`.
-- **`social_blocks`** holds who blocked whom. Nothing reads or writes it; closing an account still deletes its rows.
-- **`reports`**, category `person_reported`: reports already sent stay readable in Admin › [Reports](../admins/reports.md). No new one can be sent.
-- **The feed's SQL:** `social_feed_page`, `social_place_page`, `place_activity_history_by`, and `app_config.social_private_likes_since`. No Edge Function calls them.
-- **`place_activity_to_feed`**, the trigger that announced a like on `feed:all`, is dropped ([The feed topic](../realtime/topics.md#the-feed-topic-feedall)).
+- **`social_blocks`** held who blocked whom. It is empty and nothing reads or writes it; it is dropped next (MESITA-8245).
+- **`reports`**, category `person_reported`: none is stored and no new one can be sent. Admin › [Reports](../admins/reports.md) still knows the category.

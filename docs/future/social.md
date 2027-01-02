@@ -1,6 +1,6 @@
 # Social
 
-**State: built, then removed** (Pato, 2027-01-02: remove it "in the big feed and in the place feed", MESITA-8234). Mesita showed its members where the others went. It no longer does, for anyone. The screens and the server code are deleted, git still has them, and nothing anybody did was erased.
+**State: built, then removed** (Pato, 2027-01-02: remove it "in the big feed and in the place feed", MESITA-8234). Mesita showed its members where the others went. It no longer does, for anyone. The screens, the server code and the data only Social read are deleted. Git still has the code. What guests liked and opened is kept, because other parts of Mesita use it.
 
 ## What it is
 
@@ -53,10 +53,15 @@ All in git before the merge of MESITA-8234:
 - **The trigger** `place_activity_to_feed`. No like is announced.
 - **Admin:** the Social card on Discovery.
 
+Then, when Pato was asked about the stored data (2027-01-02: "REMOVE IT", MESITA-8244), in migration `20270212012200_drop_social_likers_and_feed.sql`:
+
+- **The newest likers:** the table `place_like_preview`, its trigger and functions, and its reader `place_recent_likers`. They were copies of stored likes.
+- **The feed's SQL:** `social_feed_page`, `social_place_page`, `place_activity_history_by`, the two functions that sent to `feed:all`, and `app_config.social_private_likes_since`.
+
 ## What stays, and why
 
-- **Every row:** likes, opens, blocks, reports and the newest-likers table. Deleting them cannot be undone, so it waits for Pato.
-- **The SQL:** `social_feed_page`, `social_place_page`, `place_activity_history_by`, `place_recent_likers` and the feed's sender. Nothing calls them, and only the service role may.
+- **Likes and opens** (`place_activity`, `place_events`, `place_like_counts`). The heart, the private Liked list, both totals and Mesita Business read them.
+- **`social_blocks`**, empty, until it is dropped (MESITA-8245).
 - **Three functions that answer empty:** `consumer-activity-list`, `consumer-person-get` and `consumer-person-report`. Installed phones still call them ([The three empty answers](../social/the-functions.md#the-three-empty-answers)).
 - **The Private or Public setting.** It decides what a place's team sees.
 
@@ -73,14 +78,13 @@ Nobody has set the moment. **Suggestion:** when one city has enough guests that 
 1. Decide which parts return. The faces on cards and the place's tab need far fewer members than Home's feed.
 2. Ask who agreed. Guests who signed up after the removal were told no other guest sees what they like or open. Their old likes must not appear under their name without a new yes: change the Privacy window's words and [the privacy page](https://mesita.ai/privacy) first, and show only what was done after.
 3. Bring the server code back from git, with the three functions' bodies, and the config's `social` key.
-4. Put the trigger back in a new migration. Its function is still there.
+4. Write a new migration with the SQL above, taken from git: the newest likers (fill the table from the stored likes), the feed's readers, the sender and its trigger, and the blocks.
 5. Bring back the phone's and mesita.ai's screens, then ask Pato for a phone build.
 6. Change `list-catalog-contract.test.ts` and `realtime_feed_topic.test.sql`, which pin that no guest sees a liker and that a like announces nothing.
 7. Move these facts back to `docs/social/` and delete this file.
 
 ## Open questions
 
-- Should the stored likes, blocks and reports ever be deleted?
 - Should a guest choose to appear, instead of being Public by default?
 
 ## Where the detail lives
