@@ -18,7 +18,6 @@ const FLAG_LABEL: Record<string, string> = {
   guest_language: "Guest app language",
   realtime: "Live updates",
   bill_realtime: "Pay Bill live updates",
-  instagram_verification: "Instagram verification",
   bids: "Bids",
   global_payouts: "Payouts to people",
   commerce_terminate: "Terminate a Partner account",

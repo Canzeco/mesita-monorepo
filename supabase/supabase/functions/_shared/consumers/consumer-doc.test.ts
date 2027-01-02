@@ -14,10 +14,10 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { disconnectInstagram, insertFirstConsumerRow, writeConsumer } from "./consumer-doc.ts";
+import { insertFirstConsumerRow, writeConsumer } from "./consumer-doc.ts";
 import { type ConsumerPatch, REMOVED_FIELD_APPEAR_ANONYMOUS, validateConsumerPatch } from "./consumer-doc-patch.ts";
 import { tombstoneDeletedConsumer } from "./delete-history-free.ts";
-import { followerRead } from "./consumer-instagram.ts";
+import { INSTAGRAM_ERASED } from "./consumer-instagram.ts";
 
 // ── validateConsumerPatch: accept ──────────────────────────────────────────
 
@@ -38,46 +38,18 @@ Deno.test("validateConsumerPatch: accepts code in canonical 0000-0000 format, an
   assert(validateConsumerPatch({ code: null }).ok);
 });
 
-Deno.test("validateConsumerPatch: accepts the Instagram fact (handle + followers read)", () => {
-  const res = validateConsumerPatch({
-    instagram_handle: "cafe.central",
-    ...followerRead(5000, new Date("2026-12-04T18:00:00.000Z")),
-  });
-  assert(res.ok);
-  assertEquals(res.ok && res.patch.instagram_synced_at, "2026-12-04T18:00:00.000Z");
-});
-
-// MESITA-5589: the count and the time it was read are one fact.
-Deno.test("followerRead: an unknown count is null with a null read time", () => {
-  assertEquals(followerRead(null), { instagram_followers_count: null, instagram_synced_at: null });
-  assertEquals(followerRead(0, new Date("2026-12-04T18:00:00.000Z")), {
-    instagram_followers_count: 0,
-    instagram_synced_at: "2026-12-04T18:00:00.000Z",
-  });
-});
-
-Deno.test("validateConsumerPatch: a count never travels without its read time, nor a time without a count", () => {
-  const together = "instagram_followers_count and instagram_synced_at are written together";
-  const both = "instagram_followers_count and instagram_synced_at are both set or both null";
-  const at = "2026-12-04T18:00:00.000Z";
+Deno.test("validateConsumerPatch: a guest's Instagram can only be cleared, never saved (MESITA-8233)", () => {
+  assert(validateConsumerPatch(INSTAGRAM_ERASED).ok);
   for (
-    const [patch, error] of [
-      [{ instagram_followers_count: 5000 }, together],
-      [{ instagram_followers_count: null }, together],
-      [{ instagram_synced_at: at }, together],
-      [{ instagram_synced_at: null }, together],
-      [{ instagram_followers_count: 5000, instagram_synced_at: null }, both],
-      [{ instagram_followers_count: null, instagram_synced_at: at }, both],
-    ] as const
-  ) {
-    const res = validateConsumerPatch(patch);
-    assert(!res.ok, JSON.stringify(patch));
-    if (!res.ok) assertEquals(res.error, error);
-  }
-  assert(validateConsumerPatch({ instagram_followers_count: null, instagram_synced_at: null }).ok);
-  assert(validateConsumerPatch({ instagram_followers_count: 5000, instagram_synced_at: at }).ok);
-  assert(!validateConsumerPatch({ instagram_followers_count: 5000, instagram_synced_at: "yesterday" }).ok);
-  assert(validateConsumerPatch({ instagram_handle: "cafe.central" }).ok, "a handle alone: no count is known");
+    const patch of [
+      { instagram_handle: "cafe.central" },
+      { instagram_handle_shown: true },
+      { instagram_followers_count: 5000, instagram_synced_at: "2026-12-04T18:00:00.000Z" },
+      { instagram_verified_at: "2026-12-04T18:00:00.000Z" },
+      { use_instagram_photo: true },
+      { use_instagram_photo: null },
+    ]
+  ) assert(!validateConsumerPatch(patch).ok, JSON.stringify(patch));
 });
 
 Deno.test("validateConsumerPatch: accepts deleted_at ISO or null", () => {
@@ -122,21 +94,6 @@ Deno.test("validateConsumerPatch: rejects a sex outside the list; 'other' is in 
   const res = validateConsumerPatch({ sex: "unknown" });
   assert(!res.ok);
   assert(validateConsumerPatch({ sex: "other" }).ok);
-});
-
-Deno.test("validateConsumerPatch: rejects a malformed Instagram handle", () => {
-  assert(!validateConsumerPatch({ instagram_handle: "Not_Lower" }).ok, "uppercase");
-  assert(!validateConsumerPatch({ instagram_handle: "a".repeat(31) }).ok, "too long");
-  assert(!validateConsumerPatch({ instagram_handle: "has space" }).ok, "space");
-});
-
-Deno.test("validateConsumerPatch: rejects a negative or fractional follower count", () => {
-  const instagram_synced_at = "2026-12-04T18:00:00.000Z";
-  for (const instagram_followers_count of [-1, 12.5]) {
-    const res = validateConsumerPatch({ instagram_followers_count, instagram_synced_at });
-    assert(!res.ok);
-    if (!res.ok) assertEquals(res.error, "instagram_followers_count must be a non-negative integer or null");
-  }
 });
 
 Deno.test("validateConsumerPatch: rejects a malformed birthday", () => {
@@ -210,7 +167,7 @@ Deno.test("writeConsumer: an Instagram field goes to the Instagram half of one w
   const res = await writeConsumer(admin, {
     mode: "update",
     id: "consumer-1",
-    patch: followerRead(3000, new Date("2026-12-04T18:00:00.000Z")),
+    patch: { instagram_handle: null },
   });
   assert(res.ok);
   assertEquals(res.row, null);
@@ -221,7 +178,7 @@ Deno.test("writeConsumer: an Instagram field goes to the Instagram half of one w
       p_mode: "update",
       p_id: "consumer-1",
       p_consumer: {},
-      p_instagram: { instagram_followers_count: 3000, instagram_synced_at: "2026-12-04T18:00:00.000Z" },
+      p_instagram: { instagram_handle: null },
       p_match: {},
     },
   }]);
@@ -270,8 +227,6 @@ Deno.test("writeConsumer: surfaces the Postgres error code for a unique-violatio
   assertEquals(res.code, "23505");
 });
 
-// ── MESITA-4659: "Show my handle on Mesita" ────────────────────────────────
-
 // ── insertFirstConsumerRow (MESITA-7889) ───────────────────────────────────
 
 /** `consumers` with its two unique constraints; codes are drawn in order. */
@@ -314,17 +269,6 @@ Deno.test("insertFirstConsumerRow: an existing guest is neither duplicated nor r
   assertEquals([...rows], [["guest", "0000-0001"]]);
 });
 
-Deno.test("validateConsumerPatch: instagram_handle_shown is true, false or null only", () => {
-  assert(validateConsumerPatch({ instagram_handle_shown: true }).ok);
-  assert(validateConsumerPatch({ instagram_handle_shown: false }).ok);
-  assert(validateConsumerPatch({ instagram_handle_shown: null }).ok);
-  for (const bad of ["true", 1, 0, {}]) {
-    const res = validateConsumerPatch({ instagram_handle_shown: bad });
-    assert(!res.ok);
-    if (!res.ok) assertEquals(res.error, "instagram_handle_shown must be a boolean or null");
-  }
-});
-
 // Records every update and upsert; select(...).eq(...).maybeSingle() reads `row`.
 function recordingAdmin(row: Record<string, unknown>) {
   const updates: Record<string, unknown>[] = [];
@@ -354,24 +298,9 @@ function recordingAdmin(row: Record<string, unknown>) {
   return { admin, updates };
 }
 
-Deno.test("disconnectInstagram: the sharing choice goes back to no choice (hidden)", async () => {
-  const { admin, updates } = recordingAdmin({ avatar_url: null });
-  const res = await disconnectInstagram(admin, "consumer-1", "https://project.supabase.co");
-  assert(res.ok);
-  assertEquals(updates.length, 1);
-  assertEquals(updates[0].consumer_id, "consumer-1");
-  assertEquals(updates[0].instagram_handle, null);
-  assertEquals("instagram_handle_shown" in updates[0], true);
-  assertEquals(updates[0].instagram_handle_shown, null);
-  // MESITA-5589: the count goes with its read time.
-  assertEquals(updates[0].instagram_followers_count, null);
-  assertEquals("instagram_synced_at" in updates[0], true);
-  assertEquals(updates[0].instagram_synced_at, null);
-});
-
 Deno.test("tombstoneDeletedConsumer: account deletion deletes the Instagram row and with it the sharing choice", async () => {
   const deleted: string[] = [];
-  const { admin } = recordingAdmin({});
+  const { admin, updates } = recordingAdmin({});
   const from = (admin as unknown as { from: (t: string) => Record<string, unknown> }).from;
   (admin as unknown as { from: (t: string) => unknown }).from = (table: string) => ({
     ...from(table),
@@ -385,6 +314,12 @@ Deno.test("tombstoneDeletedConsumer: account deletion deletes the Instagram row 
   const res = await tombstoneDeletedConsumer(admin, "consumer-1");
   assert(res.ok);
   assert(deleted.includes("consumer_instagram"));
+  assert(deleted.includes("consumer_instagram_claims"));
+  // The first write is the tombstone: every Instagram field is cleared in it.
+  for (const key of Object.keys(INSTAGRAM_ERASED)) {
+    assert(key in updates[0], key);
+    assertEquals(updates[0][key], null);
+  }
 });
 
 // ── MESITA-4690: Public profile was removed ────────────────────────────────

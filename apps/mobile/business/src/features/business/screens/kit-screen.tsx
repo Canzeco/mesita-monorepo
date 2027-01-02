@@ -35,7 +35,7 @@ const COLUMNS: Column<Row>[] = [
     width: 168,
     cell: (r) => (
       <View style={styles.guest}>
-        <GuestAvatar photo={null} instagram={r.status === "Paid"} />
+        <GuestAvatar photo={null} />
         <Text role="small" numberOfLines={1} style={styles.flex}>
           {r.guest}
         </Text>

@@ -8,7 +8,7 @@
 // app reads: `guest_language` (MESITA-5734) and `realtime` (MESITA-5731).
 // GET or POST, no body read. Answer:
 // { ok: true, consumer: { …row, social_level, social_lock,
-// emulator_available, instagram_photo_state, phone_verified }, flags:
+// phone_verified }, flags:
 // { guest_language, realtime } }; a failed read or code assignment is a 500
 // with a requestId.
 //

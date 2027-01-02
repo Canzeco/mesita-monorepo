@@ -108,7 +108,6 @@
       "failed": "Couldn't complete the purchase. Try again.",
       "in_progress": "Your purchase is already on its way.",
       "needs_card_payments": "This voucher arrives with card payments.",
-      "needs_instagram": "This voucher needs your Instagram. Add it in Me › Instagram.",
       "no_account": "This place isn't taking payments yet.",
       "not_available": "This place doesn't sell that voucher.",
       "not_yet": "This voucher isn't on sale yet.",
@@ -433,11 +432,6 @@
       "verifyPhone": "Verify phone",
       "agreeAndSign": "Agree and sign",
       "save": "Save",
-      "continue": "Continue",
-      "yourInstagram": "Your Instagram",
-      "changeHandle": "Change handle",
-      "removeInstagram": "Remove Instagram",
-      "sendMyCodeOnInstagram": "Send my code on Instagram",
       "verify": "Verify",
       "profile": "Profile",
       "reservations": "Reservations",
@@ -447,8 +441,6 @@
       "addingYourPhoto": "Adding your photo",
       "changeProfilePhoto": "Change profile photo",
       "profile2": "Profile: {{name}}",
-      "instagram": "Instagram: @{{handle}}",
-      "connectInstagram": "Connect Instagram",
       "noPhoneYet": "No phone yet",
       "addPhone": "Add phone",
       "change": "Change",
@@ -658,10 +650,6 @@
     "newPosts_other": "{{count}} new posts",
     "upToDate": "Up to date",
     "checkingEvents": "Checking for new events",
-    "person": {
-      "instagramVerified": "Instagram: @{{handle}}, Verified",
-      "instagramUnverified": "Instagram: @{{handle}}, Not verified"
-    },
     "label": {
       "guest": "Guest",
       "harassment": "Harassment",
@@ -995,53 +983,6 @@
       "removeNamed": "{{name}} will leave your Liked places.",
       "removePlace": "This place will leave your Liked places."
     },
-    "instagram": {
-      "dmOff": "Verifying by DM is off right now. The handle is saved.",
-      "photoNotSaved": "Couldn't save your photo choice. Try again, or Skip and set it in Me › Instagram.",
-      "useButton": "Use my Instagram photo",
-      "usePhoto": "Use photo",
-      "cancel": "Cancel",
-      "acknowledge": "@{{handle}} is my own Instagram account, and I agree to Mesita using its profile picture as my photo.",
-      "whyTitle": "Why Instagram?",
-      "why": "So people on Social know who you are. If your profile is Public, they see your handle and can open your Instagram. If it's Private, they don't.",
-      "ask": {
-        "0": "We copy the public profile picture of @{{handle}} and make it your Mesita photo.",
-        "1": "It replaces the photo you have now. You can change it any time in Me › Profile.",
-        "2": "Other guests can see your photo.",
-        "3": "You can do this once an hour."
-      },
-      "askTitle": "Use your Instagram photo?",
-      "codeExpired": "That code expired. Get a new one to try again.",
-      "codeFailed": "Couldn't get a code. Try again.",
-      "copyFailed": "Couldn't copy. Type it in instead.",
-      "copying": "Copying your Instagram photo. It shows in a minute.",
-      "newHandle": "A new handle starts Not verified. @{{handle}} is removed.",
-      "noPassword": "We never ask for your Instagram password.",
-      "pasteCode": "Paste it in a message to @{{account}}, from @{{handle}}. It works once and lasts 15 minutes.",
-      "photoLine": {
-        "copied": "Using your Instagram photo.",
-        "kept": "Your current picture stays. Change it in Me › Profile.",
-        "not_live": "Using your Instagram photo isn't available right now.",
-        "own_photo": "Copying your Instagram photo. It shows in a minute; if not, try again in an hour.",
-        "pending": "Copying your Instagram photo. It shows in a minute; if not, try again in an hour.",
-        "upload": "Upload a photo in Me › Profile."
-      },
-      "removeBody": "Its verification goes. A picture that came from Instagram goes too.",
-      "removeFailed": "Couldn't remove it. Try again.",
-      "removeTitle": "Remove @{{handle}}?",
-      "saveFailed": "Couldn't save. Try again.",
-      "usernameLabel": "Instagram username",
-      "verified": "@{{handle}} is verified",
-      "verifyOff": "Verification is coming soon.",
-      "waiting": "Waiting for your message…",
-      "wrongAccount": "That message came from a different account. Send the code from @{{handle}}, or edit your handle.",
-      "markVerified": "Owner confirmed",
-      "markNotVerified": "Owner not confirmed",
-      "markVerifiedLine": "Mesita has confirmed that this Instagram account belongs to this Mesita profile.",
-      "markNotVerifiedLine": "Mesita hasn't confirmed that this Instagram account belongs to this Mesita profile.",
-      "codeSpoken": "Your code {{code}}, tap to copy",
-      "codeCopied": "Code copied"
-    },
     "profile": {
       "enterFirst": "Enter your first name.",
       "enterLast": "Enter your last name.",
@@ -1071,16 +1012,10 @@
       "sexTitle": "Your sex",
       "ageTitle": "What year were you born?",
       "ageLabel": "Year of birth",
-      "instagramTitle": "Your Instagram",
-      "usernameOptional": "username (optional)",
-      "under18": "Profiles of guests under 18 are always private, so your Instagram won't show.",
-      "instagramFailed": "Couldn't save your Instagram.",
-      "instagramLater": "You can add it later in Me.",
       "pickOne": "Pick one to continue.",
       "yearEmpty": "Pick the year you were born.",
       "yearPick": "Pick a year",
       "ageTooYoung": "Mesita is for {{age}} and over.",
-      "notAHandle": "That isn't an Instagram username.",
       "unconfirmed": "We could not confirm this was saved. Try again.",
       "stepSpoken": "Step {{n}} of {{count}}"
     },
@@ -1169,7 +1104,7 @@
       "minor": "Profiles of guests under 18 are always private and don't see Social. This can't be changed.",
       "noBirthYear": "Save your year of birth to choose who sees you and to see Social.",
       "private": "Your likes show to other guests as \"A private user\", without your name, from the next day. What you open never shows to them, and you don't see their activity. A place's team sees your likes and opens without your name too. It sees your name on what you pay, reserve, buy or gift there. If you go Public, your name shows on your likes and opens, old ones included.",
-      "public": "Your activity shows with your first name, age and sex, old likes included. No photo, no Instagram."
+      "public": "Your activity shows with your first name, age and sex, old likes included. No photo."
     },
     "notifications": {
       "empty": "Nothing new yet",
@@ -1234,7 +1169,6 @@
       "createAccount": "Create account",
       "next": "Next",
       "sex": "Sex",
-      "skip": "Skip",
       "notYouSignOut": "Not you? Sign out",
       "private": "Private",
       "public": "Public",
@@ -1337,8 +1271,7 @@
       "feedback": "Feedback",
       "integrations": "Integrations",
       "calendar": "Calendar",
-      "guarantor": "Guarantor",
-      "memo": "Memo"
+      "guarantor": "Guarantor"
     }
   },
   "search": {
@@ -1365,44 +1298,6 @@
     "locateFailedTitle": "Couldn't find you",
     "locateFailedLine": "Turn on Location Services, then tap again.",
     "areaFailed": "Couldn't load places in this area.",
-    "ask": {
-      "open": "Memo",
-      "openSpoken": "Ask Memo",
-      "title": "What do you feel like?",
-      "line": "Tell me: I find the place and ask for the table.",
-      "placeholder": "Write to Memo…",
-      "again": "Start over",
-      "around": "Open around here",
-      "seePlace": "See the place",
-      "send": "Send",
-      "thinking": "Thinking",
-      "try": {
-        "near": "What's near me?",
-        "open": "What's open now?",
-        "book": "Book a table",
-        "mine": "My reservations"
-      },
-      "people_one": "{{count}} person",
-      "people_other": "{{count}} people",
-      "under": "Under the name {{name}}",
-      "see": "See reservation",
-      "book": {
-        "title": "New reservation",
-        "button": "Reserve",
-        "sent": "Request sent. Mesita calls the place, and the answer comes in Reservations."
-      },
-      "change": {
-        "counts": "Counts as one of this month's reservations.",
-        "title": "Change your reservation",
-        "button": "Change reservation",
-        "sent": "Change sent. Mesita calls the place, and the answer comes in Reservations."
-      },
-      "cancel": {
-        "title": "Cancel your reservation",
-        "button": "Cancel reservation",
-        "sent": "Reservation cancelled."
-      }
-    },
     "failed": "Search failed — try again.",
     "results": {
       "basicProfile": "Basic Mesita profile",
@@ -2089,7 +1984,7 @@
       "sizePlain": "{{size}}: {{amount}}",
       "places_one": "Pick at least {{count}} place",
       "places_other": "Pick at least {{count}} places",
-      "placesLine": "Up to {{count}}. They all get your bid at once. With Show my profile on, they see your name and your photo and, if your profile is Public, your visits and what you spent there, and your Instagram.",
+      "placesLine": "Up to {{count}}. They all get your bid at once. With Show my profile on, they see your name and your photo and, if your profile is Public, your visits and what you spent there.",
       "wait_one": "Places have {{count}} minute",
       "wait_other": "Places have {{count}} minutes",
       "waitLine": "Each one can accept or say Not now.",
@@ -2131,11 +2026,6 @@
     "sold": {
       "title": "Add",
       "line": "An AI builds its profile and every guest can find it"
-    }
-  },
-  "memo": {
-    "label": {
-      "closed": "Closed"
     }
   }
 }

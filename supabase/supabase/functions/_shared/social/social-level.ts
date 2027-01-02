@@ -1,11 +1,10 @@
-// Privacy levels (MESITA-4850): what other guests see of a member in Social.
+// Privacy levels (MESITA-4850): what another person may see of a member.
 // A PRIVATE MEMBER SEES NOBODY EITHER (Pato, 2026-11-24, MESITA-4854: "other
 // guests never see your activity, but you cannot see activity of others if
-// private"); a Public one sees everyone but their Instagram.
+// private"); a Public one sees everyone.
 // Private: a like with no name, "A private user", and no view (MESITA-8173).
-// Public: first name, age and sex, no photo.
-// Public with a shared Instagram: name, photo and @handle, verified or not
-// (MESITA-4858); one Public choice (MESITA-6264), no opt-in.
+// Public: first name, age and sex. Never an Instagram: MESITA-8233 removed
+// the third level, a handle and photo shown with it.
 //
 // MINORS ARE ALWAYS PRIVATE (Pato, 2026-11-24: "minors have their accounts in
 // private automatically and cannot change that configuration. only ask for
@@ -14,7 +13,7 @@
 // so that is the line; no birth year is no proof. The same rule as SQL's
 // consumer_social_level, which decides who the feed returns.
 
-const SOCIAL_LEVELS = ["private", "public", "instagram"] as const;
+const SOCIAL_LEVELS = ["private", "public"] as const;
 type SocialLevel = typeof SOCIAL_LEVELS[number];
 type SocialLock = "minor" | "no_birth_year" | null;
 
@@ -33,13 +32,11 @@ export function socialLock(birthYear: number | null | undefined, now: Date = new
 export type SocialFacts = {
   birth_year: number | null;
   social_private: boolean | null;
-  instagram_verified_at: string | null;
-  instagram_handle_shown: boolean | null;
 };
 
 export function socialLevel(c: SocialFacts, now: Date = new Date()): SocialLevel {
   if (c.social_private === true || socialLock(c.birth_year, now)) return "private";
-  return c.instagram_verified_at != null && c.instagram_handle_shown === true ? "instagram" : "public";
+  return "public";
 }
 
 /** Why this member sees nobody's activity, or null when they do. */
@@ -48,11 +45,8 @@ export function socialBlocked(c: SocialFacts | null, now: Date = new Date()): "p
   return socialLock(c.birth_year, now) ?? (socialLevel(c, now) === "private" ? "private" : null);
 }
 
-/** The column a chosen level writes. TWO CHOICES (Pato, 2026-12-06,
- *  MESITA-6264: "its either private or public … if its in public, everyone
- *  can see your instagram"): Private or Public; a stored "instagram" is
- *  read as Public. The handle's own flag is the server's (on by
- *  default, off for a handle another guest proved), never the guest's. */
+/** The column a chosen level writes. Two choices (Pato, 2026-12-06,
+ *  MESITA-6264: "its either private or public"). */
 export function levelPatch(level: SocialLevel): { social_private: boolean } {
   return { social_private: level === "private" };
 }

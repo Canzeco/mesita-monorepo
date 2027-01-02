@@ -1,11 +1,11 @@
-// What Discovery IS (MESITA-2327): four Sources, four Pipelines, three
+// What Discovery IS (MESITA-2327): three Sources, three Pipelines, two
 // Signals, two Gates, one Factor (Premier, the paid tier, MESITA-2925;
 // Selected's multiplier before it), and who uses whom. discovery-surface.test.ts
 // checks it against the call sites, so it cannot describe an engine that does
 // not exist.
 //
 //   Source    a callable retrieval unit with declared output fields
-//   Pipeline  orchestrates sources, gates and signals (Name · Map · Catalog · Deep)
+//   Pipeline  orchestrates sources, gates and signals (Name · Map · Catalog)
 //   Signal    a continuous score in 0..1
 //   Gate      a binary eligibility check (0 or 1)
 //   Factor    a multiplier on the score: it orders, never excludes (none
@@ -13,8 +13,8 @@
 //             MESITA-2925)
 //
 // The Map and the Catalog are two pipelines since MESITA-2909 (one Area
-// before); Saved is a saved collection; the Chat Agent sits above the pipelines and calls Deep, never a
-// source. Which source can feed which signal or gate is DERIVED from the
+// before); Saved is a saved collection. The Deep pipeline, the Description
+// signal and the Mesita Social source left with Memo (MESITA-8237). Which source can feed which signal or gate is DERIVED from the
 // declared fields, never kept as a second map.
 
 export const DISCOVERY_FIELDS = [
@@ -26,10 +26,7 @@ export const DISCOVERY_FIELDS = [
   "review_count",
   "family",
   "open_now",
-  "description_embedding",
-  "about",
   "premier",
-  "event",
 ] as const;
 export type DiscoveryField = (typeof DISCOVERY_FIELDS)[number];
 
@@ -37,7 +34,6 @@ export const DISCOVERY_SOURCE_KEYS = [
   "google_autocomplete",
   "google_text",
   "mesita_places",
-  "mesita_social",
 ] as const;
 export type DiscoverySourceKey = (typeof DISCOVERY_SOURCE_KEYS)[number];
 
@@ -79,7 +75,7 @@ export const DISCOVERY_SOURCES: readonly DiscoverySourceFact[] = [
   {
     key: "mesita_places",
     label: "Mesita Places Search",
-    retrieves: "Mesita's own places, queried by area or by meaning, as each pipeline needs. Never by name: Google's name is canonical (MESITA-2896).",
+    retrieves: "Mesita's own places, queried by area. Never by name: Google's name is canonical (MESITA-2896).",
     provides: [
       "place_id",
       "name",
@@ -88,23 +84,13 @@ export const DISCOVERY_SOURCES: readonly DiscoverySourceFact[] = [
       "rating",
       "review_count",
       "family",
-      "description_embedding",
-      "about",
       "premier",
     ],
     live: true,
   },
-  {
-    key: "mesita_social",
-    label: "Mesita Social Search",
-    retrieves: "Events that places host. No engine retrieves events yet.",
-    provides: ["event"],
-    live: false,
-  },
 ];
 
 export const DISCOVERY_SIGNAL_KEYS = [
-  "description_similarity",
   "proximity",
   "popularity",
 ] as const;
@@ -126,17 +112,6 @@ export type DiscoverySignalFact = {
 };
 
 export const DISCOVERY_SIGNALS: readonly DiscoverySignalFact[] = [
-  {
-    key: "description_similarity",
-    label: "Description",
-    formula: "cosine(request embedding, place summary embedding)",
-    requires: ["description_embedding"],
-    query: "The guest's request, in their words.",
-    computation: "hybrid",
-    cost: "Place vectors are precomputed; one embedding call, only when a pipeline that uses it runs.",
-    missing: "No summary embedding: the place is left out (cannot judge), not ranked as a mismatch.",
-    normalization: "A cosine clamped to 0..1 (a negative one is 0); Deep keeps what clears the operator's minimum Description score.",
-  },
   {
     key: "proximity",
     label: "Proximity",
@@ -191,7 +166,7 @@ export const DISCOVERY_GATES: readonly DiscoveryGateFact[] = [
   {
     key: "radius",
     label: "Radius",
-    rule: "1 when the place lies inside the screen radius on the Map (the distance from the cross to the nearest edge of the visible map), else 0; Chat reads inside a fixed 15 km (the current-location radius knob retired in MESITA-3086). It decides who is a candidate and never scores. The Catalog has no radius (MESITA-2909).",
+    rule: "1 when the place lies inside the screen radius on the Map (the distance from the cross to the nearest edge of the visible map), else 0. It decides who is a candidate and never scores. The Catalog has no radius (MESITA-2909).",
     kind: "query",
     requires: ["coordinates"],
     when: "Every Map request. Territory is gone (MESITA-2500, MESITA-2603): no view searches a rectangle or a saved area.",
@@ -200,7 +175,7 @@ export const DISCOVERY_GATES: readonly DiscoveryGateFact[] = [
   },
 ];
 
-export const DISCOVERY_PIPELINE_KEYS = ["name", "map", "catalog", "deep"] as const;
+export const DISCOVERY_PIPELINE_KEYS = ["name", "map", "catalog"] as const;
 export type DiscoveryPipelineKey = (typeof DISCOVERY_PIPELINE_KEYS)[number];
 
 export type DiscoveryPipelineFact = {
@@ -221,7 +196,7 @@ export type DiscoveryPipelineFact = {
   /** Always-on eligibility rules that are not gates: they hold for every
    *  request and no guest asks for them. */
   rules: readonly string[];
-  /** Who runs it: views, a bar, or the Chat Agent. Never a pipeline. */
+  /** Who runs it: views or a bar. Never a pipeline. */
   callers: readonly string[];
   /** False while no guest reaches it. A statement only: no code outside
    *  discovery-surface.test.ts reads it, and it switches nothing off. */
@@ -246,7 +221,7 @@ export const DISCOVERY_PIPELINES: readonly DiscoveryPipelineFact[] = [
       "Closed places never show (general.requireActive, on, with no admin control).",
       "A Google row must have a Google type of one of the twenty-five families, the only places Mesita can hold (hotels, shops and schools never show). No minimum stars, reviews or Google score (MESITA-7415).",
     ],
-    callers: ["The guest's Search bar", "Business › Places", "Chat (Mesita)"],
+    callers: ["The guest's Search bar", "Business › Places"],
     live: true,
   },
   {
@@ -281,36 +256,16 @@ export const DISCOVERY_PIPELINES: readonly DiscoveryPipelineFact[] = [
     factors: [
       "Premier (MESITA-2925): only a Premier slot reads it (MESITA-7432). The slot picks by the score × the feed's Premier number (1–10, default 2; 1 = no slots) for a Premier place, × 1 for every other, so a plan never moves a regular place.",
     ],
-    scoring: "Proximity × Google × Timing × Commerce with the Proximity row (the feed's row on Admin › Discovery › Feeds, MESITA-7432), a plain product never clamped or normalized (MESITA-2710); Proximity is 1 ÷ (1 + (distance ÷ Half distance) ^ Distance), and an exponent at 0 turns its factor off. Every place is ranked once. Then one Premier slot follows every N regular places (N = Premier every; 0 = none): it holds the best Premier place left by score × Premier, or the next regular place when none beats it; a place shows once, and its seal is blue only in a slot (every Premier place reads Premier everywhere, MESITA-6389). The order is cut in pages of Batch places, and each page is shuffled by Temperature (each place weighted 1 ÷ position^(1/T); 0 = the order exactly), regular places among regular positions and Premier places among the slots, with one seed per page load (a reload is a new seed; the server stores no order, MESITA-5170); on the first page the places this guest has been shown go last. No radius: a far place is never cut, only lowered. No location: Proximity counts as 1. Chat ranks with the Proximity row inside a fixed 15 km: no slots, no shuffle. Buy and Gift Credits read the Credits row and Pay Bill the Pay row: the places where the guest holds credit come first, then the same score and slots. Ties break on distance, then id.",
+    scoring: "Proximity × Google × Timing × Commerce with the Proximity row (the feed's row on Admin › Discovery › Feeds, MESITA-7432), a plain product never clamped or normalized (MESITA-2710); Proximity is 1 ÷ (1 + (distance ÷ Half distance) ^ Distance), and an exponent at 0 turns its factor off. Every place is ranked once. Then one Premier slot follows every N regular places (N = Premier every; 0 = none): it holds the best Premier place left by score × Premier, or the next regular place when none beats it; a place shows once, and its seal is blue only in a slot (every Premier place reads Premier everywhere, MESITA-6389). The order is cut in pages of Batch places, and each page is shuffled by Temperature (each place weighted 1 ÷ position^(1/T); 0 = the order exactly), regular places among regular positions and Premier places among the slots, with one seed per page load (a reload is a new seed; the server stores no order, MESITA-5170); on the first page the places this guest has been shown go last. No radius: a far place is never cut, only lowered. No location: Proximity counts as 1. Buy and Gift Credits read the Credits row and Pay Bill the Pay row: the places where the guest holds credit come first, then the same score and slots. Ties break on distance, then id.",
     keepsOrder: [],
     rules: [
       "Mesita places only, no Google call (MESITA-2872). The whole catalog is ranked in one run and Home gets every ranked id with the first page's cards, then reads the rest by id, one page at a time (MESITA-3057); a reload asks again with a new seed (MESITA-5170).",
       "No Google floor since MESITA-3086: a place with no Google numbers scores 0 and ranks last, never dropped.",
       "Closed places never show (general.requireActive, on, with no admin control). Mesita rows must be ready.",
       "Mesita's read ranks every active place by score in one SQL statement, with no row cap (MESITA-3059), and hands Home the whole order; Home fills the next page's cards at a time (MESITA-3057).",
-      "Chat reads every ready Mesita place inside a fixed 15 km (Selected only until MESITA-2925; the current-location radius knob retired in MESITA-3086).",
     ],
-    callers: ["Catalog (Home's Places)", "Chat (Mesita)"],
+    callers: ["Catalog (Home's Places)"],
     live: true,
-  },
-  {
-    key: "deep",
-    label: "Deep",
-    purpose: "Open-ended, qualitative discovery: a request in the guest's own words.",
-    sources: ["mesita_places", "mesita_social"],
-    signals: ["description_similarity"],
-    gates: [],
-    factors: [],
-    scoring: "Description, best first; ties break on name.",
-    keepsOrder: [],
-    rules: [
-      "Closed places never show (general.requireActive, on, with no admin control).",
-      "Only ready profiles with a summary vector can be judged; the rest are left out.",
-    ],
-    callers: ["Chat (Mesita)"],
-    // Memo chat is hidden in both guest apps (MEMO_OPEN is false in their
-    // lib/memo-open.ts, MESITA-7217): no guest reaches Deep.
-    live: false,
   },
 ];
 

@@ -18,8 +18,6 @@ export type FeedItem = {
   avatarUrl: string | null;
   age: number | null;
   sex: "female" | "male" | "other" | null;
-  /** Public + Instagram only (MESITA-5222); masked handles are dropped. */
-  handle: string | null;
   placeName: string;
   photo: string | null;
   distanceKm: number | null;
@@ -37,8 +35,6 @@ const itemSchema = z
       .object({
         name: text,
         avatarUrl: text,
-        handle: text,
-        handleLocked: z.boolean().nullish().catch(null),
         age: z.number().nullish().catch(null),
         sex,
         private: z.boolean().nullish().catch(null),
@@ -66,7 +62,6 @@ const itemSchema = z
       avatarUrl: row.person?.avatarUrl ?? null,
       age: row.person?.age ?? null,
       sex: row.person?.sex ?? null,
-      handle: row.person?.handle && !row.person.handleLocked ? row.person.handle : null,
       placeName: row.place?.name ?? "A place",
       photo: google ? null : (row.place?.photos[0] ?? null),
       distanceKm: row.distanceKm ?? null,
@@ -120,9 +115,6 @@ type Person = {
   avatarUrl: string | null;
   age: number | null;
   sex: "female" | "male" | "other" | null;
-  handle: string | null;
-  /** MESITA-5296: the handle's mark, Verified or Not verified. */
-  verified: boolean;
   history: HistoryEvent[];
 };
 
@@ -148,8 +140,6 @@ export function getPerson(
           avatarUrl: text,
           age: z.number().nullish().catch(null),
           sex,
-          handle: text,
-          instagramVerified: z.boolean().nullish().catch(null),
         })
         .nullish()
         .catch(null),
@@ -172,8 +162,6 @@ export function getPerson(
           avatarUrl: answer.person.avatarUrl ?? null,
           age: answer.person.age ?? null,
           sex: answer.person.sex ?? null,
-          handle: answer.person.handle ?? null,
-          verified: answer.person.instagramVerified === true,
           history: answer.items.map((item) => ({
             placeId: item.placeId,
             kind: item.kind ?? "",

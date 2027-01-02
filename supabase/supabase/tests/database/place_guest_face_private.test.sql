@@ -1,15 +1,15 @@
 -- MESITA-6202 — a private guest's photo stays hidden from places.
 -- place_guest_face is what every business reader (Monitor, tickets,
--- customers) puts on a row: the guest's photo and Instagram mark. It shows
--- them only when place_like_shown(c) is true (not deleted, not private), the
+-- customers) puts on a row: the guest's photo. It shows
+-- it only when place_like_shown(c) is true (not deleted, not private), the
 -- same guard place_recent_likers uses; a private or closed guest answers a
--- face with no photo and no mark, and a guest who is not there answers null.
+-- face with no photo, and a guest who is not there answers null.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(7);
+select plan(5);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a6202'), ('00000000-0000-4000-8000-0000000b6202'),
@@ -28,17 +28,11 @@ select is(public.place_guest_face('00000000-0000-4000-8000-0000000a6202') ->> 'a
 
 select is(public.place_guest_face('00000000-0000-4000-8000-0000000b6202') ->> 'avatar_url', null,
   'a private guest shows no photo');
-select is((public.place_guest_face('00000000-0000-4000-8000-0000000b6202') ->> 'instagram')::boolean, false,
-  'a private guest shows no Instagram mark, though their handle is verified');
-select is((select instagram_handle is not null and instagram_verified_at is not null
-             from public.consumer_instagram where consumer_id = '00000000-0000-4000-8000-0000000b6202'), true,
-  'the private guest does have a verified handle: the mark was hidden, not absent');
-
 select is(public.place_guest_face('00000000-0000-4000-8000-0000000c6202') ->> 'avatar_url', null,
   'a closed account shows no photo');
 
-select is((public.place_guest_face('00000000-0000-4000-8000-0000000a6202') ->> 'instagram')::boolean, true,
-  'a public guest with a verified handle shows the Instagram mark');
+select is((select string_agg(k, ',') from jsonb_object_keys(public.place_guest_face('00000000-0000-4000-8000-0000000a6202')) k), 'avatar_url',
+  'a guest with a saved, shared handle: the photo is all a place gets (MESITA-8233)');
 
 select is(public.place_guest_face('00000000-0000-4000-8000-0000000d6202'), null,
   'a guest who is not there answers null');

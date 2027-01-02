@@ -21,15 +21,11 @@
 //
 // Nothing here writes a row.
 //
-// Chat (MESITA-2339) does not use the pool: `areaMesitaPlaces` reads every
-// ready Mesita place inside `NO_SCREEN_RADIUS_KM`, ranked with the Catalog score
-// (MESITA-2925).
-//
 // The file holds the Map and the shared pool (`selectAreaPool`);
 // its siblings (MESITA-7031): `area-pool-shape.ts` (a row as a candidate, the
 // pool's place and summary), `area-read.ts` (the pool query and the card read),
 // `rank-lanes-sql.ts` (the SQL ranks' arguments), `catalog-pool.ts` (Home's
-// rank, a picked city, the fill) and `area-chat.ts` (Chat's read).
+// rank, a picked city, the fill).
 
 import { haversineKm, nearbyBbox } from "../core/geo.ts";
 import {

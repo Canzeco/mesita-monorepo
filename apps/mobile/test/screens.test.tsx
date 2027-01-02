@@ -60,7 +60,7 @@ test.each(home)("Home: $kind", async (state) => {
   expect(view.toJSON()).not.toBeNull();
 });
 
-const profile = { id: "g", firstName: "Ana", lastName: null, sex: null, birthYear: null, phone: null, phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null };
+const profile = { id: "g", firstName: "Ana", lastName: null, sex: null, birthYear: null, phone: null, phoneVerified: false, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, locale: null };
 const me: MeState[] = [
   { kind: "loading" }, error, { ...error, offline: true },
   { kind: "profile", profile, lastUpdated: null }, { kind: "profile", profile, lastUpdated: 1 },
@@ -94,7 +94,7 @@ test("sign-in and the shared states", async () => {
     <ErrorState key="5" message="No." />,
     <QueryClientProvider key="7" client={queryClient}>
       <LocationProvider>
-        <SearchScreen onAsk={() => undefined} onMenu={nothing} onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
+        <SearchScreen onMenu={nothing} onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
       </LocationProvider>
     </QueryClientProvider>,
   ]) {

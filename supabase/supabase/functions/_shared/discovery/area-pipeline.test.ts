@@ -9,7 +9,6 @@ import {
 } from "./area-pipeline.ts";
 import { availabilityOf, type PoolRow } from "./area-pool-shape.ts";
 import { mesitaPoolQuery } from "./area-read.ts";
-import { rankMesitaPlaces } from "./area-chat.ts";
 import { DISCOVERY_DEFAULTS, type DiscoveryConfig } from "./discovery-config.ts";
 import type { FeedParams } from "./discovery-feed-params.ts";
 import type { FeedKey } from "./discovery-feeds.ts";
@@ -47,8 +46,6 @@ function withRow<C extends Pick<DiscoveryConfig, "params">>(cfg: C, feed: FeedKe
   return { ...cfg, params: { ...cfg.params, feeds: { ...feeds, [feed]: { ...feeds[feed], ...over } } } };
 }
 
-// ── Chat's Mesita read (every ready place since MESITA-2925) ────────────
-
 const ENRICHED = "2026-01-01T00:00:00Z";
 function mrow(id: string, over: Record<string, unknown> = {}) {
   return {
@@ -64,94 +61,6 @@ function mrow(id: string, over: Record<string, unknown> = {}) {
     ...over,
   };
 }
-const selOpts = {
-  center: CENTER,
-  radiusKm: 10,
-  params: DISCOVERY_DEFAULTS.params,
-};
-
-Deno.test("chat: every ready row inside the radius, a stale Selected mark ignored (MESITA-2925)", () => {
-  const out = rankMesitaPlaces([
-    mrow("ok"),
-    mrow("unmarked", { selected: false }),
-    mrow("created", { enriched_at: null }),
-    mrow("far", { lat: CENTER.lat + 1 }),
-  ], selOpts);
-  assertEquals(new Set(ids(out)), new Set(["ok", "unmarked", "created"]));
-});
-
-Deno.test("chat: a plan never moves Chat — it ranks with the Proximity row, no slot (MESITA-4454)", () => {
-  const out = rankMesitaPlaces([
-    mrow("plain", { google_review_count: 400 }),
-    mrow("premier", { google_review_count: 120, boost_tier: 2 }),
-  ], selOpts);
-  assertEquals(ids(out), ["plain", "premier"]);
-});
-
-Deno.test("chat: has no review floor — a two-review place is kept", () => {
-  const out = rankMesitaPlaces([
-    mrow("thin", { google_review_count: 2 }),
-  ], selOpts);
-  assertEquals(ids(out), ["thin"]);
-});
-
-Deno.test("chat: the Catalog score ranks; the nearer twin first", () => {
-  const out = rankMesitaPlaces([
-    mrow("far-twin", { lat: CENTER.lat + 0.02 }),
-    mrow("near-twin", { lat: CENTER.lat + 0.001 }),
-  ], selOpts);
-  assertEquals(ids(out), ["near-twin", "far-twin"]);
-  // Proximity is half at 3 km on exponent 2 (MESITA-6958), so a famous
-  // place a kilometre away outranks a quiet one at the guest.
-  const loved = rankMesitaPlaces([
-    mrow("quiet", { google_stars_overall: 4.9, google_review_count: 5 }),
-    mrow("loved", {
-      lat: CENTER.lat + 0.01,
-      google_stars_overall: 4.9,
-      google_review_count: 3000,
-    }),
-  ], selOpts);
-  assertEquals(ids(loved), ["loved", "quiet"]);
-});
-
-Deno.test("chat: Chat ranks by the Proximity row's half distance (MESITA-2909, MESITA-6958)", () => {
-  const rows = [
-    mrow("near-quiet", { lat: CENTER.lat + 0.001, google_stars_overall: 4.0, google_review_count: 100 }),
-    mrow("far-loved", { lat: CENTER.lat + 0.05, google_stars_overall: 4.9, google_review_count: 4000 }),
-  ];
-  const h = (halfKm: number) => ({
-    ...selOpts,
-    params: withRow(DISCOVERY_DEFAULTS, "proximity", { halfKm }).params,
-  });
-  assertEquals(ids(rankMesitaPlaces(rows, h(0.5)))[0], "near-quiet");
-  assertEquals(ids(rankMesitaPlaces(rows, h(50)))[0], "far-loved");
-});
-
-Deno.test("chat: a wider circle keeps the same place in", () => {
-  // 5.6 km north: inside a 6 km circle and a 60 km one alike; the circle
-  // decides who is in (its Proximity follows the radius, MESITA-2720).
-  const row = mrow("mid", { lat: CENTER.lat + 0.05 });
-  const narrow = rankMesitaPlaces([row], { ...selOpts, radiusKm: 6 });
-  const wide = rankMesitaPlaces([row], { ...selOpts, radiusKm: 60 });
-  assertEquals(ids(narrow), ["mid"]);
-  assertEquals(ids(wide), ["mid"]);
-});
-
-Deno.test("chat: guest families cut, and no centre means no radius", () => {
-  const rows = [
-    mrow("coffee", { family_keys: ["coffee"], category: "cafe" }),
-    mrow("dinner", { lat: CENTER.lat + 5 }),
-  ];
-  assertEquals(
-    ids(rankMesitaPlaces(rows, { ...selOpts, families: ["coffee"] })),
-    ["coffee"],
-  );
-  assertEquals(
-    new Set(ids(rankMesitaPlaces(rows, { ...selOpts, center: null }))),
-    new Set(["coffee", "dinner"]),
-  );
-});
-
 Deno.test("mesitaPoolQuery: General, ready, families and the radius box; no Selected cut (MESITA-2925)", () => {
   const seen: string[] = [];
   const q = {
@@ -198,24 +107,6 @@ Deno.test("the Mesita pool read never carries the reviews floor (MESITA-2702)", 
   assertEquals(seen.some((s) => s.includes("google_review_count")), false);
 });
 
-Deno.test("chat: the radius cut reads the exact distance, not the rounded one", () => {
-  // 5.04 km shows as 5.0 km but is outside a 5 km radius.
-  const row = {
-    id: "edge",
-    lat: CENTER.lat + 5.04 / 111.195,
-    lng: CENTER.lng,
-    enriched_at: "2026-01-01T00:00:00Z",
-    content_state: "ready",
-    google_stars_overall: 4.5,
-    google_review_count: 100,
-    family_keys: ["dinner"],
-  };
-  assertEquals(
-    rankMesitaPlaces([row], { ...selOpts, radiusKm: 5 }).length,
-    0,
-  );
-});
-
 Deno.test("Area never embeds: no Area file calls an embedding or a vector signal", async () => {
   for (const file of [
     "./area-pipeline.ts",
@@ -223,7 +114,6 @@ Deno.test("Area never embeds: no Area file calls an embedding or a vector signal
     "./area-read.ts",
     "./rank-lanes-sql.ts",
     "./catalog-pool.ts",
-    "./area-chat.ts",
     "./area-score.ts",
     "../../consumer-places-list/index.ts",
     "../../consumer-catalog-list/index.ts",
@@ -231,7 +121,7 @@ Deno.test("Area never embeds: no Area file calls an embedding or a vector signal
     "./catalog-list.ts",
   ]) {
     const src = await Deno.readTextFile(new URL(file, import.meta.url));
-    for (const banned of ["embedSingle", "embeddings-http", "descriptionSimilarity", "searchNearby", "consumeQuota", "lookupOwned"]) {
+    for (const banned of ["embedSingle", "embeddings-http", "searchNearby", "consumeQuota", "lookupOwned"]) {
       assertEquals(src.includes(banned), false, `${file}: ${banned}`);
     }
   }

@@ -181,7 +181,7 @@ export const PROBES: ProbeSpec[] = [
   {
     id: "openai",
     label: "OpenAI",
-    impact: "Enricher text, vision and embeddings, and Memo",
+    impact: "Enricher text, vision and embeddings",
     envKeys: ["OPENAI_KEY"],
     run: async (keys) => {
       const key = firstKey(keys, ["OPENAI_KEY"])!;
@@ -206,7 +206,7 @@ export const PROBES: ProbeSpec[] = [
     id: "perplexity",
     label: "Perplexity",
     impact:
-      "Enricher Scout (2 · Serp) and Resolver (3 · Links). Memo has no web leg.",
+      "Enricher Scout (2 · Serp) and Resolver (3 · Links).",
     envKeys: ["PERPLEXITY_KEY"],
     run: async (keys) => {
       const key = firstKey(keys, ["PERPLEXITY_KEY"])!;

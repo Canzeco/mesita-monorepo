@@ -20,7 +20,8 @@
 // service-role key; MESITA-5905), and the tables refuse any other shape.
 //
 // Adding a limit: a row in app_limits by migration and one entry in LIMITS.
-// Removing one: delete its row by migration and its entry here.
+// Removing one: delete its row by migration and its entry here. Memo's three
+// (`ask_turns_*`) kept their rows when it left (MESITA-8237); nothing takes one.
 // A key with no row, and a row that is off, allow and log nothing.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -51,9 +52,6 @@ export const LIMITS = {
   free_test_adds_per_day: { counts: "Free test adds on mesita.ai", per: "everyone together" },
   google_suggests_per_caller_hour: { counts: "Google search suggestions", per: "caller" },
   reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
-  ask_turns_per_member_day: { counts: "Ask turns", per: "member" },
-  ask_turns_per_visitor_day: { counts: "Memo turns on the guest web", per: "visitor address" },
-  ask_turns_visitors_day: { counts: "Memo turns on the guest web", per: "every visitor together" },
   premier_ad_records_per_caller_day: { counts: "Premier ad impressions and taps", per: "caller" },
   anonymous_views_per_address_place_hour: { counts: "Signed-out place clicks", per: "address and place" },
   impression_batches_per_caller_hour: { counts: "Batches of place cards seen", per: "caller" },

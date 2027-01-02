@@ -30,19 +30,19 @@ Social's data is a handful of Postgres tables that only Edge Functions can read 
 
 See [Block and report](block-and-report.md).
 
-## Instagram facts Social reads
+## What Social reads of a member
 
-From `consumer_instagram`: `instagram_handle`; `instagram_verified_at`, the time the handle was saved (a handle is never stored without it); `instagram_proved_at`, the DM proof; `instagram_handle_shown`; and the optional `instagram_followers_count`, stored only together with `instagram_synced_at` (CHECK `consumer_instagram_follower_stamp_check`) and cleared when the handle changes. Nothing reads Instagram, so a new handle has no count, and nothing in Social reads the counts already stored. From `consumers`: `first_name`, `last_name` (initials only), `avatar_url`, `sex`, `birth_year`, `social_private`, `is_test_guest`, `deleted_at`. Ownership of these columns is in [Consumers](../consumers/README.md).
+Nothing from `consumer_instagram` reaches an answer (MESITA-8233). From `consumers`: `first_name`, `last_name` (initials only), `avatar_url`, `sex`, `birth_year`, `social_private`, `is_test_guest`, `deleted_at`. Ownership of these columns is in [Consumers](../consumers/README.md).
 
 ## The SQL readers
 
 All are `security definer`, callable only by the service role, and leave out deleted accounts and, but for [private likes](privacy-levels.md#a-private-like), Private members.
 
-- **`social_feed_page`** — the feed, all places: views from `place_events`, non-quiet likes from `place_activity`, newest first, each day's private likes after its public events, paged strictly after a given row. It returns the first name, birth year and sex for everyone Public, and the photo, handle and follower count only at the `instagram` level. A private like comes with `private` true, every identity column null and `created_at` cut to its day, and only once that day is over. `cursor_id` and `cursor_at` are the real row, only for the sealed cursor.
+- **`social_feed_page`** — the feed, all places: views from `place_events`, non-quiet likes from `place_activity`, newest first, each day's private likes after its public events, paged strictly after a given row. It returns the first name, birth year and sex for everyone Public. It still selects the old photo, handle and follower columns; the Edge Functions drop them. A private like comes with `private` true, every identity column null and `created_at` cut to its day, and only once that day is over. `cursor_id` and `cursor_at` are the real row, only for the sealed cursor.
 - **`social_place_page`** — the same rows in the same order for one place's Social tab.
 - **How they stay cheap:** one read a page. Each walks an index in the feed's order (`place_events_viewed_recent_idx`, `place_activity_recent_idx`; for a place, `place_events_place_idx`, `place_activity_place_idx`), looks each member up by key for the privacy level, and stops at the page size.
 - **`place_activity_history_by`** — the person card: the member behind one event, then their every view and like.
 
 ## What a person looks like on the wire
 
-The feed and the person card send each person as `name` (the first name; without one, "Guest" for a member with a birth year, which every shown member has), `sex` and `age` (only for a surely-adult member, for the face), `avatarUrl`, `handle` (lowercase, no @; null without a shown handle), `handleLocked`, `instagramVerified`, and `followers`, `plan`, `instagram` and `isYou`, which the apps do not draw. Shaping is `toPerson` and `anonymousPerson` in `_shared/social/place-activity.ts`. Never the member's id, never the birth year.
+The feed and the person card send each person as `name` (the first name; without one, "Guest" for a member with a birth year, which every shown member has), `sex` and `age` (only for a surely-adult member, for the face), `avatarUrl` (always null), and `plan` and `isYou`, which the apps do not draw. Shaping is `toPerson` and `anonymousPerson` in `_shared/social/place-activity.ts`. Never the member's id, never the birth year.

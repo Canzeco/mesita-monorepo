@@ -6,7 +6,7 @@ The lifecycle of a place, a reservation, a visit, a voucher and a bid, one pictu
 
 ## People and apps
 
-- [Consumers](consumers/README.md): the guest account, member number, Plan, Me, Instagram, data and privacy.
+- [Consumers](consumers/README.md): the guest account, member number, Plan, Me, data and privacy.
 - [Sign-in](sign-in/README.md): Apple, Google or a phone code, onboarding, the text message.
 - [Managers](managers/README.md): the owner and editors who run a place, invites, handing it over.
 - [Verifications](verifications/README.md): how an owner proves a place is theirs; Admin › Verifications.
@@ -31,7 +31,6 @@ The lifecycle of a place, a reservation, a visit, a voucher and a bid, one pictu
 - [Discovery](discovery/README.md): the model, signals, the feed table, the score, the Home feed, Admin Discovery.
 - [Search](search/README.md): the Name pipeline.
 - [Map](map/README.md): the Map, saved addresses and naming a point.
-- [Chat agent](chat-agent/README.md): Memo, the chat that finds a place and proposes a table, its tools and the Deep pipeline.
 - [Premier](premier/README.md): the one paid mark: purchases, subscriptions, renewals.
 - [Social](social/README.md): likes and views, the feed, privacy levels.
 - [Events](events/README.md): designed, not built.

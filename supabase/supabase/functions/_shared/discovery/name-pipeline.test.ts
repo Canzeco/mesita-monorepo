@@ -201,8 +201,7 @@ Deno.test("Deep source never calls searchNearbyPlaces", async () => {
     await Deno.readTextFile(new URL("./name-stamp.ts", import.meta.url)) +
     await Deno.readTextFile(new URL("./name-lane.ts", import.meta.url)) +
     await Deno.readTextFile(new URL("./name-request.ts", import.meta.url)) +
-    await Deno.readTextFile(new URL("./name-search.ts", import.meta.url)) +
-    await Deno.readTextFile(new URL("./name-chat-lookup.ts", import.meta.url));
+    await Deno.readTextFile(new URL("./name-search.ts", import.meta.url));
   assertEquals(src.includes("searchNearbyPlaces"), false);
   assertEquals(src.includes("applyPlacesCallerRegion"), false);
   assertEquals(src.includes("includedRegionCodes"), false);

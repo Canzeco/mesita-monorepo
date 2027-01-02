@@ -42,7 +42,7 @@ const GAP = 10;
 
 /** The guest's face, as on every Monitor row: a deleted guest has none. */
 export function RowFace({ face, customer, size = FACE }: { face?: Face; customer: string | null; size?: number }) {
-  return <GuestAvatar photo={customer ? (face?.avatar_url ?? null) : null} instagram={customer ? (face?.instagram ?? false) : false} size={size} />;
+  return <GuestAvatar photo={customer ? (face?.avatar_url ?? null) : null} size={size} />;
 }
 
 /** The grey line: the guest's #code, then what the page adds. */

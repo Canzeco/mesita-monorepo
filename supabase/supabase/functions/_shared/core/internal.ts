@@ -18,13 +18,11 @@
 //   cron-bills-sweep
 //   cron-google-ids-check
 //   cron-wallet-reconcile
-//   cron-instagram-token-refresh
 //   cron-reservations-retry
 //   cron-wallet-settle
 //   cron-place-creates-sync
 //   cron-premier-sync
 //   internal-places-discover
-//   internal-memo-config-get
 //   internal-reservation-call-place
 //   internal-agent-enrich-start
 //   internal-agent-place-create

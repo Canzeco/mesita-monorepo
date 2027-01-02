@@ -18,8 +18,7 @@ export const EDITION_FAQS: readonly Faq[] = [
     a: (
       <p>
         OpenAI checks a hand edit before it is saved. Photos: every photo a place uploads from Business, on the web and on the phone (the gallery and the profile
-        picture, which is picked from the gallery), a guest&apos;s profile photo, and the picture copied when a guest
-        taps “Use my Instagram photo”. Text: a place&apos;s Presentation and menu names, and a guest&apos;s first
+        picture, which is picked from the gallery) and a guest&apos;s profile photo. Text: a place&apos;s Presentation and menu names, and a guest&apos;s first
         and last name. A menu is a link, not an upload, so there is no menu image to check.
       </p>
     ),
@@ -29,8 +28,7 @@ export const EDITION_FAQS: readonly Faq[] = [
     a: (
       <p>
         Anything Mesita fetches by itself: the photos and text Create, Enrich, Fast Update and Deep Update bring from
-        Google and a place&apos;s networks, and the Instagram picture copied when a guest proves their account by
-        message. Tags and families are picked from Mesita&apos;s own lists, so they are not checked either.
+        Google and a place&apos;s networks. Tags and families are picked from Mesita&apos;s own lists, so they are not checked either.
       </p>
     ),
   },

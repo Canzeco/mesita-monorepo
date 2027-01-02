@@ -1,7 +1,7 @@
 // Discovery config — the operator's half of the Discovery model (docs/discovery/
 // admin-discovery.md, MESITA-2327).
 //
-// Keys: params · general · map · name · deep · chat · social.
+// Keys: params · general · map · name · social.
 // Admin: one page, seven cards (Score overlay · Lanes · Timing periods ·
 // Feeds · Map · Search bars · Social, the console's PipelineBoxes.tsx); each
 // card saves only its own slices.
@@ -11,11 +11,9 @@
 //   general    Discovery-wide. requireActive — the post-Google wipe
 //              (discovery-general-gate.ts). No reviews floor: the
 //              Popularity floor is the quality cut (MESITA-2721).
-//   chat       The Chat Agent's system prompt. Blank → memo_config, then the
-//              in-code persona (memo-prompt.ts).
 //
 // THE MODULES (MESITA-7032): this file holds the whole config's type, the
-// `general`, `deep` and `chat` slices, the tolerant read and the loader. The
+// `general` slice, the tolerant read and the loader. The
 // other slices live beside it: `params` in discovery-feed-params.ts, `map` in discovery-map-config.ts, `name` in
 // discovery-name-config.ts and `social` in discovery-social-config.ts.
 //
@@ -26,7 +24,7 @@
 // save. `swipe` was a persisted key: it is dropped, never renamed. A retired
 // key directly under `params` or `map` is NOT dropped by a save: see UNKNOWN
 // KEYS SURVIVE below; only a migration deletes it. Inside a typed object the
-// normalizer rebuilds (`params.feeds` and each row, `name`, `deep`, `general`, `social`) a retired field is
+// normalizer rebuilds (`params.feeds` and each row, `name`, `general`, `social`) a retired field is
 // dropped on the next save.
 //
 // RETIRED WITH LIST-PLACES' LISTED LANES (MESITA-2337): `filters`, the
@@ -70,6 +68,10 @@
 // Migration 20261028233000 strips them from the stored row.
 
 //
+// PARKED WITH MEMO (MESITA-8237): `deep` and `chat`, the AI chat's search
+// numbers and voice. Nothing reads them. A save keeps the stored copies as
+// they are (PARKED_DISCOVERY_KEYS, config-section-discovery.ts).
+//
 // ONE ROW PER FEED (MESITA-7432): `params.feeds` replaced `params.recipes` and
 // `params.mix`. No code reads or writes either: a stored copy is an unknown key
 // (below). Only the SQL ranks read `params.mix.growthWeightCap`, when set. A
@@ -81,26 +83,12 @@
 // dropped by a read or a save.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { asRecord, bool, num } from "../core/config-coerce.ts";
+import { asRecord, bool } from "../core/config-coerce.ts";
 import { errorMessage } from "../core/errors.ts";
 import { DEFAULT_SIGNAL_PARAMS, normalizeSignalParams, type OnClamp, type SignalParams } from "./discovery-feed-params.ts";
 import { DEFAULT_MAP, type MapConfig, normalizeMapConfig } from "./discovery-map-config.ts";
 import { DEFAULT_NAME, type NameConfig, normalizeNameConfig } from "./discovery-name-config.ts";
 import { DEFAULT_SOCIAL, normalizeSocialConfig, type SocialConfig } from "./discovery-social-config.ts";
-
-/**
- * The Deep pipeline (MESITA-2327): open-ended discovery over Mesita Places by
- * the Description signal, called by Chat. `limit` caps the places handed to
- * Chat; `minSimilarity` is a floor on the Description score (0 = off).
- */
-export type DeepConfig = {
-  limit: number;
-  minSimilarity: number;
-};
-
-export const DEEP_LIMIT_MIN = 1;
-export const DEEP_LIMIT_MAX = 20;
-export const DEFAULT_DEEP: DeepConfig = { limit: 5, minSimilarity: 0 };
 
 /** Discovery-wide knobs. Only values that apply across engines belong here. */
 export type GeneralConfig = {
@@ -128,16 +116,14 @@ export type DiscoveryConfig = {
   general: GeneralConfig;
   map: MapConfig;
   name: NameConfig;
-  deep: DeepConfig;
-  chat: { prompt: string };
   /** Home › Social (MESITA-4572): how many of the newest events near the
    *  guest the all-places feed shows before it ends. Since MESITA-5588 it
    *  also holds the three parameters that rank a place's likers. */
   social: SocialConfig;
 };
 
-/** Ceiling for discovery_config.chat.prompt. The console textarea matches it. */
-export const CHAT_PROMPT_MAX = 12_000;
+/** Stored top-level keys nothing reads, kept by every save (MESITA-8237). */
+export const PARKED_DISCOVERY_KEYS = ["chat", "deep"] as const;
 
 export const DEFAULT_GENERAL: GeneralConfig = {
   // ON by default (Pato, 2026-08-29). A closed place is not a search
@@ -155,8 +141,6 @@ export const DISCOVERY_DEFAULTS: DiscoveryConfig = {
   general: DEFAULT_GENERAL,
   map: DEFAULT_MAP,
   name: DEFAULT_NAME,
-  deep: DEFAULT_DEEP,
-  chat: { prompt: "" },
   social: DEFAULT_SOCIAL,
 };
 
@@ -167,30 +151,6 @@ export const DISCOVERY_READ_FAILED: DiscoveryConfig = {
   ...DISCOVERY_DEFAULTS,
   general: { ...DEFAULT_GENERAL, showScores: false },
 };
-
-export function normalizeDeepConfig(raw: unknown): DeepConfig {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  return {
-    limit: Math.round(num(r.limit, DEFAULT_DEEP.limit, DEEP_LIMIT_MIN, DEEP_LIMIT_MAX)),
-    minSimilarity: Math.round(num(r.minSimilarity, DEFAULT_DEEP.minSimilarity, 0, 1) * 100) / 100,
-  };
-}
-
-/** The reason a SAVED chat prompt is refused, or null. A save over
- *  `CHAT_PROMPT_MAX` is 400, not silently cut; `normalizeChatPrompt` keeps its
- *  slice for rows read back. */
-export function chatPromptError(raw: unknown): string | null {
-  const prompt = asRecord(raw).prompt;
-  if (typeof prompt === "string" && prompt.length > CHAT_PROMPT_MAX) {
-    return `chat.prompt is ${prompt.length} characters; the limit is ${CHAT_PROMPT_MAX}`;
-  }
-  return null;
-}
-
-function normalizeChatPrompt(raw: unknown): string {
-  if (typeof raw !== "string") return "";
-  return raw.slice(0, CHAT_PROMPT_MAX);
-}
 
 function normalizeGeneralConfig(raw: unknown): GeneralConfig {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -223,12 +183,6 @@ export function normalizeDiscoveryConfig(raw: unknown, onClamp?: OnClamp): Disco
     general: normalizeGeneralConfig(r.general),
     map: { ...asRecord(r.map), ...normalizeMapConfig(r.map) },
     name: normalizeNameConfig(r.name),
-    deep: normalizeDeepConfig(r.deep),
-    chat: {
-      prompt: normalizeChatPrompt(
-        asRecord(r.chat).prompt,
-      ),
-    },
     social: normalizeSocialConfig(r.social),
   };
 }

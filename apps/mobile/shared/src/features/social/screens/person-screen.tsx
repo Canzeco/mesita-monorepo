@@ -10,7 +10,6 @@ import { ErrorState } from "@/components/error-state";
 import { FACE_COLOR } from "@/components/face-color";
 import { HeaderButton } from "@/components/header";
 import { Icon } from "@/components/icon";
-import { InstagramMark } from "@/components/instagram-mark";
 import { RemoveSaved } from "@/components/remove-saved";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
@@ -18,7 +17,6 @@ import { useGate } from "@/features/auth";
 import { PlaceCard, useSaved, useSharePlace, useToggleSaved, type CardTable, type CatalogPlace } from "@/features/discovery";
 import { openAddPlace } from "@/features/place";
 import { useErrorCopy } from "@/lib/error-copy";
-import { openExternal } from "@/lib/open-external";
 import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 
 import { getPerson, getPersonCards, HISTORY_BATCH } from "../api";
@@ -89,20 +87,6 @@ export function PersonScreen({
         )}
         <View style={styles.names}>
           <Text role="hero" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{person.name}</Text>
-          {/* Instagram is back for Social (MESITA-5222): the handle opens it. */}
-          {person.handle ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={t(person.verified ? "social.person.instagramVerified" : "social.person.instagramUnverified", { handle: person.handle })}
-              hitSlop={{ top: space.sm, bottom: space.sm }}
-              style={({ pressed }) => [styles.handle, pressed && pressedStyle]}
-              onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
-            >
-              <Icon name="instagram" size={18} strokeWidth={2.25} color={colors.muted} />
-              <Text role="strong" tone="muted" numberOfLines={1} style={styles.shrink}>@{person.handle}</Text>
-              <InstagramMark verified={person.verified} size="md" />
-            </Pressable>
-          ) : null}
         </View>
       </View>
       <View style={styles.tabs} accessibilityRole="tablist">
@@ -199,7 +183,6 @@ const styles = StyleSheet.create({
   face: { width: FACE, height: FACE, borderRadius: radius.full, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   names: { flex: 1, minWidth: 0, gap: space.xs },
   shrink: { flexShrink: 1 },
-  handle: { flexDirection: "row", alignItems: "center", gap: space.sm },
   nameWait: { flex: 1, height: 36 },
   tabs: { flexDirection: "row", gap: space.sm },
   tab: { flex: 1, flexDirection: "row", height: buttonHeight.main, alignItems: "center", justifyContent: "center", gap: space.sm, borderRadius: radius.full, backgroundColor: colors.fill },

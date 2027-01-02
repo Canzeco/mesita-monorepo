@@ -4,7 +4,6 @@
 // consumer-doc.ts's header. writeConsumer there is the only writer.
 
 import { isNullableString } from "../core/doc-schema.ts";
-import { followerReadError } from "./consumer-instagram.ts";
 
 // ── ConsumerDoc — the full row shape ────────────────────────────────────────
 
@@ -20,35 +19,20 @@ type ConsumerDoc = {
   birth_year: number | null;
   phone: string | null;
   avatar_url: string | null;
-  instagram_handle: string | null;
-  // MESITA-5589: optional. Null = unknown; a changed handle clears it (DB
-  // trigger consumer_instagram_follower_stamp).
-  instagram_followers_count: number | null;
-  // When that count was read; set exactly when the count is (followerRead).
-  instagram_synced_at: string | null;
-  // When the handle was saved (consumer_instagram_set_handle). The DB CHECK
-  // refuses a handle without it.
-  instagram_verified_at: string | null;
-  // MESITA-5233: the guest's yes to copy the Instagram picture at the DM
-  // check. Default false; reset when the handle changes.
-  use_instagram_photo: boolean;
-  // MESITA-5342: when that yes was last said; another within 60 minutes is
-  // refused (instagram-photo.ts photoAskWaitMinutes).
-  instagram_photo_asked_at: string | null;
+  // MESITA-8233: nothing saves a guest's Instagram. These take null only, for
+  // the account that closes (INSTAGRAM_ERASED).
+  instagram_handle: null;
+  instagram_followers_count: null;
+  instagram_synced_at: null;
+  instagram_verified_at: null;
+  instagram_handle_shown: null;
   // No appear_anonymous: "Public profile" was removed (Pato, MESITA-4690: "all
   // profiles are public in Mesita"). The column and the trigger that forced
   // it false (consumers_profile_always_public) are dropped; what remains is
   // the refusal an old client gets: a patch naming the field is refused
   // (REMOVED_FIELD_APPEAR_ANONYMOUS).
-  // MESITA-4659: may Mesita show the handle to others? null = no choice made =
-  // hidden; only true shows it (place_shown_handle). A new handle, Disconnect
-  // and account deletion put it back to null.
-  instagram_handle_shown: boolean | null;
   // MESITA-4850: the guest chose Private (social-level.ts reads it).
   social_private: boolean;
-  // MESITA-4662: the follower emulator (test mode only). null = the real count
-  // counts; a number stands in for it. 0..100,000,000.
-  instagram_followers_emulated: number | null;
   // MESITA-5707: the language the guest chose. null = no choice: follow the
   // device. Server-written text (a push, a notification row) reads it.
   locale: GuestLocale | null;
@@ -76,11 +60,8 @@ export const CONSUMER_PATCH_KEYS = [
   "instagram_followers_count",
   "instagram_synced_at",
   "instagram_verified_at",
-  "use_instagram_photo",
-  "instagram_photo_asked_at",
   "instagram_handle_shown",
   "social_private",
-  "instagram_followers_emulated",
   "locale",
   "deleted_at",
 ] as const satisfies readonly (keyof Omit<ConsumerDoc, "id" | "created_at" | "full_name">)[];
@@ -154,16 +135,6 @@ const CODE_RE = /^[0-9]{4}-[0-9]{4}$/;
 
 export function isCanonicalConsumerCode(code: string): boolean {
   return CODE_RE.test(code);
-}
-
-const INSTAGRAM_HANDLE_RE = /^[a-z0-9._]{1,30}$/;
-
-/** The follower emulator's ceiling (MESITA-4662), the DB CHECK's. */
-export const EMULATED_FOLLOWERS_MAX = 100_000_000;
-
-/** An emulated follower count: an integer 0..EMULATED_FOLLOWERS_MAX. */
-export function isEmulatedFollowers(v: unknown): v is number {
-  return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= EMULATED_FOLLOWERS_MAX;
 }
 
 /**
@@ -243,68 +214,18 @@ export function validateConsumerPatch(
     }
     patch.birth_year = v as number | null;
   }
-  if ("instagram_handle" in raw) {
-    const v = raw.instagram_handle;
-    if (v !== null && (typeof v !== "string" || !INSTAGRAM_HANDLE_RE.test(v))) {
-      return {
-        ok: false,
-        error: "instagram_handle must match ^[a-z0-9._]{1,30}$ or be null",
-      };
-    }
-    patch.instagram_handle = v as string | null;
-  }
-  if ("instagram_followers_count" in raw) {
-    const v = raw.instagram_followers_count;
-    if (
-      v !== null && (typeof v !== "number" || !Number.isInteger(v) || v < 0)
-    ) {
-      return {
-        ok: false,
-        error:
-          "instagram_followers_count must be a non-negative integer or null",
-      };
-    }
-    patch.instagram_followers_count = v as number | null;
-  }
-  if ("instagram_synced_at" in raw) {
-    const v = raw.instagram_synced_at;
-    if (!isTimestampOrNull(v)) {
-      return { ok: false, error: "instagram_synced_at must be an ISO timestamp string or null" };
-    }
-    patch.instagram_synced_at = v as string | null;
-  }
-  const pairError = followerReadError(raw);
-  if (pairError) return { ok: false, error: pairError };
-  if ("instagram_verified_at" in raw) {
-    const v = raw.instagram_verified_at;
-    if (!isTimestampOrNull(v)) {
-      return {
-        ok: false,
-        error: "instagram_verified_at must be an ISO timestamp string or null",
-      };
-    }
-    patch.instagram_verified_at = v;
-  }
-  if ("use_instagram_photo" in raw) {
-    const v = raw.use_instagram_photo;
-    if (typeof v !== "boolean") {
-      return { ok: false, error: "use_instagram_photo must be a boolean" };
-    }
-    patch.use_instagram_photo = v;
-  }
-  if ("instagram_photo_asked_at" in raw) {
-    const v = raw.instagram_photo_asked_at;
-    if (!isTimestampOrNull(v)) {
-      return { ok: false, error: "instagram_photo_asked_at must be an ISO timestamp string or null" };
-    }
-    patch.instagram_photo_asked_at = v;
-  }
-  if ("instagram_handle_shown" in raw) {
-    const v = raw.instagram_handle_shown;
-    if (v !== null && typeof v !== "boolean") {
-      return { ok: false, error: "instagram_handle_shown must be a boolean or null" };
-    }
-    patch.instagram_handle_shown = v;
+  for (
+    const key of [
+      "instagram_handle",
+      "instagram_followers_count",
+      "instagram_synced_at",
+      "instagram_verified_at",
+      "instagram_handle_shown",
+    ] as const
+  ) {
+    if (!(key in raw)) continue;
+    if (raw[key] !== null) return { ok: false, error: `${key} can only be cleared` };
+    patch[key] = null;
   }
   if ("social_private" in raw) {
     const v = raw.social_private;
@@ -312,16 +233,6 @@ export function validateConsumerPatch(
       return { ok: false, error: "social_private must be a boolean" };
     }
     patch.social_private = v;
-  }
-  if ("instagram_followers_emulated" in raw) {
-    const v = raw.instagram_followers_emulated;
-    if (v !== null && !isEmulatedFollowers(v)) {
-      return {
-        ok: false,
-        error: `instagram_followers_emulated must be an integer 0-${EMULATED_FOLLOWERS_MAX} or null`,
-      };
-    }
-    patch.instagram_followers_emulated = v as number | null;
   }
   if ("locale" in raw) {
     const locale = guestLocaleOf(raw.locale);

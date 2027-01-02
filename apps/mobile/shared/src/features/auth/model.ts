@@ -12,19 +12,13 @@ export type Profile = {
   lastName: string | null;
   fullName: string | null;
   avatarUrl: string | null;
-  socialLevel: "private" | "public" | "instagram" | null;
+  socialLevel: "private" | "public" | null;
   socialLock: "minor" | "no_birth_year" | null;
   sex: string | null;
   birthYear: number | null;
   phone: string | null;
   /** MESITA-5295: the account signs in with this number (its SMS code was typed). */
   phoneVerified: boolean;
-  instagramHandle: string | null;
-  instagramProvedAt: string | null;
-  instagramFollowers: number | null;
-  /** MESITA-5233: the photo yes and what its switch says (the server decides). */
-  usePhoto: boolean;
-  instagramPhotoState: "not_live" | "off" | "kept" | "own_photo" | "copied" | "pending" | "upload" | null;
   /** MESITA-5707: the language the guest chose; null = never chose, the
    *  app follows the phone's. */
   locale: AppLanguage | null;

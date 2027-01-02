@@ -38,7 +38,7 @@ export interface PoolBuilder extends MesitaPoolQuery<PoolBuilder> {
  * not fill the row cap with rows the ranking would drop: ready, active, the
  * requested families, and the radius box around the point (no centre, no
  * box: the Catalog reads the whole catalog, MESITA-2909). Every caller reads
- * the same rows: the Selected cut Chat had died with MESITA-2925.
+ * the same rows.
  */
 export function mesitaPoolQuery<Q extends MesitaPoolQuery<Q>>(
   query: Q,
@@ -79,10 +79,6 @@ export function mesitaPoolQuery<Q extends MesitaPoolQuery<Q>>(
 //     no row cap); only the first page's cards are read.
 // Cards are read ID_CHUNK ids per `.in()`, in parallel (pass 2), and scored
 // here for their `area` breakdown.
-/** Pass-1 page size: PostgREST's `max_rows` (config.toml). */
-export const CATALOG_SCAN_PAGE = 1000;
-/** Pass-1 page cap: 10,000 rows, inside the ~2 s Edge CPU budget. */
-export const CATALOG_SCAN_PAGES_MAX = 10;
 /** A failed Catalog or Map read: which pass and which page or chunk. */
 export class CatalogReadError extends Error {
   constructor(

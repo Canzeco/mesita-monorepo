@@ -69,9 +69,6 @@ export type PlaceViewEvent = {
   person: {
     name: string;
     avatarUrl: string | null;
-    handle: string | null;
-    followers: number;
-    instagram: boolean;
   };
 };
 

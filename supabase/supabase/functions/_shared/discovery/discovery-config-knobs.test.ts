@@ -3,7 +3,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { DEFAULT_FEEDS, normalizeSignalParams } from "./discovery-feed-params.ts";
 import { normalizeMapConfig } from "./discovery-map-config.ts";
-import { normalizeDeepConfig, normalizeDiscoveryConfig } from "./discovery-config.ts";
+import { normalizeDiscoveryConfig } from "./discovery-config.ts";
 import { normalizeNameConfig } from "./discovery-name-config.ts";
 
 /** The typed params with the feed table at its defaults (MESITA-7432). */
@@ -92,10 +92,4 @@ Deno.test("params clamp; the typed rebuild drops Selected and the weights table 
   const n = normalizeDiscoveryConfig({ map: { placesShown: 900 } }).map;
   assertEquals(n.placesShown, 200);
   assertEquals(normalizeDiscoveryConfig({}).map.placesShown, 50);
-});
-
-Deno.test("Deep: limit 5 and no floor by default; both clamp", () => {
-  assertEquals(normalizeDeepConfig(undefined), { limit: 5, minSimilarity: 0 });
-  assertEquals(normalizeDeepConfig({ limit: 99, minSimilarity: 1.7 }), { limit: 20, minSimilarity: 1 });
-  assertEquals(normalizeDiscoveryConfig({}).deep, { limit: 5, minSimilarity: 0 });
 });

@@ -32,7 +32,7 @@ export type MapConfig = {
   // retired in MESITA-2872; `mesitaPopular` / `mesitaClosest` (the two
   // Mesita ones) in MESITA-2909: each pipeline reads every Mesita place.
   // `radiusKm` (the current-location radius) retired in MESITA-3086 (Pato:
-  // "the radius depends on the screen size"): the no-screen fallback, Chat
+  // "the radius depends on the screen size"): the no-screen fallback
   // and the Social feed read `NO_SCREEN_RADIUS_KM`. Dropped on the next Save.
   // `popularityRoot` (the Map's own root, MESITA-3086) and
   // `catalogPageSize` (MESITA-2909) were read by nothing since MESITA-4454
@@ -60,8 +60,8 @@ export type MapConfig = {
   // Selected in MESITA-2925: dropped on the next Save.
 };
 
-/** The radius (km) when there is no screen to measure: the Map's fallback,
- *  Chat's read and the Social feed's "near you" circle. A constant since
+/** The radius (km) when there is no screen to measure: the Map's fallback
+ *  and the Social feed's "near you" circle. A constant since
  *  MESITA-3086 retired `map.radiusKm` (live was 15). */
 export const NO_SCREEN_RADIUS_KM = 15;
 /** `map.placesShown` bounds (MESITA-2909). */

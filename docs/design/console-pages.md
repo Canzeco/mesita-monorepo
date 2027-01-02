@@ -24,7 +24,6 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/admin-config` | Admins (Objects) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
 | `/families` | Places (Settings) | `(app)/families` | page | Categories, Creation, Updation and Edition as four sections with one Save; `/enricher-config/*` and `/edition-config` forward here |
 | `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's feed table, the Map, the search bars and Social |
-| `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | Who Mesita calls and the stop, the tries, the limits |
 | `/payments` | Pricing (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
 | `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Reset the database |

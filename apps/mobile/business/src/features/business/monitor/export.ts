@@ -132,12 +132,12 @@ async function customerRows(placeId: string, customer: string | null): Promise<s
 
 /** The views log answers no timezone: the page passes the place's. */
 async function viewRows(placeId: string, list: ViewsList, customer: string | null, timezone: string): Promise<string[][]> {
-  const out: string[][] = [[...WHO, "Date", "Instagram"]];
+  const out: string[][] = [[...WHO, "Date"]];
   let before: string | null = null;
   do {
     const page = await listViewsLog(placeId, list, customer, before, currentPeriod());
     for (const e of page.events) {
-      out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", e.day ?? isoLocal(e.at, timezone), e.person.handle ? `@${e.person.handle}` : ""]);
+      out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", e.day ?? isoLocal(e.at, timezone)]);
     }
     before = page.next ?? null;
   } while (before && out.length <= EXPORT_MAX);

@@ -48,8 +48,6 @@ function fake(standing: Row | null = null, change: (row: Row, i: number) => Row 
           Promise.resolve({
             data: table === "places"
               ? ids.map((id) => ({ id, lat: 0, lng: 0 }))
-              : table === "consumer_instagram"
-              ? ids.map((id) => ({ id }))
               : table === "social_blocks"
               ? blocked.map((id) => ({ consumer_id: VIEWER, blocked_id: id }))
               : [],
@@ -68,14 +66,8 @@ const GUEST = {
   sex: "female",
   age: 30,
   avatarUrl: null,
-  handle: null,
-  handleLocked: false,
-  followers: 0,
   isYou: false,
   plan: "free",
-  instagram: false,
-  instagramVerified: false,
-  anonymous: true,
 };
 
 for (const placeId of [null, PLACE]) {
@@ -106,14 +98,16 @@ for (const placeId of [null, PLACE]) {
     assertEquals(calls.every((c) => c.p_place_id === (placeId ?? undefined)), true);
   });
 
-  Deno.test(`Social signed in: ${feed} names who the SQL names`, async () => {
+  Deno.test(`Social signed in: ${feed} names who the SQL names, with no Instagram and no photo`, async () => {
     const { admin } = fake({ birth_year: YEAR, social_private: false });
     const user = { id: VIEWER } as AuthedUser;
     const res = await listActivityFeed({ admin, user, serviceKey: "k" }, { body: {}, before: null, placeId });
-    const page = await res.json();
+    const text = await res.text();
+    const page = JSON.parse(text);
     assertEquals(page.viewer, "member");
-    const { name, handle, avatarUrl, instagramVerified } = page.items[0].person;
-    assertEquals([name, handle, avatarUrl, instagramVerified], ["Secretname", "secret_handle", "https://cdn.test/secret-face.jpg", true]);
+    assertEquals(page.items[0].person, { name: "Secretname", sex: "female", age: 30, avatarUrl: null, isYou: false, plan: "premium" });
+    // MESITA-8233: the SQL hands over a stored handle; the answer never does.
+    for (const secret of ["secret_handle", "secret-face", "7654321"]) assertEquals(text.toLowerCase().includes(secret), false, secret);
   });
 
   Deno.test(`Social blocked viewer: ${feed} answers before any event is read`, async () => {
@@ -131,14 +125,8 @@ const PRIVATE = {
   sex: null,
   age: null,
   avatarUrl: null,
-  handle: null,
-  handleLocked: false,
-  followers: 0,
   isYou: false,
   plan: "free",
-  instagram: false,
-  instagramVerified: false,
-  anonymous: true,
   private: true,
 };
 const DAY = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);

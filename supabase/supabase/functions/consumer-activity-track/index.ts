@@ -32,9 +32,8 @@
 // available" (no such place row); 500 on a failed write. The test guest's
 // view is not recorded and their save is quiet (MESITA-4931).
 // A Google-only card (`g:<id>`) is refused (400): it is not a place row yet,
-// so nothing records it. Recording never checks
-// visibility: a member without Instagram still saves; nobody sees it
-// (place_activity_visible decides that at read time).
+// so nothing records it. Recording never checks who may see it: the readers
+// decide that (consumer_social_level).
 //
 // A VIEW COUNTS TOWARD ENRICH (Pato, MESITA-2642: "a profile views counter
 // in the background, and when it surpasses a certain amount we automatically

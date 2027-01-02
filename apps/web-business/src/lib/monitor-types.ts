@@ -21,9 +21,9 @@ export type MonitorRow = {
   /** Masked by the server; null with no customer. */
   guest: string | null;
   other: string | null;
-  /** The guest's photo and Instagram mark (MESITA-4554). */
-  face?: { avatar_url: string | null; instagram: boolean } | null;
-  other_face?: { avatar_url: string | null; instagram: boolean } | null;
+  /** The guest's photo (MESITA-4554). */
+  face?: { avatar_url: string | null } | null;
+  other_face?: { avatar_url: string | null } | null;
   /** The currency of every amount on the row, upper case (MESITA-5850): the
    *  row's own, or the place's when it has none (a visit). The server says
    *  it; nothing here guesses one. */
@@ -139,7 +139,7 @@ export type CustomerRow = {
   owed_cents: number;
   last_seen: string;
   guest: string;
-  face?: { avatar_url: string | null; instagram: boolean } | null;
+  face?: { avatar_url: string | null } | null;
   /** MESITA-4682: the Customers table's columns, computed by the server. */
   saved: boolean;
   visits: number;

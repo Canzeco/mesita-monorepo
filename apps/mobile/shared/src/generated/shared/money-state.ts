@@ -139,7 +139,6 @@ export type VoucherReason =
   | "needs_loyalty_cards"
   | "not_yet"
   | "needs_card_payments"
-  | "needs_instagram"
   /** Selling is paused for every place (the admin console's kill switch). */
   | "paused";
 
