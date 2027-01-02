@@ -26,6 +26,16 @@ Deno.test("asProfileText: trims strings, joins arrays and string-valued objects,
   assertEquals(asProfileText("   "), null);
 });
 
+// MESITA-8277: a live Presentation was overwritten with the word "string".
+Deno.test("a reply shaped like a JSON Schema never writes its type words", () => {
+  assertEquals(asProfileText({ type: "string", value: "A real text." }), "A real text.");
+  assertEquals(asProfileText({ type: "string" }), null);
+  assertEquals(asProfileText("string"), null);
+  const update: Record<string, unknown> = {};
+  applyProfileToUpdate(update, { description: { type: "string" } } as unknown as ProfileResult);
+  assertEquals("description" in update, false);
+});
+
 Deno.test("applyProfileToUpdate: off-type LLM fields never throw — dropped or coerced", () => {
   const update: Record<string, unknown> = {};
   // The MESITA-122 crash shape: json_object mode returned non-string fields.

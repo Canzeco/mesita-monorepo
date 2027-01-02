@@ -39,22 +39,30 @@ export type ProfileResult = {
 // become paragraphs too, one level deep. Anything else is dropped.
 // json_object mode only *describes* the schema — the model can and does
 // return off-type fields, and one bad field must never throw the stage.
+// A reply shaped like a JSON Schema ({type: "string", …}) carries type words
+// that are not text: they are dropped too, so a bare {type: "string"} writes
+// nothing and the saved Presentation stays (MESITA-8277).
+const SCHEMA_TYPE_WORD = /^(string|null|array|object|number|integer|boolean)$/i;
+
+function usableText(v: unknown): string | null {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t && !SCHEMA_TYPE_WORD.test(t) ? t : null;
+}
+
 export function asProfileText(v: unknown): string | null {
-  if (typeof v === "string" && v.trim()) return v.trim();
+  if (typeof v === "string") return usableText(v);
   const parts: string[] = [];
+  const add = (x: unknown) => {
+    const t = usableText(x);
+    if (t) parts.push(t);
+  };
   if (Array.isArray(v)) {
     for (const x of v) {
-      if (typeof x === "string" && x.trim()) parts.push(x.trim());
-      else if (x && typeof x === "object") {
-        for (const y of Object.values(x)) {
-          if (typeof y === "string" && y.trim()) parts.push(y.trim());
-        }
-      }
+      if (x && typeof x === "object") Object.values(x).forEach(add);
+      else add(x);
     }
   } else if (v && typeof v === "object") {
-    for (const y of Object.values(v)) {
-      if (typeof y === "string" && y.trim()) parts.push(y.trim());
-    }
+    Object.values(v).forEach(add);
   }
   return parts.length > 0 ? parts.join("\n\n") : null;
 }
