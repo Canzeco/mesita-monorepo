@@ -62,9 +62,7 @@ mesita.ai as Mesita Guide and About Mesita, 2026-12-30, built in MESITA-8152: `M
 
 mesita.ai as Guide, Products and About, 2026-12-30, built in MESITA-8156: `Main` (the Guide), `Kinds` (the four kinds of place), `Products`, `AboutMesita`, and their phones. Invented place names, no photos.
 
-### `guide-side-panel`, a canvas
-
-[Discover's](../guest-web/discover.md) side panel on a computer, half the screen, 2026-12-30 (MESITA-8197). Pato kept the top five and deleted the rest: `Row54Half` (54, built) and four with fuller place rows, not built: `More60Pick` (60, the pick), `More55Words`, `More58Good`, `More59All`. Invented place names, no photos.
+The Guide's own canvases are in [The Guide canvases](guide-canvases.md).
 
 ### `three-pages`
 

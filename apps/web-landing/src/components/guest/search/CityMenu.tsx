@@ -1,7 +1,7 @@
 "use client";
 
-// All cities, at the search bar's right from md, and its quick search of every
-// city and area. The cities in sight are CityLine.tsx; a phone's, SearchCities.tsx.
+// All cities, at the end of the line of cities from md, and its quick search of
+// every city and area. The cities in sight are CityLine.tsx; a phone's, SearchCities.tsx.
 
 import {
   type KeyboardEvent,
@@ -29,10 +29,11 @@ function fold(s: string): string {
     .toLowerCase();
 }
 
-/** ALL CITIES, FROM md (Pato, MESITA-8194: "at the right of searchbar, like a
- *  quick search"; MESITA-8197). Pressed, a "City or area" field takes the
- *  bar's place and the list of every city covers the panel; what is typed also
- *  finds Google's areas. A pick moves the map there. */
+/** ALL CITIES, FROM md (Pato, MESITA-8194: "like a quick search"; at the end of
+ *  the line of cities since MESITA-8260). Pressed, a "City or area" field and
+ *  every city open under the line, over the list and the map; what is typed
+ *  also finds Google's areas. A pick moves the map there. `--cities` is the
+ *  line's height (SearchClient.tsx). */
 export function CityMenu({
   activeId,
   order,
@@ -43,7 +44,6 @@ export function CityMenu({
   areas,
   busy,
   onArea,
-  className,
 }: {
   /** The city the map is in, or null. */
   activeId: string | null;
@@ -60,7 +60,6 @@ export function CityMenu({
   /** Google is still looking. */
   busy: boolean;
   onArea: (area: LocationRow) => void;
-  className?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -174,7 +173,7 @@ export function CityMenu({
     }
   };
   return (
-    <div ref={box} className={cn("min-w-0 shrink-0", className)}>
+    <div ref={box} className="shrink-0">
       <button
         ref={pill}
         type="button"
@@ -190,23 +189,23 @@ export function CityMenu({
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="bg-ds-fill text-ds-ink hover:bg-ds-separator focus-visible:ring-ds-ink flex h-[52px] cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] leading-5 font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 lg:px-5 lg:text-[16px]"
+        className="bg-ds-fill text-ds-ink hover:bg-ds-separator focus-visible:ring-ds-ink flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[15px] leading-5 font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
         data-cities-menu-button
       >
         {t("guest.search.cities.all")}
         <ChevronDown
           aria-hidden
-          className="size-4 shrink-0"
+          className={cn("size-4 shrink-0", open && "rotate-180")}
           strokeWidth={2.5}
         />
       </button>
       {open ? (
         <div
-          className="bg-ds-paper absolute inset-0 z-40 flex flex-col"
+          className="bg-ds-paper shadow-ds-float absolute inset-x-0 top-(--cities) z-40 flex max-h-[calc(100%-var(--cities))] flex-col"
           data-cities-menu
         >
           <div className="shrink-0 px-5 pt-[18px] pb-2 lg:px-8">
-            <label className="border-ds-ink flex h-[52px] items-center gap-2.5 rounded-full border-2 pr-1 pl-4">
+            <label className="border-ds-ink flex h-[52px] max-w-[560px] items-center gap-2.5 rounded-full border-2 pr-1 pl-4">
               <MapPin
                 className="text-ds-ink size-[18px] shrink-0"
                 strokeWidth={2.2}
@@ -270,7 +269,7 @@ export function CityMenu({
                 <p className="text-muted-foreground bg-ds-paper sticky top-0 z-10 px-3 pt-3 pb-2 text-[12px] font-bold tracking-[0.08em] uppercase">
                   {t(continent.labelKey)}
                 </p>
-                <div className="grid lg:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))]">
                   {rows.map(({ c, country }) => {
                     const at = shown.findIndex((r) => r.c.id === c.id);
                     const on = activeId === c.id;

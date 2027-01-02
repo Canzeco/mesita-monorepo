@@ -1,0 +1,104 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2027-01-02T18:12:00Z"
+ },
+ "title": "Mesita Web Guide redesign",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "A · The city leads",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Circles.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "B · Circles kept, tighter",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "CitiesLine.dc.html": {
+   "x": 0,
+   "y": 1260,
+   "w": 1440,
+   "h": 900,
+   "title": "C · One line of cities",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "CityCircles.dc.html": {
+   "x": 1520,
+   "y": 1260,
+   "w": 1440,
+   "h": 900,
+   "title": "D · Cities as circles",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ByCountry.dc.html": {
+   "x": 3040,
+   "y": 1260,
+   "w": 1440,
+   "h": 900,
+   "title": "E · Cities by country",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "CitySide.dc.html": {
+   "x": 4560,
+   "y": 1260,
+   "w": 1440,
+   "h": 900,
+   "title": "F · Cities down the side",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "CityBand.dc.html": {
+   "x": 6080,
+   "y": 1260,
+   "w": 1440,
+   "h": 900,
+   "title": "G · Cities across the page",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Circles.dc.html",
+  "CitiesLine.dc.html",
+  "CityCircles.dc.html",
+  "ByCountry.dc.html",
+  "CitySide.dc.html",
+  "CityBand.dc.html"
+ ],
+ "notes": {
+  "cities": {
+   "x": 0,
+   "y": 1000,
+   "text": "Where the cities go",
+   "kind": "title1",
+   "maxW": 1440
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Mesita Design System",
+   "namespace": "mesita",
+   "artifact": "https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf",
+   "version": null,
+   "copiedAt": "2027-01-02T18:12:00Z"
+  }
+ ]
+}
