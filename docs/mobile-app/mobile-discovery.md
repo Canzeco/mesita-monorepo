@@ -19,7 +19,7 @@ The bar is **Home · Search · Pay · Wallet · Me**, on the phone and in a brow
 
 | Tab | What it does |
 | --- | --- |
-| **Home** | The list of places, the families and the location. It answers `/`, and its icon is Mesita's mark |
+| **Home** | The list of places, the filter bar and the location. It answers `/`, and its icon is Mesita's mark |
 | **Search** | The map, the search bar and the places on it |
 | **Pay** | Pay Bill's list of every place, and an open bill over it ([The Pay tab](../pay-bill/mobile-pay-tab.md)) |
 | **Wallet** | Buy Credits, Pay Bill, the guest's cards and Add card: the same page as Mesita Wallet's ([The Wallet](wallet-buy-pay.md#the-wallet)) |

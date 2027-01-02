@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { callEdge, EdgeError } from "@/lib/edge";
 
-import type { Question } from "./families";
+import type { Kind, Question } from "./filters";
 import type { OfferInput } from "@/generated/shared/lib/offers";
 import { isPremierPlace } from "@/generated/shared/premier";
 
@@ -154,7 +154,7 @@ const ask = (point: Point, question: Question) => ({
   lng: point.lng,
   rankMode: question.rankMode,
   ...(question.rankMode === "city" ? { radiusKm: question.radiusKm } : {}),
-  ...(question.familyKeys.length > 0 ? { familyKeys: question.familyKeys } : {}),
+  ...(question.kind === "all" ? {} : { kind: question.kind }),
 });
 
 /** What a rank holds for one reload (MESITA-5170, `reload.ts`). */
@@ -217,11 +217,11 @@ export type MapAnswer = {
 };
 
 /** Search's map. The same read the web map makes: the sight, the visible
- *  map, and the families that are on. Google-only rows are dropped, as the
+ *  map, and the filter that is on (none for All). Google-only rows are dropped, as the
  *  web's: the pins and the rail hold Mesita places alone. */
 export async function listPlaces(
   point: Point,
-  familyKeys: readonly string[],
+  kind: Kind,
   bounds: MapBounds | null,
   signal?: AbortSignal,
 ): Promise<MapAnswer> {
@@ -229,9 +229,9 @@ export async function listPlaces(
     "consumer-places-list",
     {
       google: true,
-      familyKeys: [...familyKeys],
       lat: point.lat,
       lng: point.lng,
+      ...(kind === "all" ? {} : { kind }),
       ...(bounds ? { bounds } : {}),
     },
     mapSchema,

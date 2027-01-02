@@ -11,10 +11,10 @@ import {
   pointLens,
   SPLIT_POINT_BAR,
   cityQuestionOf,
-  homeChips,
+  KINDS,
   questionKey,
   questionOf,
-} from "../families";
+} from "../filters";
 import { useActiveLocation } from "../location-context";
 import { useSharePlace } from "../share-place";
 import { type CatalogPlace } from "../model";
@@ -27,14 +27,14 @@ import {
 import { HomeView, type HomeState, type Nav } from "./home-view";
 
 export function HomeScreen(nav: Nav) {
-  const { location, lens, selectLens, chip, selectChip } =
+  const { location, lens, selectLens, kind, selectKind } =
     useActiveLocation();
   // A CITY IS NOT A POINT (Pato, 2026-12-14, MESITA-6912): with a city
   // picked, Home ranks the city's circle with the Map and City lanes, from
   // the city's centre (MESITA-6945). Current location ranks as before: the
-  // lens times the family (MESITA-5176).
+  // lens times the filter (MESITA-5176).
   const city = cityOf(location);
-  const question = city ? cityQuestionOf(cityRadiusKm(city), chip) : questionOf(pointLens(lens), chip);
+  const question = city ? cityQuestionOf(cityRadiusKm(city), kind) : questionOf(pointLens(lens), kind);
   const from = city && location ? { ...location, lat: city.lat, lng: city.lng } : (location ?? null);
   const catalog = useCatalog(from, question);
   const made = useCreatedPlaceIds();
@@ -71,12 +71,11 @@ export function HomeScreen(nav: Nav) {
         {...nav}
         state={state()}
         location={location ?? null}
-        chips={homeChips()}
-        chip={chip}
-        onChip={(key) => {
-          // Measured (home_mode_view): a family asked.
-          if (key !== chip) trackEvent("home_mode_view", { mode: homeChips().find((c) => c.key === key)?.label ?? key });
-          selectChip(key);
+        kind={kind}
+        onKind={(next) => {
+          // Measured (home_mode_view): a filter asked.
+          if (next !== kind) trackEvent("home_mode_view", { mode: KINDS.find((k) => k.key === next)?.label ?? next });
+          selectKind(next);
         }}
         segments={city ? CITY_BAR : POINT_BAR}
         lens={city || !SPLIT_POINT_BAR ? "places" : lens}

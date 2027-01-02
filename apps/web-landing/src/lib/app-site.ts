@@ -9,3 +9,8 @@ export const APP_URL = "https://app.mesita.ai";
 export function appBuyHref(placeId: string): string {
   return `${APP_URL}/wallet/place/${encodeURIComponent(placeId)}/buy`;
 }
+
+/** Mesita Go's page to ask this place for a table, in the reader's language. */
+export function goReserveHref(placeId: string, language: string): string {
+  return `https://go.mesita.ai/reservations?place=${encodeURIComponent(placeId)}&lang=${encodeURIComponent(language)}`;
+}

@@ -1,6 +1,6 @@
 # Mesita Families
 
-A Mesita Family is what a guest is in the mood for when they would look for a place: Coffee, Tacos, Brunch, Club. There are twenty-five. Guests browse by family on Home and Search. A place can sit in up to seven families, stored in `places.family_keys`. A language model infers them from the place's sources on Create and on every Enrich; code adds Restaurants to every restaurant; the place's team or Mesita staff may correct the list, and a correction sticks.
+A Mesita Family is what a guest is in the mood for when they would look for a place: Coffee, Tacos, Brunch, Club. There are twenty-five. Guests read a place's families in its Tags box, and a place with none shows nowhere; no bar filters by family (Pato, MESITA-8271: [the bar](../guest-web/discover.md) is All · Premier · Partners). A place can sit in up to seven families, stored in `places.family_keys`. A language model infers them from the place's sources on Create and on every Enrich; code adds Restaurants to every restaurant; the place's team or Mesita staff may correct the list, and a correction sticks.
 
 ## The twenty-five
 
@@ -11,11 +11,11 @@ The catalog is the table `public.place_families`, seeded by `seed_place_families
 - **Cuisine and mood:** Quick, Tacos, Seafood, Asian, European, Fancy, Steak, Japanese, American, Healthy, Italian, Sushi, Pizza, Burgers, Arabic, Dessert.
 - **Going out:** Club, Fun, Casino.
 
-**Undefined** (`undefined`) sits last. It is the leftover answer for a place with no family: never a guest chip, never stored inside a list (an empty list is stored as null and reads Undefined). Every reader uses the catalog order. The order says nothing about rank: a family row ranks its places by score alone ([Discovery](../discovery/README.md)).
+**Undefined** (`undefined`) sits last. It is the leftover answer for a place with no family: never shown to a guest, never stored inside a list (an empty list is stored as null and reads Undefined). Every reader uses the catalog order. The order says nothing about rank ([Discovery](../discovery/README.md)).
 
-**Labels and slugs.** Each label is one word a guest says, at most nine letters so Home's family column draws it on one line; Restaurants is the one exception. A slug never changes when its label does: `quick_bite` reads Quick, `sweet` reads Dessert, `drinks` reads Bar, `night_out` reads Club.
+**Labels and slugs.** Each label is one word a guest says, at most nine letters so a chip draws it on one line; Restaurants is the one exception. A slug never changes when its label does: `quick_bite` reads Quick, `sweet` reads Dessert, `drinks` reads Bar, `night_out` reads Club.
 
-**Pictures.** Each family has an emoji in the table, shown on the family row and in Admin. The phone draws each family as a Fluent Emoji Flat picture (`apps/mobile/shared/src/components/family-pictures.ts`), the same on Home's and Search's chips and in the place's Tags box. No Google category wears a family's emoji.
+**Pictures.** Each family has an emoji in the table, shown in Admin and for a place with no photo. The phone draws each family as a Fluent Emoji Flat picture (`apps/mobile/shared/src/components/family-pictures.ts`) in the place's Tags box. No Google category wears a family's emoji.
 
 ## What each family means
 

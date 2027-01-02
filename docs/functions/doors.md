@@ -41,4 +41,6 @@ An agent holds no operator session, so the two doors built for agents are intern
 
 Go's browser never calls a function: its own server does, so the edge sees Vercel's address. Go sends the visitor's in `x-go-visitor` and proves itself with `x-go-secret` (`_shared/core/go-server.ts`). `edgeAddress`, which every limit by address reads, believes the visitor only with that proof; without it the header is ignored, and a proven call that names no address counts for nobody, so a start is refused. `GO_SERVER_SECRETS` takes two values separated by a comma, so a new one goes in before the old one leaves. A wrong secret logs `[go] secret_refused`.
 
+A reservation is asked with the person's own session and the secret together: `consumer-reservation-create` lets an app's request through as always, and puts one that names Go behind its door and its two limits (`_shared/reservations/go-door.ts`). `consumer-go-code-send` answers Go alone.
+
 The caller words themselves are on [Names and callers](callers.md).

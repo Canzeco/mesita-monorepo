@@ -1,17 +1,6 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import {
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
-import {
-  LayoutAnimation,
-  RefreshControl,
-  StyleSheet,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from "react-native";
+import { useRef, type RefObject } from "react";
+import { RefreshControl, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
@@ -21,26 +10,21 @@ import { noteSeen, SEEN_CARD } from "@/lib/seen-places";
 import { notePremierAd } from "@/lib/track";
 import { colors, radius } from "@/theme";
 
-import { FamilyStrip } from "../components/family-strip";
 import { HomeHeader } from "../components/home-header";
 import { MoreFailed, RefreshFailed, Sentinel } from "../components/home-list-rows";
-import { RowsSkeleton, StripSkeleton } from "../components/home-skeletons";
+import { KindSkeleton, RowsSkeleton } from "../components/home-skeletons";
+import { KindBar } from "../components/kind-bar";
 import { LensBar } from "../components/lens-bar";
 import { HomeBanner } from "../components/add-place-row";
 import { Gap, listPadding } from "../components/list-gap";
 import { PlaceCard, type CardTable } from "../components/place-card";
-import {
-  type Chip,
-  type BarKey,
-  type ChipKey,
-  type Segment,
-} from "../families";
+import { noneOf, type BarKey, type Kind, type Segment } from "../filters";
 import { NO_PROMOS, promosOf, roundsOf } from "../home-batches";
 import { type ActiveLocation, type CatalogPlace, type Point } from "../model";
 import type { CatalogRank } from "../api";
 import { useT } from "@/lib/i18n/useT";
 
-// Home's drawn page: the header, the bar, the family row and the list.
+// Home's drawn page: the header, the bars and the list.
 // The queries, the events and the state are screens/home-screen.tsx.
 
 export type Nav = {
@@ -49,11 +33,8 @@ export type Nav = {
   /** The card's green Prepay: the place's Offers page (MESITA-5165). */
   onOffers: (placeId: string) => void;
   onChooseLocation: () => void;
-  onMenu: () => void;
   /** Add a place, leaning to the active location. */
   onAdd: (at: Point | null) => void;
-  /** The Categories window is up (Menu wears its open state). */
-  menuOpen?: boolean;
   /** The guest's live tables, by place id (MESITA-4453): a card's Reserve says its status. */
   tables?: ReadonlyMap<string, CardTable>;
 };
@@ -64,20 +45,14 @@ export type HomeState =
   | { kind: "error"; offline: boolean }
   | { kind: "places"; places: CatalogPlace[] };
 
-// The family row's sideways offset, kept across its remounts (MESITA-5182).
-let stripX = 0;
-const keepStripX = (x: number) => {
-  stripX = x;
-};
-
 type ViewProps = Nav & {
   state: HomeState;
   /** Null while the device's storage answers. */
   location: ActiveLocation | null;
-  chips: readonly Chip[];
-  chip: ChipKey;
-  onChip: (key: ChipKey) => void;
-  /** The bar's segments (families.ts). Fewer than two draw no bar. */
+  /** The filter bar's lit item. */
+  kind: Kind;
+  onKind: (kind: Kind) => void;
+  /** The bar's segments (filters.ts). Fewer than two draw no bar. */
   segments: readonly Segment[];
   /** The lit segment: Places for a city's list. */
   lens: BarKey;
@@ -120,66 +95,17 @@ export function HomeView(props: ViewProps) {
       listRef.current?.scrollToOffset({ offset: 0, animated: true });
     else props.onLens(lens);
   };
-  // SCROLLING DOWN HIDES THE FAMILIES (Pato, 2026-12-11, MESITA-6684: "when
-  // i scroll, the categories must be hidden, only leave the sections"): the
-  // row folds away while the cards go down, the bar's segments stay;
-  // a scroll back up, or the top, brings it back. The row stays mounted, so
-  // it keeps its own x.
-  const [familiesHidden, setFamiliesHidden] = useState(false);
-  const lastY = useRef(0);
-  const hideFamilies = (hide: boolean) => {
-    if (hide === familiesHidden) return;
-    LayoutAnimation.configureNext(LayoutAnimation.create(180, "easeInEaseOut", "opacity"));
-    setFamiliesHidden(hide);
-  };
-  const onListScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = e.nativeEvent.contentOffset.y;
-    const dy = y - lastY.current;
-    lastY.current = y;
-    if (y <= 8) hideFamilies(false);
-    else if (dy > 6) hideFamilies(true);
-    else if (dy < -6) hideFamilies(false);
-  };
-  // Another lens, family or reload opens its list at the top: the row shows.
-  const listKey = `${props.listKey}:${props.generation}`;
-  const [shownFor, setShownFor] = useState(listKey);
-  if (shownFor !== listKey) {
-    setShownFor(listKey);
-    setFamiliesHidden(false);
-  }
-  // The strip shows once there is a point (the web hides it before).
+  // The bars show once there is a point.
   const point = props.location !== null;
   const bar = props.segments.length > 1;
-  // Saved is not in the row (MESITA-5161): Me › Saved holds it.
-  const strip =
-    point ? (
-      <FamilyStrip
-        chips={props.chips}
-        chosen={props.chip}
-        onSelect={props.onChip}
-        onMenu={props.onMenu}
-        menuOpen={props.menuOpen}
-        startX={stripX}
-        onScrollX={keepStripX}
-      />
-    ) : null;
-  // The family row sits outside the list, under the bar: only the cards scroll.
+  // They sit outside the list: only the cards scroll.
   return (
     <View style={styles.page}>
       <HomeHeader location={props.location} onPress={props.onChooseLocation} />
       {point ? (
         <>
-          {/* The bar's segments over the family row (Pato, MESITA-5176). */}
           {bar ? <LensBar segments={props.segments} chosen={props.lens} onSelect={onLens} /> : null}
-          {strip ? (
-            <View
-              style={familiesHidden ? styles.folded : null}
-              pointerEvents={familiesHidden ? "none" : "auto"}
-              testID={familiesHidden ? "families-hidden" : undefined}
-            >
-              {strip}
-            </View>
-          ) : null}
+          <KindBar chosen={props.kind} onSelect={props.onKind} />
         </>
       ) : (
         <>
@@ -188,21 +114,19 @@ export function HomeView(props: ViewProps) {
               <Skeleton style={styles.lensBar} />
             </View>
           ) : null}
-          <StripSkeleton />
+          <KindSkeleton />
         </>
       )}
-      <Body {...props} listRef={listRef} onListScroll={onListScroll} />
+      <Body {...props} listRef={listRef} />
     </View>
   );
 }
 
 function Body({
   listRef,
-  onListScroll,
   ...props
 }: ViewProps & {
   listRef: RefObject<FlashListRef<CatalogPlace> | null>;
-  onListScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }) {
   const t = useT();
   const { state, rank, isSaved } = props;
@@ -225,15 +149,11 @@ function Body({
     );
   }
   if (state.kind !== "places") {
-    const label =
-      props.chips.find((c) => c.key === props.chip)?.label ?? t("app.label.places");
-    return props.chip === "all" ? (
-      <EmptyState title={t("home.catalog.emptyTitle")} message={t("home.catalog.emptyLine")} />
+    const none = noneOf(props.kind);
+    return none ? (
+      <EmptyState title={none} message={t("home.catalog.noneLine")} />
     ) : (
-      <EmptyState
-        title={t("home.catalog.familyEmptyTitle", { family: label })}
-        message={t("home.catalog.familyEmptyLine")}
-      />
+      <EmptyState title={t("home.catalog.emptyTitle")} message={t("home.catalog.emptyLine")} />
     );
   }
   const { showScores } = props;
@@ -260,8 +180,6 @@ function Body({
         />
       }
       onEndReached={props.onEnd}
-      onScroll={onListScroll}
-      scrollEventThrottle={32}
       // AN AD SLOT ON SCREEN COUNTS ONCE (MESITA-6058, the web's
       // PremierAdBeacon): half the card in view, not its mount.
       viewabilityConfig={SEEN}
@@ -370,6 +288,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   lensBar: { height: 40, borderRadius: radius.xl },
-  // The families row folded away while the cards scroll down (MESITA-6684).
-  folded: { height: 0, overflow: "hidden" },
 });

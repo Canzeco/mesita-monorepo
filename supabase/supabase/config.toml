@@ -219,6 +219,11 @@ verify_jwt = false
 [functions.consumer-go-doors-get]
 verify_jwt = false
 
+# MESITA-8275: a sign-in code by text, for Mesita Go's own server: the function
+# checks its secret, its door and the visitor's address before Auth is asked.
+[functions.consumer-go-code-send]
+verify_jwt = false
+
 # MESITA-4229: a gift link, before sign-in. Sign-in and its link card show an
 # open link's amount and place; the friend has no session yet. Never the
 # sender, the recipient or an id; every other state is one 404 `gone`.

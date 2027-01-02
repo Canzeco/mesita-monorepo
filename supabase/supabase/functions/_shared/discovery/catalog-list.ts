@@ -21,6 +21,7 @@ import { isUuid } from "../places/place-id.ts";
 import { demoteSeen, readSeen } from "./catalog-seen.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { areaForWire } from "./map-list.ts";
+import { readMapKind, readPartnerIds } from "./map-kind.ts";
 
 export type CatalogBody = {
   lat?: number;
@@ -38,8 +39,10 @@ export type CatalogBody = {
   unified?: unknown;
   /** Ignored (MESITA-2516); `rankMode` is the guest's question. */
   prefer?: unknown;
-  /** The family row's families (MESITA-2438); absent or empty = every family. */
+  /** An installed phone build's family (MESITA-2438); absent or empty = every one. */
   familyKeys?: unknown;
+  /** The filter (MESITA-8271): `premier`, `partner` or `other`; a rank only. */
+  kind?: unknown;
   /** Ignored (MESITA-3058): every non-fill request is a rank. */
   ids?: unknown;
   /** Ids from an `order` whose cards Home wants (MESITA-3057). */
@@ -246,8 +249,10 @@ export async function listCatalog(
   }
 
   const seenV2 = body.seenV === 2;
+  const kind = readMapKind(body.kind);
   let pool: Awaited<ReturnType<typeof selectCatalogPool<PoolRow>>>;
   try {
+    const only = kind ? { kind, partners: kind === "premier" ? new Set<string>() : await readPartnerIds(admin) } : null;
     pool = city && center !== null && cityRadiusKm !== null
       ? await selectCityPool<PoolRow>({
         // The Map's SQL over the city's circle (MESITA-6912): no new backend.
@@ -261,6 +266,7 @@ export async function listCatalog(
         center,
         radiusKm: cityRadiusKm,
         seed: seeded.seed,
+        only,
       })
       : await selectCatalogPool<PoolRow>({
       // The rank itself is SQL (MESITA-3059): every gated place, no row cap.
@@ -275,6 +281,7 @@ export async function listCatalog(
       cardColumns: PLACE_CARD_COLUMNS,
       wire: wirePlaces,
       seed: seeded.seed,
+      only,
       // MESITA-5170: a `seenV: 2` list orders the first-screen pool.
       ...(seenV2 ? { seen: readSeen(body.seen) } : {}),
     });
@@ -313,6 +320,7 @@ export async function listCatalog(
     location: location.kind,
     cityRadiusKm,
     familyKeys: families,
+    kind,
     ...pool.summary,
     organic: pool.lanes.organic,
     premier: pool.lanes.premier,

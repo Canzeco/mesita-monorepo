@@ -156,7 +156,8 @@ export const FLAGS = {
   },
   go_reservations: {
     about: "Mesita Go takes a request for a table at go.mesita.ai/reservations. Off, that page says it is closed.",
-    reader: "consumer-go-doors-get: tells Mesita Go whether the door is open. No door is built yet, so nothing else reads it (MESITA-8182)",
+    reader:
+      "consumer-go-doors-get tells Mesita Go whether the door is open; consumer-go-code-send and consumer-reservation-create (_shared/reservations/go-door.ts) read it again and answer Go 409 closed while it is off. A request already made keeps its page (MESITA-8275)",
   },
 } as const satisfies Record<string, FlagInfo>;
 

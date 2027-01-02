@@ -69,8 +69,8 @@ function OpenRowActions({ place }: { place: Place }) {
         {isReservable(place) ? (
           <button
             type="button"
-            onClick={() => openAppDialog("reserve", place.name)}
-            aria-label={t("home.card.reserveInApp", { place: place.name })}
+            onClick={() => openAppDialog("reserve", place.name, place.id)}
+            aria-label={t("home.card.reserveAt", { place: place.name })}
             className={buttonLook("dark", { size: "medium" })}
           >
             {t("common.label.reserve")}

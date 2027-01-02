@@ -17,7 +17,6 @@ import {
 
 import type { Place } from "@/lib/api/places";
 import { cityCircleBox, type City } from "@/lib/cities";
-import type { MapFilters } from "@/lib/map-filters-engine";
 import { DISTRITO_TEC_POINT } from "@/lib/saved-locations";
 import type { useActiveLocation } from "@/lib/active-location";
 import type { browserSupabase } from "@/lib/supabase/browser";
@@ -31,7 +30,11 @@ import {
   reloadMoveMeetsMin,
   reloadWaitMs,
 } from "./camera-intent";
-import { apiFetchNearbyCatalog, type MapBounds, type MapDot } from "./catalog-api";
+import {
+  apiFetchNearbyCatalog,
+  type MapBounds,
+  type MapDot,
+} from "./catalog-api";
 import type { KindFilter } from "./search-pins";
 import { boxBounds, sightBounds, viewportSight } from "./search-utils";
 import {
@@ -39,7 +42,6 @@ import {
   type ViewportBox,
   type ViewportMeta,
 } from "./SearchMap";
-
 
 /** No map by now (it never drew, so it reported no view and no failure):
  *  the places load from the visitor's point anyway (MESITA-7451). */
@@ -66,7 +68,6 @@ const FINGER_RECHECK_MS = 250;
 
 export function useCatalogLoad({
   supabase,
-  filters,
   kind,
   chosen,
   opening,
@@ -76,7 +77,6 @@ export function useCatalogLoad({
   onLeaveCity,
 }: {
   supabase: ReturnType<typeof browserSupabase>;
-  filters: MapFilters;
   /** The quick filter (MESITA-8161). */
   kind: KindFilter;
   chosen: ReturnType<typeof useActiveLocation>;
@@ -90,15 +90,12 @@ export function useCatalogLoad({
   onLeaveCity: (centre: Coords) => void;
 }) {
   const [places, setPlaces] = useState<Place[] | null>(null);
-  // The page's own list, until the first answer. It is every family's, so a
-  // family this tab still holds waits for its own.
-  const pageList = filters.familyKeys.length === 0 ? seed : null;
-  const seeded = places === null && pageList !== null;
+  // The page's own list stands until the first answer.
+  const seeded = places === null && seed !== null;
   // Places n+1…m of the last load (MESITA-3980): small dots, never in the rail.
   const [dots, setDots] = useState<MapDot[]>([]);
   // The filter `dots` were loaded for: a dot does not say what it is.
-  const [dotsFor, setDotsFor] = useState("all:");
-  const asked = `${kind}:${filters.familyKeys.join()}`;
+  const [dotsFor, setDotsFor] = useState<KindFilter>("all");
   // The last load failed: the alert says so in the visitor's language.
   const [fetchFailed, setFetchFailed] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -162,7 +159,6 @@ export function useCatalogLoad({
           supabase,
           nextCenter,
           exact ?? sightBounds(box),
-          filters.familyKeys,
           kind,
         );
         if (gen !== viewportGen.current) return;
@@ -174,7 +170,7 @@ export function useCatalogLoad({
         setCameraCenter(nextCenter);
         setPlaces(result.places);
         setDots(result.dots);
-        setDotsFor(asked);
+        setDotsFor(kind);
       } catch {
         if (gen !== viewportGen.current) return;
         // This view never loaded: the next rest retries, however small the move.
@@ -184,7 +180,7 @@ export function useCatalogLoad({
         if (gen === viewportGen.current) setCatalogLoading(false);
       }
     },
-    [asked, filters.familyKeys, kind, supabase],
+    [kind, supabase],
   );
 
   // RELOAD WHEN THE MAP COMES TO REST (MESITA-2451, MESITA-2732).
@@ -273,8 +269,7 @@ export function useCatalogLoad({
     const box = lastBoxRef.current;
     // Still on the city that failed: its whole circle again.
     const exact = moveUnservedRef.current ? null : lastExactRef.current;
-    const at =
-      box && !exact ? viewportSight(box) : lastFetchedCenter.current;
+    const at = box && !exact ? viewportSight(box) : lastFetchedCenter.current;
     if (at) void loadAt(at, box, exact);
   };
 
@@ -321,8 +316,8 @@ export function useCatalogLoad({
   }, [clearPendingReload, loadAt]);
 
   return {
-    places: places ?? pageList ?? NO_PLACES,
-    dots: dotsFor === asked ? dots : NO_DOTS,
+    places: places ?? seed ?? NO_PLACES,
+    dots: dotsFor === kind ? dots : NO_DOTS,
     fetchFailed,
     // The page's list stands as an answer, but only for the filter it is.
     catalogLoading: catalogLoading && !(seeded && kind === "all"),

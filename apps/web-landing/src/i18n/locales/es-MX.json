@@ -129,37 +129,9 @@
         "partner": "Partners",
         "none": {
           "premier": "Aún no hay lugares Premier aquí.",
-          "partner": "Aún no hay Partners aquí.",
-          "filters": "Aún no hay lugares así aquí."
+          "partner": "Aún no hay Partners aquí."
         },
         "showAll": "Ver todos"
-      },
-      "families": {
-        "restaurants": "Restaurants",
-        "coffee": "Coffee",
-        "drinks": "Bar",
-        "breakfast": "Breakfast",
-        "brunch": "Brunch",
-        "dinner": "Dinner",
-        "quick_bite": "Quick",
-        "tacos": "Tacos",
-        "seafood": "Seafood",
-        "asian": "Asian",
-        "european": "European",
-        "fancy": "Fancy",
-        "steak": "Steak",
-        "japanese": "Japanese",
-        "american": "American",
-        "healthy": "Healthy",
-        "italian": "Italian",
-        "sushi": "Sushi",
-        "pizza": "Pizza",
-        "burgers": "Burgers",
-        "arabic": "Arabic",
-        "sweet": "Dessert",
-        "night_out": "Club",
-        "fun": "Fun",
-        "casino": "Casino"
       }
     },
     "slideOver": {
@@ -529,7 +501,7 @@
   },
   "home": {
     "card": {
-      "reserveInApp": "Reserva en {{place}} en la app de Mesita",
+      "reserveAt": "Reserva en {{place}}",
       "creditsInApp": "{{words}} en {{place}} en la app de Mesita",
       "premierTag": "Premier"
     }

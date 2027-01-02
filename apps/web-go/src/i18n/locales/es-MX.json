@@ -64,10 +64,232 @@
       }
     }
   },
+  "reservations": {
+    "continue": "Continue",
+    "as": "Como {{name}}",
+    "notYou": "Not you?",
+    "another": "Ask for another time",
+    "addToCalendar": "Add to calendar",
+    "seeRequest": "Ver tu solicitud",
+    "people_one": "{{count}} persona",
+    "people_many": "{{count}} personas",
+    "people_other": "{{count}} personas",
+    "reference": "Referencia {{code}}",
+    "keepPage": "Guarda esta página: la respuesta sale aquí y en la app de Mesita con este número. No la mandamos por SMS.",
+    "move": "Para moverla, abre la app de Mesita con este número.",
+    "choose": {
+      "title": "Primero elige un lugar",
+      "line": "Elige uno en Mesita Guide y toca Reserve."
+    },
+    "off": {
+      "title": "Este lugar no recibe solicitudes aquí",
+      "line": "Mesita no puede pedirle mesa por ahora. No se llamó a nadie."
+    },
+    "missing": {
+      "title": "No encontramos esta solicitud",
+      "line": "No está en esta cuenta. Puede que se haya hecho con otro número."
+    },
+    "when": {
+      "title": "¿Para cuándo quieres mesa?",
+      "free": "Siempre es gratis. Mesita llama al restaurante por ti.",
+      "day": "Día",
+      "time": "Hora",
+      "people": "Personas",
+      "closedDay": "{{day}}, sin horarios",
+      "none": "Este lugar no tiene horarios en el próximo mes.",
+      "needDay": "Elige otro día: este ya no tiene horarios.",
+      "needTime": "Elige una hora.",
+      "needPeople": "Elige de 1 a 10 personas."
+    },
+    "name": {
+      "title": "¿A nombre de quién?",
+      "first": "Nombre",
+      "last": "Apellido",
+      "needFirst": "Escribe el nombre.",
+      "needLast": "Escribe el apellido."
+    },
+    "phone": {
+      "title": "¿Cuál es tu número de teléfono?",
+      "line": "Te mandamos un código por SMS. Tu solicitud queda en este número.",
+      "titleBack": "Ve tu solicitud",
+      "lineBack": "Mandamos un código al número con el que pediste la mesa.",
+      "send": "Text me the code",
+      "sending": "Enviando…",
+      "termsLink": "Términos",
+      "privacyLink": "Privacidad",
+      "terms": "Al continuar aceptas los Términos y la Política de privacidad de Mesita. Pueden aplicar tarifas de SMS."
+    },
+    "code": {
+      "title": "Escribe el código",
+      "line": "Mandamos {{digits}} dígitos por SMS a {{phone}}.",
+      "label": "Código",
+      "check": "Continue",
+      "checking": "Revisando…",
+      "again": "Text it again",
+      "change": "Change number"
+    },
+    "send": {
+      "title": "¿Está bien así?",
+      "line": "{{when}}, {{people}}",
+      "under": "A nombre de {{name}}",
+      "change": "Cambiar",
+      "calls": "Cuando toques el botón, el agente telefónico de IA de Mesita llama a {{place}} y pide esta mesa.",
+      "window": "Primero pedimos a las {{time}}. Si está ocupado, podemos reservar hasta 30 minutos antes o después sin preguntarte.",
+      "answer": "No es una mesa hasta que el restaurante diga que sí. Verás la respuesta en la página que sigue.",
+      "test": "Es una prueba. Mesita llama a un teléfono de prueba, no a {{place}}, y no se reserva mesa.",
+      "ask": "Ask for this table",
+      "asking": "Enviando…",
+      "spent_one": "Ya usaste tu {{count}} solicitud de este mes.",
+      "spent_many": "Ya usaste tus {{count}} solicitudes de este mes.",
+      "spent_other": "Ya usaste tus {{count}} solicitudes de este mes."
+    },
+    "state": {
+      "sent": {
+        "title": "Solicitud enviada. Aún sin confirmar.",
+        "line": "Estamos en eso."
+      },
+      "calling": {
+        "title": "Llamando al restaurante. Aún sin confirmar.",
+        "line": "El agente telefónico de IA de Mesita está hablando con ellos ahora."
+      },
+      "offer": {
+        "title": "A esa hora no hay lugar. Ofrecieron otros horarios.",
+        "line": "No tienes mesa hasta que elijas uno."
+      },
+      "held": {
+        "title": "Mesa apartada",
+        "line": "Da tu nombre al llegar."
+      },
+      "change": {
+        "title": "Mesa apartada. Piden cambiarla.",
+        "line": "Hasta que aceptes, sigue como estaba."
+      },
+      "refused": {
+        "title": "El restaurante dijo que no",
+        "line": "No tienes mesa."
+      },
+      "placeCancelled": {
+        "title": "El restaurante canceló esta mesa",
+        "line": "No tienes mesa."
+      },
+      "youCancelled": {
+        "title": "Cancelaste",
+        "line": "No tienes mesa."
+      },
+      "failed": {
+        "title": "No se reservó mesa",
+        "line": "No tienes mesa."
+      },
+      "expired": {
+        "title": "Llegó la hora antes de que contestaran",
+        "line": "No tienes mesa."
+      },
+      "done": {
+        "title": "Esperamos que la hayas pasado bien",
+        "line": "Esta mesa ya pasó."
+      }
+    },
+    "note": {
+      "callNow": "Mesita está por llamar al restaurante.",
+      "callAt": "Llamamos al restaurante el {{when}}.",
+      "callAgainAt": "No contestaron. Volvemos a llamar el {{when}}.",
+      "callAgain": "No contestaron. Volvemos a llamar pronto.",
+      "giveName": "Da tu nombre al llegar.",
+      "terms": "Da tu nombre al llegar. Sus condiciones: {{terms}}.",
+      "noAnswer": "Llamamos, pero nadie contestó. No tienes mesa.",
+      "noTable": "No tienes mesa.",
+      "end": {
+        "no_number": "Este lugar no tiene teléfono, así que no pudimos llamar. No tienes mesa.",
+        "test_no_phone": "Las reservaciones están en modo de prueba y no había teléfono a donde llamar, así que no llamamos a nadie. No tienes mesa.",
+        "closed": "Este lugar no está recibiendo reservaciones en Mesita por ahora. No tienes mesa.",
+        "our_side": "Algo falló de nuestro lado, no del restaurante. No tienes mesa.",
+        "out_of_time": "Se acabó el tiempo antes de que dijeran que sí. No tienes mesa.",
+        "no_answer": "Llamamos, pero nadie contestó. No tienes mesa.",
+        "nobody_books": "Llamamos, pero no contestó nadie que tome reservaciones. No tienes mesa.",
+        "wrong_number": "El teléfono que tenemos no es de este restaurante. No tienes mesa.",
+        "unread": "Llamamos, pero no tuvimos una respuesta clara. No cuentes con esta mesa.",
+        "offer_unanswered": "Ofrecieron otros horarios y no se eligió ninguno a tiempo. No tienes mesa.",
+        "offer_gone": "El horario que elegiste ya estaba ocupado. No tienes mesa."
+      }
+    },
+    "offer": {
+      "pick": "Sus horarios",
+      "take": "Take this time",
+      "until": "Los guardan hasta el {{when}}.",
+      "need": "Elige uno de sus horarios."
+    },
+    "change": {
+      "line": "Piden: {{change}}",
+      "accept": "Accept the change",
+      "keep": "Keep my table"
+    },
+    "cancel": {
+      "request": "Cancel request",
+      "table": "Cancel table",
+      "sureRequest": "¿Cancelar esta solicitud? Dejamos de pedir la mesa.",
+      "sureTable": "¿Cancelar esta mesa? La pierdes y le avisamos al restaurante.",
+      "yes": "Yes, cancel",
+      "no": "Go back"
+    },
+    "refused": {
+      "failed": "Eso no funcionó. No se envió nada. Intenta de nuevo.",
+      "lost": "Ya no tenemos lo que elegiste. Empieza otra vez por el día.",
+      "changed": "Lo que elegiste cambió en otra pestaña. Recarga esta página y léelo otra vez.",
+      "robot": "No pudimos comprobar que eres una persona, así que no se envió nada. Usa la app de Mesita.",
+      "closed": "Las reservaciones están cerradas aquí por ahora. No se envió nada. Usa la app de Mesita.",
+      "codes": "Se pidieron demasiados códigos desde tu conexión. Intenta de nuevo en una hora.",
+      "accountClosed": "Esta cuenta de Mesita está cerrada.",
+      "busy": "Hay demasiadas solicitudes por ahora. No se envió nada. Intenta más tarde o usa la app de Mesita.",
+      "month": "Ya usaste todas tus solicitudes de este mes. No se envió nada.",
+      "off": "Este lugar dejó de recibir solicitudes. No se envió nada.",
+      "time": "Esa hora ya no está disponible. No se envió nada. Elige otra.",
+      "already": "Ya tienes una solicitud o una mesa en este lugar. No se envió nada nuevo.",
+      "unsure": "No recibimos respuesta. Toca otra vez: nunca pide una segunda mesa.",
+      "gone": "Eso ya no está abierto. Recarga esta página para ver cómo va."
+    }
+  },
+  "signIn": {
+    "country": "País",
+    "phoneLabel": "Número de teléfono",
+    "sent": "Te acabamos de enviar un código de {{digits}} dígitos por SMS.",
+    "otp": {
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "sendFailed": "No pudimos enviar el código. Revisa el número e inténtalo de nuevo.",
+      "holdOnSeconds": "Espera: puedes pedir un código nuevo en {{seconds}} s.",
+      "holdOn": "Espera: en un momento puedes pedir un código nuevo.",
+      "tooManyAttempts": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "expired": "Ese código no es correcto o ya expiró. Revisa los {{digits}} dígitos o pide uno nuevo.",
+      "disabled": "Entrar con teléfono no está disponible por ahora. Inténtalo en un rato.",
+      "wrongCode": "Ese código no es correcto. Revisa los {{digits}} dígitos e inténtalo de nuevo."
+    },
+    "phone": {
+      "empty": "Escribe tu número de teléfono.",
+      "tooShortDigits": "Ese número es muy corto: los números de {{country}} tienen {{digits}} dígitos.",
+      "tooShort": "Ese número es muy corto para {{country}}.",
+      "tooLongDigits": "Ese número es muy largo: los números de {{country}} tienen {{digits}} dígitos.",
+      "tooLong": "Ese número es muy largo para {{country}}."
+    },
+    "tooManyCodes_one": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minuto.",
+    "tooManyCodes_other": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodes_many": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodesLater": "Pediste demasiados códigos para este número. Intenta de nuevo en una hora.",
+    "twilio": {
+      "21211": "Ese número no parece válido. Revísalo e inténtalo de nuevo.",
+      "21408": "Aún no enviamos SMS a ese país. Prueba otro número o escríbenos.",
+      "21610": "Ese número dejó de recibir nuestros mensajes. Responde START para activarlos de nuevo.",
+      "21612": "No podemos entregar un código a ese número. Prueba otro.",
+      "21614": "Ese número no recibe SMS. Usa un número celular.",
+      "30003": "Ese teléfono no está disponible: revisa que esté encendido y con señal.",
+      "30005": "Ese número no existe. Revísalo e inténtalo de nuevo.",
+      "30006": "Ese es un teléfono fijo. Usa un número celular."
+    }
+  },
   "error": {
     "title": "Algo salió mal",
     "line": "La página no cargó.",
     "reload": "Reload"
   },
-  "language": { "label": "Idioma" }
+  "language": {
+    "label": "Idioma"
+  }
 }

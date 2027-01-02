@@ -31,7 +31,7 @@
 // cards are read, so a wide ring never ranks an id-ordered slice.
 // The Map shows the top `map.placesShown` as cards; the ranked places after
 // them, up to `map.dotsShown` in all, come back as `dots` — id, lat, lng,
-// no card read — the small "zoom in here" marks (MESITA-3980). The family chip gates; the guest
+// no card read — the small "zoom in here" marks (MESITA-3980). The filter (`kind`) gates; the guest
 // picks no mode, so `prefer` is ignored. R has no ceiling (MESITA-2918):
 // however far out the guest zooms, the search is the ring they see. No
 // bounds falls back to the centre inside `NO_SCREEN_RADIUS_KM` (15 km; the

@@ -43,7 +43,12 @@ function readMapDots(raw: unknown): MapDot[] {
   for (const d of raw) {
     if (!d || typeof d !== "object") continue;
     const { id, lat, lng, premier } = d as Record<string, unknown>;
-    if (typeof id !== "string" || typeof lat !== "number" || typeof lng !== "number") continue;
+    if (
+      typeof id !== "string" ||
+      typeof lat !== "number" ||
+      typeof lng !== "number"
+    )
+      continue;
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     out.push({ id, lat, lng, premier: premier === true });
   }
@@ -66,12 +71,10 @@ export function askNearbyCatalog(
   client: SupabaseClient,
   center: { lat: number; lng: number },
   bounds: MapBounds | null,
-  familyKeys: readonly string[] = [],
   kind: KindFilter = "all",
 ): Promise<NearbyAnswer> {
   return invokeEF<NearbyAnswer>(client, "consumer-places-list", {
     google: true,
-    familyKeys: [...familyKeys],
     lat: center.lat,
     lng: center.lng,
     ...(bounds ? { bounds } : {}),
@@ -88,7 +91,7 @@ export function cleanNearbyPlaces(
 
 /**
  * The Area pool on the visible map, best first (MESITA-2499). Posts the
- * camera centre, the visible `bounds` and the family keys; the zoom decides
+ * camera centre, the visible `bounds` and the filter; the zoom decides
  * how wide the set is. It never posts a count: the operator's cap decides,
  * so the answer is never a complete list and Search says nothing about
  * totals. `google: true` is required (the EF answers 400 without it); the
@@ -98,11 +101,10 @@ export async function apiFetchNearbyCatalog(
   client: SupabaseClient,
   center: { lat: number; lng: number },
   bounds: MapBounds | null,
-  familyKeys: readonly string[] = [],
   /** The quick filter (MESITA-8161); the server filters before its cap. */
   kind: KindFilter = "all",
 ): Promise<ViewportPlaces> {
-  const data = await askNearbyCatalog(client, center, bounds, familyKeys, kind);
+  const data = await askNearbyCatalog(client, center, bounds, kind);
   return {
     places: cleanNearbyPlaces(data.places),
     dots: readMapDots(data.dots),

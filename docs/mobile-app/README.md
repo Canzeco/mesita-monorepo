@@ -10,8 +10,8 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 
 | Where | What the guest sees |
 | --- | --- |
-| **Home** tab (`/`) | The location box, the families row, one column of place cards |
-| **Search** tab | A Google map with a search bar, family chips and a card rail |
+| **Home** tab (`/`) | The location box, the All · Premier · Partners bar, one column of place cards |
+| **Search** tab | A Google map with a search bar, the same filter bar and a card rail |
 | **Pay** tab | Pay Bill at every place and an open bill |
 | **Wallet** tab | Buy Credits and Pay Bill, then the guest's cards in one stack, then Add card |
 | **Me** tab | The guest's card and eight tiles, two over two rows of three (Profile, Liked, Reservations, Tickets, Notifications, Business, which opens business.mesita.ai, Feedback, Settings) |

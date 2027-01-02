@@ -44,7 +44,7 @@ export function AddPlaceRow({ onPress }: { onPress: () => void }) {
 export function HomeBanner({ onPlace }: { onPlace: () => void }) {
   return (
     <View testID="home-banner" style={styles.banner}>
-      <AddCard compact empty={false} filterLabel={null} onAdd={onPlace} />
+      <AddCard compact empty={false} none={null} onAdd={onPlace} />
     </View>
   );
 }
