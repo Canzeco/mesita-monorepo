@@ -11,9 +11,9 @@ import { buttonHeight, disabledOpacity, pressedOpacity, radius, space, type Pale
 // tall with a 17pt semibold word.
 // primary: pink with dark words · secondary: tinted · grey · quiet: plain pink
 // words · danger: destructive words · dark: paying · buy: Buy Credits green
-// only · bid: Bid Credits blue only. Pressed dims, off is faint.
+// only. Pressed dims, off is faint.
 
-type Kind = "primary" | "secondary" | "grey" | "quiet" | "danger" | "dark" | "buy" | "bid";
+type Kind = "primary" | "secondary" | "grey" | "quiet" | "danger" | "dark" | "buy";
 
 type Props = {
   label: string;
@@ -21,7 +21,7 @@ type Props = {
   onPress: () => void;
   /** primary: the screen's main action; secondary: the tinted second choice;
    *  grey: a quiet action in a card; quiet: a way out; danger: a destructive
-   *  yes, as words; dark: paying; buy and bid: only those actions. */
+   *  yes, as words; dark: paying; buy: only that action. */
   kind?: Kind;
   busy?: boolean;
   disabled?: boolean;
@@ -71,7 +71,6 @@ function looksOf(kind: Kind): { fill: keyof Palette | null; words: keyof Palette
   if (kind === "grey") return { fill: "fill", words: "ink" };
   if (kind === "dark") return { fill: "pay", words: "onPay" };
   if (kind === "buy") return { fill: "prepay", words: "onPrepay" };
-  if (kind === "bid") return { fill: "bid", words: "onBid" };
   if (kind === "danger") return { fill: null, words: "danger" };
   return { fill: null, words: "buttonPlain" };
 }

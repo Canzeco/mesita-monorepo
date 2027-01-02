@@ -17,7 +17,7 @@ export function PhoneTop({
   title: string;
   s: Switcher;
   open: boolean;
-  /** A row's news (live bids, Connect Stripe, a credit decision), or null. */
+  /** A row's news (Connect Stripe, a credit decision), or null. */
   dot: string | null;
   onOpen: () => void;
   button: React.RefObject<HTMLButtonElement | null>;

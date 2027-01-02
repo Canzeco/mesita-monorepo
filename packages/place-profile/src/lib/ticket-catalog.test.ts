@@ -5,7 +5,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  bidTicketStatus,
   canMove,
   giftTicketStatus,
   LOST_DISPUTE_STATUS,
@@ -32,7 +31,7 @@ const keysOf = (type: TicketType) => ticketStatuses(type).map((s) => s.key);
 describe("the catalog", () => {
   it("holds the four tickets, the gift and the reservation", () => {
     expect(Object.keys(TICKET_CATALOG)).toEqual([...TICKET_TYPES]);
-    expect([...TICKET_TYPES]).toEqual(["reservation", "visit", "voucher", "gift", "bid", "refund"]);
+    expect([...TICKET_TYPES]).toEqual(["reservation", "visit", "voucher", "gift", "refund"]);
   });
 
   it("gives every status one key, one of the five colours, and moves inside its own type", () => {
@@ -292,55 +291,12 @@ describe("today's stored values", () => {
     expect(Object.keys(want).sort()).toEqual([...STORED_STATUSES.gift].sort());
   });
 
-  it("reads every wallet_bids.status, for the guest and for a place (MESITA-6542)", () => {
-    const mine = "place-a";
-    const base = { expires_at: hours(1), accepted_place_id: mine, bonus_available_at: hours(2) };
-    const want: Record<(typeof STORED_STATUSES.bid)[number], string> = {
-      live: "live",
-      accepting: "live",
-      accepted: "paid_bonus_pending",
-      expired: "expired",
-      cancelled: "cancelled",
-      failed: "failed",
-    };
-    for (const status of STORED_STATUSES.bid) expect(bidTicketStatus({ ...base, status }, NOW), status).toBe(want[status]);
-    expect(Object.keys(want).sort()).toEqual([...STORED_STATUSES.bid].sort());
-    // The winning place reads what the guest reads; every other place reads Taken.
-    expect(bidTicketStatus({ ...base, status: "accepted", viewer_place_id: mine }, NOW)).toBe("paid_bonus_pending");
-    expect(bidTicketStatus({ ...base, status: "accepted", viewer_place_id: "place-b" }, NOW)).toBe("taken");
-    expect(bidTicketStatus({ ...base, status: "accepting", viewer_place_id: "place-b" }, NOW)).toBe("taken");
-    // The bonus landed; a live bid past its time is Expired before the cron writes it.
-    expect(bidTicketStatus({ ...base, status: "accepted", bonus_available_at: hours(-1) }, NOW)).toBe("completed");
-    expect(bidTicketStatus({ ...base, status: "live", expires_at: hours(-1) }, NOW)).toBe("expired");
-    expect(ticketStatus("bid", "taken")?.label).toBe("Taken by another place");
-  });
-
-  it("reads a won bid's purchase as the voucher does: Refunded or Disputed (MESITA-6766)", () => {
-    const mine = "place-a";
-    const won = { status: "accepted", expires_at: hours(-1), accepted_place_id: mine, bonus_available_at: hours(-1), purchase_paid_at: hours(-2) };
-    expect(bidTicketStatus({ ...won, purchase_status: "paid" }, NOW)).toBe("completed");
-    expect(bidTicketStatus({ ...won, purchase_status: "refunded" }, NOW)).toBe("refunded");
-    expect(bidTicketStatus({ ...won, purchase_status: "partly_refunded" }, NOW)).toBe("refunded");
-    expect(bidTicketStatus({ ...won, purchase_status: "needs_review" }, NOW)).toBe("refunded");
-    expect(bidTicketStatus({ ...won, purchase_status: "paid", purchase_dispute_status: "needs_response" }, NOW)).toBe("disputed");
-    expect(bidTicketStatus({ ...won, purchase_status: "paid", purchase_dispute_status: "lost" }, NOW)).toBe("disputed");
-    expect(bidTicketStatus({ ...won, purchase_status: "paid", purchase_dispute_status: "won" }, NOW)).toBe("completed");
-    // A whole refund outranks a dispute; the place reads what the guest reads, every other place Taken.
-    expect(bidTicketStatus({ ...won, purchase_status: "refunded", purchase_dispute_status: "under_review" }, NOW)).toBe("refunded");
-    expect(bidTicketStatus({ ...won, purchase_status: "refunded", viewer_place_id: mine }, NOW)).toBe("refunded");
-    expect(bidTicketStatus({ ...won, purchase_status: "refunded", viewer_place_id: "place-b" }, NOW)).toBe("taken");
-    expect(ticketStatus("bid", "refunded")).toMatchObject({ label: "Refunded", color: "grey", final: true });
-    expect(ticketStatus("bid", "disputed")).toMatchObject({ label: "Disputed", color: "red", final: false });
-    expect(canMove("bid", "completed", "refunded")).toBe(true);
-  });
-
   it("maps into the catalog only, and answers null for a value no table holds", () => {
     const mapped: Record<TicketType, (status: string) => string | null> = {
       reservation: (status) => reservationTicketStatus({ status, reserved_at: hours(24) }, NOW),
       visit: (status) => visitTicketStatus({ status }),
       voucher: (status) => voucherTicketStatus({ status }, NOW),
       gift: (status) => giftTicketStatus({ status }),
-      bid: (status) => bidTicketStatus({ status, expires_at: hours(1) }, NOW),
       // Stores no status: the server works it out (refundState).
       refund: () => null,
     };

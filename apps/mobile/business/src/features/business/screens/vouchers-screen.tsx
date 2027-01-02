@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -11,7 +11,6 @@ import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { businessColors as colors, radius, space } from "@/theme";
 
-import { bidsKeys } from "../bids/api";
 import { paymentsState, vouchersAnalytics } from "../monitor/api";
 import { cents, count, monitorHref, money, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";
 import { useMonitorList } from "../monitor/monitor-list";
@@ -19,18 +18,16 @@ import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page"
 import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 import { accountLines, accountRowLine } from "../monitor/row-account";
 import { noteIn, VOUCHER_INVOICE_LINE, voucherKind, voucherName, voucherTicket } from "../monitor/voucher";
-import { BidsPanel } from "./past-bids-screen";
 
 const dash = (c: number, currency: string) => (c > 0 ? money(c, currency) : "—");
 
 /** MONITOR › VOUCHERS (web vouchers/page.tsx): every voucher bought here,
  *  the voucher ticket in its sheet; while vouchers are off, the off frame
  *  (no rows) or one quiet line above them. */
-export function VouchersScreen({ placeId, id, customer, open: openBid }: { placeId: string; id?: string; customer?: string; /** MESITA-8036: the bid ticket to open. */ open?: string }) {
+export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?: string; customer?: string }) {
   const m = useMonitorList(placeId, "vouchers", { id, customer });
   const { t, lng, first, rows, open, timezone } = m;
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { guestId } = useSession();
   const live = useQuery({ queryKey: ["business", "payments-state", guestId, placeId], queryFn: () => paymentsState(placeId) });
   const off = live.data?.vouchersLive === false;
@@ -41,16 +38,7 @@ export function VouchersScreen({ placeId, id, customer, open: openBid }: { place
   const invoice = first ? (noteIn(first.invoice_note, lng) ?? noteIn(VOUCHER_INVOICE_LINE, lng) ?? VOUCHER_INVOICE_LINE.en) : "";
 
   return (
-    <MonitorPage
-      tab="vouchers"
-      {...m.pageProps}
-      onRefresh={() => {
-        m.pageProps.onRefresh();
-        void queryClient.invalidateQueries({ queryKey: bidsKeys.full(guestId, placeId) });
-      }}
-      // MESITA-8036: the bids live here, over the vouchers; a link to one voucher or one guest shows the vouchers alone.
-      above={m.filtered ? null : <BidsPanel key={openBid ?? ""} placeId={placeId} openId={openBid} />}
-    >
+    <MonitorPage tab="vouchers" {...m.pageProps}>
       {first ? (
         off && !m.filtered && rows.length === 0 ? (
           <MonitorCard>

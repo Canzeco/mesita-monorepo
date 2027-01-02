@@ -61,7 +61,6 @@ export function AdminScreen({ placeId }: { placeId: string }) {
   const view = adminViewOf(useLocalSearchParams<{ view?: string }>().view);
   const flags = useBusinessIdentity().data?.flags;
   const languageOn = flags?.business_language === true;
-  const bidsLive = flags?.bids === true;
   const t = useBusinessT(languageOn);
   const lng = useBusinessLng(languageOn);
   const read = useQuery({ queryKey: ["business", "admin", guestId, placeId], queryFn: ({ signal }) => getAdminPlace(placeId, signal) });
@@ -106,7 +105,7 @@ export function AdminScreen({ placeId }: { placeId: string }) {
           <StatesTabs placeId={placeId} view={view} />
           {view === "status" ? (
             <>
-              <StatesCard key={`states-${placeId}`} place={place} lng={lng} bidsLive={bidsLive} />
+              <StatesCard key={`states-${placeId}`} place={place} lng={lng} />
               <Metadata place={place} />
             </>
           ) : (

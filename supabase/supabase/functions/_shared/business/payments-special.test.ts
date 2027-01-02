@@ -106,7 +106,7 @@ Deno.test("special use: an open advance paid to another owner leaves no figure i
 Deno.test("special stopped: a selling advance never hides why guests are refused", () => {
   const ON: PaymentSettings = {
     stripe_payments: true, prepayments: true, loyalty_cards: true, cash_payments: true,
-    voucher_200: true, voucher_1000: false, voucher_5000: true, bids: true,
+    voucher_200: true, voucher_1000: false, voucher_5000: true,
   };
   const base = { stop: null, settings: ON, charging: true, paused: false, currency: "mxn", config: SPECIAL_CONFIG_DEFAULT };
   assertEquals(specialStoppedFrom(base), null);
@@ -140,11 +140,10 @@ Deno.test("voucher kind on Activity rows: named by the key, the breakdown untouc
   const rows: Array<{ id: string; payload: Record<string, unknown> }> = [
     { id: "a", payload: { voucher: "voucher_200", place_share_cents: 190_00, mesita_share_cents: 10_00 } },
     { id: "b", payload: { voucher: "special_big", place_share_cents: 200_00, mesita_share_cents: 1_800_00 } },
-    { id: "c", payload: { voucher: "bid" } },
     { id: "d", payload: { voucher: null } },
   ];
   const out = withVoucherKind(rows);
-  assertEquals(out.map((r) => r.payload.voucher_kind), ["standard", "special", "bid", "standard"]);
+  assertEquals(out.map((r) => r.payload.voucher_kind), ["standard", "special", "standard"]);
   assertEquals(out[1].payload.place_share_cents, 200_00);
   assertEquals(out[1].payload.mesita_share_cents, 1_800_00);
 });

@@ -1,11 +1,9 @@
 // consumer-place-get's read (MESITA-5448): the place row through the
 // service role, only if a guest may see it (guestVisible, MESITA-6247), its tags, stats, request state,
 // vouchers, cashback and Reserve switch, whether Upgrade is open (always,
-// MESITA-6931), whether the place takes bids (`bids`, MESITA-6568) and its top bid bonus
-// (`bid_pct`, MESITA-7659), and the reply.
+// MESITA-6931), and the reply.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { CAPABILITIES } from "../core/capabilities.ts";
 import { type EFEnv, getOptionalAuthedUser } from "../core/auth.ts";
@@ -24,8 +22,6 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../wallet/cashback.ts";
 import { readReservable } from "../reservations/place-reservable.ts";
 import { readPlaces } from "./place-read.ts";
-import { flagOn } from "../core/flags.ts";
-import { bidTopPct } from "./bid-bonus.ts";
 
 // The Reviews tab's "Leave a review on Google" button (MESITA-2916) needs
 // Google's place id: the write-review form takes no `?cid=`. This EF only;
@@ -39,29 +35,6 @@ const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
  *  place, claimed or not, signed in or not; owning a place never hides
  *  Upgrade. The field stays so the apps that read it keep working. */
 export const PLACE_CAN_UPGRADE = true;
-
-/** `bids` (MESITA-6568): does the place screen draw Bid Credits here? True
- *  only with the `bids` flag on AND place_settings.bids on. Flag off answers
- *  false without reading the place. A missing row or a failed read is false,
- *  as wallet_bid_open's coalesce(s.bids,false) reads it (fails closed). */
-export async function placeTakesBids(admin: SupabaseClient, placeId: string): Promise<boolean> {
-  try {
-    if (!(await flagOn(admin, "bids"))) return false;
-    const { data, error } = await admin
-      .from("place_settings")
-      .select("bids")
-      .eq("place_id", placeId)
-      .maybeSingle();
-    if (error) {
-      console.error("[place-detail] place_settings.bids read failed; Bid Credits hidden:", error.message);
-      return false;
-    }
-    return (data as { bids?: unknown } | null)?.bids === true;
-  } catch (e) {
-    console.error("[place-detail] placeTakesBids threw; Bid Credits hidden:", errorMessage(e));
-    return false;
-  }
-}
 
 /** One place by id or slug, for the consumer detail page. */
 export async function getPlaceDetail(
@@ -97,7 +70,7 @@ export async function getPlaceDetail(
   // family_keys (MESITA-679): stored Families, else Categories / Google.
   const row = withFamilyKeys(data as unknown as Record<string, unknown>);
 
-  const [tags, profileStats, requested, money, reservable, bids, bidPct] = await Promise.all([
+  const [tags, profileStats, requested, money, reservable] = await Promise.all([
     // The place's tag slugs (places.tags) as ordered, labelled catalog
     // entries, so the detail renders chips without a second round-trip or a
     // client-side tag dictionary. Unknown slugs are dropped. Clients display
@@ -128,10 +101,6 @@ export async function getPlaceDetail(
     // Reservations phone stays out of the public payload; only the answer
     // rides it. A failed read leaves the tile to the client's own rule.
     readReservable(admin, placeId).then((r) => (r.error ? null : r.reservable)),
-    // Bid Credits (MESITA-6568): the `bids` flag and the place's own switch.
-    placeTakesBids(admin, placeId),
-    // The Bid Bonus button's percent (MESITA-7659): the bonus a bid starts at.
-    bidTopPct(admin),
   ]);
   // MESITA-4702: the place screen's Offers tile shows the green "Pay · N%
   // Cashback" slide beside the blue Prepay one (placeCashbackFor).
@@ -163,9 +132,6 @@ export async function getPlaceDetail(
     can_upgrade: PLACE_CAN_UPGRADE,
     // For installed builds, which still read it (MESITA-8177).
     capabilities: CAPABILITIES,
-    bids,
-    // Only where the place takes bids; absent draws no Bid Bonus button.
-    ...(bids && bidPct !== null ? { bid_pct: bidPct } : {}),
   };
 
   return json({ ok: true, place, tags });

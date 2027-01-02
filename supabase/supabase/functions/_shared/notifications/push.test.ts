@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
-import { type Delivery, deliverPush, membersDevices, type PushMessage, sendPush } from "./push.ts";
+import { type Delivery, deliverPush, type PushMessage, sendPush } from "./push.ts";
 
 const MESSAGE: PushMessage = { title: "A", body: "Confirmed your table.", data: { state: "confirmed" } };
 
@@ -88,7 +88,7 @@ Deno.test("a 200 with no tickets is no answer: the same body is tried again", as
 
 
 // A row the retired Mini app left behind (MESITA-8124) is not a Mesita install.
-Deno.test("a stored row of an app that is gone gets no guest push and no team push", async () => {
+Deno.test("a stored row of an app that is gone gets no push", async () => {
   let claims = 0;
   const admin = (apps: string[]) => {
     const rows: Record<string, unknown> = {
@@ -126,5 +126,4 @@ Deno.test("a stored row of an app that is gone gets no guest push and no team pu
   assertEquals([await reached(["consumer", "mini", "business"]), claims], [["consumer"], 1]);
   // No Mesita install: nothing is sent and no try is used.
   assertEquals([await reached(["mini"]), claims], [[], 1]);
-  assertEquals((await membersDevices(admin(["mini"]), ["c1"]))?.size, 0);
 });

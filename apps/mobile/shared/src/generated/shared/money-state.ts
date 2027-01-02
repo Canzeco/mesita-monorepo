@@ -24,7 +24,7 @@
 //   mesita_pay = sell.length > 0
 // NO CARD PAYS A BILL (Pato, 2026-12-27, MESITA-8096): a bill is paid with
 // credit and the rest outside Mesita (cash or the place's own terminal). A
-// card buys vouchers and bids.
+// card buys vouchers.
 // Two blind spots on purpose, because the list rows cannot see them: the
 // admin pause and the guest's own limits do not turn the mark off.
 
@@ -58,15 +58,13 @@ export const SPECIAL_PRICE_OF = {
   special_big: "voucher_5000",
 } as const satisfies Record<SpecialVoucherKey, StandardVoucherKey>;
 
-/** The three kinds of voucher (MESITA-7718): Standard, Special, Bid. */
-export type VoucherKind = "standard" | "special" | "bid";
+/** The two kinds of voucher (MESITA-7718): Standard and Special. */
+export type VoucherKind = "standard" | "special";
 
 /** THE ONE TEST for "which kind is this" (MESITA-7718; SQL's twin is
- *  internal.voucher_is_special). Nothing else compares key strings. A won
- *  bid's purchase holds the key `bid`; every other key that is not Special,
+ *  internal.voucher_is_special). Nothing else compares key strings. Every key that is not Special,
  *  a retired one included, is Standard. Pure. */
 export function voucherKindOf(key: string | null | undefined): VoucherKind {
-  if (key === "bid") return "bid";
   if (typeof key === "string" && (SPECIAL_VOUCHER_KEYS as readonly string[]).includes(key)) return "special";
   return "standard";
 }

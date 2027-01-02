@@ -3,7 +3,7 @@
 // MESITA-7124: the place's owner ends its Partner account for good. Dark
 // behind the `commerce_terminate` flag. `preview` says what the place would
 // owe; `terminate` ends it: guests' credit locks, gift links go back to their
-// sender, bids close, and the place owes every guest's credit at face value.
+// sender, and the place owes every guest's credit at face value.
 // It cannot be undone, and a second call answers the first.
 //
 // Body:     { place_id, action: "preview" }
@@ -13,7 +13,7 @@
 //           terminate { ok: true, already, account: CommerceView }
 // Errors:   not_available 404 (the flag) · bad_request 400 · not_found 404 ·
 //           owner_only 403 · no_account 409 · not_signed 409 ·
-//           purchase_in_flight, bill_in_flight, bid_in_flight 409 ·
+//           purchase_in_flight, bill_in_flight 409 ·
 //           other_currency 409 · amount_changed 409 { owed_cents, currency }
 // Auth:     the caller's live owner seat at this place. An editor is refused,
 //           and so are Mesita staff without the seat: theirs is

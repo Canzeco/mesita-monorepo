@@ -39,7 +39,7 @@
 //               Connect nudge on Payments and its dot in the menu; null when
 //               the read failed. It read Premier's mode until MESITA-5549.
 //   notifications (MESITA-6552): the caller's own phone notification
-//               switches for this place, { new_bid, voucher_sold,
+//               switches for this place, { voucher_sold,
 //               table_request, payout } each boolean
 //               (_shared/business/team-push.ts); null when the caller
 //               holds no live seat (Mesita staff without one) and when the

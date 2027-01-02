@@ -8,7 +8,6 @@
 // (`readPlaces(…, { guestVisible: true })`, MESITA-6247), not anon RLS.
 // `place.can_upgrade` (MESITA-5694) is always true since MESITA-6931:
 // anyone may buy Premier for any place; the field stays for the apps.
-// `place.bids` (MESITA-6568) says whether the place screen shows Bid Credits.
 // Answer: 200 { ok: true, place, tags }. Refusals: 400 { ok: false, error }
 // for a missing id/slug or bad JSON; 404 "Place not found" (absent or not
 // guest-visible); 500 { ok: false, error } when the read fails.

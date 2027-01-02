@@ -9,15 +9,13 @@ import { availableIn, entryDate, entryPath, landsIn } from "./entries";
 
 // THIS PLACE'S TICKETS (MESITA-6292, on the Loyalty Card,
 // MESITA-4279):
-// Vouchers · Bids · Bills · Gifts, one row per thing done here (the bids
-// come from features/pay, which this feature cannot read); a place's card
-// adds Refunds and has no Bids (MESITA-8095). The Bills tab keeps the key
+// Vouchers · Bills · Gifts · Refunds, one row per thing done here. The Bills tab keeps the key
 // `visits`: its rows are the guest's visits and the payments beside them. A voucher carries
 // its bonus; a payment that paid a visit is written on that visit (one meal,
 // one ticket); a gift is the server's gift, sender to receiver. Every amount
 // is the server's; this file only groups and formats.
 
-export type PlaceTicketTab = "vouchers" | "bids" | "visits" | "gifts" | "refunds";
+export type PlaceTicketTab = "vouchers" | "visits" | "gifts" | "refunds";
 
 export type PlaceTicketRow = {
   key: string;

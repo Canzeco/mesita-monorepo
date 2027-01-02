@@ -44,7 +44,7 @@ const ADMIN_COLUMNS_CLASS = "flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-8";
 /** The sub-pages drawn here; Team is the page's own. */
 export type AdminCardsView = Exclude<AdminView, "team">;
 
-export function AdminSection({ place, view, bidsLive = false }: { place: AdminPlace; view: AdminCardsView; /** Mesita's `bids` flag. */ bidsLive?: boolean }) {
+export function AdminSection({ place, view }: { place: AdminPlace; view: AdminCardsView }) {
   return (
     <div className={ADMIN_COLUMNS_CLASS}>
       {view === "scores" ? (
@@ -74,7 +74,7 @@ export function AdminSection({ place, view, bidsLive = false }: { place: AdminPl
           <StatesTabs placeId={place.id} view={view} />
           {/* One list (MESITA-7539), read by box (MESITA-7691). key remounts the reads per place. */}
           <SectionCard icon={<CheckCircleIcon size={20} />} title="States" subtitle="What this place holds, box by box. A life cycle shows every value it can take, the current one in black.">
-            <StatesByBox key={`states-${place.id}`} place={place} bidsLive={bidsLive} />
+            <StatesByBox key={`states-${place.id}`} place={place} />
           </SectionCard>
           {/* What the place is, to the database (MESITA-7689). */}
           <MetaCard place={place} />

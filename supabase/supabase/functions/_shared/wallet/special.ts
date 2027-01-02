@@ -1,9 +1,9 @@
 // Special vouchers (MESITA-7718): the gate, the configuration and the reads
 // every Special path shares.
 //
-// THE THREE KINDS. A voucher is Standard (the place's own switch and its
-// balance limit), Special (credit a place sells out of a Mesita Capital purchase:
-// Mesita paid the place first and takes its share of each sale) or a Bid.
+// THE TWO KINDS. A voucher is Standard (the place's own switch and its
+// balance limit) or Special (credit a place sells out of a Mesita Capital purchase:
+// Mesita paid the place first and takes its share of each sale).
 // voucherKindOf (money-state.ts) is the one test.
 //
 // THE GATE, one for listing and for selling: the flag `special_vouchers`

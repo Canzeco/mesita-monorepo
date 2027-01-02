@@ -20,7 +20,7 @@ import { ShareModal } from "./ShareModal";
 // Share, Maps, Contact, More and a menu work on the web; Like and Reserve
 // open the app modal; Buy Credits and Credits leave for that place's
 // vouchers at app.mesita.ai (MESITA-8148). Claim is the fifth
-// tile, always drawn (MESITA-7221); PlaceView points it at the dots menu. Bid has no button here (MESITA-7775): it is a choice inside Buy Credits, in the app. No voucher or reservation read, no Social, no Pay, no
+// tile, always drawn (MESITA-7221); PlaceView points it at the dots menu. No voucher or reservation read, no Social, no Pay, no
 // distance or score.
 
 /** The tiles the web hands to the app. */

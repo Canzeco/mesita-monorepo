@@ -13,8 +13,6 @@ const BUSINESS_HOST = "business.mesita.ai";
  *  Commerce; Reviews is inside Profile; /money is Card payments. */
 const BUSINESS_TABS: Record<string, string> = {
   customers: "customers",
-  bids: "bids",
-  "past-bids": "past-bids",
   views: "views",
   likes: "likes",
   bookings: "bookings",
@@ -201,7 +199,6 @@ const MOVED: Record<string, string> = {
   "/me/visit": "/tickets/visit",
   "/me/gift": "/tickets/gift",
   "/me/credit": "/tickets/credit",
-  "/me/bid": "/tickets/bid",
   "/pay/receipt": "/tickets/receipt",
   "/me/card": "/pay/methods",
   "/me/add-card": "/add-card",
@@ -383,7 +380,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
 }
 
 /** MESITA BUSINESS'S LINKS (docs/mobile-app/two-apps.md, MESITA-6832): its
- *  own scheme (`mesita-business://business/place/<id>/bids`), a
+ *  own scheme (`mesita-business://business/place/<id>/vouchers`), a
  *  business.mesita.ai page by the web's name, and the dev builds' forced
  *  gates and kit. Anything else opens Business's home; a mesita.ai page is
  *  Mesita's, shown in the browser. */

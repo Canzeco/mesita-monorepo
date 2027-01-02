@@ -48,7 +48,7 @@ export type Column<R> = {
    *  line under the name, `hide` leaves the phone row (the modal still says
    *  it). Every other column is a label-and-value line under the row. */
   phone?: "main" | "sub" | "hide";
-  /** The figure's ink on screen (MESITA-6544, Bids: money the place
+  /** The figure's ink on screen (MESITA-6544: money the place
    *  receives green, credit it owes red); the CSV is plain. */
   ink?: "green" | "red";
 };

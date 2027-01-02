@@ -74,7 +74,7 @@ Deno.test("the SQL guards' words map to the owner's step; the needs_stripe: pref
 });
 
 Deno.test("Medium sells again (MESITA-8092): its switch turns On and Off like Small and Big; no voucher is off sale", () => {
-  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments", "bids"]) {
+  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments"]) {
     assertEquals(offSaleSwitchOn(key, true), false, key);
     assertEquals(offSaleSwitchOn(key, false), false, key);
   }
@@ -92,7 +92,7 @@ Deno.test("Cashback is off in the MVP: loyalty_cards is refused as a key, the gu
 Deno.test("MESITA-7557: Pay Bill only turns On; every other switch still turns Off", () => {
   assertEquals(alwaysOnSwitchOff("cash_payments", false), true);
   assertEquals(alwaysOnSwitchOff("cash_payments", true), false);
-  for (const key of ["voucher_200", "voucher_5000", "bids", "stripe_payments"]) {
+  for (const key of ["voucher_200", "voucher_5000", "stripe_payments"]) {
     assertEquals(alwaysOnSwitchOff(key, false), false, key);
   }
 });

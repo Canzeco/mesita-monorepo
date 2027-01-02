@@ -9,15 +9,15 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readOwnPlaces } from "../my-places/own.ts";
 import { isUuid } from "../places/place-id.ts";
 
-/** Kinds Mesita Wallet never tells: bids, and what belongs to a place's team. The phone lists none of them either, but for bank_changed
+/** Kinds Mesita Wallet never tells: what belongs to a place's team. The phone lists none of them either, but for bank_changed
  *  (features/notifications/seen.ts): with no place in it, it cannot pass here. */
-const NEVER = new Set(["bid_ended", "bids_open", "commerce_ended", "bank_changed", "place_reported"]);
+const NEVER = new Set(["commerce_ended", "bank_changed", "place_reported"]);
 
 type Notice = { kind: string; payload: Record<string, unknown> };
 
-/** Whether the kind alone, or a won bid's credit, keeps a notice out of Mesita Wallet. */
+/** Whether the kind alone keeps a notice out of Mesita Wallet. */
 function neverInWallet(notice: Notice): boolean {
-  return NEVER.has(notice.kind) || typeof notice.payload.bid_id === "string";
+  return NEVER.has(notice.kind);
 }
 
 async function placeOf(admin: SupabaseClient, notice: Notice): Promise<string | null> {

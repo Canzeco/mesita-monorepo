@@ -197,8 +197,7 @@
     "voucherStandardBig": "Standard · Big",
     "voucherSpecial": "Special",
     "voucherSpecialSmall": "Special · Small",
-    "voucherSpecialBig": "Special · Big",
-    "voucherBid": "Bid"
+    "voucherSpecialBig": "Special · Big"
   },
   "creditsCoverBill": "Si los créditos cubren toda la cuenta, regístralos como descuento en tu terminal, menos {{one}}: una venta no puede cerrar en cero."
 }

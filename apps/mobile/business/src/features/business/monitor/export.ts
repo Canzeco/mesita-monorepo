@@ -18,7 +18,7 @@ import { ACCOUNT_CSV } from "./row-account";
 import { voucherKind, voucherName } from "./voucher";
 
 /** The most rows a file holds (the web's MAX). */
-export const EXPORT_MAX = 5000;
+const EXPORT_MAX = 5000;
 
 /** A guest list's first two columns, in this order. */
 const WHO = ["Guest name", "Customer no."];
@@ -92,7 +92,7 @@ function safeCell(v: string): string {
 }
 
 /** The file's text: a BOM, then one line per row. */
-export function csvText(rows: readonly (readonly string[])[]): string {
+function csvText(rows: readonly (readonly string[])[]): string {
   const cell = (raw: string) => {
     const v = safeCell(raw);
     return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;

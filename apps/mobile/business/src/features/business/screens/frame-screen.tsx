@@ -13,7 +13,6 @@ import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
 import { ACTIVITY_META, GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, isPerformance, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
-import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
@@ -83,13 +82,8 @@ function Frame({ children }: { children: ReactNode }) {
           role: mine?.role ?? (read?.role === "owner" || read?.role === "editor" || read?.role === "viewer" ? read.role : null),
         }
       : null;
-  // The live count on Activity (MESITA-6544): the light read every 30 s; a 404
-  // (off) no count. Activity › Bids polls the same read itself, faster.
-  const bidsOn = data?.flags.bids === true;
-  const onBids = openTab === "past-bids";
-  const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS, paused: onBids }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
-  // MESITA-7102: payments were never turned on here: Activity's Bids and money lists are locked and
+  // MESITA-7102: payments were never turned on here: Activity's money lists are locked and
   // Payments wears "Activate". An unread place counts as on.
   const locked = read?.onboarded === false;
   // The Account row's face (MESITA-6846): Google's photo, else the initials
@@ -107,7 +101,6 @@ function Frame({ children }: { children: ReactNode }) {
     isStaff,
     connectStripe: read?.connectStripe ?? false,
     creditDot,
-    liveBids,
     locked,
   });
 
@@ -139,7 +132,7 @@ function Frame({ children }: { children: ReactNode }) {
   // A page behind a flag that is off (MESITA-7762) opens the place's first
   // page, Customers, there for every place: here, before
   // the locked panel below, which would draw it without its screen.
-  if (onPlace && data && ((openTab === "past-bids" && !bidsOn) || (openTab === "advances" && data.flags.special_vouchers !== true)))
+  if (onPlace && data && openTab === "advances" && data.flags.special_vouchers !== true)
     return <Redirect href={placeHref(onPlace, "customers") as Href} />;
 
   return (

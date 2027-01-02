@@ -5,7 +5,7 @@
 //   owner       the caller's live place_members row for this place has
 //               role owner (one per place, MESITA-3120): team, Premier money
 //   editor      a live row with role editor: profile, customers, vouchers,
-//               gifts, bids, cash; sees Premier (MESITA-6944)
+//               gifts, cash; sees Premier (MESITA-6944)
 //   viewer      a live row with role viewer: sees the profile, Premier,
 //               views, visits and the team; changes nothing (MESITA-6944)
 //   (live = revoked_at null; expires_at is 'infinity', MESITA-3179)
@@ -108,7 +108,7 @@ export function seatRole(role: unknown): SeatRole {
 }
 
 /** May this caller change the place (profile, photos) and work its guests
- *  (customers, vouchers, gifts, bids, cash)? Everyone but a viewer
+ *  (customers, vouchers, gifts, cash)? Everyone but a viewer
  *  (MESITA-6944). Pure. */
 export function canEdit(role: PlaceRole): boolean {
   return role !== "viewer";

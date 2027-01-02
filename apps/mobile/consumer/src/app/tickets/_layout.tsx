@@ -19,7 +19,6 @@ export default function Layout() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="visit" options={{ headerShown: false }} />
       <Stack.Screen name="credit" options={{ headerShown: false }} />
-      <Stack.Screen name="bid" options={{ headerShown: false }} />
       <Stack.Screen name="gift" options={{ headerShown: false }} />
       <Stack.Screen name="refund" options={{ headerShown: false }} />
       <Stack.Screen name="report" options={{ title: t("tickets.label.getHelp") }} />

@@ -11,7 +11,7 @@ export default function Route() {
   // Buy Credits only at one of the guest's own places (MESITA-8079).
   return (
     <OwnPlaceOnly placeId={placeId}>
-      <OffersScreen id={placeId} offerKey={typeof key === "string" ? key : ""} takesBids={false} />
+      <OffersScreen id={placeId} offerKey={typeof key === "string" ? key : ""} />
     </OwnPlaceOnly>
   );
 }

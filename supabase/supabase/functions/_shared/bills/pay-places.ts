@@ -69,7 +69,7 @@ export function readLocation(
 }
 
 /** Great-circle distance in metres, rounded. */
-export function distanceM(a: Coords, b: Coords): number {
+function distanceM(a: Coords, b: Coords): number {
   const R = 6_371_000;
   const rad = (d: number) => (d * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
