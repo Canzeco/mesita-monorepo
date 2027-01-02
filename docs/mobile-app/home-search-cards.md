@@ -32,7 +32,7 @@ One box for a place, a ticket, on Home and Me › Liked, and smaller on Search's
 
 1. **The place**: photo left; right, the **Premier** tag (pink, star) and the **Partner** tag (green, card: it sells a voucher with a bonus), the name with round **Like** and **Share** beside it, price and kind, then Open and its hours. The price is four dollar signs, the place's dark, the rest faint. No follower counts, and nothing on who likes it. Share carries the guest's share code.
 2. **The ticket line**, dashed, a notch at each side.
-3. **Reserve**, black, left, or a live table's status, and **Prepay +20%**, green, right: the highest voucher bonus on sale; it opens the place's Buy Credits page. One alone takes the row; neither, no line. No Pay Bill and no Bid ([Bids](../bids/mobile-app.md)).
+3. **Reserve**, black, left, or a live table's status, and **Prepay +20%**, green, right: the highest voucher bonus on sale; it opens the place's Buy Credits page. One alone takes the row; neither, no line. No Pay Bill.
 
 A Google-only card has one button, **Add**, and no Like or Share.
 

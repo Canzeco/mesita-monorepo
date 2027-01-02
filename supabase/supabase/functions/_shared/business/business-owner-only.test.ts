@@ -2,8 +2,7 @@
 // and the place's money; a viewer changes nothing. Each gated door asks its
 // role test right after the access read, before it does any work.
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { canEdit, canManage, ownerOnly, seatRole, viewerRefused } from "./place-access.ts";
-import { VIEWER_REFUSED_LINE } from "../wallet/bid-accept.ts";
+import { canEdit, canManage, ownerOnly, seatRole } from "./place-access.ts";
 
 const OWNER_DOORS = [
   "business-editor-invite",
@@ -19,7 +18,6 @@ const EDITOR_DOORS = [
   "business-place-update",
   "business-place-photo-upload",
   "business-place-customers-list",
-  "business-bid-accept",
   "business-cash-receive",
 ];
 
@@ -57,19 +55,6 @@ Deno.test("the roles: owner manages, editor edits, viewer only sees", () => {
   assertEquals([seatRole("owner"), seatRole("editor"), seatRole("viewer"), seatRole("admin"), seatRole(null)], ["owner", "editor", "viewer", "viewer", "viewer"]);
 });
 
-Deno.test("a viewer's Accept is 403 viewer_only, in the words the apps show", async () => {
-  const src = await Deno.readTextFile(new URL("../../business-bid-accept/index.ts", import.meta.url));
-  assert(src.includes("if (!canEdit(access.role)) return viewerRefused(VIEWER_REFUSED_LINE);"));
-  const res = viewerRefused(VIEWER_REFUSED_LINE);
-  assertEquals(res.status, 403);
-  assertEquals(await res.json(), { ok: false, code: "viewer_only", error: "Viewers can't accept a bid." });
-});
-
 Deno.test("ownerOnly keeps its general words for every other door", async () => {
   assertEquals((await ownerOnly().json()).error, "Only the place's owner can do this");
-});
-
-Deno.test("business-bid-list answers can_accept from canEdit, for the caller", async () => {
-  const src = await Deno.readTextFile(new URL("../../business-bid-list/index.ts", import.meta.url));
-  assert(src.includes("canAccept: canEdit(access.role)"));
 });

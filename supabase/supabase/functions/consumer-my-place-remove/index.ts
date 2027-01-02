@@ -8,7 +8,7 @@
 // Body: { place_id: uuid }
 // Response: { ok: true }
 //   400 bad_request · 401 sign_in
-//   409 has_history · open_bill · purchase_open · refund_owed · bid_open · reservation_coming
+//   409 has_history · open_bill · purchase_open · refund_owed · reservation_coming
 //   500 remove_failed { retryable: true }; nothing was written
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -23,7 +23,6 @@ const FN = "consumer-my-place-remove";
 const KEPT: Record<string, string> = {
   open_bill: "You have an open bill here",
   purchase_open: "A purchase here is still being confirmed",
-  bid_open: "You have an open bid here",
   reservation_coming: "You have a reservation coming up here",
   refund_owed: "Money for you from this place is on its way",
   has_history: "You have used credits or paid here, so this place stays",

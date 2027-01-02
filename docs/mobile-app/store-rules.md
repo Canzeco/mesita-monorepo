@@ -1,6 +1,6 @@
 # What the stores let the phone app sell
 
-The phone app sells two kinds of thing. **Credits** (vouchers, Pay Bill, Send Gift, Bid Credits) are spent on food in person at a restaurant, so both stores require them to be paid outside store billing, and the app uses Stripe. **Digital purchases** (Premier for a place, a paid Add a place) are what both stores want on their own billing, and the app sends them to Stripe Checkout instead. That second part must move to store billing before a store submission (below). Mesita sells in Mexico, so the United States storefront exceptions do not apply. Neither store's in-app purchase is live: the server half is built dark (below).
+The phone app sells two kinds of thing. **Credits** (vouchers, Pay Bill, Send Gift) are spent on food in person at a restaurant, so both stores require them to be paid outside store billing, and the app uses Stripe. **Digital purchases** (Premier for a place, a paid Add a place) are what both stores want on their own billing, and the app sends them to Stripe Checkout instead. That second part must move to store billing before a store submission (below). Mesita sells in Mexico, so the United States storefront exceptions do not apply. Neither store's in-app purchase is live: the server half is built dark (below).
 
 ## What the stores say (read 2026-12-04)
 
@@ -18,7 +18,7 @@ The phone app sells two kinds of thing. **Credits** (vouchers, Pay Bill, Send Gi
 
 In every build, on both platforms:
 
-- **Credits** (Buy Credits, Pay Bill, Send Gift, Bid Credits) are paid by card through Stripe's native SDK, with Apple Pay and Google Pay where on ([The money screens](buy-and-pay-screens.md)).
+- **Credits** (Buy Credits, Pay Bill, Send Gift) are paid by card through Stripe's native SDK, with Apple Pay and Google Pay where on ([The money screens](buy-and-pay-screens.md)).
 - **The place screen** has Upgrade in the menu its More tile opens. It opens the Upgrade page (`place/[id]/upgrade`): a year of Premier for the place (US$200), one Stripe Checkout payment.
 - **Add a place** charges through Stripe Checkout while Admin's "Charge to add a place" is on ([The money screens](buy-and-pay-screens.md)).
 - **The Business side's Premier page** sells nothing: where the web has a purchase button, the phone shows the web's non-buyer line ([Two sides](business-side.md)).

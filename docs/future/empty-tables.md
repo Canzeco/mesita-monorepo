@@ -33,7 +33,7 @@ He keeps it as a very interesting value proposition to judge again later, on one
 
 ## Why it is not true yet
 
-- **Credit is spent at any hour.** A place accepts a [bid](../bids/README.md) when it has room, but the guest can spend that credit on a full night. Nothing ties credit to a table that would have stayed empty.
+- **Credit is spent at any hour.** A guest can spend it on a full night. Nothing ties credit to a table that would have stayed empty.
 - **A voucher is likely bought by a guest who was coming anyway.** Places bring their own regulars first. A [voucher](../vouchers/README.md) gives the place money ahead and a reason for the guest to return. It fills no empty table.
 - **A new guest can arrive on a busy night.** [Discovery](../discovery/README.md) brings the guest, not the hour.
 - **Nothing is measured.** Mesita does not know how much credit is spent at quiet times, or how much of it by guests the place did not have.
@@ -43,7 +43,7 @@ He keeps it as a very interesting value proposition to judge again later, on one
 | What Mesita gives a place | What the place gets |
 | --- | --- |
 | Discovery | Guests who find it. No money |
-| Prepayments, vouchers and bids | Money before the visit, from a guest who then comes |
+| Prepayments and vouchers | Money before the visit, from a guest who then comes |
 | Mesita Capital, [not offered yet](special-vouchers.md) | Money from Mesita before any guest buys |
 
 What a place joins for is liquidity, not profit. The bonus is what the place pays for that money, and it pays in food and drinks.
@@ -62,7 +62,6 @@ So the aim is not reached by limiting what a guest's credit can do. No plan here
 
 - Green has to weigh more than red, and Mesita has to be able to show it.
 - **Suggestion:** measure first. For each peso of credit spent, record the hour and whether the guest had been to the place before. The aim is met when most credit is spent at quiet times, by guests the place did not have.
-- **Suggestion:** show a place who is asking when a bid arrives, a first visit or a return visit, so it can accept the guests it does not have yet.
 - Open question: what makes a guest choose a quiet hour without a rule that forces it.
 
 ## Why it waits

@@ -54,7 +54,6 @@ function paymentLines(p: DebtPayment, currency: string): string[] {
 const WAITS: Record<string, string> = {
   purchase_in_flight: "A guest is paying for a voucher right now. Try again in a few minutes.",
   bill_in_flight: "A guest is paying a bill right now. Try again in a few minutes.",
-  bid_in_flight: "A bid's card is being charged right now. Try again in a few minutes.",
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -151,7 +150,6 @@ function TerminateCommerce({ placeId, placeName, onChanged }: { placeId: string;
                   {[
                     `${plural(end.guests, "guest holds", "guests hold")} credit`,
                     end.gifts > 0 ? `${plural(end.gifts, "open gift goes", "open gifts go")} back to the sender` : null,
-                    end.bids > 0 ? `${plural(end.bids, "live bid leaves", "live bids leave")} this place` : null,
                   ].filter(Boolean).join(", ")}.
                 </p>
               </>

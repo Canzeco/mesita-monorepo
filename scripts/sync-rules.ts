@@ -197,7 +197,6 @@ export const RULES_BUDGETS: Record<string, number> = {
 // the ceiling the cure is a split by topic, never a raised number.
 export const DOCS_DOMAINS = [
   "admins",
-  "bids",
   "brand",
   "business-app",
   "closure",
@@ -279,7 +278,7 @@ export function overDocBudgetMessage(path: string, words: number): string {
 // ── Diagrams: one lifecycle per file, in docs/diagrams/ (MESITA-7098) ───────
 // Pato's list (2026-12-15); inside docs/ since 2026-12-18 (Pato), not a domain. A new lifecycle is
 // a visible row here; each file owes the Docs' ceiling.
-export const DIAGRAMS = ["README", "bid", "commerce-account", "money", "place", "refund", "reservation", "visit", "voucher"];
+export const DIAGRAMS = ["README", "commerce-account", "money", "place", "refund", "reservation", "visit", "voucher"];
 
 /** `docs/diagrams/<name>.md` for a listed name, nothing deeper. */
 export function isDiagramFile(path: string): boolean {
@@ -293,7 +292,6 @@ export function isDiagramFile(path: string): boolean {
 // loses its row and its file. Each file owes the Docs' ceiling.
 export const FUTURE = [
   "README",
-  "bids",
   "billing",
   "business-api-and-pos",
   "business-console",

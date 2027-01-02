@@ -13,7 +13,7 @@
 // runs when the guest opens the Wallet.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { BID_BONUS_WAIT_SEC, VOUCHER_CATALOG } from "./money.ts";
+import { VOUCHER_CATALOG } from "./money.ts";
 import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { expireOpenPurchase } from "./purchases.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
@@ -57,9 +57,6 @@ export type CreditPart = "paid" | "bonus";
  *  back to the paid time. */
 export function availableAtFor(voucher: string | null | undefined, nowMs: number, part: CreditPart): string | null {
   if (part !== "paid" && part !== "bonus") throw new Error(`availableAtFor: unknown part ${String(part)}`);
-  // MESITA-6542: a won bid's purchase (voucher `bid`): what the guest paid at
-  // once, the bonus BID_BONUS_WAIT_SEC (3 hours, MESITA-7662) after the charge.
-  if (voucher === "bid") return new Date(nowMs + (part === "paid" ? 0 : BID_BONUS_WAIT_SEC) * 1000).toISOString();
   const line = voucher ? VOUCHER_CATALOG[voucher as MoneyVoucherKey] : undefined;
   if (!line) return null;
   const after = part === "paid" ? line.available_after_sec : line.bonus_after_sec;

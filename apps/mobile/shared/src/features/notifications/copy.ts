@@ -1,4 +1,3 @@
-import { features } from "@/lib/app-features";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import i18n from "@/lib/i18n/config";
 import { UUID } from "@/lib/uuid";
@@ -40,10 +39,8 @@ export type NoticeView =
   | { visitId: string }
   | { visits: true }
   | { commercePlaceId: string }
-  | { bidId: string }
   | { refundId: string }
   | { contact: true }
-  | { sendBid: true }
   | { reportedPlaceId: string }
   | { profilePlaceId: string };
 
@@ -63,18 +60,11 @@ function routeId(payload: Record<string, unknown> | null, key: string): string |
 /** Where a notice's View goes: read from the payload once, when the list is
  *  read; it does not depend on the language. */
 export function noticeView(kind: string, payload: Record<string, unknown> | null): NoticeView | null {
-  // MESITA-6767: a bid that ended, and a won bid's credit, open the bid's
-  // ticket.
-  const bidId = kind === "bid_ended" || kind === "credit_arrived" ? routeId(payload, "bid_id") : null;
-  if (bidId && features.bidTickets) return { bidId };
   // MESITA-7131: locked credit and everything after it open the Refund; a
   // changed bank account, where a guest who did not change it writes.
   const refundId = kind === "credit_locked" ? routeId(payload, "key") : kind in REFUND_LINE ? routeId(payload, "refund_id") : null;
   if (refundId) return { refundId };
   if (kind === "bank_changed") return { contact: true };
-  // MESITA-7607: bids opened, the one row a guest who asked gets: Send a bid,
-  // or Buy Credits while bids are off.
-  if (kind === "bids_open") return { sendBid: true };
   // MESITA-7124: locked credit opens the place's card; an ended account, the
   // place's Payments page in Business.
   if (kind === "commerce_ended") {
@@ -118,22 +108,6 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     const currency = text(payload, "currency");
     return amount !== null && amount > 0 && currency ? say("me.notifications.ready.amount", { place, amount: moneyLabel(amount, currency) }) : say("me.notifications.ready.noAmount", { place });
   }
-  if (kind === "bid_ended") {
-    // MESITA-6767, the push's own sentence: "{place} · Your card was
-    // declined, …" or "No place accepted your bid. …".
-    const line = i18n.t(text(payload, "outcome") === "failed" ? "notifications.bidFailed" : "notifications.bidExpired");
-    return text(payload, "outcome") === "failed" && text(payload, "place_name") ? `${place} · ${line}` : line;
-  }
-  if (kind === "credit_arrived" && routeId(payload, "bid_id")) {
-    // MESITA-6767, a won bid's credit: "{place} · Accepted your bid.
-    // MX$1,000 in credits now, MX$500 bonus in 1 hour."
-    const amount = cents(payload);
-    const bonus = num(payload, "bonus_cents");
-    const currency = text(payload, "currency");
-    if (amount !== null && amount > 0 && bonus !== null && bonus > 0 && currency) {
-      return `${place} · ${i18n.t("notifications.bidAccepted", { amount: moneyLabel(amount, currency), bonus: moneyLabel(bonus, currency), wait: bonusWait(num(payload, "bonus_wait_minutes")) })}`;
-    }
-  }
   if (kind === "credit_arrived") {
     // MESITA-5757: "MX$1,000 in credits at
     // {place}. Bonus of MX$150 in 3 hours."
@@ -163,7 +137,6 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   }
   if (kind in REFUND_LINE) return `${place} · ${i18n.t(REFUND_LINE[kind])}`;
   if (kind === "bank_changed") return i18n.t("notifications.bankChanged");
-  if (kind === "bids_open") return i18n.t("notifications.bidsOpen");
   // MESITA-8067: the place's own words, as it wrote them.
   if (kind === "place_notice") return `${place} · ${text(payload, "body") ?? ""}`;
   if (kind === "place_reported") return `${place} · ${i18n.t(text(payload, "signal") === "credits" ? "notifications.reportedCredits" : "notifications.reportedClosed")}`;

@@ -12,7 +12,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { catalogLines, vouchersOnSale } from "../wallet/vouchers.ts";
 import { placeFeeBps } from "../wallet/fee.ts";
-import { MESITA_FEE_BPS_BID, MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
+import { MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
 import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { specialShown } from "../wallet/special.ts";
@@ -175,7 +175,7 @@ export async function readPaymentsPage(
     // MESITA-6713: the Mesita fee each payment carries, for the Switches
     // table; a voucher's is the place's own when its line fixed one.
     // A bill carries no fee: no card pays one (MESITA-8096).
-    fee_rates: { bill_bps: 0, voucher_bps: fee_bps ?? MESITA_FEE_BPS_VOUCHER, bid_bps: MESITA_FEE_BPS_BID },
+    fee_rates: { bill_bps: 0, voucher_bps: fee_bps ?? MESITA_FEE_BPS_VOUCHER },
     // MESITA-7065: whether a charge carries that fee today (fee.ts, the one
     // switch). Off, the place receives the whole price and the page says so.
     fee_charged: config.collect_fee,

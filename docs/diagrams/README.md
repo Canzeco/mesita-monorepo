@@ -9,10 +9,9 @@ How each thing in Mesita starts, moves and ends. Each diagram is its own Mermaid
 | [Reservation](reservation.md) | [reservation.mmd](reservation.mmd) | A table, from the guest's request to four hours after the meal |
 | [Visit](visit.md) | [visit.mmd](visit.mmd) · [visit-paying.mmd](visit-paying.mmd) | A bill paid at the table, from the QR to the receipt |
 | [Voucher](voucher.md) | [voucher.mmd](voucher.mmd) · [voucher-credit.mmd](voucher-credit.mmd) | Credit bought ahead, from the card to the bonus |
-| [Bid](bid.md) | [bid.mmd](bid.mmd) | Cash offered to several places, from Send to the winner |
 | [Refund](refund.md) | [refund.mmd](refund.mmd) | A guest's locked credit after a place's Partner account ends, from the locked card to their bank |
 | [Money](money.md) | [money.mmd](money.mmd) · [money-proposed.mmd](money-proposed.mmd) | Who holds which Stripe account and every way money moves: today's flows, and the proposed ones apart |
 
-A guest has four tickets: voucher, bid, visit and refund. A reservation is shown beside them and is not a ticket.
+A guest has three tickets: voucher, visit and refund. A reservation is shown beside them and is not a ticket.
 
 How to read them: a box is a status, an arrow is what moves it, a dotted arrow is an exception. The words people read are in the tables when they differ from the stored ones.

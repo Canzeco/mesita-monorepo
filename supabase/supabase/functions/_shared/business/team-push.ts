@@ -8,7 +8,7 @@
 // that is not true or false, reads its default, so a member who never opened
 // the card hears every event.
 //
-// A sender that pushes to a place's team (the bid pushes, MESITA-6545) reads
+// A sender that pushes to a place's team (none today) reads
 // each seat's notify through teamSwitchesFrom before reaching for the phone,
 // and asks the guest-side policy (../notifications/policy.ts) as well. Nothing is cached:
 // a saved switch decides the next push.
@@ -21,7 +21,6 @@ import { saveMemberNotify } from "./place-managers.ts";
 
 /** Every team event with a switch, in the order the card lists them. */
 export const TEAM_PUSH_EVENTS = {
-  new_bid: { default: true },
   voucher_sold: { default: true },
   table_request: { default: true },
   payout: { default: true },

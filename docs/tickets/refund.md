@@ -58,7 +58,7 @@ Its own codes are `gone`, `not_settled` and `changed`; the rest are the payout's
 
 ## Never both spent and refunded
 
-An ended account's credit is in no balance, so it cannot be spent, gifted or bid, whatever the Refund's state. When the place opens its next account, the old credit does not show there.
+An ended account's credit is in no balance, so it cannot be spent or gifted, whatever the Refund's state. When the place opens its next account, the old credit does not show there.
 
 ## Deleting the account
 

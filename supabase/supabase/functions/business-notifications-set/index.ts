@@ -2,7 +2,7 @@
 //
 // MESITA-6552. Business › General › Notifications: a member of a place's
 // team flips one of their own phone notification switches for that place
-// (New bid · Voucher sold · Table request · Payout sent or failed). The
+// (Voucher sold · Table request · Payout sent or failed). The
 // switches are the member's own seat (place_members.notify); the events and
 // their defaults are _shared/business/team-push.ts. Owner and editor alike,
 // and Mesita staff who hold a live seat (MESITA-6589): the caller's own seat

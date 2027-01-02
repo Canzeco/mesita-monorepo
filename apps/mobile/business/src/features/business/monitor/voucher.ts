@@ -20,9 +20,9 @@ const VOUCHER: Record<string, string> = {
 
 /** A voucher row's kind as the server names it (MESITA-7726): `voucher_kind`,
  *  sent only while the Special gate is on; null for any other answer. */
-type VoucherKind = "standard" | "special" | "bid";
+type VoucherKind = "standard" | "special";
 export function voucherKind(v: unknown): VoucherKind | null {
-  return v === "standard" || v === "special" || v === "bid" ? v : null;
+  return v === "standard" || v === "special" ? v : null;
 }
 
 // English in every language, as the web's monitor.label.voucher* words are.
@@ -33,13 +33,13 @@ const BY_KIND: Record<string, string> = {
   special_small: "Special · Small",
   special_big: "Special · Big",
 };
-const KIND_WORD: Record<VoucherKind, string> = { standard: "Standard", special: "Special", bid: "Bid" };
+const KIND_WORD: Record<VoucherKind, string> = { standard: "Standard", special: "Special" };
 
 /** The product name of a voucher code; "Voucher" for one off the list. With
  *  the row's kind (MESITA-7726, the web's voucherName) the name says it:
- *  "Standard · Small", "Special · Big", "Bid". */
+ *  "Standard · Small", "Special · Big". */
 export function voucherName(code: unknown, kind: VoucherKind | null = null): string {
-  if (kind) return kind === "bid" ? KIND_WORD.bid : ((typeof code === "string" && BY_KIND[code]) || KIND_WORD[kind]);
+  if (kind) return (typeof code === "string" && BY_KIND[code]) || KIND_WORD[kind];
   return typeof code === "string" ? (VOUCHER[code] ?? "Voucher") : "Voucher";
 }
 

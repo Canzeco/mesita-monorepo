@@ -46,7 +46,7 @@ An offer ends 30 days after it was made (`expired`). An owner makes at most 10 o
 **Remove** on the **Remove this place** row of the place's Settings › Place page (`business-place-remove` with `{ place_id, action: "close" }`, the owner or Mesita staff; SQL `place_close`):
 
 - **It leaves at once** when the place never had a Partner account, its account is settled, or its account was opened and never signed and owes nothing; and nothing is in flight. Every seat and invite there ends, the owner's too, so the place has nobody and anyone who works there can claim it.
-- **Otherwise it is Closing**: a signed account still open, guests holding credit, a payment in flight, or an ended account that still owes (Payment due, In collection, Clearing). It sells no new credit and takes no new bids, guests spend what they hold, and booked reservations stand. The answer carries `owed_cents`, `currency` and `commerce`, the account's status. **Keep it** (`cancel`) puts everything back. The same Remove (`close`) finishes it once the account is settled; it never leaves by itself.
+- **Otherwise it is Closing**: a signed account still open, guests holding credit, a payment in flight, or an ended account that still owes (Payment due, In collection, Clearing). It sells no new credit, guests spend what they hold, and booked reservations stand. The answer carries `owed_cents`, `currency` and `commerce`, the account's status. **Keep it** (`cancel`) puts everything back. The same Remove (`close`) finishes it once the account is settled; it never leaves by itself.
 
 **What that row, and the place's line on Places, say while it is Closing**, on the web and the phone:
 

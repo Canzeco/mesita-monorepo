@@ -14,7 +14,6 @@ import { checkoutOk, type Coords, type DoorScore, matchingName, orderForDoor, PA
 import { commerceActivePlaces } from "../business/commerce-accounts.ts";
 import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
-import { flagOn } from "../core/flags.ts";
 import { feedRecipe, feedRow } from "../discovery/discovery-feed-params.ts";
 import { daySeed } from "../discovery/feed-order.ts";
 import { mesitaCandidate } from "../discovery/area-pool-shape.ts";
@@ -79,11 +78,9 @@ export async function listPayPlaces(
   // universe (the card places; few for a long time, so one read).
   // The door's row of the feed table (MESITA-7432): its numbers and its
   // batch; no door reads Pay Bill's. A failed read answers the defaults
-  // (loadDiscoveryConfig never throws), so Pay still lists. Bids earn their
-  // point only while the flag is on.
+  // (loadDiscoveryConfig never throws), so Pay still lists.
   const cfgPromise = loadDiscoveryConfig(admin);
   const batchPromise = cfgPromise.then((cfg) => feedRow(door ?? "pay", cfg).batch);
-  const bidsFlagPromise = door ? flagOn(admin, "bids").catch(() => false) : Promise.resolve(false);
   // The guest's own places lead a door's page (MESITA-8099). It only orders:
   // a failed read is logged and the places holding credit still lead.
   const ownPromise = door
@@ -149,12 +146,9 @@ export async function listPayPlaces(
   const credit = new Map(balances.map((b) => [b.place_id, b]));
 
   let outsidePlaceCount = 0;
-  // Commerce points (MESITA-7373), 0 to 4: Pay Bill on (checkout_ok's own
-  // answer), the Small voucher on sale, the Big
-  // voucher on sale (the list row's own rule, listRowMoney) and Bids on (the
-  // place's switch, a Stripe account that charges, the launch flag), read
-  // from the settings already in hand.
-  const bidsFlag = await bidsFlagPromise;
+  // Commerce points (MESITA-7373), 0 to 3: Pay Bill on (checkout_ok's own
+  // answer), the Small voucher on sale and the
+  // Big voucher on sale (the list row's own rule, listRowMoney), read from the settings already in hand.
   const points = new Map<string, number>();
   const rows: PayPlaceInput[] = [];
   for (const p of profiles) {
@@ -173,7 +167,6 @@ export async function listPayPlaces(
       payBill,
       small: selling && money.sell.includes("voucher_200"),
       big: selling && money.sell.includes("voucher_5000"),
-      bids: active && bidsFlag && s.bids === true && charges,
     }));
     const b = credit.get(p.id);
     rows.push({

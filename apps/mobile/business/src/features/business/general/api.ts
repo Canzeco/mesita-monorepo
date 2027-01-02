@@ -16,7 +16,7 @@ const str = z.string().nullish().catch(null);
 
 /** The team's phone events (MESITA-6552), in the card's order; the server's
  *  events and defaults are _shared/business/team-push.ts. */
-export const NOTIFICATION_EVENTS = ["new_bid", "voucher_sold", "table_request", "payout"] as const;
+export const NOTIFICATION_EVENTS = ["voucher_sold", "table_request", "payout"] as const;
 export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
 /** Your own switch per event for this place. */
 export type Notifications = Record<NotificationEvent, boolean>;

@@ -70,7 +70,7 @@ function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
     ],
     spend: [
       ...(here && here.spendableCents > 0 ? [{ label: t("pay.payBill"), onPress: () => router.push({ pathname: "/pay/code" as const, params }) }] : []),
-      ...(here?.gone ? [] : [{ label: t("bids.ticket.reserve"), kind: "line" as const, onPress: () => router.push({ pathname: "/reserve/[placeId]" as const, params }) }]),
+      ...(here?.gone ? [] : [{ label: t("tickets.label.reserveTable"), kind: "line" as const, onPress: () => router.push({ pathname: "/reserve/[placeId]" as const, params }) }]),
     ],
     none: [],
   }[view.next];

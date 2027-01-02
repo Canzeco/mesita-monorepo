@@ -13,7 +13,6 @@ export function cardOfferBoxes(
     offers?: {
       sell: string[];
       voucher_pct?: Partial<Record<string, number>> | null;
-      bid_pct?: number | null;
     } | null;
     vouchers_on_sale?: boolean | null;
   },

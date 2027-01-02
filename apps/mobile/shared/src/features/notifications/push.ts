@@ -23,9 +23,7 @@
 // (pushPermission). Once the guest said no, the phone never shows its prompt
 // again: Notifications points to the phone's Settings instead (MESITA-5992).
 // A tapped push opens Notifications (useOpenTappedPush); the push carries no
-// link (_shared/notifications/push.ts). A bid push to a place's team
-// (MESITA-6545) carries its place and bid ids instead, and opens Business ›
-// Bids on that bid (tappedPushPath). Each app opens its own pages in place
+// link (_shared/notifications/push.ts). Each app opens its own pages in place
 // and the other app's in that app (tapOpens, docs/mobile-app/two-apps.md).
 // Mesita Business registers any signed-in account: a place's owner need not
 // have finished the guest profile (MESITA-6840).
@@ -35,7 +33,6 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
-import { features } from "@/lib/app-features";
 import { businessWebUrl, openOtherApp, thisApp, type App } from "@/lib/other-app";
 import { pushEpoch, registerPush } from "@/lib/push";
 import { report } from "@/lib/report";
@@ -188,30 +185,12 @@ export function useRegisterPush(member: boolean): void {
 /** A push tapped before this run handled it; opened once the app is ready. */
 let handledTap: string | null = null;
 
-/** Where a tapped push opens, from its data: a team's bid push (MESITA-6545,
- *  kind bid_team with a place id and a bid id) opens Business › Activity › Bids
- *  on that bid, in the Mesita Business app or on its web, by /bids, which
- *  redirects there: an older Business build answers a live bid only at /bids
- *  (MESITA-7738); a guest's bid push (MESITA-6767: kind bid_ended, or a won bid's
- *  credit_arrived, with a bid id) opens the bid's ticket; a push with a refund
- *  id (MESITA-7131) opens that Refund; bids_open (MESITA-7607) opens Send a
- *  bid, or Buy Credits while bids are off; every other push
- *  opens Notifications. A route by its text only: this
- *  layer does not import the Business screens. */
+/** Where a tapped push opens, from its data: a push with a refund id
+ *  (MESITA-7131) opens that Refund; every other push opens Notifications. */
 function tappedPushPath(data: unknown): string {
   const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
-  if (d.kind === "bid_team" && typeof d.place_id === "string" && UUID.test(d.place_id)
-    && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
-    return `/business/place/${d.place_id}/bids?open=${d.bid_id}`;
-  }
-  if (features.bidTickets && (d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
-    return `/tickets/bid?id=${d.bid_id}`;
-  }
   // MESITA-7131: locked credit and every notice of a Refund open it.
   if (typeof d.refund_id === "string" && UUID.test(d.refund_id)) return `/tickets/refund?id=${d.refund_id}`;
-  // MESITA-7607: bids opened, Send a bid; Buy Credits while bids are off. Mesita
-  // Wallet never had bids.
-  if (features.bidTickets && d.kind === "bids_open") return features.bids ? "/pay/bid" : "/pay/places?door=prepay";
   return "/me/notifications";
 }
 
@@ -225,7 +204,7 @@ function tapOpens(path: string, app: App): { here: true } | { here: false; web: 
 }
 
 /** Root layout: a tapped push opens where tappedPushPath says (Notifications,
- *  or Business › Bids for a team's bid push), from a running app or a cold
+ *  or a Refund), from a running app or a cold
  *  start, once `ready` (a member, the navigator up). */
 export function useOpenTappedPush(ready: boolean): void {
   const router = useRouter();
@@ -265,7 +244,7 @@ export function useOpenTappedPush(ready: boolean): void {
     if (!ready || !pending.current) return;
     const path = pending.current;
     pending.current = null;
-    // A team's bid push is Mesita Business's page, a guest's push Mesita's
+    // A Business page is Mesita Business's, a guest's page Mesita's
     // (docs/mobile-app/two-apps.md): in place, or in the other app.
     const opens = tapOpens(path, thisApp);
     if (opens.here) router.push(path as Parameters<typeof router.push>[0]);

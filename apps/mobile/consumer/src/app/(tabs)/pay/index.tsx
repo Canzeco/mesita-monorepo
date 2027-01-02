@@ -29,7 +29,6 @@ export default function Route() {
       onPay={(id) => router.push({ pathname: "/pay/code", params: { placeId: id } })}
       onBuy={() => router.push({ pathname: "/pay/places", params: { door: "prepay" } })}
       onMethod={() => router.push("/pay/methods")}
-      onBid={() => router.push("/pay/bid")}
     />
   );
 }

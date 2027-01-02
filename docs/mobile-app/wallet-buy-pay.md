@@ -26,7 +26,7 @@ One screen (`own-places-screen.tsx`) over the guest's own places, with no search
 
 - **Buy** has one Buy Credits button a place, into that place's offers.
 - **Pay** has the green tip on top, which opens the Buy tab. Each Pay Bill button wears the QR mark and opens that place's QR (`/pay/code?placeId=`), a page above the tabs with no bar. An open bill is a dark **See your bill** button over the list.
-- **A list that is empty or failed** never hides an open bill. There is no bid anywhere in this app.
+- **A list that is empty or failed** never hides an open bill.
 - **Gift Credits** (`/wallet/send`) is the same list with Back in its header.
 - **With no place yet** each says to scan a restaurant's QR, with Scan QR.
 
@@ -43,7 +43,7 @@ One screen (`own-places-screen.tsx`) over the guest's own places, with no search
 - **Three squares of one size** (`Square`): **Buy Credits** in green with "Up to +20% bonus", the highest bonus on sale there now (`bestVoucherPct`; no line with none on sale); **Pay Bill** in pink with "At the place"; **Gift Credits** in white with "To a friend". They open the place's offers, its QR and Send Gift. One that is off there stays, dimmed, and reads Not available; a gift with nothing landed yet says why on a tap.
 - **The place's tickets**, with no heading: **Vouchers · Bills · Gifts · Refunds** (`Tickets`, in the tabs of Me › Tickets), then How it works.
 
-It has no Remove, stamps or Bids tab. In Mesita it also has View place, which opens the place's page; Mesita Wallet has no such page. A card whose place left Mesita, or whose credit is all locked, offers none of the three squares. Credit locked because the place's Partner account ended shows with a lock and a line saying Mesita pays when the restaurant pays; See your Refund opens [its ticket](../tickets/refund.md) ([Terminate a Partner account](../credit-lines/terminate-a-commerce-account.md)). A place that is not one of the guest's goes back to the Wallet.
+It has no Remove or stamps. In Mesita it also has View place, which opens the place's page; Mesita Wallet has no such page. A card whose place left Mesita, or whose credit is all locked, offers none of the three squares. Credit locked because the place's Partner account ended shows with a lock and a line saying Mesita pays when the restaurant pays; See your Refund opens [its ticket](../tickets/refund.md) ([Terminate a Partner account](../credit-lines/terminate-a-commerce-account.md)). A place that is not one of the guest's goes back to the Wallet.
 
 The best bonus and the address come from the read the offers page makes (`consumer-place-get`); everything else from the wallet read and the guest's own places.
 

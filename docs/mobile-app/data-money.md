@@ -1,6 +1,6 @@
 # Data: money
 
-How the phone handles amounts. The rule is simple: what a guest is charged, receives or holds is always the server's number; the app shows it and never works it out. Shared rules (offer labels, a basket's preview line, opening hours, reservation slots) are copied from their one source and used for display only. The money systems themselves are [Credits](../credits/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md) and [Bids](../bids/README.md); the rest of the data layer is [Data](data.md).
+How the phone handles amounts. The rule is simple: what a guest is charged, receives or holds is always the server's number; the app shows it and never works it out. Shared rules (offer labels, a basket's preview line, opening hours, reservation slots) are copied from their one source and used for display only. The money systems themselves are [Credits](../credits/README.md), [Vouchers](../vouchers/README.md) and [Pay bill](../pay-bill/README.md); the rest of the data layer is [Data](data.md).
 
 ## Amounts
 

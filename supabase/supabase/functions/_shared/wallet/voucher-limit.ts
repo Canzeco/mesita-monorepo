@@ -58,8 +58,7 @@ export async function readPlaceOutstanding(admin: SupabaseClient, placeId: strin
  *  Mesita Capital and takes none of the balance limit's room). With no
  *  Special credit it is readPlaceOutstanding's number. Every read that
  *  measures a place against its balance limit uses this one, as
- *  wallet_open_purchase, place_credit_room_batch and wallet_bid_place_room
- *  do in SQL. */
+ *  wallet_open_purchase and place_credit_room_batch do in SQL. */
 export async function readPlaceStandardOutstanding(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<number> {
   const { data, error } = await admin.rpc("place_standard_outstanding", { p_place_id: placeId, p_currency: currency, p_livemode: livemode });
   if (error) throw new Error(`place_standard_outstanding: ${error.message}`);

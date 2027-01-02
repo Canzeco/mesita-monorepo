@@ -23,7 +23,7 @@
 // MESITA-7726, `special`: a client that knows Special vouchers sends
 // `special: true`. Only then, and only while the flag `special_vouchers` AND
 // money_config.collect_special_share are on, each Vouchers row's payload
-// carries `voucher_kind`: standard | special | bid (voucherKindOf). On a
+// carries `voucher_kind`: standard | special (voucherKindOf). On a
 // Special row place_share_cents is the place's share of the price and
 // mesita_share_cents is Mesita's share. Otherwise the key is absent.
 //

@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useActiveLocation, useSavedPlace, useSharePlace } from "@/features/discovery";
-import { usePayBillOn, useTakesBids } from "@/features/pay";
+import { usePayBillOn } from "@/features/pay";
 import { PlaceScreen } from "@/features/place/screens/place-screen";
 import { reserveHref, useLiveTables, whenLine } from "@/features/reservations";
 
@@ -18,7 +18,6 @@ export default function Route() {
   const tables = useLiveTables();
   const live = tables.get(placeId) ?? null;
   const payBill = usePayBillOn(placeId);
-  const takesBids = useTakesBids(placeId);
   const go = (page: "contact" | "offers") => router.push({ pathname: `/place/[id]/${page}`, params: { id: placeId } });
   return (
     <PlaceScreen
@@ -30,7 +29,6 @@ export default function Route() {
       table={live ? { when: whenLine(live.when, live.timezone), confirmed: live.confirmed, label: live.label } : null}
       onReserve={() => router.push(reserveHref(tables, placeId))}
       onOffers={() => go("offers")}
-      takesBids={takesBids}
       onPayBill={payBill ? () => router.push({ pathname: "/pay/code", params: { placeId } }) : null}
       onUpgrade={() => router.push({ pathname: "/place/[id]/upgrade", params: { id: placeId } })}
       onReport={() => router.push({ pathname: "/place/[id]/report", params: { id: placeId } })}

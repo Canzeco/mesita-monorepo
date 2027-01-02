@@ -10,7 +10,6 @@ import { PageTabs } from "@/components/page-tabs";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { useMarkAreaSeen } from "@/features/notifications";
-import { BIDS_KEY, readBids, type Bid } from "@/features/pay";
 import { walletQuery } from "@/features/wallet";
 import { useErrorCopy } from "@/lib/error-copy";
 import { features } from "@/lib/app-features";
@@ -21,19 +20,17 @@ import { SomeFailed, TicketList, TicketListWait } from "../components/ticket-lis
 import { type GiftLine, giftTickets, voucherTickets, type WalletLine } from "../wallet-lines";
 import { listTicketsPage, paymentTickets, type Ticket, visitsWithPayments } from "../hub";
 import { refundTickets, type Refund } from "../refund";
-import { bidTicketRows, giftTicketRows, inOrder, refundTicketRows, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
+import { giftTicketRows, inOrder, refundTicketRows, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
 import i18n from "@/lib/i18n/config";
 
-// VOUCHERS · BIDS · VISITS · GIFTS · REFUNDS (Pato, 2026-12-14, MESITA-6959: no
-// All, and Reservations is Me's own page): Vouchers opens first; Bids shows only
-// while Bid Credits is on, or to a guest with past bids. Refunds always shows,
+// VOUCHERS · VISITS · GIFTS · REFUNDS (Pato, 2026-12-14, MESITA-6959: no
+// All, and Reservations is Me's own page): Vouchers opens first. Refunds always shows,
 // empty for a guest with none (MESITA-7212), and stands last: it is only for a
 // place that closes
 // (Pato, 2026-12-17, MESITA-7220).
 // Each tab wears its icon, also on its empty page.
 const TABS = [
   { id: "vouchers", get label() { return i18n.t("tickets.label.vouchers"); }, icon: "percent", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: features.discovery ? "tickets.empty.vouchersAction" : "app.label.buyCredits" },
-  { id: "bids", get label() { return i18n.t("tickets.label.bids"); }, icon: "gavel", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
   { id: "visits", get label() { return i18n.t("tickets.label.visits"); }, icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
   { id: "gifts", get label() { return i18n.t("tickets.label.gifts"); }, icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
   { id: "refunds", get label() { return i18n.t("tickets.label.refunds"); }, icon: "rotate-ccw", empty: "tickets.empty.refunds", line: "tickets.empty.refundsLine", action: null },
@@ -53,7 +50,6 @@ export function TicketsScreen({
   onPlace,
   onGift,
   onVoucher,
-  onBid,
   onRefund,
   onEmpty,
   initialTab = "vouchers",
@@ -65,8 +61,6 @@ export function TicketsScreen({
   onPlace: (placeId: string) => void;
   onGift: (id: string) => void;
   onVoucher: (placeId: string, entryKey: string) => void;
-  /** A bid's ticket (MESITA-6543). */
-  onBid: (bidId: string) => void;
   onRefund: (id: string) => void;
   onEmpty: (tab: Tab) => void;
   initialTab?: Tab;
@@ -74,7 +68,7 @@ export function TicketsScreen({
   const t = useT();
   const router = useRouter();
   useMarkAreaSeen("tickets");
-  const [chosen, setTab] = useState<Tab>(initialTab);
+  const [tab, setTab] = useState<Tab>(initialTab);
   // A new ?tab link reaching a Tickets screen already open moves it to that
   // tab (adjusted during render, never in an effect).
   const [linked, setLinked] = useState<Tab>(initialTab);
@@ -96,13 +90,6 @@ export function TicketsScreen({
   const gifts = useQuery(walletQuery(giftTickets));
   const refunds = useQuery(walletQuery(refundTickets));
   const payments = useQuery(walletQuery(paymentTickets));
-  // The guest's bids (MESITA-6543). While Bid Credits is off (MESITA-8235) the
-  // Bids tab is only for a guest who has past bids.
-  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: features.bidTickets });
-  const bidsOn = features.bids ? !!bids.data : !!bids.data?.bids.length;
-  // A ?tab=bids link opens Vouchers when the Bids tab is not on the bar.
-  const gone = chosen === "bids" && (!features.bidTickets || (bids.isSuccess && !bidsOn));
-  const tab: Tab = gone ? "vouchers" : chosen;
   // ONE MEAL, ONE TICKET (MESITA-6292): a payment that paid a visit is
   // written on it; every other payment is a row beside them.
   const pages = visits.data?.pages ?? [];
@@ -111,7 +98,6 @@ export function TicketsScreen({
   const lists = {
     visits: visitRows,
     vouchers: voucherTicketRows(vouchers.data ?? []),
-    bids: bids.data ? bidTicketRows(bids.data) : [],
     refunds: refundTicketRows(refunds.data ?? []),
     gifts: giftTicketRows(gifts.data ?? []),
   };
@@ -119,7 +105,7 @@ export function TicketsScreen({
   // What this tab is made of. It waits for all of them, so no row pops in
   // late; it fails only when every one of them failed, else it shows what it
   // has and says some are missing.
-  const parts = { visits: [visits, payments], vouchers: [vouchers], bids: [bids], refunds: [refunds], gifts: [gifts] }[tab];
+  const parts = { visits: [visits, payments], vouchers: [vouchers], refunds: [refunds], gifts: [gifts] }[tab];
   const pending = parts.some((q) => q.isPending);
   const failed = parts.filter((q) => q.isError);
   const broken = !pending && (failed.length === parts.length || parts[0].isError);
@@ -130,7 +116,6 @@ export function TicketsScreen({
   const open = (row: TicketRow) => {
     if (row.kind === "gifts") return onGift((row.from as GiftLine).id);
     if (row.kind === "refunds") return onRefund((row.from as Refund).id);
-    if (row.kind === "bids") return onBid((row.from as Bid).id);
     if (row.kind === "vouchers") {
       const voucher = row.from as WalletLine;
       return onVoucher(voucher.placeId, voucher.entryKey);
@@ -143,7 +128,7 @@ export function TicketsScreen({
   return (
     <View style={styles.fill}>
       <TaskHeader title={t("app.label.tickets")} back={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
-      <PageTabs tabs={TABS.filter((row) => row.id !== "bids" || bidsOn)} on={tab} onPick={setTab} />
+      <PageTabs tabs={TABS} on={tab} onPick={setTab} />
       {pending ? (
         <TicketListWait />
       ) : broken ? (

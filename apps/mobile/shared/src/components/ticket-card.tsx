@@ -43,7 +43,7 @@ const MARK: Record<string, IconName> = { calling: "phone", disputed: "exclamatio
  *  type of ticket is this card. It wears the design system's TicketCard
  *  (MESITA-7522): the band in the status's soft fill, the value `money-large`.
  *
- *    <TicketCard status={bid.state} big="MX$500" lines={["No place accepted in time."]}
+ *    <TicketCard status={gift.state} big="MX$500" lines={["Waiting for your friend."]}
  *      facts={[{ label: "You paid", value: "MX$0" }]} />
  */
 export function TicketCard({ status, big, lines, facts, onGrey = false }: TicketCardProps) {

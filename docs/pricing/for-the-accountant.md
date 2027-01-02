@@ -12,8 +12,8 @@ The brief Pato sends a Mexican accountant (contador) about invoices (CFDI) and t
 
 - **The restaurant is the seller.** Every guest payment is a direct charge on the restaurant's own Stripe account (Stripe Connect). The money lands with the restaurant, never with Mesita. Mesita's fee is split off that same charge by Stripe as an "application fee" and goes to Mesita's Stripe account at once. Nothing is invoiced or charged to the restaurant later. Planned, not live: when a restaurant ends its selling account it pays Mesita the credit its guests hold ([Termination](for-the-accountant-termination.md), questions 18 and 19).
 - **Mesita pays Stripe's card fee**, not the restaurant (in Mexico about 3.6% + MX$3 plus IVA per card charge). Stripe bills it to Mesita.
-- **The rates.** 5% of a voucher's price, nothing on a bill, 5% of an accepted bid. One rate for every sale (MESITA-7647; a bid's was 10% before). The bonus credit never carries a fee.
-- **Credit.** A guest buys prepaid credit at one restaurant (a voucher or a bid). It is spent only there, at the table, never cash, never withdrawn, never expires. The restaurant adds bonus credit on top, which it honours in food.
+- **The rates.** 5% of a voucher's price, nothing on a bill. The bonus credit never carries a fee.
+- **Credit.** A guest buys prepaid credit at one restaurant (a voucher). It is spent only there, at the table, never cash, never withdrawn, never expires. The restaurant adds bonus credit on top, which it honours in food.
 - **Status.** Today the restaurant still pays Stripe's card fee: its Stripe account is created that way, and accounts where Mesita pays it wait for a Stripe test. The fee switch is built and off: Stripe refused, in live mode, a fee from Mesita's US platform on a Mexican account (MESITA-6645). No real restaurant has sold through Mesita yet, so no invoice has been issued and nothing is owed.
 
 ### Flow 1: a MX$1,000 voucher
@@ -42,19 +42,7 @@ At the table the waiter types a MX$500 bill and a MX$50 tip. The guest has MX$22
 
 No card is charged through Mesita for a bill. The credit already paid its fee when the voucher was sold.
 
-### Flow 3: a MX$2,000 accepted bid
-
-A guest offers MX$2,000 (a Big Bid, at a fixed +40% bonus) for credit to several restaurants Mesita brought them to; the first to accept is paid ([Bids](../bids/README.md)).
-
-| Line | Amount |
-| --- | --- |
-| The guest's card is charged, on the restaurant's account | MX$2,000 |
-| Mesita's fee (5% of the price) | MX$100 |
-| The restaurant receives at once | MX$1,900 |
-| Stripe's card fee, paid by Mesita | about MX$90 |
-| The guest's credit at the restaurant | MX$2,000 now + MX$800 bonus 3 hours later = MX$2,800 |
-
-### Flow 4: what Mesita sells directly
+### Flow 3: what Mesita sells directly
 
 These are charged on Mesita's own Stripe account, in US dollars, to a restaurant or to whoever adds it ([Pricing](README.md)):
 
@@ -72,15 +60,15 @@ These are charged on Mesita's own Stripe account, in US dollars, to a restaurant
 
 **B. Mesita's fee to the restaurant**
 
-5. Canzeco Inc is a US company with no Mexican RFC. Can it give a Mexican restaurant a valid invoice for the fee (MX$50, MX$100 above), or must it be a CFDI? If a CFDI is required, does Mesita need an RFC, a Mexican entity, or a representative?
+5. Canzeco Inc is a US company with no Mexican RFC. Can it give a Mexican restaurant a valid invoice for the fee (MX$50 above), or must it be a CFDI? If a CFDI is required, does Mesita need an RFC, a Mexican entity, or a representative?
 6. Without a CFDI from Mesita, can the restaurant deduct the fee? What does it need to keep instead?
 7. The fee is taken by Stripe out of the guest's charge, not paid by the restaurant. Is the restaurant's income the gross (MX$1,000) or the net (MX$950) for its own CFDI and taxes?
 
 **C. IVA**
 
 8. **On the fee.** Is Mesita's fee a digital service imported by a Mexican restaurant, so that Mesita must register with the SAT as a foreign digital-services provider and charge 16% IVA on top of the fee? Or does the restaurant self-assess IVA (IVA por importación de servicios)? Should our fee be quoted plus IVA?
-9. **On prepaid credit.** When is IVA due on a voucher or a bid: at the sale (an anticipo) or when the food is served?
-10. **On bonus credit.** Is IVA due on the MX$50 or MX$800 bonus food, which the guest did not pay for?
+9. **On prepaid credit.** When is IVA due on a voucher: at the sale (an anticipo) or when the food is served?
+10. **On bonus credit.** Is IVA due on the MX$50 of bonus food, which the guest did not pay for?
 
 **D. Platform withholdings**
 

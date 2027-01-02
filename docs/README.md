@@ -2,7 +2,7 @@
 
 **How Mesita works, one folder per system.** Each folder explains one system a person would name: what it is, how it behaves, its states and flows, and where its code lives. Docs explain; the binding law is 📜 [Rules](../rules/README.md), and **on any conflict Rules win**. Where a Doc and shipped code disagree, the code is the fact and the Doc is rewritten (KADLC in `rules/lifecycle.md`); where code and Rules §2 disagree, the code is the bug. Agents rewrite the Docs a change touches in the same PR. The tree stays two levels, `docs/<folder>/<topic>.md`, each folder's `README.md` its index, every file under 2,000 words. Live tunables are never copied here: a console-configured value is documented by the console. The list of folders is `DOCS_DOMAINS` in `scripts/sync-rules.ts`; Pato owns it and it grows when a new system appears.
 
-The lifecycle of a place, a reservation, a visit, a voucher and a bid, one picture each, is in [Diagrams](diagrams/README.md), beside the map of who holds which Stripe account and how money moves. The systems Mesita does not offer today, and how each could come back, are in [Future](future/README.md).
+The lifecycle of a place, a reservation, a visit and a voucher, one picture each, is in [Diagrams](diagrams/README.md), beside the map of who holds which Stripe account and how money moves. The systems Mesita does not offer today, and how each could come back, are in [Future](future/README.md).
 
 ## People and apps
 
@@ -46,7 +46,6 @@ The lifecycle of a place, a reservation, a visit, a voucher and a bid, one pictu
 - [Credits](credits/README.md): the ledger and its words, what the place sees, the open legal questions.
 - [Vouchers](vouchers/README.md): Buy Credits.
 - [Offers](offers/README.md): what a place puts on sale.
-- [Bids](bids/README.md): Bid Credits, built and switched off.
 - [Pay bill](pay-bill/README.md): paying the bill at the table, waiter-led.
 - [Gifts](gifts/README.md): sending credit to a friend.
 - [Balance limit](credit-lines/README.md): the Partner account, the balance limit, capacity.

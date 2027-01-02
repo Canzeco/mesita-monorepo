@@ -18,7 +18,7 @@ How the hold, the lines and the oldest-line-first rule work is [Balance limit â€
 A guest's balance at one place has four parts, answered by `wallet_balances` (all places) and `wallet_balance` (one place):
 
 - **Available**: credit that can be spent now. What the guest paid for a voucher is Available at once.
-- **Pending**: credit not landed yet, today only a voucher's or a bid's bonus during its wait. The read also answers `next_ready_at`, when the next Pending amount turns Available.
+- **Pending**: credit not landed yet, today only a voucher's bonus during its wait. The read also answers `next_ready_at`, when the next Pending amount turns Available.
 - **Held**: credit that a bill accepted for payment, or an open card dispute, is holding. It is still the guest's but cannot be spent twice.
 - **Spendable**: Available less held. This is the number a bill, a gift or the Pay tab can use.
 

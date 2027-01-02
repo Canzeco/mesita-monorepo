@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(41);
+select plan(39);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000016545', 'mesita-6545-one', 'active', 'generating', 'MXN', 'Team Push One'),
@@ -163,22 +163,9 @@ select is(
     where b.name in ('accepting', 'accepted', 'cancelled', 'failed', 'expired', 'past')),
   0, 'and nothing was written for them');
 
--- ━━━ The cron job, gated off with the flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ The cron job is gone with Bid Credits (MESITA-8242) ━━━━━━━━━━━━━━━━
 
-select ok(
-  (select active from cron.job where jobname = 'push-bids' and schedule = '* * * * *'),
-  'push-bids runs every minute');
-select ok(
-  (select command like '%internal.cron_http_post(%' and command not like '%net.http_post(%'
-          and command like '%/functions/v1/cron-bid-pushes%'
-     from cron.job where jobname = 'push-bids'),
-  'push-bids calls cron-bid-pushes through internal.cron_http_post');
-select ok(
-  (select command like '%where (select feature_flags->''bids'' from public.app_config where id = 1) = ''true''::jsonb%'
-          and command like '%exists (select 1 from public.wallet_bids where status = ''live'' and expires_at > now())%'
-          and command not like '%_due(%'
-     from cron.job where jobname = 'push-bids'),
-  'push-bids calls out only with the bids flag on and a live bid, never through the due list');
+select is((select count(*)::int from cron.job where jobname = 'push-bids'), 0, 'push-bids is unscheduled');
 
 select * from finish();
 rollback;

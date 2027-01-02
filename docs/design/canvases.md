@@ -62,9 +62,7 @@ mesita.ai as Mesita Guide and About Mesita, 2026-12-30, built in MESITA-8152: `M
 
 mesita.ai as Guide, Products and About, 2026-12-30, built in MESITA-8156: `Main` (the Guide), `Kinds` (the four kinds of place), `Products`, `AboutMesita`, and their phones. Invented place names, no photos.
 
-### `guide-side-panel`, a canvas
-
-[Discover's](../guest-web/discover.md) side panel on a computer, half the screen, 2026-12-30 (MESITA-8197). Pato kept the top five and deleted the rest: `Row54Half` (54, built) and four with fuller place rows, not built: `More60Pick` (60, the pick), `More55Words`, `More58Good`, `More59All`. Invented place names, no photos.
+The Guide's own canvases are in [The Guide canvases](guide-canvases.md).
 
 ### `three-pages`
 
@@ -92,7 +90,7 @@ The saved board is the canvas's own, as corrected there against the code (MESITA
 
 ### `prepaid-credit`, a whiteboard
 
-Pato's working board on how prepaid credit works and where it could go; its title on the board is "How vouchers work". A snapshot of 2026-12-22: 265 elements on two pages. Most of it is proposal and open question, not the product. How Mesita works today is in [Credits](../credits/README.md), [Balance limit](../credit-lines/README.md), [Bids](../bids/README.md) and [Closure](../closure/README.md).
+Pato's working board on how prepaid credit works and where it could go; its title on the board is "How vouchers work". A snapshot of 2026-12-22: 265 elements on two pages. Most of it is proposal and open question, not the product. How Mesita works today is in [Credits](../credits/README.md), [Balance limit](../credit-lines/README.md) and [Closure](../closure/README.md).
 
 Page one, top to bottom:
 

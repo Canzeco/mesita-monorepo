@@ -39,7 +39,6 @@ test("a Special row on Activity shows Your share and Mesita's share as the serve
   expect(ticket.fields.map((f) => f.label)).not.toContain("Credit line drawn");
   expect(voucherName("special_small", voucherKind("special"))).toBe("Special · Small");
   expect(voucherName("voucher_5000", voucherKind("standard"))).toBe("Standard · Big");
-  expect(voucherName("bid", voucherKind("bid"))).toBe("Bid");
 });
 
 test("with the gate off a voucher row reads as before, and Sell has no Special row", () => {

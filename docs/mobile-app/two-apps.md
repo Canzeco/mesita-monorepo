@@ -46,8 +46,7 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 
 ## Mesita Wallet
 
-- **What an app has** is one table, `shared/src/lib/app-features.ts`: `bids` (off in Mesita since MESITA-8235, [Bids](../bids/launching-bids.md)), `bidTickets` (past bids' tickets) and `discovery`, the last two on in Mesita, and all three off in Mesita Wallet. A shared screen that differs asks a switch, never the app's name.
-- **No bids.** No bid button, live bid, bid ticket or Bids filter.
+- **What an app has** is one table, `shared/src/lib/app-features.ts`: `discovery`, on in Mesita and off in Mesita Wallet. A shared screen that differs asks a switch, never the app's name.
 - **Only the guest's own places** ([the rule](../functions/my-places.md)). Buy Credits, Reserve and Pay Bill open for one of them and go back to the Wallet for any other (`OwnPlaceOnly`). It is a convenience, not a lock: the server decides every call.
 - **Me** has five cells (`WALLET_TILES`): Profile · Method, then Notifications · Reservations · Settings ([Me](../consumers/me.md)).
 - **Links** (`readWalletLink` in `features/auth/links.ts`): `mesita.ai/w/<place id>`, the address of a place's printed QR (`rewards.mesita.ai/<place id>` on older paper), opens Add this card, where a tap adds it; a gift opens its claim; an address the app has opens itself; anything else opens the Wallet. Never a browser, a store or another app. mesita.ai names this app in [its association files](../guest-web/links.md#the-apps-association-files), so once a signed build is installed the printed QR opens it; the older paper opens the web outside the app's own Scan.
@@ -61,13 +60,13 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 - Its own root screens, each in one group of `BUSINESS_ROUTE_GROUPS` (`features/auth/routes.ts`, [who may open what](route-access.md)): `index` (a redirect), `sign-in`, `business/`, `delete-account` (the guest app's Delete account screen: one account, closed in any app), `update`, and `kit` in development and simulator builds.
 - **Account** has Open Mesita (the guest app, else mesita.ai) and Delete account, which both stores ask of an app you can sign up in.
 - **Links:** `mesita-business://business/...` and a business.mesita.ai page by its web name open that page (`readBusinessLink` in `features/auth/links.ts`); a mesita.ai page opens in the browser.
-- **Push:** it registers this install for any signed-in account, a finished guest profile or not, so a team's bid push reaches a place's owner. A tapped bid push opens Bids on that bid, here; a guest's push tapped here opens Mesita, else mesita.ai (`tapOpens` in `features/notifications/push.ts`).
+- **Push:** it registers this install for any signed-in account, a finished guest profile or not. A guest's push tapped here opens Mesita, else mesita.ai (`tapOpens` in `features/notifications/push.ts`).
 
 ## Between them
 
 `shared/src/lib/other-app.ts`: from Mesita a Business link opens the page on business.mesita.ai in the in-app browser, installed or not, until Mesita Business [opens to places](business-app-later.md#what-opening-it-takes). From Mesita Business a guest's page opens in Mesita by its scheme (`extra.otherScheme`, the same variant's), else on the web. Mesita Wallet opens no other app.
 
-- Mesita's **Business** tile on Me, **Claim this business** on a place and Upgrade's claim, a **Premier** notice and a team's **bid push** open business.mesita.ai.
+- Mesita's **Business** tile on Me, **Claim this business** on a place and Upgrade's claim and a **Premier** notice open business.mesita.ai.
 - Mesita's sign-in has no Business line. A business.mesita.ai link opens in Mesita's browser.
 - Business's Profile **Preview** opens the place in Mesita, else on mesita.ai.
 - **Each app registers for push as itself** (`app`, MESITA-6834): team pushes reach Mesita Business, guest notices reach Mesita, and Mesita Wallet hears only of the guest's own places ([Notifications and push](../notifications/notifications-and-push.md)).

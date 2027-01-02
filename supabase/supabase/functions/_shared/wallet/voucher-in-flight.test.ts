@@ -36,7 +36,6 @@ const OWNER_ON: PaymentSettings = {
   voucher_200: true,
   voucher_1000: true,
   voucher_5000: true,
-  bids: true,
 };
 
 const ACCOUNT: AccountRow = {

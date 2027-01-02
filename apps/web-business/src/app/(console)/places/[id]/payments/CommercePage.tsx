@@ -1,5 +1,4 @@
 import { getPlacePayments } from "@/lib/api/payments";
-import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
 import { redirect } from "next/navigation";
@@ -52,7 +51,7 @@ import { PlaceSheet } from "./PlaceSheet";
 // two disagree the place is asked once more (MESITA-5661) and the dot goes on
 // this load; `getManagePlace` is the layout's request-cached read, no new call.
 export async function CommercePage({ id, view: asked, stripe }: { id: string; view?: View; stripe?: string }) {
-  const [t, manage, payments, bids] = await Promise.all([getServerT(), getManagePlace(id), getPlacePayments(id), flagOn("bids")]);
+  const [t, manage, payments] = await Promise.all([getServerT(), getManagePlace(id), getPlacePayments(id)]);
   const stripeView = manage ? await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled) : null;
   const onboarded = stripeView ? placeOnboarded(stripeView.onboarding) : null;
   const back = stripe === "return" ? "return" : stripe === "refresh" ? "refresh" : null;
@@ -105,7 +104,7 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
       ) : view === "setup" ? (
         <SetupPanel placeId={id} initial={payments.data} back={back} />
       ) : (
-        <PaymentsPanel placeId={id} initial={payments.data} bids={bids} />
+        <PaymentsPanel placeId={id} initial={payments.data} />
       )}
     </div>
   );
