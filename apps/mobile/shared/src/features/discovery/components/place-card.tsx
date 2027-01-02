@@ -9,7 +9,7 @@ import { notePremierAd } from "@/lib/track";
 import { colors, motion, radius, space, text, tracking, type, weight } from "@/theme";
 
 import { formatCompactCount } from "@/generated/shared/lib/format";
-import { bonusPctWords, type CardBonus } from "@/generated/shared/lib/offers";
+import { type CardBonus } from "@/generated/shared/lib/offers";
 
 import { cardBonusesOf, factsOf, placeholderOf, type CatalogPlace } from "../model";
 import { ScoreLabel, type Rank } from "./score-label";
@@ -64,7 +64,8 @@ export const CARD_HEIGHT = {
  *   │            │ 2.6 km · Centro     │
  *   │            │ G 12K  Ig 9.3K      │
  *   ├────────────┴─────────────────────┤
- *   │ ♡  ↗  [ Reserve ][ Prepay +20% ] │
+ *   │ ♡  ↗  [ Reserve ] [   Prepay   ] │
+ *   │                   [ Up to 20%  ] │
  *   └──────────────────────────────────┘
  *
  * Reserve is black, Prepay green with the best voucher bonus the place really
@@ -231,19 +232,22 @@ function ReserveButton({ name, table, map, onPress }: ActionProps & { table: Car
   );
 }
 
-/** "Prepay +20%", green with dark words: the web's word (MESITA-8176). */
+/** Prepay over "Up to 20%", green with dark words. NEVER A FLAT "+20%" (Pato,
+ *  2027-01-02: "that is a lie"): the number is the best voucher's, and a
+ *  smaller voucher gives less. */
 function PrepayButton({ name, bonus, map, onPress }: ActionProps & { bonus: CardBonus }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={placeWord("wordPrepayAtSpoken", { place: name, pct: bonus.pct })}
       onPress={onPress}
-      style={({ pressed }) => [styles.action, styles.prepay, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.action, styles.stacked, styles.prepay, pressed && styles.pressed]}
       testID="card-prepay"
     >
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.word, map && styles.wordMap, styles.onPrepay, styles.shrink]}>
-        {`${placeWord("wordPrepay")} ${bonusPctWords(bonus.pct)}`}
+        {placeWord("wordPrepay")}
       </Text>
+      <Text numberOfLines={1} style={[styles.upTo, styles.onPrepay]}>{i18n.t("home.label.upToPct", { pct: bonus.pct })}</Text>
     </Pressable>
   );
 }
@@ -302,6 +306,9 @@ const styles = StyleSheet.create({
   reserve: { backgroundColor: colors.ink },
   prepay: { backgroundColor: colors.prepay },
   word: { ...text.sm, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  // Two lines in one button: the word, then how much it can give.
+  stacked: { flexDirection: "column", gap: 0 },
+  upTo: { ...type.meta, fontVariant: ["tabular-nums"] },
   wordMap: { ...text.body, fontWeight: weight.bold },
   onGrey: { color: colors.ink },
   onReserve: { color: colors.onInk },

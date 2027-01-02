@@ -32,7 +32,7 @@ One box for a place on Home and Me › Liked, and a touch smaller on Search's ma
 
 1. **The photo**, the left half, flush to the edges.
 2. **The facts**, the right half, top to bottom: the name, up to two lines; the **Premier** tag (gold, seal) and the **Partner** tag (green, seal: it sells a voucher with a bonus); price and kind ("$$$ · Mexican": the word "restaurant" is dropped); Open or Closed and its hour; distance and neighborhood on one line, cut with an ellipsis; then the count of Google reviews and of Instagram and Facebook followers, each with its mark. A fact or a count Mesita does not have is left out. Never Google's stars (MESITA-3430), and nothing on who likes the place (MESITA-8234).
-3. **The buttons**, under a thin line: round **Like** and **Share**; then **Reserve**, black, or a live table's status, and **Prepay +20%**, green, the highest voucher bonus on sale, which opens the place's Buy Credits page. One alone takes the room; with neither, Like and Share fill the row and say their words. No Pay Bill. Share carries the guest's share code.
+3. **The buttons**, under a thin line: round **Like** and **Share**; then **Reserve**, black, or a live table's status, and **Prepay** over **Up to 20%**, green: the highest voucher bonus on sale, never a flat "+20%", because a smaller voucher gives less (Pato, 2027-01-02). It opens the place's Buy Credits page. One alone takes the room; with neither, Like and Share fill the row and say their words. No Pay Bill. Share carries the guest's share code.
 
 A Google-only card has one button, **Add**, and no Like or Share.
 

@@ -558,6 +558,7 @@
       "club": "Club",
       "fun": "Fun",
       "casino": "Casino",
+      "upToPct": "Hasta {{pct}}%",
       "openTomorrow": "Open tomorrow",
       "yourLocation": "Your location",
       "categories": "Categories",
