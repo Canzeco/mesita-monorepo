@@ -158,17 +158,37 @@ export function existingFromDuplicate(
   };
 }
 
-export async function createMinimalPlace(opts: {
-  admin: SupabaseClient;
-  // The product caller's EF name — the log prefix for this create.
-  callerName: string;
-  googlePlaceId: string;
-  /** The place_creation_payments row paying for this create (MESITA-5180):
-   *  stamped on places.creation_payment_id so a retry finds its own place. */
-  creationPaymentId?: string;
-}): Promise<CreatePlaceOutcome> {
-  const { admin, callerName, googlePlaceId } = opts;
+/** What Google answered for a place that may be created. */
+type Admitted = {
+  ok: true;
+  google: Extract<Awaited<ReturnType<typeof fetchGoogleBasics>>, { ok: true }>;
+  /** Google's own types, primary first. */
+  googleTypes: string[];
+  /** Creation › "Allow places outside the allowed Google categories". */
+  anyType: boolean;
+  creation: Awaited<ReturnType<typeof loadEnrichmentConfig>>;
+};
+type Refusal = Extract<CreatePlaceOutcome, { ok: false }>;
 
+/** A place Mesita already holds: opened by the door, or not listed. */
+function held(existing: CreatedPlace): Refusal {
+  return isPlaceOpenable(existing.state)
+    ? {
+      ok: false,
+      status: 409,
+      body: {
+        ok: false,
+        code: "place_already_exists",
+        error: "This place is already on Mesita.",
+        existing,
+      },
+    }
+    : { ok: false, status: 409, body: placeNotListedBody(existing) };
+}
+
+/** Every gate before a row exists, cheapest first: already on Mesita, found on
+ *  Google, still open, an allowed type. */
+async function admitPlace(admin: SupabaseClient, googlePlaceId: string): Promise<Admitted | Refusal> {
   // decision: Pato (MESITA-468) — every create path requires a Google Place ID;
   // callers already validate, but guard here so a future caller can't skip it.
   if (!googlePlaceId.trim()) {
@@ -182,19 +202,6 @@ export async function createMinimalPlace(opts: {
   // ── Early dedupe (idempotency on google_place_id): reject already-onboarded
   // places BEFORE spending any budget. savePlaceData dedupes again as a race
   // guard; gating here keeps a duplicate click cheap. ──
-  const held = (existing: CreatedPlace): CreatePlaceOutcome =>
-    isPlaceOpenable(existing.state)
-      ? {
-        ok: false,
-        status: 409,
-        body: {
-          ok: false,
-          code: "place_already_exists",
-          error: "This place is already on Mesita.",
-          existing,
-        },
-      }
-      : { ok: false, status: 409, body: placeNotListedBody(existing) };
   const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
   if (existing) return held(existing);
 
@@ -277,12 +284,6 @@ export async function createMinimalPlace(opts: {
     };
   }
 
-  // The tile columns are the
-  // verifier's (MESITA-2189): strip whatever rode in on basics, then store
-  // Google's own two through the verifier's patch — the Details call that
-  // minted this row IS the first Reviews verification, so a new profile
-  // reads its stars and review count at once (MESITA-2306). The Instagram
-  // and Facebook counts stay empty until a Reviews reload.
   // Google's own types, primary first, are google_source_types; the taxonomy
   // trigger derives the Google categories (google_types, all of them kept to
   // the catalog) and the shown category from them (MESITA-2836).
@@ -307,8 +308,17 @@ export async function createMinimalPlace(opts: {
       },
     };
   }
+  return { ok: true, google: basicsRes, googleTypes, anyType, creation };
+}
 
-  const place: Record<string, unknown> = {
+/** The row Google's answer makes. */
+function newPlaceRow({ google: basicsRes, googleTypes, anyType }: Admitted): Record<string, unknown> {
+  return {
+    // The tile columns are the verifier's (MESITA-2189): strip whatever rode in
+    // on basics, then store Google's own two through the verifier's patch — the
+    // Details call that minted this row IS the first Reviews verification, so a
+    // new profile reads its stars and review count at once (MESITA-2306). The
+    // Instagram and Facebook counts stay empty until a Reviews reload.
     ...omitReviewsTileColumns({ ...basicsRes.basics }),
     // The switch on: the trigger picks the first allowed Google type as the
     // category, or `undefined` when none is allowed (MESITA-4681); naming
@@ -336,6 +346,87 @@ export async function createMinimalPlace(opts: {
       ? new Date().toISOString()
       : null,
   };
+}
+
+/** The first Google photo into storage; its public URL, or null. Enrich Images
+ *  (function 6) later ranks and replaces the gallery. Created but
+ *  not-yet-Enriched places still need ONE thumb in the app. Awaited so the row
+ *  the caller just got already has a public URL. Mirror failure leaves the row
+ *  without a photo (the asset row stays failed; Enrich mirrors it) and never
+ *  fails the create. */
+async function mirrorFirstPhoto(
+  admin: SupabaseClient,
+  supabaseUrl: string,
+  placeId: string,
+  firstPhoto: string,
+  callerName: string,
+): Promise<string | null> {
+  try {
+    const stored = await storeFirstPlaceImage(
+      admin,
+      supabaseUrl,
+      placeId,
+      firstPhoto,
+    );
+    if (stored.ok) return stored.url;
+  } catch (err) {
+    console.error(`[${callerName}/on-create] first-photo:`, err);
+  }
+  return null;
+}
+
+/** What a new place gets past the response, none of it holding the create. */
+function startLaterReads(
+  admin: SupabaseClient,
+  placeId: string,
+  { google: { basics }, creation }: Admitted,
+  building: boolean,
+  callerName: string,
+): void {
+  // One Foursquare branch match, after the place exists, without holding
+  // the create response. A missing secret skips it. Deep Update retries a
+  // place that is still unmatched. It writes place_foursquare, never the
+  // places row the build's stamp guards.
+  if (foursquareServiceKey()) {
+    deferFoursquare(syncFoursquare(admin, placeId));
+  }
+  // Updation's "First after 0 views" levels run now, past the response
+  // (MESITA-5285), unless the build started: no Update runs mid-build.
+  const atCreate = updationAtCreate(creation);
+  if (!building && anyAtCreate(atCreate)) {
+    runInBackground(runUpdationAtCreate(admin, placeId, atCreate, callerName, {
+      googlePlaceId: String(basics.google_place_id ?? ""),
+      reviewPatch: googleReviewsAtCreate(basics),
+    }));
+  }
+  // Visiting hours (MESITA-5363, Pato: "it should also be run on creation"):
+  // a new place gets its table now (one Apify Google run for Popular Times,
+  // else the AI estimate), unless a Deep Update at create builds it itself.
+  // The build does not make it; it writes place_enrichment.
+  if (building || !atCreate.deepUpdate) {
+    runInBackground(
+      buildVisitingHours(admin, placeId, { fetchGoogle: true, allowModel: true }).then((source) =>
+        console.log(`[${callerName}/visiting-hours] ${placeId} source=${source}`)
+      ),
+    );
+  }
+}
+
+export async function createMinimalPlace(opts: {
+  admin: SupabaseClient;
+  // The product caller's EF name — the log prefix for this create.
+  callerName: string;
+  googlePlaceId: string;
+  /** The place_creation_payments row paying for this create (MESITA-5180):
+   *  stamped on places.creation_payment_id so a retry finds its own place. */
+  creationPaymentId?: string;
+}): Promise<CreatePlaceOutcome> {
+  const { admin, callerName, googlePlaceId } = opts;
+
+  const admitted = await admitPlace(admin, googlePlaceId);
+  if (!admitted.ok) return admitted;
+  const { google: basicsRes, googleTypes } = admitted;
+  const place = newPlaceRow(admitted);
 
   // ── 2) Persist the rows (in-process). The mint lands `building` (MESITA-6926):
   // no guest sees it until its first build ends, below. content_state is
@@ -354,24 +445,9 @@ export async function createMinimalPlace(opts: {
   }
   const saved = saveRes.saved;
 
-
-  // ── CREATE Details — first Google photo into storage ────────────────────
-  // Enrich Images (function 6) later ranks and replaces the gallery. Created
-  // but not-yet-Enriched places still need ONE thumb in the app. Awaited so
-  // the row the caller just got already has a public URL. Mirror failure
-  // leaves the row without a photo (the asset row stays failed; Enrich mirrors it) and never fails the create.
   if (typeof firstPhoto === "string" && firstPhoto && supabaseUrl) {
-    try {
-      const stored = await storeFirstPlaceImage(
-        admin,
-        supabaseUrl,
-        saved.place_id,
-        firstPhoto,
-      );
-      if (stored.ok) place.photos = [stored.url];
-    } catch (err) {
-      console.error(`[${callerName}/on-create] first-photo:`, err);
-    }
+    const url = await mirrorFirstPhoto(admin, supabaseUrl, saved.place_id, firstPhoto, callerName);
+    if (url) place.photos = [url];
   }
 
   // ── CREATE stamps what it ran ───────────────────────────────────────────
@@ -420,33 +496,7 @@ export async function createMinimalPlace(opts: {
     await publishBuiltPlace(admin, saved.place_id);
   }
 
-  // One Foursquare branch match, after the place exists, without holding
-  // the create response. A missing secret skips it. Deep Update retries a
-  // place that is still unmatched. It writes place_foursquare, never the
-  // places row the build's stamp guards.
-  if (foursquareServiceKey()) {
-    deferFoursquare(syncFoursquare(admin, saved.place_id));
-  }
-  // Updation's "First after 0 views" levels run now, past the response
-  // (MESITA-5285), unless the build started: no Update runs mid-build.
-  const atCreate = updationAtCreate(creation);
-  if (!build.ok && anyAtCreate(atCreate)) {
-    runInBackground(runUpdationAtCreate(admin, saved.place_id, atCreate, callerName, {
-      googlePlaceId: String(place.google_place_id ?? ""),
-      reviewPatch: googleReviewsAtCreate(basicsRes.basics),
-    }));
-  }
-  // Visiting hours (MESITA-5363, Pato: "it should also be run on creation"):
-  // a new place gets its table now (one Apify Google run for Popular Times,
-  // else the AI estimate), unless a Deep Update at create builds it itself.
-  // The build does not make it; it writes place_enrichment.
-  if (build.ok || !atCreate.deepUpdate) {
-    runInBackground(
-      buildVisitingHours(admin, saved.place_id, { fetchGoogle: true, allowModel: true }).then((source) =>
-        console.log(`[${callerName}/visiting-hours] ${saved.place_id} source=${source}`)
-      ),
-    );
-  }
+  startLaterReads(admin, saved.place_id, admitted, build.ok, callerName);
   return {
     ok: true,
     place: {
