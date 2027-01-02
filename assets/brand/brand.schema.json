@@ -162,6 +162,12 @@
             "uniqueItems": true,
             "items": { "enum": ["brand-data", "MesitaMark", "MesitaWordmark", "MesitaBetaTag", "MesitaLogo"] }
           }
+        },
+        "files": {
+          "type": "object",
+          "description": "The logo SVGs copied into each web app's public/brand, by file name without extension; an app not named gets none, and sync-brand removes a file an app is no longer given. `_` is the note.",
+          "properties": { "_": { "type": "string" } },
+          "additionalProperties": { "type": "array", "uniqueItems": true, "items": { "enum": ["mark-color", "mark-black", "mark-white", "wordmark-color", "wordmark-black", "wordmark-white", "logo-horizontal-color", "logo-horizontal-black", "logo-horizontal-white", "logo-stacked-color", "logo-stacked-black", "logo-stacked-white", "beta-tag-color", "beta-tag-black", "beta-tag-white", "wordmark-beta-color", "wordmark-beta-black", "wordmark-beta-white", "logo-horizontal-beta-color", "logo-horizontal-beta-black", "logo-horizontal-beta-white"] } }
         }
       }
     },

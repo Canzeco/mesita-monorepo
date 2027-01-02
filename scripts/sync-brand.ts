@@ -15,7 +15,9 @@
 //                              the set brand.json targets.components gives
 //                              the app (every one when it names none).
 //   app generated/brand.ts   = FULLY GENERATED typed values for the native app.
-//   app public/brand/*.svg   = FULLY GENERATED copies of the canonical assets.
+//   app public/brand/*.svg   = FULLY GENERATED copies of the canonical assets
+//                              brand.json targets.files gives the app (none
+//                              when it names none).
 //
 // Why generate instead of sharing a package: the monorepo has NO root pnpm
 // workspace on purpose (each package is its own install root), so there is no
@@ -279,6 +281,15 @@ const givenComponent = (app: string, component: string) => {
   const set = COMPONENT_SETS.find(([a]) => a === app)?.[1];
   return set === undefined || set.includes(component);
 };
+/** The logo files copied into each web app's public/brand (targets.files; an
+ *  app it does not name gets none). */
+const FILE_SETS = entries<string[]>(brand.targets.files ?? {});
+for (const [app] of FILE_SETS) {
+  if (!brand.targets.web.includes(app)) {
+    brandErrors.push(`assets/brand/brand.json targets.files.${app}: "${app}" is not in targets.web`);
+  }
+}
+const givenFile = (app: string, file: string) => FILE_SETS.find(([a]) => a === app)?.[1].includes(file) ?? false;
 for (const [name, step] of SCALE) {
   if (!(step.size > 0) || !(step.line >= step.size)) {
     brandErrors.push(`assets/brand/brand.json type.scale.${name}: a line of ${step.line} under a size of ${step.size}`);
@@ -820,7 +831,7 @@ const webComponents = (app: string): Record<string, string> => ({
     `// The Beta tag: the word in a thin pill, to the right of the wordmark.\n` +
     `// \`pill\` and \`gap\` are in the tag's own type size; \`minSize\` is the\n` +
     `// narrowest each drawn lockup with the tag may be, where its type is\n` +
-    `// \`floorPx\`. MesitaBetaTag draws it; the files are /brand/*-beta-*.svg.\n` +
+    `// \`floorPx\`. MesitaBetaTag draws it; the files are assets/brand/svg/*-beta-*.svg.\n` +
     `export const BRAND_BETA_TAG = {\n` +
     `  text: "${TAG.text}",\n` +
     `  family: "${TAG_FAMILY!.family}",\n` +
@@ -932,7 +943,7 @@ const webComponents = (app: string): Record<string, string> => ({
     `// length is in the tag's own type size, so the pill scales with the word.\n` +
     `//\n` +
     `// Once per screen, beside the wordmark only. The drawn lockups with the tag\n` +
-    `// are /brand/wordmark-beta-*.svg and /brand/logo-horizontal-beta-*.svg.\n` +
+    `// are wordmark-beta-*.svg and logo-horizontal-beta-*.svg in assets/brand/svg/.\n` +
     `export function MesitaBetaTag({ className }: { className?: string }) {\n` +
     `  return (\n` +
     `    <span\n` +
@@ -1030,13 +1041,13 @@ for (const app of brand.targets.web) {
     if (givenComponent(app, file.replace(/\.tsx?$/, ""))) await write(relPath, source);
     else await unwrite(relPath);
   }
-  // public copies for OG images, <img> tags, and anything outside React
+  // public copies for OG images, <img> tags and masks: the ones brand.json gives the app
   for (const a of ASSETS) {
     for (const [suffix, fill] of FILLS.slice(1)) {
-      await write(
-        `apps/${app}/public/brand/${a.name}${suffix}.svg`,
-        svg(a.viewBox, a.body, fill, a.title),
-      );
+      const file = `${a.name}${suffix}`;
+      const relPath = `apps/${app}/public/brand/${file}.svg`;
+      if (givenFile(app, file)) await write(relPath, svg(a.viewBox, a.body, fill, a.title));
+      else await unwrite(relPath);
     }
   }
 }

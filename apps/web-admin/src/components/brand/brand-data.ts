@@ -180,7 +180,7 @@ export const BRAND_GEOMETRY = {
 // The Beta tag: the word in a thin pill, to the right of the wordmark.
 // `pill` and `gap` are in the tag's own type size; `minSize` is the
 // narrowest each drawn lockup with the tag may be, where its type is
-// `floorPx`. MesitaBetaTag draws it; the files are /brand/*-beta-*.svg.
+// `floorPx`. MesitaBetaTag draws it; the files are assets/brand/svg/*-beta-*.svg.
 export const BRAND_BETA_TAG = {
   text: "Beta",
   family: "Inter",

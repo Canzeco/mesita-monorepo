@@ -460,6 +460,10 @@
       "web-business": ["MesitaMark", "MesitaBetaTag"],
       "web-service": [],
       "web-go": ["MesitaLogo"]
+    },
+    "files": {
+      "_": "The logo SVGs copied into a web app's public/brand, by file name without extension: only those its own code loads by address (MESITA-8226). An app not named here gets none; every logo is in assets/brand/svg.",
+      "web-landing": ["mark-black", "mark-white", "wordmark-white"]
     }
   },
   "appIcons": {
