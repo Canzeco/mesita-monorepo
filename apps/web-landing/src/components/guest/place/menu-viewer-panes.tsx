@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { ExternalLink, FileText } from "lucide-react";
 import {
   menuKindLabel,
@@ -71,10 +72,10 @@ export function EmbedFallback({ url, kind }: { url: string; kind: MenuKind }) {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="bg-foreground text-background inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-ds-caption-1 font-semibold"
+        className={buttonLook("primary")}
       >
         {t("menuOpen")}
-        <ExternalLink className="h-3.5 w-3.5" />
+        <ExternalLink aria-hidden />
       </a>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 
@@ -138,7 +139,7 @@ export function SearchListPanel({
             <button
               type="button"
               onClick={onShowAll}
-              className="bg-ds-fill text-ds-ink focus-visible:ring-ds-ink h-11 cursor-pointer rounded-full px-5 text-ds-subhead font-semibold outline-none focus-visible:ring-2"
+              className={buttonLook("grey")}
             >
               {t("guest.search.kinds.showAll")}
             </button>
@@ -160,7 +161,7 @@ export function SearchListPanel({
                   ? t("guest.search.add.nothingIn", { city: cityName })
                   : t("guest.search.add.nothing")}
               </span>
-              <span className="bg-ds-tint text-ds-ink flex min-h-12 items-center rounded-full px-5 text-ds-subhead font-bold">
+              <span className={buttonLook("primary")}>
                 {t("guest.addYours")}
               </span>
             </Link>

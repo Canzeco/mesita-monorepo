@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/i18n/useT";
@@ -7,7 +8,6 @@ import { EFError, invokeOpenEF } from "@/lib/api/_invoke";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { LocalDialog } from "../home/LocalDialog";
 import { CloseButton } from "../modal/parts";
-import { PINK_BUTTON } from "../pitch/look";
 
 // AN INVESTOR WRITES TO MESITA (MESITA-7543; a window since MESITA-8114): the
 // raise, said as coming ("we will soon raise", never "we are raising";
@@ -188,7 +188,7 @@ export function InvestorContactDialog({
               <button
                 type="submit"
                 disabled={busy}
-                className={`${PINK_BUTTON} w-full disabled:opacity-60`}
+                className={buttonLook("primary", { full: true })}
                 data-investors-send
               >
                 {busy ? t(`${R}.sending`) : t(`${R}.send`)}

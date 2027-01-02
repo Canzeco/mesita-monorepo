@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { Check } from "lucide-react";
 
@@ -125,7 +126,7 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
           <button
             type="submit"
             disabled={busy}
-            className="mt-1 flex h-[50px] items-center justify-center rounded-full bg-ds-tint text-ds-body font-semibold text-ds-on-tint transition outline-none active:opacity-ds-pressed focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 disabled:opacity-ds-disabled"
+            className={buttonLook("primary", { full: true, className: "mt-1" })}
           >
             {busy ? t("guest.contact.sending") : t("guest.contact.send")}
           </button>

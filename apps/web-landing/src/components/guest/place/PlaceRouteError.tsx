@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, X } from "lucide-react";
 
@@ -65,7 +66,7 @@ export function PlaceRouteError({ retry }: { retry: () => void }) {
         <button
           type="button"
           onClick={retry}
-          className="bg-foreground text-background mt-2 h-11 rounded-full px-6 text-ds-subhead font-semibold"
+          className={buttonLook("primary", { className: "mt-2" })}
         >
           {t("tryAgain")}
         </button>

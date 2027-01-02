@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import type { GiftView } from "@/lib/gift-view";
@@ -95,7 +96,7 @@ export function GiftLinkView({
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="border-border text-foreground rounded-ds-md border px-5 py-3 text-ds-subhead font-semibold"
+          className={buttonLook("primary")}
         >
           {t("guest.gift.retry")}
         </button>
@@ -137,7 +138,7 @@ export function GiftLinkView({
         <>
           <Link
             href={view.takeHref}
-            className="bg-foreground text-background rounded-ds-md flex h-12 w-full items-center justify-center px-5 text-ds-callout font-semibold"
+            className={buttonLook("primary", { full: true })}
             data-gift-take
           >
             {t("guest.gift.take")}
@@ -148,7 +149,7 @@ export function GiftLinkView({
           {appLink ? (
             <a
               href={appLink}
-              className="text-foreground text-ds-subhead font-semibold underline underline-offset-4"
+              className={buttonLook("plain", { size: "small" })}
             >
               {t("guest.gift.openInApp")}
             </a>

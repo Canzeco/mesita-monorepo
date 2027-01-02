@@ -1,7 +1,8 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { ArrowUpRight, MapPin } from "lucide-react";
-import { GHOST, IconTile, PRIMARY_INK } from "../modal/parts";
+import { IconTile } from "../modal/parts";
 import { PlaceDialog } from "./Dialog";
 import { usePlaceCopy } from "./copy";
 
@@ -65,7 +66,7 @@ export function MapsLeaveModal({
         <div className="flex flex-col gap-2">
           <button
             type="button"
-            className={PRIMARY_INK}
+            className={buttonLook("primary", { full: true })}
             onClick={() => {
               if (url) window.open(url, "_blank", "noopener,noreferrer");
               onClose();
@@ -78,7 +79,7 @@ export function MapsLeaveModal({
               strokeWidth={2.1}
             />
           </button>
-          <button type="button" className={GHOST} onClick={onClose}>
+          <button type="button" className={buttonLook("plain", { full: true })} onClick={onClose}>
             {t("notNow")}
           </button>
         </div>

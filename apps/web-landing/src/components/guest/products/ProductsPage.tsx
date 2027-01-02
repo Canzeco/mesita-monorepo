@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
@@ -19,7 +20,7 @@ import {
   SECTION,
   TITLE,
 } from "../mesita/parts";
-import { BUTTON_ROW, PAGE, ROW_INK, ROW_PINK, ROW_PLUM } from "../pitch/look";
+import { BUTTON_ROW, PAGE } from "../pitch/look";
 import { PhoneFrame } from "../pitch/PhoneFrame";
 import { StoreButtons } from "../pitch/StoreButtons";
 import { routeHref } from "../routes";
@@ -87,7 +88,7 @@ export function ProductsPage() {
         <div className={cn(BUTTON_ROW, "grid-cols-1 lg:max-w-[220px]")}>
           <Link
             href={routeHref("discover")}
-            className={ROW_INK}
+            className={buttonLook("primary", { full: true })}
             data-open-guide
           >
             {t(`${P}.guide.open`)}
@@ -121,8 +122,8 @@ export function ProductsPage() {
         className={cn(FOOT, "bg-ds-ink text-ds-on-dark")}
       >
         <div className={BUTTON_ROW}>
-          <GetInTouch kind="general" className={ROW_PINK} />
-          <a href={BUSINESS_URL} className={ROW_PLUM} data-open-portal>
+          <GetInTouch kind="general" className={buttonLook("primary", { full: true, className: "px-1" })} />
+          <a href={BUSINESS_URL} className={buttonLook("tintedDark", { full: true, className: "px-1" })} data-open-portal>
             {t(`${P}.business.signIn`)}
           </a>
         </div>

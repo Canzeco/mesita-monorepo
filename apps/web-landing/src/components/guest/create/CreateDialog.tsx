@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -30,7 +31,6 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { useLocale, useT } from "@/i18n/useT";
 import { inMexico, pesosAbout } from "@/lib/pesos";
 import { cn } from "@/lib/utils";
-import { PRIMARY_INK, PRIMARY_PINK } from "../modal/parts";
 
 // THE PRE-CHECKOUT (MESITA-6759): the place, what adding it gives and costs,
 // and Continue to Stripe with the total. It sells
@@ -301,7 +301,7 @@ export function CreateDialog({
             type="button"
             disabled={paying || pricePending || asking}
             onClick={() => void pay()}
-            className={PRIMARY_INK}
+            className={buttonLook("dark", { full: true })}
             data-create-pay
           >
             {paying || pricePending ? (
@@ -327,7 +327,7 @@ export function CreateDialog({
               type="button"
               disabled={paying || asking}
               onClick={() => void addFree()}
-              className={PRIMARY_PINK}
+              className={buttonLook("tinted", { full: true })}
               data-create-free-test
             >
               {asking ? (

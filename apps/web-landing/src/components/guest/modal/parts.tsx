@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { ArrowUpRight, X, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
@@ -67,17 +68,9 @@ export function IconTile({
   );
 }
 
-/** The main action: 52px, black, full width (no wine, MESITA-6952). */
-const PRIMARY =
-  "flex h-[52px] w-full items-center justify-center gap-2 rounded-ds-md px-4 text-ds-callout font-bold transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";
-export const PRIMARY_INK = `${PRIMARY} bg-ds-ink text-ds-on-dark focus-visible:ring-ds-ink`;
-export const PRIMARY_PINK = `${PRIMARY} bg-ds-tint text-ds-on-tint focus-visible:ring-ds-ink`;
-/** The quiet second action: grey, full width. */
-export const GHOST =
-  "flex h-12 w-full items-center justify-center rounded-ds-md bg-ds-fill px-4 text-ds-subhead font-bold text-ds-ink transition outline-none hover:bg-ds-fill-strong focus-visible:ring-2 focus-visible:ring-ds-ink";
-
-const PILL =
-  "flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-ds-ink px-3 text-ds-subhead font-bold whitespace-nowrap text-ds-on-dark";
+const PILL = buttonLook("tinted", {
+  className: "min-w-0 flex-1 px-3",
+});
 
 function Pill({
   href,
@@ -98,17 +91,17 @@ function Pill({
   return (
     <a
       href={href}
-      className={`${PILL} focus-visible:ring-ds-ink transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2`}
+      className={PILL}
       data-store-button
     >
       {icon}
       {label}
-      <ArrowUpRight aria-hidden className="size-[13px]" strokeWidth={2.4} />
+      <ArrowUpRight aria-hidden strokeWidth={2.25} />
     </a>
   );
 }
 
-/** The two stores as black pills. Until a store address is set
+/** The two stores, tinted (MESITA-8259). Until a store address is set
  *  (lib/app-stores.ts, MESITA-6620; Pato sets it on launch day, MESITA-6443)
  *  a pill links nothing and never says Soon (MESITA-6828). */
 export function StorePills({
