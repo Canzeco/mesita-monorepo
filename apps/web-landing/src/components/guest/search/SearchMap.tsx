@@ -97,13 +97,13 @@ export function SearchMap({
   }, [noKey, onMapFailed]);
 
   // No key → the overlays (search, Ask AI, rail) still work; the base
-  // layer degrades to a branded hero wash instead of a dead screen. The line
-  // sits in the middle of the wash (MESITA-6456): at the foot, a phone's card
+  // layer degrades to the map's own green instead of a dead screen. The line
+  // sits in the middle of it (MESITA-6456): at the foot, a phone's card
   // rail covered it.
   if (!apiKey) {
     return (
-      <div className="bg-hero absolute inset-0">
-        <div className="text-muted-foreground bg-card/90 shadow-ds-card type-label absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full px-3 py-2 font-semibold whitespace-nowrap backdrop-blur">
+      <div className="bg-ds-map-park absolute inset-0">
+        <div className="text-muted-foreground bg-card/90 shadow-ds-card text-ds-caption-1 absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full px-3 py-2 font-semibold whitespace-nowrap backdrop-blur">
           <MapPin className="h-3 w-3" />
           {t("guest.search.noMap")}
         </div>

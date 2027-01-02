@@ -9,6 +9,7 @@
 // & = +. No second slash up front, no scheme, no backslash, no fragment, so
 // the page can never be used to send a visitor to another site.
 
+import { DS_COLOR } from "@/generated/design-system";
 import { isMesitaPlaceId } from "@/lib/place-route";
 
 /** The store builds' link scheme, and the other builds', chosen with `app=`
@@ -59,8 +60,8 @@ const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;"
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
 const PAGE_STYLE =
-  "body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#141414;text-align:center}" +
-  "a{display:inline-block;padding:14px 28px;border-radius:12px;background:#141414;color:#fff;font-weight:600;text-decoration:none}" +
+  `body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;background:${DS_COLOR.paper};color:${DS_COLOR.ink};text-align:center}` +
+  `a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:9999px;background:${DS_COLOR.ink};color:${DS_COLOR["on-dark"]};font-weight:600;text-decoration:none}` +
   "p{margin:0;max-width:32ch;line-height:1.4}";
 
 function page(title: string, body: string): string {

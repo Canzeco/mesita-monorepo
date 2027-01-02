@@ -71,7 +71,7 @@ export function GiftCardFace({
         <Bow />
       </span>
       <div className="relative flex max-w-[66%] items-center gap-2" aria-hidden>
-        <span className="border-ds-paper/70 bg-ds-paper/20 type-label flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border font-semibold">
+        <span className="border-ds-paper/70 bg-ds-paper/20 text-ds-caption-2 flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border font-semibold">
           {photo ? (
             <SizedImg
               src={photo}
@@ -83,7 +83,7 @@ export function GiftCardFace({
             (name ?? "?").trim().charAt(0).toUpperCase()
           )}
         </span>
-        <span className="type-label line-clamp-2 min-w-0 leading-tight font-semibold">
+        <span className="text-ds-caption-2 line-clamp-2 min-w-0 leading-tight font-semibold">
           {name}
         </span>
       </div>
@@ -96,7 +96,7 @@ export function GiftCardFace({
         >
           {amount}
         </span>
-        <span className="type-eyebrow text-ds-on-dark/85">
+        <span className="text-ds-eyebrow text-ds-on-dark-muted font-semibold uppercase">
           {t("common.label.giftCard")}
         </span>
       </div>

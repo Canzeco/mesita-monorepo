@@ -21,8 +21,8 @@ function hoursTail(open: boolean, when: string | null | undefined): OpenTail | n
 type OpenTail = { key: "openTomorrow" | "until" | "opens"; when?: string };
 type PlaceOpenFact = { open: boolean; tail: OpenTail | null };
 
-/** Line three of a card: Open (`text-fact-open`) or Closed
- *  (`text-fact-closed`) and the hour from `hoursTail`; null when the hours
+/** Line three of a card: Open (`text-ds-positive`) or Closed
+ *  (`text-ds-danger`) and the hour from `hoursTail`; null when the hours
  *  are unknown. No Google stars on a card (MESITA-6801). */
 function placeOpenFact(place: Place): PlaceOpenFact | null {
   const facts = cardFacts(place);
@@ -40,7 +40,7 @@ export function PlaceOpenWord({ place, className }: { place: Place; className?: 
   const { open } = cardFacts(place);
   if (open === null) return null;
   return (
-    <span className={cn("font-semibold", open ? "text-fact-open" : "text-fact-closed", className)}>
+    <span className={cn("font-semibold", open ? "text-ds-positive" : "text-ds-danger", className)}>
       {t(open ? "common.label.open" : "common.label.closed")}
     </span>
   );

@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 
+import { DS_COLOR } from "@/generated/design-system";
+
 // The share card, drawn at build time so it says what the page says. It
 // replaced a San Francisco photo when the launch city became Monterrey
 // (MESITA-3106).
@@ -17,8 +19,8 @@ export default function OpengraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 80,
-        color: "white",
-        background: "linear-gradient(135deg, #f0518f 0%, #e10069 100%)",
+        color: DS_COLOR["on-dark"],
+        background: DS_COLOR["pink-600"],
       }}
     >
       <div style={{ fontSize: 44, fontWeight: 700 }}>Mesita</div>

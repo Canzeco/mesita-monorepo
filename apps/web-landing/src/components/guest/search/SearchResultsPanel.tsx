@@ -141,7 +141,7 @@ export function SearchResultsPanel({
                 mark={
                   <MapPin
                     aria-hidden
-                    className="text-fact-closed h-5 w-5"
+                    className="text-ds-danger h-5 w-5"
                     strokeWidth={2.25}
                   />
                 }
@@ -182,7 +182,7 @@ export function SearchResultsPanel({
                   mark={
                     <MapPin
                       aria-hidden
-                      className="text-fact-closed h-5 w-5"
+                      className="text-ds-danger h-5 w-5"
                       strokeWidth={2.25}
                     />
                   }
