@@ -29,7 +29,7 @@
     "shot": "node lint/shot.mjs"
   },
   "devDependencies": {
-    "@testing-library/react-native": "^14.1.1",
+    "@testing-library/react-native": "^14.2.0",
     "@types/aes-js": "^3.1.4",
     "@types/jest": "30.0.0",
     "@types/node": "^22.20.8",
