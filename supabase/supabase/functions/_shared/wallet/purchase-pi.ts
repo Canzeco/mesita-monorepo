@@ -86,13 +86,10 @@ export type PurchaseCardRow = {
   /** MESITA-5659: the minutes the guest has to pay, kept from the open
    *  (null or absent: ten, purchasePayWindowMs). */
   pay_window_minutes?: number | null;
-  /** MESITA-8078: "web" on a purchase started in a browser; null
-   *  or absent, the phone app. */
-  channel?: string | null;
 };
 
 const COLUMNS =
-  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with, application_fee_cents, fee_collected, paid_at, pay_window_minutes, channel";
+  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with, application_fee_cents, fee_collected, paid_at, pay_window_minutes";
 
 /** The purchase row's writes, behind one seam so the money tests can fake it. */
 export type PurchaseStore = {

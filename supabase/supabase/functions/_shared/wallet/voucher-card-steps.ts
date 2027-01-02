@@ -12,7 +12,7 @@ import { voucherMetadata } from "./voucher-open.ts";
 import { voucherName } from "./vouchers.ts";
 import { cancelPaymentIntentQuietly, type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { chargeFollowsRows, type FeeRow, intentFollowsRows } from "./fee.ts";
-import { inFlight, THREE_D_SECURE_ANY, threeDSecureFor, WEB_MAX_DECLINES } from "./voucher-card-gates.ts";
+import { inFlight, threeDSecureFor } from "./voucher-card-gates.ts";
 
 export type CardBuyRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
 
@@ -69,7 +69,7 @@ export async function refuseFeeMoved(store: PurchaseStore, stripe: StripeCall, r
  *  paid is cancelled, so the usual steps release its rows; one that took
  *  money, or is taking it, is answered as it stands and settles. The cancel's
  *  answer decides, never the first read. */
-export async function stopUnpaid(stripe: StripeCall, row: Units, pi: Record<string, unknown>, why = "account_changed"): Promise<Record<string, unknown>> {
+export async function stopUnpaid(stripe: StripeCall, row: Units, pi: Record<string, unknown>): Promise<Record<string, unknown>> {
   if (pi.status === "succeeded" || pi.status === "processing" || pi.status === "canceled") return pi;
   const piId = String(pi.id);
   let after: Record<string, unknown>;
@@ -82,9 +82,9 @@ export async function stopUnpaid(stripe: StripeCall, row: Units, pi: Record<stri
     if (!(err instanceof StripeError) || err.httpStatus !== 400) throw err;
     after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, { expand: ["latest_charge"] }, { stripeAccount: row.account });
   }
-  console.log(`[voucher-card] ${why}`, JSON.stringify({ purchase_id: row.id, status: after.status }));
+  console.log("[voucher-card] account_changed", JSON.stringify({ purchase_id: row.id, status: after.status }));
   if (after.status === "canceled" || after.status === "succeeded" || after.status === "processing") return after;
-  throw new Error(`${why}_cancel_unsettled: ${String(after.status)}`);
+  throw new Error(`account_changed_cancel_unsettled: ${String(after.status)}`);
 }
 
 /** MESITA-5838: the same tap again, with the PaymentIntent the replay just
@@ -199,14 +199,14 @@ export async function expressStepOf(
   stripe: StripeCall,
   row: Units,
   pi: Record<string, unknown>,
-  ctx: { publishableKey: string | null; amount: number; createdAt: string; payWindowMinutes: number | null; nowMs: number; web?: boolean },
+  ctx: { publishableKey: string | null; amount: number; createdAt: string; payWindowMinutes: number | null; nowMs: number },
 ): Promise<{ ok: true; step: ExpressStep } | CardBuyRefusal> {
   const piId = String(pi.id);
   switch (pi.status) {
     case "succeeded": {
       for (const r of row.rows) await store.credit(r.id, piId, r.availableAt, r.bonusAvailableAt);
       const wallet = await recordPayWith(store, stripe, { leadId: row.id, account: row.account, pi });
-      return { ok: true, step: { status: "succeeded", payment_intent_id: piId, pay_with: wallet ?? (ctx.web ? "card" : "express") } };
+      return { ok: true, step: { status: "succeeded", payment_intent_id: piId, pay_with: wallet ?? "express" } };
     }
     case "processing":
       return { ok: true, step: { status: "processing", payment_intent_id: piId } };
@@ -223,16 +223,6 @@ export async function expressStepOf(
       if (!ctx.publishableKey || !secret) return refuse(503, "payments_unavailable", "Payments are not available right now");
       const last = (pi.last_payment_error ?? null) as Record<string, unknown> | null;
       const decline = last ? String(last.decline_code ?? last.code ?? "declined").slice(0, 64) : null;
-      // MESITA-8078: a web purchase's card is typed, so one purchase could be
-      // used to try card after card. After WEB_MAX_DECLINES declined charges
-      // it is cancelled; the cancel's answer decides, so a charge that went
-      // through meanwhile is credited, never failed.
-      if (ctx.web && last && pi.status !== "requires_action" && (await declinedCharges(stripe, row.account, piId)) >= WEB_MAX_DECLINES) {
-        const after = await stopUnpaid(stripe, row, pi, "web_declines");
-        if (after.status !== "canceled") return await expressStepOf(store, stripe, row, after, ctx);
-        await releaseAll(store, row, "web_declines");
-        return refuse(409, "closed", "Too many declined tries. Start over.");
-      }
       return {
         ok: true,
         step: {
@@ -247,13 +237,6 @@ export async function expressStepOf(
       };
     }
   }
-}
-
-/** MESITA-8078: how many charges of this PaymentIntent the bank declined. */
-async function declinedCharges(stripe: StripeCall, account: string, piId: string): Promise<number> {
-  const list = await stripe("GET", "charges", { payment_intent: piId, limit: 10 }, { stripeAccount: account });
-  const data = Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
-  return data.filter((c) => c.status === "failed").length;
 }
 
 /** MESITA-4384: open an express purchase's PaymentIntent: the server's own
@@ -279,8 +262,6 @@ export async function openExpressIntent(
     fee: { application_fee_amount?: number };
     /** The rows as they were read before the fee was decided. */
     feeRows: readonly FeeRow[];
-    /** MESITA-8078: a web purchase: a typed card, and 3-D Secure always. */
-    web?: boolean;
     /** MESITA-8092: Big's price in this currency, for 3-D Secure by total. */
     bigPriceCents?: number | null;
   },
@@ -297,7 +278,7 @@ export async function openExpressIntent(
       currency: args.currency,
       payment_method_types: ["card"],
       ...args.fee,
-      ...(args.web ? THREE_D_SECURE_ANY : threeDSecureFor([args.voucher, ...args.followerKeys], { totalCents: args.amount, bigPriceCents: args.bigPriceCents })),
+      ...threeDSecureFor([args.voucher, ...args.followerKeys], { totalCents: args.amount, bigPriceCents: args.bigPriceCents }),
       description: `${args.count > 1 ? `${args.count} vouchers` : voucherName(args.voucher, args.currency, args.amount)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: {
         ...voucherMetadata({
@@ -310,8 +291,7 @@ export async function openExpressIntent(
           amountCents: args.amount,
           ...(args.followerKeys.length > 0 ? { followers: args.followerKeys } : {}),
         }),
-        mesita_pay_with: args.web ? "card" : "express",
-        ...(args.web ? { mesita_channel: "web" } : {}),
+        mesita_pay_with: "express",
       },
     }, { stripeAccount: ref.account, idempotencyKey: `voucherexpress-pi:${ref.id}` });
   } catch (err) {

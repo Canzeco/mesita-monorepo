@@ -10,8 +10,6 @@ A guest buys vouchers in the phone app, one charge per basket, on the place's ow
 
 ## The buy door
 
-A purchase started in the browser is [Buy Credits on the web](buy-on-the-web.md).
-
 `consumer-voucher-buy` takes `{ place_id, items: [{ voucher, qty, expected_cents }], request_id, card_pm_id }` (or `express: true` in place of the card), and runs its gates in this order:
 
 1. **The body** (400 `bad_body` with the field). A basket lists each voucher once, Small, Medium or Big, with a quantity from 1 to 5; `expected_cents` is one unit's. The phone sends one voucher at a time. A retired key answers 409 `voucher_retired`. Without a card or express, 409 `card_required`.
