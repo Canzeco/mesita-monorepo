@@ -60,11 +60,12 @@ While the visitor types, the results cover the screen under the field. A row ope
 `SearchListPanel.tsx`: what the view loaded, best first as the server ranked it, one row a place (`SearchListRow.tsx`). While the map is on the city in the address, the page's heading is its first line on a phone; from `md` only screen readers get it.
 
 - **On a phone**: a rounded photo (the family emoji or initials with none), the name (a real link over the whole row), the price signs and kind, whether it is open and until when, and at the right the Premier and Partner tags.
-- **From `md`** a row is as wide as the panel, never a box, and its photo touches the page's edge (Pato, MESITA-8197). It adds the zone after the kind and, from `lg`, up to three of the place's families, never Restaurants. From 1400px the hours and the tags are at the right.
-- A line with nothing known is not drawn. No buttons.
+- **From `md`, one row is open and the rest are slim** (Pato, MESITA-8261): the selected place, else the list's first. It has a large photo, a big name, Reserve, Prepay, like and share.
+- **A slim row** has the zone after the kind, a Premier seal, and the hours with a Partner's "Prepay +20%".
+- A line with nothing known is not drawn.
 - A phone's last row is pink, **Add a place to Mesita Guide**, and opens `/add` (MESITA-8168). An area with no places shows one big pink-tinted card that asks for one (MESITA-7444), never on the first load or an error.
 
-From `md` a click selects the place and shows its card; a second click, or Enter at any time, opens it. With no map, or for a place with no point on it, the first click opens it. The selected row is outlined, and the list never scrolls by itself. An `ad` row reports its view, and its tap once the place is opened from the row, its card or its pin, to `consumer-premier-ad-record`.
+From `md` a click selects the place and shows its card; a second click, or Enter at any time, opens it. With no map, or for a place with no point on it, the first click opens it. The list scrolls only to keep a clicked row in sight. An `ad` row reports its view, and its tap once the place is opened from the row, its card or its pin, to `consumer-premier-ad-record`.
 
 ## The card on the map
 

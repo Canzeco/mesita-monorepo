@@ -98,6 +98,8 @@ export function SearchListPanel({
 }) {
   const t = useT();
   const firstLoad = loading && places.length === 0;
+  // The big row from md: the selected place, else the first one.
+  const openId = places.some((p) => p.id === selectedId) ? selectedId : null;
   const none = family ? "filters" : kind === "all" ? null : kind;
   return (
     <div
@@ -171,12 +173,13 @@ export function SearchListPanel({
             aria-label={t("guest.search.listLabel")}
             className={cn("transition-opacity", loading && "opacity-55")}
           >
-            {places.map((place) => (
+            {places.map((place, i) => (
               <SearchListRow
                 key={place.id}
                 place={place}
                 wide={wide}
                 selected={place.id === selectedId}
+                open={openId ? place.id === openId : i === 0}
                 selectFirst={selectFirst}
                 onSelect={onSelect}
               />
