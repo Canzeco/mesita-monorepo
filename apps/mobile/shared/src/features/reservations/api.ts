@@ -317,27 +317,14 @@ export const RESERVATION_LIMIT_CODE = "reservation_limit_reached";
 export const RESERVATION_LIMIT_MESSAGE = "bookings.reserve.limitReached";
 
 const planSchema = z.object({
-  plan: z.enum(["free", "premium"]).catch("free"),
-  granted: z.boolean().catch(false),
   cap: z.number().catch(0),
   used: z.number().catch(0),
-  price_cents: z.number().catch(0),
-  currency: z.string().catch("mxn"),
-  paid_until: z.string().nullable().catch(null),
-  cancel_at_period_end: z.boolean().catch(false),
-  confirmed: z.enum(["paid", "pending", "failed"]).nullish().transform((v) => v ?? undefined).catch(undefined),
   cap_lifted: z.boolean().nullish().transform((v) => v ?? undefined).catch(undefined),
-  cap_override: z.boolean().nullish().transform((v) => v ?? undefined).catch(undefined),
   test_call: z.boolean().nullish().transform((v) => v ?? undefined).catch(undefined),
 });
 
-/** The plan read (MESITA-4393/5383, consumer-plan-get), `light` so it skips
- *  Stripe unless a sync is already due. `sessionId` is Checkout's return
- *  (`?plan=cs_…`, MESITA-6289): the answer then carries `confirmed`. */
-export function getPlan(opts: { light?: boolean; sessionId?: string | null; signal?: AbortSignal }): Promise<GuestPlanView> {
-  const body: Record<string, unknown> = {};
-  if (opts.light) body.light = true;
-  if (opts.sessionId) body.session_id = opts.sessionId;
-  return callEdge("consumer-plan-get", body, planSchema, { signal: opts.signal });
+/** The guest's month: used against the cap (consumer-plan-get, MESITA-4393/5383). */
+export function getPlan(signal?: AbortSignal): Promise<GuestPlanView> {
+  return callEdge("consumer-plan-get", {}, planSchema, { signal });
 }
 

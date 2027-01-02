@@ -274,20 +274,18 @@ describe("links", () => {
     expect(path("mesita://stripe-redirect?payment_intent=pi_1")).toEqual({ kind: "ignore" });
     expect(path("https://evil.test/me")).toEqual({ kind: "ignore" });
   });
-  // The three purchases are the app's (MESITA-6289): a page that sells opens
+  // The purchases are the app's (MESITA-6289): a page that sells opens
   // its native screen, and a Stripe return keeps its parameters for it.
   test.each([
     ["https://mesita.ai/place/pinto/upgrade", "/place/pinto/upgrade"],
     ["https://mesita.ai/place/pinto/upgrade?refill=cs_1", "/place/pinto/upgrade?refill=cs_1"],
     ["mesita://place/pinto/upgrade?refill=cs_1", "/place/pinto/upgrade?refill=cs_1"],
-    ["https://mesita.ai/place/pinto/reserve?pro=1&plan=cs_2", "/reserve/pinto?pro=1&plan=cs_2"],
-    ["mesita://reserve/pinto?pro=1&plan=cs_2", "/reserve/pinto?pro=1&plan=cs_2"],
+    ["https://mesita.ai/place/pinto/reserve?party=4", "/reserve/pinto?party=4"],
     ["https://mesita.ai/search/add?lat=25.6&lng=-100.3", "/place/add?lat=25.6&lng=-100.3"],
     ["https://mesita.ai/search/add/done?place_create=row_1&cancel=1", "/place/add-done?place_create=row_1&cancel=1"],
     ["mesita://place/add-done?place_create=row_1", "/place/add-done?place_create=row_1"],
     ["https://mesita.ai/search/generate?gid=abc", "/place/add-place?gid=abc"],
-    ["https://mesita.ai/me/plan?plan=cs_1", "/me/plan?plan=cs_1"],
-    ["mesita://me/plan?plan=cs_1", "/me/plan?plan=cs_1"],
+    ["https://mesita.ai/me/plan?plan=cs_1", "/me"],
   ])("%s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
   });

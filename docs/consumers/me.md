@@ -14,7 +14,7 @@ The card never shows the Plan, a follower count or the phone. If the profile rea
 
 ## The nine cells
 
-`ME_TILES`, three by three (MESITA-7145): Profile · Instagram · Liked, Reservations · Tickets · Notifications, Business · Feedback · Settings. Plan is not a tile ([Plan](plan.md)); Phone is neither a tile nor a Profile row: it is a way to sign in (MESITA-7216).
+`ME_TILES`, three by three (MESITA-7145): Profile · Instagram · Liked, Reservations · Tickets · Notifications, Business · Feedback · Settings. Phone is neither a tile nor a Profile row: it is a way to sign in (MESITA-7216).
 
 | Cell | Opens |
 | --- | --- |

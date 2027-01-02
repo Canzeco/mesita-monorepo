@@ -454,8 +454,6 @@
       "digitCode": "{{digits}}-digit code",
       "textMeTheCode": "Text me the code",
       "notNow": "Not now",
-      "mesitaFree": "Mesita Free",
-      "mesitaOne": "Mesita One",
       "removing": "Removing…",
       "removeCard": "Remove card",
       "signOut": "Sign out",
@@ -718,15 +716,8 @@
       "noTimesLeft": "No quedan horarios",
       "noneLeftMonth": "No te quedan reservaciones este mes",
       "requesting": "Solicitando…",
-      "onMesitaOne": "Tienes Mesita One.",
-      "paymentProcessing": "Tu pago sigue en proceso. Vuelve a revisar en un minuto.",
-      "paymentNotChecked": "Todavía no pudimos revisar tu pago.",
-      "paymentFailed": "Tu pago no pasó. Inténtalo de nuevo.",
-      "paymentCheckFailed": "No pudimos revisar tu pago. Inténtalo de nuevo.",
       "yoursHere": "Tus reservas aquí",
       "checking": "Revisando…",
-      "getMore": "Obtén más reservaciones",
-      "notNow": "Ahora no",
       "tryAgain": "Intentar de nuevo",
       "agentCallsOn": "Nuestro agente telefónico de IA llama a {{place}} y pide tu mesa. Te llega una notificación en cuanto se resuelva, así que déjalas activadas.",
       "turnOn": "Activa las notificaciones",
@@ -737,7 +728,6 @@
       "anythingElse": "¿Algo que deban saber?",
       "under": "A nombre de",
       "seeReservation": "Ver reserva",
-      "savedHere": "Tu mesa está guardada aquí",
       "weCall": "Llamamos por ti"
     },
     "detail": {
@@ -902,7 +892,6 @@
       "counts": "Tienes {{cap}} al mes. Cambiar una también cuenta. Más el {{date}}."
     },
     "label": {
-      "mesitaOne": "Mesita One",
       "reservation": "Reservation",
       "buy": "Buy",
       "exact": "Exact",
@@ -913,7 +902,6 @@
       "today": "Today",
       "changeIt": "Change it",
       "cancelIt": "Cancel it",
-      "seeYourPlan": "See your plan",
       "reschedule": "Reschedule"
     },
     "date": {
@@ -1110,50 +1098,6 @@
       "texted": "Enviamos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
       "willText": "Enviaremos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
       "rereadFailed": "Tu número está verificado, pero esta pantalla no se actualizó. Inténtalo de nuevo."
-    },
-    "plan": {
-      "reachedLabel": "Llegaste al límite",
-      "thisMonthLabel": "Este mes",
-      "currentMark": "Actual",
-      "soon": {
-        "prepayBig": "Mejores",
-        "prepayRest": "tarifas de voucher",
-        "mcpBig": "MCP",
-        "mcpRest": "conector",
-        "mark": "Pronto"
-      },
-      "loadFailed": "No pudimos cargar tu plan.",
-      "reservationsPerMonth_one": "{{count}} reservación al mes",
-      "reservationsPerMonth_other": "{{count}} reservaciones al mes",
-      "reservationsPerMonth_many": "{{count}} reservaciones al mes",
-      "used": "Usaste {{used}} de {{cap}} reservaciones",
-      "usedOver": "Usaste {{used}} reservaciones · límite {{cap}}",
-      "reservationsPerMonthRest_one": "reservación al mes",
-      "reservationsPerMonthRest_other": "reservaciones al mes",
-      "reservationsPerMonthRest_many": "reservaciones al mes",
-      "aMonth": "al mes",
-      "billed": "Se cobra cada mes en USD · Cancela cuando quieras",
-      "resets": "Se reinicia el {{date}}",
-      "renewsEndOfMonth": "Se renueva a fin de mes",
-      "endsEndOfMonth": "Termina a fin de mes; luego pasas a Free.",
-      "checkFailed": "No pudimos revisar tu pago. Recarga para intentarlo de nuevo.",
-      "willRenew": "Mesita One se renovará.",
-      "alreadyPro": "Ya tienes Mesita One.",
-      "wontRenew": "Mesita One no se renovará. Sigue activo hasta {{date}}.",
-      "wontRenewEndOfMonth": "Mesita One no se renovará. Sigue activo hasta fin de mes.",
-      "cancelFailed": "No se pudo cancelar. Inténtalo de nuevo.",
-      "renews": "Se renueva el {{date}}",
-      "ends": "Termina el {{date}}; luego pasas a Free.",
-      "upgrade": "Mejora a Mesita One",
-      "cancelPro": "Cancelar Mesita One",
-      "keepPro": "Mantener Mesita One",
-      "checkAgain": "Revisar de nuevo",
-      "checkoutFailed": "No pudimos abrir el pago. Inténtalo de nuevo.",
-      "refused": {
-        "not_subscribed": "No estás pagando Mesita One.",
-        "payment_pending": "Tu último pago sigue en proceso. Vuelve a revisar en un minuto.",
-        "stripe_unavailable": "Los pagos no están disponibles ahora."
-      }
     },
     "delete": {
       "askTitle": "¿Eliminar tu cuenta?",
@@ -1358,7 +1302,6 @@
       "profile": "Profile",
       "reservations": "Reservations",
       "notifications": "Notifications",
-      "subscriptions": "Subscriptions",
       "settings": "Settings",
       "feedback": "Feedback",
       "integrations": "Integrations",

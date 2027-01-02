@@ -7,7 +7,7 @@ The theme keeps the screens' role names (`colors.prepay`, `type.title`, `radius.
 | Token | Value |
 | --- | --- |
 | Greys | `page`, `paper`, `fill`, `bone` (fill-strong), `border`; `ink` is Mesita's warm dark, `muted` the second-level words |
-| The main action | `reserve`, `brand`, `mesitaOne` are the system's `tint` (pink-500, dark words on it); a selected tab and a link are `tint-text` (pink-600) |
+| The main action | `reserve` and `brand` are the system's `tint` (pink-500, dark words on it); a selected tab and a link are `tint-text` (pink-600) |
 | Paying | `pay`, `payBill`, `action` are `ink`, the dark capsule, with `onDark` words |
 | Vouchers and Buy Credits | `prepay` and the voucher roles are `buy-credits` green, its wash and its ink; green means nothing else |
 | Bid Credits | `bid` and its washes are `bid-credits` blue; blue means nothing else |

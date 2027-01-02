@@ -27,7 +27,6 @@ export const ME_PAGES: readonly string[] = [
   "bookings",
   "notifications",
   "feedback",
-  "plan",
   "settings",
   "contact",
   "integrations",

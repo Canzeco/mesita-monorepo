@@ -402,16 +402,9 @@ verify_jwt = true
 [functions.consumer-premier-anonymous-get]
 verify_jwt = true
 
-# MESITA-3870: the guest Plan, sold — Pro $1/month by Stripe subscription
-# (_shared/consumers/guest-plan.ts). get = Me › Plan's read (and Checkout's return),
-# start = Upgrade (Checkout, or the renewal back on), cancel = stop renewing.
+# The guest's month of reservations against its cap
+# (_shared/consumers/plan-read.ts).
 [functions.consumer-plan-get]
-verify_jwt = true
-
-[functions.consumer-plan-start]
-verify_jwt = true
-
-[functions.consumer-plan-cancel]
 verify_jwt = true
 
 [functions.consumer-wallet-get]

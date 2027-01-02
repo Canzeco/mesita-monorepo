@@ -25,15 +25,11 @@ export const reservationKeys = {
   one: (id: string) => ["reservations", "one", id] as const,
 };
 
-/** The guest's month and plan (MonthBar, Reserve). Every key starts with
- *  "guest-plan": a booking spends one, so it reads them all again. `session`
- *  is Checkout's return id. */
+/** The guest's month of reservations (MonthBar, Reserve, Limits). A booking
+ *  spends one, so it reads this again. */
 export const PLAN_KEY = ["guest-plan"] as const;
-export function useGuestPlan(session: string | null = null) {
-  return useQuery({
-    queryKey: [...PLAN_KEY, session],
-    queryFn: ({ signal }) => getPlan({ light: true, sessionId: session, signal }),
-  });
+export function useGuestPlan() {
+  return useQuery({ queryKey: PLAN_KEY, queryFn: ({ signal }) => getPlan(signal) });
 }
 
 const halfRead = (scope: ReservationScope) => ({

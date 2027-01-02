@@ -30,7 +30,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-person-block": "uncounted",
   // MESITA-5145: the Pay Bill offer's Prepay; the test guest can buy none.
   "consumer-voucher-buy": "buy",
-  "consumer-plan-cancel": "open",
   "consumer-reservation-cancel": "open",
   "consumer-voucher-cancel": "open",
   // MESITA-6542: a bid is a purchase the place charges at Accept; the test
@@ -96,7 +95,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-gift-send": "credit",
   "consumer-pay-method-set": "open",
   "consumer-phone-signin": "open",
-  "consumer-plan-start": "buy",
   "consumer-premier-refill-start": "buy",
   // MESITA-6467: says what an Upgrade press leads to; buys nothing.
   "consumer-premier-upgrade-start": "open",
