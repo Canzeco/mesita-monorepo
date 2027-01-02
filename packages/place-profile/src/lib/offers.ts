@@ -5,8 +5,8 @@
 import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey, type StandardVoucherKey, type VoucherReason } from "../money-state";
 import type { SpecialOfferRow, VoucherCatalogLine } from "../place-detail";
-import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
-import { moneyLabel, timeOfDay } from "./money";
+import { placeProfileWord } from "../i18n/catalog";
+import { moneyLabel } from "./money";
 
 /** One offer on the moving button (MESITA-3467). */
 export type OfferSlide = {
@@ -182,14 +182,6 @@ export function prepayOnSale(o: Pick<OfferInput, "sell" | "vouchers_on_sale"> | 
   return o.sell.length > 0;
 }
 
-/** "Prepay +N% Bonus" on Home, Search and the map card (MESITA-5134,
- *  MESITA-5158): the preview voucher's bonus (previewVoucherOf), or 0 when
- *  Prepay is not on sale. */
-export function prepayPreviewPct(o: OfferInput | null | undefined): number {
-  const k = previewVoucherOf(o);
-  return k && o ? voucherPct(o, k) : 0;
-}
-
 // THE WORDS ARE PATO'S (MESITA-3475, MESITA-3791: "ONLY SHOW THE HIGHEST
 // STANDARD VOUCHER"). Pay reads "5% Back" with no "+" (MESITA-3871).
 // EVERY OFFER IS GREEN (MESITA-4181, Pato: "I WANT ALL OFFERS GREEN … JUST
@@ -199,10 +191,6 @@ export function prepayPreviewPct(o: OfferInput | null | undefined): number {
 // MESITA-4207's pale green-200 is gone.
 // The Story offer is gone (MESITA-4641).
 const GREEN = "bg-[#00D66F] text-neutral-950";
-/** A Sold-out voucher card (MESITA-6429): the same green at half strength,
- *  the words at full ink so they stay readable. A literal string, so
- *  Tailwind generates it. */
-export const GREEN_FADED = "bg-ds-buy-credits-wash text-neutral-950";
 
 /** THE ONE COLOUR MAP (autoplan F5, MESITA-4207): the slides and the Home
  *  chips both read it, so the next colour call is one edit here. */
@@ -234,9 +222,6 @@ export const GREEN_FADED = "bg-ds-buy-credits-wash text-neutral-950";
 /** A Special voucher's card (MESITA-7727): the system's gold with dark
  *  words. Literal strings, so Tailwind generates them. */
 const GOLD = "bg-ds-special-credits text-ds-on-special-credits";
-/** A Special voucher card this guest cannot buy now: the gold's wash, the
- *  words at full ink. */
-export const GOLD_FADED = "bg-ds-special-credits-wash text-ds-on-special-credits";
 
 export const VOUCHER_TONE = {
   // ONE GREEN FOR ALL (Pato, 2026-11-29, MESITA-5234: "all must be same
@@ -491,97 +476,4 @@ export function placeCreditWords(
   const available = Math.min(Math.max(credit.available_cents, 0), credit.limit_cents);
   const amount = moneyLabel(available, currency);
   return place?.trim() ? placeProfileWord(locale, "placeCreditAt", { place: place.trim(), available: amount }) : placeProfileWord(locale, "placeCredit", { available: amount });
-}
-
-/** "18:40" in the place's timezone (the device's when unknown): the one
- *  clock, timeOfDay (MESITA-6154). */
-export function placeClock(iso: string, timeZone?: string | null): string {
-  return timeOfDay(iso, timeZone);
-}
-
-/** The receipt's bonus words: "+MX$150 lands at 18:40", or "+MX$150
- *  landed" once its time has passed. `more` adds "· more pending" when other
- *  bonuses wait too. In `opts.locale`'s language (MESITA-5923; English
- *  with none). */
-export function bonusLandsWords(
-  bonusCents: number,
-  currency: string,
-  landsAt: string | null | undefined,
-  opts: { timeZone?: string | null; now?: Date; more?: boolean; locale?: string | null } = {},
-): string {
-  const amount = `+${moneyLabel(bonusCents, currency)}`;
-  const now = opts.now ?? new Date();
-  const base = !landsAt || new Date(landsAt).getTime() <= now.getTime()
-    ? placeProfileWord(opts.locale, "bonusLanded", { amount })
-    : placeProfileWord(opts.locale, "bonusLandsAt", { amount, time: placeClock(landsAt, opts.timeZone) });
-  return opts.more ? `${base} · ${placeProfileWord(opts.locale, "bonusMorePending")}` : base;
-}
-
-/** One part of a voucher ticket: its amount and the few words that say
- *  whether it can be spent yet. */
-export type VoucherPart = {
-  key: "paid" | "bonus";
-  label: string;
-  /** "MX$1,000", and the bonus with its sign: "+MX$150". */
-  amount: string;
-  /** "Available now" · "Processing" · "Available at 18:40" · "Available",
-   *  in the guest's language ("Processing", a ticket status, stays English). */
-  words: string;
-  /** Spendable now. */
-  available: boolean;
-  /** When a part still on hold is released, while that is still ahead. */
-  releaseAt: string | null;
-};
-
-/** A VOUCHER TICKET'S TWO PARTS (Pato, 2026-12-04, MESITA-5602): what was
- *  paid is credit at once, the bonus 3 hours later, and the ticket says so
- *  for each: "MX$1,000 · Available now", "+MX$150 · Available at 18:40", then
- *  "Available" once it is released. Whether a part is on hold is the wallet
- *  line's own `pending`, the server's word, never this device's clock: a bonus
- *  whose time has passed but is still held reads "Available soon". The total
- *  is the two amounts added. Null when the purchase came with no bonus.
- *  The words read in `opts.locale`'s language (MESITA-5923); the labels
- *  Paid and Bonus stay English, as the receipt's rows do. */
-export function voucherParts(
-  v: {
-    paidCents: number;
-    /** The card is still going through. */
-    paidPending: boolean;
-    bonusCents: number;
-    bonusPending: boolean;
-    bonusAt?: string | null;
-    currency: string;
-  },
-  opts: { timeZone?: string | null; now?: Date; locale?: string | null } = {},
-): { parts: [VoucherPart, VoucherPart]; total: string } | null {
-  const w = (k: PlaceProfileCatalogKey, values?: Record<string, string>) => placeProfileWord(opts.locale, k, values);
-  if (!(v.bonusCents > 0)) return null;
-  const now = (opts.now ?? new Date()).getTime();
-  const at = v.bonusAt ? new Date(v.bonusAt).getTime() : NaN;
-  const ahead = v.bonusPending && Number.isFinite(at) && at > now;
-  return {
-    parts: [
-      {
-        key: "paid",
-        label: w("wordPaid"),
-        amount: moneyLabel(v.paidCents, v.currency),
-        words: v.paidPending ? w("wordProcessing") : w("partAvailableNow"),
-        available: !v.paidPending,
-        releaseAt: null,
-      },
-      {
-        key: "bonus",
-        label: w("wordBonus"),
-        amount: `+${moneyLabel(v.bonusCents, v.currency)}`,
-        words: !v.bonusPending
-          ? w("partAvailable")
-          : ahead
-            ? w("partAvailableAt", { time: placeClock(v.bonusAt as string, opts.timeZone) })
-            : w("partAvailableSoon"),
-        available: !v.bonusPending,
-        releaseAt: ahead ? (v.bonusAt as string) : null,
-      },
-    ],
-    total: moneyLabel(v.paidCents + v.bonusCents, v.currency),
-  };
 }

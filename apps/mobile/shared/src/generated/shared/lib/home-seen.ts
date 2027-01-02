@@ -10,8 +10,6 @@
 
 /** The storage key on both clients. */
 export const HOME_SEEN_KEY = "mesita.home-seen.v1";
-/** The `seenV` a rank sends with a "shown at least once" list. */
-export const SEEN_V = 2;
 /** How many cards of page 1 count as shown (what a phone shows unscrolled). */
 export const SEEN_SHOWN = 5;
 /** How many ids the store keeps; the least recently shown drop first. */

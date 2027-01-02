@@ -125,13 +125,6 @@ export type PlaceProfileCatalogKey =
   | "splitBonus"
   | "placeCredit"
   | "placeCreditAt"
-  | "bonusLandsAt"
-  | "bonusLanded"
-  | "bonusMorePending"
-  | "partAvailableNow"
-  | "partAvailableAt"
-  | "partAvailableSoon"
-  | "partAvailable"
   // THE OPEN STATE (MESITA-6456): the summary's facts row and the Hours
   // box's Now row, in the phone's words (apps/mobile place.hours.*). The
   // home card's "Open · until" stays English, as the phone's card does.
@@ -161,7 +154,6 @@ export type PlaceProfileCatalogKey =
   | "wordBooked"
   | "wordBooking"
   | "wordOpensCredits"
-  | "wordPaid"
   | "wordLocation"
   | "wordMapOf"
   | "wordAskUber"
@@ -235,7 +227,6 @@ export type PlaceProfileCatalogKey =
   | "wordBonus"
   | "wordOffersAt"
   | "wordPrepayUpTo"
-  | "wordProcessing"
   | "wordTheRestaurant";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
@@ -332,13 +323,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     splitBonus: "+{amount} bonus {wait}",
     placeCredit: "{available} left to sell here",
     placeCreditAt: "{place} has {available} left to sell",
-    bonusLandsAt: "{amount} lands at {time}",
-    bonusLanded: "{amount} landed",
-    bonusMorePending: "more pending",
-    partAvailableNow: "Available now",
-    partAvailableAt: "Available at {time}",
-    partAvailableSoon: "Available soon",
-    partAvailable: "Available",
     stateOpen: "Open",
     stateClosed: "Closed",
     stateOpenUntil: "Open until {time}",
@@ -363,7 +347,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBooked: "Booked",
     wordBooking: "Booking",
     wordOpensCredits: "{here}. Opens Credits.",
-    wordPaid: "Paid",
     wordLocation: "Location",
     wordMapOf: "Map of {name}",
     wordAskUber: "Ask Uber",
@@ -438,7 +421,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBonus: "Bonus",
     wordOffersAt: "Offers at {place}: {offers}",
     wordPrepayUpTo: "Prepay up to",
-    wordProcessing: "Processing",
     wordTheRestaurant: "The restaurant",
   },
   "es-MX": {
@@ -534,13 +516,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     splitBonus: "+{amount} de bono {wait}",
     placeCredit: "Quedan {available} a la venta aquí",
     placeCreditAt: "{place} tiene {available} a la venta",
-    bonusLandsAt: "{amount} llega a las {time}",
-    bonusLanded: "{amount} ya llegó",
-    bonusMorePending: "más pendientes",
-    partAvailableNow: "Disponible ya",
-    partAvailableAt: "Disponible a las {time}",
-    partAvailableSoon: "Disponible pronto",
-    partAvailable: "Disponible",
     stateOpen: "Abierto",
     stateClosed: "Cerrado",
     stateOpenUntil: "Abierto hasta las {time}",
@@ -565,7 +540,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBooked: "Booked",
     wordBooking: "Booking",
     wordOpensCredits: "{here}. Opens Credits.",
-    wordPaid: "Paid",
     wordLocation: "Location",
     wordMapOf: "Map of {name}",
     wordAskUber: "Ask Uber",
@@ -639,7 +613,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBonus: "Bonus",
     wordOffersAt: "Offers at {place}: {offers}",
     wordPrepayUpTo: "Prepay up to",
-    wordProcessing: "Processing",
     wordTheRestaurant: "El restaurante",
   },
 };
