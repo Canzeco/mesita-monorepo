@@ -1,13 +1,12 @@
-// MESITA-4393. Two facts the reserve form needs before it shows a count, a
-// "No reservations left" notice or the Pro offer, so it never blocks or
-// upsells a guest the server would treat differently:
+// MESITA-4393. What the reserve form needs before it shows a count or a "No
+// reservations left" notice, so it never blocks a guest the server would not:
 //
 //   cap_lifted   nothing caps this guest: the monthly limit is switched off
 //                on Admin › Settings › Reservations (MESITA-7158). Phone
 //                builds then show no count and block nothing.
 //   cap_override the guest has an operator cap (readCapOverride, exactly
-//                what monthlyReservationCap enforces), so Pro would not
-//                change their cap and must not be offered.
+//                what monthlyReservationCap enforces). Installed phones show
+//                the count only when this flag is there.
 //   test_call    Who the agent calls is Test number or Guest's phone
 //                (testCall.enabled). Production is enabled false. The reserve
 //                form then adds its Test step (MESITA-5000).

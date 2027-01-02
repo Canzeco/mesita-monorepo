@@ -1,6 +1,6 @@
 # MCP connector
 
-**State: idea.** There is no code. The only trace in the product is a Soon label on the hidden Mesita One page.
+**State: idea.** There is no code.
 
 ## What it is
 
@@ -57,11 +57,11 @@ Money is the second risk. The plan says *check* credits. It does not say buy, se
 
 ## Why it waits
 
-It is out of the MVP (Pato, 2026-12-17). It serves guests who both use an assistant every day and book often, and Mesita does not have many yet. It is also sold with Mesita One, which is off.
+It is out of the MVP (Pato, 2026-12-17). It serves guests who both use an assistant every day and book often, and Mesita does not have many yet. It was also to be sold with Mesita One, which was removed.
 
 ## When to bring it back
 
-When Mesita One opens, or when guests ask for it. **Suggestion:** start with the search tools only. They need no sign-in, they cannot do harm, and they show whether anyone uses them.
+When Mesita One comes back, or when guests ask for it. **Suggestion:** start with the search tools only. They need no sign-in, they cannot do harm, and they show whether anyone uses them.
 
 ## Steps to build it
 
@@ -81,4 +81,4 @@ When Mesita One opens, or when guests ask for it. **Suggestion:** start with the
 
 ## Where the detail lives
 
-[Chat agent](../chat-agent/README.md) · [The tools](../chat-agent/tools.md) · [Reservations](../reservations/README.md) · [Plan](../consumers/plan.md).
+[Chat agent](../chat-agent/README.md) · [The tools](../chat-agent/tools.md) · [Reservations](../reservations/README.md) · [Mesita One](mesita-one.md).

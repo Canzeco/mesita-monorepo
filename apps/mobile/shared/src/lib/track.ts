@@ -13,9 +13,7 @@ type AnalyticsEvent =
   | "home_card_save"
   | "offer_sheet_opened"
   | "pay_bill_offer_shown"
-  | "pay_bill_offer_dismissed"
-  | "reserve_pro_shown"
-  | "reserve_upgrade_tap";
+  | "pay_bill_offer_dismissed";
 
 /** One product event. Never throws, never awaited. A guest with no account
  *  sends nothing (the call table answers it without a call). */

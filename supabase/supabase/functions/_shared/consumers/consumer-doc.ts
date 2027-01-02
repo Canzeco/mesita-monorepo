@@ -228,36 +228,6 @@ export async function writeConsumerPayMethod(
   return { ok: true, found: (data ?? []).length > 0 };
 }
 
-/** The plan columns of `consumers`: what the plan's readers select and what
- *  writeConsumerPlan returns. The one list (guest-plan.ts re-exports it). */
-export const PLAN_COLUMNS =
-  "plan, reservation_cap_override, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end";
-
-export type ConsumerPlanPatch = {
-  plan: string;
-  plan_stripe_subscription: string | null;
-  plan_livemode: boolean | null;
-  plan_paid_until: string | null;
-  plan_cancel_at_period_end: boolean;
-};
-
-/** What Stripe says about the guest's Pro, on a live (not deleted) account.
- *  Returns the fresh plan columns, or null when no such guest. */
-export async function writeConsumerPlan(
-  admin: SupabaseClient,
-  consumerId: string,
-  patch: ConsumerPlanPatch,
-): Promise<{ ok: true; row: Record<string, unknown> | null } | { ok: false; error: string }> {
-  const { data, error } = await admin.from("consumers")
-    .update(patch)
-    .eq("id", consumerId)
-    .is("deleted_at", null)
-    .select(PLAN_COLUMNS);
-  if (error) return { ok: false, error: error.message };
-  const rows = (data ?? []) as unknown as Record<string, unknown>[];
-  return { ok: true, row: rows[0] ?? null };
-}
-
 // ── readInstagramStatus — what Me › Instagram polls (MESITA-2575) ──────────
 
 /** The guest's handle and when a DM proved it. */

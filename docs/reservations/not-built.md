@@ -6,4 +6,3 @@ What reservations do not do yet, so nobody assumes it exists or builds it by acc
 - **Retention.** ElevenLabs recordings and transcripts, and the conversation ids on reservations, are kept with no deletion clock. The plan is to delete them after 90 days, before real volume.
 - **Direct and online reservations.** Booking through a place's own system or an online booking platform, instead of a phone call, is a later stage. Today every reservation is a phone call by a1.
 - **Seating.** The ticket has a `seating` field, but nobody asks it, so every ticket carries `any`.
-- **Mesita One's Soon perks**, better prepay rates and an MCP connector, are labels only.
