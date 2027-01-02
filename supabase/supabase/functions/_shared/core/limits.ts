@@ -57,6 +57,10 @@ export const LIMITS = {
   share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
   contact_messages_per_caller_hour: { counts: "Contact messages from mesita.ai", per: "visitor address" },
   inbound_calls_per_caller_day: { counts: "Calls to Mesita's reservation line", per: "caller number" },
+  // Mesita Go's Reservations door alone (MESITA-8275).
+  go_codes_per_address_hour: { counts: "Sign-in codes asked for in Mesita Go", per: "visitor address" },
+  go_reservations_per_day: { counts: "Reservation requests from Mesita Go", per: "everyone together" },
+  go_reservations_per_place_day: { counts: "Reservation requests from Mesita Go", per: "place" },
   // Never taken with limit_take: the month's tickets and changes are
   // the count (_shared/reservations/reservation-cap.ts).
   reservations_per_guest_month: { counts: "Reservation requests", per: "guest", window: "calendar month" },
