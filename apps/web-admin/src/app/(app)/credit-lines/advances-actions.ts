@@ -1,18 +1,18 @@
 "use server";
 
-// Approvals › All places › Manage › Advances (MESITA-7725). The four Special
-// doors of MESITA-7718; types mirror
+// Approvals › All places › Manage › Advances (MESITA-7725). The three Mesita
+// Capital doors of MESITA-7718; types mirror
 // supabase/functions/_shared/admin/special-advances.ts. None moves money: each
-// stores what Mesita already paid by bank. While the `special_vouchers` flag
-// is off every door answers special_off and the page draws no Advances.
+// stores what Mesita already paid by bank. While the `mesita_capital` flag
+// is off every door answers capital_off and the page draws no Advances.
 
 import { efInvoke } from "@/lib/supabase-ef";
-import type { AdvancesData, LimitDetail, RecordBody, SettleBody, StatusBody } from "./advances-model";
+import type { AdvancesData, LimitDetail, RecordBody, StatusBody } from "./advances-model";
 
 type Refusal = { ok: false; error: string; code?: string | null };
 type Result<T> = ({ ok: true } & T) | Refusal;
 
-/** One place's advances, its Mesita Capital and what is owed either way,
+/** One place's advances and its Mesita Capital,
  *  through "admin-special-advances-list". Read only. */
 export async function readAdvances(placeId: string): Promise<Result<{ data: AdvancesData }>> {
   const r = await efInvoke<Partial<AdvancesData>>("admin-special-advances-list", { place_id: placeId });
@@ -20,8 +20,6 @@ export async function readAdvances(placeId: string): Promise<Result<{ data: Adva
   return {
     ok: true,
     data: {
-      flag_on: r.data.flag_on === true,
-      collect_special_share: r.data.collect_special_share === true,
       places: r.data.places ?? [],
       advances: r.data.advances ?? [],
     },
@@ -45,12 +43,4 @@ export async function recordAdvance(body: RecordBody): Promise<{ ok: true } | (R
 export async function setAdvanceStatus(body: StatusBody): Promise<Result<Record<never, never>>> {
   const r = await efInvoke<unknown>("admin-special-advance-status", body);
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
-}
-
-/** Stores that Mesita returned to the place the share it owed back on one
- *  purchase, through "admin-special-share-settle". Refused with
- *  amount_changed when what is owed is no longer `expected_cents`. */
-export async function settleShareReturn(body: SettleBody): Promise<Result<{ settled_cents: number | null }>> {
-  const r = await efInvoke<{ settled_cents?: number }>("admin-special-share-settle", body);
-  return r.ok ? { ok: true, settled_cents: typeof r.data.settled_cents === "number" ? r.data.settled_cents : null } : { ok: false, error: r.error, code: r.code };
 }

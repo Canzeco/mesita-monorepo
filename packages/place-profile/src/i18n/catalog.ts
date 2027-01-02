@@ -196,10 +196,6 @@ export type PlaceProfileCatalogKey =
   | "wordMedium"
   | "wordBigBonus"
   | "wordBig"
-  | "wordSpecialSmall"
-  | "wordSpecialBig"
-  | "specialLeft"
-  | "specialLeftOne"
   | "wordWebsite"
   | "wordOutOf5Stars"
   | "wordReadMore"
@@ -386,10 +382,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordMedium: "Medium",
     wordBigBonus: "Big Bonus",
     wordBig: "Big",
-    wordSpecialSmall: "Special Small",
-    wordSpecialBig: "Special Big",
-    specialLeft: "{count} left",
-    specialLeftOne: "1 left",
     wordWebsite: "Website",
     wordOutOf5Stars: "{rating} out of 5 stars",
     wordReadMore: "Read more",
@@ -576,10 +568,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordMedium: "Medium",
     wordBigBonus: "Big Bonus",
     wordBig: "Big",
-    wordSpecialSmall: "Special Small",
-    wordSpecialBig: "Special Big",
-    specialLeft: "Quedan {count}",
-    specialLeftOne: "Queda 1",
     wordWebsite: "Website",
     wordOutOf5Stars: "{rating} out of 5 stars",
     wordReadMore: "Read more",

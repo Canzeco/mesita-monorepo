@@ -9,8 +9,8 @@
 //   selling     guests can buy its credit now
 //   paused      it could sell before and cannot now; `pausedBy` says why
 //
-// Its credit sells three ways: vouchers, bids, and Special vouchers, which use
-// their own capacity. One that works is enough to read Selling.
+// Its credit sells two ways: vouchers and bids. One that works is enough to
+// read Selling.
 //
 // Two stops are not the place's and never read as Paused: Mesita's switch
 // over every place (`buying_paused`), and a capacity that is full, which frees
@@ -23,7 +23,6 @@ import { readPlaces } from "../places/place-read.ts";
 import { errorMessage } from "../core/errors.ts";
 import { flagOn } from "../core/flags.ts";
 import { bidCurrency } from "../wallet/bid-amounts.ts";
-import { readSpecialLeftMany, specialGate } from "../wallet/special.ts";
 import { inChunks } from "./read-capped.ts";
 
 export type PartnerState = "setting_up" | "selling" | "paused" | "payment_due" | "in_collection" | "clearing" | "settled";
@@ -50,8 +49,6 @@ export type OpenFacts = {
   liveCapacity: boolean;
   /** The owner has a voucher switched on, or takes bids. */
   switchedOn: boolean;
-  /** A guest can buy a Special voucher: it needs neither of the two above. */
-  specialOnSale: boolean;
 };
 
 /** Pure: a stored status and, while it is open, its facts, as one state. */
@@ -68,8 +65,6 @@ export function partnerStanding(status: string, f: OpenFacts | undefined): Partn
     ? "new_owner"
     : !f.charges
     ? "stripe"
-    : f.specialOnSale
-    ? null
     : !f.liveCapacity
     ? "capacity"
     : !f.switchedOn
@@ -90,18 +85,6 @@ export function newestAccounts<T extends { place_id: string; number: number }>(a
 type Row = Record<string, unknown>;
 type Read<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
-/** The places a guest can buy a Special voucher at, by the capacity and the
- *  advances left. None while Special is off (`special_vouchers`). */
-async function placesWithSpecial(admin: SupabaseClient, ids: string[], livemode: boolean): Promise<Set<string>> {
-  const out = new Set<string>();
-  if (ids.length === 0 || !(await specialGate(admin))) return out;
-  for (let i = 0; i < ids.length; i += 50) {
-    const left = await readSpecialLeftMany(admin, ids.slice(i, i + 50), livemode);
-    for (const [id, n] of left) if (Object.values(n).some((v) => v > 0)) out.add(id);
-  }
-  return out;
-}
-
 /** The standing of each place's newest account. Throws on a failed read: a
  *  state is never guessed. */
 export async function readPartnerStandings(
@@ -117,7 +100,7 @@ export async function readPartnerStandings(
     return data;
   };
   const accountIds = open.map((a) => a.id);
-  const [lines, settings, charging, places, former, leaving, room, bidsOn, special] = await Promise.all([
+  const [lines, settings, charging, places, former, leaving, room, bidsOn] = await Promise.all([
     rows("place_credit_lines", accountIds, (c) =>
       admin.from("place_credit_lines").select("place_id").in("commerce_account_id", c)
         .eq("livemode", livemode).eq("status", "approved").not("accepted_at", "is", null) as unknown as Read<Row>),
@@ -130,7 +113,6 @@ export async function readPartnerStandings(
     rows("place_handovers", ids, (c) => admin.from("place_handovers").select("place_id").in("place_id", c).not("closing_at", "is", null) as unknown as Read<Row>),
     rows("place_credit_room_batch", ids, (c) => admin.rpc("place_credit_room_batch", { p_place_ids: c, p_livemode: livemode }) as unknown as Read<Row>),
     ids.length > 0 ? flagOn(admin, "bids") : false,
-    placesWithSpecial(admin, ids, livemode),
   ]);
   const has = (list: Row[]) => new Set(list.map((r) => String(r.place_id)));
   const everLive = has(lines);
@@ -157,8 +139,6 @@ export async function readPartnerStandings(
         charges: charges.has(id),
         liveCapacity: live.has(id),
         switchedOn: takesBids || listRowMoney(s, true).vouchers_on_sale,
-        // Accept Stripe Payments and Mesita Prepayments stop Special too.
-        specialOnSale: special.has(id) && !!s && s.stripe_payments && s.prepayments,
       }),
     ];
   }));

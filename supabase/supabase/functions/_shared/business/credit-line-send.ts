@@ -28,12 +28,12 @@ import { flagOn } from "../core/flags.ts";
 export const SPECIAL_OFF = { ok: false, code: "not_available", error: "Not available yet" } as const;
 
 /** MESITA-7712: a place asks for Mesita Capital only once the flag
- *  special_vouchers is on. Off (or unread), the request answers 404
+ *  mesita_capital is on. Off (or unread), the request answers 404
  *  not_available and nothing is read or written for it. A standard request
  *  never reads the flag. Staff doors do not come through here. */
 export async function specialRequestOff(admin: SupabaseClient, parsed: CreditLineRequest): Promise<Response | null> {
   if (capacityKindOf(parsed) !== "special") return null;
-  return (await flagOn(admin, "special_vouchers")) ? null : json(SPECIAL_OFF, 404);
+  return (await flagOn(admin, "mesita_capital")) ? null : json(SPECIAL_OFF, 404);
 }
 
 /** Stores one request; `isOwner` is canManage(access.role), decided by the door. */

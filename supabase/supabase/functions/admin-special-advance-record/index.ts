@@ -2,7 +2,7 @@
 //
 // MESITA-7718: store a Mesita Capital purchase Mesita already paid a place, outside
 // Mesita (special_advance_record). This door moves no money: it records the
-// payment and opens that much Special credit (face) for the place to sell.
+// payment and stores the credit it bought (face).
 // The place needs live Mesita Capital with room for the face.
 // paid_reference is the bank's reference: stored, never logged.
 // One payee (MESITA-7767): payee_stripe_account_id is who was paid, the
@@ -10,7 +10,7 @@
 // (places[].payee_stripe_account_id). Required; any other account is refused.
 //
 // Auth: verify_jwt = true + requireAdminRequest (super_admins only).
-// While the flag `special_vouchers` is off it answers 409 special_off and
+// While the flag `mesita_capital` is off it answers 409 capital_off and
 // calls nothing. The body is read and checked in
 // _shared/admin/special-advances.ts, which makes the one SQL call.
 //
@@ -20,7 +20,7 @@
 //   amounts in the place's currency's hundredths
 // Response: what special_advance_record answers, { ok: true, advance_id, ... }
 // Errors: bad_request 400 (field) · bad_amount 400 · reference_required 400 ·
-//   payee_required 400 · not_found 404 · special_off 409 · no_account 409 ·
+//   payee_required 400 · not_found 404 · capital_off 409 · no_account 409 ·
 //   no_payee_account 409 (no Stripe account of its own in this mode) ·
 //   payee_not_confirmed 409 (no owner, or the owner has not confirmed it) ·
 //   payee_mismatch 409 (payee_stripe_account_id: the place's account now) ·

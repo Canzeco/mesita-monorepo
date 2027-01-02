@@ -27,7 +27,7 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     wallet_push: false,
     place_signal_notice: false,
     realtime: false,
-    special_vouchers: false,
+    mesita_capital: false,
     store_purchases: false,
     ...on,
   };

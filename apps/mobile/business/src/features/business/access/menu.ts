@@ -50,7 +50,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   // Activity's Bids, behind the `bids` flag (MESITA-6544): the live ones, the
   // numbers and the past ones (MESITA-7738).
   "past-bids": { label: "Bids", icon: "hand-coins", line: "past-bids" },
-  // Behind the `special_vouchers` flag (MESITA-7762). Reads Injections (MESITA-8087).
+  // Behind the `mesita_capital` flag (MESITA-7762). Reads Injections (MESITA-8087).
   advances: { label: "Injections", icon: "banknote", line: "advances" },
   gifts: { label: "Gifts", icon: "gift", line: "gifts" },
   "card-payments": { label: "Card payments", icon: "card", line: "money" },

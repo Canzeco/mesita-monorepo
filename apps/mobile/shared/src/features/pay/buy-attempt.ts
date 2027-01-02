@@ -89,9 +89,6 @@ export function buyStatusEnd(status: PrepayStatus): "bought" | "failed" | "waiti
   return "waiting";
 }
 
-/** Said when the status reads run out with the purchase still undecided (a catalog key). */
-export const STILL_CONFIRMING = "pay.buy.stillConfirming";
-
 /** Whether a refused buy frees the attempt's request id (MESITA-5848): only
  *  when the server says the purchase under it is closed. `closed` (a replay
  *  of a purchase that failed or expired), `card_declined` and

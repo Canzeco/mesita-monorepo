@@ -3,8 +3,8 @@
 // MESITA-6568: the beat and the moving track are gone.
 
 import type { RewardsSection } from "../rewards-section";
-import { PREVIEW_ORDER, type MoneyVoucherKey, type StandardVoucherKey, type VoucherReason } from "../money-state";
-import type { SpecialOfferRow, VoucherCatalogLine } from "../place-detail";
+import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
+import type { VoucherCatalogLine } from "../place-detail";
 import { placeProfileWord } from "../i18n/catalog";
 import { moneyLabel } from "./money";
 
@@ -100,7 +100,7 @@ export function bonusPctWords(pct: number): string {
  *  Null when Prepay is not on sale here. */
 export function previewVoucherOf(
   o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,
-): StandardVoucherKey | null {
+): MoneyVoucherKey | null {
   if (!o || !prepayOnSale(o)) return null;
   return previewOrder(o.preview_order).find((k) => o.sell.includes(k)) ?? null;
 }
@@ -109,10 +109,10 @@ export function previewVoucherOf(
  *  when the server sent one, else PREVIEW_ORDER. Known keys only, each once,
  *  and any key it lacks appended in the fixed order, so a malformed order
  *  can never hide a voucher on sale. */
-export function previewOrder(order: readonly string[] | null | undefined): StandardVoucherKey[] {
-  const out: StandardVoucherKey[] = [];
+export function previewOrder(order: readonly string[] | null | undefined): MoneyVoucherKey[] {
+  const out: MoneyVoucherKey[] = [];
   for (const k of order ?? []) {
-    if ((PREVIEW_ORDER as readonly string[]).includes(k) && !out.includes(k as StandardVoucherKey)) out.push(k as StandardVoucherKey);
+    if ((PREVIEW_ORDER as readonly string[]).includes(k) && !out.includes(k as MoneyVoucherKey)) out.push(k as MoneyVoucherKey);
   }
   for (const k of PREVIEW_ORDER) if (!out.includes(k)) out.push(k);
   return out;
@@ -127,7 +127,7 @@ export function previewOrder(order: readonly string[] | null | undefined): Stand
  *  offer". */
 // THREE PACKS (Pato, 2026-12-27, MESITA-8093): Small · Medium · Big. Medium
 // was off sale from MESITA-6667 to MESITA-8092.
-export const ALWAYS_SHOWN: readonly StandardVoucherKey[] = ["voucher_200", "voucher_1000", "voucher_5000"];
+export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_200", "voucher_1000", "voucher_5000"];
 
 /** The money read an offer's lock needs (PlaceMoney's fields). */
 export type OfferLockInput = {
@@ -160,7 +160,7 @@ export function offerReasonWord(reason: VoucherReason | undefined, locale?: stri
  *  doesn't sell yet. NO CREDIT LINE IS NOT SOLD OUT (Pato, 2026-12-04,
  *  Genesis B2 point 5, MESITA-5744): a place with no approved credit line
  *  has sold nothing; every voucher reads the place's "Not at this place yet". */
-export function offerLockWord(m: OfferLockInput | null | undefined, key: StandardVoucherKey, locale?: string | null): string | null {
+export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVoucherKey, locale?: string | null): string | null {
   if (!m) return offerReasonWord(undefined, locale);
   if (m.vouchers_on_sale === false && m.vouchers_paused === "no_line") return offerReasonWord(undefined, locale);
   if ((m.vouchers_on_sale === false && m.vouchers_paused === "limit") || m.stock?.[key]?.state === "sold_out") return placeProfileWord(locale, "wordSoldOut");
@@ -219,19 +219,12 @@ const GREEN = "bg-[#00D66F] text-neutral-950";
 // and all pay buttons must be green"; discount or cashback, it doesn't matter).
 // PREPAY AND PAY BILL BOTH GREEN (Pato, 2026-11-28, MESITA-5145: "green
 // buttons and clear labels"): the purple went; the words tell them apart.
-/** A Special voucher's card (MESITA-7727): the system's gold with dark
- *  words. Literal strings, so Tailwind generates them. */
-const GOLD = "bg-ds-special-credits text-ds-on-special-credits";
-
 export const VOUCHER_TONE = {
   // ONE GREEN FOR ALL (Pato, 2026-11-29, MESITA-5234: "all must be same
   // color").
   voucher_200: GREEN,
   voucher_1000: GREEN,
   voucher_5000: GREEN,
-  // MESITA-7727: a Special voucher is gold, and only it.
-  special_small: GOLD,
-  special_big: GOLD,
 } satisfies Record<MoneyVoucherKey, string>;
 // THE WORDS (Pato, 2026-11-17, MESITA-4219): Classic, the best standard
 // voucher, leads; every pill reads "+N% Bonus" on every screen (the "+"
@@ -429,30 +422,6 @@ export function prepayRowWords(
     laterCents,
     pct: line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : null,
   };
-}
-
-/** THE SPECIAL ROWS A GUEST SEES (MESITA-7727): the server's rows that are
- *  on sale now, Small then Big. A row that is off, paused or sold out is not
- *  drawn at all: every place without a Mesita Capital purchase answers "sold out", so a
- *  sold-out Special row would sit on every Offers page. No `special` block
- *  (the gate off, an older server, a read that did not ask) is no rows. */
-export function specialRows(money: { special?: { offers: readonly SpecialOfferRow[] } } | null | undefined): SpecialOfferRow[] {
-  return (money?.special?.offers ?? []).filter((r) => r.on_sale && r.left_count !== 0);
-}
-
-/** Whether this guest can buy the row now: on sale, and the one unit fits
- *  the guest's own limit here (the server's `max_qty`, 0 or 1). */
-export function specialBuyable(row: Pick<SpecialOfferRow, "on_sale" | "max_qty">): boolean {
-  return row.on_sale && row.max_qty >= 1;
-}
-
-/** "75 left" under a Special row: the whole vouchers the place can still
- *  sell, the server's count. Null, so no line, when the server could not
- *  count: a number is never made up. */
-export function specialLeftWords(leftCount: number | null | undefined, locale?: string | null): string | null {
-  if (typeof leftCount !== "number" || !Number.isFinite(leftCount) || leftCount < 1) return null;
-  const count = Math.floor(leftCount);
-  return placeProfileWord(locale, count === 1 ? "specialLeftOne" : "specialLeft", { count });
 }
 
 /** The place's credit as the guest reads it, one line above the catalog

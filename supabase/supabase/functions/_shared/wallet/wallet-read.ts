@@ -30,8 +30,6 @@ import {
   withTicketStatus,
 } from "./wallet.ts";
 import { guestSell } from "./vouchers.ts";
-import { isSpecialVoucher, SPECIAL_PRICE_OF } from "./money-state.ts";
-import { specialShown, withoutSpecial } from "./special.ts";
 import { paidWith } from "./paid-card.ts";
 import { voucherTicketStatus } from "../tickets/catalog.ts";
 import { type GiftEntryRow, giftPeopleIds, type GiftRow, giftTickets, type PersonRow } from "./wallet-gifts.ts";
@@ -155,17 +153,6 @@ export async function readShownPurchases(
   return rest.error ? rest : { data: [...newest, ...rest.data], error: null };
 }
 
-/** MESITA-7718: the voucher key a ledger line carries. Credit a guest holds
- *  is never hidden, so a Special purchase's line is always there and always
- *  counts in the balance. To a client that asked for Special (gate on) it
- *  carries its own key and `voucher_kind: "special"`; to every other client
- *  it carries the key of the Standard voucher of the same price, a key that
- *  client already knows. A line of any other purchase is what it was. Pure. */
-export function lineVoucher(voucher: string | null | undefined, showSpecial: boolean): { voucher: string | null; voucher_kind?: "special" } {
-  if (!isSpecialVoucher(voucher)) return { voucher: voucher ?? null };
-  return showSpecial ? { voucher, voucher_kind: "special" } : { voucher: SPECIAL_PRICE_OF[voucher] };
-}
-
 /** The Wallet's one answer for `userId`.
  *
  *  THREE WAVES (MESITA-5503: the reads ran one after another, ~11 round
@@ -176,7 +163,6 @@ export function lineVoucher(voucher: string | null | undefined, showSpecial: boo
 export async function readWallet(
   admin: SupabaseClient,
   userId: string,
-  input: { special?: boolean },
 ): Promise<Response> {
   const livemode = paymentsLivemode();
 
@@ -258,10 +244,6 @@ export async function readWallet(
   // Vouchers can leave out a won bid's credit (Tickets › Bids shows it). The
   // credit still counts in the balance.
   const voucherOf = new Map(purchaseRows.flatMap((r) => (r.voucher ? [[r.id, r.voucher] as const] : [])));
-  // MESITA-7718: Special purchases, for a client that asks while the gate is
-  // on. The gate is read only when the guest has one; with none, nothing
-  // below changes anything.
-  const showSpecial = purchaseRows.some((r) => isSpecialVoucher(r.voucher)) && await specialShown(admin, input.special === true, moneyConfig);
   // MESITA-6798: what paid each purchase, for its ticket.
   const paidWithOf = new Map(purchaseRows.map((r) => [r.id, paidWith(r)] as const));
   // MESITA-8051: Stripe's reference of each paid purchase, for its ticket.
@@ -287,7 +269,7 @@ export async function readWallet(
   const olderGiftIds = [...new Set(entries.flatMap((e) => (e.gift_id && !listed.has(e.gift_id) ? [e.gift_id] : [])))];
   // MESITA-6776: what was bought and never credited, from the newest page
   // (read again after settling), and its places' names.
-  const uncredited = uncreditedPurchases(withoutSpecial(purchaseRows, showSpecial), Date.now());
+  const uncredited = uncreditedPurchases(purchaseRows, Date.now());
   const ids = [
     ...new Set([...balances.map((b) => b.place_id), ...gifts.map((g) => g.place_id), ...uncredited.map((p) => p.place_id), ...refunds.map((r) => r.place_id)]),
   ];
@@ -371,7 +353,7 @@ export async function readWallet(
       ...b,
       entries: b.entries.map((e) => ({
         ...withTicketStatus(e, ticketStatuses),
-        ...lineVoucher(e.purchase_id ? voucherOf.get(e.purchase_id) : undefined, showSpecial),
+        voucher: (e.purchase_id ? voucherOf.get(e.purchase_id) : undefined) ?? null,
         paid_with: (e.purchase_id ? paidWithOf.get(e.purchase_id) : undefined) ?? null,
         payment_ref: (e.purchase_id ? paymentRefOf.get(e.purchase_id) : undefined) ?? null,
       })),

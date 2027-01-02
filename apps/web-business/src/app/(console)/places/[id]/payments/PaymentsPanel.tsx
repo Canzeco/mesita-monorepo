@@ -57,7 +57,6 @@ import { type CreditLimit, getPlacePayments, type LoyaltyCardsContract, type Off
 import { attempt } from "@/lib/attempt";
 import { afterReceive, offersSaleState, offersTestBand, saveSwitch } from "@/lib/offers-switch";
 import { ReturnFocus, useModalKeys } from "@/lib/use-modal-keys";
-import { specialSwitchRows } from "./special-rows";
 
 // THE THREE VOUCHERS (MESITA-5134, MESITA-8093), in this
 // order. The prices are the server's catalog in the place's currency; an
@@ -144,8 +143,7 @@ export function PaymentsPanel({
   const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);
   // The same rule the server sells by (money-state, one source).
   const state = offersSaleState(settings, account);
-  // Held like the rest: a switch turned here can stop or start Special.
-  const [special, setSpecial] = useState(initial.special);
+
   const [sale, setSale] = useState({ on: initial.vouchers_on_sale, why: initial.vouchers_paused });
   // No live balance limit (`no_line`, MESITA-5880): only an invitation.
   const noLine = sale.why === "no_line";
@@ -160,7 +158,6 @@ export function PaymentsPanel({
     setCashDue(r.data.cash_due ?? []);
     setCreditLimit(r.data.credit_limit ?? null);
     setSale({ on: r.data.vouchers_on_sale, why: r.data.vouchers_paused });
-    setSpecial(r.data.special);
     if (r.data.contract) setContract(r.data.contract);
     return r.data;
   }
@@ -224,8 +221,6 @@ export function PaymentsPanel({
         onToggle: toggle(v.key, isOn),
       };
     }),
-    // MESITA-7726: Special after Big; none with the gate off.
-    ...specialSwitchRows(special, initial.currency ?? "MXN", t),
     // Bid Credits: no row at all while the bids flag is off (out of the MVP, MESITA-8235).
     ...(bids
       ? [

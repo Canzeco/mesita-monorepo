@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("advances.label.advances"); } };
 
 // Activity › Funding (Pato, 2026-12-23, MESITA-7762): what Mesita paid the
-// place ahead for credit it will sell. Behind `special_vouchers`: off, a 404.
+// place ahead for credit it will sell. Behind `mesita_capital`: off, a 404.
 // No period: credit out of an old one may still be selling.
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!(await flagOn("special_vouchers"))) notFound();
+  if (!(await flagOn("mesita_capital"))) notFound();
   const r = await listAdvances(id);
   if (!r.ok) {
     if (r.code === "not_available") notFound();

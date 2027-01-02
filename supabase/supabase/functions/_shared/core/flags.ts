@@ -118,17 +118,15 @@ export const FLAGS = {
     reader:
       "consumer-store-purchase-verify, webhook-apple-store-event and webhook-google-play-event (_shared/store/store-purchase.ts): off, each answers 404 not_available before any read, receipt check or write, so a store notification is delivered again later; on, a receipt is checked with the store's keys (503 not_configured until Pato sets them) and recorded once in store_transactions",
   },
-  // MESITA-7712, MESITA-7718: Special vouchers, the credit a place sells out
-  // of a Mesita Capital purchase, and the Mesita Capital they sell under. Turning it
-  // on is Pato's (needs-human): Stripe, the tax advisor and the lawyer clear
-  // them first, and the terms special-2026-12 are a placeholder until then.
-  // Listing and selling need this flag AND money_config.collect_special_share;
-  // both move only by a migration. docs/vouchers/special.md,
-  // docs/credit-lines/README.md.
-  special_vouchers: {
-    about: "Special vouchers and Mesita Capital: a place with a Mesita Capital purchase sells Special credit, and Mesita's share is taken at each sale. Off until Stripe, the tax advisor and the lawyer clear them; off, nothing Special is requested, listed or sold.",
+  // MESITA-7712: Mesita Capital, what Mesita pays a place ahead. Turning it on
+  // is Pato's (needs-human): Stripe, the tax advisor and the lawyer clear it
+  // first, and the terms special-2026-12 are a placeholder until then. It
+  // moves only by a migration. docs/credit-lines/README.md. It was named
+  // mesita_capital until the vouchers it also gated were deleted (MESITA-8250).
+  mesita_capital: {
+    about: "Mesita Capital: a place asks for it, staff record what Mesita paid, and the place sees it. Off until Stripe, the tax advisor and the lawyer clear it. No guest sees it either way.",
     reader:
-      "business-credit-line-request (_shared/business/credit-line-send.ts specialRequestOff): off, a request with kind special answers 404 not_available after the body parses and before any read or write of lines; a standard request never reads the flag. The credit-line admin doors (admin-credit-line-decide, admin-credit-line-grant, admin-credit-lines-list) do not read it: a staff grant is how a pilot starts (MESITA-7712). specialGate (_shared/wallet/special.ts), with money_config.collect_special_share: consumer-voucher-buy and consumer-express-pay-setup refuse a Special voucher with special_off unless both are on; consumer-vouchers-list, consumer-voucher-purchase-get, consumer-wallet-get and business-payments-get answer Special rows only to a client that sends special: true while both are on. Alone: admin-special-advances-list, admin-special-advance-record, admin-special-advance-status and admin-special-share-settle (_shared/admin/special-advances.ts) answer 409 special_off while the flag is off (MESITA-7718), and business-place-advances-list answers 404 not_available (MESITA-7762)",
+      "business-credit-line-request (_shared/business/credit-line-send.ts specialRequestOff): off, a request with kind special answers 404 not_available after the body parses and before any read or write of lines; a standard request never reads the flag. The credit-line admin doors (admin-credit-line-decide, admin-credit-line-grant, admin-credit-lines-list) do not read it: a staff grant is how a pilot starts (MESITA-7712). business-payments-get answers its `special` block only while it is on, to a client that sends special: true. admin-special-advances-list, admin-special-advance-record and admin-special-advance-status (_shared/admin/special-advances.ts) answer 409 capital_off while it is off, and business-place-advances-list answers 404 not_available (MESITA-7762)",
   },
   // MESITA-8121, TEMPORARY: add a place on mesita.ai with no payment, to test.
   // docs/creation/paid-add.md. A later issue deletes it.

@@ -13,19 +13,11 @@
 //         customer?: key, id?: uuid, before?: { rank, at, id },
 //         no_analytics?: true (the CSV export: no analytics, MESITA-6026),
 //         period?: 7d|30d|90d|all (MESITA-6728, MESITA-6861; default all;
-//                  week|month still accepted from older phone builds),
-//         special?: true (MESITA-7726) }
+//                  week|month still accepted from older phone builds) }
 //
 // `visits` is the kind behind Business › Activity › Bills: the bills alone. A
 // page or phone build that still sends `rewards: true` (MESITA-8065) is
 // accepted and the field ignored: no stamps are read (MESITA-8192).
-//
-// MESITA-7726, `special`: a client that knows Special vouchers sends
-// `special: true`. Only then, and only while the flag `special_vouchers` AND
-// money_config.collect_special_share are on, each Vouchers row's payload
-// carries `voucher_kind`: standard | special | bid (voucherKindOf). On a
-// Special row place_share_cents is the place's share of the price and
-// mesita_share_cents is Mesita's share. Otherwise the key is absent.
 //
 // MESITA-6728: `period` cuts the rows and the analytics to the last 7, 30 or
 // 90 days or all time; the legacy `week` and `month` start on Monday and on
@@ -98,5 +90,5 @@ serveJson("business-place-monitor-list", async (req) => {
     return viewerRefused("Viewers don't see these");
   }
 
-  return await listMonitor(admin, { place_id: placeId, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all", special: b.special === true }, before);
+  return await listMonitor(admin, { place_id: placeId, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all" }, before);
 });

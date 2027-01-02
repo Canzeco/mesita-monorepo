@@ -7,7 +7,7 @@ import type { PartnerStanding } from "@/lib/partner-state";
 import { efInvoke } from "@/lib/supabase-ef";
 import { creditSoldByPlace, decideBody, type SoldWeek } from "./credit-lines-model";
 
-/** A place id no place has: the Special door answers its switches and no
+/** A place id no place has: the Mesita Capital door answers its switches and no
  *  rows, which is all the page asks of it before a place is opened. */
 const NO_PLACE = "00000000-0000-4000-8000-000000000000";
 
@@ -189,10 +189,10 @@ export type CreditLinesData = {
   places: AdminCreditPlace[];
   /** MESITA-7124: staff may end an account (the commerce_terminate flag). */
   can_terminate: boolean;
-  /** MESITA-7725: null while the `special_vouchers` flag is off (the Special
-   *  doors answer special_off): the page then draws nothing Special. */
+  /** MESITA-7725: null while the `mesita_capital` flag is off (its
+   *  doors answer capital_off): the page then draws nothing of it. */
   special: SpecialRequests | null;
-  /** Why the Special half could not be read, or null. Set, `special` is null
+  /** Why the Mesita Capital half could not be read, or null. Set, `special` is null
    *  and nobody knows whether the flag is on: never read it as off. */
   special_error: string | null;
 };
@@ -213,16 +213,16 @@ type Result<T> = ({ ok: true } & T) | { ok: false; error: string; code?: string 
 
 type SalesWeeks = { capped?: boolean; window_weeks?: number; weeks?: SoldWeek[] };
 
-/** The Special half of the page, or null while the flag is off. The flag is
- *  asked of the Special door itself ("admin-special-advances-list" answers
- *  special_off), so the page and the doors never disagree. Any other failure
+/** The Mesita Capital half of the page, or null while the flag is off. The flag is
+ *  asked of the Mesita Capital door itself ("admin-special-advances-list" answers
+ *  capital_off), so the page and the doors never disagree. Any other failure
  *  is thrown: it does not say the flag is off. */
 async function readSpecialRequests(): Promise<SpecialRequests | null> {
   const [door, list] = await Promise.all([
     efInvoke<unknown>("admin-special-advances-list", { place_id: NO_PLACE }),
     efInvoke<Partial<CreditLinesData>>("admin-credit-lines-list", { kind: "special" }),
   ]);
-  if (!door.ok && door.code === "special_off") return null;
+  if (!door.ok && door.code === "capital_off") return null;
   if (!door.ok) throw new Error(door.error);
   if (!list.ok) throw new Error(list.error);
   const lines = (list.data.lines ?? []).filter((l) => l.kind === "special");

@@ -4,7 +4,7 @@
 // ahead for a Mesita Capital purchase, newest first, and how much of its credit is sold
 // (_shared/business/advances-list.ts). The money went by bank, outside
 // Stripe; this reads the record and moves nothing. The owner and Mesita staff
-// only. 404 `not_available` while the flag `special_vouchers` is off.
+// only. 404 `not_available` while the flag `mesita_capital` is off.
 //
 // Body: { place_id }
 // Response: { ok, timezone, advances: [{ id, recorded_at, paid_cents,
@@ -27,7 +27,7 @@ serveJson("business-place-advances-list", async (req) => {
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
-  if (!(await flagOn(admin, "special_vouchers"))) return json({ ok: false, code: "not_available", error: "Advances aren't available yet" }, 404);
+  if (!(await flagOn(admin, "mesita_capital"))) return json({ ok: false, code: "not_available", error: "Advances aren't available yet" }, 404);
 
   const place = await readBoostPlace(admin, placeId);
   if (!place.ok) return json({ ok: false, error: place.error }, 500);

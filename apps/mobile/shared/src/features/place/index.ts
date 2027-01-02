@@ -1,10 +1,8 @@
 export { getPlaceDetail } from "./api";
 export { openAddPlace } from "./add-door";
-export { heldSpecials, useHeldSpecials } from "./held-special";
-export type { HeldSpecial } from "./held-special";
 export { paidPurchases } from "./paid-purchases";
 export { linesTotal, qtyParam } from "./pay-pick";
 export { useCreatedPlaceIds } from "./created";
 export type { CreatedPlaceIds } from "./created";
-export { placeDetailKey, placeDetailQuery, usePlaceMoney, usePlaceSpecial } from "./queries";
+export { placeDetailKey, placeDetailQuery, usePlaceMoney } from "./queries";
 export { mergeMoney } from "./money-merge";

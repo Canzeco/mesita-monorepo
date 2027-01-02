@@ -5,7 +5,7 @@
 // one button. Review opens a waiting request with its facts, Approve and
 // Reject; Details opens any other, with who decided and when.
 //
-// MESITA-7725: while the Special door is on the tab holds two of these lists,
+// MESITA-7725: while the Mesita Capital door is on the tab holds two of these lists,
 // Prepaid capacity and Mesita Capital. Each list decides with its own kind
 // and never shows a line of the other.
 
@@ -32,7 +32,7 @@ const COLUMNS: readonly ObjectColumn<AdminCreditLine>[] = [
   { label: "Requested", cell: (l) => formatShortDate(l.signed_at) },
 ];
 
-/** The Special list: no Used (nothing draws on Mesita Capital here), and
+/** The Growth capacity list: no Used (nothing draws on Mesita Capital here), and
  *  what the place sold lately beside each request, read only. */
 const specialColumns = (sold: Sold): readonly ObjectColumn<AdminCreditLine>[] => [
   COLUMNS[0],
@@ -59,7 +59,7 @@ export function RequestsTab({
   /** The list's kind: what every decision made on it sends. */
   kind?: CapacityKind;
   title?: string;
-  /** The Special list's sales column. */
+  /** The Growth capacity list's sales column. */
   sold?: Sold;
 }) {
   const [open, setOpen] = useState<AdminCreditLine | null>(null);
@@ -110,7 +110,7 @@ function RequestDialog({ l, lines, kind, sold, changed, onClose }: { l: AdminCre
     );
   };
 
-  // What approving does to the fee range the place has today. A Special
+  // What approving does to the fee range the place has today. A Growth capacity
   // request carries none.
   const newest = special ? undefined : lines
     .filter((x) => x.place_id === l.place_id && x.status === "approved" && !x.ended_at && (x.fx_source === "ecb" || x.fx_source === "identity"))

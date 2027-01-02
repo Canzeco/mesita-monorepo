@@ -9,7 +9,7 @@
 // later), canceled releases it (_shared/wallet/voucher-purchase.ts). Paid re-prices
 // the guest's live bill at the place (MESITA-5422, requoteLiveBill).
 //
-// Body: { purchase_id: uuid, special?: true, check?: true }
+// Body: { purchase_id: uuid, check?: true }
 // Response: { ok: true, purchase_id, status: processing | requires_action |
 //   paid | failed | expired (MESITA-5611: a purchase under review that was
 //   never paid reads processing, as its ticket_status does), ticket_status (MESITA-5545, the ticket catalog's
@@ -18,14 +18,6 @@
 //   null otherwise) }
 // Refusals: 400 bad_body (field=purchase_id) · 401 sign_in · 404 not_found ·
 //   503 payments not configured · 502 stripe_unreachable
-//
-// MESITA-7718: a Special voucher's purchase (voucher special_small |
-// special_big) is answered only to a client that sends `special: true`, and
-// only while the flag `special_vouchers` AND money_config.collect_special_share
-// are on; then the answer also carries voucher_kind: "special". Otherwise it
-// reads 404 not_found, the answer an unknown id gets, and nothing is read at
-// Stripe (the settle cron and the Connect receiver still credit it). Every
-// other purchase answers exactly as before, with or without the marker.
 //
 // MESITA-7728, CHECK MY PAYMENT: with `check: true` the read WRITES NOTHING
 // (no credit, no release, no bill re-priced; purchase-check.ts) and the answer
@@ -44,13 +36,6 @@
 //   Example response: { "ok": true, "purchase_id": "0f2f4f1e-…", "status": "processing",
 //     "ticket_status": "processing", "voucher": "voucher_200", "origin": null,
 //     "bonus_available_at": null, "payment": "charged", "can_finish": false, "can_buy_again": false }
-//
-// Example request:
-//   { "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "special": true }
-// Example response:
-//   { "ok": true, "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "status": "paid",
-//     "ticket_status": "paid_bonus_pending", "voucher": "special_small", "origin": null,
-//     "bonus_available_at": "2027-02-11T21:04:11.000Z", "voucher_kind": "special" }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

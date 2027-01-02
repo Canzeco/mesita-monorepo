@@ -147,8 +147,6 @@
     "specialCapacity": "Growth capacity",
     "requestSpecialCapacity": "Request Growth capacity",
     "requestMoreSpecialCapacity": "Request more Growth capacity",
-    "voucherSpecialSmall": "Special Small",
-    "voucherSpecialBig": "Special Big",
     "optional": "Optional"
   },
   "sheet": {

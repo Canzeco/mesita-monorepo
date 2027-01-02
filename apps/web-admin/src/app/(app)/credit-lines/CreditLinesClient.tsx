@@ -8,7 +8,7 @@
 // to each (AllPlacesTab.tsx), and Grant (GrantCard.tsx). Closures:
 // ClosuresTab.tsx. A limit only grows: nothing here lowers or ends one.
 //
-// MESITA-7725: while the Special door is on (data.special), Requests is two
+// MESITA-7725: while the Mesita Capital door is on (data.special), Requests is two
 // lists, Prepaid capacity and Mesita Capital, each with its own count and
 // its own decisions, and Manage shows the place's advances
 // (AdvancesPanel.tsx). Off, the page is the one it was.
@@ -45,8 +45,8 @@ export function CreditLinesClient({
   const changed = async (message: string) => {
     setDone(message);
     const next = await listCreditLines().catch((e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) }));
-    // A Special half that could not be read keeps the one on screen, so the
-    // Special list and Grant's Kind never turn into Standard by a failed read.
+    // A Mesita Capital half that could not be read keeps the one on screen, so the
+    // Mesita Capital list and Grant's Kind never turn into Standard by a failed read.
     if (next.ok) setData((was) => (next.special_error && was ? { ...next, special: was.special, special_error: was.special_error } : next));
     const failed = !next.ok ? { what: "the list", error: next.error } : next.special_error ? { what: "Growth capacity", error: next.special_error } : null;
     setStale(failed ? `The change saved, but ${failed.what} could not be read again (${failed.error}). What you see may be out of date: reload the page.` : null);

@@ -179,7 +179,7 @@ export function BusinessShell({
   person?: ShellPerson;
   /** The `bids` flag, as the server answered (MESITA-6544). */
   bids?: boolean;
-  /** The `special_vouchers` flag: Activity lists Funding (MESITA-7762). */
+  /** The `mesita_capital` flag: Activity lists Funding (MESITA-7762). */
   advances?: boolean;
   children: React.ReactNode;
 }) {

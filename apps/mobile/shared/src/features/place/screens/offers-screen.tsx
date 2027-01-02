@@ -14,8 +14,7 @@ import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp, creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
-import { ALWAYS_SHOWN, bonusPctWords, offerLockWord, placeCreditWords, prepayOnSale, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
-import { isSpecialVoucher, type SpecialVoucherKey } from "@/generated/shared/money-state";
+import { ALWAYS_SHOWN, bonusPctWords, offerLockWord, placeCreditWords, prepayOnSale, prepayRowWords, prepaySplitWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
 import { trackEvent } from "@/lib/track";
@@ -23,29 +22,21 @@ import { DS } from "@/generated/design-system";
 import { colors, pressedStyle, radius, soldOutOpacity, space, text, toneFill, voucherRadius } from "@/theme";
 
 import { paidPurchases, paidSinceCheckout } from "../paid-purchases";
-import { payPick, specialPick } from "../pay-pick";
-import { useHeldSpecials, withHeldRows } from "../held-special";
-import { placeDetailQuery, usePlaceSpecial } from "../queries";
+import { payPick } from "../pay-pick";
+import { placeDetailQuery } from "../queries";
 import { HowItWorks } from "./offers-how";
 
-/** A row's key: a Standard voucher, or a Special one (MESITA-7727). */
-type RowKey = VoucherKey | SpecialVoucherKey;
-
-const NAME: Record<RowKey, string> = {
+const NAME: Record<VoucherKey, string> = {
   get voucher_200() { return placeWord("wordSmallBonus"); },
   get voucher_1000() { return placeWord("wordMediumBonus"); },
   get voucher_5000() { return placeWord("wordBigBonus"); },
-  get special_small() { return placeWord("wordSpecialSmall"); },
-  get special_big() { return placeWord("wordSpecialBig"); },
 };
 
 /** The row's name: the size alone. */
-const SHORT: Record<RowKey, string> = {
+const SHORT: Record<VoucherKey, string> = {
   get voucher_200() { return placeWord("wordSmall"); },
   get voucher_1000() { return placeWord("wordMedium"); },
   get voucher_5000() { return placeWord("wordBig"); },
-  get special_small() { return placeWord("wordSpecialSmall"); },
-  get special_big() { return placeWord("wordSpecialBig"); },
 };
 
 /** The stock word, the server's; none when the room is unknown. */
@@ -61,7 +52,7 @@ function stockWord(box: PlaceMoney | undefined, key: VoucherKey): string | null 
 const UNREAD = "…";
 
 function isVoucherKey(value: string): value is VoucherKey {
-  return value in NAME && !isSpecialVoucher(value);
+  return value in NAME;
 }
 
 /** The header's credits line (MESITA-5113): ready now,
@@ -113,7 +104,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
   // max-[379px]: variant, MESITA-6429); 88 elsewhere, the system's.
   const narrow = useWindowDimensions().width < 380;
   // The guest's own pick; until the first tap (undefined), the asked offer.
-  const [picked, setPicked] = useState<RowKey | null | undefined>(undefined);
+  const [picked, setPicked] = useState<VoucherKey | null | undefined>(undefined);
   // How many of the pick (MESITA-7238): back to one on another pick.
   const [qty, setQty] = useState(1);
   // The last purchase seen paid here when the checkout opened (null: none
@@ -137,26 +128,15 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
   const back = () => router.back();
   const query = useQuery(placeDetailQuery(id));
   const copy = useErrorCopy(query.error);
-  // THE SPECIAL VOUCHERS (MESITA-7727): the fresh money read's rows on sale
-  // now. None while the server's gate is off: then this screen is the one it
-  // was before Special existed.
-  const special = usePlaceSpecial(id);
-  // An undecided purchase of the guest's keeps its card, so it leads back to
-  // the buy screen, where Pay checks that payment.
-  const specials = withHeldRows(special.rows, useHeldSpecials(id));
-  const rereadSpecial = special.reread;
   // The offer is read again when the screen regains focus (MESITA-5785), so
   // a place that just changed what it sells shows it without an app reload. The first focus is the mount's own read.
   const reread = query.refetch;
   const focused = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      if (focused.current) {
-        void reread();
-        rereadSpecial();
-      }
+      if (focused.current) void reread();
       focused.current = true;
-    }, [reread, rereadSpecial]),
+    }, [reread]),
   );
   if (query.isPending) {
     return (
@@ -176,55 +156,35 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
   const sell = moneyBox?.sell ?? [];
   const currency = moneyBox?.currency ?? "mxn";
   const creditLine = placeCreditWords(moneyBox?.place_credit, currency, locale, place?.name);
-  // A full balance limit is the Standard vouchers' own: with a Special one on
-  // sale the place has not sold all its credit, and what is left under that
-  // limit would read as all there is (MESITA-7727).
-  const standardFull = moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit";
-  const specialOnSale = special.rows.length > 0;
+  // The balance limit is full: the place has sold all its credit.
+  const soldOutAll = moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit";
   const asked = isVoucherKey(offerKey) ? offerKey : null;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
   const buyable = (key: VoucherKey) => offerLockWord(moneyBox, key) === null && moneyBox?.catalog[key] != null;
   // A PACK IS PICKED ON OPEN (MESITA-6219, D7; MESITA-6292): the asked one, else the largest that can be bought:
   // Big, Medium, Small.
   const opener = (["voucher_5000", "voucher_1000", "voucher_200"] as const).find(buyable) ?? null;
-  // A Special voucher can be asked for by its key too; one is never picked
-  // on open ahead of a Standard voucher the guest can buy.
-  const specialOpener = specials.find(specialBuyable)?.voucher ?? null;
-  const askedSpecial = isSpecialVoucher(offerKey) && specials.some((r) => r.voucher === offerKey && specialBuyable(r)) ? offerKey : null;
-  const want: RowKey | null = picked !== undefined ? picked : askedSpecial ?? (asked && buyable(asked) ? asked : opener ?? specialOpener);
-  // The button's words and the checkout's key are one pick (MESITA-6373). A
-  // Special voucher is always one unit (specialPick).
-  const pick = isSpecialVoucher(want)
-    ? specialPick(want, specials, currency)
-    : payPick(want, moneyBox?.catalog, currency, buyable, qty, want ? (moneyBox?.stock?.[want]?.max_qty ?? null) : null);
-  const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable) || specials.some(specialBuyable);
+  const want: VoucherKey | null = picked !== undefined ? picked : asked && buyable(asked) ? asked : opener;
+  // The button's words and the checkout's key are one pick (MESITA-6373).
+  const pick = payPick(want, moneyBox?.catalog, currency, buyable, qty, want ? (moneyBox?.stock?.[want]?.max_qty ?? null) : null);
+  const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable);
   const dim = moneyBox?.test_mode !== true;
   // Bid, where the place takes one now; its percent is the bonus a bid starts at.
   const takesBids = !failed && bidsNow;
   const bidPct = takesBids && typeof place?.bid_pct === "number" && place.bid_pct > 0 ? bonusPctWords(Math.round(place.bid_pct)) : null;
   // BIDS ONLY (MESITA-7775): nothing of the vouchers is drawn where the place
-  // sells none (not on sale, none sold out, no Special one) and takes bids.
-  // Decided only once the Special read answered: while it is out, or failed,
-  // a Special voucher may be on sale, so the vouchers and the pay bar stay.
-  const bidsOnly = takesBids && !prepayOnSale(moneyBox) && !standardFull && specials.length === 0 && !special.pending && !special.failed;
+  // sells none (not on sale, none sold out) and takes bids.
+  const bidsOnly = takesBids && !prepayOnSale(moneyBox) && !soldOutAll;
   const keys = ALWAYS_SHOWN;
   // Sold-out packs go last (the web's `ordered`).
   const soldOut = (key: VoucherKey) => stockWord(moneyBox, key) !== null;
   const ordered = [...keys].sort((a, b) => Number(soldOut(a)) - Number(soldOut(b)));
-  // ONE LIST OF CARDS: the Standard vouchers, then the Special ones the
-  // server lists on sale (gold, with "N left"), then whatever is sold out.
-  type Card = { key: RowKey; line: VoucherCatalogLine | undefined; out: boolean; can: boolean; lock: string; left: string | null };
-  const standardCards: Card[] = ordered.map((key) => {
+  type Card = { key: VoucherKey; line: VoucherCatalogLine | undefined; out: boolean; can: boolean; lock: string };
+  const cards: Card[] = bidsOnly ? [] : ordered.map((key) => {
     const out = soldOut(key);
     const can = !failed && buyable(key);
-    return { key, line: moneyBox?.catalog[key], out, can, lock: !failed && !can && !out ? (offerLockWord(moneyBox, key, locale) ?? "").replace(/\.$/, "") : "", left: null };
+    return { key, line: moneyBox?.catalog[key], out, can, lock: !failed && !can && !out ? (offerLockWord(moneyBox, key, locale) ?? "").replace(/\.$/, "") : "" };
   });
-  const specialCards: Card[] = specials.map((row) => {
-    const can = specialBuyable(row);
-    // On sale and not buyable is the guest's own limit here (max_qty 0).
-    return { key: row.voucher, line: row, out: false, can, lock: can ? "" : pt("lockGuestFull"), left: specialLeftWords(row.left_count, locale) };
-  });
-  const cards: Card[] = bidsOnly ? [] : [...standardCards.filter((c) => !c.out), ...specialCards, ...standardCards.filter((c) => c.out)];
   const buy = () => {
     if (!pick) return;
     const key = pick.key;
@@ -256,10 +216,10 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
         </View>
       ) : null}
       {moneyBox?.test_mode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
-      {standardFull && !specialOnSale ? <Text role="strong">{pt("soldOutAll")}</Text> : null}
+      {soldOutAll ? <Text role="strong">{pt("soldOutAll")}</Text> : null}
       {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, MESITA-6219 D5,
           the web's): "Taquería Orinoco has MX$14,664 left to sell". */}
-      {creditLine && !bidsOnly && !(standardFull && specialOnSale) ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
+      {creditLine && !bidsOnly ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
       {/* THE SYSTEM'S VOUCHERCARD (assets/design-system/build.py,
           MESITA-7520; first drawn MESITA-6429): each voucher a green card,
           the size in capitals, "Pay X" / "Get Y right now" / "Get Z in 3
@@ -268,7 +228,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
           turns the square grey, never the words; a voucher shut here is grey
           with its reason and a lock. Small, Medium, Big; sold out last. */}
       <View style={styles.list} testID="offers-list">
-        {cards.map(({ key, line, out, can, lock, left }) => {
+        {cards.map(({ key, line, out, can, lock }) => {
           const words = line ? prepayRowWords(line, currency, locale) : null;
           const fill = toneFill(VOUCHER_TONE[key]);
           const blocked = !failed && !can;
@@ -279,7 +239,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
           const later = words ? words.later : pt("cardLater", { amount: UNREAD, wait: UNREAD });
           const pct = words?.pct ?? UNREAD;
           const note = shut ? lock : "";
-          const label = [SHORT[key], pt("payOnly", { pay }), now, later, left, out ? pt("wordSoldOut") : shut ? lock : `${pct} ${pt("cardBonus")}`].filter(Boolean).join(", ");
+          const label = [SHORT[key], pt("payOnly", { pay }), now, later, out ? pt("wordSoldOut") : shut ? lock : `${pct} ${pt("cardBonus")}`].filter(Boolean).join(", ");
           const ink = shut ? colors.muted : fill.ink;
           const bg = shut ? colors.inkTenth : out ? fill.faded : fill.bg;
           return (
@@ -309,8 +269,6 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
                 </Text>
                 <Text role="voucherLineBold" style={{ color: ink }}>{now}</Text>
                 {later ? <Text role="voucherLineBold" style={{ color: ink }}>{later}</Text> : null}
-                {/* "75 left" (MESITA-7727): a Special voucher's own count, the server's. */}
-                {left ? <Text role="voucherNote" style={[styles.note, { color: ink }]} testID={`voucher-left-${key}`}>{left}</Text> : null}
                 {note ? <Text role="voucherNote" style={[styles.note, { color: ink }]}>{note}</Text> : null}
               </View>
               <View
@@ -372,7 +330,7 @@ export function OffersScreen({ id, offerKey = "", takesBids: bidsNow = false }: 
         <View style={[styles.footer, { paddingBottom: Math.max(space.md, insets.bottom) }]}>
           {/* HOW MANY (Pato, 2026-12-17, MESITA-7238): 1 to 5 of the pick in
               one payment, never more than the place's credit fits. */}
-          {pick && anyBuyable && !isSpecialVoucher(pick.key) ? (
+          {pick && anyBuyable ? (
             <View style={styles.many} testID="offers-qty">
               <View style={styles.manyWords}>
                 <Text role="strong">{`${pick.qty} × ${SHORT[pick.key]}`}</Text>

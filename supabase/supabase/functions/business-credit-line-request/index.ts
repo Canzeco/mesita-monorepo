@@ -16,7 +16,7 @@
 // capacity). Each kind is its own pipeline: its own waiting request, its own
 // sizes (above that kind's live total) and its own terms (special-2026-12 for
 // special). A request_id already stored under the other kind is kind_mismatch.
-// A special request needs the flag special_vouchers: off, it answers 404
+// A special request needs the flag mesita_capital: off, it answers 404
 // not_available before anything is read or written. Standard never reads it.
 //
 // Body: { place_id, request_id: uuid, usd_cents (the new total),
@@ -35,7 +35,7 @@
 //   fx_unavailable 503 (retry_after_s) · fx_stale 503 ·
 //   request_id_conflict 409 (line_id, usd_cents) · request_limit 429
 //   (retry_at, when a slot frees) · kind_mismatch 409 (line_id, kind) ·
-//   not_available 404 (kind special while the flag special_vouchers is off)
+//   not_available 404 (kind special while the flag mesita_capital is off)
 //
 // Example request:
 //   { "place_id": "5d1c1f0e-8a4b-4a0e-9d55-2f6f3b1a7c90", "request_id": "c1b0a7e2-6d3f-4a59-b1c8-2e7d9f0a4b63",

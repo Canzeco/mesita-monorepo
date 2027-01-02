@@ -41,12 +41,10 @@ jest.mock("../voucher-api", () => ({
   readPrepayStatus: jest.fn(),
 }));
 jest.mock("@/features/place", () => {
-  const special = { rows: [], failed: false, pending: false, reread: jest.fn() };
   const line = { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 0, bonus_after_sec: 10800 };
   return {
     ...jest.requireActual("@/features/place"),
     getPlaceDetail: jest.fn(async () => ({ name: "Casa", money: { currency: "mxn", catalog: { voucher_200: line }, sell: ["voucher_200"], vouchers_on_sale: true } })),
-    usePlaceSpecial: () => special,
   };
 });
 const buy = buyVoucher as jest.Mock;
