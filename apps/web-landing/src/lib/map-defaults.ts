@@ -1,3 +1,5 @@
+import { DS_COLOR } from "@/generated/design-system";
+
 
 
 export const MAP_DEFAULT_ZOOM = 13;
@@ -21,62 +23,62 @@ export const MAP_MINIMAL_STYLES = [
   {
     featureType: "landscape",
     elementType: "geometry",
-    stylers: [{ color: "#f8f8f7" }],
+    stylers: [{ color: DS_COLOR["map-land"] }],
   },
   {
     featureType: "water",
     elementType: "geometry",
-    stylers: [{ color: "#b9dcf5" }],
+    stylers: [{ color: DS_COLOR["map-water"] }],
   },
   {
     featureType: "water",
     elementType: "labels.text.fill",
-    stylers: [{ color: "#5d87a8" }],
+    stylers: [{ color: DS_COLOR["map-water-label"] }],
   },
   {
     featureType: "poi",
     elementType: "geometry",
-    stylers: [{ color: "#f1f1ef" }],
+    stylers: [{ color: DS_COLOR["map-poi"] }],
   },
   {
     featureType: "poi.park",
     elementType: "geometry",
-    stylers: [{ color: "#cdeec4" }],
+    stylers: [{ color: DS_COLOR["map-park"] }],
   },
   {
     featureType: "landscape.natural.landcover",
     elementType: "geometry",
-    stylers: [{ color: "#e2f2da" }],
+    stylers: [{ color: DS_COLOR["map-cover"] }],
   },
   {
     featureType: "road",
     elementType: "geometry.fill",
-    stylers: [{ color: "#ffffff" }],
+    stylers: [{ color: DS_COLOR["map-road"] }],
   },
   {
     featureType: "road",
     elementType: "geometry.stroke",
-    stylers: [{ color: "#e4e4e2" }],
+    stylers: [{ color: DS_COLOR["map-road-edge"] }],
   },
   {
     featureType: "road.highway",
     elementType: "geometry.fill",
-    stylers: [{ color: "#fdfdfc" }],
+    stylers: [{ color: DS_COLOR["map-road"] }],
   },
   {
     featureType: "road.highway",
     elementType: "geometry.stroke",
-    stylers: [{ color: "#d9d9d6" }],
+    stylers: [{ color: DS_COLOR["map-highway-edge"] }],
   },
   {
     featureType: "road",
     elementType: "labels.text.fill",
-    stylers: [{ color: "#9a9a9a" }],
+    stylers: [{ color: DS_COLOR["map-label"] }],
   },
   {
     featureType: "administrative",
     elementType: "labels.text.fill",
-    stylers: [{ color: "#7a7a7a" }],
+    stylers: [{ color: DS_COLOR["map-area-label"] }],
   },
   // Hide Google's business pins + all POI text — colour, not label clutter.
   {
@@ -120,17 +122,17 @@ export type MapPinLook = {
   size: number;
 };
 
-const MAP_INK = "#1a0708";
-const MAP_WHITE = "#ffffff";
+const MAP_INK = DS_COLOR.ink;
+const MAP_WHITE = DS_COLOR.paper;
 /** A Normal place: 14px, ink. */
 export const MAP_NORMAL_PIN: MapPinLook = { fill: MAP_INK, stroke: MAP_WHITE, strokeWeight: 2, radius: 6, size: MAP_PIN_HIT_SIZE };
 /** A Mesita Partner: 22px, voucher green. */
-export const MAP_PARTNER_PIN: MapPinLook = { fill: "#00d66f", stroke: MAP_WHITE, strokeWeight: 3, radius: 9.5, size: MAP_PIN_HIT_SIZE };
+export const MAP_PARTNER_PIN: MapPinLook = { fill: DS_COLOR["buy-credits"], stroke: MAP_WHITE, strokeWeight: 3, radius: 9.5, size: MAP_PIN_HIT_SIZE };
 /** A Premier place: a 48px white disc in a pink ring, its photo laid on it
  *  (SearchMapFaces). */
-export const MAP_PREMIER_PIN: MapPinLook = { fill: MAP_WHITE, stroke: "#fb2b7b", strokeWeight: 3, radius: 22.5, size: 60 };
-/** You. iOS systemBlue: the one blue on the screen (MESITA-2469). */
-export const MAP_YOU_PIN: MapPinLook = { fill: "#007aff", stroke: MAP_WHITE, strokeWeight: 1.25, radius: 7, size: MAP_PIN_HIT_SIZE };
+export const MAP_PREMIER_PIN: MapPinLook = { fill: MAP_WHITE, stroke: DS_COLOR.tint, strokeWeight: 3, radius: 22.5, size: 60 };
+/** You. The system's `map-you`: the one blue on the screen. */
+export const MAP_YOU_PIN: MapPinLook = { fill: DS_COLOR["map-you"], stroke: MAP_WHITE, strokeWeight: 1.25, radius: 7, size: MAP_PIN_HIT_SIZE };
 /** How much the tapped pin grows; it keeps its colour (MESITA-7136). */
 export const MAP_HELD_GROWTH = 3;
 
@@ -139,7 +141,7 @@ function mapPinSvg({ fill, stroke, strokeWeight, radius, size }: MapPinLook): st
   const mid = size / 2;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-    `<circle cx="${mid}" cy="${mid}" r="${mid - 0.5}" fill="#000000" fill-opacity="0.01"/>` +
+    `<circle cx="${mid}" cy="${mid}" r="${mid - 0.5}" fill="${MAP_INK}" fill-opacity="0.01"/>` +
     `<circle cx="${mid}" cy="${mid}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWeight}"/>` +
     `</svg>`
   );
@@ -182,5 +184,5 @@ export function mapPinIcon(look: MapPinLook) {
 /** THE MAP'S GREEN, before its tiles land (Pato, 2026-11-23, MESITA-4803:
  *  "show it green the placeholder … grey seems bad"): the styled map's own
  *  park green. The canvas's color, and MAP_WAIT_CLASS for the boxes. */
-export const MAP_WAIT_COLOR = "#cdeec4";
-export const MAP_WAIT_CLASS = "bg-[#cdeec4]";
+export const MAP_WAIT_COLOR = DS_COLOR["map-park"];
+export const MAP_WAIT_CLASS = "bg-ds-map-park";

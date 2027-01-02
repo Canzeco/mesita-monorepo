@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { DS_COLOR } from "@/generated/design-system";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { getGiftPreview } from "@/lib/gift-preview";
 import { cardKey, jpegResponse, loadGoogleFont, mesitaCard } from "@/lib/og-draw";
@@ -30,7 +31,7 @@ const PANEL = 560;
 /** The gift box, drawn: a font glyph would need an emoji font. */
 function GiftBox() {
   return (
-    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke={DS_COLOR["on-dark"]} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="8" width="18" height="4" rx="1" />
       <path d="M12 8v13" />
       <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
@@ -52,9 +53,9 @@ export async function GET(
   const gift = read;
   if (!gift.placePhoto) return mesitaCard(req);
 
-  const [fraunces, inter] = await Promise.all([
-    loadGoogleFont("family=Fraunces:opsz,wght@144,600"),
-    loadGoogleFont("family=Inter:wght@500"),
+  const [bold, inter] = await Promise.all([
+    loadGoogleFont("family=Inter:wght@700"),
+    loadGoogleFont("family=Inter:wght@400"),
   ]);
   const amount = moneyLabel(gift.amount_cents, gift.currency);
   const sender = gift.senderName ?? "a friend";
@@ -63,7 +64,7 @@ export async function GET(
 
   const png = new ImageResponse(
     (
-      <div style={{ width: W, height: H, display: "flex", background: "#0b0b0b" }}>
+      <div style={{ width: W, height: H, display: "flex", background: DS_COLOR.ink }}>
         <div
           style={{
             width: PANEL,
@@ -72,7 +73,7 @@ export async function GET(
             flexDirection: "column",
             justifyContent: "space-between",
             padding: "52px 48px 48px",
-            color: "#fff",
+            color: DS_COLOR["on-dark"],
             fontFamily: inter ? "Inter" : undefined,
           }}
         >
@@ -84,8 +85,8 @@ export async function GET(
                   style={{
                     display: "flex",
                     fontSize: 24,
-                    color: "#0b0b0b",
-                    background: "#fff",
+                    color: DS_COLOR.ink,
+                    background: DS_COLOR.paper,
                     borderRadius: 999,
                     padding: "6px 18px",
                   }}
@@ -94,17 +95,17 @@ export async function GET(
                 </div>
               </div>
             ) : (
-              <div style={{ fontSize: 26, color: "rgba(255,255,255,0.7)" }}>Gift card</div>
+              <div style={{ fontSize: 26, color: DS_COLOR["on-dark-muted"] }}>Gift card</div>
             )}
             <div
               style={{
                 marginTop: claimed ? 14 : 6,
-                fontFamily: fraunces ? "Fraunces" : undefined,
+                fontFamily: bold ? "Inter" : undefined,
                 fontSize: 84,
-                fontWeight: 600,
+                fontWeight: 700,
                 letterSpacing: "-0.02em",
                 lineHeight: 1,
-                ...(claimed ? { textDecoration: "line-through", color: "rgba(255,255,255,0.55)" } : {}),
+                ...(claimed ? { textDecoration: "line-through", color: DS_COLOR["on-dark-muted"] } : {}),
               }}
             >
               {amount}
@@ -123,7 +124,7 @@ export async function GET(
                 alt=""
                 width={56}
                 height={56}
-                style={{ width: 56, height: 56, borderRadius: 28, objectFit: "cover", border: "2px solid rgba(255,255,255,0.85)" }}
+                style={{ width: 56, height: 56, borderRadius: 28, objectFit: "cover", border: `2px solid ${DS_COLOR["on-dark"]}` }}
               />
             ) : (
               <div
@@ -131,7 +132,7 @@ export async function GET(
                   width: 56,
                   height: 56,
                   borderRadius: 28,
-                  background: "rgba(255,255,255,0.15)",
+                  background: DS_COLOR["pink-950"],
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -145,7 +146,7 @@ export async function GET(
               {/* One string per line (MESITA-4365): next/og throws on a
                   line of two text pieces that is not a flex box. */}
               <div style={{ fontSize: 26 }}>{`From ${sender}`}</div>
-              <div style={{ fontSize: 20, color: "rgba(255,255,255,0.6)" }}>on Mesita</div>
+              <div style={{ fontSize: 20, color: DS_COLOR["on-dark-muted"] }}>on Mesita</div>
             </div>
           </div>
         </div>
@@ -169,19 +170,19 @@ export async function GET(
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                background: "rgba(0,0,0,0.55)",
+                background: DS_COLOR.scrim,
               }}
             >
               <div
                 style={{
                   display: "flex",
-                  border: "6px solid #fff",
+                  border: `6px solid ${DS_COLOR["on-dark"]}`,
                   borderRadius: 18,
                   padding: "10px 34px",
-                  color: "#fff",
+                  color: DS_COLOR["on-dark"],
                   fontSize: 76,
-                  fontFamily: fraunces ? "Fraunces" : undefined,
-                  fontWeight: 600,
+                  fontFamily: bold ? "Inter" : undefined,
+                  fontWeight: 700,
                   letterSpacing: "0.04em",
                   transform: "rotate(-10deg)",
                 }}
@@ -197,8 +198,8 @@ export async function GET(
       width: W,
       height: H,
       fonts: [
-        ...(inter ? [{ name: "Inter", data: inter, weight: 500 as const, style: "normal" as const }] : []),
-        ...(fraunces ? [{ name: "Fraunces", data: fraunces, weight: 600 as const, style: "normal" as const }] : []),
+        ...(inter ? [{ name: "Inter", data: inter, weight: 400 as const, style: "normal" as const }] : []),
+        ...(bold ? [{ name: "Inter", data: bold, weight: 700 as const, style: "normal" as const }] : []),
       ],
     },
   );

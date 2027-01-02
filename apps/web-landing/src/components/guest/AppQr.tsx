@@ -1,6 +1,7 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
+import { DS_COLOR } from "@/generated/design-system";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +23,7 @@ export function AppQr({
   return (
     <div
       className={cn(
-        "border-border bg-paper inline-flex rounded-(--ds-radius-md) border p-3",
+        "border-border bg-ds-paper inline-flex rounded-(--ds-radius-md) border p-3",
         className,
       )}
       data-app-qr
@@ -31,8 +32,8 @@ export function AppQr({
         value={APP_URL}
         size={size}
         level="M"
-        bgColor="#ffffff"
-        fgColor="#1a0708"
+        bgColor={DS_COLOR.paper}
+        fgColor={DS_COLOR.ink}
         role="img"
         aria-label={t("guest.getApp.qr")}
       />

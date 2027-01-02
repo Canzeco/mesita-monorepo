@@ -292,7 +292,7 @@ export function CityMenu({
                         }}
                         className={cn(
                           "text-foreground rounded-ds-md flex w-full items-center gap-3 px-3 py-2 text-left transition-colors outline-none",
-                          lit && "bg-soft",
+                          lit && "bg-ds-fill",
                         )}
                       >
                         <CountryFlag
@@ -345,7 +345,7 @@ export function CityMenu({
                   onClick={() => pickArea(area)}
                   className={cn(
                     "text-foreground rounded-ds-md flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left outline-none",
-                    cursor === at && "bg-soft",
+                    cursor === at && "bg-ds-fill",
                   )}
                 >
                   <span className="bg-ds-fill text-ds-muted flex size-[34px] shrink-0 items-center justify-center rounded-full">

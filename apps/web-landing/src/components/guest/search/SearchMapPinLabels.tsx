@@ -123,7 +123,7 @@ export function SearchMapPinLabels({
         const el = document.createElement("div");
         el.textContent = c.title;
         // Cartographic caption (MESITA-2748): ink + white halo, never a chip.
-        el.className = "type-label absolute max-w-[10.5rem] truncate";
+        el.className = "text-ds-caption-2 absolute max-w-[10.5rem] truncate";
         el.style.left = `${rect.left}px`;
         el.style.top = `${rect.top}px`;
         el.style.width = `${rect.right - rect.left}px`;

@@ -1,11 +1,12 @@
 import { ImageResponse } from "next/og";
 
+import { DS_COLOR } from "@/generated/design-system";
 import { fetchPlaceDetail, toCanonicalPlaceHrefOrNull } from "@/lib/load-place";
 import { cardKey, jpegResponse, loadGoogleFont, mesitaCard } from "@/lib/og-draw";
 import { PLACE_PREVIEW_SIZE, placePreviewLine } from "@/lib/place-preview";
 
 // /og/place/<slug>.jpg — a shared place link's card (MESITA-4334): the place's first photo across the top, a
-// white band with the name (Fraunces), the line, and the Mesita mark. Drawn
+// white band with the name (Inter, bold), the line, and the Mesita mark. Drawn
 // by next/og (PNG), then sent as JPEG: a photo PNG runs past 300 KB, where
 // WhatsApp drops the preview. A place that is gone, or has no photo, gets
 // the landing's own card (/opengraph-image) instead.
@@ -30,8 +31,8 @@ export async function GET(
   if (!place || !photo) return mesitaCard(req);
 
   const [font, sans, markSvg] = await Promise.all([
-    loadGoogleFont("family=Fraunces:opsz,wght@144,600"),
-    loadGoogleFont("family=Inter:wght@500"),
+    loadGoogleFont("family=Inter:wght@700"),
+    loadGoogleFont("family=Inter:wght@400"),
     fetch(new URL("/brand/mark-black.svg", req.url))
       .then((r) => (r.ok ? r.text() : null))
       .catch(() => null),
@@ -43,7 +44,7 @@ export async function GET(
 
   const png = new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#ffffff" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: DS_COLOR.paper }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={photo}
@@ -65,12 +66,12 @@ export async function GET(
           <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
             <div
               style={{
-                fontFamily: font ? "Fraunces" : undefined,
+                fontFamily: font ? "Inter" : undefined,
                 fontSize: nameSize,
-                fontWeight: 600,
+                fontWeight: 700,
                 letterSpacing: "-0.02em",
                 lineHeight: 1,
-                color: "#1c1917",
+                color: DS_COLOR.ink,
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -83,7 +84,7 @@ export async function GET(
                 style={{
                   marginTop: 18,
                   fontSize: 28,
-                  color: "#78716c",
+                  color: DS_COLOR.muted,
                   display: "flex",
                   alignItems: "center",
                   fontFamily: sans ? "Inter" : undefined,
@@ -104,8 +105,8 @@ export async function GET(
       ...PLACE_PREVIEW_SIZE,
       emoji: "twemoji",
       fonts: [
-        ...(sans ? [{ name: "Inter", data: sans, weight: 500 as const, style: "normal" as const }] : []),
-        ...(font ? [{ name: "Fraunces", data: font, weight: 600 as const, style: "normal" as const }] : []),
+        ...(sans ? [{ name: "Inter", data: sans, weight: 400 as const, style: "normal" as const }] : []),
+        ...(font ? [{ name: "Inter", data: font, weight: 700 as const, style: "normal" as const }] : []),
       ],
     },
   );

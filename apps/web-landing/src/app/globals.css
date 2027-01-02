@@ -487,58 +487,33 @@
   --type-tracking-wordmark: -0.03em;
   /* BRAND-TOKENS:END */
 
-  /* Mesita — pink-red palette */
-  --background: oklch(0.985 0.012 10);
-  --foreground: oklch(0.18 0.06 15);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.06 15);
-
-  /* Primary: button fills, small pink text (text-primary) and dots/icons. Pink 600
-     so white labels on it and pink text on white both clear AA (4.77:1);
-     --brand-pink (500) is 3.66:1 and stays for large display uses only. */
-  --primary: var(--brand-pink-text);
-  --primary-foreground: oklch(0.99 0.005 10);
-
-  /* Deeper rose (pink 700, 6.47:1): section eyebrow labels (text-secondary) and
-     the tinted chips on the hero and solution list. */
-  --secondary: var(--brand-pink-deep);
-  --secondary-foreground: oklch(0.99 0.005 10);
-
-  --muted: oklch(0.96 0.012 10);
-  --muted-foreground: oklch(0.48 0.05 15);
-  --accent: oklch(0.75 0.2 355);
-  --accent-foreground: oklch(0.18 0.06 15);
-  --destructive: oklch(0.58 0.24 28);
-  --destructive-foreground: oklch(0.99 0.005 10);
-  --border: oklch(0.9 0.02 10);
-  --input: oklch(0.94 0.015 10);
-  --ring: var(--brand-pink);
-
-  /* Confirmed green: the hero mock's "confirmed" booking state (calendar icon and label) */
-  --confirmed: oklch(0.66 0.17 152);
-
-  --gradient-hero:
-    radial-gradient(
-      1200px 600px at 20% -10%,
-      oklch(0.85 0.16 5 / 0.55),
-      transparent 60%
-    ),
-    radial-gradient(
-      900px 500px at 90% 10%,
-      oklch(0.85 0.18 355 / 0.5),
-      transparent 60%
-    ),
-    linear-gradient(180deg, oklch(0.99 0.012 10), oklch(0.96 0.02 5));
+  /* THE THEME'S ROLES (MESITA-8258): every one names a design system token
+     (docs/design/design-system.md), so nothing here is a value of its own.
+     The place screen package and this app read them by these names. A page is
+     white paper; `.guest-web` below puts the phone's grey ground under its
+     cards. */
+  --background: var(--ds-paper);
+  --foreground: var(--ds-ink);
+  --card: var(--ds-paper);
+  --card-foreground: var(--ds-ink);
+  --primary: var(--ds-tint-text);
+  --primary-foreground: var(--ds-on-dark);
+  --muted: var(--ds-fill);
+  --muted-foreground: var(--ds-muted);
+  --destructive: var(--ds-danger);
+  --destructive-foreground: var(--ds-on-dark);
+  --border: var(--ds-separator);
+  --input: var(--ds-fill);
+  --ring: var(--ds-ink);
 }
 
 @theme inline {
-  /* Each step snapped to the design system's corners (MESITA-7625):
-     sm and md 6 (radius-xs), lg 8, xl 12, 2xl 16, 3xl 22 (radius-xl). */
+  /* Tailwind's own corner names, each a corner of the system. */
   --radius-sm: var(--ds-radius-xs);
   --radius-md: var(--ds-radius-xs);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-lg: var(--ds-radius-sm);
+  --radius-xl: var(--ds-radius-md);
+  --radius-2xl: var(--ds-radius-lg);
   --radius-3xl: var(--ds-radius-xl);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -546,12 +521,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -559,47 +530,6 @@
   --color-ring: var(--ring);
   --font-sans: var(--font-body);
   --font-display: var(--font-body);
-  /* The guest web's own words (MESITA-6435). Each reads a token only
-     `.guest-web` defines (below), so the landing never draws with them. */
-  --font-wordmark: var(--font-wordmark);
-  --radius-panel: 24px;
-  --color-paper: var(--paper);
-  --color-page: var(--page);
-  --color-fill: var(--fill);
-  --color-bone: var(--bone);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-on-media: var(--on-media);
-  --color-on-media-muted: var(--on-media-muted);
-  --color-media-glass: var(--media-glass);
-  /* The Round 4 board's greys (MESITA-6571): soft fill, hairline, a
-     control's border. Only `.guest-web` defines them. */
-  --color-soft: var(--soft);
-  --color-hairline: var(--hairline);
-  --color-control-border: var(--control-border);
-  --color-fact-open: var(--fact-open);
-  --color-fact-closed: var(--fact-closed);
-  --color-fact-distance: var(--fact-distance);
-  --color-fact-star: var(--fact-star);
-  --color-fact-price: var(--fact-price);
-  --color-premier: var(--premier);
-  --color-premier-foreground: var(--premier-foreground);
-  --color-premier-strong: var(--premier-strong);
-  --color-premier-deep: var(--premier-deep);
-  --color-premier-soft: var(--premier-soft);
-  --color-premier-soft-foreground: var(--premier-soft-foreground);
-  --color-status-green: var(--status-green);
-  --color-status-green-foreground: var(--status-green-foreground);
-  --color-status-amber: var(--status-amber);
-  --color-status-amber-foreground: var(--status-amber-foreground);
-  --color-status-blue: var(--status-blue);
-  --color-status-blue-foreground: var(--status-blue-foreground);
-  --color-status-grey: var(--status-grey);
-  --color-status-grey-foreground: var(--status-grey-foreground);
-  --color-status-red: var(--status-red);
-  --color-status-red-foreground: var(--status-red-foreground);
-  --drop-shadow-media: 0 1px 4px oklch(0 0 0 / 0.5);
-  --drop-shadow-media-lg: 0 8px 32px oklch(0 0 0 / 0.7);
 }
 
 @layer base {
@@ -621,7 +551,6 @@
   h3,
   .font-display {
     font-family: var(--font-body);
-    letter-spacing: -0.015em;
   }
 }
 
@@ -629,15 +558,6 @@
 @keyframes call-wave {
   to {
     transform: scaleY(0.45);
-  }
-}
-
-@layer utilities {
-  .bg-hero {
-    background: var(--gradient-hero);
-  }
-  .text-confirmed {
-    color: var(--confirmed);
   }
 }
 
@@ -670,94 +590,15 @@ html:has([data-place-wait-bar]) #main > .guest-web:not([data-guest-search]) {
   touch-action: manipulation;
 }
 
-/* THE GUEST WEB'S GREYS (MESITA-6435). The phone app is the source of the
-   look: these are apps/mobile/shared/src/design-tokens.ts WEB_COLORS, value for
-   value (page #f2f2f2, paper #fff, fill #efefef, border #dbdbdb, ink
-   #171717, muted words #5d5d5d, destructive #e31418). Scoped like
-   web-business's `.member-phone`: the menus, the bar, the headers, the
-   place slot and each guest page's own wrapper wear `.guest-web`; the shell
-   root does not. */
+/* THE GUEST WEB'S GROUND (MESITA-6435). The phone app is the source of the
+   look: the system's grey `page` under white cards, and ink where the site
+   has its pink words. Scoped: the menus, the bar, the headers, the place slot
+   and each guest page's own wrapper wear `.guest-web`; the shell root does
+   not. */
 .guest-web {
-  /* LESS ROUNDED (MESITA-6672, Pato: "borders less rounded across the whole
-     app"): an 8px base on the guest web, so lg 8, xl 12, 2xl 16, 3xl 20,
-     panel 12. Redeclared here: a scale computed on :root would not follow. */
-  --radius: 0.5rem;
-  /* Each step snapped to the design system's corners (MESITA-7625):
-     sm and md 6 (radius-xs), lg 8, xl 12, 2xl 16, 3xl 22 (radius-xl). */
-  --radius-sm: var(--ds-radius-xs);
-  --radius-md: var(--ds-radius-xs);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: var(--ds-radius-xl);
-  --radius-panel: 12px;
-  /* The design system's values (MESITA-7528, small details only: each was
-     already the system's value or a hair from it). */
-  --ink: var(--ds-ink);
-  --paper: var(--ds-paper);
-  --page: var(--ds-page);
-  --fill: var(--ds-fill);
-  --bone: var(--ds-fill-strong);
-  --background: var(--page);
-  --foreground: var(--ds-ink);
-  --card: var(--paper);
-  --card-foreground: var(--ds-ink);
-  --popover: var(--paper);
-  --popover-foreground: var(--ds-ink);
+  --background: var(--ds-page);
   --primary: var(--ds-ink);
-  --primary-foreground: var(--paper);
-  --secondary: #404040;
-  --secondary-foreground: var(--paper);
-  --muted: var(--fill);
-  --muted-foreground: var(--ds-muted);
-  --accent: var(--fill);
-  --accent-foreground: var(--ds-ink);
-  --destructive: var(--ds-danger);
-  --destructive-foreground: var(--paper);
   --border: var(--ds-border);
-  --input: var(--fill);
-  --ring: var(--ds-ink);
-  --on-media: var(--ds-on-dark);
-  --on-media-muted: var(--ds-on-dark-muted);
-  --media-glass: var(--ds-scrim);
-  --media-scrim: linear-gradient(
-    to top,
-    oklch(0 0 0 / 0.72) 0%,
-    oklch(0 0 0 / 0.34) 38%,
-    transparent 70%
-  );
-  /* The Round 4 board (MESITA-6571): a soft fill, the hairline between
-     columns and blocks, and a control's border. Open green and Closed red
-     are the board's too. */
-  --soft: var(--ds-fill);
-  --hairline: var(--ds-separator);
-  --control-border: var(--ds-border);
-  --fact-open: var(--ds-positive);
-  /* Closed is the system's `danger`; the distance is `muted`, since blue
-     means a bid and nothing else (MESITA-7625). */
-  --fact-closed: var(--ds-danger);
-  --fact-distance: var(--ds-muted);
-  --fact-star: var(--ds-star);
-  --fact-price: var(--ds-positive);
-  --premier: var(--ds-premier-gold);
-  --premier-foreground: var(--ds-premier-ink);
-  --premier-strong: var(--ds-premier-gold);
-  --premier-deep: #ffc700;
-  --premier-soft: #fbf3dc;
-  --premier-soft-foreground: #5c4300;
-  --gradient-pink: var(--ds-ink);
-  --gradient-brand: var(--ds-ink);
-  /* The system's two lifts (MESITA-7625): `shadow-card` for what sits on
-     paper, `shadow-float` for what floats. The media shadow under words on
-     a photo and the danger glow are not lifts and stay. */
-  --shadow-rest: var(--ds-shadow-card);
-  --shadow-glow-sm: var(--ds-shadow-card);
-  --shadow-glow: var(--ds-shadow-float);
-  --shadow-media: 0 1px 4px oklch(0 0 0 / 0.5);
-  --shadow-float: var(--ds-shadow-float);
-  --shadow-tile: var(--ds-shadow-card);
-  --shadow-sheet-left: var(--ds-shadow-float);
-  --shadow-danger: 0 2px 10px -2px oklch(0.58 0.245 27 / 0.5);
   color: var(--foreground);
 }
 
@@ -785,55 +626,7 @@ html:has([data-place-wait-bar]) #main > .guest-web:not([data-guest-search]) {
     background: transparent;
   }
   &[data-home-scroller]::-webkit-scrollbar-thumb {
-    background: oklch(0.72 0 0);
-    border-radius: 9999px;
+    background: var(--ds-faint);
+    border-radius: var(--ds-radius-full);
   }
-}
-/* The type roles below xs (brand.json type.scale): named `type-*`, never
-   `text-*`, so tailwind-merge does not take them for a colour. */
-@utility type-meta {
-  font-size: 0.625rem; /* 10px, the floor */
-  line-height: 1.4;
-}
-@utility type-label {
-  font-size: 0.6875rem; /* 11px */
-  line-height: 1.4;
-}
-@utility type-body {
-  font-size: 0.8125rem; /* 13px */
-  line-height: 1.5;
-}
-@utility type-eyebrow {
-  font-size: 0.75rem; /* 12px */
-  line-height: 1.3;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-@utility shadow-rest {
-  box-shadow: var(--shadow-rest);
-}
-@utility shadow-glow-sm {
-  box-shadow: var(--shadow-glow-sm);
-}
-@utility shadow-glow {
-  box-shadow: var(--shadow-glow);
-}
-@utility shadow-media {
-  box-shadow: var(--shadow-media);
-}
-@utility shadow-float {
-  box-shadow: var(--shadow-float);
-}
-@utility shadow-tile {
-  box-shadow: var(--shadow-tile);
-}
-@utility shadow-sheet-left {
-  box-shadow: var(--shadow-sheet-left);
-}
-@utility shadow-danger {
-  box-shadow: var(--shadow-danger);
-}
-@utility bg-media-scrim {
-  background-image: var(--media-scrim);
 }

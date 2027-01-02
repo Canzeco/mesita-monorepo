@@ -1,5 +1,11 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+import { DS_NAMES } from "@/generated/design-system";
+
+// The `ds-` utilities are named steps, not colours: unextended, twMerge reads
+// `text-ds-subhead` as a colour and drops it beside `text-ds-ink`.
+const twMerge = extendTailwindMerge({ extend: { theme: DS_NAMES } });
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
