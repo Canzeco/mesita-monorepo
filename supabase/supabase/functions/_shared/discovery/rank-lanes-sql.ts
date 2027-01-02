@@ -48,7 +48,6 @@ export function feedConfig(feed: FeedKey, cfg: Pick<DiscoveryConfig, "params">) 
     organic: laneConfig(feedRecipe(feed, "regular", cfg)),
     ad: laneConfig(feedRecipe(feed, "premier", cfg)),
     premier1: premierFactorOf(1, m),
-    premier2: premierFactorOf(2, m),
   };
 }
 

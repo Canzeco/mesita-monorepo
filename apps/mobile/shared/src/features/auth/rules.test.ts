@@ -217,6 +217,7 @@ describe("links", () => {
     ["https://mesita.ai/subscribe", "/me"],
     ["https://mesita.ai/me/instagram", "/me"],
     ["mesita://me/instagram", "/me"],
+    ["mesita://me/phone", "/me/settings"],
     ["https://mesita.ai/subscribe/pro", "/me"],
     ["https://mesita.ai/get-the-app", "/?lens=nearby"],
     ["https://mesita.ai/share", "/me"],

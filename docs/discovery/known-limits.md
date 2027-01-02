@@ -4,7 +4,7 @@ What Discovery does not do today, and the traps an operator or a developer meets
 
 ## Ranking
 
-- **No Premier, no slots.** While no place holds Premier (or old Max days), every slot goes to the next regular place, so the list is plain score order.
+- **No Premier, no slots.** While no place holds Premier, every slot goes to the next regular place, so the list is plain score order.
 - **No preview of a row.** The admin cannot preview a feed's numbers before saving it. One place's numbers are on its Scores card in the Business app; the score overlay on Home's photos (no switch in the console since MESITA-7319) is the only live readout ([The score › Reading a score](the-score.md#reading-a-score)).
 - **If Home reads like a pure distance sort**, check the Proximity row's Half distance first (a very small one turns the list into one), then Google, then Distance.
 - **Premier has no distance limit and no share cap** on Home: a far Premier place can take an early slot, with a Premier tag.

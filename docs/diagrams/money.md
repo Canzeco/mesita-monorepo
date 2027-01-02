@@ -31,7 +31,7 @@ Mesita holds no balance for payouts today: Stripe Global Payouts needs a financi
 - **Mesita's fee on rows 2 and 3** is 5% (of a voucher's or a bid's price), carried by the charge as Stripe's application fee. It is built and off (`money_config.collect_fee`): Stripe refused it from a US platform on a Mexican account. Today the place keeps the whole price, less Stripe's card fee, which the place pays.
 - **Row 13** waits for the flag `global_payouts`, which waits for Stripe to approve Mesita; no payout has ever been sent. Row 14 waits for `commerce_terminate`.
 - **Row 15** is the sale side of rows 8 and 11, built in MESITA-7718: credit a place sells out of a Mesita Capital purchase ([Special vouchers](../vouchers/special.md)). It waits for the flag `special_vouchers` and for `money_config.collect_special_share`, and that switch waits for the same answer from Stripe as the 5%. The advance itself (row 8) is still paid outside Mesita, by bank: staff only record it, and no code sends it. A refund comes off the place's Stripe balance, and Mesita then owes the place back its share of that sale; a person settles it.
-- **Row 6** has no Pro and no Max: Premier is the one paid plan. On the phone the same two prices are built for Apple's and Google's sheet, off (`store_purchases`).
+- **Row 6**: Premier is the one paid plan. On the phone the same two prices are built for Apple's and Google's sheet, off (`store_purchases`).
 
 ## What is proposed
 

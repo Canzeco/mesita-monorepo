@@ -3,10 +3,10 @@
 // signed-in guest's own open purchases on it.
 //
 // With genesis_premier_plans on (MESITA-5703) each pack also says what the
-// server would sell: its kind (new, upgrade, renew), the amount it would
-// charge (an upgrade's quote for the difference) and the end date after it.
+// server would sell: its kind (new, renew), the amount it would charge and
+// the end date after it.
 // While someone else's Checkout for the place is open (MESITA-5893: one open
-// purchase per place, any tier) every pack reads available: false with code
+// purchase per place) every pack reads available: false with code
 // in_progress, the word the start would answer.
 //
 // MESITA-6904: consumer-premier-anonymous-get (mesita.ai's Upgrade page, no
@@ -18,7 +18,7 @@
 // resumes or replaces it, so the pack stays available.
 
 import { errorMessage } from "../core/errors.ts";
-import { premierPackCents } from "../pricing/platform-prices.ts";
+import { premierYearCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
 
@@ -29,14 +29,12 @@ import { isLiveManager, type ManagerRow } from "../business/place-access.ts";
 import { openPurchases, refillSeats, SESSIONLESS_DEAD_MS } from "./refill-checkout.ts";
 import {
   checkRefill,
-  isSoldTier,
+  PREMIER_TIER,
   REFILL_PACK_DAYS,
   type RefillCheck,
   type RefillOffer,
   refillOffer,
   refillNotice,
-  type RefillTier,
-  upgradeNotice,
 } from "./premier-purchase.ts";
 import {
   PURCHASE_COLUMNS,
@@ -75,8 +73,8 @@ export async function readRefill(
 
   // ── The place's Premier now ─────────────────────────────────────────────
   const nowIso = new Date().toISOString();
-  const [checks, rowsRes, managers, noRefund] = await Promise.all([
-    Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t, plans ? { upgradeOk: true } : {}))),
+  const [check, rowsRes, managers, noRefund] = await Promise.all([
+    checkRefill(admin, placeId),
     admin
       .from("place_manual_premier")
       .select("tier, starts_at, ends_at, source")
@@ -93,7 +91,7 @@ export async function readRefill(
   ]);
   if (rowsRes.error) return failWithRequestId("refill-read", READ_FAILED, rowsRes.error.message, { step: "refill" });
   if (managers.error) return failWithRequestId("refill-read", READ_FAILED, managers.error, { step: "managers" });
-  if (checks[0].result !== "ok" && checks[0].code === "not_found") {
+  if (check.result !== "ok" && check.code === "not_found") {
     return json({ ok: false, code: "not_found", error: "This place isn't on Mesita yet." }, 404);
   }
 
@@ -114,11 +112,11 @@ export async function readRefill(
     ? await othersCheckoutUntil(admin, placeId, livemode, user?.id ?? null, Date.now(), input.anonymousBuyer === true)
     : null;
   const busy = busyUntil !== null;
-  const packs = await quotePacks(admin, placeId, plans, checks, mayBuy, busy);
+  const packs = await quotePacks(admin, plans, check, mayBuy, busy);
 
   return json({
     ok: true,
-    level: checks[0].level,
+    level: check.level,
     // The Upgrade page lays out the plan rows (MESITA-5747) only on this
     // word: a read whose packs are all refused carries no `kind`, so the
     // flag itself is said.
@@ -133,18 +131,6 @@ export async function readRefill(
     no_refund: noRefund,
     ...(purchase === undefined ? {} : { purchase }),
   });
-}
-
-/** One pack's offer for the read; a refused check offers nothing. */
-async function offerFor(
-  admin: SupabaseClient,
-  placeId: string,
-  tier: RefillTier,
-  check: RefillCheck,
-): Promise<{ offer?: RefillOffer; code?: string }> {
-  if (check.result !== "ok") return {};
-  const priced = await refillOffer(admin, placeId, tier, check);
-  return priced.ok ? { offer: priced.offer } : { code: priced.code };
 }
 
 /** The Premier tab's word on one purchase: its status and line. */
@@ -275,9 +261,9 @@ async function othersCheckoutUntil(
   }
 }
 
-/** One plan as a page offers it now. */
+/** The plan as a page offers it now. */
 type PackQuote = {
-  tier: RefillTier;
+  tier: typeof PREMIER_TIER;
   days: number;
   price_cents: number;
   currency: string;
@@ -288,52 +274,40 @@ type PackQuote = {
   notice?: string;
 };
 
-/** Both plans with what the server would sell now: with genesis_premier_plans
- *  on (MESITA-5703) each says its kind, the amount it would charge (an
- *  upgrade's quote for the difference) and the end date after it. `checks`
- *  are premier_refill_check for tiers 1 and 2; `mayBuy` is whether this
+/** What the server would sell now, a list of one (the shape installed apps
+ *  read): a year of Premier. With genesis_premier_plans on (MESITA-5703) it
+ *  says its kind and the end date after it. `mayBuy` is whether this
  *  reader may press Buy at all (the code "owner_only" when not: only
  *  business-premier-get's editors, MESITA-6931); `busy`
  *  that another guest's Checkout is open (the code "in_progress"). The same
  *  quote consumer-premier-refill-get and business-premier-get answer. */
 export async function quotePacks(
   admin: SupabaseClient,
-  placeId: string,
   plans: boolean,
-  checks: readonly RefillCheck[],
+  check: RefillCheck,
   mayBuy: boolean,
   /** Someone else's Checkout for the place is open (othersCheckoutOpen). */
   busy: boolean = false,
 ): Promise<PackQuote[]> {
-  // MESITA-6354/6388: Admin › Pricing's prices, one in every country.
-  const pack = await premierPackCents(admin);
-  const offers: Array<{ offer?: RefillOffer; code?: string }> = plans
-    ? await Promise.all(([1, 2] as RefillTier[]).map((tier, i) => offerFor(admin, placeId, tier, checks[i])))
-    : [{}, {}];
-  // MESITA-6696: only the sold tiers (Premier) are quoted; Max is retired.
-  return ([1, 2] as RefillTier[]).flatMap((tier, i) => isSoldTier(tier) ? [i] : []).map((i) => {
-    const tier = ([1, 2] as RefillTier[])[i];
-    const c = checks[i];
-    const { offer, code: offerCode } = offers[i];
-    const notice = (offer && upgradeNotice(offer)) ?? refillNotice(c, tier);
-    const ok = c.result === "ok" && !offerCode;
-    return {
-      tier,
-      days: offer ? offer.days : REFILL_PACK_DAYS,
-      price_cents: offer ? offer.amount_cents : pack[tier],
-      currency: PREMIER_CURRENCY,
-      ...(offer ? { kind: offer.kind, ends_at: offer.ends_at } : {}),
-      available: ok && mayBuy && !busy,
-      ...(c.result !== "ok"
-        ? { code: c.code }
-        : offerCode
-        ? { code: offerCode }
-        : !mayBuy
-        ? { code: "owner_only" }
-        : busy
-        ? { code: "in_progress" }
-        : {}),
-      ...(notice ? { notice } : {}),
-    };
-  });
+  // MESITA-6354/6388: Admin › Pricing's price, one in every country.
+  const yearCents = await premierYearCents(admin);
+  const ok = check.result === "ok";
+  const offer = plans && ok ? refillOffer(check, yearCents) : undefined;
+  const notice = refillNotice(check);
+  return [{
+    tier: PREMIER_TIER,
+    days: REFILL_PACK_DAYS,
+    price_cents: yearCents,
+    currency: PREMIER_CURRENCY,
+    ...(offer ? { kind: offer.kind, ends_at: offer.ends_at } : {}),
+    available: ok && mayBuy && !busy,
+    ...(!ok
+      ? { code: check.code }
+      : !mayBuy
+      ? { code: "owner_only" }
+      : busy
+      ? { code: "in_progress" }
+      : {}),
+    ...(notice ? { notice } : {}),
+  }];
 }

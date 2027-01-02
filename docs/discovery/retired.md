@@ -12,7 +12,7 @@ Dead parts of Discovery, one dated line each, so nobody rebuilds them. None of t
 - **Area as one pipeline** (source switches, Home's radius, the log Proximity curve): 2026-10-28. It split into Map and Catalog.
 - **Selected** as a signal or factor, and **Boost, Spotlight, Official** as names: 2026-10-28. The one word is Premier.
 - **Premier by backers' subscriptions** (`place_backings`, "Backed by N guests"): 2026-10-28.
-- **A third Premier tier**: 2026-10-29. Two tiers, Pro and Max.
+- **A third Premier tier**: 2026-10-29. Premier is one plan; the second tier, Max, was deleted on 2027-01-02 (MESITA-8246).
 - **Admin grants of Premier days**: 2026-11-14. Mesita gives no Premier.
 - **The single Catalog score** (one Proximity curve for all, a stars weight, a rank-only shuffle): 2026-11-19. Replaced by lanes, then by the feed table.
 - **Forty families**: 2026-11-23. Folded to twenty-five.

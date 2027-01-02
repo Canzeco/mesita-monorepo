@@ -203,7 +203,7 @@ Deno.test("Popularity is (stars × reviews)^GoogleExp, never normalized, and the
   assertAlmostEquals(big.final, Math.sqrt(4600), 1e-9);
   // No reviews: 0, and the place ranks last (MESITA-4454; the old 1 + kept it at 1).
   assertEquals(areaScore(cand({ reviewCount: 0 }), NONE).signals.popularity, 0);
-  assertEquals(areaScore(cand({ reviewCount: 0, premierTier: 2 }), NONE).final, 0);
+  assertEquals(areaScore(cand({ reviewCount: 0, premierTier: 1 }), NONE).final, 0);
   // More reviews at the same stars always rank higher; stars count too.
   const order = rankArea(
     [cand({ id: "few", reviewCount: 30, rating: 4.9 }), cand({ id: "many", reviewCount: 3000, rating: 4.2 })],
@@ -216,9 +216,9 @@ Deno.test("Popularity is (stars × reviews)^GoogleExp, never normalized, and the
 Deno.test("no Popularity floor on the Area: a low or unrated place is ranked, never dropped (MESITA-3086)", () => {
   // Pato: "Minimum popularity must go to the Name Search, not to the
   // catalog nor map". The gate and its wire key are gone.
-  const thin = cand({ id: "thin", rating: 4, reviewCount: 4, premierTier: 2 });
+  const thin = cand({ id: "thin", rating: 4, reviewCount: 4, premierTier: 1 });
   const ok = cand({ id: "ok", rating: 4, reviewCount: 500, source: "google" });
-  const unrated = cand({ id: "unrated", rating: null, reviewCount: null, source: "mesita", premierTier: 2 });
+  const unrated = cand({ id: "unrated", rating: null, reviewCount: null, source: "mesita", premierTier: 1 });
   assertEquals("popularity" in areaScore(thin, CTX).gates, false);
   assertEquals(areaScore(thin, CTX).final > 0, true);
   // A place with no Google numbers scores 0 and ranks after every scored
@@ -268,8 +268,7 @@ const CATALOG: AreaContext = {
   recipe: { ...RECIPE, halfKm: 1 },
 };
 const TIERS: Array<{ label: string; over: Partial<AreaCandidate>; s: number }> = [
-  { label: "Pro", over: { source: "mesita", premierTier: 1 }, s: 2 },
-  { label: "old Max", over: { source: "mesita", premierTier: 2 }, s: 2 },
+  { label: "Premier", over: { source: "mesita", premierTier: 1 }, s: 2 },
 ];
 
 Deno.test("a Premier slot keeps the full Premier factor at any distance, on every surface (MESITA-3015)", () => {
@@ -291,7 +290,7 @@ Deno.test("a Premier slot keeps the full Premier factor at any distance, on ever
     }
   }
   // No coordinates keeps the factor too; Proximity (0) is what zeroes it.
-  const noPoint = areaScore(cand({ premierTier: 2, lat: null, lng: null }), CATALOG);
+  const noPoint = areaScore(cand({ premierTier: 1, lat: null, lng: null }), CATALOG);
   assertEquals(noPoint.selectedFactor, 2);
   assertEquals(noPoint.final, 0);
 });
@@ -299,7 +298,7 @@ Deno.test("a Premier slot keeps the full Premier factor at any distance, on ever
 Deno.test("Catalog: distance alone keeps a Premier 5X in another city off Home (MESITA-3015)", () => {
   // The worst case: the catalog's most popular place, paid 5X, 300 km
   // away, against a modest local one 2 km away.
-  const farPaid = cand({ id: "far", source: "mesita", premierTier: 2, lat: ANCHOR.lat + 300 * KM, rating: 4.7, reviewCount: 10_000 });
+  const farPaid = cand({ id: "far", source: "mesita", premierTier: 1, lat: ANCHOR.lat + 300 * KM, rating: 4.7, reviewCount: 10_000 });
   const local = cand({ id: "local", source: "mesita", lat: ANCHOR.lat + 2 * KM, rating: 4.0, reviewCount: 100 });
   assertEquals(rankArea([farPaid, local], (c) => c, CATALOG).map((r) => r.item.id), ["local", "far"]);
   // The ad still works across town: the same 5X at 10 km tops it.

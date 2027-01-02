@@ -1,14 +1,13 @@
 // THE PLATFORM PRICES (MESITA-6354, Pato, 2026-12-08: "one Pricing page in
 // the Admin console where Pato sets every price on the platform by hand").
-// Three prices live in the one row public.platform_prices, in US dollars
-// (the currency these three products have always charged in). Since
+// Two prices live in the one row public.platform_prices, in US dollars
+// (the currency these products have always charged in). Since
 // MESITA-6388 each is ONE price for every country, stored {"default": N};
 // platform_prices_one_price_check refuses a country entry, and every reader
 // below prices from `default` alone (MESITA-6405), so an older row's country
 // entry is never charged:
 //   place_create_cents  — adding a new place to Mesita
-//   premier_pro_cents   — a year of Premier Pro (tier 1, "2X" in old code)
-//   premier_max_cents   — a year of Premier Max (tier 2, "5X")
+//   premier_pro_cents   — a year of Premier (tier 1)
 // Admin › Pricing is the one writer (admin-pricing-save). Every door that
 // SHOWS a price reads the row fresh; a failed read, a missing row, or a
 // missing or bad number reads the seed below, one number at a time. Every
@@ -21,27 +20,25 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { errorMessage } from "../core/errors.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 
-/** The currency of the three platform prices. */
+/** The currency of the platform prices. */
 export const PLATFORM_PRICE_CURRENCY = "usd";
 
 /** One price per country: `default` for every country not listed, then
  *  ISO 3166-1 alpha-2 codes in upper case. Hundredths of a US dollar. */
 export type CountryPrices = { default: number } & Record<string, number>;
 
-export type PlatformPriceKey = "place_create_cents" | "premier_pro_cents" | "premier_max_cents";
-export const PLATFORM_PRICE_KEYS: readonly PlatformPriceKey[] = ["place_create_cents", "premier_pro_cents", "premier_max_cents"];
+export type PlatformPriceKey = "place_create_cents" | "premier_pro_cents";
+export const PLATFORM_PRICE_KEYS: readonly PlatformPriceKey[] = ["place_create_cents", "premier_pro_cents"];
 export type PlatformPrices = Record<PlatformPriceKey, CountryPrices>;
 
 /** The seed and the fallback: US$20 to add a place, one time (MESITA-6951,
  *  Pato, 2026-12-14; migration 20270201150100; US$50 for a few hours under
  *  MESITA-6902, US$10 before), US$200 a year for Premier (tier 1,
- *  MESITA-6902; US$120 before), and US$1,000 for Max, which no door sells
- *  any more. An add with Premier charges the yearly price alone: the add is
+ *  MESITA-6902; US$120 before). An add with Premier charges the yearly price alone: the add is
  *  included (placeCreateParts). */
 export const PLATFORM_PRICE_SEED: PlatformPrices = {
   place_create_cents: { default: 20_00 },
   premier_pro_cents: { default: 200_00 },
-  premier_max_cents: { default: 1_000_00 },
 };
 
 /** Stripe's floor in US dollars, and its ceiling for one charge. TWIN of the
@@ -73,15 +70,13 @@ export function platformPricesFrom(row: Partial<Record<PlatformPriceKey, unknown
   return {
     place_create_cents: countryPricesFrom(row?.place_create_cents, PLATFORM_PRICE_SEED.place_create_cents),
     premier_pro_cents: countryPricesFrom(row?.premier_pro_cents, PLATFORM_PRICE_SEED.premier_pro_cents),
-    premier_max_cents: countryPricesFrom(row?.premier_max_cents, PLATFORM_PRICE_SEED.premier_max_cents),
   };
 }
 
-/** Premier Pro (tier 1) and Max (tier 2): one price each in every country
- *  (MESITA-6388); a country entry left in an older row is never charged
+/** A year of Premier: one price in every country (MESITA-6388); a country entry left in an older row is never charged
  *  (MESITA-6405). Pure. */
-export function premierPackCentsFor(prices: PlatformPrices): Record<1 | 2, number> {
-  return { 1: prices.premier_pro_cents.default, 2: prices.premier_max_cents.default };
+export function premierYearCentsFor(prices: PlatformPrices): number {
+  return prices.premier_pro_cents.default;
 }
 
 /** The stored row and its `updated_at`. A failed read THROWS when `strict`
@@ -98,7 +93,7 @@ export async function readPlatformPrices(
   try {
     ({ data, error } = await admin
       .from("platform_prices")
-      .select("place_create_cents, premier_pro_cents, premier_max_cents, updated_at, updated_by")
+      .select("place_create_cents, premier_pro_cents, updated_at, updated_by")
       .eq("id", true)
       .maybeSingle());
   } catch (err) {
@@ -120,17 +115,17 @@ export function readPlatformPricesForCharge(admin: SupabaseClient): Promise<{ pr
   return readPlatformPrices(admin, { strict: true, requireRow: true });
 }
 
-/** Premier Pro and Max, for a door that shows them. */
-export async function premierPackCents(admin: SupabaseClient): Promise<Record<1 | 2, number>> {
+/** A year of Premier, for a door that shows it. */
+export async function premierYearCents(admin: SupabaseClient): Promise<number> {
   const { prices } = await readPlatformPrices(admin);
-  return premierPackCentsFor(prices);
+  return premierYearCentsFor(prices);
 }
 
-/** Premier Pro and Max as a charge door reads them. THROWS when the prices
+/** A year of Premier as a charge door reads it. THROWS when the price
  *  cannot be read (MESITA-6375). */
-export async function premierPackForCharge(admin: SupabaseClient): Promise<Record<1 | 2, number>> {
+export async function premierYearForCharge(admin: SupabaseClient): Promise<number> {
   const { prices } = await readPlatformPricesForCharge(admin);
-  return premierPackCentsFor(prices);
+  return premierYearCentsFor(prices);
 }
 
 /** The code a save answers when a price carries a country of its own

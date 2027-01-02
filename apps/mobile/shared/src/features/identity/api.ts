@@ -33,9 +33,3 @@ export function saveSocialLevel(level: "private" | "public"): Promise<Profile> {
 export function saveAvatar(url: string): Promise<Profile> {
   return updateProfile({ avatar_url: url });
 }
-
-/** Me › Phone (MESITA-5349): a new number, saved Not verified, or null to
- *  remove it. The answer carries phone_verified. */
-export function savePhone(phone: string | null): Promise<Profile> {
-  return updateProfile({ phone });
-}

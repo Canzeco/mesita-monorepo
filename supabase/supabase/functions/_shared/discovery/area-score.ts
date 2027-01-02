@@ -72,8 +72,8 @@ export type AreaCandidate = {
    *  no Google hit). Carried into the diagnostics, never re-judged here. */
   ready?: 1 | null;
   reviews?: 1 | null;
-  /** Premier (MESITA-2925): the paid level, `places.boost_tier` (0 · 1 · 2 =
-   *  none · Premier · Max, old Max days only; the factor is premierFactor's);
+  /** Premier (MESITA-2925): the paid level, `places.boost_tier` (0 · 1 =
+   *  none · Premier; the factor is premierFactor's);
    *  absent = 0. */
   premierTier?: number;
   /** Raw Foursquare popularity, 0–1. Null is a missing score, a 1× boost. */
