@@ -202,8 +202,7 @@ export async function searchPlaces(
       // `enriched: false` here whatever its content_state or high-water.
       enriched: isPlaceEnriched(v.enriched_at),
       enriched_at: (v.enriched_at as string | null) ?? null,
-      // Premier (MESITA-2925): the paid tier, 0 · 1 · 2 = Off · Premier ·
-      // Max (old Max days only).
+      // Premier (MESITA-2925): the paid tier, 0 · 1 = Off · Premier.
       boost_tier: typeof v.boost_tier === "number" ? v.boost_tier : null,
       // Stripe (MESITA-3394): true · false · null when its chunk's read failed.
       stripe_connected: stripeState.has(id) ? stripeState.get(id) === "charging" : null,

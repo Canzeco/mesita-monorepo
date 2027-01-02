@@ -6,7 +6,7 @@ import { type CatalogPrice, planCheckoutMetadata } from "../pricing/stripe-catal
 import { CHECKOUT_TTL_SEC } from "../premier/boost.ts";
 import { toStripeAmount } from "../wallet/money.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { refillLabel, refillPerk } from "../premier/premier-purchase.ts";
+import { PREMIER_LABEL, PREMIER_PERK } from "../premier/premier-purchase.ts";
 import { PLACE_CREATE_CURRENCY, type PlaceCreateRow } from "./place-create-row.ts";
 
 // ── Checkout ─────────────────────────────────────────────────────────────
@@ -51,10 +51,8 @@ export const planRefundKey = (rowId: string) => `place-create-plan-refund-${rowI
 /** premier_add_days's request id: the plan lands once per row. */
 export const planRequestId = (rowId: string) => `place_create:${rowId}`;
 
-/** Stripe's plan line: "Mesita Pro · Shows up higher · one year". */
-function checkoutPlanLineName(tier: 1 | 2): string {
-  return `${refillLabel(tier)} · ${refillPerk(tier)} · one year`;
-}
+/** Stripe's plan line: "Mesita Premier · Shows up higher · one year". */
+const CHECKOUT_PLAN_LINE_NAME = `${PREMIER_LABEL} · ${PREMIER_PERK} · one year`;
 
 /** The line's picture on Stripe's page (Pato, 2026-11-29, MESITA-5203: "add
  *  a color or image or something"): Mesita's app icon, a PNG mesita.ai
@@ -213,7 +211,7 @@ export function placeCreateCheckoutParams(args: {
       price_data: {
         currency: PLACE_CREATE_CURRENCY,
         unit_amount: toStripeAmount(row.plan_amount_cents, PLACE_CREATE_CURRENCY),
-        product_data: { name: checkoutPlanLineName(plan as 1 | 2), images: [PLACE_CREATE_CHECKOUT_IMAGE] },
+        product_data: { name: CHECKOUT_PLAN_LINE_NAME, images: [PLACE_CREATE_CHECKOUT_IMAGE] },
       },
     });
   }

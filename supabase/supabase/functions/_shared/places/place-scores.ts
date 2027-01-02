@@ -78,7 +78,7 @@ export function explainPlaceScores(input: {
   );
   const boost = foursquareBoost(input.foursquarePopularity, input.foursquareExponent);
   const factor = premierFactorOf(input.tier, input.premier);
-  const plan = input.tier === 2 ? "Max" : input.tier === 1 ? "Pro" : "No plan";
+  const plan = input.tier === 1 ? "Premier" : "No plan";
   const stars = typeof input.rating === "number" ? num(input.rating) : "—";
   const reviews = typeof input.reviewCount === "number" ? String(Math.round(input.reviewCount)) : "—";
   const raw = input.foursquarePopularity;

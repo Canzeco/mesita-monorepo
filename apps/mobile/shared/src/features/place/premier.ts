@@ -5,16 +5,17 @@ import { callEdge } from "@/lib/edge";
 
 // PREMIER'S UPGRADE PAGE (MESITA-6289;
 // docs/premier/upgrade-page.md). A signed-in guest buys a
-// year of Premier (Max is retired) for a place nobody owns yet, or for their own
+// year of Premier for a place nobody owns yet, or for their own
 // claimed place. Every amount, date, refusal and outcome line is the
 // server's (consumer-premier-refill-get · -start); nothing here computes
-// money. Tier on the wire is 1 = Pro, 2 = Max.
+// money. Premier is the one plan (MESITA-6696): tier 1 on the wire.
 
-export type TierRank = 1 | 2;
-type RefillKind = "new" | "upgrade" | "renew";
+/** Premier's tier on the wire. */
+const PREMIER_TIER = 1;
+type RefillKind = "new" | "renew";
 
 type RefillPack = {
-  tier: TierRank;
+  tier: 1;
   price_cents: number;
   currency: string;
   available: boolean;
@@ -29,7 +30,7 @@ type RefillDays = { tier: number; starts_at: string; ends_at: string; source: st
 type RefillPurchase = { status: string; line: string };
 
 export type PlaceBoost = {
-  level: 0 | 1 | 2;
+  level: 0 | 1;
   plans: boolean;
   no_refund: unknown;
   signed_in: boolean;
@@ -42,18 +43,18 @@ export type PlaceBoost = {
 const opt = <T extends z.ZodType>(schema: T) => schema.nullish().transform((v) => v ?? undefined).catch(undefined);
 
 const packSchema = z.object({
-  tier: z.union([z.literal(1), z.literal(2)]),
+  tier: z.literal(1),
   price_cents: z.number(),
   currency: z.string().catch("usd"),
   available: z.boolean().catch(false),
   code: opt(z.string()),
   notice: opt(z.string()),
-  kind: opt(z.enum(["new", "upgrade", "renew"])),
+  kind: opt(z.enum(["new", "renew"])),
   ends_at: opt(z.string()),
 });
 
 const boostSchema = z.object({
-  level: z.union([z.literal(0), z.literal(1), z.literal(2)]).catch(0),
+  level: z.union([z.literal(0), z.literal(1)]).catch(0),
   plans: z.boolean().catch(false),
   no_refund: z.unknown().optional(),
   signed_in: z.boolean().catch(false),
@@ -98,7 +99,6 @@ export async function upgradeStart(placeId: string): Promise<{ next: "tier" | "c
  *  throws an EdgeError whose `code` is a refusedKey code. */
 export async function startRefill(input: {
   placeId: string;
-  tier: TierRank;
   returnUrl: string;
   /** The upgrade flow (MESITA-6467). */
   flowId?: string | null;
@@ -107,7 +107,7 @@ export async function startRefill(input: {
     "consumer-premier-refill-start",
     {
       place_id: input.placeId,
-      tier: input.tier,
+      tier: PREMIER_TIER,
       return_url: input.returnUrl,
       ...(input.flowId ? { flow_id: input.flowId } : {}),
     },
@@ -116,27 +116,16 @@ export async function startRefill(input: {
   );
 }
 
-const SUITE_PLAN: Record<number, string> = { 0: "Free", 1: "Premier", 2: "Max" };
-
-/** MESITA-6696 (Pato, 2026-12-11): Premier is one plan. The tiers any door
- *  sells; Max (2) is only named on a place that still holds Max days. */
-export const SOLD_TIERS = [1] as const;
-
-/** "Mesita Free", "Mesita Premier"; "Mesita Max" only for old Max days; an unknown tier is "Mesita". */
-export function suitePlanName(tier: number): string {
-  const plan = SUITE_PLAN[tier];
-  return plan ? `Mesita ${plan}` : "Mesita";
+/** "Mesita Free", "Mesita Premier". */
+export function suitePlanName(level: 0 | 1): string {
+  return level === 1 ? "Mesita Premier" : "Mesita Free";
 }
 
 const REFUSED = new Set([
   "not_found",
   "archived",
   "unlisted",
-  "paid_higher",
   "cap_reached",
-  "downgrade",
-  "upgrade_needed",
-  "no_pro",
   "in_progress",
   "stripe_unavailable",
   "owner_only",
@@ -179,10 +168,10 @@ export function placeNoRefund(raw: unknown, locale: string): string {
   return typeof said === "string" && said.trim() !== "" ? said.trim() : NO_REFUND_FALLBACK[lang];
 }
 
-/** The end of the unbroken days of one tier running at `now`. */
-export function runningEnd(refill: readonly RefillDays[], tier: number, now: number = Date.now()): string | null {
+/** The end of the unbroken Premier days running at `now`. */
+export function runningEnd(refill: readonly RefillDays[], now: number = Date.now()): string | null {
   const rows = refill
-    .filter((r) => r.tier === tier && Date.parse(r.ends_at) > now)
+    .filter((r) => Date.parse(r.ends_at) > now)
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   if (rows.length === 0) return null;
   const first = rows.find((r) => Date.parse(r.starts_at) <= now) ?? rows[0];
@@ -194,11 +183,11 @@ export function runningEnd(refill: readonly RefillDays[], tier: number, now: num
   return end.ends_at;
 }
 
-/** The tier the place runs now and when those days end; null on Free. */
-export function currentPlan(boost: Pick<PlaceBoost, "level" | "refill">, now: number = Date.now()): { tier: TierRank; ends_at: string } | null {
-  if (boost.level !== 1 && boost.level !== 2) return null;
-  const ends = runningEnd(boost.refill, boost.level, now);
-  return ends ? { tier: boost.level, ends_at: ends } : null;
+/** When the Premier days running now end; null on Free. */
+export function currentPlan(boost: Pick<PlaceBoost, "level" | "refill">, now: number = Date.now()): { ends_at: string } | null {
+  if (boost.level !== 1) return null;
+  const ends = runningEnd(boost.refill, now);
+  return ends ? { ends_at: ends } : null;
 }
 
 /** Claimed by its owner and Premier now: the Upgrade page says it is already
@@ -207,22 +196,15 @@ export function isAlreadyUpgraded(boost: Pick<PlaceBoost, "level" | "owner">): b
   return boost.level > 0 && boost.owner !== "none";
 }
 
-type PlanRow = { tier: TierRank; kind: RefillKind; pack: RefillPack; buyable: boolean };
+type PlanOffer = { kind: RefillKind; pack: RefillPack; buyable: boolean };
 
-/** What the page offers after the current plan, from the server's packs
- *  alone: never a tier below the plan running, a refused pack a row with no
- *  button. Free: Premier. A plan: its renewal. */
-export function planRows(boost: Pick<PlaceBoost, "level" | "refill" | "packs">): PlanRow[] {
-  const level = currentPlan(boost)?.tier ?? boost.level;
-  const rows: PlanRow[] = [];
-  for (const tier of SOLD_TIERS) {
-    const pack = boost.packs.find((p) => p.tier === tier);
-    if (!pack || tier < level || pack.code === "downgrade") continue;
-    const kind: RefillKind = pack.kind ?? (level === tier ? "renew" : "new");
-    rows.push({ tier, kind, pack, buyable: pack.available && !!pack.kind });
-  }
-  const order: Record<RefillKind, number> = { new: 0, upgrade: 1, renew: 2 };
-  return rows.sort((a, b) => order[a.kind] - order[b.kind] || a.tier - b.tier);
+/** What the page offers after the current plan, from the server's pack
+ *  alone: Premier on Free, its renewal on Premier; a refused pack has no
+ *  button. Null when the server sent no pack. */
+export function planOffer(boost: Pick<PlaceBoost, "level" | "packs">): PlanOffer | null {
+  const pack = boost.packs[0];
+  if (!pack) return null;
+  return { kind: pack.kind ?? (boost.level === 1 ? "renew" : "new"), pack, buyable: pack.available && !!pack.kind };
 }
 
 const endDay = (iso: string | undefined) => {

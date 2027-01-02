@@ -1,7 +1,7 @@
 // FOUR KINDS OF PLACE (Pato, 2026-12-30, MESITA-8156: "Normal, Premier,
 // Partners, Premier + Partners"), two separate facts:
 //
-//   Premier   paid to be shown higher (`boost_tier` 1 or 2)
+//   Premier   paid to be shown higher (`boost_tier` 1)
 //   Partner   accepts prepayments, so its credit can be added to a Wallet
 //
 // On the map a place is its round photo, in a white ring or, Premier, a pink

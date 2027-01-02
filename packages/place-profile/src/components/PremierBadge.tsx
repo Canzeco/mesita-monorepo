@@ -1,12 +1,12 @@
 "use client";
 
 import { cn } from "../lib/cn";
-import { premierLabel, PREMIER_TAG } from "../premier";
+import { isPremierPlace, PREMIER_TAG } from "../premier";
 import { usePlaceProfileT } from "../i18n";
 
 // THE PREMIER MARK: the rosette right after a place's name, then the small
 // word "Premier" (MESITA-6389, Pato 2026-12-08). It draws for every Premier
-// place (`boost_tier` 1..2, Premier or Max) and never names a level or a
+// place (`boost_tier` 1) and never names a level or a
 // multiplier. It is the place's one mark. Display only; it is never a button.
 //
 // The rosette IS the classic Twitter verified badge in red (Pato,
@@ -66,7 +66,7 @@ export function PremierBadge({
   /** The rosette's size. Cards pin a taller seal in the corner. */
   sealClassName?: string;
 }) {
-  if (!premierLabel(tier)) return null;
+  if (!isPremierPlace({ boost_tier: tier })) return null;
   return (
     <span
       className={cn("inline-flex shrink-0 items-center gap-1", className)}

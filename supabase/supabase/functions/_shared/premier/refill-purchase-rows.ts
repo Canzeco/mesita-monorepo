@@ -12,7 +12,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC } from "./boost.ts";
 import { readCheckoutSession } from "../wallet/checkout-session.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { refillLabel, shortDay } from "./premier-purchase.ts";
+import { PREMIER_LABEL, shortDay } from "./premier-purchase.ts";
 
 // ── Settling ───────────────────────────────────────────────────────────────
 
@@ -37,7 +37,7 @@ export const PURCHASE_COLUMNS =
   "id, place_id, tier, amount_cents, currency, livemode, status, stripe_checkout_session_id, stripe_payment_intent_id, refusal_code, ends_at, created_at";
 
 /** One line per status, for the guest. */
-export function purchaseLine(p: { status: PurchaseStatus; tier: number; ends_at: string | null }): string {
+export function purchaseLine(p: { status: PurchaseStatus; ends_at: string | null }): string {
   switch (p.status) {
     case "open":
       return "Waiting for payment";
@@ -46,7 +46,7 @@ export function purchaseLine(p: { status: PurchaseStatus; tier: number; ends_at:
     case "paid":
       return "Paid — the Upgrade is being added";
     case "granted":
-      return p.ends_at ? `Added: ${refillLabel(p.tier)} until ${shortDay(p.ends_at)}` : `Added: ${refillLabel(p.tier)}`;
+      return p.ends_at ? `Added: ${PREMIER_LABEL} until ${shortDay(p.ends_at)}` : `Added: ${PREMIER_LABEL}`;
     case "refunded":
       return "Refunded";
     case "refund_needed":
@@ -62,9 +62,8 @@ export const refundKey = (purchaseId: string) => `refill-refund-${purchaseId}`;
  *  after. Idempotent: each status moves only from the one before it
  *  (conditional updates), the days are written once (replay key), and a
  *  refund carries one Idempotency-Key per purchase. premier_refill_settle
- *  reads the row's kind: an upgrade goes through premier_upgrade_apply, a
- *  new or renewed pack through premier_add_days, both keyed purchase:<id>.
- *  The session must carry the amount the row stored, the quote included. */
+ *  writes the days through premier_add_days, keyed purchase:<id>.
+ *  The session must carry the amount the row stored. */
 export async function settleRefillPurchase(
   admin: SupabaseClient,
   stripe: StripeCall,

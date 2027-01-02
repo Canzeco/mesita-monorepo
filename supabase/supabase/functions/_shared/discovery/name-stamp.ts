@@ -33,7 +33,7 @@ export type ListedRow = {
   lng: number | null;
   content_state: string | null;
   enriched_at: string | null;
-  /** Premier's paid tier, 0..2: none · Premier · Max, old Max days only (MESITA-2925). */
+  /** Premier's paid tier, 0 none · 1 Premier (MESITA-2925). */
   boost_tier?: number | null;
   business_state: string | null;
   google_review_count: number | null;
@@ -41,9 +41,9 @@ export type ListedRow = {
   family_keys?: string[] | null;
 };
 
-/** A stored `boost_tier` as Premier's tier, 0..2; anything else reads 0. */
+/** A stored `boost_tier` as Premier's tier, 1 or 0; anything else reads 0. */
 export function premierTier(v: unknown): number {
-  return typeof v === "number" && Number.isFinite(v) ? Math.min(Math.max(Math.trunc(v), 0), 2) : 0;
+  return v === 1 ? 1 : 0;
 }
 
 function listedToLane(row: ListedRow): LaneItem | null {

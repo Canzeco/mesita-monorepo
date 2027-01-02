@@ -82,4 +82,4 @@ business/src/features/business/
 
 ## What the Business side does not sell
 
-Premier on the phone shows everything but the purchase buttons; in their place is the web's own non-buyer line ([What the stores let the phone app sell](store-rules.md)). Premier is one payment for a year, never a subscription, so there is no renewal to turn on or off; Max is neither sold nor shown.
+Premier on the phone shows everything but the purchase buttons; in their place is the web's own non-buyer line ([What the stores let the phone app sell](store-rules.md)). Premier is one payment for a year, never a subscription, so there is no renewal to turn on or off.

@@ -22,23 +22,20 @@ import {
   packPrice,
   placeNoRefund,
   planDate,
-  planRows,
+  planOffer,
   refillOutcome,
   refusedKey,
   REFILL_POLL_MS,
   runningEnd,
   samePack,
-  SOLD_TIERS,
   startRefill,
   suitePlanName,
   upgradeStart,
   type PlaceBoost,
-  type TierRank,
 } from "../premier";
 
 // THE UPGRADE PAGE (MESITA-6289;
-// docs/premier/upgrade-page.md). A year of Premier (Max is
-// retired) for the place, one Stripe Checkout payment, nothing renews. Every amount,
+// docs/premier/upgrade-page.md). A year of Premier for the place, one Stripe Checkout payment, nothing renews. Every amount,
 // date and refusal is the server's. On a press the plans are read again and
 // Checkout opens only when the pack still has the amount on its button.
 // Checkout comes back with ?refill=<session> (through the bounce page,
@@ -76,7 +73,7 @@ export function UpgradeScreen({
   // being confirmed any more.
   const [failedSession, setFailedSession] = useState<string | null>(null);
   const confirming = session !== null && failedSession !== session;
-  const [starting, setStarting] = useState<TierRank | null>(null);
+  const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   /** "Buy one more year" on the already-upgraded state: the plans again. */
   const [more, setMore] = useState(false);
@@ -147,7 +144,7 @@ export function UpgradeScreen({
   if (data && isAlreadyUpgraded(data) && !more && !confirming && !startError) {
     const ends = currentPlan(data)?.ends_at;
     const until = ends ? `${t("upgrade.statusUntil", { plan: suitePlanName(data.level), date: planDate(ends, locale) })} ` : "";
-    const sells = data.signed_in && SOLD_TIERS.some((tier) => data.packs.some((p) => p.tier === tier && p.available));
+    const sells = data.signed_in && data.packs[0]?.available === true;
     return (
       <Notice
         title={t("upgrade.alreadyTitle")}
@@ -158,14 +155,14 @@ export function UpgradeScreen({
     );
   }
 
-  const start = async (tier: TierRank) => {
+  const start = async () => {
     if (starting || !data) return;
-    setStarting(tier);
+    setStarting(true);
     setStartError(null);
     try {
-      const shown = data.packs.find((p) => p.tier === tier);
+      const shown = data.packs[0];
       const fresh = await getBoost(placeId);
-      const next = fresh.packs.find((p) => p.tier === tier);
+      const next = fresh.packs[0];
       if (!samePack(shown, next)) {
         queryClient.setQueryData(boostKey(placeId), fresh);
         setStartError(
@@ -190,7 +187,6 @@ export function UpgradeScreen({
       const appPath = `/place/${encodeURIComponent(placeId)}/upgrade`;
       const res = await startRefill({
         placeId,
-        tier,
         returnUrl: webReturnUrl(appPath),
         flowId: flow,
       });
@@ -200,13 +196,13 @@ export function UpgradeScreen({
     } catch (err) {
       setStartError(err instanceof EdgeError && refusedKey(err.code) !== "upgrade.refused.other" ? t(refusedKey(err.code)) : t("upgrade.startFailed"));
     } finally {
-      setStarting(null);
+      setStarting(false);
     }
   };
 
   const messages = data && !plans ? statusLines(data, t, locale) : [];
   if (data && !data.signed_in) messages.push(t("upgrade.signIn"));
-  const busy = confirming || starting !== null;
+  const busy = confirming || starting;
 
   return (
     <FormScroll contentContainerStyle={styles.page} testID="upgrade">
@@ -234,9 +230,9 @@ export function UpgradeScreen({
       ))}
       {data ? (
         plans ? (
-          <PlanRows boost={data} busy={busy} starting={starting} onStart={(tier) => void start(tier)} />
+          <PlanRow boost={data} busy={busy} starting={starting} onStart={() => void start()} />
         ) : (
-          <OldRows boost={data} busy={busy} starting={starting} onStart={(tier) => void start(tier)} />
+          <OldRow boost={data} busy={busy} starting={starting} onStart={() => void start()} />
         )
       ) : null}
       {data ? <OwnerBox placeId={placeId} owner={data.owner} /> : null}
@@ -246,20 +242,15 @@ export function UpgradeScreen({
 
 type T = ReturnType<typeof useT>;
 
-const perk = (t: T, rank: number) => t(`upgrade.perk.${rank}`);
+const perk = (t: T, rank: 0 | 1) => t(`upgrade.perk.${rank}`);
 
-/** What lifts the place now, one line per tier (plans off). */
+/** What lifts the place now (plans off). */
 function statusLines(boost: PlaceBoost, t: T, locale: string): string[] {
   if (boost.level === 0) return [];
-  const lines: string[] = [];
-  for (const tier of [2, 1]) {
-    const rows = boost.refill.filter((r) => r.tier === tier);
-    const ends = runningEnd(boost.refill, tier);
-    if (rows.length === 0 || !ends) continue;
-    const sources = [...new Set(rows.map((r) => t(`upgrade.origin.${r.source === "admin" ? "admin" : "purchase"}`)))];
-    lines.push(`${t("upgrade.statusUntil", { plan: suitePlanName(tier), date: planDate(ends, locale) })} ${sources.join(". ")}.`);
-  }
-  return lines;
+  const ends = runningEnd(boost.refill);
+  if (!ends) return [];
+  const sources = [...new Set(boost.refill.map((r) => t(`upgrade.origin.${r.source === "admin" ? "admin" : "purchase"}`)))];
+  return [`${t("upgrade.statusUntil", { plan: suitePlanName(1), date: planDate(ends, locale) })} ${sources.join(". ")}.`];
 }
 
 /** A plan's face: a grey rocket for Free, the Premier gold for a plan. */
@@ -287,12 +278,12 @@ function BuyButton({ label, spoken, onPress, disabled, busy }: { label: string; 
 }
 
 /** The current plan, then only what the server sells next (MESITA-5747). */
-function PlanRows({ boost, busy, starting, onStart }: { boost: PlaceBoost; busy: boolean; starting: TierRank | null; onStart: (tier: TierRank) => void }) {
+function PlanRow({ boost, busy, starting, onStart }: { boost: PlaceBoost; busy: boolean; starting: boolean; onStart: () => void }) {
   const t = useT();
   const locale = useLocale();
   const current = currentPlan(boost);
-  const level = current?.tier ?? boost.level;
-  const rows = planRows(boost);
+  const level = boost.level;
+  const offer = planOffer(boost);
   return (
     <>
       <View style={styles.card}>
@@ -307,46 +298,45 @@ function PlanRows({ boost, busy, starting, onStart }: { boost: PlaceBoost; busy:
             <Text role="label" tone="muted">{t("upgrade.now")}</Text>
           </View>
         </View>
-        {rows.map(({ tier, kind, pack, buyable }) => {
-          const name = suitePlanName(tier);
-          const price = packPrice(pack);
-          const ends = pack.ends_at ? planDate(pack.ends_at, locale) : null;
-          const title = kind === "upgrade" ? t("upgrade.upgradeTo", { plan: name }) : kind === "renew" ? t("upgrade.anotherYear", { plan: name }) : name;
-          const detail = kind === "upgrade" ? `${perk(t, tier)}. ${t("upgrade.differenceOnly")}` : kind === "renew" ? t("upgrade.anotherYearAfter") : `${perk(t, tier)}, ${t("upgrade.yellowTag")}`;
-          const amount = !buyable ? null : kind === "new" ? t("upgrade.forOneYear", { price }) : ends ? t("upgrade.priceEnds", { price, date: ends }) : price;
-          const action = kind === "upgrade" ? t("upgrade.upgrade") : t("upgrade.buy");
-          return (
-            <View key={tier} style={[styles.row, styles.rowRule]}>
-              <Face rank={tier} />
-              <View style={styles.words}>
-                <Text role="strong">{title}</Text>
-                <Text role="small" tone="muted">{detail}</Text>
-                {amount ? (
-                  <Text role="label">{amount}</Text>
-                ) : null}
-                {buyable ? null : <Text role="small">{t(refusedKey(pack.code))}</Text>}
-              </View>
-              {buyable ? (
-                <BuyButton
-                  label={action}
-                  spoken={`${title}, ${amount ?? price}`}
-                  onPress={() => onStart(tier)}
-                  disabled={busy || !boost.signed_in}
-                  busy={starting === tier}
-                />
-              ) : null}
-            </View>
-          );
-        })}
+        {offer ? <OfferRow offer={offer} signedIn={boost.signed_in} busy={busy} starting={starting} onStart={onStart} /> : null}
       </View>
       <Text role="caption" tone="muted">{`${placeNoRefund(boost.no_refund, locale)} ${t("upgrade.terms")}`}</Text>
     </>
   );
 }
 
-/** The three rows from before the plans (genesis_premier_plans off). */
-function OldRows({ boost, busy, starting, onStart }: { boost: PlaceBoost; busy: boolean; starting: TierRank | null; onStart: (tier: TierRank) => void }) {
+/** What the server sells next: Premier, or another year of it. */
+function OfferRow({ offer, signedIn, busy, starting, onStart }: { offer: NonNullable<ReturnType<typeof planOffer>>; signedIn: boolean; busy: boolean; starting: boolean; onStart: () => void }) {
   const t = useT();
+  const locale = useLocale();
+  const { kind, pack, buyable } = offer;
+  const name = suitePlanName(1);
+  const price = packPrice(pack);
+  const ends = pack.ends_at ? planDate(pack.ends_at, locale) : null;
+  const title = kind === "renew" ? t("upgrade.anotherYear", { plan: name }) : name;
+  const detail = kind === "renew" ? t("upgrade.anotherYearAfter") : `${perk(t, 1)}, ${t("upgrade.yellowTag")}`;
+  const amount = !buyable ? null : kind === "new" ? t("upgrade.forOneYear", { price }) : ends ? t("upgrade.priceEnds", { price, date: ends }) : price;
+  return (
+    <View style={[styles.row, styles.rowRule]}>
+      <Face rank={1} />
+      <View style={styles.words}>
+        <Text role="strong">{title}</Text>
+        <Text role="small" tone="muted">{detail}</Text>
+        {amount ? <Text role="label">{amount}</Text> : null}
+        {buyable ? null : <Text role="small">{t(refusedKey(pack.code))}</Text>}
+      </View>
+      {buyable ? (
+        <BuyButton label={t("upgrade.buy")} spoken={`${title}, ${amount ?? price}`} onPress={onStart} disabled={busy || !signedIn} busy={starting} />
+      ) : null}
+    </View>
+  );
+}
+
+/** The two rows from before the plans (genesis_premier_plans off). */
+function OldRow({ boost, busy, starting, onStart }: { boost: PlaceBoost; busy: boolean; starting: boolean; onStart: () => void }) {
+  const t = useT();
+  const pack = boost.packs[0];
+  const reason = !pack ? null : !pack.available ? t(refusedKey(pack.code)) : pack.notice ? `${pack.notice}.` : null;
   return (
     <>
       <View style={styles.card}>
@@ -363,29 +353,22 @@ function OldRows({ boost, busy, starting, onStart }: { boost: PlaceBoost; busy: 
             </View>
           ) : null}
         </View>
-        {SOLD_TIERS.map((tier) => {
-          const pack = boost.packs.find((p) => p.tier === tier);
-          const off = !pack || !pack.available;
-          const reason = !pack ? null : !pack.available ? t(refusedKey(pack.code)) : pack.notice ? `${pack.notice}.` : null;
-          return (
-            <View key={tier} style={[styles.row, styles.rowRule]}>
-              <Face rank={tier} />
-              <View style={styles.words}>
-                <Text role="strong">{suitePlanName(tier)}</Text>
-                <Text role="small" tone="muted">{`${perk(t, tier)}, ${t("upgrade.yellowTag")}`}</Text>
-                {pack ? <Text role="label">{t("upgrade.forOneYear", { price: packPrice(pack) })}</Text> : null}
-                {reason ? <Text role="small">{reason}</Text> : null}
-              </View>
-              <BuyButton
-                label={t("upgrade.buy")}
-                spoken={pack ? t("upgrade.buyLabel", { plan: suitePlanName(tier), perk: perk(t, tier), price: packPrice(pack) }) : t("upgrade.buy")}
-                onPress={() => onStart(tier)}
-                disabled={busy || off || !boost.signed_in}
-                busy={starting === tier}
-              />
-            </View>
-          );
-        })}
+        <View style={[styles.row, styles.rowRule]}>
+          <Face rank={1} />
+          <View style={styles.words}>
+            <Text role="strong">{suitePlanName(1)}</Text>
+            <Text role="small" tone="muted">{`${perk(t, 1)}, ${t("upgrade.yellowTag")}`}</Text>
+            {pack ? <Text role="label">{t("upgrade.forOneYear", { price: packPrice(pack) })}</Text> : null}
+            {reason ? <Text role="small">{reason}</Text> : null}
+          </View>
+          <BuyButton
+            label={t("upgrade.buy")}
+            spoken={pack ? t("upgrade.buyLabel", { plan: suitePlanName(1), perk: perk(t, 1), price: packPrice(pack) }) : t("upgrade.buy")}
+            onPress={onStart}
+            disabled={busy || !pack?.available || !boost.signed_in}
+            busy={starting}
+          />
+        </View>
       </View>
       <Text role="caption" tone="muted">{t("upgrade.yearTerms")}</Text>
     </>

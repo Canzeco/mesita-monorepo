@@ -1660,20 +1660,16 @@
     "yourPlan": "Your plan",
     "until": "Until {{date}}",
     "now": "Now",
-    "upgradeTo": "Upgrade to {{plan}}",
     "anotherYear": "Another year of {{plan}}",
-    "differenceOnly": "Same end date, you pay only the difference.",
     "anotherYearAfter": "Starts after the current one.",
     "yellowTag": "with a Premier tag on Home and the Map",
     "forOneYear": "{{price}} for one year",
     "priceEnds": "{{price}}, ends {{date}}",
     "buy": "Buy",
-    "upgrade": "Upgrade",
     "terms": "One payment by Stripe. Nothing renews by itself.",
     "perk": {
       "0": "Shows up as usual",
-      "1": "Shows up higher",
-      "2": "Shows up highest"
+      "1": "Shows up higher"
     },
     "refused": {
       "cap_reached": "One more year is already queued.",
@@ -1682,14 +1678,10 @@
       "owner_only": "The owner manages this place's plan from Mesita Business.",
       "archived": "This place is closed on Mesita.",
       "unlisted": "This place is hidden on Mesita right now.",
-      "no_pro": "This place's Mesita Pro has ended; reload to see the plans.",
       "in_progress": "A payment for this plan is already open. Try again in a few minutes.",
       "stripe_unavailable": "Payments are not available right now.",
       "other": "Not for sale here now.",
-      "not_found": "This place isn't on Mesita yet.",
-      "paid_higher": "This place's own plan is already higher.",
-      "downgrade": "This place has Mesita Max running; Mesita Pro can't replace it.",
-      "upgrade_needed": "This place has Mesita Pro running; moving it to Mesita Max isn't open yet."
+      "not_found": "This place isn't on Mesita yet."
     },
     "loadFailed": "Couldn't load the plans for this place.",
     "tryAgain": "Try again",

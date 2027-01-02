@@ -96,9 +96,9 @@ const COLUMNS: readonly string[] = [
   // THE Enriched fact (MESITA-2154): set by the contents stage when an
   // Enrich run completes, never by Create. `isPlaceEnriched` reads it.
   "enriched_at",
-  // Premier (MESITA-2925): the paid level, 0 · 1 · 2 (Off · Premier · Max,
-  // old Max days only), written only by place_premier_recompute. A place is
-  // Premier at 1 or more; a Premier slot multiplies its score by the feed's
+  // Premier (MESITA-2925): the paid level, 0 · 1 (Off · Premier),
+  // written only by place_premier_recompute. A place is
+  // Premier at 1; a Premier slot multiplies its score by the feed's
   // Premier number (premierFactorOf, _shared/premier/boost.ts), and cards and
   // pins say Premier, never the level. `places.selected` is read by no one
   // (MESITA-2925).

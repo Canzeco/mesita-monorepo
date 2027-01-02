@@ -15,8 +15,8 @@
 // Body: { google_place_id: string, name?: string, return_url: string,
 //         plan?: 0 | 1 }  plan: the place only (0, the default) or + a year
 //         of Premier (1), one payment (MESITA-5712), offered whatever
-//         genesis_premier_plans says (MESITA-6697); Max (2) is not sold and
-//         answers 400 invalid (MESITA-6696). The server prices both parts,
+//         genesis_premier_plans says (MESITA-6697); any other
+//         value answers 400 invalid. The server prices both parts,
 //         the client never sends a price.
 //       flow_id?: string  (MESITA-6390) the add flow the pricing read minted;
 //         an opened Checkout writes checkout_started on it, or on a fresh

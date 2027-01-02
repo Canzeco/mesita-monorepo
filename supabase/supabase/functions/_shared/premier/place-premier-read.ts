@@ -4,10 +4,10 @@
 // With genesis_premier_plans on (MESITA-5733) it is also the owner's shop:
 // first the caller's own open purchases at the place are settled (the same
 // settle as every runner), then the read adds the current plan and its end
-// date, both plans with what the server would sell now (kind, amount with
+// date, the plan with what the server would sell now (kind, amount with
 // currency, the end date after buying: the quote consumer-premier-refill-get
 // answers), the no-refunds line, and with `session_id` what became of that
-// Checkout. Only the owner may buy: an editor reads every plan with
+// Checkout. Only the owner may buy: an editor reads the plan with
 // `available: false, code: "owner_only"`.
 //
 // Each Upgrade run says where it came from (MESITA-5893): `owner` when the
@@ -16,19 +16,19 @@
 // granted_by, the paying guest's id; the owner is today's live owner seat.
 //
 // Every read carries `catalog` (MESITA-6246, Pato: "show, no buy button"):
-// Premier (the one sold tier) at the list price and period a guest pays in the Mesita app
+// Premier at the list price and period a guest pays in the Mesita app
 // (REFILL_PACK_*, what consumer-premier-refill-get quotes with the flag off).
 // Business shows them read-only; a place is never billed (MESITA-5423).
 
 import { errorMessage } from "../core/errors.ts";
-import { premierPackCents } from "../pricing/platform-prices.ts";
+import { premierYearCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { flagOn } from "../core/flags.ts";
 import { canManage, isLiveManager, type ManagerRow, type PlaceRole } from "../business/place-access.ts";
 import { type Manual, MANUAL_COLUMNS, PREMIER_CURRENCY, premierRankOf, readBoostPlace } from "./boost.ts";
-import { checkRefill, REFILL_PACK_CENTS, REFILL_PACK_DAYS, type RefillTier, SOLD_TIERS } from "./premier-purchase.ts";
+import { checkRefill, PREMIER_TIER, REFILL_PACK_DAYS } from "./premier-purchase.ts";
 import { envStripe, type RefillStripe, refillSeats } from "./refill-checkout.ts";
 import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { readPlaceNoRefund } from "../wallet/checkout-copy-read.ts";
@@ -37,10 +37,10 @@ import { readPlaceNoRefund } from "../wallet/checkout-copy-read.ts";
  *  queued right behind it counted. Null when no day of the current level
  *  runs. Pure. */
 export function currentPlan(
-  level: 0 | 1 | 2,
+  level: 0 | 1,
   days: readonly Pick<Manual, "tier" | "starts_at" | "ends_at">[],
   nowMs: number = Date.now(),
-): { tier: 1 | 2; ends_at: string } | null {
+): { tier: 1; ends_at: string } | null {
   if (level === 0) return null;
   const rows = days
     .filter((d) => d.tier === level && Date.parse(d.ends_at) > Date.parse(d.starts_at))
@@ -132,15 +132,15 @@ export async function readPlacePremier(
       impressions: typeof row?.impressions === "number" ? row.impressions : 0,
       taps: typeof row?.taps === "number" ? row.taps : 0,
     },
-    catalog: premierCatalog(await premierPackCents(admin)),
+    catalog: premierCatalog(await premierYearCents(admin)),
   };
   if (!plans) return json(base);
 
   // ── The shop (MESITA-5733) ──────────────────────────────────────────────
-  let checks, noRefund;
+  let check, noRefund;
   try {
-    [checks, noRefund] = await Promise.all([
-      Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t, { upgradeOk: true }))),
+    [check, noRefund] = await Promise.all([
+      checkRefill(admin, placeId),
       // MESITA-5670: the no-refunds line; never fails.
       readPlaceNoRefund(admin),
     ]);
@@ -150,7 +150,7 @@ export async function readPlacePremier(
   // The rule business-premier-start enforces: the owner (canManage).
   const mayBuy = canManage(role) && opts.user != null;
   const busy = mayBuy && (await othersCheckoutOpen(admin, placeId, (opts.money ?? envStripe()).livemode, opts.user?.id ?? null, Date.now(), true));
-  const packs = await quotePacks(admin, placeId, true, checks, mayBuy, busy);
+  const packs = await quotePacks(admin, true, check, mayBuy, busy);
 
   return json({
     ...base,
@@ -162,13 +162,8 @@ export async function readPlacePremier(
   });
 }
 
-/** Premier as a guest buys it (MESITA-6696: the one sold tier): list
- *  price, period, currency. Pure. */
-function premierCatalog(pack: Record<RefillTier, number> = REFILL_PACK_CENTS): Array<{ tier: RefillTier; days: number; price_cents: number; currency: string }> {
-  return SOLD_TIERS.map((tier) => ({
-    tier,
-    days: REFILL_PACK_DAYS,
-    price_cents: pack[tier],
-    currency: PREMIER_CURRENCY,
-  }));
+/** Premier as a guest buys it (MESITA-6696: the one plan): list price,
+ *  period, currency. A list, the shape Business reads. Pure. */
+function premierCatalog(yearCents: number): Array<{ tier: 1; days: number; price_cents: number; currency: string }> {
+  return [{ tier: PREMIER_TIER, days: REFILL_PACK_DAYS, price_cents: yearCents, currency: PREMIER_CURRENCY }];
 }

@@ -8,7 +8,7 @@ const BASE = {
   term: undefined,
   foursquarePopularity: null as number | null,
   foursquareUrl: "https://foursquare.com/v/abc",
-  tier: 2,
+  tier: 1,
   googleExp: 0.5,
   foursquareExponent: 20,
   premierExp: 0,
@@ -28,7 +28,7 @@ Deno.test("the profile card uses Home's row and the same boost as ranking", () =
   assertEquals(unavailable.rows[4].value, "Unavailable");
   assertEquals(unavailable.rows[4].detail, "Unavailable · 1×");
   assertEquals(unavailable.rows[4].href, "https://foursquare.com/v/abc");
-  assertEquals(unavailable.rows[5].detail.includes("Your plan is Max"), true);
+  assertEquals(unavailable.rows[5].detail.includes("Your plan is Premier"), true);
   assertEquals(unavailable.rows[5].value, "2×");
   assertEquals(unavailable.rows[6].detail, "Distance depends on the guest's location.");
 });
