@@ -28,7 +28,7 @@ The Google numbers come from `place_google` (`google_stars_overall`, `google_rev
 
 **Premier = the feed's Premier number for a Premier place, 1 for every other** (`premierFactorOf` in `_shared/premier/boost.ts`).
 
-- Each feed has its own, **Premier Factor** on Admin › Discovery › Feeds (`params.feeds`, 1–10, default 2). It reads the place's `boost_tier`: Premier and old Max days count the same. The TypeScript score and the SQL rank (`p_config.premier1` / `premier2`) get the same number.
+- Each feed has its own, **Premier Factor** on Admin › Discovery › Feeds (`params.feeds`, 1–10, default 2). It reads the place's `boost_tier`. The TypeScript score and the SQL rank (`p_config.premier1`) get the same number.
 - **Only a Premier slot reads it.** The slot picks by score × Premier; a regular spot never counts Premier, so a plan never buys a higher regular rank ([The feed table › Premier slots](lanes-and-feeds.md#premier-slots)). Distance still decides between two Premier places.
 - At × 1 a feed has no slots.
 - It never saves a place from a gate, and Name does not read it. Nothing reorders after the score.

@@ -30,7 +30,7 @@ The per-account add limits (the daily `places_added_per_account_day` and the mon
 
 The Checkout is mode `payment` on Mesita's own platform account, card only, USD. One open row per guest and place: a second start returns the open row with its own tier and amounts.
 
-**What a row stores.** `plan_tier` (0 the place; 1, with a year of Premier, and 2, with Max, only on rows opened before MESITA-7219 and MESITA-6696; a start asking for either is 400 `invalid`), `place_amount_cents`, `plan_amount_cents` and `amount_cents`, the total charged. CHECKs: with a split, `amount_cents = place_amount_cents + plan_amount_cents`; tier 0 has no plan amount; a tier above 0 has one. `amount_cents` is 50–200,000 cents, `place_amount_cents` 50–10,000. The one SQL writer is `place_create_open(...)`, no overload; called without the split it stores the total as the place amount. How Premier rode on an old row (the plan track) is [Premier at add](../premier/at-add.md).
+**What a row stores.** `plan_tier` (0 the place; 1, with a year of Premier, only on rows opened before MESITA-7219; a start asking for it is 400 `invalid`), `place_amount_cents`, `plan_amount_cents` and `amount_cents`, the total charged. CHECKs: with a split, `amount_cents = place_amount_cents + plan_amount_cents`; tier 0 has no plan amount; tier 1 has one. `amount_cents` is 50–200,000 cents, `place_amount_cents` 50–10,000. The one SQL writer is `place_create_open(...)`, no overload; called without the split it stores the total as the place amount. How Premier rode on an old row (the plan track) is [Premier at add](../premier/at-add.md).
 
 ## Create after paid
 

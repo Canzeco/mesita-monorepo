@@ -41,7 +41,7 @@ The starting values, Pato's table; the live ones are in the console.
 
 A regular spot never counts Premier. After every **Premier Every** regular places comes one slot (`weaveFeed` in `pipeline-signals-weave.ts`), and the rhythm runs through the whole list, across pages.
 
-- The slot takes the best place left by score × **Premier Factor**, where only a Premier place gets the multiplier (`premierFactorOf`; old Max days count as Premier).
+- The slot takes the best place left by score × **Premier Factor**, where only a Premier place gets the multiplier (`premierFactorOf`).
 - When a regular place wins that comparison, the slot goes to the next regular place, so no slot is empty and a weak Premier place is not forced in.
 - When only Premier places are left, they take the slots in order. A place appears once: a Premier place that already earned a regular spot keeps it.
 - Premier Every 0, or Premier Factor 1, is no slots.
