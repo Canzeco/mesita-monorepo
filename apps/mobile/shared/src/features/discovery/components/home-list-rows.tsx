@@ -38,7 +38,7 @@ export function MoreFailed({ onPress }: { onPress: () => void }) {
       style={({ pressed }) => [styles.sentinel, pressed && pressedStyle]}
     >
       <Text role="label" tone="muted">
-        {t("home.social.moreFailed")}
+        {t("home.catalog.moreFailed")}
       </Text>
     </Pressable>
   );

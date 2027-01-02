@@ -5,9 +5,8 @@ import { usePlaceProfileT } from "../i18n";
 
 // THE ONE NO-PHOTO FACE (Pato, MESITA-2620: "use same icon for me and
 // consumer for anonymous as instagram anonymous"). Me's identity card, the
-// profile editor, every Social row without a photo and the place screen's
-// social line draw this; a member's real photo replaces it on every one of
-// them, identical. It is drawn the way Instagram draws its default: a grey
+// profile editor draw this; a member's real photo replaces it on both,
+// identical. It is drawn the way Instagram draws its default: a grey
 // disc and a white head-and-shoulders silhouette. Never initials, never a
 // lucide person glyph: Instagram shows neither.
 //

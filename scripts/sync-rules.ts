@@ -318,6 +318,7 @@ export const FUTURE = [
   "organizations",
   "place-modules",
   "portuguese",
+  "social",
   "special-vouchers",
 ];
 

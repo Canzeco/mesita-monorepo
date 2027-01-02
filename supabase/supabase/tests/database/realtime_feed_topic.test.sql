@@ -1,22 +1,12 @@
--- MESITA-5798 — a like the Social feed shows announces { kind: feed, id:
--- place } on the shared topic feed:all; a quiet like, a private member's
--- like, a view, an update that shows nothing new, or the flag off announce
--- nothing. Any signed-in guest hears the topic; nobody else, and nobody
--- sends.
---
--- The real internal.realtime_feed_send runs (MESITA-5891): each
--- announcement is the realtime.messages row realtime.send writes into
--- today's partition (made here, as realtime_guest_balance.test.sql does, if
--- Realtime has not made one), so the argument order, the private flag, the
--- event name and the topic are what the guest app joins. The join check
--- writes its rows inside the newest partition, as
--- realtime_guest_topic.test.sql does.
+-- MESITA-8234 — Social left Mesita: a like announces nothing on the shared
+-- topic feed:all. Phone builds from before still join it, so a signed-in
+-- guest may, nobody else may, and nobody sends.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(16);
+select plan(8);
 
 -- realtime.messages is partitioned by day and Realtime makes the partitions;
 -- realtime.send stamps now(). A partition for today, if Realtime has not made
@@ -41,41 +31,20 @@ $$;
 
 select ok(internal.realtime_partition_ready(),
   'realtime.messages has a partition for today: realtime.send keeps the message');
-select ok(not internal.realtime_partition_ready('1990-01-01 12:00+00'),
-  'a day with no partition reads as not ready (realtime.send would drop the message)');
-
 create function pg_temp.flag(p_on boolean) returns void language sql as $$
   update public.app_config c
      set feature_flags = coalesce(c.feature_flags, '{}'::jsonb) || jsonb_build_object('realtime', p_on)
    where c.id = 1;
 $$;
 
--- The announcements on feed:all, as realtime.send wrote them: private,
--- Broadcast, event "change", payload { kind: feed, id: <place> }.
-create function pg_temp.heard() returns bigint language sql as $$
-  select count(*) from realtime.messages m
-   where m.topic = 'feed:all'
-     and m.extension = 'broadcast'
-     and m.event = 'change'
-     and m.private
-     and m.payload ->> 'kind' = 'feed'
-     and m.payload ->> 'id' = '00000000-0000-4000-8000-0000000a5798';
-$$;
-
--- Ana is public (born 1990); Pia is private (social_private); Tom is the
--- test guest (always private). One place.
+-- Ana is public (born 1990). Another signed-in guest joins. One place.
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-00000000a798'),
-  ('00000000-0000-4000-8000-00000000b798'),
-  ('00000000-0000-4000-8000-00000000c798')
+  ('00000000-0000-4000-8000-00000000b798')
 on conflict (id) do nothing;
 insert into public.consumers (id, first_name, birth_year) values
-  ('00000000-0000-4000-8000-00000000a798', 'Ana', 1990),
-  ('00000000-0000-4000-8000-00000000b798', 'Pia', 1990),
-  ('00000000-0000-4000-8000-00000000c798', 'Tom', 1990)
+  ('00000000-0000-4000-8000-00000000a798', 'Ana', 1990)
 on conflict (id) do nothing;
-update public.consumers set social_private = true where id = '00000000-0000-4000-8000-00000000b798';
-update public.consumers set is_test_guest = true where id = '00000000-0000-4000-8000-00000000c798';
 insert into public.places (id, slug, status, content_status, currency, name)
 values ('00000000-0000-4000-8000-0000000a5798', 'mesita-5798-probe', 'active', 'generating', 'MXN', 'Feed Probe 5798');
 
@@ -84,60 +53,32 @@ select ok(
   'app_config has its one row, where the realtime flag lives'
 );
 
--- ━━━ Flag off: nothing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select pg_temp.flag(false);
-insert into public.place_activity (consumer_id, place_id, kind, created_at, quiet)
-values ('00000000-0000-4000-8000-00000000a798', '00000000-0000-4000-8000-0000000a5798', 'saved', now() - interval '1 hour', false);
-select is(pg_temp.heard(), 0::bigint, 'with the realtime flag off, a like announces nothing');
-delete from public.place_activity where consumer_id = '00000000-0000-4000-8000-00000000a798';
-
--- ━━━ Flag on ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ A like announces nothing, whoever it is and the flag on ━━━━━━━━━━━━━━━━━
 
 select pg_temp.flag(true);
 
 insert into public.place_activity (consumer_id, place_id, kind, created_at, quiet)
 values ('00000000-0000-4000-8000-00000000a798', '00000000-0000-4000-8000-0000000a5798', 'saved', now() - interval '1 hour', false);
-select is(pg_temp.heard(), 1::bigint, 'a public member''s like announces one event');
-select is(
-  (select array_agg(distinct k order by k)
-     from realtime.messages m, jsonb_object_keys(m.payload) k
-    where m.topic = 'feed:all'),
-  array['id', 'kind'],
-  'the event is { kind: feed, id: place }, privately, under "change": it names the place, and nobody'
-);
-select ok(
-  (select m.inserted_at::date = (now() at time zone 'utc')::date
-     from realtime.messages m where m.topic = 'feed:all' limit 1),
-  'the real send wrote it into today''s partition'
-);
-
-update public.place_activity set quiet = false
- where consumer_id = '00000000-0000-4000-8000-00000000a798' and kind = 'saved';
-select is(pg_temp.heard(), 1::bigint, 'an update that shows nothing new announces nothing');
-
--- consumer-activity-track's re-like: the upsert moves created_at.
 update public.place_activity set created_at = now()
  where consumer_id = '00000000-0000-4000-8000-00000000a798' and kind = 'saved';
-select is(pg_temp.heard(), 2::bigint, 'a re-like moves the row to the top and announces again');
-
 insert into public.place_activity (consumer_id, place_id, kind, created_at, quiet)
 values ('00000000-0000-4000-8000-00000000a798', '00000000-0000-4000-8000-0000000a5798', 'viewed', now(), false);
-select is(pg_temp.heard(), 2::bigint, 'a view announces nothing');
-
-insert into public.place_activity (consumer_id, place_id, kind, created_at, quiet)
-values ('00000000-0000-4000-8000-00000000b798', '00000000-0000-4000-8000-0000000a5798', 'saved', now(), false),
-       ('00000000-0000-4000-8000-00000000c798', '00000000-0000-4000-8000-0000000a5798', 'saved', now(), false);
-select is(pg_temp.heard(), 2::bigint, 'a private member''s like and the test guest''s announce nothing');
-
-delete from public.place_activity where consumer_id = '00000000-0000-4000-8000-00000000a798' and kind = 'saved';
-insert into public.place_activity (consumer_id, place_id, kind, created_at, quiet)
-values ('00000000-0000-4000-8000-00000000a798', '00000000-0000-4000-8000-0000000a5798', 'saved', now(), true);
-select is(pg_temp.heard(), 2::bigint, 'a quiet like announces nothing');
-
-update public.place_activity set quiet = false
- where consumer_id = '00000000-0000-4000-8000-00000000a798' and kind = 'saved';
-select is(pg_temp.heard(), 3::bigint, 'a quiet like made loud announces once');
+select is(
+  (select count(*) from realtime.messages where topic = 'feed:all'),
+  0::bigint,
+  'a public member''s like, re-like and view announce nothing'
+);
+select is(
+  (select count(*) from public.place_activity
+    where consumer_id = '00000000-0000-4000-8000-00000000a798' and kind = 'saved'),
+  1::bigint,
+  'the like itself is stored'
+);
+select is(
+  (select likes::bigint from public.place_like_counts where place_id = '00000000-0000-4000-8000-0000000a5798'),
+  1::bigint,
+  'and counted'
+);
 
 -- ━━━ Who hears feed:all ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

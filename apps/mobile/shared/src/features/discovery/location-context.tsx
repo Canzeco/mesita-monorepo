@@ -6,7 +6,7 @@ import { plain } from "@/lib/storage";
 
 import { migrateStoredChoice } from "./cities";
 import { findDevice, HERE, metresBetween } from "./device";
-import { type ChipKey, type Lens, type RankLens } from "./families";
+import { type ChipKey, type Lens } from "./families";
 import { readActiveLocation, withDefaultLocation, type ActiveLocation } from "./model";
 
 const NAME = "mesita.location";
@@ -23,8 +23,6 @@ type Value = {
   /** Puts Home back on Nearby, every family (MESITA-6251): the bar's Home
    *  always lands there. */
   openHome: () => void;
-  /** The last ranked lens: a family tapped on Social goes back to it. */
-  rankLens: RankLens;
   /** Home's family row (All or a family); the Categories window writes it
    *  too. Switching the lens keeps it. */
   chip: ChipKey;
@@ -41,35 +39,20 @@ const Context = createContext<Value | null>(null);
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState<ActiveLocation | undefined>(undefined);
   // HOME ALWAYS OPENS ON NEARBY (Pato, 2026-12-06, MESITA-6251).
-  // It rolled Nearby 50%, Popular 25%, Social 25% until then.
   const [lens, setLens] = useState<Lens>("nearby");
-  const [rankLens, setRankLens] = useState<RankLens>("nearby");
   const [chip, setChip] = useState<ChipKey>("all");
   const [mapChip, setMapChip] = useState<ChipKey>("all");
   const selectMapChip = useCallback((next: ChipKey) => setMapChip((now) => (now === next ? "all" : next)), []);
-  const selectLens = useCallback((next: Lens) => {
-    setLens(next);
-    if (next !== "social") setRankLens(next);
-  }, []);
   // GO HOME RESETS FIRST (MESITA-5436, MESITA-6251):
   // set before Home shows, so it never paints the old lens. Home opens
   // fresh on every family.
   const openHome = useCallback(() => {
     setLens("nearby");
-    setRankLens("nearby");
     setChip("all");
   }, []);
-  // A family leaves Social for the last ranked lens: the feed has no
-  // families, so the tap would show nothing otherwise.
-  const selectChip = useCallback(
-    (next: ChipKey) => {
-      // A tap on the lit family clears it back to All (MESITA-6681, the
-      // web's selectFamily).
-      setChip((now) => (now === next ? "all" : next));
-      setLens((now) => (now === "social" ? rankLens : now));
-    },
-    [rankLens],
-  );
+  // A tap on the lit family clears it back to All (MESITA-6681, the web's
+  // selectFamily).
+  const selectChip = useCallback((next: ChipKey) => setChip((now) => (now === next ? "all" : next)), []);
   // Set once the guest picks, so the launch load never overwrites a pick
   // made before storage answered (MESITA-6569).
   const picked = useRef(false);
@@ -146,7 +129,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.remove();
   }, []);
-  return <Context value={{ location, choose, lens, selectLens, openHome, rankLens, chip, selectChip, mapChip, selectMapChip }}>{children}</Context>;
+  return <Context value={{ location, choose, lens, selectLens: setLens, openHome, chip, selectChip, mapChip, selectMapChip }}>{children}</Context>;
 }
 
 export function useActiveLocation(): Value {

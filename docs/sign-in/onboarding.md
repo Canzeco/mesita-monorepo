@@ -22,6 +22,6 @@ Nothing is sent until **Create account** on the last page. Then the details go i
 
 ## The age floor
 
-Current year − `birth_year` ≥ 14, counted by year only, checked by the form and again by `consumer-profile-update`. The wheel offers no younger year. Errors include "Mesita is for 14 and over." Whether a guest counts as an adult for Social is a separate, stricter line ([Privacy levels](../social/privacy-levels.md)).
+Current year − `birth_year` ≥ 14, counted by year only, checked by the form and again by `consumer-profile-update`. The wheel offers no younger year. Errors include "Mesita is for 14 and over." Whether a guest counts as an adult, and so may be Public, is a separate, stricter line ([Privacy levels](../social/privacy-levels.md)).
 
 After onboarding, Me › Profile edits first and last name, sex and year ([Me › Profile](../consumers/profile.md)).

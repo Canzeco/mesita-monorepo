@@ -34,7 +34,6 @@ import { OfferRow } from "./offer-row";
 import { Overview } from "./overview";
 import { Reviews } from "./reviews";
 import { PlaceLinkProvider, usePlaceLink } from "./place-link";
-import { Social } from "./social";
 
 type Nav = {
   onOpenMenu: (index: number) => void;
@@ -66,9 +65,9 @@ type Nav = {
   onReport: () => void;
 };
 
-const TABS = ["Overview", "Reviews", "Social", "Menu"] as const;
+const TABS = ["Overview", "Reviews", "Menu"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_WORD = { Overview: "wordOverview", Reviews: "wordReviews", Social: "wordSocial", Menu: "wordMenu" } as const;
+const TAB_WORD = { Overview: "wordOverview", Reviews: "wordReviews", Menu: "wordMenu" } as const;
 
 export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; center?: { lat: number; lng: number } | null }) {
   const t = useT();
@@ -228,7 +227,6 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
         <View style={styles.tabBody}>
           {tab === "Overview" ? <Overview place={shown} distance={distance} photo={photo} onPhoto={setPhoto} /> : null}
           {tab === "Reviews" ? <Reviews place={place} /> : null}
-          {tab === "Social" ? <Social placeId={place.id} /> : null}
           {tab === "Menu" ? <MenuTab place={place} onOpen={onOpenMenu} /> : null}
         </View>
       </ScrollView>

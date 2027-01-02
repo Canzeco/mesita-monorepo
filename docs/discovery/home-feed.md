@@ -7,7 +7,7 @@ Home's list of places is the **Catalog pipeline**: every ready Mesita place, ran
 - **No radius.** The whole Mesita catalog (ready, active, open for business, family-gated) is ranked in one run. Distance never cuts a place; it only lowers it.
 - **One list.** The Proximity row ranks it, whatever mode is asked. A chosen family narrows it (`familyKeys`, the Family gate pushed into the read). Ties break on distance, then id.
 - **Every rank needs a point.** Home ranks from the device's location or a chosen place to look from. A guest with neither starts on a built-in pin, Distrito Tec (25.6514, −100.2895, a campus point, not a row in any table), so Home never waits on a location prompt. Where Home looks from, and how a guest changes it, is the apps' job: [Mobile app](../mobile-app/README.md) and [Guest web](../guest-web/README.md).
-- The endpoint is open: a signed-out visitor gets the same list. A session only changes Home's likes preview, which hides likers the viewer has blocked ([Social](../social/README.md)).
+- The endpoint is open: a signed-out visitor gets the same list.
 
 ## A rank
 

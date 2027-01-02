@@ -2,7 +2,7 @@
 
 // Discovery's jump row (MESITA-4694): the Multiple Places bar (the same shell
 // and numbered chips, from the kit's class strings) over the page's
-// cards in render order: Feeds, Map, Search bars, Social, FAQs. One line
+// cards in render order: Feeds, Map, Search bars, FAQs. One line
 // that scrolls sideways at every width: the chips may not fit one line on a
 // narrow pane, and a wrapped bar would be taller than the cards' scroll
 // margin. z-30: the Feeds table's pinned header cell is z-20.
@@ -22,7 +22,6 @@ const SECTIONS: readonly (readonly [string, string])[] = [
   ["s-map", "Map"],
   // `s-name` is frozen: Crenup and Multiple Places link to it.
   ["s-name", "Search bars"],
-  ["s-social", "Social"],
   // The page's last card (MESITA-7448).
   ["s-faqs", "FAQs"],
 ];

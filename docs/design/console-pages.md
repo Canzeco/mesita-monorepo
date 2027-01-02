@@ -23,7 +23,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/reports` | Reports (Revisions) | `(app)/reports` | page | What consumers and places report to Mesita, one list |
 | `/admin-config` | Admins (Objects) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
 | `/families` | Places (Settings) | `(app)/families` | page | Categories, Creation, Updation and Edition as four sections with one Save; `/enricher-config/*` and `/edition-config` forward here |
-| `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's feed table, the Map, the search bars and Social |
+| `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's feed table, the Map and the search bars |
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | Who Mesita calls and the stop, the tries, the limits |
 | `/payments` | Pricing (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
 | `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Reset the database |

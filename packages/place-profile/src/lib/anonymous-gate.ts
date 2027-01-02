@@ -5,8 +5,8 @@
 //
 //   open    public reads and the sign-in/onboarding calls: go through.
 //   quiet   tracking and background reads: answered without a call, so no
-//           social event, no 401 and no paid Google call ever leaves.
-//   action  a real action on an open screen (Save, Buy, a person): the
+//           like, no 401 and no paid Google call ever leaves.
+//   action  a real action on an open screen (Save, Buy): the
 //           visitor is asked to sign in (the "Sign in to …" card) and comes
 //           back where they stood.
 //
@@ -39,7 +39,6 @@ const OPEN: ReadonlySet<string> = new Set([
   "consumer-vouchers-list",
   "consumer-gift-preview-get",
   "consumer-pay-place-name-get",
-  "consumer-activity-list",
   // MESITA-5060: a friend opening a share link usually has no account.
   "consumer-share-open-track",
   // Sign and onboarding run while the visitor is still anonymous.
@@ -69,7 +68,6 @@ const QUIET: ReadonlySet<string> = new Set([
 // Actions an open screen offers. Reserve, Pay and adding a place are
 // walled screens, so the visitor is asked to sign in before any call.
 const ACTION: ReadonlySet<string> = new Set([
-  "consumer-person-get",
   "consumer-voucher-buy",
   "consumer-saved-address-save",
   // Wallet's own places (MESITA-8062): a member adds one.

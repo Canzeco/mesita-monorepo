@@ -13,9 +13,6 @@ export type DiscoverySlice =
   | "nameDeep"
   // The Feeds card: the whole table, `params.feeds` (MESITA-7432).
   | "feeds"
-  // The Social card (MESITA-4572): `social`, sent whole: the feed's length
-  // and ranking (MESITA-6938).
-  | "social"
   // Name's Locations switch (MESITA-2319).
   | "nameLocations"
   // Name's idle seconds and Name by Admin's caps (MESITA-2322).
@@ -61,7 +58,6 @@ export function laySlices(
       ...live.params,
       ...(keys.has("feeds") ? { feeds: edited.params.feeds } : null),
     },
-    social: keys.has("social") ? edited.social : live.social,
   };
 }
 

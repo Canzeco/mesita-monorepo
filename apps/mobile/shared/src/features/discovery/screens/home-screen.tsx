@@ -27,17 +27,16 @@ import {
 import { HomeView, type HomeState, type Nav } from "./home-view";
 
 export function HomeScreen(nav: Nav) {
-  const { location, lens, selectLens, rankLens, chip, selectChip } =
+  const { location, lens, selectLens, chip, selectChip } =
     useActiveLocation();
-  const onSocial = lens === "social";
   // A CITY IS NOT A POINT (Pato, 2026-12-14, MESITA-6912): with a city
   // picked, Home ranks the city's circle with the Map and City lanes, from
-  // the city's centre, and the bar reads Places · Social (MESITA-6945). Current location ranks as before: the
-  // lens times the family (MESITA-5176). Social asks nothing.
+  // the city's centre (MESITA-6945). Current location ranks as before: the
+  // lens times the family (MESITA-5176).
   const city = cityOf(location);
-  const question = city ? cityQuestionOf(cityRadiusKm(city), chip) : questionOf(pointLens(rankLens), chip);
+  const question = city ? cityQuestionOf(cityRadiusKm(city), chip) : questionOf(pointLens(lens), chip);
   const from = city && location ? { ...location, lat: city.lat, lng: city.lng } : (location ?? null);
-  const catalog = useCatalog(from, question, !onSocial);
+  const catalog = useCatalog(from, question);
   const made = useCreatedPlaceIds();
   const saved = useSaved();
   const toggle = useToggleSaved();
@@ -46,7 +45,6 @@ export function HomeScreen(nav: Nav) {
 
   const state = (): HomeState => {
     if (location === undefined) return { kind: "loading" };
-    if (onSocial) return { kind: "social" };
     // A Google card the guest added since is its Mesita card, where it stood.
     const places = withCreated(catalog.places, made);
     if (places.length > 0) return { kind: "places", places };
@@ -77,11 +75,11 @@ export function HomeScreen(nav: Nav) {
         chip={chip}
         onChip={(key) => {
           // Measured (home_mode_view): a family asked.
-          if (key !== chip || onSocial) trackEvent("home_mode_view", { mode: homeChips().find((c) => c.key === key)?.label ?? key });
+          if (key !== chip) trackEvent("home_mode_view", { mode: homeChips().find((c) => c.key === key)?.label ?? key });
           selectChip(key);
         }}
         segments={city ? CITY_BAR : POINT_BAR}
-        lens={(city || !SPLIT_POINT_BAR) && !onSocial ? "places" : lens}
+        lens={city || !SPLIT_POINT_BAR ? "places" : lens}
         onLens={(next) => {
           trackEvent("home_mode_view", { mode: [...CITY_BAR, ...POINT_BAR].find((l) => l.key === next)?.label ?? next });
           // Places is a city's list: it remembers no lens, so a later point

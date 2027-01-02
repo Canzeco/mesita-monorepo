@@ -10,8 +10,8 @@ import {
 //
 // Each paragraph maps to something the code does: the profile fields the
 // consumer profile actually carries, the browser/OS location prompt discovery
-// asks for, what the reservation agent tells a place, what a place and other
-// guests see (social-level.ts, monitor.ts, service-bill-get), payments
+// asks for, what the reservation agent tells a place, what a place sees and
+// that no other guest sees it (social-level.ts, monitor.ts, service-bill-get), payments
 // through Stripe, and the in-app delete (delete-history-free.ts). The one thing this
 // page deliberately does NOT state is how long anything is kept — no retention
 // period has been decided, and a drafted number would be a promise nobody can
@@ -20,7 +20,7 @@ import {
 export const metadata: Metadata = {
   title: "Privacy policy",
   description:
-    "Plain-language draft of what Mesita collects and why — phone, Apple and Google sign-in, profile details, device location, payments, what places and other guests see, and how to get your data or delete your account.",
+    "Plain-language draft of what Mesita collects and why — phone, Apple and Google sign-in, profile details, device location, payments, what places see, and how to get your data or delete your account.",
   alternates: { canonical: "/privacy" },
   // Draft text, not reviewed by a lawyer (legal.tsx banner): keep it out of
   // search results until it is. Drop this line when it is reviewed.
@@ -74,18 +74,16 @@ export default function PrivacyPage() {
 
       <LegalSection heading="What other guests see">
         <p>
-          If your profile is Public, other guests can see in Social that you
-          viewed, liked or shared a place, with your first name, age and sex. If
-          it is Private, they see your likes as &ldquo;A private user&rdquo;,
-          with the day and no name, from the next day. They see nothing else you
-          do, and you see none of theirs. You choose in the app, in your
-          profile. The choice also covers what you did before: going Public puts
-          your name on it, and going Private takes it off.
+          No other guest can see which places you open or like, whether your
+          profile is Public or Private. Your list of liked places is yours
+          alone. A place shows how many views and likes it has, with no names.
         </p>
         <p>
-          Anyone who is not surely 18 by their year of birth, or gave none, is
-          always Private and cannot change it. Other guests do not see their
-          likes at all.
+          Public or Private decides what the people who run a place see, and you
+          choose it in the app, in your profile. The choice also covers what you
+          did before: going Public puts your name on it, and going Private takes
+          it off. Anyone who is not surely 18 by their year of birth, or gave
+          none, is always Private and cannot change it.
         </p>
       </LegalSection>
 

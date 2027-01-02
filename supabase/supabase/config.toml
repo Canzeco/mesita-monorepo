@@ -302,6 +302,8 @@ verify_jwt = true
 [functions.consumer-saved-address-save]
 verify_jwt = true
 
+# Empty answers for phone builds from before Social left (MESITA-8234): this
+# one, consumer-person-get and consumer-activity-list.
 [functions.consumer-person-report]
 verify_jwt = true
 
@@ -311,9 +313,6 @@ verify_jwt = true
 
 # MESITA-7148: a guest reports credits not accepted, or sends feedback.
 [functions.consumer-report-send]
-verify_jwt = true
-
-[functions.consumer-person-block]
 verify_jwt = true
 
 # Manage › Reservations (MESITA-3960): every reservation ticket, read-only.
@@ -590,11 +589,10 @@ verify_jwt = true
 [functions.consumer-activity-list]
 verify_jwt = true
 
-# Social's other reads, one name each (MESITA-3042): one person's events, a
-# place's likes line, the guest's saves.
 [functions.consumer-person-get]
 verify_jwt = true
 
+# The guest's own liked places.
 [functions.consumer-saved-places-list]
 verify_jwt = true
 

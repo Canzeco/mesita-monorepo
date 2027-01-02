@@ -29,7 +29,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
   - Creation: how a new place is created.
   - Updation: when Fast Update, Deep Update and Rebuild run.
   - Edition: the safety checks on hand-uploaded photos and typed text, and the photo limits.
-- Discovery (`/filters-config`): the feed table, the Map, the search bars and Social. [Settings](configurations.md)
+- Discovery (`/filters-config`): the feed table, the Map and the search bars. [Settings](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Settings](configurations.md)
 - Pricing (`/payments`): every price on the platform and the money rules. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
 - Limits (`/limits`): every rate limit, its number and its switch. [Limits](limits.md)

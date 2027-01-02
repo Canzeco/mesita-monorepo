@@ -489,21 +489,7 @@
       "premierTag": "Premier"
     }
   },
-  "social": {
-    "tryAgain": "Try again",
-    "showMore": "Show more",
-    "loading": "Loading…"
-  },
   "place": {
-    "social": {
-      "loadFailed": "Couldn't load this place's activity.",
-      "loadMoreFailed": "Couldn't load more.",
-      "row": {
-        "saved": "<who>{{who}}</who> liked this place",
-        "savedPrivate": "<who>A private user</who> liked this place",
-        "viewed": "<who>{{who}}</who> opened this place"
-      }
-    },
     "page": {
       "upgrade": "Upgrade to Premier",
       "upgradeSub": "Show this place more on Mesita",
@@ -584,9 +570,6 @@
       "open": "Open",
       "closed": "Closed",
       "close": "Close",
-      "woman": "Woman",
-      "man": "Man",
-      "guest": "Guest",
       "reserve": "Reserve",
       "giftCard": "Gift Card"
     }

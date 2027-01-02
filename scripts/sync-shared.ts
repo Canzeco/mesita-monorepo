@@ -157,13 +157,12 @@ const TWIN_FOLDER: Record<(typeof TWINS)[number], string> = {
 // lib/credits-help.ts: credits in person only, How it works and FAQs (MESITA-5302).
 // lib/ticket-catalog.ts: every ticket's status word and colour (MESITA-5580).
 // lib/limit-reopen.ts: when buying opens again after daily_limit (MESITA-5896).
-// lib/likes.ts: Home's likes line, "Ana and 7,012 others like this" (MESITA-5910).
 // lib/phone-sign-in.ts: the typed number and the sign-in refusal lines (MESITA-5987).
 // lib/mesita-row.ts, components/place-detail/channel-stats.ts:
 //   the place screen's Reserve/Offers row, and header stats (MESITA-6357).
 // lib/bid-amounts.ts: the bid amounts by currency and the bonus rounding (MESITA-6773).
 // lib/app-texts.ts: the texts the backend serves, over the catalogs (MESITA-7423).
-const MOBILE_MODULES = ["components/place-detail/channel-stats.ts", "lib/anonymous-gate.ts", "lib/app-texts.ts", "lib/bid-amounts.ts", "lib/card-colors.ts", "lib/credits-help.ts", "lib/credits-row.ts", "lib/home-seen.ts", "lib/likes.ts", "lib/limit-reopen.ts", "lib/maps-link.ts", "lib/mesita-row.ts", "lib/offers.ts", "lib/phone-sign-in.ts", "lib/place-boxes.ts", "lib/place-price.ts", "lib/place-states.ts", "lib/reserve-times.ts", "lib/review-date.ts", "lib/test-band.ts", "lib/ticket-catalog.ts", "photo-url.ts", "place-to-detail.ts", "premier.ts"] as const;
+const MOBILE_MODULES = ["components/place-detail/channel-stats.ts", "lib/anonymous-gate.ts", "lib/app-texts.ts", "lib/bid-amounts.ts", "lib/card-colors.ts", "lib/credits-help.ts", "lib/credits-row.ts", "lib/home-seen.ts", "lib/limit-reopen.ts", "lib/maps-link.ts", "lib/mesita-row.ts", "lib/offers.ts", "lib/phone-sign-in.ts", "lib/place-boxes.ts", "lib/place-price.ts", "lib/place-states.ts", "lib/reserve-times.ts", "lib/review-date.ts", "lib/test-band.ts", "lib/ticket-catalog.ts", "photo-url.ts", "place-to-detail.ts", "premier.ts"] as const;
 
 /** Package modules the Edge Functions run too: each one's source under
  *  PACKAGE_DIR and its copy under SOURCE_DIR. Such a module imports nothing:

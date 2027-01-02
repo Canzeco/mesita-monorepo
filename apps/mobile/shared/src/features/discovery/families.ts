@@ -45,14 +45,12 @@ export type Chip = {
 const SPECIAL: readonly ChipKey[] = ["near", "all"];
 export const isSpecial = (key: ChipKey) => SPECIAL.includes(key);
 
-/** Home's top bar, three equal segments (Pato, MESITA-5176): the lens the
- *  family row is read through, or the Social feed. */
+/** The lenses the family row is read through (Pato, MESITA-5176). */
 const LENSES = [
-  // AN ICON BEFORE EACH WORD (Pato, 2026-11-29, MESITA-5177): the pin, the
-  // star and the face the chips wore.
+  // AN ICON BEFORE EACH WORD (Pato, 2026-11-29, MESITA-5177): the pin and the
+  // star the chips wore.
   { key: "nearby", get label() { return i18n.t("home.label.nearby"); }, picture: FAMILY_PICTURES.near },
   { key: "popular", get label() { return i18n.t("home.label.popular"); }, picture: FAMILY_PICTURES.all },
-  { key: "social", get label() { return i18n.t("home.label.social"); }, picture: FAMILY_PICTURES.social },
 ] as const;
 export type Lens = (typeof LENSES)[number]["key"];
 
@@ -61,24 +59,21 @@ export type BarKey = Lens | "places";
 export type Segment = { key: BarKey; label: string; picture: number };
 
 /** PLACES OR NEARBY AND POPULAR, NEVER BOTH (Pato, 2026-12-14, MESITA-6945:
- *  "imagine Places Nearby Popular Social are four sections but always either
- *  (places) or (nearby and popular) are hidden"). A city reads Places ·
- *  Social; a point Nearby · Popular · Social only while `SPLIT_POINT_BAR`
- *  (below) is true. */
+ *  "always either (places) or (nearby and popular) are hidden"). A city reads
+ *  Places; a point Nearby · Popular only while `SPLIT_POINT_BAR` (below) is
+ *  true. A bar of one segment is not drawn: Social was the second until it
+ *  left (Pato, 2027-01-02, MESITA-8234). */
 const PLACES: Segment = { key: "places", get label() { return i18n.t("app.label.places"); }, picture: FAMILY_PICTURES.every };
-export const CITY_BAR: readonly Segment[] = [PLACES, LENSES[2]];
+export const CITY_BAR: readonly Segment[] = [PLACES];
 /** ONE LIST WHILE THE CATALOG IS THIN (Pato, 2026-12-14, MESITA-6958:
- *  "since i don't yet have enough places, instead of having nearby and
- *  popular and social i should only have Places and Social"). False: a point
- *  reads Places · Social too, and the server ranks every Home list with the
- *  Proximity row (MESITA-7432). True brings Nearby · Popular · Social back for
- *  a point; the server then needs a row for each (discovery-feeds.ts). */
+ *  "since i don't yet have enough places"). False: a point reads Places too,
+ *  and the server ranks every Home list with the Proximity row (MESITA-7432).
+ *  True brings Nearby · Popular back for a point; the server then needs a row for each (discovery-feeds.ts). */
 export const SPLIT_POINT_BAR: boolean = false;
 export const POINT_BAR: readonly Segment[] = SPLIT_POINT_BAR ? LENSES : CITY_BAR;
 /** The lens a point's list asks: the chosen one when the bar is split, else
  *  always the same one, so a remembered or linked Popular opens Places. */
-export const pointLens = (lens: RankLens): RankLens => (SPLIT_POINT_BAR ? lens : "nearby");
-export type RankLens = Exclude<Lens, "social">;
+export const pointLens = (lens: Lens): Lens => (SPLIT_POINT_BAR ? lens : "nearby");
 
 /** Home's family row and Menu: All (every family, in the star Popular
  *  wore), then the families. Nearby and Popular left for the top bar
@@ -97,7 +92,7 @@ export function homeChips(): readonly Chip[] {
 /** What Home asks: a lens, or a picked city (MESITA-6912), which ranks with
  *  the Map and City lanes over its circle of `radiusKm`. */
 export type Question =
-  | { rankMode: RankLens; familyKeys: string[] }
+  | { rankMode: Lens; familyKeys: string[] }
   | { rankMode: "city"; familyKeys: string[]; radiusKm: number };
 
 /** A chip's families: none for a special (every family), else its own. */
@@ -107,7 +102,7 @@ export function familiesOf(key: ChipKey): string[] {
 
 /** What Home asks the catalog: the lens times the family. Never rankMode
  *  "family" since MESITA-5176. */
-export function questionOf(lens: RankLens, key: ChipKey): Question {
+export function questionOf(lens: Lens, key: ChipKey): Question {
   return { rankMode: lens, familyKeys: familiesOf(key) };
 }
 

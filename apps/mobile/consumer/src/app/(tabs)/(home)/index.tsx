@@ -4,12 +4,11 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useActiveLocation } from "@/features/discovery";
 import { HomeScreen } from "@/features/discovery/screens/home-screen";
 import { reserveHref, useLiveTableLines } from "@/features/reservations";
-import { FeedScreen } from "@/features/social/screens/feed-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** The lenses a link can ask (/home/nearby, /home/popular, /home/social). */
-const LENSES = new Set(["nearby", "popular", "social"] as const);
+/** The lenses a link can ask (/home/nearby, /home/popular). Any other opens Home as it is. */
+const LENSES = new Set(["nearby", "popular"] as const);
 type LinkLens = typeof LENSES extends Set<infer L> ? L : never;
 const isLens = (v: unknown): v is LinkLens => typeof v === "string" && LENSES.has(v as LinkLens);
 
@@ -18,7 +17,7 @@ export default function Route() {
   // Menu wears its open state while the Categories window is up.
   const [menuOpen, setMenuOpen] = useState(false);
   useFocusEffect(useCallback(() => setMenuOpen(false), []));
-  // A link's lens (`/?lens=social`, from links.ts) is the segment asked.
+  // A link's lens (`/?lens=popular`, from links.ts) is the segment asked.
   const { lens } = useLocalSearchParams<{ lens?: string }>();
   const { selectLens } = useActiveLocation();
   useEffect(() => {
@@ -39,16 +38,6 @@ export default function Route() {
       menuOpen={menuOpen}
       onAdd={(at) => router.push(at ? `/place/add?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) }).toString()}` : "/place/add")}
       tables={tables}
-      // Social is a chip: the feed under Home's own header and strip.
-      social={
-        <FeedScreen
-          onOpen={(item) =>
-            router.push({ pathname: "/social/person", params: { placeId: item.placeId, kind: item.kind, at: item.at } })
-          }
-          onOpenPlace={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
-          onFix={() => router.push("/me/profile")}
-        />
-      }
     />
   );
 }

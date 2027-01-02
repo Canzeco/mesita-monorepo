@@ -7,8 +7,6 @@
 // folder is the ONLY place in the phone app that opens a channel: a screen
 // listens through useLiveEvent(kind, handler), so a guest holds one socket
 // with one channel on it whatever screens are open (no-other-channel.test.ts).
-// While a Social feed is open a second channel on the same socket joins the
-// shared `feed:all` (MESITA-5798).
 //
 // An event is a nudge, never data: `{ kind, id? }` says "something of this
 // kind changed" and the screen re-reads through its Edge Function. Anything
@@ -75,12 +73,6 @@ const KIND = /^[a-z][a-z0-9_]{0,39}$/;
 export function userTopic(userId: string): string {
   return `user:${userId.toLowerCase()}`;
 }
-
-/** The Social feeds' one shared topic (MESITA-5798; server: FEED_TOPIC). */
-export const FEED_TOPIC = "feed:all";
-
-/** The kind every feed:all event carries (server: FEED_KIND). */
-export const FEED_KIND = "feed";
 
 /** A Broadcast payload as an event, or null when it is not `{ kind, id? }`. */
 export function liveEventFrom(payload: unknown): LiveEvent | null {

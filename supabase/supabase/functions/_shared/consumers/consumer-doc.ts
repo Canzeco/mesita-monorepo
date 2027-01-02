@@ -34,7 +34,6 @@
 // and _shared/consumers/update-profile-fields.ts already owns
 // them. This validator checks the STORED SHAPE only.
 
-import type { SocialFacts } from "../social/social-level.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type ConsumerPatch, type GuestLocale, guestLocaleOf, validateConsumerPatch } from "./consumer-doc-patch.ts";
 import { splitPatch } from "./consumer-instagram.ts";
@@ -212,37 +211,4 @@ export async function readAvatarKey(admin: SupabaseClient, consumerId: string): 
   } catch {
     return null;
   }
-}
-
-// ── readSocialStanding — may this guest see Social (MESITA-4850) ──────────
-
-/** What decides the viewer's own privacy level. */
-export async function readSocialStanding(
-  admin: SupabaseClient,
-  consumerId: string,
-): Promise<
-  | {
-    ok: true;
-    row: SocialFacts | null;
-  }
-  | { ok: false; error: string }
-> {
-  const cols = "birth_year, social_private";
-  const { data: raw, error } = await admin
-    .from("consumers")
-    .select(cols)
-    .eq("id", consumerId)
-    .is("deleted_at", null)
-    .maybeSingle();
-  if (error) return { ok: false, error: error.message };
-  const data = raw as unknown as Record<string, unknown> | null;
-  return {
-    ok: true,
-    row: data
-      ? {
-        birth_year: (data.birth_year as number | null) ?? null,
-        social_private: (data.social_private as boolean | null) ?? null,
-      }
-      : null,
-  };
 }

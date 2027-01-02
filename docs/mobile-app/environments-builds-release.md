@@ -63,7 +63,7 @@ It takes back everything merged since that update, not only the bad change; what
 
 ## The test account
 
-Store reviewers and the flows sign in as one test guest, whose phone code lives only in secret stores and the stores' review notes, never in the repo, a comment or a screenshot. The backend limits it (`consumers.is_test_guest`, one rule per `consumer-*` function in `_shared/core/test-guest.ts`): it cannot buy, pay, send or receive credit, show the guest QR, save a card or delete the account; it can reserve only at a test place (`places.is_test_place`); and it is left out of Social and view counts. Flows never tap Reserve, Buy or Pay at a real place. The code is changed after each store review.
+Store reviewers and the flows sign in as one test guest, whose phone code lives only in secret stores and the stores' review notes, never in the repo, a comment or a screenshot. The backend limits it (`consumers.is_test_guest`, one rule per `consumer-*` function in `_shared/core/test-guest.ts`): it cannot buy, pay, send or receive credit, show the guest QR, save a card or delete the account; it can reserve only at a test place (`places.is_test_place`); and it is left out of like and view counts. Flows never tap Reserve, Buy or Pay at a real place. The code is changed after each store review.
 
 ## Cutting a store release
 

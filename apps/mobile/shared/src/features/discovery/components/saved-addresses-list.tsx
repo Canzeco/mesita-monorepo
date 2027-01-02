@@ -83,7 +83,7 @@ export function SavedAddressesList({
   };
 
   return (
-    <LocationCard title={t("home.location.saved")} lens={t(SPLIT_POINT_BAR ? "home.location.lensPoint" : "home.location.lensCity")}>
+    <LocationCard title={t("home.location.saved")} lens={SPLIT_POINT_BAR ? t("home.location.lensPoint") : null}>
       {addresses.map((a) => {
         const chosen = a.id === chosenId;
         return (

@@ -34,21 +34,6 @@ export type Area = {
   timing?: number | null;
 };
 
-/** Home's likes preview (MESITA-5226; named since MESITA-5687, the phone's
- *  MESITA-5717): the server's three newest likers in its order, the stored
- *  total, and the first name of the first face. A face is the photo, else its
- *  initials. No id, no other name. */
-export type PlaceLikes = {
-  total: number;
-  faces: {
-    avatarUrl: string | null;
-    /** One or two capitals for a face with no photo; null on an older answer. */
-    initials: string | null;
-  }[];
-  /** Null when the lead gave no first name, or on an older answer. */
-  lead: { name: string } | null;
-};
-
 export type CatalogPlace = {
   id: string;
   slug: string | null;
@@ -76,7 +61,6 @@ export type CatalogPlace = {
   offers?: OfferInput | null;
   area?: Area | null;
   lane?: string | null;
-  likes?: PlaceLikes | null;
 };
 
 export const PAGE = 20;

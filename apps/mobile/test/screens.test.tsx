@@ -46,7 +46,7 @@ const place = {
 };
 
 const home: HomeState[] = [
-  { kind: "loading" }, { kind: "social" }, { kind: "empty" }, homeError, { ...homeError, offline: true },
+  { kind: "loading" }, { kind: "empty" }, homeError, { ...homeError, offline: true },
   { kind: "places", places: [place] },
   { kind: "places", places: [{ ...place, photo: null, googleOnly: true, googleId: "g1" }] },
   { kind: "places", places: [{ ...place, reservable: true, offers: { sell: ["voucher_1000"] } }] },

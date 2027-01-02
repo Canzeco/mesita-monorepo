@@ -18,7 +18,7 @@ The phone app has no guest mode: signed out, it shows the sign-in page and nothi
 Sign-in is the whole app: no bar, no Home, no place. A link opened signed out lands there and opens once the guest is a member ([Routing: who may open what](../mobile-app/route-access.md)). An account that has not finished onboarding sees only onboarding.
 
 - **Nothing a member owns leaves the phone without a session.** `callEdge` (`apps/mobile/shared/src/lib/edge.ts`) asks the shared call table (`anonymousGate`, `packages/place-profile/src/lib/anonymous-gate.ts`, copied to the phone by `deno task sync-shared`) before any call with no session: the sign-in and onboarding calls and public reads go; a background read answers empty, unsent; an action is refused with `sign_in`, unsent. It only matters on the sign-in page and for a call caught by a sign-out.
-- **Anonymous browsing is the guest web's.** Functions that serve visitors use `consumerOrAnonymousRequest`. In Social (`consumer-activity-list`) each person is "Guest" with age and sex, no photo, handle or mark, and every time is rounded to the day. A broken session gets 401 `session_invalid`, never the anonymous view.
+- **Anonymous browsing is the guest web's.** Functions that serve visitors use `consumerOrAnonymousRequest`. A broken session gets 401 `session_invalid`, never the anonymous view.
 
 ## Sessions
 

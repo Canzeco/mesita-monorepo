@@ -1,12 +1,8 @@
-// The two reads every Social Edge Function shares (MESITA-3042 split the
-// first two out of consumer-activity-list): the place cards behind a list of
-// activity rows and whether the viewer sees other members at all.
+// The place cards behind a guest's own saved list (consumer-saved-places-list).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
 import { type PlaceCategoryRow, withFamilyKeysList } from "../places/place-family-keys.ts";
-import { readSocialStanding } from "../consumers/consumer-doc.ts";
-import { socialBlocked } from "./social-level.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 export type Card = Record<string, unknown> & { id: string; lat?: number | null; lng?: number | null };
@@ -24,18 +20,4 @@ export async function readCards(
     (data ?? []) as unknown as Array<Card & PlaceCategoryRow>,
   ) as unknown as Card[];
   return { ok: true, cards: new Map(rows.map((r) => [r.id, r])) };
-}
-
-/** What this member may see of others: nothing while they are private
- *  (socialBlocked, MESITA-4854), else every Public one. An unreadable row is an error, never a guess. */
-export async function readViewer(
-  admin: SupabaseClient,
-  viewerId: string,
-): Promise<{ ok: true; blocked: ReturnType<typeof socialBlocked> } | { ok: false; error: string }> {
-  const res = await readSocialStanding(admin, viewerId);
-  if (!res.ok) {
-    console.error("viewer_standing_failed", res.error);
-    return { ok: false, error: "Couldn't load Social" };
-  }
-  return { ok: true, blocked: socialBlocked(res.row) };
 }

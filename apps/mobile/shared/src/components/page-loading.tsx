@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Spinner } from "@/components/spinner";
 import { usePalette } from "@/components/palette";
 
-/** A WHOLE PAGE THAT HAS NOTHING YET (Pato, MESITA-7143: Social "shows
+/** A WHOLE PAGE THAT HAS NOTHING YET (Pato, MESITA-7143: a page "shows
  *  nothing while it first loads: show a spinner"): the spinner in the middle.
  *  Never one page-sized grey block. A page that knows its shape draws that
  *  shape in Skeletons instead. */

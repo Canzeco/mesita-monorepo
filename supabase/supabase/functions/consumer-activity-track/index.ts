@@ -1,18 +1,19 @@
 // Supabase Edge Function — consumer-activity-track
 //
-// Social v1 (MESITA-2442): records one of the two events on a Mesita place.
-// `went` ("I went") is refused for now (MESITA-2567): Social is liked and
-// viewed only.
+// Records one of the two events on a Mesita place (MESITA-2442): a like or an
+// open. `went` ("I went") is refused for now (MESITA-2567). No guest sees
+// another's (MESITA-8234): the rows are the guest's own list, the place's
+// totals and its team's Views page.
 //
 // Body: { kind: "saved" | "viewed", place_id: uuid, on?: boolean,
 //         quiet?: boolean, anonymous_id?: uuid }
 //   saved         on: true (default) upserts the row, on: false deletes it
 //                 (unsave).
-//   viewed        always an upsert; a re-open moves created_at forward so the
-//                 feed shows the latest look, once per member × place.
-//   quiet         saved only: a backfilled pre-Social save (the first sync in a
-//                 browser, MESITA-2460) — the owner's Saved list reads it, the
-//                 feed and place lines never do. A real tap writes quiet=false.
+//   viewed        always an upsert; a re-open moves created_at forward to
+//                 the latest look, once per member × place.
+//   quiet         saved only: a save kept in a browser before saves had
+//                 rows (MESITA-2460): the owner's Saved list reads it, the
+//                 place's totals never do. A real tap writes quiet=false.
 //                 A saved row that already shows keeps its time: saving it again
 //                 moves nothing (MESITA-6190).
 //   lat, lng      ignored (MESITA-6190): where the guest's device was is no
@@ -32,8 +33,8 @@
 // available" (no such place row); 500 on a failed write. The test guest's
 // view is not recorded and their save is quiet (MESITA-4931).
 // A Google-only card (`g:<id>`) is refused (400): it is not a place row yet,
-// so nothing records it. Recording never checks who may see it: the readers
-// decide that (consumer_social_level).
+// so nothing records it. Recording never checks
+// visibility: who a place's team may see named is decided when its page is read.
 //
 // A VIEW COUNTS TOWARD ENRICH (Pato, MESITA-2642: "a profile views counter
 // in the background, and when it surpasses a certain amount we automatically
@@ -55,7 +56,7 @@
 // thing anonymous must act on is views"; "counts only"). With no session a
 // `viewed` writes one place_events row with no consumer: Business Views and
 // the Stats box count it and the log lists it as "Anonymous user"
-// (MESITA-4678); the Social feed and the person card never show it. Signed-out views are capped per address and place
+// (MESITA-4678); it names nobody. Signed-out views are capped per address and place
 // an hour (limit anonymous_views_per_address_place_hour, MESITA-6190); past it a view is not counted. It is not an Enrich/Update vote (applyPlaceRequest): those runs
 // cost money and a signed-out count is too easy to inflate. Anything else
 // with no session is 401.
