@@ -37,7 +37,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Main action | One pink capsule a screen, dark words on it | Two pink buttons; white words on pink; a red button |
 | Paying | The dark capsule | Pink for the money step |
 | Font | The system font (Inter where there is none), weights 400, 600, 700 | A second font; 500 or 800 |
-| Text sizes | The eleven in the scale, body 17 | A size in between |
+| Text sizes | The twelve in the scale, body 17; `display` (72) is only the one big title of a mesita.ai light page on a wide window | A size in between |
 | Corners | 6 (a segment, a tiny mark), 8, 12, 16, 22, or a capsule | Any other radius |
 | Spacing | 4, 8, 12, 16, 20, 24, 32 | Any other gap |
 | Lines | One 1px hairline | A thicker border, except the ring on a picked voucher |
@@ -47,6 +47,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Rows | 44 or taller, in a grouped list | Free-standing bordered rows |
 | Status | Five soft tones, on tickets only | A status colour on a button or a tile |
 | The map | The `map-*` colours: land, water, park, roads, labels; ink pins, the pink pin for a place that is Premier or sells credits, an ink you-are-here dot | A map colour off the map |
+| A drawn device | The `device-*` colours, only in the phone or laptop drawn around a screenshot on mesita.ai | A device colour as a fill, a word or a button |
 | Other companies' marks | The `mark-*` colours (Apple, Google, Outlook, Visa, Mastercard, Amex, Stripe, Instagram, Facebook, WhatsApp, Messages, Uber Eats, OpenTable), each only inside that company's own mark | A mark colour as a fill, a word or a button |
 
 Outfit writes the word "mesita." and nothing else. Three kinds of voucher exist: Standard (Small, Medium and Big), green; Special (Special Small and Special Big, [Special vouchers](../vouchers/special.md)), gold; and a won Bid, blue. The system draws no Welcome voucher (Pato, 2026-12-19). Premier is a pink pill with dark words beside a place's name; `premier-gold` is for Premier's own pages.
