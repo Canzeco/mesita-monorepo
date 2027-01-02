@@ -12,7 +12,6 @@
 // thing; do not re-type it.
 
 import {
-  CRENUP_EXTRA_ALIASES,
   CRENUP_LADDER,
   CRENUP_TOTAL,
   crenupBlockedAt,
@@ -25,8 +24,8 @@ import { enumOf, nullable, num, object, refine, str, type Schema } from "../core
 
 // ── FunctionState ────────────────────────────────────────────────────────
 //
-// "{state, at, detail} x 10 enrichment functions" — the 10 is not a round
-// number, it is CRENUP_LADDER.length (Pulse through Embedding), the exact
+// "{state, at, detail} x the enrichment functions" — their count is not a round
+// number, it is CRENUP_LADDER.length (Details through Description), the exact
 // closed set crenup-ladder.ts already defines and crenup-report.ts already
 // writes through StampableCrenupStep. FunctionState formalizes the PER-STEP
 // record that MESITA-1249 (materializing the enrichment state map onto the
@@ -72,53 +71,19 @@ const FunctionStateSchema: Schema<FunctionState> = object({
 
 /**
  * A `FunctionStateMap` is a PARTIAL record — most places have not run every
- * one of the 8 steps yet, and an absent key means exactly that, not
+ * one of the steps yet, and an absent key means exactly that, not
  * `{state:"pending",...}`. `object()` iterates every key of its shape
  * regardless of presence, which is the right behavior for a fixed-shape
  * document (place-row-shape.ts's own PlaceProfilePatch keys) but wrong here: a place
- * that has only run `pulse` must round-trip as `{pulse: {...}}`, not as
- * all 10 keys with 9 fabricated `pending` entries. Bespoke, small, and
+ * that has only run `details` must round-trip as `{details: {...}}`, not as
+ * every key with fabricated `pending` entries. Bespoke, small, and
  * kept local rather than promoted into doc-schema.ts's core until a SECOND
  * partial-record shape needs it too.
  */
-const FUNCTION_STATE_PARSE_KEYS: readonly string[] = [
-  ...FUNCTION_STATE_KEYS,
-  ...CRENUP_EXTRA_ALIASES,
-];
-
-function laterAt(a: string | null, b: string | null): string | null {
-  if (!a) return b;
-  if (!b) return a;
-  return a >= b ? a : b;
-}
-
-function foldSemanticPair(
-  name: FunctionState | undefined,
-  summary: FunctionState | undefined,
-): FunctionState | undefined {
-  const parts = [name, summary].filter((p): p is FunctionState => p != null);
-  if (parts.length === 0) return undefined;
-  const failed = parts.find((p) => p.state === "failed");
-  const completed = parts.filter((p) => p.state === "completed");
-  const at = parts.reduce<string | null>((acc, p) => laterAt(acc, p.at), null);
-  if (failed) {
-    return { state: "failed", at, detail: failed.detail };
-  }
-  if (completed.length > 0) {
-    const detail = completed
-      .map((p) => p.detail)
-      .filter((d): d is string => typeof d === "string" && d.length > 0)
-      .join(" · ") || null;
-    return { state: "completed", at, detail };
-  }
-  return { state: "pending", at, detail: null };
-}
-
 /**
  * Pre-MESITA-1542 maps spell the per-function field `status`. The identifier
  * rename did not rewrite stored `place_enrichment.enrichment` JSONB, so the fold
- * absorbs the old spelling on read — the same read-side absorption
- * CRENUP_RENAMES gives a renamed KEY. The next successful write
+ * absorbs the old spelling on read. The next successful write
  * re-materializes the map in the new spelling.
  */
 function foldLegacyStateSpelling(raw: unknown): unknown {
@@ -130,32 +95,24 @@ function foldLegacyStateSpelling(raw: unknown): unknown {
 }
 
 /**
- * Fold legacy keys into `embedding`: the rename (`semantic`, the same
- * function 8 under its pre-§8.4-v3 name) and the pre-merge `name`/`summary`
- * extras. Precedence: a real `embedding` stamp wins, then `semantic`, then
- * the folded extras pair. Legacy `status`-spelled records fold first.
+ * The stored map with only the ladder's keys: a rung that left the ladder
+ * (an old `pulse`, or the search vector's, MESITA-8248) is dropped. Legacy
+ * `status`-spelled records fold first.
  */
 export function foldFunctionStateMap(
   map: Partial<Record<string, FunctionState>>,
 ): FunctionStateMap {
-  const norm: Partial<Record<string, FunctionState>> = {};
-  for (const [key, rec] of Object.entries(map)) {
-    if (rec) norm[key] = foldLegacyStateSpelling(rec) as FunctionState;
-  }
-  const embedding = norm.embedding ?? norm.semantic ??
-    foldSemanticPair(norm.name, norm.summary);
   const out: FunctionStateMap = {};
   for (const key of CRENUP_LADDER) {
-    const rec = norm[key];
-    if (rec) out[key] = rec;
+    const rec = map[key];
+    if (rec) out[key] = foldLegacyStateSpelling(rec) as FunctionState;
   }
-  if (embedding) out.embedding = embedding;
   return out;
 }
 
 
 /**
- * The eight Enrich operator functions (1–8), every key present
+ * The Enrich operator functions (1–7), every key present
  * so State can list them without inventing a second ladder.
  */
 export function operatorFunctionStates(
@@ -176,7 +133,7 @@ export const FunctionStateMapSchema: Schema<FunctionStateMap> = {
     }
     const rawObj = raw as Record<string, unknown>;
     const unknownKeys = Object.keys(rawObj).filter(
-      (k) => !FUNCTION_STATE_PARSE_KEYS.includes(k),
+      (k) => !(FUNCTION_STATE_KEYS as readonly string[]).includes(k),
     );
     if (unknownKeys.length > 0) {
       return { ok: false, error: `unknown pulse step(s): ${unknownKeys.join(", ")}` };
@@ -245,4 +202,22 @@ export function crenupHighWaterFromMap(map: FunctionStateMap): number {
 
 export function crenupBlockedAtFromMap(map: FunctionStateMap): CrenupBlock | null {
   return crenupBlockedAt(functionStateMapToEvents(map));
+}
+
+/**
+ * A stored map as today's ladder reads it. The number and the reason are
+ * counted again from the functions, never taken from the row: a map written
+ * under a longer ladder holds a number past this one's end. A map with no
+ * function in it has no reason to give.
+ */
+export function storedEnrichment(raw: unknown): EnrichmentMap {
+  const stored = (raw as { functions?: unknown } | null)?.functions;
+  const functions = stored && typeof stored === "object"
+    ? foldFunctionStateMap(stored as Partial<Record<string, FunctionState>>)
+    : {};
+  return {
+    functions,
+    highWater: crenupHighWaterFromMap(functions),
+    blockedAt: Object.keys(functions).length > 0 ? crenupBlockedAtFromMap(functions) : null,
+  };
 }

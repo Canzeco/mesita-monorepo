@@ -16,10 +16,8 @@ import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
 import type { PoolRow } from "./area-pool-shape.ts";
 import { screenRadiusKm, selectMapPool } from "./area-pipeline.ts";
 import { readMapKind, readPartnerIds } from "./map-kind.ts";
-import {
-  stripInternal,
-  type PlaceProfileRow,
-} from "./place-pool-shape.ts";
+import type { PlaceProfileRow } from "./place-pool-shape.ts";
+import { withFamilyKeys } from "../places/place-family-keys.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 const MAX_LIMIT = 200;
@@ -37,7 +35,7 @@ export function areaForWire<A extends { familyKeys?: unknown; source?: unknown }
 
 /** Same wire shaping as consumer-catalog-list (MESITA-2736, MESITA-2740). */
 function wireMapPlace(row: PlaceProfileRow): PoolRow {
-  const out = stripInternal(row);
+  const out = withFamilyKeys(row);
   return {
     ...out,
     id: row.id,
@@ -178,7 +176,7 @@ export async function listMapPlaces(
   // The Search card's promo strip (MESITA-3327): `vouchers_up_to_pct` per
   // row, two batched reads for the page, as list-catalog does (MESITA-3312).
   // Every offer the place sells, whoever looks (MESITA-4292).
-  // `wireMapPlace` (stripInternal) already adds `family_keys` and `enriched`.
+  // `wireMapPlace` (withFamilyKeys) already adds `family_keys` and `enriched`.
   return json({
     ok: true,
     // For installed builds, which still read it (MESITA-8177).

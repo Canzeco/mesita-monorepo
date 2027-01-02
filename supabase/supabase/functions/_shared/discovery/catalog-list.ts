@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CAPABILITIES } from "../core/capabilities.ts";
 import { json } from "../core/http.ts";
-import { stripInternal } from "./place-pool-shape.ts";
+import { withFamilyKeys } from "../places/place-family-keys.ts";
 import type { PlaceProfileRow } from "./place-pool-shape.ts";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
 import { CATALOG_PAGE_SIZE_MAX } from "./discovery-map-config.ts";
@@ -93,12 +93,12 @@ function readAdIds(v: unknown): string[] | null {
 
 function wirePlaces(rows: unknown[]): PoolRow[] {
   return (rows as PlaceProfileRow[]).map((r) => {
-    const out = stripInternal(r);
+    const out = withFamilyKeys(r);
     return {
       ...out,
       id: r.id,
       photos: Array.isArray(out.photos) ? out.photos : [],
-    } as PoolRow; // photos already effective via stripInternal
+    } as PoolRow; // photos already effective via withFamilyKeys
   });
 }
 
@@ -270,8 +270,8 @@ export async function listCatalog(
       cfg,
       location,
       families,
-      // Card columns only: no Catalog signal reads the summary vector, so the
-      // pool does not select it (MESITA-2328).
+      // Card columns only: the pool selects nothing the score does not read
+      // (MESITA-2328).
       cardColumns: PLACE_CARD_COLUMNS,
       wire: wirePlaces,
       seed: seeded.seed,

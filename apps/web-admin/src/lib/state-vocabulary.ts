@@ -12,17 +12,16 @@
 //                 All are bools (`true` / `false`). Hidden is the
 //                 operator's off switch (places.status is not active):
 //                 `true` is the warning.
-//   ENRICHMENT STEPS (8)  their own box: 1. Details Enriched …
-//                 8. Vectors Enriched, each a bool (called or not).
+//   ENRICHMENT STEPS (7)  their own box: 1. Details Enriched …
+//                 7. Description Enriched, each a bool (called or not).
 //                 Seed is Create-only and is not a step on this box.
-//                 The stored key of function 8 stays `embedding`.
 //
 // Repeating the row name on the chip is redundant. Build running is the live
 // run; Full is last-completed — they are independent. There is ONE ladder
-// (MESITA-2027): Create runs 0–8, the whole pipeline (MESITA-6926); Rebuild
-// (flow id `enrich`) runs 1–8, one Render task per place, and its write
+// (MESITA-2027): Create runs 0–7, the whole pipeline (MESITA-6926); Rebuild
+// (flow id `enrich`) runs 1–7, one Render task per place, and its write
 // stamps each step (MESITA-2420). Enrichment Steps prints the Rebuild pass
-// only (1–8), each named "X Enriched". Seed stays step 0 in the ladder and
+// only (1–7), each named "X Enriched". Seed stays step 0 in the ladder and
 // off that box. Wire key `seeded` stays; the row existing IS the seed.
 //
 // A NOTE ON THE WORD `STEP`. These are the LADDER's steps — what an operator
@@ -32,10 +31,9 @@
 // it depends only on the place id and overlaps the rest. Stages are a
 // schedule; steps are a report. Nothing matches on the S-number.
 //
-// Step 8 was renamed `semantic` → `embedding` (§8.4); stored blobs and event
-// payloads may still say `semantic` — readers fold, never rewrite. A stored
-// `pulse` (a subprocess of Details) or `menu` (operator input, not an
-// Enricher step) is ignored on read, never folded.
+// A stored step that left the ladder is ignored on read: `pulse` (a
+// subprocess of Details), `menu` (operator input, not an Enricher step) and
+// the search vector's (MESITA-8248).
 
 import { BUILD_RUNNING, googleStatus, PLACE_WORD, PROFILE_WORD } from "@mesita/place-profile/lib/place-boxes";
 
@@ -83,5 +81,4 @@ export const CRENUP_STEPS = [
   { key: "reviews", label: "Reviews", n: 5, flows: ["create", "enrich"] },
   { key: "images", label: "Images", n: 6, flows: ["create", "enrich"] },
   { key: "description", label: "Description", n: 7, flows: ["create", "enrich"] },
-  { key: "embedding", label: "Vectors", n: 8, flows: ["create", "enrich"] },
 ] as const;

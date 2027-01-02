@@ -72,10 +72,6 @@
 // Migration 20261028233000 strips them from the stored row.
 
 //
-// PARKED WITH MEMO (MESITA-8237): `deep` and `chat`, the AI chat's search
-// numbers and voice. Nothing reads them. A save keeps the stored copies as
-// they are (PARKED_DISCOVERY_KEYS, config-section-discovery.ts).
-//
 // ONE ROW PER FEED (MESITA-7432): `params.feeds` replaced `params.recipes` and
 // `params.mix`. No code reads or writes either: a stored copy is an unknown key
 // (below). Only the SQL ranks read `params.mix.growthWeightCap`, when set. A
@@ -120,9 +116,6 @@ export type DiscoveryConfig = {
   map: MapConfig;
   name: NameConfig;
 };
-
-/** Stored top-level keys nothing reads, kept by every save (MESITA-8237). */
-export const PARKED_DISCOVERY_KEYS = ["chat", "deep"] as const;
 
 export const DEFAULT_GENERAL: GeneralConfig = {
   // ON by default (Pato, 2026-08-29). A closed place is not a search

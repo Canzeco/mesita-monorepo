@@ -128,10 +128,6 @@ export type AdminPlace = {
   // Create never stamps it). Also lets the Meta box attribute updated_at to
   // the AI (≈ same instant) vs a human edit (later).
   enriched_at: string | null;
-  // On-Update embeddings (MESITA-720) — human blurb + vector; super-admin
-  // overview only. Tags are never part of the source text.
-  embedding?: string | number[] | null;
-  embedding_source_text?: string | null;
   // ── State, super-admin overview only (MESITA-1186) ───────────────────────
   // Computed by the place read (business-place-get) off _shared/places/place-state.ts — the
   // same helpers admin-places-search uses for the Single Place table, so
@@ -163,7 +159,7 @@ export type AdminPlace = {
   /** Operating: Google's businessStatus, verbatim (MESITA-1239). */
   business_state?: string | null;
   business_state_at?: string | null;
-  /** CRENUP: how far the EIGHT-step ENRICH queue got, 0-8 (0 = seeded).
+  /** CRENUP: how far the SEVEN-step ENRICH queue got, 0-7 (0 = seeded).
    *  Absent on a payload that
    *  predates it; the box renders "?" rather than a false 0. */
   enrich_crenup?: number;

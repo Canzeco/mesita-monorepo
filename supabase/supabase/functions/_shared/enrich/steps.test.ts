@@ -21,7 +21,6 @@ const STRONG = {
   description: "A tasting menu in Polanco.",
   category: "fine_dining",
   tags: ["tasting-menu"],
-  embedding: "[0.1]",
 };
 
 function states(out: Record<string, { state: string } | undefined>): Record<string, string> {
@@ -45,7 +44,6 @@ Deno.test("a Strong run stamps every step from what landed and the task's own re
     reviews: "completed",
     images: "completed",
     description: "completed",
-    embedding: "completed",
   });
   assertEquals(out.reviews?.detail, "1 Google review(s) on the profile.");
 });
@@ -79,7 +77,7 @@ Deno.test("a Sync error fails its step; no link and no photos are results", () =
   assertEquals(out.images?.detail, "No photos to keep.");
 });
 
-Deno.test("photos that did not reach storage, a missing Presentation and a missing vector fail", () => {
+Deno.test("photos that did not reach storage and a missing Presentation fail", () => {
   const out = enrichStepOutcomes({
     written: { ...SYNCED, google_name: "Pujol" },
     steps: { links: { state: "failed", detail: "The Resolver did not answer." } },
@@ -87,12 +85,11 @@ Deno.test("photos that did not reach storage, a missing Presentation and a missi
   });
   assertEquals(out.images?.state, "failed");
   assertEquals(out.description?.state, "failed");
-  assertEquals(out.embedding?.state, "failed");
   assertEquals(out.links?.state, "failed");
 });
 
 Deno.test("no Sync result stamps neither social nor reviews", () => {
-  const out = enrichStepOutcomes({ written: { description: "x", embedding: "[1]" }, steps: {}, gallery: { sent: 0, stored: 0 } });
+  const out = enrichStepOutcomes({ written: { description: "x" }, steps: {}, gallery: { sent: 0, stored: 0 } });
   assertEquals("social" in out, false);
   assertEquals("reviews" in out, false);
 });

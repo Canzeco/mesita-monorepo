@@ -1,10 +1,10 @@
-// The nine Crenup steps, and which of the two flows runs each.
+// The eight Crenup steps, and which of the two flows runs each.
 //
 // ONE LADDER, TWO FLOWS (docs/enrichment/ladder.md, MESITA-2027):
 //   0 Seed → 1 Details → 2 Serp → 3 Links → 4 Social
-//     → 5 Reviews → 6 Images → 7 Description → 8 Vectors
-//   CREATE runs 0–8, the whole pipeline (MESITA-6926).
-//   REBUILD (flow id `enrich`) runs 1–8 again, only on places with no owner.
+//     → 5 Reviews → 6 Images → 7 Description
+//   CREATE runs 0–7, the whole pipeline (MESITA-6926).
+//   REBUILD (flow id `enrich`) runs 1–7 again, only on places with no owner.
 //
 // THE NUMBER IS THE LADDER'S, NOT THE FLOW'S. Numbering each flow from 1 by
 // position would give one step two numbers across flows. Numbers come from
@@ -18,7 +18,7 @@
 // Pulse and Menu were steps until MESITA-2027 and are gone: liveness is a
 // subprocess of Details (both always came off one Google Place Details call,
 // so the split bought a rung and no information), and the menu is operator
-// input the Enricher never derived.
+// input the Enricher never derived. The search vector was 8 until MESITA-8248.
 
 import {
   CRENUP_STEPS,
@@ -75,7 +75,7 @@ export function chipsFor(flow: CrenupFlow, base = ""): CrenupChip[] {
 //   Fast Update  supabase/supabase/functions/_shared/places/admin-google-place-update.ts
 //                (googleBasicsToUpdatePatch)
 //   Deep Update  supabase/supabase/functions/_shared/places/reviews-update.ts
-//   Rebuild      render/src/enrich.ts (the ladder, steps 1-8)
+//   Rebuild      render/src/enrich.ts (the ladder, steps 1-7)
 // When one of those changes what it writes, change its row here.
 export type UpdationLevelId = "fast-update" | "deep-update" | "rebuild";
 
@@ -161,5 +161,4 @@ export const STEP_SETTINGS: Partial<Record<string, { href: string; label: string
   reviews: { href: "#k-reviews", label: "Reviews" },
   images: { href: "#k-images", label: "Images" },
   description: { href: "#k-models", label: "Models and prompts" },
-  embedding: { href: "#k-models", label: "Models and prompts" },
 };

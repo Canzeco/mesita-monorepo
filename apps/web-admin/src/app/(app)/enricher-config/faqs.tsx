@@ -9,11 +9,11 @@ export const CREATION_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          It turns a Google-only place into a Mesita place, and it runs the whole pipeline: steps 0 to 8.
+          It turns a Google-only place into a Mesita place, and it runs the whole pipeline: steps 0 to 7.
         </p>
         <p>
           First it saves Google&apos;s facts and writes a quick basic profile. Then the full build starts at
-          once: research, links, reviews, photos, Mesita&apos;s own text and vectors.
+          once: research, links, reviews, photos and Mesita&apos;s own text.
         </p>
       </>
     ),

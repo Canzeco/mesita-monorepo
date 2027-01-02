@@ -181,7 +181,7 @@ export const PROBES: ProbeSpec[] = [
   {
     id: "openai",
     label: "OpenAI",
-    impact: "Enricher text, vision and embeddings",
+    impact: "Enricher text and vision",
     envKeys: ["OPENAI_KEY"],
     run: async (keys) => {
       const key = firstKey(keys, ["OPENAI_KEY"])!;

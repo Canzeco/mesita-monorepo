@@ -4,7 +4,6 @@ import {
   CRENUP_LABELS_IN_ORDER,
   CRENUP_LADDER,
   CRENUP_STEP_META,
-  CRENUP_RENAMES,
   CRENUP_TOTAL,
   crenupBlockedAt,
   crenupHighWater,
@@ -41,16 +40,15 @@ Deno.test("crenup: every stamped step matches the DB's step CHECK", () => {
       `step S${CRENUP_STEP_META[piece].index} (${piece}) violates the DB CHECK`,
     );
   }
-  // Embedding is function 8, so reportCrenupSteps stamps it S8. S10 stays
-  // legal because the LOG still holds rows the ten-rung ladder wrote.
+  // S8 and S10 stay legal: the LOG still holds rows longer ladders wrote.
   assertEquals(DB_CHECK.test("S8"), true);
   assertEquals(DB_CHECK.test("S10"), true);
   assertEquals(DB_CHECK.test("SX"), true);
 });
 
-Deno.test("crenup: the EIGHT stamped functions, in the decided order", () => {
-  // The law (MESITA-2027): ONE ladder, 0–8. Seed is function 0 and is never
-  // stamped, so the array starts at Details. Embedding CLOSES the queue at 8.
+Deno.test("crenup: the SEVEN stamped functions, in the decided order", () => {
+  // The law (MESITA-2027): ONE ladder, 0–7. Seed is function 0 and is never
+  // stamped, so the array starts at Details. Description CLOSES the queue.
   assertEquals([...CRENUP_LADDER], [
     "details",
     "serp",
@@ -59,9 +57,8 @@ Deno.test("crenup: the EIGHT stamped functions, in the decided order", () => {
     "reviews",
     "images",
     "description",
-    "embedding",
   ]);
-  assertEquals(CRENUP_TOTAL, 8);
+  assertEquals(CRENUP_TOTAL, 7);
 });
 
 Deno.test("crenup: `seed` is function 0 and is NEVER stamped", () => {
@@ -75,10 +72,10 @@ Deno.test("crenup: `seed` is function 0 and is NEVER stamped", () => {
   assertEquals(CRENUP_STEP_META.details.index, 1);
   assertEquals(CRENUP_FLOOR_LABEL, "Seed");
 
-  // No seed event anywhere, and the queue still reaches 8.
+  // No seed event anywhere, and the queue still reaches 7.
   const events = fullQueue();
   assertEquals(events.some((e) => e.step_name === "seed"), false);
-  assertEquals(crenupHighWater(events), 8);
+  assertEquals(crenupHighWater(events), 7);
 
   // And a stray seed beacon cannot inflate a place that has done nothing.
   assertEquals(crenupHighWater([done("seed", 1)]), 0);
@@ -96,8 +93,6 @@ Deno.test("crenup: PULSE and MENU are not steps — they are retired keys", () =
   // never ran.
   assertEquals((CRENUP_LADDER as readonly string[]).includes("pulse"), false);
   assertEquals((CRENUP_LADDER as readonly string[]).includes("menu"), false);
-  assertEquals(CRENUP_RENAMES.pulse, undefined);
-  assertEquals(CRENUP_RENAMES.menu, undefined);
 
   // A legacy place whose ONLY stamp is `pulse` reads 0, not 1.
   assertEquals(crenupHighWater([done("pulse", 1)]), 0);
@@ -109,9 +104,9 @@ Deno.test("crenup: PULSE and MENU are not steps — they are retired keys", () =
   );
 });
 
-Deno.test("crenup: CREATE's stamp reads 1/8 — one ladder, two callers", () => {
-  // Create runs 0, 1, 7, 8 and stamps Details inline (create-place.ts), so a
-  // fresh healthy place that QUEUES enrich is 1/8 the moment it exists. It
+Deno.test("crenup: CREATE's stamp reads 1/7 — one ladder, two callers", () => {
+  // Create runs 0, 1, 7 and stamps Details inline (create-place.ts), so a
+  // fresh healthy place that QUEUES enrich is 1/7 the moment it exists. It
   // used to stamp pulse + details and read 2/10; one function does both jobs
   // now. State then accumulates: the first full enrich run continues here.
   const created = [done("details", 1)];
@@ -122,36 +117,12 @@ Deno.test("crenup: CREATE's stamp reads 1/8 — one ladder, two callers", () => 
   assertEquals(b?.state, "missing");
 });
 
-Deno.test("crenup: an UN-QUEUED create jumps to 8 with 2–6 still a gap", () => {
-  // The door writes Description and Embedding itself when no Enrich is
-  // queued, so create stamps 1, 7 and 8. The high-water is how far the queue
+Deno.test("crenup: an UN-QUEUED create jumps to 7 with 2–6 still a gap", () => {
+  // The door writes Description itself when no Enrich is
+  // queued, so create stamps 1 and 7. The high-water is how far the queue
   // GOT, not how many functions ran — a gap stops the count at 1.
-  const doorCreate = [done("details", 1), done("description", 2), done("embedding", 3)];
+  const doorCreate = [done("details", 1), done("description", 2)];
   assertEquals(crenupHighWater(doorCreate), 1);
-});
-
-Deno.test("crenup: the RENAMED `semantic` still counts as function 8", () => {
-  // §8.4 v3 renamed the last function (Semantic → Embedding). Stored events
-  // keep the old key forever (append-only log); the walk folds the rename so
-  // a legacy full queue still reads 8, not blocked-at-Embedding.
-  const seven = CRENUP_LADDER
-    .filter((p) => p !== "embedding")
-    .map((p, i) => done(p, i));
-  assertEquals(
-    crenupHighWater([
-      ...seven,
-      { step_name: "semantic", state: "completed", created_at: at(30) },
-    ]),
-    8,
-  );
-  // Pre-merge extras still do NOT count on the walk.
-  assertEquals(
-    crenupHighWater([
-      ...seven,
-      { step_name: "name", state: "completed", created_at: at(30) },
-    ]),
-    7,
-  );
 });
 
 Deno.test("crenup: rows from the PREVIOUS ladder still read correctly", () => {
@@ -165,7 +136,7 @@ Deno.test("crenup: rows from the PREVIOUS ladder still read correctly", () => {
   const legacy = [
     done("pulse", 1), // was rung 1; a subprocess of details now
     done("details", 2),
-    done("name", 3), // was rung 3; folded into embedding for display only
+    done("name", 3), // was rung 3; the key is gone
     done("serp", 4),
     done("links", 5),
     done("semantics", 6), // was the lone extra; the key is gone
@@ -185,39 +156,33 @@ Deno.test("crenup: rows from the PREVIOUS ladder still read correctly", () => {
   );
 });
 
-Deno.test("high water: Embedding is 8 — a gap before it still reads 7", () => {
-  const throughDescription = CRENUP_LADDER
-    .filter((p) => p !== "embedding")
-    .map((p, i) => done(p, i));
-  assertEquals(crenupHighWater(throughDescription), 7);
-  assertEquals(crenupHighWater(fullQueue()), CRENUP_TOTAL);
-  assertEquals(
-    crenupHighWater([
-      ...throughDescription,
-      { step_name: "embedding", state: "failed", created_at: at(30) },
-    ]),
-    7,
-  );
-  // And Embedding on its own is not progress — 2–7 are still a gap.
-  assertEquals(crenupHighWater([done("embedding", 1)]), 0);
+Deno.test("crenup: the search vector's old stamps neither advance nor block (MESITA-8248)", () => {
+  for (const step_name of ["embedding", "semantic"]) {
+    for (const state of ["completed", "failed"]) {
+      const old = { step_name, state, created_at: at(30) };
+      assertEquals(crenupHighWater([...fullQueue(), old]), CRENUP_TOTAL);
+      assertEquals(crenupBlockedAt([...fullQueue(), old]), null);
+      assertEquals(crenupHighWater([old]), 0);
+    }
+  }
 });
 
 Deno.test("crenup: the index is the position, and the labels ride in order", () => {
-  // MESITA-1222. The literals below pin the eight positions and the nine
+  // MESITA-1222. The literals below pin the seven positions and the eight
   // names, so this fails the moment anyone reintroduces hand-written values
   // that drift from the array. `crenupHighWater` iterates the array and
   // returns the META index, and reportCrenupSteps stamps `S${index}` into the
   // DB, so a drift corrupts both the meter and the beacon.
   assertEquals(
     CRENUP_LADDER.map((p) => CRENUP_STEP_META[p].index),
-    [1, 2, 3, 4, 5, 6, 7, 8],
+    [1, 2, 3, 4, 5, 6, 7],
   );
   // The labels are indexed BY FUNCTION NUMBER, so the array is one longer than
   // the piece list — labels[0] is Seed (function 0, never stamped),
-  // labels[8] is Embedding. A client renders labels[level] with no
+  // labels[7] is Description. A client renders labels[level] with no
   // off-by-one.
   assertEquals(CRENUP_FLOOR_LABEL, "Seed");
-  assertEquals(CRENUP_LABELS_IN_ORDER[CRENUP_TOTAL], "Vectors");
+  assertEquals(CRENUP_LABELS_IN_ORDER[CRENUP_TOTAL], "Description");
   assertEquals([...CRENUP_LABELS_IN_ORDER], [
     "Seed",
     "Details",
@@ -227,7 +192,6 @@ Deno.test("crenup: the index is the position, and the labels ride in order", () 
     "Reviews",
     "Images",
     "Description",
-    "Vectors",
   ]);
   assertEquals(CRENUP_LABELS_IN_ORDER.every((l) => l.trim() !== ""), true);
 });
@@ -237,8 +201,8 @@ Deno.test("high water: nothing recorded is 0 — SEEDED, not a failure", () => {
 });
 
 Deno.test("high water: it is HOW FAR, not how many", () => {
-  // The distinction the whole model rests on. Seven functions completed, but
-  // `links` (3) never did, so the queue got to 2 — not 7. A profile built past
+  // The distinction the whole model rests on. Six functions completed, but
+  // `links` (3) never did, so the queue got to 2 — not 6. A profile built past
   // a hole is built on incomplete data, which is why the queue is linear.
   const events = CRENUP_LADDER
     .filter((p) => p !== "links")
@@ -329,7 +293,7 @@ Deno.test("high water: `skipped` does not advance the queue", () => {
 Deno.test("high water: never exceeds the total, and never goes negative", () => {
   const n = crenupHighWater([...fullQueue(), ...fullQueue()]);
   assertEquals(n >= 0 && n <= CRENUP_TOTAL, true);
-  assertEquals(n, 8);
+  assertEquals(n, 7);
 });
 
 // ── the reason beside the number (MESITA-1243 follow-up) ──────────────────

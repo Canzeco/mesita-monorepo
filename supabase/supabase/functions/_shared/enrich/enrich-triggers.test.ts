@@ -17,8 +17,8 @@ import {
 // Just write it as soon"): apps/web-admin's Enrichment route is a Soon page,
 // and NOTHING writes app_config.enrichment_triggers from a UI today.
 //
-// The gates did not move. on_update and on_reservation_failed are still LIVE
-// readers whose resolved subprocess lists gate real Apify / Firecrawl /
+// The gates did not move. on_reservation_failed is still a LIVE
+// reader whose resolved subprocess list gates real Apify / Firecrawl /
 // Perplexity spend — three independent audits said so, and deleting the console changed
 // none of it. What changed is who can flip a cell: admin-web-update-enricher-
 // config, called directly, is the last write door.
@@ -63,7 +63,7 @@ Deno.test("normalize: an absent cooldownHours comes back at its default, never u
 });
 
 Deno.test("normalize: a STAGED row's cells survive a save made while it sat behind the disclosure", () => {
-  // The five emitterless rows were the ones behind the disclosure, and now no
+  // The emitterless rows were the ones behind the disclosure, and now no
   // row is rendered at all. Either way their cells are still stored and still
   // posted. This pins that a stored choice on one of them is not quietly reset
   // by a save driven from the live rows.
@@ -85,10 +85,6 @@ Deno.test("TRIGGER_META: exactly the rows some code reads are marked live", () =
   // not "this row seeds no run".
   //
   // The readers, exhaustively:
-  //   on_update   — admin-web-update-place resolves it and skips the
-  //                 follower refresh / the re-embed (MESITA-1188). It is the
-  //                 one reader that WITHHOLDS work instead of scheduling it,
-  //                 which is why it is live without being an emitter.
   //   on_reservation_failed — agent-booker-outcome-report resolves it and runs
   //                 the Google-only refetch (_shared/enrich/google-refetch.ts,
   //                 MESITA-2420) on a "wrong_number" verdict, the one
@@ -105,68 +101,7 @@ Deno.test("TRIGGER_META: exactly the rows some code reads are marked live", () =
 
   assertEquals(live, [
     "on_reservation_failed",
-    "on_update",
   ]);
-});
-
-// ── on_update: wired, and still forbidden from re-deriving anything ─────────
-//
-// MESITA-1188 made this row load-bearing. The guardrail it must never lose:
-// an edit is GROUND TRUTH, so on_update may never re-derive google / reviews /
-// serp / links / images / synthesis / photos. Re-scraping there would overwrite
-// the person who just fixed the record — the one way this system loses
-// information. lockedCell() forces those seven false and the normalizer applies
-// it, so wiring the row cannot route around the lock.
-
-Deno.test("on_update: the seven locked cells stay false even when stored true", () => {
-  const hostile = structuredClone(ENRICHMENT_TRIGGERS_DEFAULTS);
-  for (const key of Object.keys(hostile.on_update.subprocesses)) {
-    (hostile.on_update.subprocesses as Record<string, boolean>)[key] = true;
-  }
-
-  const out = normalizeEnrichmentTriggers(hostile);
-
-  for (
-    const locked of [
-      "google",
-      "reviews",
-      "serp",
-      "links",
-      "images",
-      "synthesis",
-      "photos",
-      "social",
-    ]
-  ) {
-    assertEquals(
-      (out.on_update.subprocesses as Record<string, boolean>)[locked],
-      false,
-      `on_update.${locked} must stay locked off — an edit is ground truth`,
-    );
-  }
-  // The one cell the operator actually owns survives the same pass.
-  assertEquals(out.on_update.subprocesses.embedding, true);
-});
-
-Deno.test("on_update: the matrix offers embedding only", () => {
-  // No save buys a scrape from `social` (MESITA-2183), so the cell is locked
-  // off (MESITA-7289). Embedding is still gated on `.includes("embedding")`.
-  const buys = subprocessesFor(ENRICHMENT_TRIGGERS_DEFAULTS, "on_update").sort();
-  assertEquals(buys, ["embedding"]);
-});
-
-Deno.test("on_update: a disabled row buys nothing, so the update path does neither side effect", () => {
-  const cfg = structuredClone(ENRICHMENT_TRIGGERS_DEFAULTS);
-  cfg.on_update.enabled = false;
-  assertEquals(subprocessesFor(cfg, "on_update"), []);
-});
-
-Deno.test("on_update: a stored social=true is normalized off, embedding kept", () => {
-  const cfg = structuredClone(ENRICHMENT_TRIGGERS_DEFAULTS);
-  cfg.on_update.subprocesses.social = true;
-  const buys = subprocessesFor(normalizeEnrichmentTriggers(cfg), "on_update");
-  assertEquals(buys.includes("social"), false);
-  assertEquals(buys.includes("embedding"), true);
 });
 
 Deno.test("on_reservation_failed: buys google only, NOT links (MESITA-1189)", () => {
@@ -186,12 +121,10 @@ Deno.test("on_reservation_failed: default cooldown is 24h, not 0", () => {
 });
 
 Deno.test("subprocessesFor: a disabled live row buys nothing", () => {
-  // An empty list is what admin-web-update-place reads as "withhold every
-  // refresh".
   const cfg = structuredClone(ENRICHMENT_TRIGGERS_DEFAULTS);
-  cfg.on_update.enabled = false;
+  cfg.on_reservation_failed.enabled = false;
 
-  assertEquals(subprocessesFor(cfg, "on_update"), []);
+  assertEquals(subprocessesFor(cfg, "on_reservation_failed"), []);
 });
 
 Deno.test("subprocessesFor: an enabled row buys exactly its true cells", () => {
@@ -217,12 +150,11 @@ Deno.test("subprocessesFor: an enabled row buys exactly its true cells", () => {
 // so an added RunTrigger would type-check, deploy, and then fail at INSERT — on
 // a money-spending path, at the moment a run starts. Same idiom as
 // crenup-ladder.test.ts pinning `step ~ '^S([0-9]{1,2}|X)$'` from this side.
-// `on_schedule` left the code first (MESITA-2144) and the CHECK keeps it until
-// the drop migration: a subset of the CHECK never fails an INSERT.
+// `on_schedule` (MESITA-2144) and `on_update` (MESITA-8248) left the code and
+// the CHECK keeps both: a subset of the CHECK never fails an INSERT.
 Deno.test("runs: the run vocabulary matches the DB CHECK, literal for literal", () => {
   assertEquals([...RUN_TRIGGERS], [
     "on_create",
-    "on_update",
     "on_visit",
     "on_order",
     "on_reservation_ok",
@@ -232,7 +164,7 @@ Deno.test("runs: the run vocabulary matches the DB CHECK, literal for literal", 
 });
 
 // The two vocabularies are SIBLINGS, not one list. TRIGGER_KEYS is what the
-// matrix prices — six rows, six cooldowns, nine checkboxes each.
+// matrix prices — five rows, five cooldowns, eight checkboxes each.
 // RUN_TRIGGERS is what the history records, and it adds `manual`, which must
 // never become a matrix row: the Run-now button clears `subprocesses` and
 // ignores cooldown, so a grid row for it would be an unenforced config.

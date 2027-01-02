@@ -138,7 +138,7 @@ export function terminateHref(placeId: string): string {
 // way to sort them"): what the place is (States), what Mesita does to it
 // (Actions), who runs it (Team), then why it shows where it does (Ranking,
 // Rush) and where its facts come from (Sources). Data is gone: its Metadata
-// is on States' List and its Vectors on Ranking.
+// is on States' List.
 export const ADMIN_VIEWS = ["status", "lifecycle", "actions", "team", "scores", "rush", "sources"] as const;
 export type AdminView = (typeof ADMIN_VIEWS)[number];
 

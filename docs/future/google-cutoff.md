@@ -106,7 +106,7 @@ Step 2 of the issue is theirs. Bring the first table and ask, for Google Maps Pl
 3. May stars, review counts and review text be stored and shown? Does removing reviewers' names change anything?
 4. May Google's data be shown off a Google map: on Home's cards, on the place profile, on mesita.ai with no map on the page?
 5. Which fields need Google's attribution beside them, and in what form?
-6. May Mesita compute from Google's data: the Discovery score from stars and counts, families from types, an AI Presentation from the summary and reviews, the search embedding? Who owns the result?
+6. May Mesita compute from Google's data: the Discovery score from stars and counts, families from types, an AI Presentation from the summary and reviews? Who owns the result?
 7. Do the terms cover reading Google Maps through Apify (reviews, stars, Popular Times), or do other terms apply? What is the exposure?
 8. May Google results be joined with Foursquare's data on one place?
 9. If an owner confirms or retypes a fact that first came from Google, is it then the owner's?
