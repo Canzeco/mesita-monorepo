@@ -4,7 +4,6 @@ import { buttonLook } from "@/components/ui/button";
 import { CalendarCheck, X } from "lucide-react";
 import Link from "next/link";
 import { SizedImage } from "@mesita/place-profile";
-import { bonusPctWords } from "@mesita/place-profile/lib/offers";
 import { isReservable } from "@mesita/place-profile/lib/place-profile-actions";
 
 import { useT } from "@/i18n/useT";
@@ -17,12 +16,13 @@ import { notePremierAd } from "@/lib/premier-ads";
 import { openAppDialog } from "../app/open-app-dialogs";
 import { PlaceOpenLine } from "../home/place-facts";
 import { PlaceTags, PriceAndKind } from "../home/place-tags";
+import { PREPAY_STACK, PrepayWords } from "./PrepayWords";
 import { placeKind } from "./search-pins";
 
 // THE SELECTED PLACE, ON THE MAP (MESITA-8176): its photo and name open the
 // place; under them the two things to do. Reserve asks for the app, and only
 // where the place takes bookings; Prepay leaves for that place's vouchers at
-// app.mesita.ai, and only where it is a Partner, with its own bonus beside
+// app.mesita.ai, and only where it is a Partner, with its best bonus under
 // the word. The web sells nothing. SearchMapCard.tsx puts it by the pin.
 
 const SIZE = { size: "medium", className: "min-w-0 flex-1 px-3" } as const;
@@ -39,8 +39,7 @@ export function MapPlaceCard({
   const reserves = isReservable(place);
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
-  const bonus = bonusPctWords(pct);
-  const prepay = t("guest.search.prepay");
+  const prepay = `${t("guest.search.prepay")}, ${t("guest.search.upToPct", { pct: String(pct) })}`;
   return (
     <article
       aria-label={place.name}
@@ -118,16 +117,16 @@ export function MapPlaceCard({
             <a
               href={appBuyHref(place.id)}
               aria-label={t("home.card.creditsInApp", {
-                words: `${prepay} ${bonus}`,
+                words: prepay,
                 place: place.name,
               })}
-              className={buttonLook("buy", SIZE)}
+              className={buttonLook("buy", {
+                ...SIZE,
+                className: `${SIZE.className} ${PREPAY_STACK}`,
+              })}
               data-prepay
             >
-              {prepay}
-              <span className="bg-ds-paper text-ds-buy-credits-ink rounded-full px-2 text-ds-footnote font-bold">
-                {bonus}
-              </span>
+              <PrepayWords pct={pct} />
             </a>
           ) : null}
         </div>
