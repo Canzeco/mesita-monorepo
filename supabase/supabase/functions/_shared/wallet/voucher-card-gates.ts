@@ -112,47 +112,15 @@ export function threeDSecureFor(
 export const THREE_D_SECURE_ANY: { payment_method_options: { card: { request_three_d_secure: "any" } } } = {
   payment_method_options: { card: { request_three_d_secure: "any" } },
 };
-/** MESITA-8078: where a purchase was started. Absent (null on the row) is
- *  the phone app; "web" is a browser, with no page left (MESITA-8195). Stored
- *  on wallet_purchases.channel, lead and followers alike. It is not `origin`,
- *  which says the buy came from the Pay Bill offer. */
-export type PurchaseChannel = "web";
-/** The one voucher the web sells (Small). */
-export const WEB_VOUCHER = "voucher_200";
-/** A declined card may be tried again on the same web purchase this many
- *  times; at the next read the purchase is cancelled (voucher-card-steps.ts). */
-export const WEB_MAX_DECLINES = 3;
-/** MESITA-8078, THE WEB BUY'S BODY. `channel` is "web" or absent; any other
- *  value is refused, so a typo never buys as the phone does. A web buy types
- *  its card into Stripe's own form in the browser: it carries no saved card,
- *  no express pay and no Pay Bill origin, and it sells Small alone. Each is
- *  refused by name rather than ignored, so the door never charges a saved
- *  card or opens a wallet sheet for a body that said web. Pure. */
-export function channelGate(
-  body: Record<string, unknown>,
-  vouchers: readonly string[],
-): { ok: true; channel: PurchaseChannel | null } | { ok: false; status: 400; code: "bad_body"; field: "channel" | "express" | "card_pm_id" | "origin" | "items"; error: string } {
-  const c = body.channel;
-  if (c === undefined || c === null) return { ok: true, channel: null };
-  const no = (field: "channel" | "express" | "card_pm_id" | "origin" | "items", error: string) => ({ ok: false as const, status: 400 as const, code: "bad_body" as const, field, error });
-  if (c !== "web") return no("channel", "channel must be web or absent");
-  const sent = (v: unknown) => v !== undefined && v !== null;
-  if (sent(body.express)) return no("express", "A web purchase does not send express");
-  if (sent(body.card_pm_id)) return no("card_pm_id", "A web purchase does not send a saved card");
-  if (sent(body.origin)) return no("origin", "A web purchase does not send origin");
-  if (vouchers.some((v) => v !== WEB_VOUCHER)) return no("items", "Only the Small voucher is sold on the web");
-  return { ok: true, channel: "web" };
-}
 /** MESITA-8140, THE APP IN A BROWSER (app.mesita.ai): it buys as the phone
  *  does, with a saved card, and says `browser: true` so the bank is always
  *  asked for 3-D Secure. Any other value is refused, so a typo never buys
- *  without the ask; so is one beside `channel` or `express`, whose card the
- *  browser confirms itself. Pure. */
+ *  without the ask; so is one beside `express`, whose card the browser
+ *  confirms itself. Pure. */
 export function browserGate(body: Record<string, unknown>): { ok: true; browser: boolean } | { ok: false; error: string } {
   const b = body.browser;
   if (b === undefined || b === null) return { ok: true, browser: false };
   if (b !== true) return { ok: false, error: "browser must be true or absent" };
-  const sent = (v: unknown) => v !== undefined && v !== null;
-  if (sent(body.channel) || sent(body.express)) return { ok: false, error: "browser goes with a saved card" };
+  if (body.express !== undefined && body.express !== null) return { ok: false, error: "browser goes with a saved card" };
   return { ok: true, browser: true };
 }

@@ -72,7 +72,7 @@ import { availableAtFor, type VoucherPlace } from "./wallet.ts";
 import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
 import { chargeFeeParams, chargeFollowsRows } from "./fee.ts";
 import { storedStatus } from "./voucher-purchase.ts";
-import { type ChargedCard, chargedCardOf, inFlight, type PurchaseChannel, replayStatus, THREE_D_SECURE_ANY, threeDSecureFor } from "./voucher-card-gates.ts";
+import { type ChargedCard, chargedCardOf, inFlight, replayStatus, THREE_D_SECURE_ANY, threeDSecureFor } from "./voucher-card-gates.ts";
 import { cancelQuietly, type CardBuyRefusal, type ExpressBuyOk, type ExpressStep, expressStepOf, logKeyMismatch, openExpressIntent, refuse, refuseFeeMoved, releaseAll, replayFeeGate, stepOf, stopUnpaid, type Units } from "./voucher-card-steps.ts";
 
 /** `earlier` (MESITA-5848): the answer is about the guest's earlier
@@ -153,8 +153,6 @@ export async function runVoucherCard(
 
   // MESITA-4384: the lead's pay_source decides the path, never the body.
   const express = row.pay_source === "express";
-  // MESITA-8078: a web purchase runs express pay's steps with a typed card.
-  const web = express && row.channel === "web";
   const amount = all.reduce((sum, r) => sum + r.amount_cents, 0);
   const bonus = all.reduce((sum, r) => sum + (r.bonus_cents ?? 0), 0);
   const moved = args.sellsOn !== undefined && args.sellsOn !== account;
@@ -188,7 +186,6 @@ export async function runVoucherCard(
         createdAt: row.created_at,
         payWindowMinutes: row.pay_window_minutes ?? null,
         nowMs: args.nowMs,
-        web,
       });
       return r.ok ? expressDone(r.step) : r;
     }
@@ -215,7 +212,7 @@ export async function runVoucherCard(
   const fee = await chargeFeeParams(store, row.id, all, { collect: args.collectFee === true, currency: args.currency });
   // MESITA-8092: the bank's check also by the basket's total against Big's price.
   const bigPriceCents = args.bigPriceCents ?? voucherPriceCents("voucher_5000", args.currency);
-  if (express) return await openExpressIntent(store, stripe, ref, { ...args, amount, bonus, count: all.length, followerKeys, fee, feeRows: all, web, bigPriceCents });
+  if (express) return await openExpressIntent(store, stripe, ref, { ...args, amount, bonus, count: all.length, followerKeys, fee, feeRows: all, bigPriceCents });
   if (!args.customer || !args.platformPm) throw new Error("card_source_missing");
 
   let pi: Record<string, unknown>;
@@ -293,7 +290,7 @@ export async function readRequestRow(
   requestId: string,
 ): Promise<RequestRow | null> {
   const { data, error } = await admin.from("wallet_purchases")
-    .select("id, voucher, place_id, currency, status, stripe_checkout_session_id, stripe_payment_intent_id, pay_source, channel")
+    .select("id, voucher, place_id, currency, status, stripe_checkout_session_id, stripe_payment_intent_id, pay_source")
     .eq("consumer_id", consumerId).eq("request_id", requestId)
     .maybeSingle();
   if (error) throw new Error(`purchase_read: ${error.message}`);
@@ -311,8 +308,6 @@ export type RequestRow = {
   /** MESITA-7728: null until the purchase's PaymentIntent is stored. */
   stripe_payment_intent_id?: string | null;
   pay_source: string;
-  /** MESITA-8078: "web" on a web purchase; null or absent, the phone. */
-  channel?: string | null;
 };
 
 /** The vouchers a basket lead's followers hold (MESITA-3841), to tell the
@@ -344,8 +339,6 @@ export async function openVoucherCard(
     followers?: readonly MoneyVoucherKey[];
     /** MESITA-5145: where the buy started (pay_bill = the Pay Bill offer). */
     origin?: PurchaseOrigin | null;
-    /** MESITA-8078: "web" for the one-place web app (kept on the rows). */
-    channel?: PurchaseChannel | null;
     /** MESITA-8140: from app.mesita.ai (runVoucherCard's `browser`). */
     browser?: boolean;
     /** MESITA-5548: money_config.collect_fee (fee.ts). */
@@ -376,9 +369,7 @@ export async function openVoucherCard(
     const twin = await store.read(opened.twinId);
     if (
       !twin || twin.consumer_id !== args.consumerId || twin.place_id !== args.place.id || twin.stripe_checkout_session_id ||
-      (twin.pay_source ?? "card") !== args.source.kind ||
-      // MESITA-8078: a web purchase and a phone one never resume each other.
-      (twin.channel ?? null) !== (args.channel ?? null)
+      (twin.pay_source ?? "card") !== args.source.kind
     ) {
       return refuse(409, "in_progress", "Your earlier purchase of this voucher is still on its way.");
     }
@@ -398,7 +389,7 @@ export async function openVoucherCard(
     if (!row) {
       return refuse(409, "in_progress", "Your purchase is already on its way.");
     }
-    if (row.stripe_checkout_session_id || row.voucher !== args.voucher || row.place_id !== args.place.id || row.pay_source !== args.source.kind || (row.channel ?? null) !== (args.channel ?? null)) {
+    if (row.stripe_checkout_session_id || row.voucher !== args.voucher || row.place_id !== args.place.id || row.pay_source !== args.source.kind) {
       return refuse(409, "in_progress", "Your purchase is already on its way.");
     }
     if (!sameUnits(await readFollowerVouchers(admin, row.id), args.followers ?? [])) {

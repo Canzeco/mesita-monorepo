@@ -97,8 +97,6 @@ export const PERSONAL = [
   ["place_verification_sends", "consumer_id"],
   // MESITA-7447: asked to join a team.
   ["place_join_requests", "consumer_id"],
-  ["social_blocks", "consumer_id"],
-  ["social_blocks", "blocked_id"],
   // MESITA-7148: what the guest reported or wrote to Mesita.
   ["reports", "consumer_id"],
   ["business_search_attempts", "account_id"],
