@@ -3,6 +3,7 @@
 // All cities, at the end of the line of cities from md, and its quick search of
 // every city and area. The cities in sight are CityLine.tsx; a phone's, SearchCities.tsx.
 
+import { chipLook } from "@/components/ui/chip";
 import {
   type KeyboardEvent,
   useCallback,
@@ -189,7 +190,7 @@ export function CityMenu({
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="bg-ds-fill text-ds-ink hover:bg-ds-separator focus-visible:ring-ds-ink flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-ds-subhead font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
+        className={chipLook(false)}
         data-cities-menu-button
       >
         {t("guest.search.cities.all")}
@@ -204,8 +205,8 @@ export function CityMenu({
           className="bg-ds-paper shadow-ds-float absolute inset-x-0 top-(--cities) z-40 flex max-h-[calc(100%-var(--cities))] flex-col"
           data-cities-menu
         >
-          <div className="shrink-0 px-5 pt-[18px] pb-2 lg:px-8">
-            <label className="border-ds-ink flex h-[52px] max-w-[560px] items-center gap-2.5 rounded-full border-2 pr-1 pl-4">
+          <div className="shrink-0 px-5 pt-5 pb-2 lg:px-8">
+            <label className="border-ds-tint-text flex h-[50px] max-w-[560px] items-center gap-3 rounded-full border-2 pr-1 pl-4">
               <MapPin
                 className="text-ds-ink size-[18px] shrink-0"
                 strokeWidth={2.2}
@@ -297,7 +298,6 @@ export function CityMenu({
                       >
                         <CountryFlag
                           countryId={country.id}
-                          color={country.color}
                           size={34}
                         />
                         <span className="flex min-w-0 flex-1 flex-col">

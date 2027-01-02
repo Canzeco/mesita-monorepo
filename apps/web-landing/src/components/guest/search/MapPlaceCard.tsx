@@ -86,7 +86,7 @@ export function MapPlaceCard({
           <PlaceTags
             premier={premier}
             partner={partner}
-            className="mt-1.5 flex-wrap"
+            className="mt-2 flex-wrap"
           />
         </span>
       </div>

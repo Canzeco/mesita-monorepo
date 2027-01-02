@@ -28,7 +28,7 @@ const SEARCH_RING_SIZE = `min(calc(${
  *  search area, super important"). Screen CSS, never map geometry, so it holds
  *  still while the map moves. It pulses during a load. */
 const RING_CLASS =
-  "absolute top-1/2 left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ds-paper bg-ds-paper/[0.06] shadow-[0_0_0_1px_rgba(0,0,0,0.18),inset_0_0_0_0.5px_rgba(0,0,0,0.10),0_1px_6px_rgba(0,0,0,0.12)]";
+  "absolute top-1/2 left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ds-paper bg-ds-paper/5 shadow-ds-card ring-1 ring-ds-ink/20";
 
 export function SearchMapReticle({ searching }: { searching: boolean }) {
   // The ring rides the measured clear window (MESITA-3020) through CSS
