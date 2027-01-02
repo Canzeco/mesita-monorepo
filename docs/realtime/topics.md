@@ -43,4 +43,4 @@ Every event kind, who sends it and which screens listen, topic by topic. The gue
 
 **Silent since MESITA-8234.** It announced each public like to the Social feed, with the place's id and no name. Social was removed, so migration `20270212011700_likes_announce_nothing.sql` dropped the trigger `place_activity_to_feed`, and nothing is ever sent on it.
 
-Any `authenticated` user may still join it: phones installed before the removal do, and while joined they wait instead of reading the list every 30 seconds. Nothing in the repo joins it. `internal.place_activity_announce_feed()` and `internal.realtime_feed_send` stay, unused ([Social](../future/social.md)).
+Any `authenticated` user may still join it: phones installed before the removal do, and while joined they wait instead of reading the list every 30 seconds. Nothing in the repo joins it. Its two SQL functions are dropped too ([Social](../future/social.md)).
