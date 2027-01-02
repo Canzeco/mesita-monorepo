@@ -25,7 +25,7 @@ The theme keeps the screens' role names (`colors.prepay`, `type.title`, `radius.
 | Spinner | A ring (`components/spinner.tsx`): 16, 24 or 32 with a 2, 2 or 3pt ring, one turn a second |
 | Motion | The system's transitions; own animations 150 or 250 ms, ease-out |
 
-**Icons.** `Icon` draws every file in `shared/assets/icons/` (lucide icons, plus Mesita's mark, the Premier seal and the Google, Instagram and Facebook marks) through `react-native-svg`, from `shared/src/components/icon-nodes.ts`, which `pnpm icons` writes and `pnpm lint` checks. Its stroke defaults to 1.75 (`iconStroke`). A brand mark keeps its own colours, the system's `mark-*` tokens. The three calendar marks are drawn in SVG, Apple's weekday and day included: their letters are part of the picture.
+**Icons.** `Icon` draws every file in `shared/assets/icons/` (lucide icons, plus Mesita's mark, the Premier seal and the Google, Instagram and Facebook marks) through `react-native-svg`, from `shared/src/components/icon-nodes.ts`, which `pnpm icons` writes and `pnpm lint` checks. An icon no source names fails that check, so delete its file with its last use. Its stroke defaults to 1.75 (`iconStroke`). A brand mark keeps its own colours, the system's `mark-*` tokens. The three calendar marks are drawn in SVG, Apple's weekday and day included: their letters are part of the picture.
 
 **Location.** The Location page's cities wear no colour: each country is headed by its flag. `lensPill` and `lensPillInk` (pink-50 under pink-700) draw the pill on each Location card that names its lenses.
 
