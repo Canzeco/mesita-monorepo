@@ -19,21 +19,16 @@
 //         | { ok: false, code: "wrong_code", tries_left, error } | { ok: false, code: "expired" | "invalid", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { checkPlaceCode } from "../_shared/business/place-code-check.ts";
 import { afterClaimVerified, upgradeFunnel } from "../_shared/premier/upgrade-funnel.ts";
 
 serveJson("business-place-code-check", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req, "invalid");
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId, code } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body, placeId } = ctx;
+  const { code } = body;
   if (typeof code !== "string" || !/^\d{6}$/.test(code.trim())) {
     return json({ ok: false, code: "invalid", error: "The code is six digits" }, 400);
   }

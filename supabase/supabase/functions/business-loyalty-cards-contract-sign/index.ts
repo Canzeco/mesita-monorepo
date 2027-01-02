@@ -34,23 +34,17 @@
 // it is append-only (SQL), so a signature is never edited.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { isTermsCurrency, signLoyaltyCardsContract, TERMS_CURRENCIES } from "../_shared/business/loyalty-cards-contract.ts";
 
 serveJson("business-loyalty-cards-contract-sign", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const placeId = bodyRes.body.place_id;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const currency = bodyRes.body.currency;
+  const { admin, user, body, placeId } = ctx;
+  const currency = body.currency;
   if (currency !== undefined && !isTermsCurrency(currency)) {
     return json({ ok: false, error: `currency must be one of ${TERMS_CURRENCIES.join(", ")}` }, 400);
   }

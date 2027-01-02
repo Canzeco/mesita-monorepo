@@ -28,23 +28,17 @@
 //             analytics: ViewsAnalytics (_shared/business/views-analytics.ts) }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { readPlaceViews } from "../_shared/business/place-views.ts";
 import { isMonitorPeriod } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-place-views-get", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const placeId = bodyRes.body.place_id;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  const period = bodyRes.body.period;
+  const { admin, user, body, placeId } = ctx;
+  const period = body.period;
   if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);

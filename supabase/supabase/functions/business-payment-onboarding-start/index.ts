@@ -20,29 +20,24 @@
 // Response: { ok: true, url: string }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { isConnectCountry } from "../_shared/business/payments-connect.ts";
 import { isAllowedReturnUrl } from "../_shared/integrations/stripe/stripe.ts";
 import { connectCountryFor, startPaymentOnboarding } from "../_shared/business/connect-onboarding.ts";
 
 serveJson("business-payment-onboarding-start", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId, return_url: returnUrl } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body, placeId } = ctx;
+  const { return_url: returnUrl } = body;
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
   if (await commerceEnded(admin, placeId)) return json(COMMERCE_ENDED, 409);
-  const resolved = await connectCountryFor(admin, placeId, bodyRes.body.country);
+  const resolved = await connectCountryFor(admin, placeId, body.country);
   if (resolved instanceof Response) return resolved;
   const { country } = resolved;
   if (typeof returnUrl !== "string" || !isAllowedReturnUrl(returnUrl)) {
@@ -51,5 +46,5 @@ serveJson("business-payment-onboarding-start", async (req) => {
   // Permanent on the account Stripe is about to create, so checked first.
   if (!isConnectCountry(country)) return json({ ok: false, code: "invalid", error: "Stripe doesn't take accounts in this place's country yet" }, 400);
 
-  return await startPaymentOnboarding(admin, { placeId, user, role: access.role }, { country, returnUrl, replace: bodyRes.body.replace === true });
+  return await startPaymentOnboarding(admin, { placeId, user, role: access.role }, { country, returnUrl, replace: body.replace === true });
 });

@@ -58,10 +58,9 @@
 // Every refusal is { ok: false, code, error } with `error` shown as is.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { isPaymentKey } from "../_shared/business/payments-settings.ts";
 import { alwaysOnSwitchOff, offSaleSwitchOn, retiredKey } from "../_shared/business/payment-offers.ts";
 import { internal, setPaymentSwitch } from "../_shared/business/payment-switch.ts";
@@ -71,15 +70,11 @@ import { isCardColor } from "../_shared/places/card-colors.ts";
 const UNKNOWN_SWITCH = { ok: false, code: "unknown_switch", error: "This page changed. Reload it." };
 
 serveJson("business-payment-set", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req, "invalid");
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId, key, enabled } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
-  const color = bodyRes.body.card_color;
+  const { admin, user, body, placeId } = ctx;
+  const { key, enabled } = body;
+  const color = body.card_color;
   if (color !== undefined) {
     if (!isCardColor(color)) return json({ ok: false, code: "unknown_color", error: "This page changed. Reload it." }, 400);
     const access = await requirePlaceAccess(admin, user, placeId);

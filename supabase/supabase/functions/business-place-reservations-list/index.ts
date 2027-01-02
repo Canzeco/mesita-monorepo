@@ -8,24 +8,19 @@
 //
 // Body: { place_id, before?: { created_at, id }, period?: 7d|30d|90d|all }
 
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { requireBusinessRequest } from "../_shared/core/request.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { isUuid } from "../_shared/places/place-id.ts";
 import { isMonitorPeriod, periodSince } from "../_shared/business/monitor-period.ts";
 import { readBoostPlace } from "../_shared/premier/boost.ts";
 import { listPlaceReservations } from "../_shared/business/place-reservations.ts";
 import { readReservationListFilter } from "../_shared/admin/reservations-list.ts";
 
 serveJson("business-place-reservations-list", async (req) => {
-  const ctx = await requireBusinessRequest(req);
+  const ctx = await requireBusinessPlace(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
-
-  const bodyRes = await readJson<Record<string, unknown>>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId, before, period } = bodyRes.body;
-  if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const { admin, user, body, placeId } = ctx;
+  const { before, period } = body;
   if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
   const page = readReservationListFilter({ before });
   if ("error" in page) return json({ ok: false, error: page.error }, 400);
