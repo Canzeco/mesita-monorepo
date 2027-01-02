@@ -69,7 +69,7 @@ Deno.test("a pick queues one offer_taken notice the sweep wakes and the engine r
     ...notice,
   };
   assert(validateReservationPatch(patch).ok);
-  // The minute sweep wakes every kind in NOTICE_KINDS (retry-sweep.ts step 4).
+  // The minute sweep wakes every kind in NOTICE_KINDS (retry-sweep-steps.ts, wakeNotices).
   assert(NOTICE_KINDS.includes("offer_taken"));
   // The engine rings it on the confirmed table the pick made, and on nothing else.
   assertEquals(noticeGate(String(patch.state), "offer_taken"), { ring: true });
