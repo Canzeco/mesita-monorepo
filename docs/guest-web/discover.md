@@ -71,7 +71,7 @@ From `md` a click selects the place and shows its card; a second click, or Enter
 
 `MapPlaceCard.tsx`: photo, name, price and kind, open now, tags, a close button, and up to two buttons.
 
-- **Reserve**, black, where the place takes bookings (`isReservable`). It opens the "get the app" pop-up; the web books nothing.
+- **Reserve**, black, where the place takes bookings (`isReservable`). It opens Mesita Go or the [app modal](frame.md#the-app-modals).
 - **Prepay**, green, where the place is a Partner, with its own bonus as a small white tag ("+20%"). It opens that place's vouchers at app.mesita.ai.
 - The photo and the name open the place.
 
