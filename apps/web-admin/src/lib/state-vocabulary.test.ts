@@ -7,7 +7,7 @@ import {
 } from "./state-vocabulary";
 
 describe("state vocabulary", () => {
-  it("is six yes/no facts in Mesita Business's words (MESITA-7698) plus nine Crenup steps 0–8", () => {
+  it("is six yes/no facts in Mesita Business's words (MESITA-7698) plus eight Crenup steps 0–7", () => {
     // The MVP First Stage cut the commercial facts: Verified (MESITA-2106),
     // then Owned · Partnered · Rewards · Mesita Pay · Mesita Credits
     // (MESITA-2115). Stripe came back as one fact (MESITA-3394), then moved
@@ -30,7 +30,6 @@ describe("state vocabulary", () => {
       "5. Reviews",
       "6. Images",
       "7. Description",
-      "8. Vectors",
     ]);
   });
 

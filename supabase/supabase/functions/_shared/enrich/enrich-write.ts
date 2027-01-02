@@ -21,7 +21,6 @@ import { enrichStepOutcomes } from "./steps.ts";
 import { readRunCost, recordRunCost, succeededRunRecorded } from "./run-cost.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { pickCardColor } from "../places/card-color-pick.ts";
-import { embedStoredPresentation } from "../places/place-embeddings.ts";
 
 export async function writeEnrichment(
   ctx: { env: { url: string }; admin: SupabaseClient },
@@ -195,19 +194,11 @@ export async function writeEnrichment(
       outcome: familiesOwned ? "kept" : fam.ok ? (filled.families ? "written" : "cleared") : "failed",
     }));
   }
-  // Last, so the vector reads the profile as it is stored (MESITA-6149).
-  const embedded = await embedStoredPresentation(
-    admin,
-    commit.placeId,
-    Deno.env.get("OPENAI_KEY")?.trim(),
-    "internal-enricher-place-write",
-  );
   await reportCrenupSteps(
     admin,
     commit.placeId,
     enrichStepOutcomes({
       written: patch,
-      embedded: embedded !== null,
       steps: commit.steps,
       gallery: { sent: gallery.length, stored: stored.length },
     }),

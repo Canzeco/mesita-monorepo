@@ -26,7 +26,7 @@
 //      by the cheapest run that touched the place (MESITA-1172 blocker 2).
 //
 //   4. ABSENCE IS A RESULT, NOT A FAILURE. A place with no Instagram must be
-//      able to reach 8. The function ran, resolved "there is nothing here", and
+//      able to reach 7. The function ran, resolved "there is nothing here", and
 //      is `completed`. Only a function that had something to do and could not
 //      do it fails. Callers must make that distinction explicitly — it is the
 //      one place where a wrong call quietly punishes a place for a fact about
@@ -39,8 +39,8 @@
 //
 //   6. CREATE IS A CALLER OF THIS REPORTER TOO. Since MESITA-2027 there is
 //      ONE ladder, so create stamps the same numbers enrich does — it simply
-//      runs a subset (0, 1, 7, 8). A fresh place reads 1/8 immediately,
-//      whether or not it queues Enrich: 7 and 8 are stamped but 2–6 are still
+//      runs a subset (0, 1, 7). A fresh place reads 1/7 immediately,
+//      whether or not it queues Enrich: 7 is stamped but 2–6 are still
 //      a gap, because the high-water is how far the queue GOT, not how many
 //      functions ran.
 //      State accumulates across create and every later run under one rule.
@@ -135,10 +135,7 @@ export async function reportCrenupSteps(
   //      rung before it — with the run reporting success (MESITA-1219:
   //      `socail` for `social` pinned every place at 3). The unknown-key check
   //      below stays as the belt.
-  //   8. EMBEDDING IS FUNCTION 8. It stamps `S8` like every other function.
-  //      Create also stamps it; the high-water stays at 1 until 2–6 land,
-  //      because 8 cannot skip a gap.
-  //   9. PULSE AND MENU ARE NOT STAMPABLE (MESITA-2027). Liveness is
+  //   8. PULSE AND MENU ARE NOT STAMPABLE (MESITA-2027). Liveness is
   //      a subprocess of `details` and reports through ITS outcome; the menu
   //      is operator input the Enricher does not derive. Both keys fail to
   //      compile here and fall out of the walk on read.
@@ -201,9 +198,7 @@ async function mergeEnrichmentMap(
     }
     const stored = (data?.enrichment as EnrichmentMap | null | undefined) ?? null;
     const current = stored ?? { functions: {}, highWater: 0, blockedAt: null };
-    // Fold legacy keys first (renamed `semantic` -> `embedding`, pre-merge
-    // extras) — recomputing over a raw legacy map would rewrite a stored 8
-    // as blocked-at-Embedding the moment any other piece stamps.
+    // Only the ladder's keys: a rung that left is dropped here.
     const functions: FunctionStateMap = foldFunctionStateMap(current.functions);
     const now = new Date().toISOString();
     for (const [key, outcome] of Object.entries(stamped)) {

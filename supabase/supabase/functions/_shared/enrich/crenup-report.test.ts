@@ -139,7 +139,7 @@ Deno.test("reportCrenupSteps: a failed piece lowers highWater and sets blockedAt
   assertEquals(enrichment.blockedAt, { key: "links", index: 3, state: "failed" });
 });
 
-Deno.test("reportCrenupSteps: Embedding at 8 cannot skip a gap", async () => {
+Deno.test("reportCrenupSteps: Description at 7 cannot skip a gap", async () => {
   const seeded: EnrichmentMap = {
     functions: { details: { state: "completed", at: "2026-08-23T00:00:00Z", detail: "ok" } },
     highWater: 1,
@@ -147,27 +147,25 @@ Deno.test("reportCrenupSteps: Embedding at 8 cannot skip a gap", async () => {
   };
   const { admin, placeUpdates } = fakeAdmin(seeded);
   await reportCrenupSteps(admin, "place-1", {
-    embedding: stepDone("Semantic Summary vector written."),
+    description: stepDone("Presentation written."),
   });
   const enrichment = placeUpdates[0].enrichment as EnrichmentMap;
-  assertEquals(enrichment.functions.embedding?.state, "completed");
-  assertEquals(enrichment.highWater, 1, "function 8 cannot skip 2–7");
+  assertEquals(enrichment.functions.description?.state, "completed");
+  assertEquals(enrichment.highWater, 1, "function 7 cannot skip 2–6");
 });
 
-Deno.test("mergeEnrichmentMap folds a legacy `semantic` — no degrade on the next stamp", async () => {
-  // §8.4 v3 regression guard, now also a MESITA-2027 one: a pre-rename map
-  // holds functions.semantic AND the two retired rungs (`pulse`, `menu`) at a
-  // highWater of 10 under the old ten-rung ladder. Any later stamp (here: a
-  // details refresh) must fold `semantic` into `embedding`, IGNORE the retired
-  // keys, and recompute the number on today's eight — never trust the stored
-  // 10 and never rewrite blocked-at.
+Deno.test("mergeEnrichmentMap drops the rungs that left — no degrade on the next stamp", async () => {
+  // A stored map can hold rungs that left the ladder (`pulse`, `menu`, the
+  // search vector under either name) and a highWater counted over them. Any
+  // later stamp must ignore them and count again on today's ladder: never
+  // trust the stored number and never rewrite blocked-at.
   const legacy = [
     "pulse", "details", "serp", "links", "social",
     "images", "menu", "reviews", "description",
   ] as const;
   const functions: Record<string, { state: "completed"; at: string; detail: null }> = {};
   for (const k of legacy) functions[k] = { state: "completed", at: "2026-08-23T00:00:00Z", detail: null };
-  functions.semantic = { state: "completed", at: "2026-08-23T00:00:00Z", detail: null };
+  for (const k of ["semantic", "embedding"]) functions[k] = { state: "completed", at: "2026-08-23T00:00:00Z", detail: null };
   const seeded = {
     functions,
     highWater: 10,
@@ -178,11 +176,11 @@ Deno.test("mergeEnrichmentMap folds a legacy `semantic` — no degrade on the ne
     details: stepDone("refreshed"),
   });
   const enrichment = placeUpdates[0].enrichment as EnrichmentMap;
-  // Every SURVIVING function completed, so the walk reaches the new top — 8,
+  // Every SURVIVING function completed, so the walk reaches the new top — 7,
   // not the stored 10. The retired keys neither advance it nor block it.
-  assertEquals(enrichment.highWater, 8);
+  assertEquals(enrichment.highWater, 7);
   assertEquals(enrichment.blockedAt, null);
-  assertEquals(enrichment.functions.embedding?.state, "completed");
+  assertEquals("embedding" in enrichment.functions, false);
   assertEquals("semantic" in enrichment.functions, false);
 });
 

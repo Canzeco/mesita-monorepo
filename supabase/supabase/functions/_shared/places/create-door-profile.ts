@@ -41,7 +41,6 @@ import { pickZone, ZONE_RULE } from "./zone-infer.ts";
 import { nonBlank } from "../core/input.ts";
 import { reportCrenupSteps, stepDone, stepFailed } from "../enrich/crenup-report.ts";
 import { writePlace } from "./place-doc.ts";
-import { runPlaceEmbeddingsOnUpdate } from "./place-embeddings.ts";
 
 type DoorProfile = {
   /** Null when the reply carried no tags array: Create then writes none. */
@@ -52,7 +51,6 @@ type DoorProfile = {
   zone: string | null;
   description: string | null;
   reservationsLikely: boolean;
-  semanticSummary: string | null;
 };
 
 type DoorSignals = {
@@ -67,8 +65,6 @@ type DoorSignals = {
   editorialSummary?: string | null;
   priceLevel?: number | null;
 };
-
-const SUMMARY_MAX = 700;
 
 async function synthesizeDoorProfile(
   admin: SupabaseClient,
@@ -109,8 +105,6 @@ async function synthesizeDoorProfile(
     '"presentation":"<2-3 short English paragraphs separated by \\n\\n, at most ' +
     String(limits.presentation) + ' characters in all>",' +
     '"reservations_likely":<boolean>,' +
-    '"semantic_summary":"<one dense English paragraph (~60-90 words) of what ' +
-    'this place IS, for semantic search — no marketing voice>",' +
     '"families":["<slugs from the family list>"],' +
     '"zone":"<the Mesita Zone, or null>"}. ' +
     familiesRule("create", limits.families) + " " +
@@ -158,8 +152,6 @@ async function synthesizeDoorProfile(
       zone: pickZone(parsed.zone, signals.city),
       description,
       reservationsLikely: reservationsLikelyFromInference(parsed),
-      semanticSummary: nonBlank(parsed.semantic_summary)?.slice(0, SUMMARY_MAX) ??
-        null,
     };
   } catch {
     return null;
@@ -167,7 +159,7 @@ async function synthesizeDoorProfile(
 }
 
 /** The door step of createMinimalPlace: infer the quick profile, write it,
- *  stamp step 7, seed Reserve, then embed (step 8). Never throws. */
+ *  stamp step 7 and seed Reserve. Never throws. */
 export async function writeDoorProfile(admin: SupabaseClient, opts: {
   placeId: string;
   name: string;
@@ -180,7 +172,7 @@ export async function writeDoorProfile(admin: SupabaseClient, opts: {
   callerName: string;
 }): Promise<void> {
   const { placeId, name, place, googleTypes, editorialSummary, reservationEvidence, callerName } = opts;
-  // ── 7 DESCRIPTION + 8 EMBEDDING at the door (§8.4 v4, gate D1) ─────────
+  // ── 7 DESCRIPTION at the door (§8.4 v4, gate D1) ─────────
   // Best-effort — nothing here ever fails the create.
   // The Reserve seed (MESITA-3623). Without the door's model read it still
   // lands from Google and the booking link, so the column's default (on)
@@ -223,9 +215,6 @@ export async function writeDoorProfile(admin: SupabaseClient, opts: {
           ...reservationEvidence,
           modelSaysLikely: door.reservationsLikely,
         });
-        if (door.semanticSummary) {
-          patch.embedding_source_text = door.semanticSummary;
-        }
         const doorWrite = await writePlace(admin, {
           mode: "update",
           id: placeId,
@@ -235,8 +224,7 @@ export async function writeDoorProfile(admin: SupabaseClient, opts: {
         await reportCrenupSteps(admin, placeId, {
           description: doorWrite.ok
             ? stepDone(
-              `Door Description — ${door.tags?.length ?? 0} Mesita tag(s), ` +
-                `Semantic Summary inferred.`,
+              `Door Description — ${door.tags?.length ?? 0} Mesita tag(s).`,
               { via: "create" },
             )
             : stepFailed(
@@ -254,17 +242,6 @@ export async function writeDoorProfile(admin: SupabaseClient, opts: {
         patch: { reservations_enabled: decideReservations(reservationEvidence) },
       });
     }
-    // 8 EMBEDDING — embed-only summary vector of what the door just wrote; the
-    // embedding stamp lands where the vector write is observed
-    // (place-embeddings).
-    await runPlaceEmbeddingsOnUpdate(
-      admin,
-      placeId,
-      Deno.env.get("OPENAI_KEY")?.trim(),
-      `${callerName}/on-create`,
-      "create",
-      "stored",
-    );
   } catch (err) {
     console.error(`[${callerName}/on-create] door:`, err);
   }

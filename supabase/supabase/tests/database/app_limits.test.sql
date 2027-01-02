@@ -181,9 +181,6 @@ select results_eq(
   $$select key, max, window_seconds, enabled from public.app_limits where key <> 'test_limit_5708' order by key$$,
   $$values
     ('anonymous_views_per_address_place_hour'::text, 60,   3600, true),
-    ('ask_turns_per_member_day'::text,             60,   86400, true),
-    ('ask_turns_per_visitor_day',                  15,   86400, true),
-    ('ask_turns_visitors_day',                    500,   86400, true),
     ('contact_messages_per_caller_hour',            5,    3600, true),
     ('credit_requests_per_place_month'::text,       3, 2592000, true),
     ('free_test_adds_per_day',                     20,   86400, true),

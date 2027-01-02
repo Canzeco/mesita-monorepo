@@ -1,6 +1,6 @@
 # Create
 
-Create runs the whole pipeline: it turns a Google Place ID into a fully built Mesita place. One function, `createMinimalPlace` (`supabase/supabase/functions/_shared/places/create-place.ts`), refuses a dead or disallowed listing before any row exists (the only gates are the listing's kind and liveness: no minimum Google reviews or stars, Pato 2026-12-14, MESITA-6901), saves Google's facts, writes a quick first profile with one AI prompt, then starts the full build: the same Render run as [Rebuild](../enrichment/when-it-runs.md), steps 1–8 of [the ladder](../enrichment/ladder.md). The new place is **building** and no guest sees it until that build ends (Pato, 2026-12-14, MESITA-6926). There is no thin, half-built place on Mesita.
+Create runs the whole pipeline: it turns a Google Place ID into a fully built Mesita place. One function, `createMinimalPlace` (`supabase/supabase/functions/_shared/places/create-place.ts`), refuses a dead or disallowed listing before any row exists (the only gates are the listing's kind and liveness: no minimum Google reviews or stars, Pato 2026-12-14, MESITA-6901), saves Google's facts, writes a quick first profile with one AI prompt, then starts the full build: the same Render run as [Rebuild](../enrichment/when-it-runs.md), steps 1–7 of [the ladder](../enrichment/ladder.md). The new place is **building** and no guest sees it until that build ends (Pato, 2026-12-14, MESITA-6926). There is no thin, half-built place on Mesita.
 
 ## The steps, in order
 
@@ -11,9 +11,8 @@ Create runs the whole pipeline: it turns a Google Place ID into a fully built Me
 5. **Seed (step 0).** `savePlaceData` mints the `places` row (a trigger adds its 1:1 `place_google`, `place_foursquare`, `place_enrichment` and `place_settings` rows) with **state `building`** and `content_state = ready`. It dedupes again as a race guard. Google's types, rating fields and business status are stored at once. A paid add stamps `creation_payment_id`.
 6. **First photo.** Google's first photo is mirrored into the `place-images` bucket. A failed mirror never fails the create.
 7. **Details is stamped** done (`meta.via = 'create'`).
-8. **The quick profile (step 7).** One batched OpenAI prompt over the thin Google signals (`_shared/places/create-door-profile.ts`) writes the Presentation, Mesita tags, families, zone and the Semantic Summary, and seeds `reservations_enabled` (Google's reservable flag, then a booking link, then the model's guess). It is the fallback a failed build publishes. Best effort: nothing here fails the create.
-9. **Vectors (step 8)** for the quick profile, so even the fallback is searchable.
-10. **The build.** `startEnrichment` with trigger `on_create` claims the place and hands it to Render. It is never held to the Firecrawl floor (one place) and a new place has no owner. It starts after the quick profile's writes, so the run's version stamp is taken from the finished quick profile and the build's commit lands.
+8. **The quick profile (step 7).** One batched OpenAI prompt over the thin Google signals (`_shared/places/create-door-profile.ts`) writes the Presentation, Mesita tags, families and zone, and seeds `reservations_enabled` (Google's reservable flag, then a booking link, then the model's guess). It is the fallback a failed build publishes. Best effort: nothing here fails the create.
+9. **The build.** `startEnrichment` with trigger `on_create` claims the place and hands it to Render. It is never held to the Firecrawl floor (one place) and a new place has no owner. It starts after the quick profile's writes, so the run's version stamp is taken from the finished quick profile and the build's commit lands.
 
 The answer carries the place (`id`, `slug`, `name`, `state`: `building`, or `active` when the build could not start) and `enrichment: { photoCount, building }`.
 

@@ -1,8 +1,8 @@
 "use client";
 
 // THE PIPELINE'S STEPS AND SETTINGS (MESITA-6926). Create runs the whole
-// ladder, 0 Seed → 8 Vectors, so the settings those steps read live under
-// Create on Creation. Rebuild runs steps 1–8 again with these same settings;
+// ladder, 0 Seed → 7 Description, so the settings those steps read live under
+// Create on Creation. Rebuild runs steps 1–7 again with these same settings;
 // its card on Updation links here instead of repeating them. Each step row is
 // a link target (id f-<key>) for the step chips on both pages. Links inside
 // the page are plain <a>: a same-route next/link updates the hash without a

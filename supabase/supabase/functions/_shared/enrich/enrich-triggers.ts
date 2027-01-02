@@ -4,9 +4,9 @@
 // costs (a Google Place Details refetch is cents; a vision pass over 50 images
 // is dollars), and the events that should provoke them are equally different.
 //
-// Two events read their row here. `on_update` only withholds work: a save
-// skips its re-embed when the cell is off (place-update-apply.ts).
-// `on_reservation_failed` buys the Google refetch (place-call-report.ts).
+// One event reads its row here: `on_reservation_failed` buys the Google
+// refetch (place-call-report.ts). A profile save has no row: an edit is
+// ground truth and buys nothing (MESITA-8248).
 // Create (`on_create`) and a guest's view or vote at its threshold
 // (`on_visit`) start the one full Enrich through startEnrichment
 // (enrich-start.ts) and never read their rows. Nothing emits the other two.
@@ -36,13 +36,11 @@ export type SubprocessKey =
   | "social"
   | "images"
   | "synthesis"
-  | "photos"
-  | "embedding";
+  | "photos";
 
 /** An event that may provoke enrichment. */
 type TriggerKey =
   | "on_create"
-  | "on_update"
   | "on_visit"
   | "on_order"
   | "on_reservation_ok"
@@ -57,12 +55,10 @@ const SUBPROCESS_KEYS: SubprocessKey[] = [
   "images",
   "synthesis",
   "photos",
-  "embedding",
 ];
 
 export const TRIGGER_KEYS: TriggerKey[] = [
   "on_create",
-  "on_update",
   "on_visit",
   "on_order",
   "on_reservation_ok",
@@ -70,13 +66,13 @@ export const TRIGGER_KEYS: TriggerKey[] = [
 ];
 
 /**
- * What a RUN can be provoked by — the matrix's six, plus `manual` (MESITA-1185).
+ * What a RUN can be provoked by — the matrix's five, plus `manual` (MESITA-1185).
  *
  * `manual` is deliberately NOT a TriggerKey. The Run-now button opts OUT of the
  * matrix on both axes: it clears `subprocesses` to null ("run everything",
  * because explicit operator intent outranks the grid) and it ignores cooldown.
- * Adding it to TriggerKey would draw a phantom seventh row in the console grid
- * carrying nine checkboxes and a cooldown the button must ignore — an unenforced
+ * Adding it to TriggerKey would draw a phantom sixth row in the console grid
+ * carrying eight checkboxes and a cooldown the button must ignore — an unenforced
  * config, which is the house definition of a bug.
  *
  * So the two vocabularies are siblings, not one list: TRIGGER_KEYS is what the
@@ -85,7 +81,7 @@ export const TRIGGER_KEYS: TriggerKey[] = [
  * `step ~ '^S([0-9]{1,2}|X)$'` constraint from TypeScript.
  *
  * `on_schedule` is in neither list (MESITA-2144): no per-place schedule has a
- * writer (MESITA-2090). The CHECK still accepts the literal, which is safe —
+ * writer (MESITA-2090). Nor is `on_update` (MESITA-8248). The CHECK still accepts both, which is safe —
  * this list only has to be a subset of what Postgres accepts.
  */
 export const RUN_TRIGGERS = [...TRIGGER_KEYS, "manual"] as const;
@@ -98,7 +94,7 @@ type CostTier = "free" | "low" | "high";
 /**
  * ONE LADDER, ONE PLACE (docs/enrichment/ladder.md, triggers-and-pins.md).
  *
- * `functions` names which of the EIGHT ladder functions a purchase unit buys —
+ * `functions` names which of the SEVEN ladder functions a purchase unit buys —
  * it is a
  * pointer INTO §A's numbering, never a numbering of its own: stage S-numbers
  * here would make a second ladder, and an operator reading "Serp · S2" beside
@@ -170,12 +166,6 @@ const SUBPROCESS_META: Record<
     cost: "free",
     blurb: "Mirror the winning photos into the place-images bucket.",
   },
-  embedding: {
-    label: "Vectors",
-    functions: "8",
-    cost: "free",
-    blurb: "Re-vectorize the place so search and recall see the new text.",
-  },
 };
 
 export const TRIGGER_META: Record<
@@ -189,21 +179,6 @@ export const TRIGGER_META: Record<
     // STAGED: Create starts a full Enrich (startEnrichment, trigger
     // on_create) without reading this row, so nothing reads it.
     staged: true,
-  },
-  on_update: {
-    label: "On update",
-    blurb:
-      "Someone edited the profile. A human just stated the truth, so nothing re-scrapes.",
-    // LIVE (MESITA-1188), and the only row honoured by WITHHOLDING work rather
-    // than scheduling it. business-place-update (places/place-update-apply.ts)
-    // resolves subprocessesFor(triggers, "on_update") and skips the re-embed
-    // when `embedding` is off; `embedding` is its one live cell (MESITA-7289
-    // locked `social`, which nothing read). It seeds no
-    // run and re-derives nothing: an edit is ground truth, so the update path
-    // does its work inline. lockedCell() forces the other seven cells false,
-    // which is what stops a wired row re-scraping over the human who just
-    // fixed the record — the one way this system loses information.
-    staged: false,
   },
   on_visit: {
     label: "On visit",
@@ -260,22 +235,8 @@ type EnrichmentTriggersConfig = Record<TriggerKey, TriggerRow>;
 // A cell the operator does not get to decide, and why. Drives both the
 // normalizer and the console (which renders these locked, with the reason).
 function lockedCell(
-  trigger: TriggerKey,
   sub: SubprocessKey,
 ): { value: boolean; reason: string } | null {
-  if (trigger === "on_update") {
-    // An edit is ground truth. Re-deriving anything would overwrite the person
-    // who just told us the answer — the one way this system loses information.
-    // `embedding` is the one cell a save reads (MESITA-7289: `social` had no
-    // reader, so it is locked off with the rest rather than left as a switch
-    // that does nothing).
-    if (sub === "embedding") return null;
-    return {
-      value: false,
-      reason:
-        "An edit is ground truth — re-scraping would overwrite the human who just fixed it.",
-    };
-  }
   if (sub === "google") {
     return {
       value: true,
@@ -314,9 +275,7 @@ export const ENRICHMENT_TRIGGERS_DEFAULTS: EnrichmentTriggersConfig = {
     "images",
     "synthesis",
     "photos",
-    "embedding",
   ]),
-  on_update: row(0, ["embedding"]),
   on_visit: row(168, ["google"]),
   on_order: row(168, ["google"]),
   on_reservation_ok: row(336, ["google"]),
@@ -343,7 +302,7 @@ export function normalizeEnrichmentTriggers(
     const subprocesses = {} as Record<SubprocessKey, boolean>;
 
     for (const sub of SUBPROCESS_KEYS) {
-      const locked = lockedCell(trigger, sub);
+      const locked = lockedCell(sub);
       subprocesses[sub] = locked
         ? locked.value
         : bool(storedSubs[sub], fallback.subprocesses[sub]);
@@ -414,7 +373,7 @@ type EnrichmentTriggersMeta = {
   subprocesses: {
     key: SubprocessKey;
     label: string;
-    /** Which of §A's EIGHT enrich functions this unit buys. See SUBPROCESS_META. */
+    /** Which of §A's SEVEN enrich functions this unit buys. See SUBPROCESS_META. */
     functions: string;
     cost: CostTier;
     blurb: string;
@@ -428,7 +387,7 @@ export function enrichmentTriggersMeta(): EnrichmentTriggersMeta {
   for (const trigger of TRIGGER_KEYS) {
     const row: Record<string, { value: boolean; reason: string }> = {};
     for (const sub of SUBPROCESS_KEYS) {
-      const locked = lockedCell(trigger, sub);
+      const locked = lockedCell(sub);
       if (locked) row[sub] = locked;
     }
     locks[trigger] = row;

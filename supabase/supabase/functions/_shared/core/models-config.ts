@@ -1,16 +1,11 @@
 // Central reader for public.app_config.models_config (admin Models page).
-// Binding rule: every serving path that picks an LLM/embedding model must
+// Binding rule: every serving path that picks an LLM model must
 // go through this helper — hardcoded model strings are a compliance bug.
 //
-// Keys read here (20260726010000_models_config_reshape):
+// Key read here (20260726010000_models_config_reshape):
 //   enricher   : { model }              OpenAI main
-//   embeddings : { model }              OpenAI embedding — the PLACE-EMBEDDING model
-//                                       (enrich function 8). Was `lineup` until
-//                                       MESITA-1216; migration 20260823070521
-//                                       rewrote every stored row.
 //
-// A stored blob may still carry `supabase`, `ojo`, `enricher.perplexity` and
-// `memo` (the AI chat's model, gone with it, MESITA-8237). Nothing reads them. The blob has no admin save since the
+// The blob has no admin save since the
 // `models` config section left (MESITA-7319): it changes by SQL or a migration.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -18,14 +13,12 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 export type ModelsConfig = {
   v?: number;
   enricher?: { model?: string };
-  embeddings?: { model?: string };
 };
 
-type DefaultModels = Record<"enricher" | "embeddings", { model: string }>;
+type DefaultModels = Record<"enricher", { model: string }>;
 
 export const DEFAULT_MODELS_CONFIG: DefaultModels = {
   enricher: { model: "gpt-6-luna" },
-  embeddings: { model: "text-embedding-3-small" },
 };
 
 /** OpenAI's moderation model, read by the Edition check
@@ -41,7 +34,6 @@ export async function loadModelsConfig(
   admin: SupabaseClient,
 ): Promise<{
   enricherModel: string;
-  embeddingModel: string;
 }> {
   const { data, error } = await admin
     .from("app_config")
@@ -54,6 +46,5 @@ export async function loadModelsConfig(
   const raw = (data?.models_config ?? null) as ModelsConfig | null;
   return {
     enricherModel: nonEmpty(raw?.enricher?.model, DEFAULT_MODELS_CONFIG.enricher.model),
-    embeddingModel: nonEmpty(raw?.embeddings?.model, DEFAULT_MODELS_CONFIG.embeddings.model),
   };
 }

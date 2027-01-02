@@ -5,7 +5,7 @@ Mesita stores its data in Postgres (Supabase), but it models each thing a person
 ## The rules
 
 1. **One aggregate, one boundary.** An aggregate is the unit of consistency. A write that must be atomic stays inside one aggregate, or at most a few rows in one SQL function.
-2. **Shape for the read.** The place record that lists and cards read stays light. Heavy material (the stored Google reviews, popular times, the 1536-dimension embedding) sits in columns that browse reads never select.
+2. **Shape for the read.** The place record that lists and cards read stays light. Heavy material (the stored Google reviews, popular times) sits in columns that browse reads never select.
 3. **Mesita's keys never change.** A place is its `places.id`; every ticket, credit, like and link hangs from it. `google_place_id` is a link to Google's listing, and Google may change it: the place keeps every ID it has had ([below](#the-google-id-and-its-history)).
 4. **One door, with a validator.** Each aggregate has a runtime validator in `_shared/` and one write function every caller uses. The validator re-checks the stored shape Postgres would reject (types, ranges, enums), so a bad patch never reaches the database. Derived fields are written by the door or by triggers, never by hand.
 5. **Nothing with history is hard-deleted.** Deletion is a status (below).
@@ -19,7 +19,7 @@ A place is one record in five tables, split by who writes them. The four child t
 | `places` | slug, `status`, `content_status`, `business_status`, currency, the name (a copy of Google's), location, zone, category and label, `family_keys`, `tags`, Presentation, photos, profile picture, menus and `products`, phone, hours, the links, `premier_tier` | Mesita, the owner, staff; triggers for name, category and Premier |
 | `place_google` | `google_place_id`, `google_name`, stars, review count, `google_reviews`, `google_source_types` and `google_types`, `google_tags`, address, Maps link, popular times, `google_found` | Create, Fast Update, the Enricher |
 | `place_foursquare` | the matched venue, its popularity and details | the Enricher |
-| `place_enrichment` | `enrichment` (the run meter), `enrichment_sources` (diagnostics, pins and operator marks), `enriched_at`, `embedding` and `embedding_source_text`, Visiting hours and their weights, follower counts, `instagram_found`, `facebook_found`, `source_sync` | the Enricher and Sync |
+| `place_enrichment` | `enrichment` (the run meter), `enrichment_sources` (diagnostics, pins and operator marks), `enriched_at`, Visiting hours and their weights, follower counts, `instagram_found`, `facebook_found`, `source_sync` | the Enricher and Sync |
 | `place_settings` | the owner's switches: reservations, the reservation channel and target, prepay and payments | the owner through Business; staff |
 
 **The write door** is `writePlace` in `_shared/places/place-doc.ts`. A caller hands it one patch with any mix of columns; it validates the patch (`validateProfilePatch` in `place-patch-validate.ts`, against the closed key sets of `place-row-shape.ts`) and splits it by table (`PLACE_COLUMN_TABLE` in `place-column-table.ts`). Those three modules are pure; every write stays in `place-doc.ts`. It refuses `google_place_id` in an update (the ID has [its own door](#the-google-id-and-its-history)), and a guard test refuses any other code that writes `name`.
@@ -56,4 +56,4 @@ A place with history is never hard-deleted; references to it stay valid forever,
 
 Each multi-row write stays small and lives in one SQL function: archiving a place with its team (`place_archive`), the families re-pick's compare-and-write (`admin_repick_family_keys`) and the Premier recompute (`place_premier_recompute`). supabase-js has no multi-statement transactions, so anything that must be atomic is a SQL function.
 
-The vector index, geographic queries for the Map, and pg_cron schedules are Postgres machinery outside this model.
+Geographic queries for the Map, and pg_cron schedules are Postgres machinery outside this model.

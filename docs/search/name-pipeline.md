@@ -37,6 +37,6 @@ What the guest bar does when a row is picked. The server side is two extra reque
 - **A Mesita place**: the map pans to it and it becomes card one, added in front of the ring's results.
 - **A Google-only place**: it never lands on the map, which holds Mesita places only. The pick opens its Add page (`/place/add-place`) at once with a Google preview (`previewPlaceId`: one Details call and the first photo, plus `addable`, whether this guest may add it), then the guest can create the place and open its profile. Adding a place is [Creation](../creation/README.md).
 
-## What gets embedded instead
+## Nothing is embedded
 
-Names are never embedded. Each ready place has one embedding over its Semantic Summary (name, category, About, zone and city, address, price level), which nothing reads since Memo was removed ([Signals](../discovery/signals.md#the-stored-embedding)). The About itself (`places.description`) is what a guest reads and is never embedded on its own.
+Nothing of a place is embedded: no name vector and no description vector.

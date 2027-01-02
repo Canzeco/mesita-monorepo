@@ -1,7 +1,7 @@
 // _shared/admin/config-section-discovery.ts — the Discovery page's write
 // (MESITA-4454).
 //
-// Three guards a plain normalize-and-overwrite of the sent blob would not give:
+// Two guards a plain normalize-and-overwrite of the sent blob would not give:
 //
 // 1. NO SAVE ERASES WHAT IT DID NOT SEND (H-2). The stored `params` and `map`
 //    are the base and the console's are laid over them key by key, so a
@@ -17,14 +17,9 @@
 //    (MESITA-5631): written blind it would land over another admin's save. A
 //    stamp that is not a timestamp is 400.
 //
-// 3. A SAVE KEEPS THE PARKED KEYS. Nothing reads `chat` and `deep` since Memo
-//    left (MESITA-8237); a save writes the stored copies back untouched and
-//    ignores any a caller sends.
-//
 // Answer: `{ ok, config, updatedAt }`, the saved config normalized.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord } from "../core/config-coerce.ts";
-import { PARKED_DISCOVERY_KEYS } from "../discovery/discovery-config.ts";
 import { jsonOk } from "../core/http.ts";
 import {
   readAppConfig,
@@ -80,10 +75,7 @@ export async function writeDiscoverySection(
   if (!cur.ok) return cur.response;
   if (!cur.row) return appConfigMissing();
   const stored = asRecord(cur.row[section.column]);
-  const next = {
-    ...asRecord(section.normalize(mergeDiscoveryWrite(stored, ctx.body.config))),
-    ...Object.fromEntries(PARKED_DISCOVERY_KEYS.filter((k) => k in stored).map((k) => [k, stored[k]])),
-  };
+  const next = asRecord(section.normalize(mergeDiscoveryWrite(stored, ctx.body.config)));
   const res = await writeAppConfig(
     ctx.admin,
     { [section.column]: next, updated_by: ctx.userId },

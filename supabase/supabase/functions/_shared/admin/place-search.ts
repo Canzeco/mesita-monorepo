@@ -22,9 +22,9 @@ import {
 import { CRENUP_LABELS_IN_ORDER, CRENUP_TOTAL } from "../enrich/crenup-ladder.ts";
 import { fetchPlaceProfileStatsMany } from "../social/place-activity-stats.ts";
 import {
-  operatorFunctionStates,
   type EnrichmentMap,
-  type FunctionState,
+  operatorFunctionStates,
+  storedEnrichment,
 } from "../places/schema-catalog.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { isUuid } from "../places/place-id.ts";
@@ -107,7 +107,7 @@ export async function searchPlaces(
 
   // ── One id-scoped read for the flag that is NOT in the catalog batch. ──
   //
-  // The CRENUP high-water (0-8, folded from place_enrichment_events by
+  // The CRENUP high-water (0-7, folded from place_enrichment_events by
   // crenupHighWater) is the completeness meter, NOT Enriched. Enriched is
   // `enriched_at` set (isPlaceEnriched, below). One fact, one table, one
   // number: there is no second completeness level.
@@ -149,14 +149,14 @@ export async function searchPlaces(
     }
     for (const r of (enrichmentRes.data ?? []) as Record<string, unknown>[]) {
       const id = String(r.id);
-      if (r.enrichment) enrichment.set(id, r.enrichment as EnrichmentMap);
+      if (r.enrichment) enrichment.set(id, storedEnrichment(r.enrichment));
       reviewFound.set(id, reviewFoundFromRow(r));
     }
   }
   // Views · Likes (MESITA-2809): unique members per place_activity kind,
   // the same counts the place's Profile Stats box reads.
   const stats = await fetchPlaceProfileStatsMany(admin, ids);
-  const EMPTY_ENRICHMENT: EnrichmentMap = { functions: {}, highWater: 0, blockedAt: null };
+  const EMPTY_ENRICHMENT = storedEnrichment(null);
 
   // Trim photos to the first thumbnail to keep the payload small.
   // `name` is Google's name, copied from google_name (MESITA-6669).
@@ -217,11 +217,11 @@ export async function searchPlaces(
       // Missing when the read failed — the table says "?", never a false 0.
       viewed: stats.get(id)?.viewed ?? null,
       saved: stats.get(id)?.saved ?? null,
-      // CRENUP: how far the EIGHT-step ENRICH queue got, 0-8
+      // CRENUP: how far the SEVEN-step ENRICH queue got, 0-7
       // (MESITA-1253). Not a count of functions that worked — the index of
       // the last function such that it and everything before it completed.
-      // 0 is the seeded floor. Create stamps details (1), description (7)
-      // and embedding (8) but never serp (2), and the walk stops at the
+      // 0 is the seeded floor. Create stamps details (1) and description
+      // (7) but never serp (2), and the walk stops at the
       // first gap — so a fresh Created place reads 1, stopped at serp. This
       // is the completeness meter, never the Enriched yes/no.
       enrich_crenup: (enrichment.get(id) ?? EMPTY_ENRICHMENT).highWater,
@@ -243,14 +243,8 @@ export async function searchPlaces(
       // Places list and business-place-get (place-overview.ts) already ship
       // as enrich_functions. The high-water above stops counting at the first
       // gap by design, so it alone cannot show a function that completed
-      // AFTER an earlier one failed; this map can. OPTIONAL: guarded
-      // because foldFunctionStateMap has no null check and throws on one.
-      enrich_functions: (() => {
-        const fnMap = (enrichment.get(id) ?? EMPTY_ENRICHMENT).functions;
-        return fnMap && typeof fnMap === "object"
-          ? operatorFunctionStates(fnMap as Partial<Record<string, FunctionState>>)
-          : undefined;
-      })(),
+      // AFTER an earlier one failed; this map can.
+      enrich_functions: operatorFunctionStates((enrichment.get(id) ?? EMPTY_ENRICHMENT).functions),
       photo: Array.isArray(v.photos) && v.photos.length > 0 ? v.photos[0] : null,
     };
   });

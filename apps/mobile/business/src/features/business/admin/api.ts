@@ -22,8 +22,6 @@ const adminRead = z.object({
       google_place_id: str,
       created_at: str,
       updated_at: str,
-      embedding_source_text: str,
-      embedding: z.union([z.string(), z.array(z.number())]).nullish().catch(null),
       // The state cards' facts (Admin II): read loosely by each card, so an
       // older or newer payload reads "?" rather than failing the page.
       business_state: str,
