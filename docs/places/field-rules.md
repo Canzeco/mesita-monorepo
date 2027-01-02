@@ -15,6 +15,7 @@ The guest's place screen (`packages/place-profile`) shows an image or PDF link i
 The Presentation (`places.description`) is the place's paragraph of prose, inferred by the Description step and editable on Basics.
 
 - **Length.** Storage holds at most 2,000 characters (`ENRICH_FIELD_LIMITS.description`, `_shared/enrich/enrich-field-limits.ts`). Each stage (Create, Enrich) has its own lower limit on Settings › Places › Categories › Limits. The Enrich prompt asks for about three quarters of its limit, and never above 1,500 characters.
+- **Written for a guest.** The text talks about the place, never about where a fact came from or what is not known: no sources, Google attributes, listed categories or "not specified" ([the rule both writers carry](../enrichment/ladder-description.md)).
 - **Cut at a sentence.** Every writer trims at the last full sentence, never mid-word (`capPresentation`, `_shared/discovery/presentation-cap.ts`).
 - **What a guest sees.** The web place page (`AboutBox` in `packages/place-profile`) and the business editor always show the full text. The phone app folds a long text, with **Show more** to open it all.
 - **Ownership.** An edit makes the Presentation operator-owned, so Enrich keeps it until Reset ([who writes it](profile-spec.md)).

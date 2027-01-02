@@ -16,6 +16,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { fetchPlaceTags, pickVocabularyTags } from "./tags.ts";
 import {
   formatDescriptionParagraphs,
+  PRESENTATION_VOICE_RULE,
 } from "../enrich/enrich-synthesis-profile.ts";
 import { openaiChat } from "../enrich/enrich-config.ts";
 import { loadEnrichmentConfig, stageFieldLimits } from "../enrich/enrichment-config.ts";
@@ -110,6 +111,7 @@ async function synthesizeDoorProfile(
     familiesRule("create", limits.families) + " " +
     ZONE_RULE + " " +
     RESERVATIONS_RULE + " " +
+    PRESENTATION_VOICE_RULE + " " +
     "Slugs are copied VERBATIM from the lists. English only. No invented " +
     "facts, ratings, or prices — thin sources mean shorter honest text.";
   const userPrompt =
