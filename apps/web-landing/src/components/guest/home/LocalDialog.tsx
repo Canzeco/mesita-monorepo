@@ -1,5 +1,6 @@
 "use client";
 
+import { DIM, WINDOW } from "@/components/ui/window";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
@@ -10,8 +11,8 @@ import { useT } from "@/i18n/useT";
 // whole window: a dimmed backdrop, a rounded card 20px in from every edge,
 // Escape and the backdrop close it, focus moves in and comes back, and Tab
 // stays inside while it is open. The look is the Design canvas's Modals
-// row (MESITA-6946): a white sheet, 24px corners, up to 460px across (520px
-// `wide`), over a darker blurred backdrop.
+// row (MESITA-6946), now the design system's Window: up to 460px across (520px
+// `wide`).
 
 const ACTIONABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -108,13 +109,14 @@ export function LocalDialog({
         aria-label={t("common.label.close")}
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-[rgba(23,23,23,0.55)] backdrop-blur-[6px]"
+        className={cn("absolute inset-0 cursor-default", DIM)}
       />
       <div
         ref={panel}
         tabIndex={-1}
         className={cn(
-          "rounded-ds-xl bg-ds-paper shadow-ds-float relative w-full max-w-[460px] overflow-hidden outline-none",
+          WINDOW,
+          "w-full max-w-[460px] outline-none",
           wide && "max-w-[520px]",
           scroll && "flex h-full min-h-0 flex-col",
           fit && "flex max-h-full min-h-0 flex-col",

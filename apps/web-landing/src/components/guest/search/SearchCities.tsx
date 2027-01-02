@@ -1,8 +1,11 @@
 "use client";
 
+import { chipLook } from "@/components/ui/chip";
+import { DIM, WINDOW } from "@/components/ui/window";
+import { CloseButton } from "../modal/parts";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, MapPin, X } from "lucide-react";
+import { Check, MapPin } from "lucide-react";
 import { type City, CONTINENTS } from "@/lib/cities";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
@@ -62,7 +65,7 @@ export function SearchCities({
         className={cn(
           "focus-visible:ring-primary inline-flex items-center",
           "h-11 max-w-[42vw] rounded-full",
-          "bg-ds-paper text-ds-ink border-ds-border gap-2 border px-3 text-ds-subhead font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.98]",
+          "bg-ds-paper text-ds-ink shadow-ds-card gap-2 px-3 text-ds-subhead font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.98]",
         )}
       >
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
@@ -100,7 +103,10 @@ function CitiesModal({
   // On the page's body: inside the list's panel it would sit under the header.
   return createPortal(
     <div
-      className="guest-web fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(23,23,23,0.55)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-[6px]"
+      className={cn(
+        "guest-web fixed inset-0 z-[60] flex items-center justify-center p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]",
+        DIM,
+      )}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -163,20 +169,17 @@ function CitiesPanel({
       aria-modal={wide || undefined}
       aria-label={t("guest.search.cities.title")}
       className={cn(
-        "rounded-ds-xl bg-ds-paper shadow-ds-float relative flex max-h-full min-h-0 w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 p-4",
+        WINDOW,
+        "flex max-h-full min-h-0 w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 p-4",
         className,
       )}
     >
       {onClose ? (
         <>
-          <button
-            type="button"
-            aria-label={t("guest.search.cities.close")}
+          <CloseButton
+            label={t("guest.search.cities.close")}
             onClick={onClose}
-            className="bg-ds-fill text-ds-ink hover:bg-ds-fill-strong focus-visible:ring-ds-ink absolute top-4 right-4 flex size-9 items-center justify-center rounded-full transition outline-none focus-visible:ring-2"
-          >
-            <X aria-hidden className="size-[18px]" strokeWidth={2.2} />
-          </button>
+          />
           <div className="flex flex-col gap-1 pr-12">
             <h2 className="text-ds-ink text-ds-title-2 leading-7 font-bold">
               {t("guest.search.cities.title")}
@@ -200,12 +203,7 @@ function CitiesPanel({
               role="tab"
               aria-selected={on}
               onClick={() => setContinentId(c.id)}
-              className={cn(
-                "focus-visible:ring-ds-ink h-9 shrink-0 rounded-full px-4 text-ds-footnote font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
-                on
-                  ? "bg-ds-ink text-ds-on-dark"
-                  : "border-ds-border bg-ds-paper text-ds-ink hover:bg-ds-fill border",
-              )}
+              className={chipLook(on)}
             >
               {t(c.labelKey)}
             </button>

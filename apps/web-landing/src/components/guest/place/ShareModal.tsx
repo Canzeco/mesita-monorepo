@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { Check, Copy, Link2 } from "lucide-react";
 
@@ -62,9 +63,9 @@ export function ShareModal({
             onClick={() => {
               if (url) void copyToClipboard(url).then(setCopied);
             }}
-            className="rounded-ds-sm bg-ds-ink text-ds-on-dark focus-visible:ring-ds-ink flex h-[38px] shrink-0 items-center gap-2 px-4 text-ds-subhead font-bold transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
+            className={buttonLook("primary", { size: "medium" })}
           >
-            <Copy aria-hidden className="size-[15px]" strokeWidth={2.2} />
+            <Copy aria-hidden strokeWidth={2.25} />
             {t("copyLink")}
           </button>
         </div>

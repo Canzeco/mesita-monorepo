@@ -1,5 +1,6 @@
 "use client";
 
+import { AREA_LOOK, FIELD_ERROR, FIELD_LOOK } from "@/components/ui/field";
 import { buttonLook } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { Check } from "lucide-react";
@@ -19,9 +20,6 @@ import { CloseButton } from "../modal/parts";
 // The design system's Field (MESITA-7625): a white box with a hairline
 // `border` edge and a 12px corner, 17px words (a phone never zooms), the
 // edge `tint-text` and 2px on focus.
-const FIELD =
-  "w-full rounded-ds-md border border-ds-border bg-ds-paper px-4 text-ds-body text-ds-ink outline-none placeholder:text-ds-faint focus-visible:border-ds-tint-text focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ds-tint-text";
-
 const MESSAGE_MAX = 1000;
 
 export function ContactDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -89,7 +87,7 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
             <p className="text-ds-subhead text-ds-muted">{t("guest.contact.line")}</p>
           </div>
           <input
-            className={`${FIELD} h-12`}
+            className={FIELD_LOOK}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("guest.contact.name")}
@@ -98,7 +96,7 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
             maxLength={120}
           />
           <input
-            className={`${FIELD} h-12`}
+            className={FIELD_LOOK}
             type="email"
             inputMode="email"
             value={email}
@@ -110,7 +108,7 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
             required
           />
           <textarea
-            className={`${FIELD} min-h-[132px] resize-none py-3 leading-[22px]`}
+            className={AREA_LOOK}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={t("guest.contact.message")}
@@ -119,7 +117,7 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
             required
           />
           {error ? (
-            <p role="alert" className="text-ds-footnote text-ds-danger">
+            <p role="alert" className={FIELD_ERROR}>
               {error}
             </p>
           ) : null}
