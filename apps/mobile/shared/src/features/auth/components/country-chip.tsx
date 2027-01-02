@@ -16,7 +16,7 @@ type Props = { code: CountryCode; onChange: (code: CountryCode) => void };
 /** The dial code at the start of a phone field, "+52 ⌄", and the app's own
  *  list of countries it opens (MESITA-6326). No flags: iOS draws flag emoji
  *  in this app as "?" (as the Tags box, MESITA-6322). No hidden system
- *  picker under the chip: its label showed through. Sign and Me › Phone.
+ *  picker under the chip: its label showed through. Sign-in only.
  *  The chip is the design system's Chip (MESITA-7509): a 36 pt capsule of
  *  `fill`, 15 pt semibold, sitting 8 pt inside the field's left end; the
  *  list's rows are the system's 44 pt rows (MESITA-7616). */

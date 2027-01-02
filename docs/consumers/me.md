@@ -13,7 +13,7 @@ The card never shows the Plan or the phone. If the profile read fails, Me shows 
 
 ## The eight cells
 
-`ME_TILES`, two wide cells over two rows of three: Profile · Liked, Reservations · Tickets · Notifications, Business · Feedback · Settings. An old link to `/me/instagram` opens Me. Phone is neither a tile nor a Profile row: it is a way to sign in (MESITA-7216).
+`ME_TILES`, two wide cells over two rows of three: Profile · Liked, Reservations · Tickets · Notifications, Business · Feedback · Settings. An old link to `/me/instagram` opens Me, and one to `/me/phone` opens Settings. Phone is neither a tile nor a Profile row: it is a way to sign in (MESITA-7216).
 
 | Cell | Opens |
 | --- | --- |
@@ -38,7 +38,6 @@ Payment methods (`/pay/methods`) is not on Me: it opens from the Method button o
 
 They share one look: a white page, with a grey Button kind for quiet actions.
 
-- **Phone** (`phone-screen.tsx`): a centred hero, then one card of rows. The hero is the phone icon in a grey circle, the number or "No phone yet", a Verified or Not verified pill, and "Optional. Only you and Mesita see it." No number: an Add phone button. A number: one card of rows, **Verify** (until verified), **Change** and **Remove**.
 - **Notifications** (`features/notifications/screens/notices-screen.tsx`): rows edge to edge with a photo, the sentence with its age, and a View button; "Allow notifications" sits above them while the phone can still ask.
 - **Reservations** (`reservations-screen.tsx`): four tabs, Upcoming · Past · Calendar · Limits, opening on Upcoming ([The guest's side](../reservations/guest-side.md)); with no table ahead it says so.
 - **Tickets** (`tickets-screen.tsx`): a round Back and the title, then pill filters, Vouchers · Bids · Bills · Gifts · Refunds (Bids only for a guest with past bids while bids are switched off; Vouchers opens first), and one white card of rows under Now and Earlier, Load more at the end.

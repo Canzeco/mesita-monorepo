@@ -1,25 +1,23 @@
 // Supabase Edge Function — business-premier-start
 //
-// MESITA-5733: the owner buys, upgrades or renews the place's Premier plan
+// MESITA-5733: the owner buys or renews the place's Premier plan
 // from the Business Console's Premier page. Behind genesis_premier_plans.
 // Google sign-in only (the Business door); an owner who signs in by phone
 // buys from the place page in the app (consumer-premier-refill-start), under
 // the same rule.
 //
 // The same start as the guest's door (_shared/premier/refill-checkout.ts,
-// startRefill): the server names the purchase (new, upgrade for the
-// difference, renew) and its amount, refuses what the place cannot take, and
+// startRefill): the server names the purchase (new, renew) and its amount, refuses what the place cannot take, and
 // opens one Stripe Checkout `payment` on Mesita's own account. The purchase
 // row's consumer_id is the owner. No subscription, no invoice, no automatic
 // renewal. Nothing is granted here: the days land when business-premier-get
 // (Checkout's return, `session_id`), consumer-premier-refill-get, Stripe's
 // webhook or cron-premier-sync sees the Checkout paid.
 //
-// Body: { place_id: uuid, tier: 1 | 2, return_url: string }
+// Body: { place_id: uuid, tier: 1, return_url: string }
 //   return_url is the place's Premier page: https://<host>.mesita.ai/places/<place_id>/premier
 // Response: { ok: true, url: string, notice?: string, resumed?: true }
-//         | { ok: false, code: "not_found" | "archived" | "unlisted" | "paid_higher" | "cap_reached"
-//                              | "downgrade" | "no_pro", error }   (HTTP 200)
+//         | { ok: false, code: "not_found" | "archived" | "unlisted" | "paid_higher" | "cap_reached", error }   (HTTP 200)
 //         | 400 { ok: false, code: "place_invalid" | "tier_invalid" | "return_url_invalid", error }
 //         | 403 { ok: false, code: "owner_only", error }   (an editor, or no seat at the place)
 //         | 403 { ok: false, code: "google_only", error }

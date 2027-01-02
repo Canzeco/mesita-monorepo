@@ -7,15 +7,10 @@
 // (startOwnerRefill) stays the owner's own.
 //
 // With genesis_premier_plans on (MESITA-5703) the server names the purchase
-// (new, upgrade for the difference, renew) and its amount, and a place holds
-// one open purchase at a time, whatever its tier (MESITA-5893: a Pro renewal
-// and a Pro to Max upgrade never wait for payment side by side): a second
-// start resumes the same guest's open Checkout for the same plan, closes the
-// same guest's Checkout for another plan, or is refused in_progress while
-// someone else's is open. A resumed start answers the very fields a new one
-// does (url, notice) plus `resumed: true`. The settle is the backstop:
-// premier_add_days refuses a paid Pro year while Max days are left, so a
-// renewal paid around an upgrade is refunded, never queued behind Max.
+// (new, renew), and a place holds one open purchase at a time (MESITA-5893):
+// a second start resumes the same guest's open Checkout, or is refused
+// in_progress while someone else's is open. A resumed start answers the very
+// fields a new one does (url, notice) plus `resumed: true`.
 //
 // Two doors share startRefill (MESITA-5733): consumer-premier-refill-start
 // (any signed-in guest, the place page in the app) and business-premier-start
@@ -38,7 +33,7 @@
 
 import { errorMessage } from "../core/errors.ts";
 import { placeCheckoutPhoto } from "../places/place-checkout-photo.ts";
-import { premierPackForCharge, PRICES_UNREADABLE } from "../pricing/platform-prices.ts";
+import { premierYearForCharge, PRICES_UNREADABLE } from "../pricing/platform-prices.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { clientIp, ipKeyOf } from "../places/place-create-start.ts";
 import { supabasePlaceCreateDb } from "../places/place-create-store.ts";
@@ -51,6 +46,7 @@ import { PREMIER_CURRENCY } from "./boost.ts";
 import {
   checkRefill,
   parseRefillStart,
+  PREMIER_TIER,
   REFILL_PACK_DAYS,
   REFILL_REFUSED,
   refillCheckoutParams,
@@ -58,8 +54,6 @@ import {
   type RefillOffer,
   refillOffer,
   type RefillStart,
-  type RefillTier,
-  upgradeNotice,
 } from "./premier-purchase.ts";
 import {
   expireOpenRefill,
@@ -102,9 +96,8 @@ export const SESSIONLESS_DEAD_MS = 2 * 60 * 1000;
 
 type OpenRow = RefillPurchase & { consumer_id: string | null };
 
-/** The open purchases of a place in this mode, every tier, oldest first
- *  (MESITA-5893: one open purchase per place, so an upgrade and a renewal
- *  are never paid side by side). */
+/** The open purchases of a place in this mode, oldest first (MESITA-5893:
+ *  one open purchase per place). */
 export async function openPurchases(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<OpenRow[]> {
   const { data, error } = await admin
     .from("premier_refill_purchases")
@@ -140,9 +133,6 @@ async function twinAnswer(
   userId: string | null,
   nowMs: number,
   mayClear: boolean,
-  /** The plan this start pays for; the same guest's open Checkout for
-   *  another plan (MESITA-5893) is closed, not resumed. */
-  tier: RefillTier,
   /** The fields a resumed start answers besides url (the new start's). */
   resumedFields: Record<string, unknown>,
   opts: StartOptions,
@@ -158,9 +148,9 @@ async function twinAnswer(
   const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`);
   if (session.status === "open" && session.payment_status !== "paid") {
     const mine = twin.consumer_id === userId;
-    const otherPlan = twin.tier !== tier || (opts.shownCents !== undefined && twin.amount_cents !== opts.shownCents);
+    const otherPrice = opts.shownCents !== undefined && twin.amount_cents !== opts.shownCents;
     const unnamed = opts.overUnnamed === true && twin.consumer_id === null;
-    if (mayClear && ((mine && otherPlan) || unnamed)) {
+    if (mayClear && ((mine && otherPrice) || unnamed)) {
       try {
         await stripe("POST", `checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
       } catch {
@@ -170,7 +160,7 @@ async function twinAnswer(
       await expireOpenRefill(admin, twin.id);
       return "clear";
     }
-    if (mine && !otherPlan && typeof session.url === "string") {
+    if (mine && !otherPrice && typeof session.url === "string") {
       return json({ ok: true, url: session.url, resumed: true, ...sessionField(userId, sessionId), ...resumedFields });
     }
     return refused("in_progress", 409);
@@ -199,62 +189,56 @@ export async function startRefill(
   const { admin, user } = ctx;
   const userId = user?.id ?? null;
 
-  // MESITA-5703: on, the server sells upgrades for the difference and renewals.
+  // MESITA-5703: on, the server names the purchase, new or a renewal.
   const plans = await flagOn(admin, "genesis_premier_plans");
 
-  const check = await checkRefill(admin, start.placeId, start.tier, plans ? { upgradeOk: true } : {});
+  const check = await checkRefill(admin, start.placeId);
   if (check.result !== "ok") return refused(check.code ?? "not_found");
 
   const { stripe, livemode } = money;
   if (!stripe) return json({ ok: false, code: "stripe_unavailable", error: REFILL_REFUSED.stripe_unavailable }, 503);
 
-  // MESITA-6354/6375/6388: Admin › Pricing's prices, one in every country,
+  // MESITA-6354/6375/6388: Admin › Pricing's price, one in every country,
   // read strictly, once: a failed read opens nothing (never the seed's).
-  let pack: Record<1 | 2, number>;
+  let yearCents: number;
   try {
-    pack = await premierPackForCharge(admin);
+    yearCents = await premierYearForCharge(admin);
   } catch (err) {
     console.error(`[${door}] prices_unavailable`, JSON.stringify({ place_id: start.placeId, error: errorMessage(err) }));
     return json(PRICES_UNREADABLE, 503);
   }
 
-  let offer: RefillOffer | undefined;
+  const offer: RefillOffer | undefined = plans ? refillOffer(check, yearCents) : undefined;
   let resumedFields: Record<string, unknown> = {};
   // MESITA-6904: with no sign-in, one open purchase per place always holds.
   const single = plans || userId === null;
   if (single) {
-    // One open purchase per place, any tier (MESITA-5893): an earlier one is
+    // One open purchase per place (MESITA-5893): an earlier one is
     // resumed, waited for, or cleared when it ended. A resumed start answers
-    // what a new one would: the notice of this plan.
-    const priced = plans ? await refillOffer(admin, start.placeId, start.tier, check, pack) : null;
-    const notice = priced?.ok ? (upgradeNotice(priced.offer) ?? refillNotice(check, start.tier)) : refillNotice(check, start.tier);
+    // what a new one would: the notice.
+    const notice = refillNotice(check);
     resumedFields = notice ? { notice } : {};
-    const nowCents = priced?.ok ? priced.offer.amount_cents : pack[start.tier];
-    if (opts.shownCents !== undefined && opts.shownCents !== nowCents && priced?.ok !== false) return refused("price_changed", 409);
+    if (opts.shownCents !== undefined && opts.shownCents !== yearCents) return refused("price_changed", 409);
     const nowMs = Date.now();
     for (const twin of await openPurchases(admin, start.placeId, livemode)) {
-      const answer = await twinAnswer(admin, stripe, twin, userId, nowMs, true, start.tier, resumedFields, opts);
+      const answer = await twinAnswer(admin, stripe, twin, userId, nowMs, true, resumedFields, opts);
       if (answer !== "clear") return answer;
     }
-    if (priced && !priced.ok) return refused(priced.code);
-    if (priced) offer = priced.offer;
   }
 
-  const amountCents = offer ? offer.amount_cents : pack[start.tier];
   // MESITA-6375: what the purchase charges.
   console.log(`[${door}] priced`, JSON.stringify({
     place_id: start.placeId,
-    tier: start.tier,
     kind: offer?.kind ?? "pack",
-    charge_cents: amountCents,
+    charge_cents: yearCents,
   }));
 
   const { data: row, error: insertErr } = await insertRefillPurchase(admin, {
     consumer_id: userId,
     place_id: start.placeId,
-    tier: start.tier,
-    days: offer ? offer.days : REFILL_PACK_DAYS,
-    amount_cents: amountCents,
+    tier: PREMIER_TIER,
+    days: REFILL_PACK_DAYS,
+    amount_cents: yearCents,
     currency: PREMIER_CURRENCY,
     livemode,
     ...(offer ? { kind: offer.kind } : {}),
@@ -266,14 +250,14 @@ export async function startRefill(
 
   if (single) {
     // Two starts at once both passed the read above. Each looks again after
-    // its own insert: whoever sees another open row of the tier steps back
+    // its own insert: whoever sees another open row steps back
     // (closes its own row before any Stripe call) and answers that one. Of
     // two inserts, the later one always sees the earlier; at worst both step
     // back and the guest presses again. Never two Checkouts.
     const others = (await openPurchases(admin, start.placeId, livemode)).filter((p) => p.id !== purchaseId);
     if (others.length > 0) {
       await expireOpenRefill(admin, purchaseId);
-      const answer = await twinAnswer(admin, stripe, others[0], userId, Date.now(), false, start.tier, resumedFields, opts);
+      const answer = await twinAnswer(admin, stripe, others[0], userId, Date.now(), false, resumedFields, opts);
       return answer === "clear" ? refused("in_progress", 409) : answer;
     }
   }
@@ -291,12 +275,11 @@ export async function startRefill(
         purchaseId,
         placeId: start.placeId,
         consumerId: userId,
-        tier: start.tier,
         placeName: check.name ?? "Mesita place",
         photo,
         returnUrl: start.returnUrl,
         nowSec: Math.floor(Date.now() / 1000),
-        packCents: pack,
+        yearCents,
         ...(offer ? { offer } : {}),
       }),
       { idempotencyKey: `refill-checkout:${purchaseId}` },
@@ -309,7 +292,7 @@ export async function startRefill(
     for (let attempt = 0; attempt < 2; attempt++) {
       const { error, written } = await setRefillSession(admin, purchaseId, sessionId);
       if (!error && written) {
-        const notice = (offer && upgradeNotice(offer)) ?? refillNotice(check, start.tier);
+        const notice = refillNotice(check);
         return json({ ok: true, url: session.url, ...sessionField(userId, sessionId), ...(notice ? { notice } : {}) });
       }
       if (!error) {
@@ -421,7 +404,7 @@ export async function startAnonymousRefill(
   takeSlot: (admin: SupabaseClient, serviceKey: string, address: string) => Promise<boolean> = takeAddressSlot,
 ): Promise<Response> {
   const { admin, env, req } = ctx;
-  const parsed = parseRefillStart({ place_id: body.place_id, tier: 1, return_url: body.return_url });
+  const parsed = parseRefillStart({ place_id: body.place_id, tier: PREMIER_TIER, return_url: body.return_url });
   if (!parsed.ok) return json({ ok: false, code: parsed.code, error: parsed.error }, 400);
   const fromGo = isGoPremierUrl(parsed.start.returnUrl, parsed.start.placeId);
   const shown = body.shown_cents;

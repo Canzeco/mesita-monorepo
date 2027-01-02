@@ -54,9 +54,9 @@ describe("readStartAnswer", () => {
 });
 
 describe("refillOutcome", () => {
-  const purchase = (status: string) => ({ status, line: "Mesita Pro until Dec 1, 2027" });
+  const purchase = (status: string) => ({ status, line: "Mesita Premier until Dec 1, 2027" });
   it("says granted only on granted", () => {
-    expect(refillOutcome(purchase("granted"), 0)).toEqual({ kind: "granted", line: "Mesita Pro until Dec 1, 2027." });
+    expect(refillOutcome(purchase("granted"), 0)).toEqual({ kind: "granted", line: "Mesita Premier until Dec 1, 2027." });
   });
   it("waits on an open payment, then says it is still confirming", () => {
     expect(refillOutcome(purchase("open"), 0)).toEqual({ kind: "wait" });

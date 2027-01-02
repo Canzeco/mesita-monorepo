@@ -31,7 +31,7 @@ export type Place = {
    *  answers, never `content_state`. */
   enriched?: boolean | null;
   /** Mesita Premier, the paid tier: `places.boost_tier`, 0 none ·
-   *  1 Premier · 2 Max (old Max days only). Above 0 the card wears the
+   *  1 Premier. At 1 the card wears the
    *  Premier pill (PremierPill) and the pin is amber. Absent on an older payload
    *  reads as not Premier. */
   boost_tier?: number | null;

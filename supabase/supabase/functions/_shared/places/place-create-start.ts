@@ -2,7 +2,7 @@
 // Checkout, and the free create's door. The machine's map is in
 // place-create-payment.ts.
 
-import { type PlatformPrices, platformPricesFrom, premierPackCentsFor } from "../pricing/platform-prices.ts";
+import { type PlatformPrices, platformPricesFrom, premierYearCentsFor } from "../pricing/platform-prices.ts";
 import { type CatalogPrice, type CatalogRead, keyNotConfigured } from "../pricing/stripe-catalog.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { isPlaceBuilding, isPlaceOpenable } from "./place-state.ts";
@@ -174,7 +174,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   }
   // The server prices both parts; the client only names the plan.
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
-  const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
+  const parts = placeCreateParts(prices.place_create_cents.default, plan, premierYearCentsFor(prices));
   // MESITA-6460: the place line charges the Stripe Price Admin › Pricing's
   // save stored for this price. None yet, or one for another amount, must not
   // stop a paid add that worked before the catalog: the line charges the

@@ -1,8 +1,8 @@
-// THE THREE PLATFORM PRICES THE LANDING SHOWS (MESITA-6470). TWIN of
+// THE TWO PLATFORM PRICES THE LANDING SHOWS (MESITA-6470). TWIN of
 // PLATFORM_PRICE_SEED in supabase/supabase/functions/_shared/pricing/
 // platform-prices.ts, the seed Admin › Pricing starts from and the live
 // `platform_prices` row (US$20 to create, one time, MESITA-6951, and
-// US$200 a year for Premier, MESITA-6902; Max is not sold or shown). The
+// US$200 a year for Premier, MESITA-6902). The
 // landing is anonymous and no `consumer-*` read answers prices yet, so the
 // numbers live here; change them with an Admin › Pricing save.
 // `platform-prices.test.ts` fails when this file and the seed disagree.
@@ -17,13 +17,11 @@ export const PLATFORM_PRICE_CENTS = {
   place_create_cents: 20_00,
   /** Premier, one year (the one plan, MESITA-6696; the key keeps its name). */
   premier_pro_cents: 200_00,
-  /** Max, one year: kept as the server's twin; no page sells or shows it. */
-  premier_max_cents: 1_000_00,
 } as const;
 
 export type PlatformPriceKey = keyof typeof PLATFORM_PRICE_CENTS;
 
-/** "US$1,000" (en, es-MX): whole dollars, grouped as
+/** "US$200" (en, es-MX): whole dollars, grouped as
  *  the reader's language groups them. */
 export function usd(key: PlatformPriceKey, locale = "en-US"): string {
   const dollars = PLATFORM_PRICE_CENTS[key] / 100;

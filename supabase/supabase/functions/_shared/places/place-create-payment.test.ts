@@ -818,8 +818,8 @@ Deno.test("the add sells the place and nothing else, and a start that asks for P
   assertEquals([1, 2, "0", "1"].map(parsePlan), [null, null, null, null]);
   // The parts of rows bought with Premier before: the add was included in
   // the yearly price (MESITA-6951).
-  assertEquals(placeCreateParts(2000, 1, { 1: 20000, 2: 100000 }), { placeCents: 2000, planCents: 18000, totalCents: 20000 });
-  assertEquals(placeCreateParts(2000, 1, { 1: 2000, 2: 100000 }), { placeCents: 2000, planCents: 2000, totalCents: 4000 });
+  assertEquals(placeCreateParts(2000, 1, 20000), { placeCents: 2000, planCents: 18000, totalCents: 20000 });
+  assertEquals(placeCreateParts(2000, 1, 2000), { placeCents: 2000, planCents: 2000, totalCents: 4000 });
 });
 
 Deno.test("MESITA-6697: with genesis_premier_plans off the add still sells Premier; plan 0 answers exactly as before", async () => {
@@ -894,7 +894,7 @@ Deno.test("plans (money): two runners granting one created row at once write the
     place_id: "place_1",
     payment_intent_id: "pi_1",
     amount_cents: 105_000,
-    plan_tier: 2,
+    plan_tier: 1,
     place_amount_cents: 5000,
     plan_amount_cents: 99_900,
     plan_status: "pending",
@@ -907,7 +907,7 @@ Deno.test("plans (money): two runners granting one created row at once write the
   ]);
   await runAll(bg);
   assertEquals(p.grants.size, 1);
-  assertEquals(p.grants.get(planRequestId(row.id))!.tier, 2);
+  assertEquals(p.grants.get(planRequestId(row.id))!.tier, 1);
   assertEquals(m.rows.get(row.id)!.plan_status, "granted");
 });
 
@@ -1059,12 +1059,12 @@ Deno.test("plans (MESITA-5893): another plan while Stripe will not close the ope
   const pro = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 1 });
   const proRow = m.rows.get(String(pro.body.row_id))!;
   s.failNext(`checkout/sessions/${proRow.checkout_session_id}/expire`, new StripeError("expire", "api_error", "", 500, "boom"));
-  const max = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 2 });
-  assertEquals([max.status, max.body.ok, max.body.code], [503, false, "stripe_unavailable"]);
+  const bare = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 0 });
+  assertEquals([bare.status, bare.body.ok, bare.body.code], [503, false, "stripe_unavailable"]);
   assertEquals(statusOf(m, proRow.id), "open");
   assertEquals(m.rows.size, 1);
-  // Stripe back: the next press closes the Pro Checkout and opens Max.
-  const again = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 2 });
+  // Stripe back: the next press closes the Premier Checkout and opens the place alone.
+  const again = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 0 });
   assertEquals([again.status, statusOf(m, proRow.id)], [200, "expired"]);
 });
 
@@ -1074,16 +1074,16 @@ Deno.test("plans: a second start with another plan closes the open row's Checkou
   const p = fakePlaces();
   const pro = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 1 });
   const proRow = m.rows.get(String(pro.body.row_id))!;
-  const max = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 2 });
-  assert(max.body.row_id !== pro.body.row_id);
+  const bare = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 0 });
+  assert(bare.body.row_id !== pro.body.row_id);
   assertEquals(statusOf(m, proRow.id), "expired");
   assertEquals(s.sessions.get(proRow.checkout_session_id!)!.status, "expired");
-  assertEquals(max.body.amount_cents, 100_000);
-  const maxRow = m.rows.get(String(max.body.row_id))!;
-  assertEquals([maxRow.status, maxRow.plan_tier], ["open", 2]);
+  assertEquals(bare.body.amount_cents, 2000);
+  const bareRow = m.rows.get(String(bare.body.row_id))!;
+  assertEquals([bareRow.status, bareRow.plan_tier], ["open", 0]);
   // The same plan again reuses the open row.
-  const again = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 2 });
-  assertEquals(again.body.row_id, max.body.row_id);
+  const again = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 0 });
+  assertEquals(again.body.row_id, bare.body.row_id);
 });
 
 Deno.test("plans (money): a start for another plan whose open session was paid meanwhile answers that row, never a second payment", async () => {
@@ -1093,9 +1093,9 @@ Deno.test("plans (money): a start for another plan whose open session was paid m
   const pro = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 1 });
   const proRow = m.rows.get(String(pro.body.row_id))!;
   s.pay(proRow.checkout_session_id!);
-  const max = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 2 });
-  assertEquals(max.body.row_id, proRow.id);
-  assertEquals(max.body.url, `https://mesita.ai/search?place_create=${proRow.id}`);
+  const bare = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 0 });
+  assertEquals(bare.body.row_id, proRow.id);
+  assertEquals(bare.body.url, `https://mesita.ai/search?place_create=${proRow.id}`);
   assertEquals(statusOf(m, proRow.id), "paid");
   assertEquals(m.rows.size, 1);
 });
@@ -1137,7 +1137,7 @@ Deno.test("start: a place that cannot be added opens no row and no Checkout", as
 });
 
 Deno.test("money (MESITA-6405): the add checkout charges the one default price in every country, plan included", async () => {
-  const prices = platformPricesFrom({ place_create_cents: { default: 1000, MX: 500 }, premier_pro_cents: { default: 10000, MX: 4900 }, premier_max_cents: { default: 100000 } });
+  const prices = platformPricesFrom({ place_create_cents: { default: 1000, MX: 500 }, premier_pro_cents: { default: 10000, MX: 4900 } });
   for (const country of ["MX", "US", null]) {
     const m = memoryDb();
     const s = fakeStripe();
@@ -1180,7 +1180,7 @@ Deno.test("sweep: a paid row past the create budget is neither run nor counted",
 
 /** platform_prices and platform_stripe_prices in memory, as the save and
  *  the Checkout read and write them. */
-function pricingAdmin(start = { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 10000 }, premier_max_cents: { default: 100000 } }) {
+function pricingAdmin(start = { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 10000 } }) {
   let row: Record<string, unknown> = { id: true, ...structuredClone(start), updated_at: "2026-12-09T00:00:00.000Z", updated_by: "seed" };
   const stored = new Map<string, Record<string, unknown>>();
   let n = 0;
@@ -1404,20 +1404,18 @@ Deno.test("anonymous mark (unwanted writes): only the anonymous door marks its r
 });
 
 Deno.test("anonymous add (money, MESITA-6756): + Premier opens one Checkout for the place and the plan, no payer, row marked anonymous", async () => {
-  for (const plan of [1, 2] as const) {
-    const m = memoryDb();
-    const s = fakeStripe();
-    const p = fakePlaces();
-    const res = await startPlaceCreate(anonDeps(m, s, p.places, PLANS_ON), { ...ANON, plan });
-    assertEquals(res.status, 200, JSON.stringify(res.body));
-    assertEquals(m.rows.size, 1);
-    const row = [...m.rows.values()][0];
-    assertEquals(row.consumer_id, null);
-    assertEquals(row.anonymous, true);
-    assertEquals(row.plan_tier, plan);
-    assert(row.plan_amount_cents > 0, "the plan is charged");
-    assertEquals(row.amount_cents, (row.place_amount_cents ?? 0) + row.plan_amount_cents);
-  }
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const res = await startPlaceCreate(anonDeps(m, s, p.places, PLANS_ON), { ...ANON, plan: 1 });
+  assertEquals(res.status, 200, JSON.stringify(res.body));
+  assertEquals(m.rows.size, 1);
+  const row = [...m.rows.values()][0];
+  assertEquals(row.consumer_id, null);
+  assertEquals(row.anonymous, true);
+  assertEquals(row.plan_tier, 1);
+  assert(row.plan_amount_cents > 0, "the plan is charged");
+  assertEquals(row.amount_cents, (row.place_amount_cents ?? 0) + row.plan_amount_cents);
 });
 
 Deno.test("anonymous add: a place Mesita holds opens free, and charging off answers free_mode; no row, no Checkout", async () => {

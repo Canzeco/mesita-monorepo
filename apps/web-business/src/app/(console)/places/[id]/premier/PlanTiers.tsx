@@ -41,7 +41,7 @@ export function PlanTiers({
 }: {
   placeId: string;
   flowId: string | null;
-  level: 0 | 1 | 2;
+  level: 0 | 1;
   catalog: PlacePremier["catalog"];
   shop: PremierShop | null;
   editor: boolean;
@@ -52,7 +52,7 @@ export function PlanTiers({
 }) {
   const t = useT();
   const { language } = useLanguage();
-  const [busy, setBusy] = useState<1 | 2 | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const packs = shop?.packs ?? [];
@@ -61,15 +61,15 @@ export function PlanTiers({
   const ownerOnly = Boolean(shop) && (editor || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
   const offered = packs.filter((p) => p.available);
 
-  async function buy(tier: 1 | 2) {
-    setBusy(tier);
+  async function buy() {
+    setBusy(true);
     setError(null);
-    const res = await startPremier(placeId, tier, `${window.location.origin}/places/${placeId}/premier`, flowId);
+    const res = await startPremier(placeId, `${window.location.origin}/places/${placeId}/premier`, flowId);
     if (res.ok) {
       window.location.assign(res.data.url);
       return;
     }
-    setBusy(null);
+    setBusy(false);
     setError(res.code && REFUSED.has(res.code) ? t(`premier.refused.${res.code}`) : res.error);
   }
 
@@ -79,51 +79,48 @@ export function PlanTiers({
   const noRefund = shop?.no_refund ? (language === "es-MX" && shop.no_refund.es ? shop.no_refund.es : shop.no_refund.en) : "";
   const currency = packs[0]?.currency ?? catalog[0]?.currency ?? "USD";
 
-  /** The tier's call to action: Buy / Upgrade / Renew, a refusal, the lock,
+  /** Premier's call to action: Buy / Renew, a refusal, the lock,
    *  the catalog's line, or the Current plan mark. */
-  function action(tier: 1 | 2, current: boolean, dark: boolean) {
-    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only");
+  function action(current: boolean) {
+    const pack = offered[0] ?? packs.find((p) => p.code && REFUSED.has(p.code) && p.code !== "owner_only");
     if (pack?.available && !ownerOnly) {
       const { action: words } = packLabel(t, pack, language);
       return (
         <button
           type="button"
-          onClick={() => buy(pack.tier)}
-          disabled={busy !== null || polling}
-          className={cn(
-            CTA_BUTTON_CLASS,
-            "h-12 w-full justify-center disabled:opacity-60",
-            dark && "bg-ds-premier-gold text-ds-premier-ink",
-          )}
+          onClick={() => buy()}
+          disabled={busy || polling}
+          className={cn(CTA_BUTTON_CLASS, "h-12 w-full justify-center disabled:opacity-60", "bg-ds-premier-gold text-ds-premier-ink")}
         >
-          {busy === pack.tier ? t("premier.label.openingCheckout") : words}
+          {busy ? t("premier.label.openingCheckout") : words}
         </button>
       );
     }
-    if (current) return <CurrentMark dark={dark} />;
+    if (current) return <CurrentMark dark />;
     if (ownerOnly) {
       return (
-        <p className={cn("flex items-start gap-2 text-ds-subhead", dark ? "text-ds-on-dark-muted" : "text-muted-foreground")}>
+        <p className="text-ds-on-dark-muted flex items-start gap-2 text-ds-subhead">
           <LockSimpleIcon size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden />
           <span>{t("premier.ownerOnly")}</span>
         </p>
       );
     }
-    if (pack?.code) return <p className={cn("text-ds-subhead", dark ? "text-ds-on-dark-muted" : "text-muted-foreground")}>{t(`premier.refused.${pack.code}`)}</p>;
-    return <p className={cn("text-ds-subhead", dark ? "text-ds-on-dark-muted" : "text-muted-foreground")}>{t("premier.catalogNote")}</p>;
+    if (pack?.code) return <p className="text-ds-on-dark-muted text-ds-subhead">{t(`premier.refused.${pack.code}`)}</p>;
+    return <p className="text-ds-on-dark-muted text-ds-subhead">{t("premier.catalogNote")}</p>;
   }
 
-  /** The tier's price: the shop's pack, else the catalog. */
-  function price(tier: 1 | 2): { cents: number; period: string; until: string | null } | null {
-    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier);
+  /** Premier's price: the shop's pack, else the catalog. */
+  function price(): { cents: number; period: string; until: string | null } | null {
+    const pack = offered[0] ?? packs[0];
     if (pack) {
       const { period, until } = packLabel(t, pack, language);
       return { cents: pack.price_cents, period, until };
     }
-    const c = catalog.find((x) => x.tier === tier);
+    const c = catalog[0];
     if (!c) return null;
     return { cents: c.price_cents, period: c.days >= 365 && c.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: c.days }), until: null };
   }
+  const premier = price();
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -150,23 +147,16 @@ export function PlanTiers({
           features={FEATURES.free}
           cta={level === 0 ? <CurrentMark /> : null}
         />
-        {/* Premier is one plan; Max is not sold or shown (MESITA-6696). */}
-        {([1] as const).map((tier) => {
-          const p = price(tier);
-          return (
-            <Tier
-              key={tier}
-              name={levelName(tier)}
-              flag={level === tier ? t("premier.currentPlan") : null}
-              amount={p ? moneyLabel(p.cents, currency) : "—"}
-              period={p?.period ?? ""}
-              note={p?.until && level === tier ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={FEATURES.pro}
-              dark
-              cta={action(tier, level === tier, true)}
-            />
-          );
-        })}
+        <Tier
+          name={levelName(1)}
+          flag={level === 1 ? t("premier.currentPlan") : null}
+          amount={premier ? moneyLabel(premier.cents, currency) : "—"}
+          period={premier?.period ?? ""}
+          note={premier?.until && level === 1 ? t("premier.until", { date: premier.until }) : t("premier.oneYear")}
+          features={FEATURES.pro}
+          dark
+          cta={action(level === 1)}
+        />
       </ul>
       </div>
 

@@ -1678,12 +1678,12 @@ insert into public.places (id, slug, status, content_status, currency, name) val
   ('00000000-0000-4000-8000-000000002995', 'mesita-2995-probe', 'active', 'generating', 'USD', 'Premier Probe');
 update public.place_google set google_name = 'Premier Probe' where place_id = '00000000-0000-4000-8000-000000002995';
 
-select premier_add_days('00000000-0000-4000-8000-000000002995', 2::smallint, 30, 'admin', 'probe@mesita.ai', 'probe-2995-a');
+select premier_add_days('00000000-0000-4000-8000-000000002995', 1::smallint, 30, 'admin', 'probe@mesita.ai', 'probe-2995-a');
 
 select is(
   (select premier_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
-  2::smallint,
-  'Upgrade days: Premier Max at once'
+  1::smallint,
+  'Upgrade days: Premier at once'
 );
 
 select is(
@@ -1711,17 +1711,17 @@ select is(
   'with no Upgrade days running the place has no Premier level'
 );
 
--- ━━━ MESITA-3041 — Premier is two levels: 10X is refused everywhere ━━━
+-- ━━━ Premier is one level: any other tier is refused everywhere ━━━
 select is(
-  premier_add_days('00000000-0000-4000-8000-000000002995', 3::smallint, 1, 'admin', 'probe@mesita.ai', 'probe-2995-c') ->> 'code',
+  premier_add_days('00000000-0000-4000-8000-000000002995', 2::smallint, 1, 'admin', 'probe@mesita.ai', 'probe-2995-c') ->> 'code',
   'tier_invalid',
-  'Upgrade days take tier 1 (Pro) or 2 (Max), never 3'
+  'Upgrade days take tier 1 (Premier) alone'
 );
 
 select throws_ok(
-  $$update public.places set premier_tier = 3 where id = '00000000-0000-4000-8000-000000002995'$$,
+  $$update public.places set premier_tier = 2 where id = '00000000-0000-4000-8000-000000002995'$$,
   '23514', null,
-  'places.premier_tier stops at 2 (Max)'
+  'places.premier_tier stops at 1 (Premier)'
 );
 
 select is(

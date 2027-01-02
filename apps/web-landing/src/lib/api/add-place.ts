@@ -170,7 +170,7 @@ type StartAnswer =
 /** Open Stripe Checkout for one new place, alone or + Premier (MESITA-6756). */
 export async function startAdd(
   client: SupabaseClient,
-  input: { googlePlaceId: string; name: string; returnUrl: string; plan?: 0 | 1 | 2; language?: "en" | "es" },
+  input: { googlePlaceId: string; name: string; returnUrl: string; plan?: 0 | 1; language?: "en" | "es" },
 ): Promise<StartAnswer> {
   try {
     const res = await invokeAddEF<{

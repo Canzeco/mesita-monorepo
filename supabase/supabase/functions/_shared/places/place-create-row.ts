@@ -30,9 +30,8 @@ export const PLAN_GRANT_ALERT_AT = 3;
 export const PLAN_UNLISTED_WAIT_MS = 7 * 24 * 60 * 60_000;
 
 /** 0 the place only · 1 + a year of Premier, on rows bought before
- *  MESITA-7219 · 2 a year of Max, before MESITA-6696. Only 0 is offered or
- *  accepted from a client. */
-export type PlanTier = 0 | 1 | 2;
+ *  MESITA-7219. Only 0 is offered or accepted from a client. */
+export type PlanTier = 0 | 1;
 
 export type PlaceCreateOption = {
   plan: PlanTier;
@@ -49,17 +48,17 @@ export type PlaceCreateOption = {
  *  yearly price, the place's part stays the add price and the plan's part is
  *  what is left, so the two still add up to the total and a refund of either
  *  part gives back that part. Both prices are Admin › Pricing's, one in every
- *  country (MESITA-6354, MESITA-6388); `pack` absent reads the seed.
+ *  country (MESITA-6354, MESITA-6388); `yearCents` absent reads the seed.
  *  A yearly price at or under the add price cannot include it: it charges
  *  the place plus the plan. */
 export function placeCreateParts(
   placeCents: number,
   plan: PlanTier,
-  pack: Record<1 | 2, number> = REFILL_PACK_CENTS,
+  yearCents: number = REFILL_PACK_CENTS,
 ): { placeCents: number; planCents: number; totalCents: number } {
   if (plan === 0) return { placeCents, planCents: 0, totalCents: placeCents };
-  const included = pack[plan] > placeCents;
-  const planCents = included ? pack[plan] - placeCents : pack[plan];
+  const included = yearCents > placeCents;
+  const planCents = included ? yearCents - placeCents : yearCents;
   return { placeCents, planCents, totalCents: placeCents + planCents };
 }
 
@@ -79,7 +78,7 @@ export function placeCreateOptions(placeCents: number): PlaceCreateOption[] {
 }
 
 /** The start body's `plan`: missing is 0; anything but 0 is null. Premier
- *  (1) is no longer sold with an add (MESITA-7219); Max left in MESITA-6696. */
+ *  (1) is no longer sold with an add (MESITA-7219). */
 export function parsePlan(raw: unknown): PlanTier | null {
   if (raw === undefined || raw === null) return 0;
   return raw === 0 ? raw : null;
@@ -236,7 +235,7 @@ export type PlaceDeps = {
   placeBuilding?(placeId: string): Promise<boolean>;
   /** premier_add_days(place, tier, days, 'purchase', by, requestId): a
    *  replayed request id answers ok without writing again. */
-  addPlanDays(args: { placeId: string; tier: 1 | 2; days: number; by: string; requestId: string }): Promise<PlanGrantResult>;
+  addPlanDays(args: { placeId: string; tier: 1; days: number; by: string; requestId: string }): Promise<PlanGrantResult>;
   /** Do the days of this request id stand at the place (a
    *  place_manual_premier row with it)? Asked before a plan's refund, so a
    *  grant that landed after a refusal is never refunded too (MESITA-5893).

@@ -1,15 +1,13 @@
-// THE STRIPE CATALOG (MESITA-6460, pricing plan step 1): the three platform
+// THE STRIPE CATALOG (MESITA-6460, pricing plan step 1): the two platform
 // prices as Stripe Products and Prices on Mesita's own account, in the
 // Premier universe (STRIPE_MODE: test unless Pato sets live and
 // STRIPE_ALLOW_LIVE; this code never forces either).
 //
 //   place_create_cents → Product "Mesita Standard"     one-time
 //   premier_pro_cents  → Product "Mesita Premier Pro"  yearly
-//   premier_max_cents  → Product "Mesita Premier Max"  yearly
 //
 // Admin › Pricing stays the one place a price is set. admin-pricing-save
-// calls ensureCatalogPrice for every key it saves (a save naming the retired
-// premier_max_cents is refused, so its Price is never made anew): the Product
+// calls ensureCatalogPrice for every key it saves: the Product
 // is ensured by its fixed id (created when missing, reactivated when
 // archived), and the Price by its lookup_key: an active Price at the saved
 // amount is reused, otherwise a new one is created and takes the lookup_key
@@ -24,12 +22,12 @@
 // places/place-create-session.ts) the same line is an inline price_data at
 // the same amount; the stored Price is charged when there is no look or
 // Stripe refuses the dressed body.
-// The two yearly Premier Prices are charged by nothing. Premier is one
+// The yearly Premier Price is charged by nothing. Premier is one
 // payment for one year, never a subscription: its Checkout
 // (premier/premier-purchase.ts refillCheckoutParams) and the plan line of the
 // add Checkout (places/place-create-session.ts) are `payment` mode with an
-// inline price_data at the saved amount and name no Price id. Those two
-// stored rows are only shown, by admin-pricing-get (`stripe_prices`).
+// inline price_data at the saved amount and name no Price id. That
+// stored row is only shown, by admin-pricing-get (`stripe_prices`).
 //
 // No secret key answers 503 `not_configured`, naming the env var (never a
 // value). No stored row for the mode, or a stored row whose amount is not the
@@ -56,7 +54,6 @@ type CatalogEntry = {
 export const STRIPE_CATALOG: Record<PlatformPriceKey, CatalogEntry> = {
   place_create_cents: { productId: "mesita_standard", productName: "Mesita Standard", lookupKey: "mesita_standard", interval: null },
   premier_pro_cents: { productId: "mesita_premier_pro", productName: "Mesita Premier Pro", lookupKey: "mesita_premier_pro_year", interval: "year" },
-  premier_max_cents: { productId: "mesita_premier_max", productName: "Mesita Premier Max", lookupKey: "mesita_premier_max_year", interval: "year" },
 };
 
 const STRIPE_PRICES_TABLE = "platform_stripe_prices";

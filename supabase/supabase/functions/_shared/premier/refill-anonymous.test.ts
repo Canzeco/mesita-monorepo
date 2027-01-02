@@ -50,7 +50,7 @@ function shop(opts: { owner?: string; plans?: boolean; premierCents?: number; ru
         await Promise.resolve();
         if (table === "app_config") return { data: { feature_flags: { genesis_premier_plans: opts.plans === true, go_premier: opts.goPremier === true } }, error: null };
         if (table === "platform_prices") {
-          return { data: { place_create_cents: { default: 5000 }, premier_pro_cents: { default: opts.premierCents ?? 20000 }, premier_max_cents: { default: 100000 }, updated_at: "2026-12-14T00:00:00Z", updated_by: "migration" }, error: null };
+          return { data: { place_create_cents: { default: 5000 }, premier_pro_cents: { default: opts.premierCents ?? 20000 }, updated_at: "2026-12-14T00:00:00Z", updated_by: "migration" }, error: null };
         }
         if (table === "place_members") {
           return {
@@ -138,7 +138,7 @@ async function press(s: Shop, body: Record<string, unknown> = {}, over: { addres
 
 async function guestPress(s: Shop, who: string) {
   const user = { id: who, email: null } as unknown as AuthedUser;
-  const res = await startRefill({ admin: s.admin, user }, { placeId: PLACE, tier: 1, returnUrl: "https://mesita.ai/p" }, { stripe: s.stripe, livemode: false });
+  const res = await startRefill({ admin: s.admin, user }, { placeId: PLACE, returnUrl: "https://mesita.ai/p" }, { stripe: s.stripe, livemode: false });
   return { status: res.status, body: await res.json() as Record<string, unknown> };
 }
 
@@ -176,7 +176,7 @@ Deno.test("anonymous start (money): charges the stored Premier price, with no pa
   for (const plans of [false, true]) {
     const s = shop({ plans, premierCents: 20000 });
     // A tier, a price or a kind in the body is never read.
-    const { status, body } = await press(s, { tier: 2, price_cents: 1, amount_cents: 1, kind: "upgrade" });
+    const { status, body } = await press(s, { tier: 2, price_cents: 1, amount_cents: 1, kind: "renew" });
     assertEquals([status, body.ok, body.url], [200, true, "https://checkout.stripe.com/c/pay/cs_1"]);
     assertEquals(s.rows.length, 1);
     assertEquals([s.rows[0].consumer_id, s.rows[0].tier, s.rows[0].amount_cents, s.rows[0].days, s.rows[0].currency], [null, 1, 20000, 365, "usd"]);
@@ -379,7 +379,7 @@ Deno.test("Go (money): nobody pays an amount the button did not show", async () 
 Deno.test("the owner (money): closes an unpaid purchase nobody signed in for and starts their own; never a paid one, nor a guest's", async () => {
   const owner = { id: OWNER, email: null } as unknown as AuthedUser;
   const own = async (s: Shop, overUnnamed = true) => {
-    const res = await startRefill({ admin: s.admin, user: owner }, { placeId: PLACE, tier: 1, returnUrl: "https://business.mesita.ai/p" }, { stripe: s.stripe, livemode: false }, "test", { overUnnamed });
+    const res = await startRefill({ admin: s.admin, user: owner }, { placeId: PLACE, returnUrl: "https://business.mesita.ai/p" }, { stripe: s.stripe, livemode: false }, "test", { overUnnamed });
     return { status: res.status, body: await res.json() as Record<string, unknown> };
   };
   const s = shop({ owner: OWNER, plans: true });

@@ -3,7 +3,7 @@
 //
 // A place has no subscription and no invoice from Mesita (MESITA-5423): each
 // purchase is one Stripe Checkout payment on Mesita's own account, with no
-// automatic renewal. Its level, places.premier_tier (0 none, 1 Pro, 2 Max;
+// automatic renewal. Its level, places.premier_tier (0 none, 1 Premier;
 // read as `boost_tier`, its wire name, through readPlaces),
 // comes only from Upgrade days in place_manual_premier: bought for the place
 // (source `purchase`: what a sale is lives in
@@ -25,18 +25,17 @@ export const CHECKOUT_TTL_SEC = 31 * 60;
 
 /** What a Premier slot multiplies a place's score by: the feed's Premier
  *  number (`params.feeds`, Admin › Discovery) for a Premier place, 1 for every
- *  other. Old Max days (tier 2, still running out) read as Premier
- *  (MESITA-7432), so ×1 really is off. A missing or unusable number reads 2;
+ *  other; ×1 really is off. A missing or unusable number reads 2;
  *  an unknown tier reads 1 (MESITA-3041). */
 export function premierFactorOf(tier: number, premier = 2): number {
   if (premierRankOf(tier) === 0) return 1;
   return Number.isFinite(premier) && premier >= 1 ? premier : 2;
 }
 
-/** A place's stored `boost_tier` as a Premier rank: 1 or 2, else 0 (an
+/** A place's stored `boost_tier` as a Premier rank: 1, else 0 (an
  *  unknown value never reads as Premier, MESITA-3041). */
-export function premierRankOf(boostTier: number): 0 | 1 | 2 {
-  return boostTier === 1 || boostTier === 2 ? boostTier : 0;
+export function premierRankOf(boostTier: number): 0 | 1 {
+  return boostTier === 1 ? 1 : 0;
 }
 
 /** Upgrade days (Premier Refill, MESITA-3091 / MESITA-3163): prepaid days

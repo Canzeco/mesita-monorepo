@@ -14,7 +14,6 @@ export const unstable_settings = { anchor: "index" };
 
 const TITLE: Record<string, string> = {
   get profile() { return i18n.t("app.label.profile"); },
-  get phone() { return i18n.t("app.label.phone"); },
   get reservations() { return i18n.t("app.label.reservations"); },
   get bookings() { return i18n.t("app.label.reservations"); },
   get notifications() { return i18n.t("app.label.notifications"); },

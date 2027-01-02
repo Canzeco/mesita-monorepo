@@ -1,8 +1,8 @@
 -- MESITA-4454 — catalog_rank_lanes: the Organic and Inorganic lanes in one
 -- statement (E3, DX-n). Six fixture places (M-e): 0 reviews,
--- no stars, a Pro, a Max, a far Pro, and a family filter. No ad floor since
+-- no stars, two Premier places, a far one, and a family filter. No ad floor since
 -- MESITA-5029. Since MESITA-5150 the Inorganic lane ranks every place
--- (`inorganic`), and `premier` is its Pro and Max ids; plan factors 1 · 2 · 3.
+-- (`inorganic`), and `premier` is its Premier ids; the Premier factor is 2.
 --
 begin;
 
@@ -36,8 +36,7 @@ update public.places set family_keys = array['coffee'], lat = 26.120, lng = -100
 update public.place_google set google_name = 'Lanes F', google_stars_overall = 4.6, google_review_count = 300 where place_id = '00000000-0000-4000-8000-000000445406';
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445406';
 update public.places set premier_tier = 1
- where id in ('00000000-0000-4000-8000-000000445404', '00000000-0000-4000-8000-000000445406');
-update public.places set premier_tier = 2 where id = '00000000-0000-4000-8000-000000445405';
+ where id in ('00000000-0000-4000-8000-000000445404', '00000000-0000-4000-8000-000000445405', '00000000-0000-4000-8000-000000445406');
 -- The seed's places leave the ranked set, so counts are the fixture's own.
 update public.places set content_status = 'generating'
  where id::text not like '00000000-0000-4000-8000-0000004454%';
@@ -50,8 +49,7 @@ returns jsonb language sql as $$
     p_config => jsonb_build_object(
       'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0),
       'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1),
-      'premier1', 2,
-      'premier2', 3))
+      'premier1', 2))
 $$;
 
 -- Ids as their fixture letters, in order.
@@ -93,8 +91,7 @@ select is(
     p_config => jsonb_build_object(
       'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', 1),
       'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'commerceFactor', 1),
-      'premier1', 2,
-      'premier2', 3)) -> 'ids'),
+      'premier1', 2)) -> 'ids'),
   'ADEFBC',
   'Commerce Factor 1 and no commerce points is 1 + 1 × 0 = 1 for every place, so the order does not move (MESITA-7448)');
 
@@ -118,8 +115,7 @@ select is(
     p_config => jsonb_build_object(
       'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'timingExp', 10),
       'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1),
-      'premier1', 2,
-      'premier2', 3)) -> 'ids'),
+      'premier1', 2)) -> 'ids'),
   'FADEBC',
   'a large organic Timing exponent lifts the one open place, far F, to the top');
 
@@ -165,11 +161,11 @@ select ok(
                     where table_schema = 'public' and table_name in ('places', 'place_enrichment') and column_name = 'peak_hours'),
   'no client role can call discovery_availability or discovery_visit_weights; the 4-argument discovery_availability, discovery_open_now and discovery_peak are gone; no place table has peak_hours (MESITA-5320)');
 
-select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'inorganic'), 'AEDFBC',
-  'Inorganic ranks every place (MESITA-5150): no-plan A next door beats Max E 2 km out at exponent 1');
+select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'inorganic'), 'ADEFBC',
+  'Inorganic ranks every place (MESITA-5150): no-plan A next door beats Premier D 1 km out at exponent 1');
 
-select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'premier'), 'EDF',
-  'premier is the Inorganic order''s Pro and Max ids: Max E above Pro D; far F is last, never cut (MESITA-5029)');
+select is(pg_temp.letters(pg_temp.lanes(25.67, -100.30, array[]::text[]) -> 'premier'), 'DEF',
+  'premier is the Inorganic order''s Premier ids: D, then E twice as far; far F is last, never cut (MESITA-5029)');
 
 select is(
   pg_temp.letters(public.catalog_rank_lanes(
@@ -177,10 +173,9 @@ select is(
     p_config => jsonb_build_object(
       'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0),
       'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 4),
-      'premier1', 2,
-      'premier2', 3)) -> 'inorganic'),
-  'EDAFBC',
-  'a larger Premier exponent lifts Pro and Max above the no-plan place next door');
+      'premier1', 2)) -> 'inorganic'),
+  'DEAFBC',
+  'a larger Premier exponent lifts Premier places above the no-plan place next door');
 
 select ok(not (pg_temp.lanes(25.67, -100.30, array[]::text[]) ? 'below_floor'),
   'no ad floor (MESITA-5029): the answer has no below_floor (MESITA-5036)');
@@ -217,7 +212,7 @@ create or replace function pg_temp.catalog_with(p_row jsonb)
 returns text language sql as $$
   select pg_temp.letters(public.catalog_rank_lanes(
     p_lat => 25.67, p_lng => -100.30, p_families => array[]::text[], p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
-    p_config => jsonb_build_object('organic', p_row, 'ad', p_row, 'premier1', 2, 'premier2', 2)) -> 'ids')
+    p_config => jsonb_build_object('organic', p_row, 'ad', p_row, 'premier1', 2)) -> 'ids')
 $$;
 create or replace function pg_temp.map_with(p_row jsonb)
 returns text language sql as $$
@@ -225,7 +220,7 @@ returns text language sql as $$
     p_lat => 25.67, p_lng => -100.30, p_radius_km => 100,
     p_south => 24, p_north => 27, p_west => -102, p_east => -99,
     p_families => array[]::text[], p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
-    p_config => jsonb_build_object('organic', p_row, 'ad', p_row, 'premier1', 2, 'premier2', 2), p_limit => 10) -> 'ids')
+    p_config => jsonb_build_object('organic', p_row, 'ad', p_row, 'premier1', 2), p_limit => 10) -> 'ids')
 $$;
 
 select is(pg_temp.catalog_with('{"halfKm": 1, "distanceExp": 2, "googleExp": 0}'), 'ABCDEF',

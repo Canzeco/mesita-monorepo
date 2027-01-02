@@ -157,7 +157,7 @@ Deno.test("pool: the Family gate drops a row outside the requested families", as
 });
 
 Deno.test("the Catalog: every place, no radius; a regular place ignores the plan, a slot's place scores × Premier (MESITA-2909, MESITA-7432)", async () => {
-  const paid = mrow("paid", { lat: 25.6702, google_stars_overall: 4.0, google_review_count: 200, boost_tier: 2 });
+  const paid = mrow("paid", { lat: 25.6702, google_stars_overall: 4.0, google_review_count: 200, boost_tier: 1 });
   const plain = mrow("plain", { lat: 25.6702, google_stars_overall: 4.9, google_review_count: 9000 });
   // 330 km away: kept, only lowered.
   const far = mrow("far", { lat: 28.6, google_stars_overall: 4.9, google_review_count: 9000 });

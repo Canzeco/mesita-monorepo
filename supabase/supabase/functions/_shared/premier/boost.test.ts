@@ -56,12 +56,11 @@ Deno.test("payments have their own mode: Premier going live never takes payments
   assertEquals(paymentsLivemode(env({ PAYMENTS_STRIPE_MODE: "live" })), false);
 });
 
-Deno.test("premier: both paid tiers earn the one number; a Google stub is never Premier (MESITA-2925)", () => {
+Deno.test("premier: the paid tier earns the one number; a Google stub is never Premier (MESITA-2925)", () => {
   assertEquals(premierFactor({ source: "mesita", premierTier: 0 }), 1);
   assertEquals(premierFactor({ source: "mesita", premierTier: 1 }), 2);
-  assertEquals(premierFactor({ source: "mesita", premierTier: 2 }), 2);
-  // A tier outside 0..2 earns no paid reach (MESITA-3041).
-  assertEquals(premierFactor({ source: "mesita", premierTier: 3 }), 1);
+  // A tier outside 0..1 earns no paid reach (MESITA-3041).
+  assertEquals(premierFactor({ source: "mesita", premierTier: 2 }), 1);
   assertEquals(premierFactor({ source: "mesita" }), 1);
   assertEquals(premierFactor({ source: "google", premierTier: 3 }), 1);
 });
@@ -94,10 +93,10 @@ Deno.test("Premier multiplier: 1 ranks Premier like no plan, 2 doubles its score
   // Absent reads the default, 2.
   assertEquals(DEFAULT_FEEDS.proximity.premier, 2);
   assertEquals(score(1), score(1, 2));
-  // The SQL rank gets the feed's own number; old Max days read as Premier.
+  // The SQL rank gets the feed's own number.
   const feeds = { ...DEFAULT_FEEDS, map: { ...DEFAULT_FEEDS.map, premier: 2.5 } };
   const sent = feedConfig("map", { params: { feeds } });
-  assertEquals([sent.premier1, sent.premier2], [2.5, 2.5]);
+  assertEquals(sent.premier1, 2.5);
   assertEquals(feedConfig("pay", { params: { feeds } }).premier1, 1);
   assertEquals(premierFactorOf(1, Number.NaN), 2);
   // The stored value is clamped to 1–10, two decimals; missing reads the table.

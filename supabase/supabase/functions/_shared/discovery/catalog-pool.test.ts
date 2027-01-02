@@ -206,7 +206,6 @@ Deno.test("catalog_rank_lanes' arguments are the gates and the Proximity row, Pr
     organic: { ...numbers, premierExp: 0 },
     ad: { ...numbers, premierExp: 1 },
     premier1: r.premier,
-    premier2: r.premier,
   });
   assertEquals(Object.keys(near).sort(), ["p_config", "p_families", "p_known_families", "p_lat", "p_lng", "p_require_active"]);
   const nowhere = catalogRankLanesArgs(cfg, resolveAreaLocation(null, null), []);
@@ -243,7 +242,7 @@ Deno.test("the shuffle after the merge: same ids, a new first page", async () =>
 });
 
 Deno.test("Premier slots carry adIds over the whole order, their cards wear `ad` (MESITA-7432)", async () => {
-  const rows = Array.from({ length: 30 }, (_, i) => row(i, i === 25 || i === 28 ? { boost_tier: 2 } : {}));
+  const rows = Array.from({ length: 30 }, (_, i) => row(i, i === 25 || i === 28 ? { boost_tier: 1 } : {}));
   const organic = rows.map((r) => r.id);
   const premier = [pid(28), pid(25)];
   const { run, lanesCalls } = pool(rows, organic, { premier, pageSize: 10 });
@@ -416,7 +415,7 @@ Deno.test("the Map ranks in SQL and reads only the kept cards; the next ranks ar
   assertEquals(fake.seen.length, 1);
   assertEquals(fake.seen[0].in!.length, 50);
   assertEquals(fake.seen[0].bbox, true);
-  // Ranks 51..80 are dots; the Max place (rank 1) is a pin, not a dot.
+  // Ranks 51..80 are dots; the Premier place (rank 1) is a pin, not a dot.
   assertEquals(dots.map((d) => d.id), order.slice(50, 80));
   assertEquals(dots.some((d) => d.premier), false);
 });

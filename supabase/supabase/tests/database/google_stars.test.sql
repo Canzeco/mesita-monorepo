@@ -42,8 +42,7 @@ returns text language sql as $$
     p_config => jsonb_build_object(
       'organic', jsonb_strip_nulls(jsonb_build_object('googleExp', 1, 'premierExp', 0, 'starsExp', p_s)),
       'ad', jsonb_strip_nulls(jsonb_build_object('googleExp', 1, 'premierExp', 0, 'starsExp', p_s)),
-      'premier1', 2,
-      'premier2', 3)) -> 'ids')
+      'premier1', 2)) -> 'ids')
 $$;
 
 select is(pg_temp.order_with(1), '12', 'S = 1 is the old base, stars × reviews: 500 beats 480');

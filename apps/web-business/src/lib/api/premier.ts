@@ -20,11 +20,11 @@ type PremierUpgrade = { tier: number; starts_at: string; ends_at: string; origin
  *  amount in the smallest unit of `currency`, and the end date after buying.
  *  `available` false carries the refusal `code` ("owner_only" for an editor). */
 export type PremierPack = {
-  tier: 1 | 2;
+  tier: 1;
   days: number;
   price_cents: number;
   currency: string;
-  kind?: "new" | "upgrade" | "renew";
+  kind?: "new" | "renew";
   ends_at?: string;
   available: boolean;
   code?: string;
@@ -36,7 +36,7 @@ type PremierPurchase = { status: string; line: string; tier: number; ends_at: st
 /** The owner's shop, present only with genesis_premier_plans on (MESITA-5749). */
 export type PremierShop = {
   /** The plan running now and the end of its days, renewals counted; null for none. */
-  plan: { tier: 1 | 2; ends_at: string } | null;
+  plan: { tier: 1; ends_at: string } | null;
   packs: PremierPack[];
   /** The configured no-refunds line. */
   no_refund: { en: string; es: string } | null;
@@ -48,19 +48,19 @@ export type PremierShop = {
  *  and the ad counts; `shop` only while genesis_premier_plans is on. */
 export type PlacePremier = {
   role: SeatRole | "superadmin";
-  /** The level guests see now: 0 none, 1 Pro, 2 Max. */
+  /** The level guests see now: 0 none, 1 Premier. */
   level: number;
   /** Running and queued Upgrade days, in run order. */
   upgrades: PremierUpgrade[];
   /** How often an ad slot showed this place, and how often a guest opened it (MESITA-4460). */
   ads: { impressions: number; taps: number };
-  /** Pro and Max as a guest buys them in the Mesita app (MESITA-6246), shown
+  /** Premier as a guest buys it in the Mesita app (MESITA-6246), shown
    *  read-only: a place is never billed. */
   catalog: PremierCatalogLine[];
   shop: PremierShop | null;
 };
 
-type PremierCatalogLine = { tier: 1 | 2; days: number; price_cents: number; currency: string };
+type PremierCatalogLine = { tier: 1; days: number; price_cents: number; currency: string };
 
 type PremierRead = Omit<PlacePremier, "shop" | "catalog"> & {
   catalog?: PremierCatalogLine[];
@@ -95,19 +95,18 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
       level: typeof d.level === "number" ? d.level : 0,
       upgrades: Array.isArray(d.upgrades) ? d.upgrades : [],
       ads: { impressions: Number(d.ads?.impressions) || 0, taps: Number(d.ads?.taps) || 0 },
-      catalog: Array.isArray(d.catalog) ? d.catalog.filter((c) => (c.tier === 1 || c.tier === 2) && c.price_cents > 0) : [],
+      catalog: Array.isArray(d.catalog) ? d.catalog.filter((c) => c.tier === 1 && c.price_cents > 0) : [],
       shop,
     },
   };
 }
 
-/** The owner buys, upgrades or renews the plan (business-premier-start,
+/** The owner buys or renews the plan (business-premier-start,
  *  MESITA-5733): the server names the purchase and its amount and answers
  *  the Stripe Checkout url. `returnUrl` is this place's Premier page. An
  *  editor is refused 403 owner_only. */
 export async function startPremier(
   placeId: string,
-  tier: 1 | 2,
   returnUrl: string,
   /** The upgrade flow a verified claim carried here (MESITA-6467). */
   flowId?: string | null,
@@ -115,7 +114,7 @@ export async function startPremier(
   // A refusal the place cannot take (HTTP 200, ok false) is a failure too.
   const r = await efInvoke<{ url?: string }>("business-premier-start", {
     place_id: placeId,
-    tier,
+    tier: 1,
     return_url: returnUrl,
     ...(flowId ? { flow_id: flowId } : {}),
   });

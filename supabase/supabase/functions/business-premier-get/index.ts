@@ -8,7 +8,7 @@
 //
 // With genesis_premier_plans on (MESITA-5733) the owner also buys here: the
 // caller's own open purchases at the place are settled first, and the read
-// adds the plan running now, both plans with what the server would sell
+// adds the plan running now, the plan with what the server would sell
 // (the same quote consumer-premier-refill-get answers), the no-refunds line,
 // and with `session_id` (Checkout's return, `?refill=`) what became of that
 // purchase. The purchase itself starts at business-premier-start. One payment
@@ -16,20 +16,19 @@
 // no automatic renewal. Off, the read is the one from before.
 //
 // Body: { place_id: uuid, session_id?: string }
-// Response: { ok, role, level: 0|1|2,
+// Response: { ok, role, level: 0|1,
 //             upgrades: [{ tier, starts_at, ends_at, origin: owner|guest|mesita }],
 //             ads: { impressions, taps },
 //             catalog: [{ tier, days, price_cents, currency }],  (MESITA-6246: Premier,
 //               tier 1, as guests buy it, shown read-only)
 //             -- genesis_premier_plans on:
 //             plans: true,
-//             plan: { tier: 1|2, ends_at } | null,
+//             plan: { tier: 1, ends_at } | null,
 //             packs: [{ tier, days, price_cents, currency, available, kind?, ends_at?,
 //                       code?, notice? }],     (code "owner_only" for an editor)
 //             no_refund: { en, es },
 //             purchase?: { status, line, tier, ends_at } | null }
-// Premier (tier 1) is the one plan sold; Max is
-// retired (MESITA-6696, MESITA-6818), so packs quote tier 1 only.
+// Premier (tier 1) is the one plan (MESITA-6696).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";

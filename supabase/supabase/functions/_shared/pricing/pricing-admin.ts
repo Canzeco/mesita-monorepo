@@ -12,9 +12,7 @@
 //   4.   Mesita's fee on Buy Credits and Pay Bill: 5 %, shown, never edited.
 //   5–6. Adding a place, and a year of Premier (column premier_pro_cents,
 //        the one plan sold, MESITA-6696): one price for every country, in
-//        US$. Premier Max is retired: premier_max_cents stays stored and read
-//        (old Max purchases), and a save naming it is refused with 400
-//        plan_retired before anything is read (MESITA-6818).
+//        US$.
 //   8.   Credit line sizes: US$1,000, US$10,000 and US$100,000, shown (set in code).
 //
 // THE GUARD (the one Admin › Offers had, MESITA-5634/6016): the get answers
@@ -233,10 +231,6 @@ export function mergeVoucherInput(
   return { ok: true, section: { prices, bonus_bps: bonus } };
 }
 
-/** Max's stored price: kept and read for old Max purchases, never saved. */
-const RETIRED_PRICE_KEY = "premier_max_cents" as const;
-const RETIRED_ERROR = "Premier Max is retired: Premier is one plan, and its price is the only Premier price to save.";
-
 /** The platform part of a save: each sent price replaces the stored one
  *  whole. A price with a country of its own answers price_key_not_default
  *  (MESITA-6388). Pure. */
@@ -247,7 +241,6 @@ export function mergePlatformInput(
   const label: Record<PlatformPriceKey, string> = {
     place_create_cents: "The price to add a place",
     premier_pro_cents: "Premier",
-    premier_max_cents: "Premier Max",
   };
   const next = { ...saved };
   const changed: PlatformPriceKey[] = [];
@@ -258,10 +251,6 @@ export function mergePlatformInput(
     next[k] = { ...(body[k] as CountryPrices) };
     changed.push(k);
   }
-  // MESITA-6818: Max is retired (MESITA-6696), so its price is never saved,
-  // and no Premier-under-Max order is checked: no door sells Max, so no
-  // upgrade quote reads the pair.
-  if (changed.includes(RETIRED_PRICE_KEY)) return { ok: false, error: RETIRED_ERROR, field: RETIRED_PRICE_KEY, code: "plan_retired" };
   return { ok: true, prices: next, changed };
 }
 
@@ -274,7 +263,6 @@ export async function adminPricingSave(
   if (["fee_bps", "voucher_fee_bps", "voucher_fee_min_bps", "voucher_fee_max_bps"].some((k) => body[k] !== undefined)) {
     return json({ ok: false, code: "fee_locked", error: "Mesita's fee is 5% everywhere and cannot be changed." }, 400);
   }
-  if (body[RETIRED_PRICE_KEY] !== undefined) return bad(RETIRED_ERROR, RETIRED_PRICE_KEY, "plan_retired");
   const vInput = body.vouchers;
   const savesVouchers = vInput !== undefined;
   const savesPlatform = PLATFORM_PRICE_KEYS.some((k) => body[k] !== undefined);
@@ -308,8 +296,8 @@ export async function adminPricingSave(
 
   // MESITA-6460: every saved platform price is a Stripe Price first, so the
   // stored row and its Stripe Price never disagree. Only place_create_cents'
-  // Price is charged, by the plain Add a place Checkout; the Premier Prices
-  // are charged by nothing (pricing/stripe-catalog.ts). No key, or Stripe
+  // Price is charged, by the plain Add a place Checkout; the Premier Price
+  // is charged by nothing (pricing/stripe-catalog.ts). No key, or Stripe
   // refusing, writes nothing.
   const catalog: CatalogPrice[] = [];
   if (pState && p?.ok && p.changed.length > 0) {
