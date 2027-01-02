@@ -1,5 +1,6 @@
 "use client";
 
+import { statusLook } from "@/components/ui/status-box";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -16,10 +17,10 @@ import { openContact } from "../shell/contact";
 export const ANCHOR = "scroll-mt-14 lg:scroll-mt-16";
 export const SECTION = cn(
   ANCHOR,
-  "flex flex-col items-center overflow-hidden px-4 pt-16 text-center lg:px-8 lg:pt-[120px]",
+  "flex flex-col items-center overflow-hidden px-4 pt-16 text-center lg:px-8 lg:pt-30",
 );
 /** A section that ends under its words, not under a screen. */
-export const FOOT = "pb-16 lg:pb-[120px]";
+export const FOOT = "pb-16 lg:pb-30";
 export const TITLE =
   "text-ds-money-large font-bold text-balance lg:text-ds-display";
 export const LINE =
@@ -38,10 +39,7 @@ export function Capsule({
 }) {
   return (
     <span
-      className={cn(
-        "bg-ds-fill text-ds-ink inline-flex h-9 items-center rounded-full px-4 text-ds-subhead font-semibold",
-        className,
-      )}
+      className={statusLook("grey", className)}
     >
       {children}
     </span>
@@ -97,7 +95,7 @@ export function Questions({ of }: { of: "products" | "about" }) {
       className={cn(
         WRAP,
         ANCHOR,
-        "max-w-[720px] pt-16 pb-12 lg:max-w-[720px] lg:pt-[120px] lg:pb-24",
+        "max-w-[720px] pt-16 pb-12 lg:max-w-[720px] lg:pt-30 lg:pb-24",
       )}
       data-section="questions"
     >
@@ -120,7 +118,7 @@ export function Footer() {
       aria-label={t("guest.mesita.footer.label")}
       className={cn(
         WRAP,
-        "border-ds-separator text-ds-muted flex flex-wrap justify-center gap-x-7 border-t py-3 text-ds-footnote",
+        "border-ds-separator text-ds-muted flex flex-wrap justify-center gap-x-6 border-t py-3 text-ds-footnote",
       )}
     >
       <Link href={INVESTORS_HREF} className={FOOT_LINK}>

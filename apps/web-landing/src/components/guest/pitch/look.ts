@@ -9,7 +9,7 @@ export const WRAP =
 export const PAGE =
   "guest-web bg-ds-paper text-ds-ink flex min-h-full flex-col text-ds-body leading-7";
 export const H2 =
-  "text-ds-large-title font-bold text-balance lg:text-[clamp(36px,4.2vw,60px)]";
+  "text-ds-large-title font-bold text-balance lg:text-ds-money-huge";
 export const SMALL = "text-ds-muted text-ds-subhead";
 
 

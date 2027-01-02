@@ -47,7 +47,7 @@ export function ThesisPage() {
             ))}
             {PARTS.map((part) => (
               <section key={part.id} data-thesis-part={part.id}>
-                <h2 className="mt-[52px] mb-[18px] text-ds-title-1 font-bold text-balance lg:mt-16 lg:text-ds-title-1">
+                <h2 className="mt-13 mb-5 text-ds-title-1 font-bold text-balance lg:mt-16 lg:text-ds-title-1">
                   {t(`${I}.thesis.${part.id}.title`)}
                 </h2>
                 {part.paragraphs.map((p, i) => {
