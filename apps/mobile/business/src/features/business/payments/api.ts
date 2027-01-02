@@ -137,8 +137,8 @@ export type PlacePayments = {
   /** MESITA-7124: the Partner account, when it ended or its owner may end
    *  it; else null. */
   commerce: CommerceAccount | null;
-  /** MESITA-7726: Mesita Capital and the Special vouchers; null while the
-   *  Special gate is off (the server then sends none). */
+  /** MESITA-7726: Mesita Capital; null while the `mesita_capital` flag is
+   *  off (the server then sends none). */
   special: SpecialPayments | null;
 };
 

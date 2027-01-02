@@ -311,7 +311,7 @@ Deno.test("flag: off, missing or unread, a special request is 404 not_available;
   const originalError = console.error;
   console.error = () => {};
   try {
-    for (const w of [flagged({}), flagged({ special_vouchers: false }), flagged({ special_vouchers: "true" }), flagged(null, { message: "boom" })]) {
+    for (const w of [flagged({}), flagged({ mesita_capital: false }), flagged({ mesita_capital: "true" }), flagged(null, { message: "boom" })]) {
       const res = await specialRequestOff(w.client, special);
       assertEquals([res?.status, await res?.json()], [404, SPECIAL_OFF]);
     }
@@ -319,12 +319,12 @@ Deno.test("flag: off, missing or unread, a special request is 404 not_available;
     console.error = originalError;
   }
   assertEquals(SPECIAL_OFF.code, "not_available");
-  assertEquals(await specialRequestOff(flagged({ special_vouchers: true }).client, special), null);
+  assertEquals(await specialRequestOff(flagged({ mesita_capital: true }).client, special), null);
 });
 
 Deno.test("flag: a standard request never reads it, whatever it says", async () => {
   const standard = { request_id: REQ, usd_cents: 100_000, terms_version: CREDIT_TERMS_VERSION };
-  for (const w of [flagged({}), flagged({ special_vouchers: true })]) {
+  for (const w of [flagged({}), flagged({ mesita_capital: true })]) {
     assertEquals(await specialRequestOff(w.client, standard), null);
     assertEquals(w.state.reads, 0);
   }

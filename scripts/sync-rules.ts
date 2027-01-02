@@ -311,6 +311,7 @@ export const FUTURE = [
   "google-cutoff",
   "guest-calls",
   "mcp-connector",
+  "mesita-capital",
   "mesita-go",
   "mesita-line",
   "mesita-one",
@@ -318,7 +319,6 @@ export const FUTURE = [
   "place-modules",
   "portuguese",
   "social",
-  "special-vouchers",
 ];
 
 /** `docs/future/<name>.md` for a listed name, nothing deeper. */

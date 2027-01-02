@@ -10,8 +10,7 @@ import { chunked } from "../core/postgrest.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { guestCheckoutCopy } from "../wallet/checkout-copy.ts";
 import { readCheckoutCopy } from "../wallet/checkout-copy-read.ts";
-import { maskMonitorRow, type MonitorKind, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVisitRefs, withVoucherBreakdown, withVoucherKind } from "./monitor.ts";
-import { specialShown } from "../wallet/special.ts";
+import { maskMonitorRow, type MonitorKind, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVisitRefs, withVoucherBreakdown } from "./monitor.ts";
 import { readActivityAccounts } from "./activity-accounts.ts";
 import { periodSince, withinPeriod, type MonitorPeriod } from "./monitor-period.ts";
 import { zoneOr } from "../core/local-time.ts";
@@ -30,8 +29,6 @@ type MonitorListInput = {
   no_analytics?: boolean;
   /** MESITA-6728: the page's period; rows and analytics both follow it. */
   period?: MonitorPeriod;
-  /** MESITA-7726: the client sent `special: true`. */
-  special?: boolean;
 };
 
 /** One page of `b.kind` at the place; `before` already checked by the door. */
@@ -88,10 +85,6 @@ export async function listMonitor(
     if ("error" in refs) console.error(`[monitor] refs place=${b.place_id} error=${refs.error}`);
     else rows = withVisitRefs(rows, refs.parts);
   }
-  // MESITA-7726: each voucher row names its kind (Standard, Special)
-  // for a client that asks while the Special gate is on; otherwise the rows
-  // go out as they always did.
-  if (b.kind === "vouchers" && rows.length && await specialShown(admin, b.special === true)) rows = withVoucherKind(rows);
   const accounts = await readActivityAccounts(admin, b.place_id, b.kind as MonitorKind, rows.map((r) => String(r.id)));
   return json({
     ok: true,

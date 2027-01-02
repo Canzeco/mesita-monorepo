@@ -15,8 +15,8 @@ import { placeFeeBps } from "../wallet/fee.ts";
 import { MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
 import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
-import { specialShown } from "../wallet/special.ts";
-import { readSpecialBlock } from "./payments-special.ts";
+import { flagOn } from "../core/flags.ts";
+import { readCapitalBlock } from "./payments-capital.ts";
 import { type CreditLineView, lineState, lineViews } from "./credit-lines-views.ts";
 import { markCatalogOptions } from "./credit-lines-catalog.ts";
 import { placeZone } from "../core/local-time.ts";
@@ -57,14 +57,13 @@ export async function readPaymentsPage(
   input: {
     placeId: string;
     canEdit: boolean;
-    /** MESITA-7718: the client sent `special: true`. */
+    /** MESITA-7726: the client sent `special: true`. */
     special?: boolean;
   },
 ): Promise<Response> {
   const { admin, user, timer } = ctx;
   const { placeId, canEdit } = input;
-  const asksSpecial = input.special === true;
-  const load = () => loadPaymentsPage({ admin, userId: user.id, timer }, { placeId, special: asksSpecial });
+  const load = () => loadPaymentsPage({ admin, userId: user.id, timer }, { placeId });
 
   let page = await load();
   if (await openApprovedLimit(admin, placeId, page)) page = await load();
@@ -102,7 +101,7 @@ export async function readPaymentsPage(
   const pause = salesPause(contract.new_owner);
 
   // The balance limit's lines and whether the place may ask for one now; the
-  // Special block asks the same over its own lines.
+  // Mesita Capital block asks the same over its own lines.
   const signer = { name: signerName(user.raw?.user_metadata), email: user.email };
   const blockFor = (pending: boolean, approvedWaiting: boolean) =>
     creditLineBlock({
@@ -142,11 +141,10 @@ export async function readPaymentsPage(
     big: offerOf("voucher_5000"),
     opens: await readGoogleOpens(admin, placeId),
   });
-  // MESITA-7726: Mesita Capital and the Special vouchers, one block beside
-  // the page's own keys, only for a client that asks while the gate is on.
-  // A failure leaves the block out: the page reads as it did before Special.
-  const special = await specialShown(admin, asksSpecial, config)
-    ? await readSpecialBlock(admin, {
+  // MESITA-7726: Mesita Capital, one block beside the page's own keys, only
+  // for a client that asks while the flag is on. A failure leaves it out.
+  const special = input.special === true && await flagOn(admin, "mesita_capital")
+    ? await readCapitalBlock(admin, {
       placeId,
       livemode: page.livemode,
       currency,
@@ -154,10 +152,6 @@ export async function readPaymentsPage(
       catalogBase,
       block: blockFor,
       signer: { ...signer, email: signer.email ?? null },
-      bonus,
-      settings,
-      charging,
-      paused: config.buying_paused,
     }).catch((err) => {
       console.error(`[business-payments-get] special: ${errorMessage(err)}`);
       return null;

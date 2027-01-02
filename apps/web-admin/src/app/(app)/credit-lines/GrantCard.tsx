@@ -2,7 +2,7 @@
 
 // Approvals › All places › Grant capacity: any amount in the place's own
 // currency, live at once, with a required note. The escape hatch for what the
-// catalog does not cover (admin-credit-line-grant). While the Special door is
+// catalog does not cover (admin-credit-line-grant). While the Mesita Capital door is
 // on (MESITA-7725) it also grants Mesita Capital, which is how a pilot
 // place gets its first: the Kind box says which, and the other never moves.
 // While nobody knows whether that door is on, nothing is granted.
@@ -16,7 +16,7 @@ import { grantCreditLine, type AdminCreditPlace, type CapacityKind } from "./act
 export function GrantCard({ places, changed, special = false, specialUnknown = false }: { places: AdminCreditPlace[]; changed: (message: string) => Promise<void>; special?: boolean; specialUnknown?: boolean }) {
   const [placeId, setPlaceId] = useState("");
   const [picked, setPicked] = useState<CapacityKind>("standard");
-  // A picked Special stays Special when the page stops reading it: Grant is off
+  // A picked Growth capacity stays picked when the page stops reading it: Grant is off
   // until the admin picks again, never turned into a balance limit.
   const kind = picked;
   const showKind = special || picked === "special";

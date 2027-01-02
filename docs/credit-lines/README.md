@@ -9,11 +9,11 @@ It is not credit, and no screen a place reads calls it that (Pato, 2026-12-18, M
 A line has a **kind**, set when it is stored and never changed (MESITA-7712):
 
 - **standard** is the balance limit this page describes, **Prepaid capacity** to owners and Admin (MESITA-7752): room for the credit a place sells to its guests. Every line before kinds existed is standard, and so is every request that names no kind.
-- **special** is **Growth capacity**, the limit of Mesita Capital (MESITA-8056; it read Mesita Capital before): room for credit Mesita pays the place for up front, a Mesita Capital purchase, which the place then sells as [Special vouchers](../vouchers/special.md). The server is built and off (MESITA-7718): no advance exists and nothing sells under it.
+- **special** is **Growth capacity**, the limit of Mesita Capital (MESITA-8056; it read Mesita Capital before): room for credit Mesita pays the place for up front, a [Mesita Capital](mesita-capital.md) purchase. It is built and off: no advance exists and nothing sells under it.
 
 Each kind is requested, reviewed and put live on its own, through the same steps and under its own terms. One request of each kind may wait at once. A decision on one never changes the other. The balance limit counts standard lines only, so Mesita Capital never lets a place sell more of its own credit ([Capacity](capacity.md#two-kinds-of-line)).
 
-A place cannot ask for Growth capacity yet: the flag `special_vouchers` is off, and a special request answers 404 `not_available` ([Feature flags](../operations/feature-flags.md)). Staff can still grant it on Admin's door, which is how a pilot starts. Until the flag is on no screen offers it.
+A place cannot ask for Growth capacity yet: the flag `mesita_capital` is off, and a special request answers 404 `not_available` ([Feature flags](../operations/feature-flags.md)). Staff can still grant it on Admin's door, which is how a pilot starts. Until the flag is on no screen offers it.
 
 ## Three steps
 
@@ -38,6 +38,8 @@ Everything lives in the open Partner account: the acceptance, the limit and the 
 - [Request a balance limit](request-a-credit-line.md)
 - [Approvals](staff-decision.md)
 - [Capacity](capacity.md)
+- [Mesita Capital](mesita-capital.md): what Mesita paid a place ahead, and its doors (built, off)
+- [The payee of an advance](advance-payee.md): who was paid, and who reads the amounts
 - [Terminate a Partner account](terminate-a-commerce-account.md)
 - [Pay the debt of an ended account](pay-the-debt.md)
 - [In collection](collection.md)

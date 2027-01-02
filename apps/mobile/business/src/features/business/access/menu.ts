@@ -46,7 +46,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   bills: { label: "Bills", icon: "receipt", line: "bills" },
   // Reads Prepayments (Pato, 2026-12-27, MESITA-8087); the page key stays.
   vouchers: { label: "Prepayments", icon: "ticket", line: "vouchers" },
-  // Behind the `special_vouchers` flag (MESITA-7762). Reads Injections (MESITA-8087).
+  // Behind the `mesita_capital` flag (MESITA-7762). Reads Injections (MESITA-8087).
   advances: { label: "Injections", icon: "banknote", line: "advances" },
   gifts: { label: "Gifts", icon: "gift", line: "gifts" },
   "card-payments": { label: "Card payments", icon: "card", line: "money" },

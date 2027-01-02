@@ -33,9 +33,6 @@ export async function listMonitor(
     ...(filter.period ? { period: filter.period } : {}),
     ...(before ? { before } : {}),
     ...(noAnalytics ? { no_analytics: true } : {}),
-    // MESITA-7726: this console knows Special vouchers. The server names each
-    // voucher row's kind only while the Special gate is on.
-    special: true,
   });
   if (!r.ok) return fail(r);
   // MESITA-5850: every amount reads in the currency the server names.
@@ -84,7 +81,7 @@ export async function getPayouts(placeId: string, before?: string | null, period
 }
 
 /** What Mesita paid the place ahead for its Mesita Capital purchases (MESITA-7762). The
- *  owner and Mesita staff only; `not_available` while Special is off. */
+ *  owner and Mesita staff only; `not_available` while `mesita_capital` is off. */
 export async function listAdvances(placeId: string): Promise<Result<{ advances: PlaceAdvance[]; timezone: string | null }>> {
   const r = await efInvoke<{ advances: PlaceAdvance[]; timezone: string | null }>("business-place-advances-list", { place_id: placeId });
   return r.ok ? { ok: true, data: { advances: r.data.advances ?? [], timezone: r.data.timezone ?? null } } : fail(r);

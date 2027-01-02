@@ -79,10 +79,6 @@ colors = [
     c("on-buy-credits", "#0a0a0a", "Words and icons on buy-credits. Dark, never white (10.6:1)."),
     c("buy-credits-wash", "#bdefd2", "The Buy Credits tile, a voucher badge, a sold-out voucher card."),
     c("buy-credits-ink", "#0f4d2c", "Words on buy-credits-wash (7.6:1)."),
-    c("special-credits", "#e9c46a", "A Special voucher: its card's fill and nothing else. The gold means a Special voucher."),
-    c("on-special-credits", "#0a0a0a", "Words and icons on special-credits. Dark, never white (11.8:1)."),
-    c("special-credits-wash", "#f6e7bf", "A Special voucher card that cannot be bought now."),
-    c("special-credits-ink", "#5c4407", "Words on special-credits-wash (7.5:1)."),
     # The ground of a place's card (MESITA-8097): the place's own colour, on its
     # card and in the picker, never anywhere else. The keys are CARD_COLORS.
     c("place-card-pink", "{pink-100}", "A place's card, pink: one of the eight grounds a place picks from. Also a place with no colour yet. Words on it are ink, muted or buy-credits-ink."),
@@ -850,19 +846,15 @@ body{background:var(--paper)}
 .sqr b{font-size:28px;line-height:34px;font-weight:700;font-variant-numeric:tabular-nums}
 .out{background:var(--buy-credits-wash);border-color:var(--buy-credits-wash);cursor:default}
 .out .sqr{background:var(--muted)}
-.sp{background:var(--special-credits);border-color:var(--special-credits);color:var(--on-special-credits)}
-.sp.on{border-color:var(--ink)}
-.left{font-size:13px;line-height:18px;font-weight:600;margin-top:var(--space-xs)}
-""", f"""<div class="phone"><div class="list" role="radiogroup" aria-label="Vouchers">{vc('Small', 'MX$200', 'Get MX$200 right now', 'Get MX$10 in 3 hours', '<b>5%</b>Bonus', 'on')}{vc('Big', 'MX$2,000', 'Get MX$2,000 right now', 'Get MX$200 in 3 hours', '<b>10%</b>Bonus')}</div><p class="cap" style="margin-top:16px">Special</p><div class="list">{vc('Special Small', 'MX$200', 'Get MX$200 right now', 'Get MX$66.66 in 3 hours', '<b>33%</b>Bonus', 'sp', '<span class="left">75 left</span>')}</div><p class="cap" style="margin-top:16px">Sold out</p><div class="list">{vc('Big', 'MX$2,000', 'Get MX$2,000 right now', 'Get MX$200 in 3 hours', 'Sold out', 'out')}</div></div>""", """
+""", f"""<div class="phone"><div class="list" role="radiogroup" aria-label="Vouchers">{vc('Small', 'MX$200', 'Get MX$200 right now', 'Get MX$10 in 3 hours', '<b>5%</b>Bonus', 'on')}{vc('Big', 'MX$2,000', 'Get MX$2,000 right now', 'Get MX$200 in 3 hours', '<b>10%</b>Bonus')}</div><p class="cap" style="margin-top:16px">Sold out</p><div class="list">{vc('Big', 'MX$2,000', 'Get MX$2,000 right now', 'Get MX$200 in 3 hours', 'Sold out', 'out')}</div></div>""", """
 One voucher on sale: its size in capitals, what you pay and what you get, and the bonus percent in a dark square.
 
-- A Standard voucher's card is green: `buy-credits` with dark `on-buy-credits` words and a 16px corner. Picked, it wears a 2px `ink` ring.
-- A Special voucher's card is gold: `special-credits` with dark `on-special-credits` words, the same shape, and one more line under the amounts, "N left", the whole vouchers the place can still sell. It is drawn only where the place sells one.
+- A voucher's card is green: `buy-credits` with dark `on-buy-credits` words and a 16px corner. Picked, it wears a 2px `ink` ring.
 - Three lines, 17px: "Pay **X**", "Get Y right now", "Get Z in 3 hours". Amounts are semibold with tabular figures.
 - The square is `ink` with the percent in 28px bold and the word Bonus.
 - Sold out or shut: the green fades to `buy-credits-wash`, the square turns grey and it says why. The words are never dimmed.
 - Cards stack 12px apart; one is picked when the page opens.
-- Two kinds of voucher exist: Standard (Small, Medium and Big, green) and Special (Special Small and Special Big, gold). There is no Welcome voucher (Pato, 2026-12-19).
+- One kind of voucher exists: Small, Medium and Big, green. There is no Welcome voucher (Pato, 2026-12-19).
 - The consumer provides: the voucher's size, amounts, percent, and whether it can be bought.
 """, "features/place/screens/offers-screen.tsx")
 
@@ -1077,7 +1069,7 @@ w("README.md", f"""# Mesita
 
 Mesita is where a guest finds a place to eat, reserves a table, pays the bill and buys credits ahead. This is its one design system, for every Mesita product.
 
-**The look in one line:** big plain type, hairlines and capsules, in pink, white and dark, with green for vouchers, gold for Special vouchers and purple for gifts.
+**The look in one line:** big plain type, hairlines and capsules, in pink, white and dark, with green for vouchers and purple for gifts.
 
 ## The idea
 
@@ -1087,7 +1079,7 @@ The structure and behaviour of each component come from the guest app (`apps/mob
 
 ## Principles
 
-1. **Three colours, and three that mean money.** Pink, white and dark. Grey is only the ground and the hairline. Green is vouchers and Buy Credits; gold is a Special voucher; purple is Gift Credits. None is ever used for anything else.
+1. **Three colours, and two that mean money.** Pink, white and dark. Grey is only the ground and the hairline. Green is vouchers and Buy Credits; purple is Gift Credits. Neither is ever used for anything else.
 2. **One pink thing per screen.** Pink is the main action. If two things are pink, one of them is not the main action.
 3. **Type does the work.** A large bold title, then regular text. Size and weight make the order, not boxes or colour.
 4. **Hairlines, not boxes.** One 1px `separator` between rows and around a card. No heavy borders, almost no shadow.
@@ -1103,7 +1095,6 @@ One of each. If a screen needs something that is not on this list, the screen is
 | --- | --- | --- |
 | Colours | Pink, white, dark, and three greys | A new colour for a feature |
 | Vouchers | Green, always: the card, Discounts, Buy Credits | Green on anything that is not a voucher |
-| Special vouchers | Gold: the Special voucher's card | Gold on a Standard voucher, a button or a list card |
 | Gift Credits | Purple, always: the tile and the badge | Purple on anything that is not a gift |
 | Main action | One pink capsule a screen | Two pink buttons; a red button |
 | Paying | The dark capsule | Pink for the money step |
@@ -1127,7 +1118,6 @@ One of each. If a screen needs something that is not on this list, the screen is
 | White | `paper` | Cards, lists, bars. |
 | Grey ground | `page`, `fill` | Behind grouped lists; a quiet control. |
 | Green | `buy-credits` + `buy-credits-wash` | Vouchers only: a voucher card, the Discounts button, a voucher badge. Dark words on it. |
-| Gold | `special-credits` + `special-credits-wash` | A Special voucher's card only. Dark words on it. |
 | Blue | `map-you` | The map's you-are-here dot only. |
 | Purple | `gift-credits-wash` + `gift-credits-ink` | Gift Credits only: its badge; also the map dot of a place that is Premier or sells credits. |
 | Dark | `ink` | Text, the paying button, the credit tiles on Pay, the web's top bar, a picked chip or tab, a gift card. |
@@ -1137,7 +1127,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 - **Dark is the money step.** The button that pays is `ink`, so paying never looks like browsing.
 - **Status is the exception.** Five soft tones (green, amber, blue, grey, red) with dark words, for ticket states only. See StatusBox.
 - **Words that carry meaning:** `positive` for Open and money received, `danger` for an error and money owed.
-- **Premier** is a pink pill with dark words beside a place's name. `premier-gold` is for Premier's own pages only; a Special voucher wears `special-credits`, its own token.
+- **Premier** is a pink pill with dark words beside a place's name. `premier-gold` is for Premier's own pages only.
 
 ## Type
 

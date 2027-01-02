@@ -18,7 +18,7 @@ The body may name a `kind`: `standard`, a balance limit, or `special`, Mesita Ca
 
 A `request_id` already stored under the other kind is `kind_mismatch`. Withdraw and the read stamp take the same `kind` and refuse a row of the other one the same way. The month's requests are one count for both kinds.
 
-A special request needs the flag `special_vouchers`. Off, the door answers 404 `not_available` right after the body parses, before anything is read or written; a standard request never reads the flag. No screen sends a special request yet.
+A special request needs the flag `mesita_capital`. Off, the door answers 404 `not_available` right after the body parses, before anything is read or written; a standard request never reads the flag. No screen sends a special request yet.
 
 ## The sizes
 
@@ -74,5 +74,5 @@ In the table a row is `pending`, `approved`, `rejected` or `withdrawn`. Screens 
 | `fx_unavailable`, `fx_stale` | 503 | The rate cannot be read |
 | `request_id_conflict` | 409 | Same id, another amount |
 | `kind_mismatch` | 409 | The row is of the other kind; answers its `kind` |
-| `not_available` | 404 | A special request while `special_vouchers` is off |
+| `not_available` | 404 | A special request while `mesita_capital` is off |
 | `request_limit` | 429 | The month's requests are used |

@@ -11,11 +11,6 @@
 //   Small Voucher    green tile   `voucher_200`
 //   Medium Voucher   green tile   `voucher_1000`
 //   Big Voucher      green tile   `voucher_5000` (one icon for every voucher)
-//   Special Small    green tile   `special_small` and `special_big` (MESITA-7726),
-//   Special Big                   only when the server sent Special vouchers:
-//                                 never a switch, a pill ("12 left", Sold out,
-//                                 Paused, Not selling) and no Mesita fee: the
-//                                 explanation says Your share and Mesita's share
 // Each explanation is one paragraph. The Mesita fee is the server's
 // (`fee_rates`), never typed here. Below md the rows stack (MESITA-6781).
 // Presentational: the owner of the state passes each row's switch.
@@ -68,13 +63,8 @@ export type SwitchRow = {
   explanation: string;
   /** A second, quieter line under the explanation. */
   note?: string | null;
-  /** A pill drawn in place of the switch: `always` (grey, a padlock),
-   *  and a Special row's (MESITA-7726): `stock` (green, "12 left"),
-   *  `paused` (amber) or `stopped` (grey, no padlock). */
-  status?: { label: string; tone: "always" | "stock" | "paused" | "stopped" } | null;
-  /** MESITA-7726: a Special row has no Mesita fee (its explanation names the
-   *  two shares): the fee cell is a dash and the stacked fee line is not drawn. */
-  noFee?: boolean;
+  /** A pill drawn in place of the switch: `always` (grey, a padlock). */
+  status?: { label: string; tone: "always" } | null;
   /** A voucher that is On but not selling: a Paused pill beside the switch. */
   paused?: boolean;
   /** Mesita's fee in basis points; null when the server sent none. */
@@ -103,14 +93,8 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
       </span>
     </span>
   );
-  const STATUS_TONE: Record<NonNullable<SwitchRow["status"]>["tone"], string> = {
-    always: "bg-muted text-muted-foreground",
-    stock: "bg-status-green text-status-green-foreground",
-    paused: "bg-status-amber text-status-amber-foreground",
-    stopped: "bg-muted text-muted-foreground",
-  };
   const fee = (r: SwitchRow) =>
-    r.noFee || r.feeBps === null ? (
+    r.feeBps === null ? (
       "—"
     ) : r.feeBps === 0 ? (
       <span className="bg-status-green text-status-green-foreground rounded-full px-3 py-1 text-ds-caption-1 font-bold whitespace-nowrap">{t("offers.feeFree")}</span>
@@ -120,8 +104,8 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
   const pill = "inline-flex h-[30px] items-center gap-2 rounded-full px-3 text-ds-caption-1 font-semibold whitespace-nowrap";
   const control = (r: SwitchRow) =>
     r.status ? (
-      <span className={cn(pill, "tabular-nums", STATUS_TONE[r.status.tone])} data-row-status={r.status.tone}>
-        {r.status.tone === "always" ? <LockSimpleIcon size={12} weight="bold" aria-hidden /> : null}
+      <span className={cn(pill, "bg-muted text-muted-foreground")} data-row-status={r.status.tone}>
+        <LockSimpleIcon size={12} weight="bold" aria-hidden />
         {r.status.label}
       </span>
     ) : (
@@ -148,12 +132,10 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
               {control(r)}
             </div>
             <p className="text-muted-foreground leading-snug text-pretty">{explain(r)}</p>
-            {r.noFee ? null : (
-              <p className="text-muted-foreground flex items-center justify-between gap-4">
-                {t("offers.colFee")}
-                <span className="text-foreground">{fee(r)}</span>
-              </p>
-            )}
+            <p className="text-muted-foreground flex items-center justify-between gap-4">
+              {t("offers.colFee")}
+              <span className="text-foreground">{fee(r)}</span>
+            </p>
           </li>
         ))}
       </ul>

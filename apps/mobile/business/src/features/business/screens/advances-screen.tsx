@@ -23,7 +23,7 @@ const STATUS: Record<string, string> = { selling: "advances.label.open", sold_ou
 
 /** ACTIVITY › FUNDING (web Advances, MESITA-7762): what Mesita paid the place
  *  ahead for credit it will sell, by bank and outside Stripe. Behind the
- *  `special_vouchers` flag. No period: an old one may still be selling. */
+ *  `mesita_capital` flag. No period: an old one may still be selling. */
 export function AdvancesScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
   const identity = useBusinessIdentity();
@@ -32,8 +32,8 @@ export function AdvancesScreen({ placeId }: { placeId: string }) {
   const t = useBusinessT(languageOn);
   const lng = useBusinessLng(languageOn);
   // An identity that failed to read leaves the answer to the server.
-  const read = useQuery({ queryKey: ["business", "advances", guestId, placeId], queryFn: () => listAdvances(placeId), enabled: flags ? flags.special_vouchers === true : identity.isError });
-  if ((flags && flags.special_vouchers !== true) || (read.error instanceof EdgeError && read.error.code === "not_available")) {
+  const read = useQuery({ queryKey: ["business", "advances", guestId, placeId], queryFn: () => listAdvances(placeId), enabled: flags ? flags.mesita_capital === true : identity.isError });
+  if ((flags && flags.mesita_capital !== true) || (read.error instanceof EdgeError && read.error.code === "not_available")) {
     return <Redirect href={placeHref(placeId, "customers") as Href} />;
   }
   const rows = read.data?.advances ?? [];

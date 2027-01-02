@@ -24,7 +24,6 @@ import { AccountRow } from "./account-row";
 import { CardColorBox } from "./card-color-box";
 import { CreditBox } from "./credit-box";
 import { SpecialBox } from "./special-box";
-import { specialSwitchRows } from "./special";
 import { feePct, PAYMENT_NAMES, SwitchesList, type SwitchRow } from "./switches-list";
 import { onboardSteps, placeOnboarded, stepStates, type OnboardingState } from "./onboarding";
 import { SetupSteps } from "./onboarding-view";
@@ -351,8 +350,6 @@ export function Panel({
       locked: true,
     },
     ...voucherRows,
-    // MESITA-7726: Special after Big; none with the gate off.
-    ...specialSwitchRows(data.special, currency, t),
   ];
 
   // Why a switch can't turn on, in step order; then why vouchers that are On don't sell.

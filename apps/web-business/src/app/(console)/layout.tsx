@@ -39,8 +39,8 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         places={places}
         isSuperAdmin={isSuperAdmin}
         offered={identity.ok && identity.data.offered}
-        // MESITA-7762: Activity's Funding only with `special_vouchers` on.
-        advances={identity.ok && identity.data.flags.special_vouchers === true}
+        // MESITA-7762: Activity's Funding only with `mesita_capital` on.
+        advances={identity.ok && identity.data.flags.mesita_capital === true}
         person={person}
       >
         {children}

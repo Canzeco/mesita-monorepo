@@ -179,7 +179,7 @@ export type PlaceTabFlags = { advances?: boolean };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
  *  `/places/<id>/activity/<tab>` for Activity's.
- *  THE ONE GUARD (MESITA-5661): `/activity/advances` is no tab with `special_vouchers`
+ *  THE ONE GUARD (MESITA-5661): `/activity/advances` is no tab with `mesita_capital`
  *  off (MESITA-7762), as any unknown address; no caller checks the
  *  flag again. Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
