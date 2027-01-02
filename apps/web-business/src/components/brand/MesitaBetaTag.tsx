@@ -11,7 +11,7 @@
 // length is in the tag's own type size, so the pill scales with the word.
 //
 // Once per screen, beside the wordmark only. The drawn lockups with the tag
-// are /brand/wordmark-beta-*.svg and /brand/logo-horizontal-beta-*.svg.
+// are wordmark-beta-*.svg and logo-horizontal-beta-*.svg in assets/brand/svg/.
 export function MesitaBetaTag({ className }: { className?: string }) {
   return (
     <span

@@ -12,7 +12,7 @@ How the brand is stored, generated and used in code: one source file, one script
 - `assets/brand/tokens.css`: the whole token layer, the readable original.
 - Each web app's `src/app/globals.css`, only between `BRAND-TOKENS:START` and `BRAND-TOKENS:END`. Everything outside the markers is the app's own.
 - Each web app's `src/components/brand/*`: the logo components, the Beta tag and `brand-data.ts`.
-- Each web app's `public/brand/*.svg`: the coloured, black and white copies, for OG images and `<img>` tags.
+- A web app's `public/brand/*.svg`: copies of the logos its own code loads by address, for OG images and `<img>` tags. `brand.json` `targets.files` names them; only web-landing has any (`mark-black`, `mark-white`, `wordmark-white`), and the script deletes a file an app is no longer given.
 - Each web app's icons: `src/app/icon.svg`, `src/app/apple-icon.tsx` and `src/app/favicon.ico/route.tsx`.
 - The phone's `apps/mobile/shared/src/generated/brand.ts`.
 
