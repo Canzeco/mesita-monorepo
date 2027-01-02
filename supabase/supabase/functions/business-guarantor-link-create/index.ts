@@ -19,7 +19,7 @@ import { failWithRequestId, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessPlace } from "../_shared/business/place-door.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { createGuarantorLink } from "../_shared/business/guarantor.ts";
-import { signerName } from "../_shared/business/payments-page.ts";
+import { signerName } from "../_shared/business/payments-page-views.ts";
 
 serveJson("business-guarantor-link-create", async (req) => {
   const ctx = await requireBusinessPlace(req);

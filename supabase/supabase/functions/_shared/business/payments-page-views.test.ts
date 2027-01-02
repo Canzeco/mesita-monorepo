@@ -8,7 +8,7 @@
 // stores (voucherFeeCents) for the same voucher.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { creditLineBlock, voucherSplits } from "./payments-page.ts";
+import { creditLineBlock, voucherSplits } from "./payments-page-views.ts";
 import { catalogLines } from "../wallet/vouchers.ts";
 import { placeFeeBps, voucherFeeCents } from "../wallet/fee.ts";
 import { STANDARD_VOUCHER_KEYS } from "../wallet/money-state.ts";
