@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 
@@ -13,7 +14,6 @@ import { cn } from "@/lib/utils";
 //
 // The body and the button are siblings, never nested.
 
-const PINK = "var(--ds-tint)";
 
 export function SearchResultRow({
   mark,
@@ -71,15 +71,13 @@ export function SearchResultRow({
           type="button"
           onClick={action.onClick}
           aria-label={action.spoken}
-          className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-ds-caption-1 font-semibold transition active:scale-[0.97]",
-            action.kind === "open" ? "bg-muted text-foreground" : "text-ds-ink",
-          )}
-          style={action.kind === "add" ? { background: PINK } : undefined}
+          className={buttonLook(action.kind === "add" ? "primary" : "grey", {
+            size: "small",
+          })}
           data-place-row-action={action.kind}
         >
           {action.kind === "add" ? (
-            <Sparkles aria-hidden className="h-3.5 w-3.5" strokeWidth={2.2} />
+            <Sparkles aria-hidden strokeWidth={2.25} />
           ) : null}
           {action.label}
         </button>

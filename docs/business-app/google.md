@@ -1,8 +1,8 @@
 # Google
 
-Google is a row of Mesita Business's side menu, after Partner (Pato, 2026-12-30, MESITA-8162). Its page says one thing, the same at every place, whatever its account or its vouchers: **Coming soon**, "Your vouchers and a Reserve button, on your Google profile." (Spanish: **Próximamente**, "Tus vouchers y un botón de Reservar, en tu perfil de Google.") There is no button and nothing to set up. The row wears a quiet **Soon** pill.
+Google is the last page of Partner's bar in Mesita Business (Pato, 2027-01-02, MESITA-8255; it was a row of the side menu before). Its page says one thing, the same at every place, whatever its account or its vouchers: **Coming soon**, "Your vouchers and a Reserve button, on your Google profile." (Spanish: **Próximamente**, "Tus vouchers y un botón de Reservar, en tu perfil de Google.") There is no button and nothing to set up.
 
-- **Address.** `/places/<id>/payments/google`, where it has been since MESITA-7684, so old links open it. It is a page of its own (`payments/google/page.tsx`, the tab `google` in `lib/routes.ts`), not one of Partner's: only the Google row lights, and there is no bar and no padlock.
+- **Address.** `/places/<id>/payments/google`, where it has been since MESITA-7684, so old links open it. Its file stands beside Payments' pages (`payments/google/page.tsx`, the tab `google` of `PARTNER_TABS` in `lib/routes.ts`), since it reads nothing of the place's account: it never wears a padlock, and it stays in the bar after the account ends.
 - **What left.** Until MESITA-8162 the page was a kit: every word of an **Offer** for the owner to post by hand on the place's Google Business Profile, with a preview, a Copy button per line and a count of opens; Prepaid Vouchers had a **Show these on Google** link to it. Both are gone. An Offer an owner already posted keeps working, since its link is the place's page on mesita.ai.
 - **What stays, on the server.** The Offer's words and the count of opens, below, for the day Mesita posts them itself.
 

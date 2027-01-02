@@ -7,12 +7,14 @@
 //             (Injections, with its flag) · Payouts. Every page has its place
 //             from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
-//   Partner   Account · Prepaid Vouchers · Capital · QR · Card (MESITA-8162):
-//             Payments' four and the place's own card. Prepaid Vouchers and QR
+//   Partner   Account · Prepaid Vouchers · Capital · QR · Card · Google
+//             (MESITA-8162, MESITA-8255): Payments' four, the place's own card
+//             and its Google profile. Prepaid Vouchers and QR
 //             wear a padlock until the place is activated, and so does
-//             Capital with its flag. Once the account ended, Account and Card alone.
-//   Settings  Team · Place, its owner's alone: anyone else has Team and no
-//             bar. Ending the account is no sub-page (MESITA-7260): Place
+//             Capital with its flag. Once the account ended, Account, Card and
+//             Google alone.
+//   Settings  Team · Place · Developers (MESITA-8255). Place is its owner's
+//             alone: anyone else has the other two. Ending the account is no sub-page (MESITA-7260): Place
 //             stays lit on it.
 //   Admin     its sub-pages (MESITA-7260); Lifecycle lights States.
 // A page with none answers null and its header has no bar.
@@ -76,14 +78,18 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
         { key: "qr", label: t("tabs.label.qr"), href: commerceHref(placeId, "qr"), locked: padlock, line: t("tabs.line.qr") },
       ]),
       { key: "card", label: t("tabs.label.card"), href: placeTabHref(placeId, "card"), line: t("tabs.card") },
+      // Coming soon at every place, whatever its account.
+      { key: "google", label: t("tabs.label.google"), href: placeTabHref(placeId, "google"), line: t("tabs.google") },
     ];
-    return { label: t("tabs.label.partner"), current: tab === "card" ? "card" : hidden ? "setup" : (COMMERCE_VIEWS.find((v) => v === view) ?? "setup"), items };
+    return { label: t("tabs.label.partner"), current: tab === "card" || tab === "google" ? tab : hidden ? "setup" : (COMMERCE_VIEWS.find((v) => v === view) ?? "setup"), items };
   }
-  // An editor or a viewer has Team alone: Place is its owner's (MESITA-7699).
-  if (tab === "settings" && who.owner) {
+  // Place is its owner's alone; an editor's or a viewer's Team is also where
+  // they leave, and its line says so (MESITA-7699).
+  if (tab === "settings") {
     const items: SubPage[] = [
-      { key: "team", label: t("tabs.label.team"), href: settingsHref(placeId, "team"), line: t("tabs.line.team") },
-      { key: "place", label: t("common.label.place"), href: settingsHref(placeId, "place"), line: t("tabs.line.place") },
+      { key: "team", label: t("tabs.label.team"), href: settingsHref(placeId, "team"), line: t(who.owner ? "tabs.line.team" : "tabs.settingsTeam") },
+      ...(who.owner ? [{ key: "place", label: t("common.label.place"), href: settingsHref(placeId, "place"), line: t("tabs.line.place") }] : []),
+      { key: "developers", label: t("tabs.label.developers"), href: settingsHref(placeId, "developers"), line: t("tabs.developers") },
     ];
     return { label: t("profile.label.settings"), current: SETTINGS_VIEWS.find((v) => v === view) ?? (view === "terminate" ? "place" : "team"), items };
   }

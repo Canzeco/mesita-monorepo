@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import Link from "next/link";
 import { SizedImg } from "@mesita/place-profile";
 
@@ -33,12 +34,12 @@ export function WalletPlaceView({
         <p className="text-muted-foreground text-ds-subhead">{t("guest.wallet.soon")}</p>
         <Link
           href={href}
-          className="bg-foreground text-background rounded-ds-md flex h-12 w-full items-center justify-center px-5 text-ds-callout font-semibold"
+          className={buttonLook("primary", { full: true })}
         >
           {t("guest.wallet.place")}
         </Link>
         {walletLink ? (
-          <a href={walletLink} className="text-foreground text-ds-subhead font-semibold underline underline-offset-4">
+          <a href={walletLink} className={buttonLook("plain", { size: "small" })}>
             {t("guest.wallet.open")}
           </a>
         ) : null}

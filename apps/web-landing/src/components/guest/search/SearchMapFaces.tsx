@@ -45,7 +45,7 @@ type Maps = {
 };
 
 const PILL =
-  "absolute top-[38px] left-1/2 -translate-x-1/2 rounded-full bg-(--ds-buy-credits) px-1.5 text-ds-caption-1 font-bold whitespace-nowrap text-(--ds-on-buy-credits) shadow-ds-card";
+  "absolute top-[38px] left-1/2 -translate-x-1/2 rounded-full bg-(--ds-buy-credits) px-2 text-ds-caption-1 font-bold whitespace-nowrap text-(--ds-on-buy-credits) shadow-ds-card";
 
 function faceElement(face: MapFace): HTMLElement {
   const el = document.createElement("div");

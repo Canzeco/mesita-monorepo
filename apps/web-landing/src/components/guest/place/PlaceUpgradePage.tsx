@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, CircleCheck, Crown, Loader2 } from "lucide-react";
 import { usePlaceProfileLocale, type PlaceDetail } from "@mesita/place-profile";
@@ -13,7 +14,6 @@ import { isMesitaPlaceId, placeHref } from "@/lib/place-route";
 import { usdCents } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
 
-import { PRIMARY_INK } from "../modal/parts";
 import { usePlaceCopy, type PlaceCopyKey } from "./copy";
 import { PlaceSubpage } from "./PlaceSubpage";
 import { placeUpgradePath } from "./place-links";
@@ -29,7 +29,7 @@ import { placeUpgradePath } from "./place-links";
 // first says it is already upgraded (MESITA-7144). The page is reached from
 // the menu the Claim tile and the dots open. The look is the Design
 // canvas's (MESITA-6949): a black hero, the price large, the perk as a check,
-// a 52px black Continue (PRIMARY_INK).
+// the dark button, which is paying.
 
 /** Checkout's return is asked again while the purchase is still open. */
 const POLL_MS = 2500;
@@ -357,7 +357,7 @@ function UpgradeBody({
               type="button"
               disabled={paying}
               onClick={() => void pay()}
-              className={PRIMARY_INK}
+              className={buttonLook("dark", { full: true })}
               data-place-upgrade-pay
             >
               {paying ? (
@@ -386,7 +386,7 @@ function UpgradeBody({
       </p>
 
       {purchase ? (
-        <a href={placeHref(placeRef)} className={PRIMARY_INK}>
+        <a href={placeHref(placeRef)} className={buttonLook("primary", { full: true })}>
           {t("upgradeBackToPlace", { place: place.name })}
         </a>
       ) : null}

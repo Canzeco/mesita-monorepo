@@ -32,7 +32,7 @@ export function FilterChips({
         aria-pressed={on}
         onClick={() => onKind(on ? "all" : key)}
         className={cn(
-          "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group text-ds-subhead md:text-ds-footnote flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-2 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:flex-col md:gap-1.5 md:px-0 md:py-0.5",
+          "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group text-ds-subhead md:text-ds-footnote relative flex h-9 min-w-0 flex-1 max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:flex-col md:gap-2 md:px-0 md:py-0",
           on
             ? "max-md:bg-ds-ink max-md:text-ds-on-dark max-md:focus-visible:ring-ds-pink-200 md:text-ds-ink"
             : "max-md:bg-ds-paper max-md:text-ds-ink max-md:hover:bg-ds-fill md:text-ds-muted md:hover:text-ds-ink",
@@ -44,8 +44,6 @@ export function FilterChips({
             on
               ? "md:bg-ds-ink md:text-ds-on-dark"
               : "md:bg-ds-fill md:text-ds-ink md:group-hover:bg-ds-separator",
-            // A phone's All is its word alone.
-            key === "all" && "max-md:hidden",
           )}
         >
           {icon}
@@ -58,12 +56,12 @@ export function FilterChips({
     <div
       role="group"
       aria-label={t("guest.search.kinds.label")}
-      className="pointer-events-auto flex min-w-0 flex-1 gap-2 px-4 py-1 md:gap-0 md:px-1.5 md:pt-3 md:pb-2.5 lg:px-[18px]"
+      className="pointer-events-auto flex min-w-0 flex-1 gap-2 px-4 py-1 md:gap-0 md:px-2 md:pt-3 md:pb-2 lg:px-5"
       data-guide-filters
     >
       {chip(
         "all",
-        <LayoutGrid aria-hidden className="size-[22px]" />,
+        <LayoutGrid aria-hidden className="size-[18px] md:size-[22px]" />,
         t("guest.search.kinds.all"),
       )}
       {chip(

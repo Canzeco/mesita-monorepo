@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AlertCircle, Check, ChevronUp, MapPin, X } from "lucide-react";
@@ -217,8 +218,6 @@ const noPhoto = (wait: Wait) => {
 
 const ROUND_X =
   "flex size-11 shrink-0 items-center justify-center rounded-full transition outline-none focus-visible:ring-2 focus-visible:ring-ds-ink";
-const PILL =
-  "text-ds-ink flex h-[50px] w-full items-center justify-center rounded-full px-5 text-ds-body font-semibold transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2";
 
 function useOpenPlace(wait: Wait): () => void {
   const router = useRouter();
@@ -293,10 +292,7 @@ function WaitWindow({ wait, photo }: { wait: Wait; photo: string | null }) {
             <button
               type="button"
               onClick={ready ? openPlace : closeWait}
-              className={cn(
-                PILL,
-                ready ? "bg-ds-tint text-ds-on-tint" : "bg-ds-fill",
-              )}
+              className={buttonLook(ready ? "primary" : "grey", { full: true })}
             >
               {t(
                 ready
@@ -430,7 +426,7 @@ function WaitBar({
           <button
             type="button"
             onClick={openPlace}
-            className="bg-ds-tint text-ds-on-tint focus-visible:ring-ds-ink flex h-11 shrink-0 items-center rounded-full px-5 text-ds-subhead font-semibold transition outline-none hover:opacity-90 focus-visible:ring-2"
+            className={buttonLook("primary", { size: "small" })}
           >
             {t("guest.addPlace.wait.seeShort")}
           </button>

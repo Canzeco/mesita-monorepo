@@ -60,7 +60,7 @@ export function Faq({ of }: { of: keyof typeof QUESTIONS }) {
               strokeWidth={2.5}
             />
           </summary>
-          <p className="text-ds-muted pr-8 pb-5 leading-[26px] text-pretty">
+          <p className="text-ds-muted pr-8 pb-5 text-pretty">
             {t(`${F}.${q}.a`, NUMBERS)}
             {q === "raise" ? (
               <>

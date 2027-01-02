@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useState } from "react";
 import { ExternalLink, FileText, Minus, Plus, Utensils } from "lucide-react";
 import type { PlaceDetail } from "@mesita/place-profile";
@@ -253,10 +254,10 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
             href={menu.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-ds-ink text-ds-on-dark inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-ds-footnote font-bold"
+            className={buttonLook("grey", { size: "small" })}
           >
             {t("menuOpenFull")}
-            <ExternalLink className="h-3 w-3" />
+            <ExternalLink aria-hidden />
           </a>
         </div>
       )}

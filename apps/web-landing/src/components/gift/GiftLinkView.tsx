@@ -1,5 +1,7 @@
 "use client";
 
+import { StatusBox, type StatusTone } from "@/components/ui/status-box";
+import { buttonLook } from "@/components/ui/button";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import type { GiftView } from "@/lib/gift-view";
@@ -26,10 +28,10 @@ type GiftLinkData = {
 /** The ticket catalog's colours (docs/gifts/ticket.md): Sent amber,
  *  Received green, Taken back grey. The words stay English in every
  *  language. */
-const PILL: Record<"Sent" | "Received" | "Taken back", string> = {
-  Sent: "bg-amber-100 text-amber-900",
-  Received: "bg-emerald-100 text-emerald-900",
-  "Taken back": "bg-muted text-muted-foreground",
+const TONE: Record<"Sent" | "Received" | "Taken back", StatusTone> = {
+  Sent: "amber",
+  Received: "green",
+  "Taken back": "grey",
 };
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -67,12 +69,9 @@ export function GiftLinkView({
   if (view.state === "taken_back") {
     return (
       <Frame>
-        <span
-          className={`rounded-full px-3 py-1 text-ds-caption-1 font-semibold ${PILL[view.statusWord]}`}
-          data-gift-state="taken_back"
-        >
+        <StatusBox tone={TONE[view.statusWord]} data-gift-state="taken_back">
           {view.statusWord}
-        </span>
+        </StatusBox>
         <p className="text-muted-foreground text-ds-subhead">
           {t("guest.gift.takenBack")}
         </p>
@@ -95,7 +94,7 @@ export function GiftLinkView({
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="border-border text-foreground rounded-ds-md border px-5 py-3 text-ds-subhead font-semibold"
+          className={buttonLook("primary")}
         >
           {t("guest.gift.retry")}
         </button>
@@ -126,18 +125,15 @@ export function GiftLinkView({
           ? t("guest.gift.from", { name: senderName })
           : t("guest.gift.fromFriend")}
       </p>
-      <span
-        className={`rounded-full px-3 py-1 text-ds-caption-1 font-semibold ${PILL[view.statusWord]}`}
-        data-gift-state={view.state}
-      >
+      <StatusBox tone={TONE[view.statusWord]} data-gift-state={view.state}>
         {view.statusWord}
-      </span>
+      </StatusBox>
       <p className="text-muted-foreground text-ds-subhead">{line}</p>
       {view.canTake && view.takeHref ? (
         <>
           <Link
             href={view.takeHref}
-            className="bg-foreground text-background rounded-ds-md flex h-12 w-full items-center justify-center px-5 text-ds-callout font-semibold"
+            className={buttonLook("primary", { full: true })}
             data-gift-take
           >
             {t("guest.gift.take")}
@@ -148,7 +144,7 @@ export function GiftLinkView({
           {appLink ? (
             <a
               href={appLink}
-              className="text-foreground text-ds-subhead font-semibold underline underline-offset-4"
+              className={buttonLook("plain", { size: "small" })}
             >
               {t("guest.gift.openInApp")}
             </a>

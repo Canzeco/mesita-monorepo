@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 
@@ -43,7 +44,7 @@ function AddYours() {
   return (
     <Link
       href="/add"
-      className="bg-ds-tint-soft text-ds-ink focus-visible:ring-ds-ink rounded-ds-lg text-ds-subhead my-3 flex min-h-16 shrink-0 items-center gap-3 py-2.5 pr-4 pl-2.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
+      className="bg-ds-tint-soft text-ds-ink focus-visible:ring-ds-ink rounded-ds-lg my-3 flex min-h-16 shrink-0 items-center gap-3 py-3 pr-4 pl-3 text-ds-subhead font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
       data-search-add-yours
     >
       <span className="bg-ds-tint text-ds-on-tint flex size-11 shrink-0 items-center justify-center rounded-full">
@@ -136,7 +137,7 @@ export function SearchListPanel({
             <button
               type="button"
               onClick={onShowAll}
-              className="bg-ds-fill text-ds-ink focus-visible:ring-ds-ink text-ds-subhead h-11 cursor-pointer rounded-full px-5 font-semibold outline-none focus-visible:ring-2"
+              className={buttonLook("grey")}
             >
               {t("guest.search.kinds.showAll")}
             </button>
@@ -158,7 +159,7 @@ export function SearchListPanel({
                   ? t("guest.search.add.nothingIn", { city: cityName })
                   : t("guest.search.add.nothing")}
               </span>
-              <span className="bg-ds-tint text-ds-ink text-ds-subhead flex min-h-12 items-center rounded-full px-5 font-bold">
+              <span className={buttonLook("primary")}>
                 {t("guest.addYours")}
               </span>
             </Link>

@@ -58,7 +58,7 @@ export function CityLine({
       <div
         ref={line}
         onWheel={slideWithWheel}
-        className="scrollbar-hide relative flex h-full gap-7 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] pr-14 pl-5 lg:pl-8"
+        className="scrollbar-hide relative flex h-full gap-8 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] pr-14 pl-5 lg:pl-8"
       >
         {lineOf(order).map(({ city, country }) => {
           const on = city.id === activeId;
@@ -73,7 +73,7 @@ export function CityLine({
                 onPick(city);
               }}
               className={cn(
-                "focus-visible:ring-ds-ink flex h-full shrink-0 items-center gap-2 border-b-3 pt-[3px] text-ds-subhead font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset",
+                "focus-visible:ring-ds-ink flex h-full shrink-0 items-center gap-2 border-b-3 pt-1 text-ds-subhead font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset",
                 on
                   ? "border-ds-ink text-ds-ink"
                   : "text-ds-muted hover:text-ds-ink border-transparent",
@@ -81,7 +81,6 @@ export function CityLine({
             >
               <CountryFlag
                 countryId={country.id}
-                color={country.color}
                 size={20}
               />
               {city.name}

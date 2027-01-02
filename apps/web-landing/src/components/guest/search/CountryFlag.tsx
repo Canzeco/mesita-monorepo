@@ -123,13 +123,10 @@ const FLAGS: Record<string, ReactNode> = {
 
 export function CountryFlag({
   countryId,
-  color,
   size = 36,
   className,
 }: {
   countryId: string;
-  /** Behind a country with no flag here (lib/cities.ts). */
-  color?: string;
   size?: number;
   className?: string;
 }) {
@@ -137,10 +134,10 @@ export function CountryFlag({
     <span
       aria-hidden
       className={cn(
-        "bg-ds-fill block shrink-0 overflow-hidden rounded-full ring-1 ring-black/10",
+        "bg-ds-fill block shrink-0 overflow-hidden rounded-full ring-1 ring-ds-ink/10",
         className,
       )}
-      style={{ width: size, height: size, background: color }}
+      style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 36 36" className="block size-full">
         {FLAGS[countryId]}

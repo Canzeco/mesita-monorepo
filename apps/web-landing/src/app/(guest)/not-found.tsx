@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import Link from "next/link";
 
 import { PhoneMesitaHeader } from "@/components/guest/BrandHeader";
@@ -26,7 +27,7 @@ export default function GuestNotFound() {
         </h1>
         <Link
           href={routeHref("discover")}
-          className="bg-ds-tint text-ds-on-tint focus-visible:ring-ds-ink flex h-12 items-center rounded-full px-6 text-ds-subhead font-bold outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          className={buttonLook("primary")}
         >
           {t("guest.notFound.guide")}
         </Link>
